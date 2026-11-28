@@ -62,7 +62,7 @@ Una segunda ejecución muestra el orden de las ramas. Cuando los dos interruptor
 ```quiz
 question: En el calefactor del ejemplo resuelto, el aire pasa de demasiado frío a entre los límites. ¿Qué hace HeaterOn?
 options:
-  - { text: 'Sigue en ON', correct: true, feedback: 'Sí. Entre los límites no se ejecuta ninguna rama, así que ninguna instrucción escribe HeaterOn y conserva su valor. En la ejecución siguió en ON desde {{t:200}} ms hasta que TooHot pasó a ON a los {{t:600}} ms.' }
+  - { text: 'Sigue en ON', correct: true, feedback: 'Sí. Entre los límites no se ejecuta ninguna rama, así que ninguna instrucción escribe HeaterOn y conserva su valor. En la ejecución siguió en ON desde 200 ms hasta que TooHot pasó a ON a los 600 ms.' }
   - { text: 'Pasa a OFF, porque TooCold ahora es FALSE', feedback: 'Que TooCold sea FALSE solo significa que la primera rama no se ejecuta. En ese ciclo de escaneo nada escribe HeaterOn, así que sigue en ON.' }
   - { text: 'Queda indefinido hasta que se cruce el otro límite', feedback: 'No queda indefinido: conserva el valor que tenía en el ciclo de escaneo anterior.' }
 ```
