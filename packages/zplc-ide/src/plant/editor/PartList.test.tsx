@@ -159,4 +159,27 @@ describe('catalogue for learners', () => {
     expect(view.container.querySelector('#plant-editor-problems-p1')).toBeTruthy();
     expect(view.container.querySelector('li[data-part="p1"] button')!.getAttribute('aria-describedby')).toBe('plant-editor-problems-p1');
   });
+
+  it('SCN-015 a problem is shown at the part that causes it and the part is focusable from the list', async () => {
+    const { createSceneEditor } = await import('./model');
+    const editor = createSceneEditor(catalogue, {
+      schemaVersion: 1,
+      name: 'x',
+      cameras: [],
+      parts: [
+        { id: 'belt-1', part: 'belt', name: 'Same', position: [0, 0, 0], rotationYDeg: 0, config: {} },
+        { id: 'belt-2', part: 'belt', name: 'Same', position: [0, 0, 0], rotationYDeg: 0, config: {} },
+      ],
+    });
+    const state = editor.state();
+    const beltName = catalogue.get('belt')!.names.en;
+    dom.render(<PartList {...base} catalogue={all} locale="en" parts={state.scene.parts} problems={state.problems} />);
+    const row = dom.screen.getByRole('button', { name: `Same, ${beltName}`, description: /Same/ } as never);
+    expect(row).toBeTruthy();
+    const second = dom.screen.getAllByRole('button', { name: `Same, ${beltName}` })[1]!;
+    dom.act(() => second.focus());
+    expect(document.activeElement).toBe(second);
+    const note = document.getElementById(second.getAttribute('aria-describedby') ?? '');
+    expect(note?.textContent).toContain('"Same"');
+  });
 });

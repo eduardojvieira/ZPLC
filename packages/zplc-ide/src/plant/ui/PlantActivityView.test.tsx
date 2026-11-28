@@ -13,7 +13,7 @@ const { sensorParts } = await import('../core/parts/sensors');
 const { flowParts } = await import('../core/parts/flow');
 const { panelParts } = await import('../core/parts/panel');
 const { PlantActivityView } = await import('./PlantActivityView');
-const { EditorPanel } = await import('../editor/EditorPanel');
+const { PartList } = await import('../editor/PartList');
 const { usePlantChoice } = await import('./usePlantChoice');
 const { usePlantEdit } = await import('../editSession');
 const { usePlantDocument } = await import('../../store/usePlantDocument');
@@ -108,11 +108,23 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
   it('PLS-005 the two part lists shown while editing have unique ids and every reference resolves to one element', () => {
     showScene(true);
     usePlantEdit.getState().begin({ scene, map }, 'belt-to-sensor');
-    const { editor, mapEditor } = usePlantEdit.getState();
+    const editor = usePlantEdit.getState().editor!;
+    const state = editor.state();
     const view = dom.render(
       <>
         <PlantActivityView />
-        <EditorPanel editor={editor!} mapEditor={mapEditor!} stopped catalogue={catalogue} />
+        <PartList
+          parts={state.scene.parts}
+          catalogue={catalogue.list()}
+          locale="en"
+          selection={state.selection}
+          problems={state.problems}
+          disabled={false}
+          onSelect={(id) => editor.select(id)}
+          onAdd={() => {}}
+          onDuplicate={() => {}}
+          onRemove={() => {}}
+        />
       </>,
     );
     expect(view.container.querySelectorAll('section[aria-labelledby$="parts"]').length).toBe(2);
