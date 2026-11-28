@@ -2894,7 +2894,7 @@
   "LRN-006": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/LearnHomeView.test.tsx","test":"LRN-006 tells the learner why the course is in this order, and why each module sits where it does"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/courseDefinition.test.ts","test":"LRN-006 refuses a course with no rationale and a module that does not say why it sits where it does"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/learn/curriculum.test.ts","test":"LRN-006 begins with the tour of module 0, then the scan cycle, then the first blink in Ladder and in Structured Text"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/curriculum.test.ts","test":"LRN-006 begins with the tour of module 0, then the scan cycle, IF in Structured Text, then the first blink in Ladder and in Structured Text"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/curriculum.test.ts","test":"LRN-006 has the modules of the table in order, each with its title intent, level, required module and tracks"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/curriculum.test.ts","test":"LRN-006 places in each module only lessons whose edited program is in a language the table gives it (module 0 is a tour and teaches none)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/curriculum.test.ts","test":"LRN-006 states why the course is in this order, and why each module sits where it does, in both languages"},
