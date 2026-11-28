@@ -22,7 +22,7 @@ Each item is merged and backed by a check that CI or a repeatable local command 
 - **A firmware test method on Linux.** The Zephyr suites run on `native_sim` and on QEMU Cortex-M targets. See [Firmware testing](../development/firmware-testing.md).
 - **One generated source for the binary contract**, with a draft counter that the compiler, the loader, the runtime and the application compare.
 - **A release pipeline.** One workflow builds the Linux, macOS and Windows installers (including `zplc-mcp`), collects checksums and uploads them to a draft release, and a rehearsal mode runs it end to end without publishing.
-- **AI help inside the workspace.** The built-in assistant proposes reviewed edits, and the bundled MCP server lets an agent read, write, build, test and debug a project in a private simulation. Neither ever flashes, deploys, forces, starts or stops anything on hardware or on a session a person is running.
+- **AI help inside the workspace.** The built-in assistant proposes reviewed edits, and the bundled MCP server lets an agent read, write, build, test and debug a project in a private simulation. The product never flashes, deploys, forces, starts or stops anything on a board or on a session a person runs.
 - **Truthful public text.** Documentation checks fail the build on a name, path, count or capability that nothing backs.
 
 ## Before 2.1 ships

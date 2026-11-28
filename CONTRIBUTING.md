@@ -21,6 +21,8 @@ takes, and how to send the result.
 | [Bun](https://bun.sh)                   | 1.3.14 (the version CI uses)                                                              | Everything TypeScript, and the task runner                                                                                     |
 | CMake and a C99 compiler (gcc or clang) | CMake 3.20 or newer                                                                       | The C core and the native runtime                                                                                              |
 | clang-format                            | 23.1.3 exactly (`pipx install clang-format==23.1.3`; set `CLANG_FORMAT` if not on `PATH`) | `bun run format` and `format:check`, for the C files only                                                                      |
+| Chrome or Chromium                      | Any recent version (`ZPLC_CHROMIUM_BIN` if not on `PATH`)                                 | The browser tests of `bun run test:ide:ci` (nine `*.browser.test.ts` files)                                                    |
+| clang and lld                           | Any recent version                                                                        | The WebAssembly tests, which are skipped without them                                                                          |
 | Python                                  | 3.10 or newer                                                                             | The generators, validators and the firmware method                                                                             |
 | Node.js                                 | 20                                                                                        | The documentation site build and `bun run release:rehearsal`                                                                   |
 | Zephyr SDK                              | 1.0.1                                                                                     | The firmware layer only; `tools/firmware-test/setup.sh` creates the workspace and `west` and tells you when the SDK is missing |
@@ -38,8 +40,11 @@ bun run setup
 ```
 
 `bun run setup` installs the locked dependencies, builds the compiler and builds
-the native runtime. That is everything the TypeScript and C layers need. Run
-`bun run` with no argument to list every recipe.
+the native runtime (`zplc_runtime` only: it builds no `zplc_loopback`, so the
+WebAssembly and communication tests that need it are skipped until you build it
+with the CMake commands of the [README](README.md#runtime-on-your-computer)). It
+needs a browser and clang for the layers named in the table above. Run `bun run`
+with no argument to list every recipe.
 
 ## One task runner
 
@@ -60,7 +65,7 @@ them.
 | `contract:check`                              | The generated binary contract is in step with its source                                                                                                                              |
 | `format`, `format:check`                      | Prettier (TypeScript, JavaScript, CSS, JSON, Markdown) and clang-format (C): write the layout, or check it and the line limit (needs `clang-format` 23.1.3)                           |
 | `check:line-length`                           | No hand-written source line is over 140 columns (the last step of `format:check`)                                                                                                     |
-| `lint:c`                                      | `clang-tidy` over the core, the POSIX HAL and the host application, every finding an error (needs `clang-tidy`)                                                                       |
+| `lint:c`                                      | `clang-tidy` over the core, the POSIX HAL and the host application, every finding an error (needs `clang-tidy` 23.1.3 exactly)                                                        |
 | `check:test-sources`                          | No test reads the text of product source or matches generated assembly, except the files listed for replacement                                                                       |
 | `simulate <project>`                          | Run a project's scenario tests on the native runtime                                                                                                                                  |
 | `dev`                                         | Run Studio in development mode against the native runtime                                                                                                                             |
@@ -76,7 +81,7 @@ them.
 ```bash
 bun run build:runtime      # native runtime, about 5 s
 bun run build:compiler     # compiler package, about 1 s
-bun run build:ide          # typecheck and bundle Studio, about 15 s
+bun run build:ide          # typecheck and bundle Studio, about 15 s; needs Bun 1.3.14 but not clang
 ```
 
 `build:runtime` is these two commands, in case you do not have Bun yet:
@@ -103,7 +108,7 @@ other jobs were running, so read them as an order of magnitude.
 | Studio, CLI, MCP, conformance  | `bun run test:ide:ci`                                       | about 3 h 37 min on 4 cores (2026-11-23) | Compiled programs run in the real VM and give the expected memory; Studio logic and the Tool API behave                                                                           | A rendered screen in the real application      |
 | Lint and types                 | `bun run lint`, `bun run typecheck` and `bun run build:ide` | about 35 s, 20 to 40 s and 15 s          | ESLint is clean, including the rules that reject an unhandled promise; every TypeScript program, tests and scripts included, type-checks with the strict flags; and Studio builds | Behaviour                                      |
 | Binary contract                | `bun run contract:check`                                    | about 1 s                                | Generated C, TypeScript, Python and docs files match `contract.json`, and the golden numbers hold                                                                                 | Anything outside the contract                  |
-| Studio on the real application | `bun run test:journeys`                                     | 70 to 90 s                               | The end-to-end journeys pass in Electron: open, edit, build, simulate, watch, break, force, save                                                                                  | A physical board                               |
+| Studio on the real application | `bun run test:journeys`                                     | about 44 min on 4 cores                  | The end-to-end journeys pass in Electron: open, edit, build, simulate, watch, break, force, save                                                                                  | A physical board                               |
 | Firmware on Linux              | `bun run test:firmware` (after `bun run setup:firmware`)    | about 4 min; set-up about 6 min once     | The Zephyr suites pass on `native_sim` (64 and 32 bit) and QEMU Cortex-M3 and M0, and every image is inside its flash and RAM budget                                              | Timing, interrupts and drivers of a real board |
 
 Notes that save time:
@@ -149,7 +154,7 @@ runtime.
 
 ```bash
 bun run docs:start         # serve the site with live reload
-bun run check:docs         # generate, check and build English and Spanish, about 15 s warm, 1 min cold
+bun run check:docs         # generate, check and build English and Spanish, about 39 s warm, 2 min cold
 ```
 
 `check:docs` regenerates the reference pages from the C headers and the board
@@ -252,8 +257,14 @@ and a human review against the [engineering principles](docs/docs/contributing/p
    - `freertos-port`: the FreeRTOS POSIX simulator port.
    - `zephyr-twister` and `zephyr-cross-build`: Zephyr `native_sim` suites and
      cross-builds with size budgets for all seven boards.
-   - `docs-and-truth`: `bun run check:docs`, binary contract checks, board
-     manifest validation and release evidence checks.
+   - `docs-and-truth`: the repository hygiene and spec-scope audits, the release
+     evidence and board manifest validators, the HAL contract check, the page
+     validator and the generated-reference checks, `check_doc_claims`, the test
+     inventory and source guard, the workflow lint, the binary contract check and
+     the runnable documentation samples, then the docs generate, validate and
+     build. It does not run `check_capability_claims`, `check_plant_claims`,
+     `check-docs-config` or the screenshot check, so `bun run check:docs` locally
+     checks more than this job.
 2. **Pull request template and evidence.** Fill in `.github/PULL_REQUEST_TEMPLATE.md`
    with the exact commands you ran, what they printed, and the evidence level
    (host, QEMU, target build, bench or manual) behind each claim.
@@ -277,9 +288,9 @@ and a human review against the [engineering principles](docs/docs/contributing/p
   Do not publish, flash hardware, deploy a PLC program or actuate equipment
   without explicit authorization.
 - The renderer is unprivileged and every IPC request is validated.
-- AI and MCP never flash, deploy, force I/O, change RUN or STOP, open raw serial
-  or run a shell on hardware or on a session a person is running. Over MCP, an
-  agent may set inputs and step a simulator that is private to it.
+- AI and MCP must not flash, deploy to hardware, force I/O, change RUN or STOP,
+  access raw serial or invoke a shell. Over MCP, an agent may set inputs and step
+  a simulator that is private to it.
 
 ## Reporting a problem
 

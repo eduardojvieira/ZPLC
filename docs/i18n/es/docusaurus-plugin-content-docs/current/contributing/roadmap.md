@@ -22,7 +22,7 @@ Cada punto está integrado y cubierto por una verificación que ejecuta CI o un 
 - **Un método de pruebas de firmware en Linux.** Las suites de Zephyr se ejecutan en `native_sim` y en destinos QEMU Cortex-M. Vea [Pruebas del firmware en Linux](../development/firmware-testing.md).
 - **Una sola fuente generada para el contrato binario**, con un contador de borrador que comparan el compilador, el cargador, el runtime y la aplicación.
 - **Una canalización de publicación.** Un flujo de trabajo compila los instaladores de Linux, macOS y Windows (incluido `zplc-mcp`), reúne las sumas de verificación y los sube a un borrador de versión; un modo de ensayo lo ejecuta de punta a punta sin publicar.
-- **Ayuda de IA dentro del espacio de trabajo.** El asistente integrado propone ediciones revisadas, y el servidor MCP incluido permite que un agente lea, escriba, compile, pruebe y depure un proyecto en una simulación privada. Ninguno graba, carga, fuerza, inicia ni detiene nada en hardware ni en una sesión que una persona esté ejecutando.
+- **Ayuda de IA dentro del espacio de trabajo.** El asistente integrado propone ediciones revisadas, y el servidor MCP incluido permite que un agente lea, escriba, compile, pruebe y depure un proyecto en una simulación privada. El producto nunca graba, carga, fuerza, inicia ni detiene nada en una placa ni en una sesión que una persona ejecuta.
 - **Texto público veraz.** Las verificaciones de la documentación hacen fallar la compilación ante un nombre, una ruta, una cifra o una capacidad que nada respalda.
 
 ## Antes de publicar 2.1

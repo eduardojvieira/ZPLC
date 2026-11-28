@@ -7,9 +7,9 @@
 ZPLC is one free desktop application that takes you from your first rung of Ladder to a real board controlling a machine — joining four legs (**Learn**, **Program**, **Simulate and check**, **Take it to hardware**) for learners, makers, teachers and AI workflows, while stating what is verified at every step.
 
 - **Install ZPLC:** [Windows](docs/docs/getting-started/install.md#windows) · [macOS](docs/docs/getting-started/install.md#macos) · [Linux](docs/docs/getting-started/install.md#linux) ([install guide](docs/docs/getting-started/install.md))
-- **First lesson:** [Your first blink in simulation](docs/docs/learn/lessons/first-blink-simulation.md) · [What a PLC is: your first rung](docs/docs/learn/lessons/ld-what-is-a-plc.md) · [Course overview](docs/docs/learn/index.md) · [Blink without hardware](docs/docs/tutorials/blink-without-hardware.md)
+- **First lesson:** [Your first blink in simulation](docs/docs/learn/lessons/first-blink-simulation.md)
 
-> **Status:** ZPLC 2.1 (2.1.0 installers and `SHA256SUMS` are published when the release is cut). Limits and evidence: [Safety and limitations](docs/docs/safety-and-limitations.md) · [Hardware support](docs/docs/reference/capabilities-evidence.md).
+> **Status:** ZPLC 2.1 (2.1.0 installers and `SHA256SUMS` are published when the release is cut). Limits and evidence: [Safety and limitations](docs/docs/safety-and-limitations.md) · [Hardware support](docs/docs/reference/capabilities-evidence.md). Every board is cross-build only; no physical board run is recorded.
 
 [Download ZPLC](https://github.com/eduardojvieira/ZPLC/releases) · [Documentation](https://eduardojvieira.github.io/ZPLC/) · MIT licence
 
@@ -18,12 +18,12 @@ ZPLC is one free desktop application that takes you from your first rung of Ladd
 [![C99](https://img.shields.io/badge/C-C99-green.svg)](https://en.wikipedia.org/wiki/C99)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 
-| Leg                     | What you do                                              | What ZPLC gives                                                                                                                                           |
-| ----------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Learn**               | Understand an idea and practise it                       | The built-in course inside ZPLC, in five IEC 61131-3 languages (English and Spanish)                                                                      |
-| **Program**             | Write, read and change a program                         | Desktop editors for ST, IL, LD, FBD and SFC, the compiler, the built-in assistant and an MCP server                                                       |
-| **Simulate and check**  | See the program run a plant and know whether it is right | A 3D plant with physics, scripted scenario tests and deterministic grading, with no hardware needed                                                       |
-| **Take it to hardware** | Run the same bytecode on a board                         | A small C99 runtime on low-cost Zephyr microcontrollers (seven board profiles, cross-build only) and a connected board that can drive the simulated plant |
+| Leg                     | What you do                                              | What ZPLC gives                                                                                                                                                                                                                                                                            |
+| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Learn**               | Understand an idea and practise it                       | The built-in course inside ZPLC, in five IEC 61131-3 languages (English and Spanish)                                                                                                                                                                                                       |
+| **Program**             | Write, read and change a program                         | Desktop editors for ST, IL, LD, FBD and SFC, the compiler, the built-in assistant and an MCP server                                                                                                                                                                                        |
+| **Simulate and check**  | See the program run a plant and know whether it is right | A 3D plant with physics, scripted scenario tests and deterministic grading, with no hardware needed                                                                                                                                                                                        |
+| **Take it to hardware** | Run the same bytecode on a board                         | A small C99 runtime on low-cost Zephyr microcontrollers (seven board profiles, cross-build only) and [plant I/O mode](docs/docs/plant/io-mode.md), which lets a board run your program against the simulated plant (shown on the host, native simulator and QEMU; no board has run it yet) |
 
 ## Download
 
@@ -54,7 +54,7 @@ the only channel that exists today. The 2.1.0 installers and their `SHA256SUMS` 
 
 ## Try it
 
-1. Download the installer for your system from [GitHub Releases](https://github.com/eduardojvieira/ZPLC/releases) and verify it: [Windows](docs/docs/getting-started/install.md#windows) · [macOS](docs/docs/getting-started/install.md#macos) · [Linux](docs/docs/getting-started/install.md#linux).
+1. Download the installer for your system from [GitHub Releases](https://github.com/eduardojvieira/ZPLC/releases) and [verify it](docs/docs/getting-started/install.md#verify-the-download); first-launch steps: [Windows](docs/docs/getting-started/install.md#windows) · [macOS](docs/docs/getting-started/install.md#macos) · [Linux](docs/docs/getting-started/install.md#linux).
 2. Open ZPLC. Windows and macOS warn about unsigned apps; the install page shows how to continue.
 3. To start learning from zero, choose **Learn** on the Welcome screen and press **Start the course** ([Your first blink in simulation](docs/docs/learn/lessons/first-blink-simulation.md), or start the Ladder path at [What a PLC is: your first rung](docs/docs/learn/lessons/ld-what-is-a-plc.md)).
 4. Or copy the **Blinky (structured text)** example, compile it, check that the target selector says **Simulation**, and press **Run** (a simulation needs no **Connect**). The tutorial [Blink without hardware](docs/docs/tutorials/blink-without-hardware.md) walks through it, ending in a passing scenario test.
@@ -103,6 +103,8 @@ installs the locked dependencies, builds the compiler package and builds the
 native simulator (`firmware/lib/zplc_core/build/zplc_runtime`):
 
 ```bash
+git clone https://github.com/eduardojvieira/ZPLC.git
+cd ZPLC
 bun run setup
 bun run dev
 ```
@@ -114,13 +116,13 @@ for Linux, macOS and Windows; there is no hosted browser version.
 
 ### Runtime on your computer
 
+From the same clone:
+
 ```bash
-git clone https://github.com/eduardojvieira/ZPLC.git
-cd ZPLC
 cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build -DCMAKE_BUILD_TYPE=Release
 cmake --build firmware/lib/zplc_core/build --parallel
 ctest --test-dir firmware/lib/zplc_core/build --output-on-failure   # run the C tests
-./firmware/lib/zplc_core/build/zplc_runtime                         # run the demo runtime
+ZPLC_PERSIST_ROOT=$(mktemp -d) ./firmware/lib/zplc_core/build/zplc_runtime   # a stdio session host: prints session.ready, then waits for framed requests
 ```
 
 ### Firmware for a board
