@@ -6,9 +6,9 @@ El temporizador **TP**, el **temporizador de pulso**, lo resuelve. Es un bloque 
 
 ```st
 VAR
-    Dosis : TP;
+    Dose : TP;
 END_VAR
-Dosis(IN := Mano, PT := T#400ms);
+Dose(IN := Hand, PT := T#400ms);
 ```
 
 - Cuando `IN` pasa de OFF a ON, `Q` pasa a ON en ese ciclo de escaneo y el reloj empieza a contar.
@@ -57,7 +57,7 @@ El tercer contacto, de {{t:1500}} ms a {{t:1520}} ms, llegó mientras ese pulso 
 ```quiz
 question: En el dispensador de jabón, una mano permanece 900 ms bajo el sensor. ¿Cuánto tiempo está la válvula en ON?
 options:
-  - { text: 'Los 400 ms del valor preestablecido', correct: true, feedback: 'Sí. En la ejecución la válvula se abrió a los {{t:100}} ms y se cerró a los {{t:500}} ms, aunque Hand siguió en ON hasta los {{t:1000}} ms.' }
+  - { text: 'Los 400 ms del valor preestablecido', correct: true, feedback: 'Sí. En la ejecución la válvula se abrió a los 100 ms y se cerró a los 500 ms, aunque Hand siguió en ON hasta los 1000 ms.' }
   - { text: 'Los 900 ms que permanece la mano', feedback: 'Eso es lo que haría la salida si copiara Hand. Un temporizador de pulso termina su pulso por sí solo, después de su valor preestablecido.' }
   - { text: '400 ms, y otros 400 ms mientras la mano sigue ahí', feedback: 'El pulso no se repite mientras la entrada sigue en ON. Un pulso nuevo necesita que la entrada caiga y vuelva a subir.' }
 ```
@@ -65,11 +65,11 @@ options:
 ```quiz
 question: La válvula está en ON por una dosis y una mano toca el sensor otra vez antes de que termine la dosis. ¿Qué pasa?
 options:
-  - { text: 'La dosis termina a su hora y el contacto se ignora', correct: true, feedback: 'Correcto. En la ejecución el contacto de los {{t:1500}} ms llegó durante el pulso que empezó a los {{t:1200}} ms: la válvula se cerró a los {{t:1600}} ms y volvió a abrirse solo con el contacto de los {{t:2000}} ms.' }
+  - { text: 'La dosis termina a su hora y el contacto se ignora', correct: true, feedback: 'Correcto. En la ejecución el contacto de los 1500 ms llegó durante el pulso que empezó a los 1200 ms: la válvula se cerró a los 1600 ms y volvió a abrirse solo con el contacto de los 2000 ms.' }
   - { text: 'La dosis se alarga 400 ms', feedback: 'Una subida de la entrada mientras Q está en ON no reinicia el reloj.' }
   - { text: 'La válvula se cierra de inmediato y empieza una dosis nueva', feedback: 'El pulso llega hasta su final haga lo que haga la entrada.' }
 ```
 
 ## Qué hará en la práctica
 
-Una bomba de lubricación tiene un pulsador y un interruptor de resguardo. El proyecto inicial copia el pulsador a la bomba. Usted hará que cada pulsación dé un pulso de {{t:500}} ms y decidirá qué puede y qué no puede hacer el resguardo, y después pulsará {{ui:learn.check}}. El escenario mantiene el pulsador {{t:900}} ms y abre y cierra el resguardo en {{t:3400}} ms.
+Una bomba de lubricación tiene un pulsador y un interruptor de la protección. El proyecto inicial copia el pulsador a la bomba. Usted hará que cada pulsación dé un pulso de {{t:500}} ms y decidirá qué puede y qué no puede hacer la protección, y después pulsará {{ui:learn.check}}. El escenario mantiene el pulsador {{t:900}} ms y abre y cierra la protección en {{t:3400}} ms.

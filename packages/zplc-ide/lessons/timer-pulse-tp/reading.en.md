@@ -57,7 +57,7 @@ The third touch, from {{t:1500}} ms to {{t:1520}} ms, came while that pulse was 
 ```quiz
 question: In the soap dispenser, a hand stays under the sensor for 900 ms. How long is the valve ON?
 options:
-  - { text: 'The 400 ms of the preset', correct: true, feedback: 'Yes. In the run the valve opened at {{t:100}} ms and closed at {{t:500}} ms, although Hand stayed ON until {{t:1000}} ms.' }
+  - { text: 'The 400 ms of the preset', correct: true, feedback: 'Yes. In the run the valve opened at 100 ms and closed at 500 ms, although Hand stayed ON until 1000 ms.' }
   - { text: 'The 900 ms that the hand stays', feedback: 'That is what the output would do if it copied Hand. A pulse timer ends its pulse by itself, after its preset.' }
   - { text: '400 ms, then another 400 ms while the hand is still there', feedback: 'The pulse does not repeat while the input stays ON. A new pulse needs the input to fall and rise again.' }
 ```
@@ -65,7 +65,7 @@ options:
 ```quiz
 question: The valve is ON for a dose and a hand touches the sensor again before the dose ends. What happens?
 options:
-  - { text: 'The dose ends at its time, and the touch is ignored', correct: true, feedback: 'Right. In the run the touch at {{t:1500}} ms came during the pulse that started at {{t:1200}} ms: the valve closed at {{t:1600}} ms and opened again only with the touch at {{t:2000}} ms.' }
+  - { text: 'The dose ends at its time, and the touch is ignored', correct: true, feedback: 'Right. In the run the touch at 1500 ms came during the pulse that started at 1200 ms: the valve closed at 1600 ms and opened again only with the touch at 2000 ms.' }
   - { text: 'The dose is extended by 400 ms', feedback: 'A rise of the input while Q is ON does not restart the clock.' }
   - { text: 'The valve closes at once and a new dose starts', feedback: 'The pulse runs to its end whatever the input does.' }
 ```

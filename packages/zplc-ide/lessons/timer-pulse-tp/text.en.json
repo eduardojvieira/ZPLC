@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/LubePulse.st the input Press is the button of a lubrication pump, GuardClosed is TRUE while the guard of the machine is closed, and Pump is the pump. Each press while the guard is closed must switch Pump ON for {{t:500}} ms, however long the button stays pressed. A press while the guard is open does nothing, not even if the guard closes soon after. A pulse that has started always runs to its end, even when the guard opens before it.",
+      "body": "In src/LubePulse.st the input Press is the button of a lubrication pump, GuardClosed is TRUE while the guard of the machine is closed, and Pump is the pump. Each press while the guard is closed must switch Pump ON for {{t:500}} ms, however long the button stays pressed. A press made and released while the guard is open does nothing, even when the guard closes afterwards. A pulse that has started always runs to its end, even when the guard opens before it.",
       "checkpoint": "You can say how long Pump must be ON after a press, and what a press does while the guard is open."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a press of half a second should have ended. Make Pump follow what the objective says at every moment of the scenario. The inputs and the output are declared; you write the rest.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended. Make Pump follow what the objective says at every moment of the scenario. The inputs and the output are declared; you write the rest.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:800}} ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at {{t:2400}} ms and at {{t:3000}} ms. When the guard is open, what should a press do, and what should the guard do to a pulse that is already running?"
+      "text": "Open the trace at {{t:800}} ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at {{t:2400}} ms and at {{t:3000}} ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
     },
     {
       "level": 2,
-      "text": "Add VAR Shot : TP; END_VAR under the declarations of the inputs and the output, delete the statement Pump := Press; and write Shot(IN := Press AND GuardClosed, PT := T#500ms); Pump := Shot.Q; The call goes in the program on every scan. The AND stands inside the call, so a press with the guard open never starts the pulse. Pump is not combined with GuardClosed again after the call, so a pulse that has started ends by itself."
+      "text": "Add VAR Shot : TP; END_VAR under the declarations of the inputs and the output, delete the statement Pump := Press; and write Shot(IN := Press AND GuardClosed, PT := T#500ms); Pump := Shot.Q; The call goes in the program on every scan. The AND stands inside the call, so the pulse starts only on a scan in which Press and GuardClosed are both TRUE. Pump is not combined with GuardClosed again after the call, so a pulse that has started ends by itself."
     }
   ],
   "faultCases": [
-    "The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a press of half a second should have ended."
+    "The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended."
   ]
 }

@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timer-pulse-tp. Do not edit. >>> */}
 
-Encienda una bomba de lubricación durante un tiempo fijo con una pulsación, por mucho que se mantenga el pulsador y haga lo que haga el resguardo después.
+Encienda una bomba de lubricación durante un tiempo fijo con una pulsación, por mucho que se mantenga el pulsador y haga lo que haga la protección después.
 
 ## Datos
 
@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección maneja una bomba de lubricación desde un pulsador y un interruptor de resguardo; una placa del estudiante no tiene bomba, y el escenario aporta el pulsador y el resguardo. Complétela en Simulación, donde el pulsador y el resguardo forman parte del escenario.
+La lección maneja una bomba de lubricación desde un pulsador y un interruptor de la protección; una placa del estudiante no tiene bomba, y el escenario aporta el pulsador y la protección. Complétela en Simulación, donde el pulsador y la protección forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/timer-pulse-tp <<< */}
 
