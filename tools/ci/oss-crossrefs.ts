@@ -44,7 +44,8 @@ interface RepoIndex {
 
 function loadRepoIndex(root: string): RepoIndex | null {
   const git = Bun.spawnSync(['git', '-C', root, 'ls-files', '-z'], { stdout: 'pipe', stderr: 'pipe' });
-  if (git.exitCode !== 0) return null;
+  // an ignored folder of a repository lists nothing: that is not an empty repository
+  if (git.exitCode !== 0 || git.stdout.length === 0) return null;
   const files = new Set<string>();
   const dirs = new Set<string>();
   for (const entry of git.stdout.toString('utf8').split('\0')) {
@@ -200,6 +201,8 @@ export function checkCrossrefs(root: string = resolve(import.meta.dir, '..', '..
     const agentsPath = join(root, 'AGENTS.md');
     allTargets = [...(existsSync(agentsPath) ? [agentsPath] : []), ...specFiles, ...docsEnFiles, ...docsEsFiles];
   }
+
+  if (allTargets.length === 0) findings.push({ file: '.', line: 0, rule: 'repo-path', message: `no file to check under ${root}` });
 
   const { ids: validReqs, prefixes: knownPrefixes } = loadValidRequirements(root, specFiles);
   const validDecisions = loadValidDecisions(specFiles);

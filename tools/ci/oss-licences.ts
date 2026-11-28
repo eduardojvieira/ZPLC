@@ -27,7 +27,8 @@ const EXCLUDED_ASSET = /^(?:specs\/|.*\/fixtures\/|firmware\/.*\/tests\/)/;
 const BROAD_CODE_ROOTS = new Set(['firmware/', 'packages/', 'tools/', 'scripts/', 'conformance/', 'examples/']);
 
 /** Licence cell values that are placeholders or non-licences and MUST fail open checks. */
-const INVALID_LICENCE = /^(?:tbd|todo|none|unknown|n\/a|not\s+applicable|ninguno|no\s+aplica|desconocid[oa]|pendiente|\?+|-+)$/i;
+const INVALID_LICENCE =
+  /^(?:tbd|todo|none|unknown|n\/a|not\s+applicable|ninguno|no\s+aplica|desconocid[oa]|pendiente|pending|to be decided|tbc|\?+|-+)$/i;
 
 const REPO_PROMPT_PATH_RE = /\b((?:docs|packages|tools|specs|scripts|firmware)\/[A-Za-z0-9_.\-/]+)\b/g;
 
@@ -44,7 +45,8 @@ function isValidLicenceCell(cell: string): boolean {
 /** Enumerate repository files via `git ls-files`, falling back to a directory walk outside a git repository. */
 function listRepoFiles(root: string): string[] {
   const git = Bun.spawnSync(['git', '-C', root, 'ls-files', '-z'], { stdout: 'pipe', stderr: 'pipe' });
-  if (git.exitCode === 0) {
+  // an ignored folder of a repository lists nothing: walk it instead
+  if (git.exitCode === 0 && git.stdout.length > 0) {
     return git.stdout
       .toString('utf8')
       .split('\0')

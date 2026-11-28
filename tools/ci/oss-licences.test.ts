@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -222,5 +222,20 @@ describe('OSS-002 licence and origin-record guard', () => {
     gitAddAll(dir);
     const findings = checkOssLicences(dir);
     expect(findings.some((f) => f.rule === 'font-licence' && f.file.includes('Unknown.woff2'))).toBe(true);
+  });
+});
+
+describe('--root inside an ignored folder of a repository', () => {
+  test('an ignored folder of a repository is checked like a plain folder, not skipped', () => {
+    const outer = mkdtempSync(join(tmpdir(), 'zplc-oss-ignored-'));
+    dirs.push(outer);
+    write(outer, '.gitignore', 'red/\n');
+    gitAddAll(outer);
+    const red = join(outer, 'red');
+    const fixture = makeFixture();
+    rmSync(join(fixture, '.git'), { recursive: true, force: true });
+    cpSync(fixture, red, { recursive: true });
+    write(red, 'docs/static/img/launch/hero.png', 'png');
+    expect(checkOssLicences(red).some((finding) => JSON.stringify(finding).includes('hero.png'))).toBe(true);
   });
 });
