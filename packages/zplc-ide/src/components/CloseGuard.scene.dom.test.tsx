@@ -35,6 +35,9 @@ const { saveAllDocuments } = await import('../store/saveAll');
 const { CloseGuard } = await import('./CloseGuard');
 const { NavigatorDialogs } = await import('../navigator/NewObjectMenu');
 const { closeProjectCommand, useNavigatorRequests } = await import('../navigator/navigatorRequests');
+const { useShellLayout } = await import('../store/useShellLayout');
+const { NewProjectDialog } = await import('./NewProjectDialog');
+const { useNewProjectDialog } = await import('../store/newProjectDialog');
 const { useLessonCheck } = await import('../learn/useLessonCheck');
 
 const writable = (label: string, name: string) => ({
@@ -200,5 +203,77 @@ describe('an unsaved scene and the lesson Check (FLW-005)', () => {
     useIDEStore.setState({ loadedFiles: new Map([['f1', { ...modified } as never]]) });
     await dom.settle();
     expect([unsaved, canRun]).toEqual([true, false]);
+  });
+});
+
+describe('the project close from the Plant activity (FLW-005)', () => {
+  it('FLW-005 Close the project with an unsaved scene while the Plant activity is shown brings the project view with the dialog', () => {
+    openProject();
+    editScene();
+    useShellLayout.getState().showActivity('plant');
+    closeProjectCommand();
+    expect(useShellLayout.getState().activityView).toBe('project');
+    expect(useNavigatorRequests.getState().closing).toBe(true);
+  });
+
+  it('FLW-005 Close the project with nothing unsaved closes at once and leaves the activity alone', () => {
+    openProject();
+    useShellLayout.getState().showActivity('plant');
+    closeProjectCommand();
+    expect(useNavigatorRequests.getState().closing).toBe(false);
+    expect(useIDEStore.getState().isProjectOpen).toBe(false);
+    expect(useShellLayout.getState().activityView).toBe('plant');
+    useShellLayout.getState().showActivity('project');
+  });
+});
+
+describe('a new project with unsaved work (FLW-005)', () => {
+  const folder = (label: string) => handle(label);
+  it('FLW-005 New project with an unsaved scene is refused, the scene is kept and the form says why', async () => {
+    openProject();
+    editScene();
+    (window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = async () => folder('B');
+    useNewProjectDialog.setState({ open: true });
+    const view = dom.render(createElement(NewProjectDialog));
+    await view.user.click(button(dom.t('project.new.chooseFolder')));
+    await dom.settle();
+    await view.user.click(button(dom.t('project.new.create')));
+    await dom.settle();
+    expect(useIDEStore.getState().projectName).toBe('A');
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+    expect(document.body.textContent).toContain('Save or discard changes before opening another folder.');
+    useNewProjectDialog.setState({ open: false });
+  });
+
+  it('FLW-005 New project with a modified file is refused as the other paths do', async () => {
+    openProject(new Map([['f1', { ...modified } as never]]));
+    expect(await useIDEStore.getState().createNewProjectInFolder({ handle: folder('B'), name: 'B' } as never)).toBe(false);
+    expect(useIDEStore.getState().projectName).toBe('A');
+    expect(useIDEStore.getState().projectOpenError).toContain('Save or discard');
+  });
+});
+
+describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
+  it('FLW-005 Save and close of the project with a scene that cannot be written stays open and says so', async () => {
+    openProject();
+    useIDEStore.setState({
+      directoryHandle: { name: 'A', getFileHandle: async () => { throw new Error('disk full'); }, getDirectoryHandle: async () => { throw new Error('disk full'); } } as never,
+    });
+    editScene();
+    const view = dom.render(createElement(NavigatorDialogs));
+    closeProjectCommand();
+    await dom.settle();
+    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await dom.settle();
+    expect(useIDEStore.getState().isProjectOpen).toBe(true);
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('Probe floor'))).toBe(true);
+  });
+
+  it('FLW-005 two unsaved items with the same name are both listed', async () => {
+    openProject(new Map([['f1', { ...modified } as never], ['f2', { ...modified, id: 'f2', path: 'lib/main.st' } as never]]));
+    dom.render(createElement(NavigatorDialogs));
+    closeProjectCommand();
+    await dom.settle();
+    expect([...document.querySelectorAll('[data-unsaved-changes-dialog] li')].map((li) => li.textContent)).toEqual(['main.st', 'main.st']);
   });
 });
