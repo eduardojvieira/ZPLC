@@ -15,7 +15,7 @@
       "model": "not reported by tool on success (agy 1.4.5 image generation backend)",
       "prompt": "docs/design/prompts/h1-hero-rung-to-terminal.try3.txt",
       "date": "2026-10-24",
-      "postProcessing": "Resized and converted to AVIF from the hero-rung-to-terminal.avif source with ImageMagick: magick <generated>.png -resize 720x -quality 72 hero-rung-to-terminal-720.avif",
+      "postProcessing": "Resized and converted to AVIF from the generated PNG (the same image as hero-rung-to-terminal.avif) with ImageMagick: magick <generated>.png -resize 720x -quality 72 hero-rung-to-terminal-720.avif",
       "licence": "MIT (LICENSE)"
     },
     "hero-rung-to-terminal-1080.avif": {
@@ -23,7 +23,7 @@
       "model": "not reported by tool on success (agy 1.4.5 image generation backend)",
       "prompt": "docs/design/prompts/h1-hero-rung-to-terminal.try3.txt",
       "date": "2026-10-24",
-      "postProcessing": "Resized and converted to AVIF from the hero-rung-to-terminal.avif source with ImageMagick: magick <generated>.png -resize 1080x -quality 72 hero-rung-to-terminal-1080.avif",
+      "postProcessing": "Resized and converted to AVIF from the generated PNG (the same image as hero-rung-to-terminal.avif) with ImageMagick: magick <generated>.png -resize 1080x -quality 72 hero-rung-to-terminal-1080.avif",
       "licence": "MIT (LICENSE)"
     },
     "plant-tank-light.avif": {
