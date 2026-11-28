@@ -25,7 +25,8 @@ const INDEX_FILES = [
 ] as const;
 
 /** Generated output paths that are intentionally untracked and valid in documentation prose. */
-const ALLOWED_UNTRACKED_PATHS = new Set(['docs/build']);
+/** Build outputs the build instructions name: made by a command, never tracked. */
+const ALLOWED_UNTRACKED_PATHS = new Set(['docs/build', 'firmware/lib/zplc_core/build/zplc_runtime']);
 
 /** Exact file:line locations that intentionally quote a previously wrong citation to explain the fix or requirement. */
 const HISTORICAL_QUOTE_ALLOWLIST = new Set<string>([
