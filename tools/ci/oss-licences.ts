@@ -3,7 +3,7 @@
 //
 //   bun tools/ci/oss-licences.ts [--root <dir>]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 export interface LicenceFinding {
   file: string;
@@ -13,51 +13,105 @@ export interface LicenceFinding {
 
 export const ORIGIN_FIELDS = ['tool', 'model', 'prompt', 'date', 'postProcessing', 'licence'] as const;
 
-const IMAGE_EXT = /\.(png|jpe?g|webp|avif|gif)$/i;
-const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|webp|avif|gif|svg|ico|icns)$/i;
+const FONT_EXT = /\.(woff2?|ttf|otf|eot)$/i;
+const AUDIO_EXT = /\.(mp3|wav|ogg|flac|m4a|aac|opus)$/i;
+const MODEL_3D_EXT = /\.(glb|gltf|obj|fbx|stl|usdz|dae|3ds|ply)$/i;
 
 export const EN_LICENCE_DOC = 'docs/docs/reference/licences.md';
 export const ES_LICENCE_DOC = 'docs/i18n/es/docusaurus-plugin-content-docs/current/reference/licences.md';
 
-/** Every bundled asset family (and the course) that must carry a stated licence in both licence pages. */
-export const BUNDLED_FAMILIES: ReadonlyArray<{ id: string; checkPath: string; docToken: string }> = [
-  { id: 'source-code', checkPath: 'firmware', docToken: 'firmware/' },
-  { id: 'course-content', checkPath: 'packages/zplc-ide/lessons', docToken: 'packages/zplc-ide/lessons/' },
-  {
-    id: 'plant-textures',
-    checkPath: 'packages/zplc-ide/src/plant/assets/textures',
-    docToken: 'packages/zplc-ide/src/plant/assets/textures/',
-  },
-  { id: 'studio-fonts', checkPath: 'packages/zplc-ide/src/assets/fonts', docToken: 'packages/zplc-ide/src/assets/fonts/' },
-  { id: 'docs-fonts', checkPath: 'docs/static/fonts', docToken: 'docs/static/fonts/' },
-  { id: 'brand-marks', checkPath: 'tools/brand', docToken: 'tools/brand/' },
-  { id: 'docs-generated-images', checkPath: 'docs/static/img/generated', docToken: 'docs/static/img/generated/' },
-  { id: 'docs-screenshots', checkPath: 'docs/static/img/editors', docToken: 'docs/static/img/editors/' },
-  { id: 'public-template-icon', checkPath: 'packages/zplc-ide/public/vite.svg', docToken: 'packages/zplc-ide/public/vite.svg' },
-];
+const EXCLUDED_ASSET = /^(?:specs\/|.*\/fixtures\/|firmware\/.*\/tests\/)/;
 
-function checkOriginFields(file: string, subject: string, record: Record<string, unknown>): LicenceFinding[] {
+/** Broad source-code roots that cover code in the Source Code row, not individual binary/media asset families. */
+const BROAD_CODE_ROOTS = new Set(['firmware/', 'packages/', 'tools/', 'scripts/', 'conformance/', 'examples/']);
+
+/** Licence cell values that are placeholders or non-licences and MUST fail open checks. */
+const INVALID_LICENCE = /^(?:tbd|todo|none|unknown|n\/a|not\s+applicable|ninguno|no\s+aplica|desconocid[oa]|pendiente|\?+|-+)$/i;
+
+const REPO_PROMPT_PATH_RE = /\b((?:docs|packages|tools|specs|scripts|firmware)\/[A-Za-z0-9_.\-/]+)\b/g;
+
+function isAssetFile(rel: string): boolean {
+  return IMAGE_EXT.test(rel) || FONT_EXT.test(rel) || AUDIO_EXT.test(rel) || MODEL_3D_EXT.test(rel);
+}
+
+function isValidLicenceCell(cell: string): boolean {
+  const trimmed = cell.trim();
+  if (trimmed === '' || /^[-:]+$/.test(trimmed)) return false;
+  return !INVALID_LICENCE.test(trimmed);
+}
+
+/** Enumerate repository files via `git ls-files`, falling back to a directory walk outside a git repository. */
+function listRepoFiles(root: string): string[] {
+  const git = Bun.spawnSync(['git', '-C', root, 'ls-files', '-z'], { stdout: 'pipe', stderr: 'pipe' });
+  if (git.exitCode === 0) {
+    return git.stdout
+      .toString('utf8')
+      .split('\0')
+      .filter((entry) => entry !== '')
+      .sort();
+  }
+  const skipDirs = new Set(['.git', 'node_modules', '.cache', 'build', 'dist']);
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (skipDirs.has(entry.name)) continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else out.push(relative(root, full).split(sep).join('/'));
+    }
+  };
+  if (existsSync(root)) walk(root);
+  return out.sort();
+}
+
+interface ParsedTableRow {
+  tokens: string[];
+  licence: string;
+}
+
+function parseLicenceTableRows(markdown: string): ParsedTableRow[] {
+  const rows: ParsedTableRow[] = [];
+  for (const line of markdown.split('\n')) {
+    if (!line.trim().startsWith('|')) continue;
+    const cells = line
+      .split('|')
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    if (cells.length < 3) continue;
+    if (cells.every((cell) => /^[-:]+$/.test(cell))) continue;
+    const tokens = [...cells[1]!.matchAll(/`([^`]+)`/g)].map((m) => m[1]!.trim());
+    rows.push({ tokens, licence: cells[2]! });
+  }
+  return rows;
+}
+
+function tokenCoversFile(token: string, rel: string): boolean {
+  if (token.endsWith('/')) return rel.startsWith(token);
+  return rel === token;
+}
+
+function checkOriginFields(root: string, file: string, subject: string, record: Record<string, unknown>): LicenceFinding[] {
   const findings: LicenceFinding[] = [];
   for (const field of ORIGIN_FIELDS) {
     const value = record[field];
     if (typeof value !== 'string' || value.trim() === '') {
       findings.push({ file, rule: 'origin-record', message: `${subject}: missing or empty "${field}" in origin record` });
+      continue;
+    }
+    if (field === 'licence' && !isValidLicenceCell(value)) {
+      findings.push({ file, rule: 'origin-record', message: `${subject}: invalid licence "${value.trim()}" in origin record` });
+    }
+    if (field === 'prompt') {
+      for (const match of value.matchAll(REPO_PROMPT_PATH_RE)) {
+        const promptRel = match[1]!;
+        if (!existsSync(join(root, promptRel))) {
+          findings.push({ file, rule: 'origin-record', message: `${subject}: prompt file "${promptRel}" does not exist` });
+        }
+      }
     }
   }
   return findings;
-}
-
-/** Check that a markdown table row mentioning `token` has a non-empty Licence cell (3rd column). */
-function hasStatedLicence(markdown: string, token: string): boolean {
-  for (const line of markdown.split('\n')) {
-    if (!line.trim().startsWith('|') || !line.includes(token)) continue;
-    const cells = line
-      .split('|')
-      .slice(1, -1)
-      .map((cell) => cell.trim());
-    if (cells.length >= 3 && cells[2] !== '' && !/^[-:]+$/.test(cells[2]!)) return true;
-  }
-  return false;
 }
 
 function checkPlantTextureProvenance(root: string): LicenceFinding[] {
@@ -81,7 +135,7 @@ function checkPlantTextureProvenance(root: string): LicenceFinding[] {
     }
     try {
       const parsed = JSON.parse(readFileSync(provPath, 'utf8')) as Record<string, unknown>;
-      findings.push(...checkOriginFields(provRel, entry, parsed));
+      findings.push(...checkOriginFields(root, provRel, entry, parsed));
     } catch (error) {
       findings.push({ file: provRel, rule: 'origin-record', message: `invalid JSON: ${(error as Error).message}` });
     }
@@ -89,14 +143,23 @@ function checkPlantTextureProvenance(root: string): LicenceFinding[] {
   return findings;
 }
 
+function walkFilesRelative(dir: string, base: string = dir, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkFilesRelative(full, base, out);
+    else out.push(relative(base, full).split(sep).join('/'));
+  }
+  return out;
+}
+
 function checkGeneratedDocsProvenance(root: string): LicenceFinding[] {
   const findings: LicenceFinding[] = [];
   const genDir = join(root, 'docs/static/img/generated');
   if (!existsSync(genDir)) return findings;
-  const images = readdirSync(genDir)
-    .filter((name) => IMAGE_EXT.test(name))
+  const generatedFiles = walkFilesRelative(genDir)
+    .filter((rel) => rel !== 'provenance.json' && rel !== 'README.md')
     .sort();
-  if (images.length === 0) return findings;
+  if (generatedFiles.length === 0) return findings;
   const provRel = 'docs/static/img/generated/provenance.json';
   const provPath = join(root, provRel);
   if (!existsSync(provPath)) {
@@ -111,13 +174,13 @@ function checkGeneratedDocsProvenance(root: string): LicenceFinding[] {
     return findings;
   }
   const assets = parsed.assets ?? {};
-  for (const image of images) {
+  for (const image of generatedFiles) {
     const entry = assets[image];
     if (!entry || typeof entry !== 'object') {
       findings.push({ file: `docs/static/img/generated/${image}`, rule: 'origin-record', message: 'no entry in provenance.json' });
       continue;
     }
-    findings.push(...checkOriginFields(provRel, image, entry));
+    findings.push(...checkOriginFields(root, provRel, image, entry));
   }
   return findings;
 }
@@ -125,30 +188,96 @@ function checkGeneratedDocsProvenance(root: string): LicenceFinding[] {
 function checkFontLicences(root: string): LicenceFinding[] {
   const findings: LicenceFinding[] = [];
   const fontsDir = join(root, 'packages/zplc-ide/src/assets/fonts');
-  const registryPath = join(root, 'scripts/release/font-licences.json');
-  if (!existsSync(fontsDir) || !existsSync(registryPath)) return findings;
-  let patterns: RegExp[] = [];
-  try {
-    const parsed = JSON.parse(readFileSync(registryPath, 'utf8')) as { fonts?: Array<{ pattern: string; licence?: string }> };
-    patterns = (parsed.fonts ?? [])
-      .filter((f) => typeof f.licence === 'string' && f.licence.trim() !== '')
-      .map((f) => new RegExp(f.pattern));
-  } catch (error) {
-    findings.push({
-      file: 'scripts/release/font-licences.json',
-      rule: 'font-licence',
-      message: `invalid JSON: ${(error as Error).message}`,
-    });
-    return findings;
+  const registryRel = 'scripts/release/font-licences.json';
+  const registryPath = join(root, registryRel);
+  if (existsSync(fontsDir)) {
+    const appFonts = walkFilesRelative(fontsDir)
+      .filter((rel) => FONT_EXT.test(rel))
+      .sort();
+    if (appFonts.length > 0) {
+      if (!existsSync(registryPath)) {
+        findings.push({
+          file: registryRel,
+          rule: 'font-licence',
+          message: 'font licence registry scripts/release/font-licences.json is missing',
+        });
+      } else {
+        let patterns: RegExp[] = [];
+        try {
+          const parsed = JSON.parse(readFileSync(registryPath, 'utf8')) as { fonts?: Array<{ pattern: string; licence?: string }> };
+          patterns = (parsed.fonts ?? [])
+            .filter((f) => typeof f.licence === 'string' && isValidLicenceCell(f.licence))
+            .map((f) => new RegExp(f.pattern));
+        } catch (error) {
+          findings.push({
+            file: registryRel,
+            rule: 'font-licence',
+            message: `invalid JSON: ${(error as Error).message}`,
+          });
+          return findings;
+        }
+        for (const rel of appFonts) {
+          const base = rel.slice(rel.lastIndexOf('/') + 1);
+          if (!patterns.some((re) => re.test(base))) {
+            findings.push({
+              file: `packages/zplc-ide/src/assets/fonts/${rel}`,
+              rule: 'font-licence',
+              message: 'bundled font has no valid licence entry in scripts/release/font-licences.json',
+            });
+          }
+        }
+      }
+    }
   }
-  for (const name of readdirSync(fontsDir).sort()) {
-    if (!FONT_EXT.test(name)) continue;
-    if (!patterns.some((re) => re.test(name))) {
-      findings.push({
-        file: `packages/zplc-ide/src/assets/fonts/${name}`,
-        rule: 'font-licence',
-        message: 'bundled font has no licence entry in scripts/release/font-licences.json',
-      });
+
+  const docsFontsDir = join(root, 'docs/static/fonts');
+  if (existsSync(docsFontsDir)) {
+    const docsFonts = walkFilesRelative(docsFontsDir)
+      .filter((rel) => FONT_EXT.test(rel))
+      .sort();
+    if (docsFonts.length > 0) {
+      const docsRegistryRel = 'docs/static/fonts/LICENSES.md';
+      const docsRegistryPath = join(root, docsRegistryRel);
+      if (!existsSync(docsRegistryPath)) {
+        findings.push({
+          file: docsRegistryRel,
+          rule: 'font-licence',
+          message: 'documentation font licence file docs/static/fonts/LICENSES.md is missing',
+        });
+      } else {
+        const text = readFileSync(docsRegistryPath, 'utf8');
+        const fontRows = new Map<string, string>();
+        for (const line of text.split('\n')) {
+          if (!line.trim().startsWith('|')) continue;
+          const cells = line
+            .split('|')
+            .slice(1, -1)
+            .map((cell) => cell.trim());
+          if (cells.length < 4 || cells.every((c) => /^[-:]+$/.test(c))) continue;
+          const nameMatch = /`([^`]+)`/.exec(cells[0]!);
+          if (nameMatch) fontRows.set(nameMatch[1]!, cells[3]!);
+        }
+        for (const rel of docsFonts) {
+          const base = rel.slice(rel.lastIndexOf('/') + 1);
+          const licenceCell = fontRows.get(base) ?? fontRows.get(rel);
+          if (licenceCell === undefined || !isValidLicenceCell(licenceCell)) {
+            findings.push({
+              file: `docs/static/fonts/${rel}`,
+              rule: 'font-licence',
+              message: 'documentation font has no valid licence entry in docs/static/fonts/LICENSES.md',
+            });
+            continue;
+          }
+          const txtMatch = /`([^`]+\.txt)`/.exec(licenceCell);
+          if (txtMatch && !existsSync(join(docsFontsDir, txtMatch[1]!))) {
+            findings.push({
+              file: `docs/static/fonts/${txtMatch[1]!}`,
+              rule: 'font-licence',
+              message: `licence text referenced for ${rel} does not exist in docs/static/fonts/`,
+            });
+          }
+        }
+      }
     }
   }
   return findings;
@@ -171,6 +300,10 @@ export function checkOssLicences(root: string = resolve(import.meta.dir, '..', '
       }
     }
   }
+
+  const repoFiles = listRepoFiles(root);
+  const trackedAssets = repoFiles.filter((rel) => isAssetFile(rel) && !EXCLUDED_ASSET.test(rel));
+
   for (const docPath of [EN_LICENCE_DOC, ES_LICENCE_DOC]) {
     const full = join(root, docPath);
     if (!existsSync(full)) {
@@ -178,17 +311,62 @@ export function checkOssLicences(root: string = resolve(import.meta.dir, '..', '
       continue;
     }
     const text = readFileSync(full, 'utf8');
-    for (const family of BUNDLED_FAMILIES) {
-      if (!existsSync(join(root, family.checkPath))) continue;
-      if (!hasStatedLicence(text, family.docToken)) {
+    const rows = parseLicenceTableRows(text);
+
+    for (const row of rows) {
+      if (row.tokens.length > 0 && !isValidLicenceCell(row.licence)) {
         findings.push({
           file: docPath,
           rule: 'asset-family',
-          message: `asset family "${family.id}" (${family.docToken}) has no stated licence in table`,
+          message: `table row for ${row.tokens.join(', ')} has missing or placeholder licence "${row.licence}"`,
+        });
+      }
+    }
+
+    const validRows = rows.filter((row) => isValidLicenceCell(row.licence));
+
+    for (const requiredCore of ['firmware/', 'packages/zplc-ide/lessons/']) {
+      if (!existsSync(join(root, requiredCore))) continue;
+      const covered = validRows.some((row) => row.tokens.includes(requiredCore));
+      if (!covered) {
+        findings.push({
+          file: docPath,
+          rule: 'asset-family',
+          message: `core component "${requiredCore}" has no valid stated licence in table`,
+        });
+      }
+    }
+
+    for (const shipped of ['scripts/release/firmware-images.ts', 'scripts/release/binaries.ts']) {
+      if (!existsSync(join(root, shipped))) continue;
+      if (!validRows.some((row) => row.tokens.includes(shipped))) {
+        findings.push({
+          file: docPath,
+          rule: 'asset-family',
+          message: `shipped component staged by "${shipped}" has no valid stated licence in table`,
+        });
+      }
+    }
+    if (!text.includes('LICENSE.electron.txt') || !text.includes('LICENSES.chromium.html')) {
+      findings.push({
+        file: docPath,
+        rule: 'asset-family',
+        message: 'Electron and Chromium licence files (LICENSE.electron.txt, LICENSES.chromium.html) are not mentioned',
+      });
+    }
+
+    const validAssetTokens = validRows.flatMap((row) => row.tokens.filter((token) => !BROAD_CODE_ROOTS.has(token)));
+    for (const asset of trackedAssets) {
+      if (!validAssetTokens.some((token) => tokenCoversFile(token, asset))) {
+        findings.push({
+          file: docPath,
+          rule: 'asset-family',
+          message: `tracked asset "${asset}" is not covered by any table row with a valid licence`,
         });
       }
     }
   }
+
   findings.push(...checkPlantTextureProvenance(root));
   findings.push(...checkGeneratedDocsProvenance(root));
   findings.push(...checkFontLicences(root));

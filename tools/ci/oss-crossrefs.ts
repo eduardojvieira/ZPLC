@@ -6,9 +6,9 @@
 //   1. agents-rule: AGENTS.md rule/guideline/regla numbers are in range and match the rule's topic (not off-by-one).
 //   2. requirement-id: every requirement ID with a known spec prefix exists in the requirement indices or specs.
 //   3. decision-id: every D-nn decision ID cited exists in a spec decision table (or the retired D-02 -> S-5 note).
-//   4. repo-path: relative markdown links in AGENTS.md/specs and backtick repo paths in AGENTS.md/docs exist on disk.
+//   4. repo-path: relative markdown links in AGENTS.md/specs and backtick repo paths in AGENTS.md/docs exist in the repo.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 
 export interface CrossrefFinding {
   file: string;
@@ -27,8 +27,37 @@ const INDEX_FILES = [
 /** Generated output paths that are intentionally untracked and valid in documentation prose. */
 const ALLOWED_UNTRACKED_PATHS = new Set(['docs/build']);
 
-/** Historical notes that quote a previously wrong citation to explain the fix or requirement itself. */
-const HISTORICAL_QUOTE = /(?:still cites|citing rule 7|cite rule 7|as rule 7|not "rule 5"|wrong citation)/i;
+/** Exact file:line locations that intentionally quote a previously wrong citation to explain the fix or requirement. */
+const HISTORICAL_QUOTE_ALLOWLIST = new Set<string>([
+  'specs/012-zplc-2-1-plant-simulation/research.md:134',
+  'specs/014-zplc-2-1-release-quality/handoff.md:49',
+  'specs/014-zplc-2-1-release-quality/reviews/ai.md:87',
+  'specs/014-zplc-2-1-release-quality/spec.md:65',
+  'specs/014-zplc-2-1-release-quality/spec.md:238',
+]);
+
+interface RepoIndex {
+  fromGit: boolean;
+  files: Set<string>;
+  dirs: Set<string>;
+}
+
+function loadRepoIndex(root: string): RepoIndex | null {
+  const git = Bun.spawnSync(['git', '-C', root, 'ls-files', '-z'], { stdout: 'pipe', stderr: 'pipe' });
+  if (git.exitCode !== 0) return null;
+  const files = new Set<string>();
+  const dirs = new Set<string>();
+  for (const entry of git.stdout.toString('utf8').split('\0')) {
+    if (entry === '') continue;
+    files.add(entry);
+    let slash = entry.indexOf('/');
+    while (slash !== -1) {
+      dirs.add(entry.slice(0, slash));
+      slash = entry.indexOf('/', slash + 1);
+    }
+  }
+  return { fromGit: true, files, dirs };
+}
 
 function walkMarkdown(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -87,11 +116,14 @@ function loadValidDecisions(specFiles: readonly string[]): Set<string> {
   return decisions;
 }
 
-const AGENTS_RULE_RE =
-  /(?:AGENTS(?:\.md)?[^\n]{0,40}\b(?:rule|guideline|regla)\s+(\d+)|\b(?:rule|guideline|regla)\s+(\d+)\b[^\n]{0,40}AGENTS(?:\.md)?)/gi;
+const AGENTS_RULE_RE = new RegExp(
+  '(?:AGENTS(?:\\.md)?[^\\n]{0,40}?\\b(?:rule|guideline|regla)\\s+(\\d+)' +
+    '|(?<!constitution )\\b(?:rule|guideline|regla)\\s+(\\d+)\\b[^\\n]{0,40}?AGENTS(?:\\.md)?)',
+  'gi',
+);
 
 function checkAgentsRuleLine(rel: string, lineNo: number, line: string, maxRule: number): CrossrefFinding[] {
-  if (HISTORICAL_QUOTE.test(line)) return [];
+  if (HISTORICAL_QUOTE_ALLOWLIST.has(`${rel}:${lineNo}`)) return [];
   const findings: CrossrefFinding[] = [];
   for (const match of line.matchAll(AGENTS_RULE_RE)) {
     const num = Number(match[1] ?? match[2]);
@@ -136,14 +168,38 @@ const DEC_RE = /\b(D-\d{2})\b/g;
 const LINK_RE = /\[[^\]]*\]\(([^)]+)\)/g;
 const REPO_PATH_RE = /`((?:firmware|packages|tools|scripts|docs|specs|conformance|examples|\.github|\.specify)\/[A-Za-z0-9_.\-/]+)`/g;
 
+function repoPathExists(root: string, repoIndex: RepoIndex | null, candidate: string): boolean {
+  if (repoIndex) return repoIndex.files.has(candidate) || repoIndex.dirs.has(candidate);
+  return existsSync(join(root, candidate));
+}
+
 export function checkCrossrefs(root: string = resolve(import.meta.dir, '..', '..')): CrossrefFinding[] {
   const findings: CrossrefFinding[] = [];
   const maxRule = parseAgentsMaxRule(root);
-  const specFiles = walkMarkdown(join(root, 'specs')).sort();
-  const docsEnFiles = walkMarkdown(join(root, 'docs/docs')).sort();
-  const docsEsFiles = walkMarkdown(join(root, 'docs/i18n/es/docusaurus-plugin-content-docs/current')).sort();
-  const agentsPath = join(root, 'AGENTS.md');
-  const allTargets = [...(existsSync(agentsPath) ? [agentsPath] : []), ...specFiles, ...docsEnFiles, ...docsEsFiles];
+  const repoIndex = loadRepoIndex(root);
+
+  let specFiles: string[];
+  let allTargets: string[];
+  if (repoIndex) {
+    const sorted = [...repoIndex.files].sort();
+    specFiles = sorted.filter((rel) => rel.startsWith('specs/') && rel.endsWith('.md')).map((rel) => join(root, rel));
+    allTargets = sorted
+      .filter(
+        (rel) =>
+          rel === 'AGENTS.md' ||
+          (rel.endsWith('.md') &&
+            (rel.startsWith('specs/') ||
+              rel.startsWith('docs/docs/') ||
+              rel.startsWith('docs/i18n/es/docusaurus-plugin-content-docs/current/'))),
+      )
+      .map((rel) => join(root, rel));
+  } else {
+    specFiles = walkMarkdown(join(root, 'specs')).sort();
+    const docsEnFiles = walkMarkdown(join(root, 'docs/docs')).sort();
+    const docsEsFiles = walkMarkdown(join(root, 'docs/i18n/es/docusaurus-plugin-content-docs/current')).sort();
+    const agentsPath = join(root, 'AGENTS.md');
+    allTargets = [...(existsSync(agentsPath) ? [agentsPath] : []), ...specFiles, ...docsEnFiles, ...docsEsFiles];
+  }
 
   const { ids: validReqs, prefixes: knownPrefixes } = loadValidRequirements(root, specFiles);
   const validDecisions = loadValidDecisions(specFiles);
@@ -191,7 +247,10 @@ export function checkCrossrefs(root: string = resolve(import.meta.dir, '..', '..
           const [pathPart] = href.split('#');
           if (!pathPart) continue;
           const target = resolve(dirname(full), pathPart);
-          if (!existsSync(target)) {
+          const targetRel = relative(root, target).split(sep).join('/').replace(/\/+$/, '');
+          const exists =
+            repoIndex && !targetRel.startsWith('..') && targetRel !== '' ? repoPathExists(root, repoIndex, targetRel) : existsSync(target);
+          if (!exists) {
             findings.push({ file: rel, line: lineNo, rule: 'repo-path', message: `broken relative link "${href}"` });
           }
         }
@@ -201,7 +260,7 @@ export function checkCrossrefs(root: string = resolve(import.meta.dir, '..', '..
         for (const match of line.matchAll(REPO_PATH_RE)) {
           const candidate = match[1]!.replace(/\/+$/, '');
           if (/[<*{}]/.test(candidate) || candidate.includes('...') || ALLOWED_UNTRACKED_PATHS.has(candidate)) continue;
-          if (!existsSync(join(root, candidate))) {
+          if (!repoPathExists(root, repoIndex, candidate)) {
             findings.push({ file: rel, line: lineNo, rule: 'repo-path', message: `repository path "${candidate}" does not exist` });
           }
         }
