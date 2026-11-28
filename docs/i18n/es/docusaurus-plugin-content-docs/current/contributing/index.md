@@ -21,7 +21,7 @@ Esta página es para quienes modifican ZPLC. Indica qué verificación ejecutar 
 
 ## Compilar
 
-Desde un clon limpio, `bun run setup` instala las dependencias bloqueadas, compila el paquete del compilador y compila el runtime nativo (`firmware/lib/zplc_core/build/zplc_runtime`). Requiere Bun 1.3.14, CMake y un compilador C99; las pruebas de navegador de `bun run test:ide:ci` requieren además Chrome o Chromium (`ZPLC_CHROMIUM_BIN` si no está en `PATH`), y las pruebas de WebAssembly requieren clang y lld y se omiten sin ellos (`build:ide` funciona sin clang). `setup` no compila `zplc_loopback`, así que las pruebas de WebAssembly y de comunicación que lo necesitan se omiten hasta que lo compile con los comandos CMake del [README](https://github.com/eduardojvieira/ZPLC/blob/master/README.md#runtime-on-your-computer):
+Desde un clon limpio, `bun run setup` instala las dependencias bloqueadas, compila el paquete del compilador y compila el runtime nativo (`firmware/lib/zplc_core/build/zplc_runtime`). Requiere Bun 1.3.14, CMake y un compilador C99; las pruebas de navegador de `bun run test:ide:ci` requieren además Chrome o Chromium (`ZPLC_CHROMIUM_BIN` si no está en `PATH`), y las pruebas de WebAssembly requieren clang y lld y se omiten sin ellos (`build:ide` funciona sin clang). `setup` no compila `zplc_loopback`, así que las pruebas de comunicación que lo necesitan se omiten hasta que lo compile con los comandos CMake del [README](https://github.com/eduardojvieira/ZPLC/blob/master/README.md#runtime-on-your-computer):
 
 ```bash
 bun run setup

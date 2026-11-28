@@ -55,6 +55,7 @@ export const LESSON_IDS = [
   "step-times-sfc",
   "fault-stop-reset-sfc",
   "packing-station-sfc",
+  "st-if-then-else",
   "set-reset-alarm-latch-ladder",
   "boolean-logic-two-hand-guard-fbd",
   "timers-on-delay-off-delay-fbd",

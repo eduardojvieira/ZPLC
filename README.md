@@ -39,8 +39,8 @@ the only channel that exists today. The 2.1.0 installers and their `SHA256SUMS` 
 - Write programs in Structured Text, Instruction List, Ladder, FBD or SFC in ZPLC, including every standard function of the compiler in FBD and Ladder.
 - Compile them to `.zplc` bytecode and run them in the bundled host simulator, with no hardware.
 - Watch programs drive simulated 3D plants with physics, and test them with scripted scenarios from the Tests activity or `zplc-cli`.
-- Start from one of 124 example projects, such as a tank level controller, a conveyor, motor start/stop and a pedestrian crossing. They are in [`packages/zplc-ide/projects/`](packages/zplc-ide/projects/) and on the Welcome screen.
-- Learn PLC programming from zero with the built-in course: 97 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, with reading pages and try-it labs.
+- Start from one of 125 example projects, such as a tank level controller, a conveyor, motor start/stop and a pedestrian crossing. They are in [`packages/zplc-ide/projects/`](packages/zplc-ide/projects/) and on the Welcome screen.
+- Learn PLC programming from zero with the built-in course: 98 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, with reading pages and try-it labs.
 - Use the built-in assistant for reviewed code proposals, or connect an external AI agent over the bundled `zplc-mcp` server to read, write, build, test and debug in a private simulation; neither ever acts on hardware or on a session a person is running ([AI assistant and MCP](docs/docs/guides/ai-and-mcp.md)).
 - Build the runtime for seven Zephyr boards (cross-build only).
 
@@ -122,7 +122,7 @@ From the same clone:
 cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build -DCMAKE_BUILD_TYPE=Release
 cmake --build firmware/lib/zplc_core/build --parallel
 ctest --test-dir firmware/lib/zplc_core/build --output-on-failure   # run the C tests
-ZPLC_PERSIST_ROOT=$(mktemp -d) ./firmware/lib/zplc_core/build/zplc_runtime   # a stdio session host: prints session.ready, then waits for framed requests
+ZPLC_PERSIST_ROOT=$(mktemp -d) ./firmware/lib/zplc_core/build/zplc_runtime   # a stdio session host: prints session.ready, then waits for JSON requests, one per line
 ```
 
 ### Firmware for a board

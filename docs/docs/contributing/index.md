@@ -21,7 +21,7 @@ This page is for people who change ZPLC. It tells you which check to run for the
 
 ## Build
 
-From a fresh clone, `bun run setup` installs the locked dependencies, builds the compiler package and builds the native runtime (`firmware/lib/zplc_core/build/zplc_runtime`). It needs Bun 1.3.14, CMake and a C99 compiler; the browser tests of `bun run test:ide:ci` also need Chrome or Chromium (`ZPLC_CHROMIUM_BIN` if it is not on `PATH`), and the WebAssembly tests need clang and lld and are skipped without them (`build:ide` works without clang). `setup` builds no `zplc_loopback`, so the WebAssembly and communication tests that need it are skipped until you build it with the CMake commands of the [README](https://github.com/eduardojvieira/ZPLC/blob/master/README.md#runtime-on-your-computer):
+From a fresh clone, `bun run setup` installs the locked dependencies, builds the compiler package and builds the native runtime (`firmware/lib/zplc_core/build/zplc_runtime`). It needs Bun 1.3.14, CMake and a C99 compiler; the browser tests of `bun run test:ide:ci` also need Chrome or Chromium (`ZPLC_CHROMIUM_BIN` if it is not on `PATH`), and the WebAssembly tests need clang and lld and are skipped without them (`build:ide` works without clang). `setup` builds no `zplc_loopback`, so the communication tests that need it are skipped until you build it with the CMake commands of the [README](https://github.com/eduardojvieira/ZPLC/blob/master/README.md#runtime-on-your-computer):
 
 ```bash
 bun run setup

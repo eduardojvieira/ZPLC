@@ -41,9 +41,9 @@ bun run setup
 
 `bun run setup` installs the locked dependencies, builds the compiler and builds
 the native runtime (`zplc_runtime` only: it builds no `zplc_loopback`, so the
-WebAssembly and communication tests that need it are skipped until you build it
-with the CMake commands of the [README](README.md#runtime-on-your-computer)). It
-needs a browser and clang for the layers named in the table above. Run `bun run`
+communication tests that need it are skipped until you build it
+with the CMake commands of the [README](README.md#runtime-on-your-computer)). Some
+checks also need a browser, or clang and lld: see the table above. Run `bun run`
 with no argument to list every recipe.
 
 ## One task runner
@@ -311,7 +311,7 @@ No dates: a gate closes when its checks pass. The full page is
 
 - **Done:** five IEC 61131-3 languages with all standard compiler functions
   available in FBD and Ladder; bundled native simulator with 3D plant simulation
-  and scripted scenarios; the built-in course (97 lessons in 20 modules, 14 of
+  and scripted scenarios; the built-in course (98 lessons in 20 modules, 14 of
   them in two languages, English and Spanish); built-in AI assistant and bundled
   `zplc-mcp` server for simulation-only write, test and debug; seven Zephyr board
   profiles at `cross-build` level; Linux firmware test method (`native_sim` and
