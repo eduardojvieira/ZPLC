@@ -5,7 +5,7 @@ import { buildCourseView, trackSupport } from '../learn/course';
 import { useLearnUi } from '../learn/learnUi';
 import { useLearnProgress } from '../learn/progressState';
 import { isFileSystemAccessSupported } from '../types';
-import { useIDEStore } from '../store/useIDEStore';
+import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
 import { useAppSettings } from '../store/useAppSettings';
 import { useT, type MessageKey } from '../i18n';
 import { AskAssistantButton } from './agent/AskAssistantButton';
@@ -455,7 +455,12 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
       <AlertDialog
         open={confirm === 'reset'}
         title={t('learn.reset.title')}
-        description={t('learn.reset.description')}
+        description={[
+          t('learn.reset.description'),
+          ...(confirm === 'reset' && unsavedSourceNames().length > 0
+            ? [t('learn.reset.scenes', { names: unsavedSourceNames().join(', ') })]
+            : []),
+        ].join(' ')}
         actionLabel={t('learn.reset.action')}
         cancelLabel={t('learn.reset.cancel')}
         destructive

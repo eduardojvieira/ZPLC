@@ -31,8 +31,8 @@ export function UnsavedChangesDialog({ title, items, busy = false, saveLabel, di
       onCancel={() => onChoice('cancel')}
     >
       <ul className="list-disc pl-5 text-sm text-[var(--color-surface-100)]" data-unsaved-changes-dialog>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
+        {items.map((item, index) => (
+          <li key={`${index}:${item}`}>{item}</li>
         ))}
       </ul>
     </AlertDialog>

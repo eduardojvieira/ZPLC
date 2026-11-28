@@ -213,6 +213,7 @@ function ItemDialog({ operation, subject, onDone }: { operation: ItemOperation; 
 }
 
 function CloseProjectDialog({ onDone }: { onDone: () => void }) {
+  const { t } = useT();
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
   const [saving, setSaving] = useState(false);
@@ -223,7 +224,11 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
   const saveAndClose = async (): Promise<void> => {
     setSaving(true);
     try {
-      await saveAllDocuments();
+      const { failed } = await saveAllDocuments();
+      if (failed.length > 0)
+        useIDEStore
+          .getState()
+          .addConsoleEntry({ type: 'error', message: t('closeGuard.saveFailed', { reason: failed.join('; ') }), source: 'system' });
     } catch {
       // The project stays open with what could not be written still modified.
     } finally {

@@ -35,7 +35,11 @@ export function CloseGuard() {
     async (choice: UnsavedChoice) => {
       if (choice === 'save') {
         setSaving(true);
-        await saveAllDocuments();
+        const { failed } = await saveAllDocuments();
+        if (failed.length > 0)
+          useIDEStore
+            .getState()
+            .addConsoleEntry({ type: 'error', message: t('closeGuard.saveFailed', { reason: failed.join('; ') }), source: 'system' });
         setSaving(false);
       }
       if (unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed') {
@@ -45,7 +49,7 @@ export function CloseGuard() {
       }
       setAction(null);
     },
-    [guard],
+    [guard, t],
   );
 
   if (!action) return null;

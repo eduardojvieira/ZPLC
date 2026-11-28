@@ -400,10 +400,18 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       return false;
     }
 
+    // As the other two paths that replace the open project: unsaved work is saved or discarded first (FLW-005).
+    const refuseUnsaved = (): boolean => {
+      if (!get().hasUnsavedChanges()) return false;
+      get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      return true;
+    };
+    if (refuseUnsaved()) return false;
+
     try {
       void flushSession();
       const dirHandle = options?.handle ?? (await openDirectoryPicker());
-      if (!dirHandle) {
+      if (!dirHandle || refuseUnsaved()) {
         return false;
       }
 

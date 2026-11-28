@@ -304,6 +304,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'closeGuard.title.close': 'Cambios sin guardar antes de cerrar',
   'closeGuard.title.reload': 'Cambios sin guardar antes de recargar',
   'closeGuard.save.close': 'Guardar todo y cerrar',
+  'closeGuard.saveFailed': 'No se guardó todo, así que no se cerró nada: {reason}',
   'closeGuard.save.reload': 'Guardar todo y recargar',
   'closeGuard.discard.close': 'Descartar y cerrar',
   'closeGuard.discard.reload': 'Descartar y recargar',

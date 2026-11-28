@@ -15,6 +15,8 @@ import { NEW_PROJECT_LANGUAGES, SIMULATION_TARGET, newProjectTargets, validatePr
 function NewProjectForm({ onClose }: { onClose: () => void }) {
   const { t } = useT();
   const create = useIDEStore((state) => state.createNewProjectInFolder);
+  const openError = useIDEStore((state) => state.projectOpenError);
+  const [refused, setRefused] = useState(false);
   const [name, setName] = useState('');
   const [nameEdited, setNameEdited] = useState(false);
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null);
@@ -34,6 +36,7 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
     setBusy(true);
     const made = await create({ handle: folder, name: name.trim(), target, language });
     setBusy(false);
+    setRefused(!made);
     if (made) onClose();
   };
   return (
@@ -89,6 +92,11 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
           </option>
         ))}
       </Select>
+      {refused && openError && (
+        <p role="alert" className="text-xs text-[var(--color-accent-red)]">
+          {openError}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('common.cancel')}

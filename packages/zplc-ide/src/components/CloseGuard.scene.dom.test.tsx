@@ -257,7 +257,15 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
   it('FLW-005 Save and close of the project with a scene that cannot be written stays open and says so', async () => {
     openProject();
     useIDEStore.setState({
-      directoryHandle: { name: 'A', getFileHandle: async () => { throw new Error('disk full'); }, getDirectoryHandle: async () => { throw new Error('disk full'); } } as never,
+      directoryHandle: {
+        name: 'A',
+        getFileHandle: async () => {
+          throw new Error('disk full');
+        },
+        getDirectoryHandle: async () => {
+          throw new Error('disk full');
+        },
+      } as never,
     });
     editScene();
     const view = dom.render(createElement(NavigatorDialogs));
@@ -266,11 +274,16 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
     await view.user.click(button(dom.t('closeProject.saveAll')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(true);
-    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('Probe floor'))).toBe(true);
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('disk full'))).toBe(true);
   });
 
   it('FLW-005 two unsaved items with the same name are both listed', async () => {
-    openProject(new Map([['f1', { ...modified } as never], ['f2', { ...modified, id: 'f2', path: 'lib/main.st' } as never]]));
+    openProject(
+      new Map([
+        ['f1', { ...modified } as never],
+        ['f2', { ...modified, id: 'f2', path: 'lib/main.st' } as never],
+      ]),
+    );
     dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
