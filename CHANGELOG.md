@@ -24,6 +24,7 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- Drop-downs now take exactly the control height of the chosen density (UX-008: on macOS and Windows the Density drop-down measured its comfortable height in Compact).
 - A new lesson in module 3, `timer-pulse-tp`, teaches the TP pulse timer in Structured Text with a lubrication pump: each press switches the pump ON for half a second however long the button is held, a press with the guard open does nothing, and a pulse that has started runs to its end. It brings the course to 99 lessons.
 - A new lesson in module 1, `st-if-then-else`, teaches IF, ELSIF and ELSE in Structured Text with a tank of three lamps: exactly one lamp must be ON, whatever the level did before.
 - The installer now carries `zplc-mcp`, the same executable the release publishes as a separate download (which remains), and the MCP panel writes its full path into the client configuration.
@@ -32,6 +33,7 @@ and version when the release is cut (see `RELEASING.md`).
 - In the Guide, the Reflect stage is listed but locked, with the text of what opens it, until the lesson passes or you choose to see the solution; it then opens at once and stays open.
 - With the classroom setting that hides solutions on, the last hint of a lesson, which is the full answer, is hidden in the Guide too, as it already was for the assistant and `zplc://lesson/current`; the earlier hints and the notice stay.
 - **Feed the board from the plant** (the Online menu and a button of the plant document) now works with a connected board whose firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and response time, and the mode ends, leaving the board as it was, on Stop, disconnection, a project or plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a physical board is pending the owner's bench record, and on Windows and macOS it is not measured.
+- **Undo** and **Redo** of the Edit menu act on the scene you are editing in the plant document, and update the part list, the part form and the signals together; in a code editor they stay the code editor's. The Undo and Redo buttons of the plant document are gone, and **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette. The problems of a scene are in the Problems tab under Plant and select their part, the plant map's unbound signals open their row there, and an edited scene is saved by Save all, with its plant map, whether or not the editor is on screen.
 - A Function Block Diagram and a Ladder rung place every function of the compiler, the 240 type conversions included, so a
   `REAL` is converted with a block such as `REAL_TO_INT` and no second file in Structured Text is needed. `MUX` takes up
   to eight inputs.
