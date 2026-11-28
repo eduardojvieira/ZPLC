@@ -3310,6 +3310,7 @@
   ],
   "LRN-042": [
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/lessonReading.test.ts","test":"a lesson package with a reading page (LRN-042)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/lessonReading.test.ts","test":"a placeholder of a reading is expanded (LRN-042)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/readingMarkdown.test.ts","test":"the reading parity shape (LRN-042)"},
     {"kind":"unit","ref":"tools/ci/lesson-index.test.ts","test":"the reading pages in the generated index (LRN-042)"}
   ],
