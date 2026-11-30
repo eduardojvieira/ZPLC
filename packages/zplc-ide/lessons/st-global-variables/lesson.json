@@ -11,7 +11,7 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario presses the two sensors and the clear push button.",
+        "en": "The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario operates the two sensors and the clear push button.",
         "es": "La lección cuenta las botellas de una empacadora de cajas; una placa del estudiante no tiene empacadora, y el escenario acciona los dos sensores y el pulsador de borrado."
       },
       "instead": {
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackLine",
     "path": "tests/pack-line.scenario.json",
-    "sha256": "18397a1d028cfba1c98d14de3c5fc4711f8106f3ecb194618a12d729fc45ae16"
+    "sha256": "d22c2d487d59648c521f53b825357de163cab3ed2188a11f39a59004f496f00b"
   },
   "regressionScenarios": []
 }

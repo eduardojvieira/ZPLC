@@ -200,6 +200,18 @@
       "files": {
         "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nIF SensorA THEN\n    Packed := Packed + 1;\nEND_IF;\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "HalfFull comes ON with two bottles",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 2;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "CartonFull is ON only while the count is exactly six",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed = 6;\nEND_PROGRAM\n"
+      }
     }
   ]
 }

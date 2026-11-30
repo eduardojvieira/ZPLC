@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station counts the bottles that go into one carton. Two lanes feed it, and each lane has a sensor: SensorA and SensorB are TRUE while a bottle is in front of their sensor, and Clear is TRUE while the operator holds the clear push button. Packed, declared in src/Globals.st, must be the number of bottles that both sensors counted since the last clear. Three lamps follow it: AnyBottle is ON while Packed is 1 or more, HalfFull while it is 3 or more, and CartonFull while it is 6 or more. A bottle counts once, however long it stays in front of its sensor, and a bottle that is still there when the clear push button is released is not counted again. When a bottle arrives at each sensor on the same scan, both count. When a bottle arrives on the same scan as a clear, Packed is 0 after that scan.",
+      "body": "A packing station counts the bottles that go into one carton. Two lanes feed it, and each lane has a sensor: SensorA and SensorB are TRUE while a bottle is in front of their sensor, and Clear is TRUE while the operator holds the clear push button. Packed, declared in src/Globals.st, must be the number of bottles that arrived at the two sensors, added together, since the last clear. Three lamps follow it: AnyBottle is ON while Packed is 1 or more, HalfFull while it is 3 or more, and CartonFull while it is 6 or more. A bottle counts once, however long it stays in front of its sensor, and a bottle that is still there when the clear push button is released is not counted again. When a bottle arrives at each sensor on the same scan, both count. When a bottle arrives on the same scan as a clear, Packed is 0 after that scan.",
       "checkpoint": "You can say what Packed must be after each event of the scenario and which lamps are ON."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow the three lamps in the trace. The first bottle stays in front of SensorA for {{t:150}} ms, and the lamps still show one bottle at {{t:250}} ms. At {{t:300}} ms a bottle arrives at each sensor and HalfFull comes ON on that scan. The bottle at SensorB at {{t:700}} ms turns CartonFull ON. The clear at {{t:800}} ms turns all three lamps OFF. At {{t:900}} ms a bottle at each sensor and the clear arrive on the same scan: the three lamps are OFF from {{t:900}} to {{t:990}} ms, although the bottle at SensorA stays until {{t:1000}} ms. The bottle at SensorB at {{t:1000}} ms turns on AnyBottle alone.",
+      "body": "Follow the three lamps in the trace. The first bottle stays in front of SensorA for {{t:150}} ms, and the lamps still show one bottle at {{t:250}} ms. At {{t:300}} ms a bottle arrives at each sensor and HalfFull comes ON on that scan. The bottle at SensorB at {{t:700}} ms, the sixth, turns CartonFull ON, and the seventh, at SensorA at {{t:770}} ms, leaves the three lamps ON. The clear at {{t:800}} ms turns all three lamps OFF. At {{t:900}} ms a bottle at each sensor and the clear arrive on the same scan: the three lamps are OFF from {{t:900}} to {{t:990}} ms, although the bottle at SensorA stays until {{t:1000}} ms. The bottle at SensorB at {{t:1000}} ms turns on AnyBottle alone, and the second one, at SensorA at {{t:1100}} ms, changes no lamp.",
       "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the scan on which both sensors and the clear arrive together."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:150}} ms and at {{t:330}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the lamps have to follow, and what does a call of BottleCounter have to change when a bottle arrives? Both instances of BottleCounter must end up changing the one number that the lamps follow. Which declaration of src/Globals.st holds it, and what does a block write so that its name stands for that declaration? Run the scenario after each change and read the first assertion that still fails."
+      "text": "Open the trace at {{t:150}} ms and at {{t:330}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the lamps have to follow, and which declaration of src/Globals.st holds it? What does a block write so that a name in its body stands for that declaration? And which statements of your program change that variable on a scan, and in which order? Run the scenario after each change and read the first assertion that still fails."
     },
     {
       "level": 2,
-      "text": "In BottleCounter, add the line VAR_EXTERNAL Packed : INT; END_VAR under the VAR_INPUT line, and under the VAR line write Edge(CLK := Pulse); IF Edge.Q THEN Packed := Packed + 1; END_IF;. In PackLine, under the VAR line write these statements in this order: CounterA(Pulse := SensorA); CounterB(Pulse := SensorB); IF Clear THEN Packed := 0; END_IF; AnyBottle := Packed >= 1; HalfFull := Packed >= 3; CartonFull := Packed >= 6;. Each instance adds one for its own sensor to the same Packed. The clear comes after both calls, so a bottle and a clear on one scan leave 0, and the lamps come last, so they show the count of this scan."
+      "text": "In BottleCounter, add the line VAR_EXTERNAL Packed : INT; END_VAR under the VAR_INPUT line, and under the VAR line write Edge(CLK := Pulse); IF Edge.Q THEN Packed := Packed + 1; END_IF; In PackLine, under the VAR line write these statements in this order: CounterA(Pulse := SensorA); CounterB(Pulse := SensorB); IF Clear THEN Packed := 0; END_IF; AnyBottle := Packed >= 1; HalfFull := Packed >= 3; CartonFull := Packed >= 6; That is the whole change. Each instance adds one for its own sensor to the same Packed. The clear comes after both calls, so a bottle and a clear on one scan leave 0, and the lamps come last, so they show the count of this scan."
     }
   ],
   "faultCases": ["At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of SensorA at {{t:100}} ms."]

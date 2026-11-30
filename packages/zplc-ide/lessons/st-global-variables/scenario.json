@@ -93,6 +93,22 @@
       }
     },
     {
+      "atMs": 770,
+      "set": {
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 790,
+      "set": {
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
       "atMs": 800,
       "set": {
         "PackLine.SensorA": false,
@@ -142,6 +158,22 @@
     },
     {
       "atMs": 1050,
+      "set": {
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 1100,
+      "set": {
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 1150,
       "set": {
         "PackLine.SensorA": false,
         "PackLine.SensorB": false,
@@ -322,6 +354,16 @@
     {
       "kind": "FOR",
       "fromMs": 1000,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1100,
       "forMs": 90,
       "condition": {
         "PackLine.AnyBottle": true,
