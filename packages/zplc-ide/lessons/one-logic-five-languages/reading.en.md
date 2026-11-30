@@ -4,7 +4,7 @@ If you followed the Ladder path, you started knowing nothing about PLCs. You now
 
 This last lesson is an epilogue. It shows that the logic you learned is not tied to one drawing style. The IEC 61131-3 standard defines **five** programming languages for PLCs, and Ladder (LD) is one of them. A PLC maker may let you mix them in one project. A job may ask you for any of them, so it helps to recognize all five.
 
-## One logic, drawn two ways
+## Worked example
 
 Here is a warning beacon for a loading bay. It stays on after a short press of `TurnOn` and goes off when `Off` is pressed, but a warning must never be lost: while `TurnOn` is pressed the beacon is on, even if somebody is pressing `Off` at the same time. In Ladder it is a seal-in in which the turn-on wins: `TurnOn` alone on one path, and on the other path the beacon's own contact in series with a normally closed contact of `Off`.
 
@@ -37,7 +37,7 @@ OR TurnOn
 ST Beacon
 ```
 
-Read both and compare them with the rung. The condition is always the same: the beacon is on while TurnOn is pressed, or when it is already on and Off is not pressed. The gate of the practice needs the other priority, and where `NOT Close` goes to give it is for you to work out.
+Read both and compare them with the rung. The condition is always the same: the beacon is on while TurnOn is pressed, or when it is already on and Off is not pressed.
 
 ## The five languages
 
@@ -72,6 +72,12 @@ You do not need to choose one forever. A practical rule is to use Ladder for the
 > [!NOTE]
 > The language is a way to write the logic, not a different logic. If you can say what the machine must do, you can write it in any of the five.
 
+## Common mistakes
+
+- Writing the condition with no way to hold. With `Beacon := TurnOn;` as the only line, the beacon followed the button: ON while `TurnOn` was pressed and OFF as soon as it was released.
+- Forgetting to store in Instruction List. With the first three lines and no `ST Beacon`, the beacon never came on: the current result was worked out and never written to the output.
+- Changing the language without changing the task. With `zplc.json` naming `Beacon.il` and only `Other.il` in `src`, the command line refused the project and reported `PROGRAM_NOT_FOUND`.
+
 ## Check yourself
 
 ```quiz
@@ -82,6 +88,14 @@ options:
   - { text: "Ladder only, with no step memory", feedback: "Ladder can do it with step bits, but a chart shows the stages for you." }
 ```
 
+```quiz
+question: "In the beacon, TurnOn and Off are pressed together while the beacon is off. What does the beacon do?"
+options:
+  - { text: "It comes on", correct: true, feedback: "Yes. In the run the beacon came on when both were pressed, because TurnOn reaches the output without going through Off." }
+  - { text: "It stays off, because Off is pressed", feedback: "Off interrupts only the path that holds the beacon on. TurnOn has a path of its own." }
+  - { text: "It flickers on and off on every scan", feedback: "The inputs do not change, so every scan gives the same result." }
+```
+
 ## Where to continue in the ZPLC course
 
 The full course is below the Ladder path on the Learn home. These lessons are good next steps:
@@ -90,8 +104,8 @@ The full course is below the Ladder path on the Learn home. These lessons are go
 - "Function Block Diagram: a two-hand control with a guard", to see the guard in boxes.
 - "A sequence in Sequential Function Chart: fill, then mix", for ordered stages.
 - "Instruction List: the current result in a two-hand control", to read IL.
-- "Modbus TCP: write a register and read it back" and "MQTT: publish a message and receive it", to connect a PLC to other systems.
+- "Modbus TCP: write a register and read it back" and "MQTT: publish a message and receive it", to connect a PLC to other systems. The simulator on Windows has no Modbus or MQTT blocks, so these two run on Linux or macOS.
 
 ## What you will do in the practice
 
-In the practice the gate logic is already written as a condition in Structured Text with a bug. You fix it so that the gate holds itself open and closes on command, then compare the same logic in the other four languages. One scenario grades all five.
+In the practice the gate logic is already written as a condition in Structured Text with a bug. You fix it so that the gate stays open after Request is released and closes on command, even when Request is pressed too, then compare the same logic in the other four languages. One scenario grades all five.
