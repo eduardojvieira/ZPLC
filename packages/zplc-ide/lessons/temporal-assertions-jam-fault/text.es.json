@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "Lea tests/conveyor-jam-timing.scenario.json junto a src/Conveyor.st. Start se pulsa a los {{t:0}} ms, un atasco aparece a los {{t:30}} ms y se despeja a los {{t:50}} ms, Reset se pulsa a los {{t:40}} ms (con el atasco presente) y a los {{t:60}} ms (con el atasco despejado), y Start se pulsa de nuevo a los {{t:80}} ms.",
-      "checkpoint": "El programa inicial debe retener la falla por atasco (a partir de lo visto en la lección 4) antes de que el escenario pueda pasar."
+      "checkpoint": "El programa debe conservar la falla después de que el atasco desaparezca, hasta que un Reset la libere, para que el escenario pueda pasar."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial no retiene la falla por atasco; retenga la falla con JamDetected, ignore Reset mientras el atasco esté presente, libérela solo con Reset después de que se despeje el atasco y exija un nuevo Start para volver a mover la cinta.",
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer hasta que llegue un Reset después de que el atasco se despeje, y la cinta debe volver a funcionar solo después de un nuevo Start.",
       "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
       "checkpoint": "El escenario requerido se llama ConveyorJamTiming y contiene {{assertions}} aserciones."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Parta de la lección 4: JamDetected retiene Faulted, y un Reset solo cuenta cuando la entrada de atasco ya desapareció; lea los tiempos del escenario para ver qué Reset debe ignorarse."
+      "text": "Pulse {{ui:learn.check}} con el programa inicial y lea las aserciones fallidas: los instantes que nombran, por ejemplo {{t:30}} ms, muestran dónde la traza y el punto de control de Prediga se separan. Luego lea los tiempos del escenario para ver qué debe saber todavía el programa a los {{t:50}} ms sobre lo ocurrido a los {{t:30}} ms."
     },
     {
       "level": 2,
-      "text": "Borre Requested y StartArmed cuando aparece el atasco, libere Faulted solo con Reset estando JamDetected en FALSE, y deje que Requested vuelva solo con un Start pulsado después de haber visto Start suelto."
+      "text": "Agregue Faulted : BOOL := FALSE; y StartArmed : BOOL := TRUE; a la sección VAR. Faulted es la memoria de la falla: póngala en TRUE cuando JamDetected sea TRUE y bórrela con Reset solo en un ciclo de escaneo en que JamDetected sea FALSE, después del manejo de la solicitud. En el manejo de la solicitud, sustituya el IF del proyecto inicial por uno que, cuando JamDetected sea TRUE, ponga Faulted en TRUE y borre Requested y StartArmed; si no, cuando Stop sea TRUE, borre Requested y StartArmed; si no, cuando Start sea FALSE, asigne a StartArmed el valor NOT Faulted; si no, cuando StartArmed sea TRUE y Faulted sea FALSE, ponga Requested en TRUE. Después calcule BeltCommand como Requested AND NOT Faulted y FaultLamp como Faulted OR JamDetected."
     }
   ],
   "faultCases": [
-    "El programa inicial no retiene la falla por atasco; retenga la falla con JamDetected, ignore Reset mientras el atasco esté presente, libérela solo con Reset después de que se despeje el atasco y exija un nuevo Start para volver a mover la cinta."
+    "El programa inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer hasta que llegue un Reset después de que el atasco se despeje, y la cinta debe volver a funcionar solo después de un nuevo Start."
   ]
 }
