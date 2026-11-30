@@ -93,3 +93,41 @@ describe('a string function takes the arguments of its signature', () => {
         compiles('  s := CONCAT(a[1], t);', '\n  a : ARRAY[1..2] OF STRING;');
     });
 });
+
+describe('an order comparison of two STRING values is refused and points to STRCMP', () => {
+    for (const operator of ['<', '>', '<=', '>=']) {
+        it(`s ${operator} t`, () => {
+            const body = `  b := s ${operator} t;`;
+            const error = failure(body);
+            expect(error.code).toBe('UNSUPPORTED_CONSTRUCT');
+            expect([error.line, error.column]).toEqual([5, column(body, 's')]);
+            expect(error.detail).toContain(`The operator ${operator} is not defined on STRING values`);
+            expect(error.detail).toContain(`STRCMP(a, b) ${operator} 0`);
+        });
+    }
+
+    it('a literal, a function result and a member are refused the same way', () => {
+        expect(failure("  b := 'a' < 'b';").code).toBe('UNSUPPORTED_CONSTRUCT');
+        expect(failure("  b := LEFT(s, 1) >= 'm';").detail).toContain('STRCMP(a, b) >= 0');
+        expect(failure('  b := a[1] <= t;', '\n  a : ARRAY[1..2] OF STRING;').detail).toContain('STRCMP(a, b) <= 0');
+    });
+
+    it('any other operator on STRING values is refused with its name', () => {
+        for (const [operator, body] of [
+            ['-', '  s := s - t;'],
+            ['*', '  s := s * t;'],
+            ['/', '  s := s / t;'],
+            ['MOD', '  s := s MOD t;'],
+            ['AND', '  b := s AND t;'],
+        ] as const) {
+            const error = failure(body);
+            expect(error.code === 'UNSUPPORTED_CONSTRUCT' || error.code === 'TYPE_MISMATCH').toBe(true);
+            expect([error.line, error.column]).toEqual([5, column(body, 's')]);
+            if (error.code === 'UNSUPPORTED_CONSTRUCT') expect(error.detail).toContain(`The operator ${operator} is not defined on STRING values`);
+        }
+    });
+
+    it('still builds the comparisons that are defined, and STRCMP in their place', () => {
+        compiles("  b := s = t;\n  b := s <> t;\n  b := s = 'x';\n  b := LEFT(s, 1) <> 'x';\n  b := STRCMP(s, t) < 0;\n  b := STRCMP(s, t) >= 0;");
+    });
+});
