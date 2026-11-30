@@ -79,4 +79,4 @@ options:
 
 ## What you will do in the practice
 
-A sorting conveyor has a Start, a Stop and a Reset push button, three part sensors and a jam sensor. The starter already sorts: a metal part found at the classifier makes the diverter fire when the part reaches it. It ignores the jam: at {{t:50}} ms the plant reports a jam and the belt keeps running. You will make the jam stop the belt, and you will decide what Reset may and may not do, then press {{ui:learn.check}}. The scenario lasts {{t:80}} ms, and the jam stays from {{t:50}} ms to the end.
+A sorting conveyor has a Start, a Stop and a Reset push button, three part sensors and a jam sensor. The starter already sorts: a metal part found at the classifier makes the diverter fire when the part reaches it. Its belt ignores the jam: at {{t:50}} ms the plant reports a jam, `FaultLamp` lights and the belt keeps running. You will make the jam stop the belt, and you will decide what Reset may and may not do, then press {{ui:learn.check}}. The scenario lasts {{t:80}} ms, and the jam stays from {{t:50}} ms to the end.

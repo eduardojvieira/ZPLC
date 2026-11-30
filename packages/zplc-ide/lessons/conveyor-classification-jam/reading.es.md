@@ -1,4 +1,4 @@
-## Una parada que debe seguir parada
+## Una parada que debe mantenerse
 
 Algunas señales duran solo un instante. Un sensor ve una botella rota durante una décima de segundo, y luego todo termina. Cuando una señal así significa que algo salió mal, la máquina tiene que hacer dos cosas: detenerse de inmediato y recordar. Si la parada se limitara a copiar el sensor, la máquina arrancaría de nuevo en cuanto el sensor se soltara, antes de que nadie hubiera mirado qué pasó.
 
@@ -79,4 +79,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una cinta clasificadora tiene pulsadores de Start, Stop y Reset, tres sensores de pieza y un sensor de atasco. El proyecto inicial ya clasifica: una pieza metálica detectada en el clasificador hace que el desviador actúe cuando la pieza llega a él. Ignora el atasco: a los {{t:50}} ms la planta informa un atasco y la cinta sigue en marcha. Usted hará que el atasco detenga la cinta y decidirá qué puede y qué no puede hacer Reset, y después pulsará {{ui:learn.check}}. El escenario dura {{t:80}} ms, y el atasco permanece de {{t:50}} ms hasta el final.
+Una cinta clasificadora tiene pulsadores de Start, Stop y Reset, tres sensores de pieza y un sensor de atasco. El proyecto inicial ya clasifica: una pieza metálica detectada en el clasificador hace que el desviador actúe cuando la pieza llega a él. Su cinta ignora el atasco: a los {{t:50}} ms la planta informa un atasco, `FaultLamp` se enciende y la cinta sigue en marcha. Usted hará que el atasco detenga la cinta y decidirá qué puede y qué no puede hacer Reset, y después pulsará {{ui:learn.check}}. El escenario dura {{t:80}} ms, y el atasco permanece de {{t:50}} ms hasta el final.

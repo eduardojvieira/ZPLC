@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Conveyor.st el programa ya clasifica las piezas y maneja el desviador: Requested guarda la solicitud del operador de poner en marcha la cinta, y MetalLatched marca una pieza metálica en camino al desviador. Los sensores pertenecen a la planta. Lo que le falta es la reacción a un atasco.",
+      "body": "En src/Conveyor.st el programa ya clasifica las piezas y maneja el desviador: Requested guarda la solicitud del operador de poner en marcha la cinta, y MetalLatched marca una pieza metálica en camino al desviador. Los sensores pertenecen a la planta. La cinta todavía no reacciona a un atasco.",
       "checkpoint": "La lógica solo acciona salidas a partir de los sensores registrados por la planta."
     },
     {
@@ -24,7 +24,7 @@
       "key": "edit",
       "title": "Edite",
       "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:50}} ms, cuando la planta informa el atasco. ¿Qué salidas no son las que un atasco necesita, y qué instrucciones del programa deciden cada una? Luego piense qué debe hacer la máquina si la entrada de atasco volviera a desaparecer a los {{t:60}} ms."
+      "text": "Abra la traza a los {{t:50}} ms, cuando la planta informa el atasco. ¿Qué salida no es la que un atasco necesita, y qué instrucción del programa la decide? Luego piense qué debe hacer la máquina si la entrada de atasco desapareciera a los {{t:60}} ms."
     },
     {
       "level": 2,
