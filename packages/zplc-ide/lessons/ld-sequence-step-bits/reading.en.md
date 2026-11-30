@@ -67,15 +67,17 @@ caption: Press Go once, then press it again while the soap sprayer is on.
 
 Each timer has a preset of `T#2s`. When you press `Go`, the soap step starts and runs for `T#2s`. In the same scan in which the soap time ends, the rinse step turns on and the soap step turns off. There is no gap and no overlap.
 
+ZPLC ran this program with a scan of 0.01 s. `Go` was pressed at 0.5 s, and `Soap` came ON in the same scan. At 2.51 s, `Soap` went OFF and `Rinse` came ON in the same scan, and `Rinse` went OFF at 4.52 s. A second press of `Go` at 1.5 s, in the middle of the soap step, changed nothing.
+
 ```timing
 span: 6000
 signals:
   - { name: Go, edges: [500, 1000] }
-  - { name: Soap, edges: [500, 2500] }
-  - { name: Rinse, edges: [2500, 4500] }
+  - { name: Soap, edges: [500, 2510] }
+  - { name: Rinse, edges: [2510, 4520] }
 marks:
-  - { from: 500, to: 2500, label: SoapTimer }
-  - { from: 2500, to: 4500, label: RinseTimer }
+  - { from: 500, to: 2510, label: SoapTimer }
+  - { from: 2510, to: 4520, label: RinseTimer }
 caption: Soap and rinse follow each other. Go can be released at once, because the step bit holds the sequence.
 ```
 
@@ -84,11 +86,11 @@ Notice that `Go` is released long before the soap step ends. The step bit rememb
 ## Common mistakes
 
 > [!WARNING]
-> Two step bits on at once is the classic sequence bug. It usually comes from a transition that sets the next step but forgets to reset the current one, or from a rung that sets a step from a condition that stays true for several scans.
+> Two step bits on at once is the classic sequence bug. In a run of the car wash without the rung that resets the soap step, `Soap` and `Rinse` were both ON from 2.51 s, and `Soap` never went OFF. In another run, where the start rung did not check that no step is active and `Go` stayed pressed, both were ON together again from 2.52 s.
 
-- Writing the transition condition without the step bit. Then the condition can fire at any time, not only when the machine is in that step.
-- Driving an output directly from a timer instead of from the step bit. The output then has its own life and can disagree with the step.
-- Putting the output rungs before the transition rungs. The outputs then show the steps of the previous scan. Put them after.
+- Writing the transition condition without the step bit. The transition then no longer depends on which step is active.
+- Driving an output directly from a timer instead of from the step bit. In a run where `Soap` followed `SoapTimer.Q`, the sprayer was ON for one scan, at 2.5 s, and not for the two seconds of the step.
+- Putting the output rungs before the transition rungs. In a run with them first, `Soap` came ON at 0.51 s instead of 0.5 s, and `Rinse` at 2.52 s instead of 2.51 s: the outputs showed the steps of the previous scan. Put them after.
 
 > [!WARNING]
 > A sequence is not a safety function. An emergency stop is wired in hardware and never depends on the PLC program, and ZPLC makes no safety claim. A real machine also needs a way to stop and reset the sequence safely.

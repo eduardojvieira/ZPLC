@@ -4,14 +4,14 @@
   "summary": "Use the time a step has been active in a transition, so that a horn sounds for a fixed time before the gate motor runs for another.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show warning times required for a real gate or safety function behaviour.",
   "objectives": [
-    "Use the elapsed time of a step, written step.T, as the condition of a transition.",
+    "Make a transition wait until a step has been active for a fixed time.",
     "Check that the time of a step restarts at zero each time the step becomes active, so that two cycles take the same time."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/GateWarning.sfc.json the steps IDLE, WARN and OPEN, their actions and the transitions from IDLE to WARN (Start) and from OPEN to IDLE (step_open.T >= T#40ms) are drawn. Make the transition from WARN to OPEN wait until the horn has sounded for T#30ms: its condition must be step_warn.T >= T#30ms.",
+      "body": "In src/GateWarning.sfc.json the steps IDLE, WARN and OPEN, their actions, the transition from IDLE to WARN (Start) and the return from OPEN to IDLE after {{t:40}} ms are drawn. Once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together.",
       "checkpoint": "The horn sounds for a fixed time, then the gate motor runs for another fixed time, and the two never run together."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; change the condition to step_warn.T >= T#30ms.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named GateWarning and contains {{assertions}} assertions."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Why does the condition read step_warn.T and not step_open.T? Try the wrong step and see what happens.",
+      "body": "Which step should the wait measure? Try measuring another step and see what happens.",
       "checkpoint": "The time of a step is zero while the step is not active, so a condition on another step's time never becomes true and the chart waits forever. The times here are scan-exact examples for the {{t:10}} ms task; a real gate takes its warning times from its safety requirements."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "step_warn.T is how long the step WARN has been active. A condition can compare it with a time literal such as T#30ms."
+      "text": "Every step keeps track of how long it has been active, and a condition can use that time. The reading shows how."
     },
     {
       "level": 2,
-      "text": "Set the condition of the transition t_warn_done to step_warn.T >= T#30ms."
+      "text": "step_warn.T is how long the step WARN has been active. A condition can compare it with a time literal such as T#30ms. Set the condition of the transition t_warn_done to step_warn.T >= T#30ms."
     }
   ],
   "faultCases": [
-    "The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; change the condition to step_warn.T >= T#30ms."
+    "The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together."
   ]
 }
