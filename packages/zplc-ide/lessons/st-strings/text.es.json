@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/AlarmText.st cada interruptor Case1 a Case6 representa una alarma de una máquina. Un bloque al principio del programa da el nombre y el número de la máquina, y el texto que debe mostrar el panel: PUMP 5, PUMP 42, MOTOR 10, COMPRESSOR 5, BOILER 0 y FAN 0. La línea del panel, Line, guarda 8 caracteres. El texto de una alarma es el nombre, un guion y el número escrito con dos dígitos, como en PUMP-05. Cuando el texto tiene más de 8 caracteres, el panel muestra los primeros 8, como en COMPRESS. Fits debe estar en ON mientras el texto completo cabe en la línea y en OFF mientras no cabe. La comprobación del panel, LineOk, ya está escrita: está en ON mientras Line guarda el texto que pide el bloque.",
+      "body": "En src/AlarmText.st cada interruptor Case1 a Case6 representa una alarma de una máquina. Un bloque al principio del programa da el nombre y el número de la máquina: PUMP 5, PUMP 42, MOTOR 10, COMPRESSOR 5, BOILER 0 y FAN 0. Mientras el interruptor Standby está en ON, la alarma es la de la máquina de reserva, cuyo número es uno más: MOTOR 11 para MOTOR 10. La línea del panel, Line, guarda 8 caracteres. El texto de una alarma es el nombre, un guion y el número escrito con dos dígitos, como en PUMP-05. Cuando el texto tiene más de 8 caracteres, el panel muestra los primeros 8, como en COMPRESS. Fits debe estar en ON mientras el texto completo cabe en la línea y en OFF mientras no cabe. La comprobación del panel, LineOk, ya está escrita: está en ON mientras Line guarda el texto de la alarma, o sus primeros 8 caracteres cuando el texto es más largo.",
       "checkpoint": "Usted puede decir el texto que debe dar cada una de las seis alarmas, y cuáles de ellas tienen más de 8 caracteres."
     },
     {
@@ -23,20 +23,20 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Con el proyecto inicial Fits está en OFF a los {{t:50}} ms, aunque el texto PUMP-05 tiene 7 caracteres y cabe en la línea. Haga que Line y Fits sigan el objetivo en todas las alarmas del escenario. El bloque que da los nombres y los números y la línea que comprueba el panel ya están escritos.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Con el proyecto inicial Fits está en OFF a los {{t:50}} ms, aunque el texto PUMP-05 tiene 7 caracteres y cabe en la línea. Haga que Line y Fits sigan el objetivo en todas las alarmas del escenario, también en el ciclo de escaneo en que cambia la alarma. El bloque que da los nombres y los números y las instrucciones que comprueban el panel ya están escritos.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección está aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms. El escenario ve solo las dos lámparas: no ve cómo armó usted el texto.",
       "checkpoint": "El escenario se llama AlarmText y contiene {{assertions}} aserciones."
     },
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Cada alarma dura {{t:100}} ms. A los {{t:250}} ms el texto MOTOR-10 tiene justo 8 caracteres y Fits está en ON. A los {{t:350}} ms el texto COMPRESSOR-05 tiene 13 caracteres, el panel muestra solo COMPRESS, LineOk está en ON y Fits está en OFF. A los {{t:450}} ms el texto BOILER-00 tiene 9 caracteres, uno más de los que guarda la línea: el panel muestra BOILER-0, LineOk está en ON y Fits está en OFF. A los {{t:550}} ms el texto FAN-00 cabe. A los {{t:650}} ms el bloque vuelve a COMPRESSOR 5, y Line y Fits lo siguen.",
-      "checkpoint": "LineOk está en ON en cada muestra del registro, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
+      "body": "Cada alarma dura {{t:100}} ms. A los {{t:250}} ms el texto MOTOR-10 tiene justo 8 caracteres y Fits está en ON. A los {{t:350}} ms el texto COMPRESSOR-05 tiene 13 caracteres, el panel muestra solo COMPRESS, LineOk está en ON y Fits está en OFF. A los {{t:450}} ms el texto BOILER-00 tiene 9 caracteres, uno más de los que guarda la línea: el panel muestra BOILER-0, LineOk está en ON y Fits está en OFF. A los {{t:550}} ms el texto FAN-00 cabe. A los {{t:650}} ms el bloque vuelve a COMPRESSOR 5, y Line y Fits lo siguen. A los {{t:750}} ms Standby está en ON con PUMP 5: el texto es PUMP-06. A los {{t:850}} ms Standby está en ON con MOTOR 10: el texto es MOTOR-11, tiene 8 caracteres y Fits está en ON.",
+      "checkpoint": "LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
     },
     {
       "key": "reflect",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra el registro a los {{t:50}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
+      "text": "Abra la traza a los {{t:50}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
     },
     {
       "level": 2,
-      "text": "Agregue Full : STRING; al bloque VAR que contiene Line, antes de END_VAR, y reemplace las líneas Line := ''; y Fits := FALSE; por estas líneas: Full := CONCAT(CONCAT(Name, '-'), CONCAT(MID('0123456789', Number / 10 + 1, 1), MID('0123456789', Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; Full no tiene tamaño, así que guarda 80 caracteres y conserva el texto completo. Number / 10 es el dígito de las decenas y Number MOD 10 es el dígito de las unidades. MID('0123456789', P, 1) es el carácter en la posición P de los diez dígitos, y las posiciones empiezan en 1, así que un dígito D está en la posición D + 1. Asignar Full a Line corta el texto a los 8 caracteres que guarda Line. LEN(Full) es la longitud del texto completo, y un texto de 8 caracteres cabe."
+      "text": "Agregue Full : STRING; al bloque VAR que contiene Line, antes de END_VAR, y reemplace las líneas Line := ''; y Fits := FALSE; por estas líneas: Full := CONCAT(CONCAT(Name, '-'), CONCAT(MID('0123456789', Number / 10 + 1, 1), MID('0123456789', Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; Ese es todo el cambio. Full no tiene tamaño, así que guarda 80 caracteres y conserva el texto completo. Number / 10 es el dígito de las decenas y Number MOD 10 es el dígito de las unidades. MID('0123456789', P, 1) es el carácter en la posición P de los diez dígitos, y las posiciones empiezan en 1, así que un dígito D está en la posición D + 1. Asignar Full a Line corta el texto a los 8 caracteres que guarda Line. LEN(Full) es la longitud del texto completo, y un texto de 8 caracteres cabe."
     }
   ],
   "faultCases": [

@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "AlarmText",
     "path": "tests/alarm-text.scenario.json",
-    "sha256": "36c7b4a7ca4ecc5caf0d0fd12a5223644226373ada379fb36956fafa218d4c09"
+    "sha256": "b5a0824c6dec76e4adc5ec8d7b1fb258dad96b6cbd006ee0628b20b916f80565"
   },
   "regressionScenarios": []
 }

@@ -12,7 +12,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -23,7 +24,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -34,7 +36,8 @@
         "AlarmText.Case3": true,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -45,7 +48,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": true,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -56,7 +60,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": true,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -67,7 +72,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": true
+        "AlarmText.Case6": true,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -78,7 +84,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": true,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     },
     {
@@ -89,7 +96,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": true
       }
     },
     {
@@ -100,7 +108,8 @@
         "AlarmText.Case3": true,
         "AlarmText.Case4": false,
         "AlarmText.Case5": false,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": true
       }
     },
     {
@@ -111,7 +120,8 @@
         "AlarmText.Case3": false,
         "AlarmText.Case4": false,
         "AlarmText.Case5": true,
-        "AlarmText.Case6": false
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
       }
     }
   ],
@@ -198,20 +208,50 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 310,
-      "forMs": 80,
+      "fromMs": 0,
+      "forMs": 990,
       "condition": {
-        "AlarmText.Fits": false,
         "AlarmText.LineOk": true
       }
     },
     {
       "kind": "FOR",
-      "fromMs": 610,
-      "forMs": 80,
+      "fromMs": 300,
+      "forMs": 190,
       "condition": {
-        "AlarmText.Fits": false,
-        "AlarmText.LineOk": true
+        "AlarmText.Fits": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 500,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 600,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 700,
+      "forMs": 190,
+      "condition": {
+        "AlarmText.Fits": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 900,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": false
       }
     }
   ]

@@ -4,7 +4,7 @@ Un `STRING` guarda texto. Un texto escrito en el programa, un literal, va entre 
 
 `LEN(S)` da el número de caracteres de `S`, como un `INT`. En una ejecución, `LEN('FAN-1')` fue 5 y `LEN('')` fue 0.
 
-Un literal más largo que la variable en la que entra se rechaza al construir el programa. `Tag := 'FAN-12';` con `Tag : STRING[5]` se rechazó con "String literal of 6 characters does not fit 'Tag' (STRING[5] holds 5)".
+Un literal más largo que la variable en la que entra se rechaza al compilar el programa. `Tag := 'FAN-12';` con `Tag : STRING[5]` se rechazó con "String literal of 6 characters does not fit 'Tag' (STRING[5] holds 5)".
 
 ## Unir textos
 
@@ -12,21 +12,21 @@ Un literal más largo que la variable en la que entra se rechaza al construir el
 
 ## Un texto que no cabe
 
-Una variable conserva solo los caracteres que puede guardar. Cuando `CONCAT` da un texto más largo, se conservan los primeros caracteres y el resto se corta. La construcción no dice nada, y el programa no avisa. ZPLC ejecutó `Tag := CONCAT('FAN-', '12');` con `Tag : STRING[5]`: `LEN(Tag)` fue 5 y `Tag` guardó `'FAN-1'`.
+Una variable conserva solo los caracteres que puede guardar. Cuando `CONCAT` da un texto más largo, se conservan los primeros caracteres y el resto se corta. La compilación no dice nada, y el programa no avisa. ZPLC ejecutó `Tag := CONCAT('FAN-', '12');` con `Tag : STRING[5]`: `LEN(Tag)` fue 5 y `Tag` guardó `'FAN-1'`.
 
 ## Comparar textos
 
 Dos textos son iguales con `=` cuando tienen los mismos caracteres en el mismo orden, y distintos con `<>`. Las mayúsculas cuentan: en una ejecución, `'a' = 'A'` fue FALSE y `'FAN-1' <> 'FAN-7'` fue TRUE.
 
-No ordene textos con `<` ni con `>`. La construcción los acepta, y el resultado no significa nada: en una ejecución `'A' < 'B'` fue FALSE, mientras que `'B' < 'A'` y `'B' > 'A'` fueron TRUE las dos. Para ordenar dos textos use `STRCMP(A, B)`, que dio -1 para `'A'` y `'B'`, 1 para `'B'` y `'A'`, y 0 para dos textos iguales.
+No ordene textos con `<`, `>`, `<=` ni `>=`: no comparan los caracteres. En ejecuciones, `'A' < 'B'` fue TRUE en un programa propio, y `'B' < 'A'` fue TRUE en otro. Los dos programas se compilaron sin ningún mensaje; una versión posterior de ZPLC puede rechazarlos. Para ordenar dos textos use `STRCMP(A, B)`, que dio -1 para `'A'` y `'B'`, 1 para `'B'` y `'A'`, y 0 para dos textos iguales.
 
 ## Un número no es un texto
 
 ZPLC no tiene una función que convierta un número en texto. `Tag := N;` con `N : INT` se rechazó con "Cannot assign N to 'Tag' of type STRING[5]: it is not a string", e `INT_TO_STRING(42)` se rechazó de la misma manera.
 
-La construcción sí acepta un número dentro de `CONCAT`, y no agrega nada. Con `N` igual a 7, `CONCAT('FAN-', N)` dio `'FAN-'` y `LEN` fue 4. `CONCAT('A', 'B', 'C')` también se aceptó, y dio `'AB'`: el tercer texto se descartó.
+`CONCAT` tampoco convierte un número en texto. Con `N : INT`, `CONCAT('FAN-', N)` no agrega los dígitos de `N`: en ejecuciones, un 7 no agregó nada, un 0 agregó un carácter que no es un dígito mientras la primera entrada estaba en ON, y un -1 detuvo la ejecución. `CONCAT('A', 'B', 'C')` dio `'AB'`: el tercer texto no se unió. Esos programas se compilaron sin ningún mensaje; una versión posterior de ZPLC puede rechazarlos. Dé a `CONCAT` dos textos y nada más.
 
-Una manera de obtener el texto de un dígito es buscarlo en los diez dígitos escritos como un texto. `MID(S, POS, N)` da `N` caracteres de `S` desde la posición `POS`, y el primer carácter está en la posición 1. `MID('HELLO', 2, 3)` es `'ELL'`. Así, `MID('0123456789', D + 1, 1)` es el carácter del dígito `D`: para 7 es el de la posición 8, `'7'`. Da un carácter, para un dígito de 0 a 9.
+Una manera de obtener el texto de un dígito es buscarlo en los diez dígitos escritos como un texto. `MID(S, POS, N)` da `N` caracteres de `S` desde la posición `POS`, y el primer carácter está en la posición 1. En ZPLC la posición va antes que el número de caracteres, al revés que en IEC 61131-3. `MID('HELLO', 2, 3)` es `'ELL'`. Así, `MID('0123456789', D + 1, 1)` es el carácter del dígito `D`: para 7 es el de la posición 8, `'7'`. Da un carácter, para un dígito de 0 a 9.
 
 ## Ejemplo resuelto
 
@@ -59,14 +59,14 @@ signals:
 caption: La etiqueta sigue al interruptor y se arma de nuevo en cada ciclo de escaneo
 ```
 
-La etiqueta se arma de nuevo en cada ciclo de escaneo, porque la sentencia se ejecuta en cada ciclo. Por eso el texto cambió a los {{t:200}} ms sin ninguna otra sentencia.
+La etiqueta se arma de nuevo en cada ciclo de escaneo, porque la instrucción se ejecuta en cada ciclo. Por eso el texto cambió a los {{t:200}} ms sin ninguna otra instrucción.
 
 ## Errores comunes
 
 - Esperar un error cuando un texto no cabe. No hay ninguno: el final del texto se corta y el programa sigue.
-- Dar un número a `CONCAT`. La construcción lo acepta y el número no agrega caracteres.
-- Dar tres textos a `CONCAT`. Conserva los dos primeros.
-- Ordenar textos con `<` o `>`. Use `STRCMP`, y use `=` y `<>` para preguntar si dos textos son iguales.
+- Dar un número a `CONCAT`. No agrega los dígitos del número.
+- Dar tres textos a `CONCAT`. El tercero no se une.
+- Ordenar textos con `<`, `>`, `<=` o `>=`. Use `STRCMP`, y use `=` y `<>` para preguntar si dos textos son iguales.
 - Olvidar que las posiciones empiezan en 1. Una búsqueda una posición antes da el dígito anterior, sin ningún error. `MID('0123456789', 0, 1)` dio `'0'`, igual que la posición 1.
 - Buscar una posición más allá del final del texto. `MID('0123456789', 11, 1)` dio un texto vacío, con `LEN` 0, y ningún error.
 
@@ -77,25 +77,25 @@ question: "Una variable se declara Tag : STRING[5] y el programa ejecuta Tag := 
 options:
   - { text: "'FAN-1'", correct: true, feedback: "Sí. La variable conserva sus primeros 5 caracteres y el resto se corta. En la ejecución, LEN(Tag) fue 5." }
   - { text: "'FAN-12', porque ZPLC alarga la variable", feedback: "Una variable conserva su tamaño declarado. La ejecución mostró LEN(Tag) = 5." }
-  - { text: "Nada: ZPLC se niega a construir el programa", feedback: "Se construye. Un literal más largo que la variable se rechaza, pero aquí el texto largo se forma cuando el programa se ejecuta." }
+  - { text: "Nada: ZPLC se niega a compilar el programa", feedback: "Compila. Un literal más largo que la variable se rechaza, pero aquí el texto largo se forma cuando el programa se ejecuta." }
 ```
 
 ```quiz
-question: "N es un INT que guarda 7. ¿Qué da Tag := CONCAT('FAN-', N);?"
+question: "N es un INT que guarda 7. ¿Tag := CONCAT('FAN-', N); pone FAN-7 en Tag?"
 options:
-  - { text: "'FAN-', sin ningún dígito", correct: true, feedback: "Sí. La construcción acepta el número y este no agrega caracteres. En la ejecución, LEN fue 4." }
-  - { text: "'FAN-7', porque CONCAT convierte el número", feedback: "CONCAT no convierte un número. ZPLC no tiene una función para eso." }
-  - { text: "Un error de construcción, porque N no es un texto", feedback: "La construcción no rechaza un número dentro de CONCAT. No agrega nada al texto." }
+  - { text: "No. CONCAT une dos textos, y N es un número", correct: true, feedback: "Correcto. CONCAT no convierte un número en sus dígitos. En la ejecución, Tag guardó 'FAN-' y LEN fue 4." }
+  - { text: "Sí. CONCAT convierte el número en sus dígitos", feedback: "CONCAT no convierte un número. ZPLC no tiene una función para eso." }
+  - { text: "Sí, porque 7 tiene un solo dígito", feedback: "La cantidad de dígitos no importa: el dígito tiene que ser un texto, como el carácter que MID toma de '0123456789'." }
 ```
 
 ```quiz
 question: "¿Cómo se pregunta si dos textos son iguales?"
 options:
   - { text: "Con = (o <> para distintos). Las mayúsculas cuentan.", correct: true, feedback: "Sí. En la ejecución, 'a' = 'A' fue FALSE." }
-  - { text: "Con < y >, que además dicen cuál va primero", feedback: "La construcción los acepta, pero los resultados no significan nada: 'A' < 'B' fue FALSE en una ejecución. STRCMP ordena textos." }
+  - { text: "Con < y >, que además dicen cuál va primero", feedback: "No comparan los caracteres: 'A' < 'B' fue TRUE en una ejecución y 'B' < 'A' fue TRUE en otra. STRCMP ordena textos." }
   - { text: "Con LEN: dos textos son iguales cuando sus longitudes son iguales", feedback: "'FAN-1' y 'FAN-7' tienen la misma longitud y son textos distintos." }
 ```
 
 ## Lo que hará en la práctica
 
-La línea de un panel guarda 8 caracteres, y seis interruptores eligen seis alarmas de una máquina. El proyecto inicial tiene la línea y la lámpara `Fits`, y no escribe ninguna de las dos. Usted escribirá el texto de cada alarma y hará que `Fits` diga si el texto completo cabe en la línea, y luego pulsará {{ui:learn.check}}. La alarma cambia nueve veces en {{t:1000}} ms.
+La línea de un panel guarda 8 caracteres. Seis interruptores eligen seis alarmas, y uno más, `Standby`, la misma alarma de una segunda máquina. El proyecto inicial tiene la línea y la lámpara `Fits`, y deja la línea vacía y la lámpara en OFF. Usted escribirá el texto de cada alarma y hará que `Fits` diga si el texto completo cabe en la línea, y luego pulsará {{ui:learn.check}}. La alarma cambia nueve veces en {{t:1000}} ms.
