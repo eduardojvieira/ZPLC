@@ -242,7 +242,7 @@ describe('a new project with unsaved work (FLW-005)', () => {
   afterEach(() => useNewProjectDialog.setState({ open: false }));
 
   // Picking a folder makes it the window's only root in the main process, so after it the open project cannot be saved any more.
-  it('FLW-005 Choose folder with an unsaved scene is refused before the folder picker, the scene is kept and the form says why', async () => {
+  it('FLW-005 Choose folder with an unsaved scene is refused before the folder picker, the scene kept and the reason shown', async () => {
     openProject();
     editScene();
     pickerGives('B');
