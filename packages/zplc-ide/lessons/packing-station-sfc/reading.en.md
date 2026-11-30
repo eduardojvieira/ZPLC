@@ -15,11 +15,11 @@ When a step has more than one way out, two of them can be TRUE on the same scan.
 
 An action has a **qualifier** that says when it runs.
 
-| Qualifier | The action runs                              |
-| --------- | -------------------------------------------- |
-| `N`       | on every scan while its step is active       |
-| `P1`      | once, when its step becomes active           |
-| `P0`      | once, when its step is left                  |
+| Qualifier | The action runs                        |
+| --------- | -------------------------------------- |
+| `N`       | on every scan while its step is active |
+| `P1`      | once, when its step becomes active     |
+| `P0`      | once, when its step is left            |
 
 An `N` action that writes `Raise := TRUE;` writes it again on every scan, which changes nothing. A `P1` or a `P0` action runs once for each time its step is entered or left.
 
@@ -34,13 +34,13 @@ A barrier gate raises on a request and lowers again. It has one request input, `
 
 Four situations appear: closed, going up, up and going down. They are the steps CLOSED, OPENING, OPEN and CLOSING. The sentences about the request, the photocell and the times are the transitions. Each step writes both outputs, so each one says the whole state of the gate.
 
-| Step              | Raise | Lower | Leaves to | When                                   |
-| ----------------- | ----- | ----- | --------- | -------------------------------------- |
-| CLOSED (initial)  | OFF   | OFF   | OPENING   | `Request`                              |
-| OPENING           | ON    | OFF   | OPEN      | `OPENING.T >= T#100ms`                 |
-| OPEN              | OFF   | OFF   | CLOSING   | `OPEN.T >= T#50ms AND NOT Blocked`     |
-| CLOSING           | OFF   | ON    | OPENING   | `Blocked`, priority 1                  |
-| CLOSING           | OFF   | ON    | CLOSED    | `CLOSING.T >= T#100ms`, priority 2     |
+| Step             | Raise | Lower | Leaves to | When                               |
+| ---------------- | ----- | ----- | --------- | ---------------------------------- |
+| CLOSED (initial) | OFF   | OFF   | OPENING   | `Request`                          |
+| OPENING          | ON    | OFF   | OPEN      | `OPENING.T >= T#100ms`             |
+| OPEN             | OFF   | OFF   | CLOSING   | `OPEN.T >= T#50ms AND NOT Blocked` |
+| CLOSING          | OFF   | ON    | OPENING   | `Blocked`, priority 1              |
+| CLOSING          | OFF   | ON    | CLOSED    | `CLOSING.T >= T#100ms`, priority 2 |
 
 CLOSING has two ways out. They are numbered because both can be TRUE on the same scan, and the barrier must then go up, not close on top of whatever is under it.
 

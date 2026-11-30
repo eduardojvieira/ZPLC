@@ -15,11 +15,11 @@ Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE e
 
 Una acción tiene un **calificador** que dice cuándo corre.
 
-| Calificador | La acción corre                                |
-| ----------- | ---------------------------------------------- |
+| Calificador | La acción corre                                       |
+| ----------- | ----------------------------------------------------- |
 | `N`         | en cada ciclo de escaneo mientras su paso está activo |
-| `P1`        | una vez, cuando su paso pasa a estar activo    |
-| `P0`        | una vez, cuando se sale de su paso             |
+| `P1`        | una vez, cuando su paso pasa a estar activo           |
+| `P0`        | una vez, cuando se sale de su paso                    |
 
 Una acción `N` que escribe `Raise := TRUE;` lo escribe otra vez en cada ciclo de escaneo, lo que no cambia nada. Una acción `P1` o `P0` corre una vez cada vez que se entra en su paso o se sale de él.
 
@@ -34,13 +34,13 @@ Una barrera de acceso sube con una solicitud y vuelve a bajar. Tiene una entrada
 
 Aparecen cuatro situaciones: cerrada, subiendo, arriba y bajando. Son los pasos CLOSED, OPENING, OPEN y CLOSING. Las frases sobre la solicitud, la fotocélula y los tiempos son las transiciones. Cada paso escribe las dos salidas, de modo que cada uno dice el estado completo del acceso.
 
-| Paso              | Raise | Lower | Sale a  | Cuándo                                 |
-| ----------------- | ----- | ----- | ------- | -------------------------------------- |
-| CLOSED (inicial)  | OFF   | OFF   | OPENING | `Request`                              |
-| OPENING           | ON    | OFF   | OPEN    | `OPENING.T >= T#100ms`                 |
-| OPEN              | OFF   | OFF   | CLOSING | `OPEN.T >= T#50ms AND NOT Blocked`     |
-| CLOSING           | OFF   | ON    | OPENING | `Blocked`, prioridad 1                 |
-| CLOSING           | OFF   | ON    | CLOSED  | `CLOSING.T >= T#100ms`, prioridad 2    |
+| Paso             | Raise | Lower | Sale a  | Cuándo                              |
+| ---------------- | ----- | ----- | ------- | ----------------------------------- |
+| CLOSED (inicial) | OFF   | OFF   | OPENING | `Request`                           |
+| OPENING          | ON    | OFF   | OPEN    | `OPENING.T >= T#100ms`              |
+| OPEN             | OFF   | OFF   | CLOSING | `OPEN.T >= T#50ms AND NOT Blocked`  |
+| CLOSING          | OFF   | ON    | OPENING | `Blocked`, prioridad 1              |
+| CLOSING          | OFF   | ON    | CLOSED  | `CLOSING.T >= T#100ms`, prioridad 2 |
 
 CLOSING tiene dos caminos de salida. Están numerados porque ambos pueden ser TRUE en el mismo ciclo de escaneo, y entonces la barrera debe subir, no cerrarse sobre lo que haya debajo.
 
