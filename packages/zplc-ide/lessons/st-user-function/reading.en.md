@@ -11,7 +11,7 @@ END_FUNCTION
 
 The first line gives the name and the type of the value that comes back: `Twice` gives back an `INT`. `VAR_INPUT` lists what the caller must hand over. The function gives its value back by assigning it to **its own name**, here `Twice := X * 2;`. ZPLC ran `R := Twice(X := 4);` and `R` was 8. The function may stand above or below the `PROGRAM` in the same file; ZPLC ran both.
 
-A call can give the inputs by name, in any order, or by position, in the order of the declaration. For a function `Sub3` that returns `A - B - C`, ZPLC ran the call with `C := 1, A := 10, B := 2` and got 7, and the call `(1, 2, 3)` and got -4. Every input must be given: with `C` left out the build was refused with "Function 'Sub3' is called without its parameter 'C'".
+A call can give the inputs by name, in any order, or by position, in the order of the declaration. For a function `Sub3` that returns `A - B - C`, ZPLC ran the call with `C := 1, A := 10, B := 2` and got 7, and the call `(1, 2, 3)` and got -4. Every input that has no initial value in its declaration must be given: with `C` left out the build was refused with "Function 'Sub3' is called without its parameter 'C'".
 
 ## What the function does with the value
 

@@ -11,13 +11,13 @@ END_FUNCTION
 
 La primera línea da el nombre y el tipo del valor que vuelve: `Twice` devuelve un `INT`. `VAR_INPUT` enumera lo que quien llama debe entregar. La función devuelve su valor asignándolo a **su propio nombre**, aquí `Twice := X * 2;`. ZPLC ejecutó `R := Twice(X := 4);` y `R` valió 8. La función puede estar encima o debajo del `PROGRAM` en el mismo archivo; ZPLC ejecutó ambas formas.
 
-Una llamada puede dar las entradas por nombre, en cualquier orden, o por posición, en el orden de la declaración. Con una función `Sub3` que devuelve `A - B - C`, ZPLC ejecutó la llamada con `C := 1, A := 10, B := 2` y obtuvo 7, y la llamada `(1, 2, 3)` y obtuvo -4. Hay que dar todas las entradas: sin `C`, la compilación se rechazó con "Function 'Sub3' is called without its parameter 'C'".
+Una llamada puede dar las entradas por nombre, en cualquier orden, o por posición, en el orden de la declaración. Con una función `Sub3` que devuelve `A - B - C`, ZPLC ejecutó la llamada con `C := 1, A := 10, B := 2` y obtuvo 7, y la llamada `(1, 2, 3)` y obtuvo -4. Hay que dar todas las entradas que no tienen un valor inicial en su declaración: sin `C`, la compilación se rechazó con "Function 'Sub3' is called without its parameter 'C'".
 
 ## Qué hace la función con el valor
 
-La función termina cuando se ejecutó su última sentencia, o antes, en una sentencia `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got IDENTIFIER 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
+La función termina cuando se ejecutó su última instrucción, o antes, en una instrucción `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got IDENTIFIER 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
 
-Si ninguna sentencia ejecutada asignó el nombre, la función devuelve 0, y ZPLC no avisa de nada. Una función que asignaba su nombre solo cuando `X > 10` devolvió 1 con `X := 20`, y en la llamada siguiente, con `X := 5`, devolvió 0, no el 1 de la llamada anterior.
+Si ninguna instrucción ejecutada asignó el nombre, la función devuelve 0, y ZPLC no avisa de nada. Una función que asignaba su nombre solo cuando `X > 10` devolvió 1 con `X := 20`, y en la llamada siguiente, con `X := 5`, devolvió 0, no el 1 de la llamada anterior.
 
 Una función no puede leer una variable del programa que la llama: una función que leyó una variable del programa llamada `Shared` se rechazó con "Unknown identifier 'Shared'". Una entrada es una copia: una función que sumó 100 a su entrada dejó la variable de quien llamaba en 5.
 
@@ -90,8 +90,8 @@ caption: La función devuelve 1 en cada llamada; el bloque cuenta
 - Asignar el nombre solo en algunos caminos. Los caminos que no asignan nada devuelven 0, no el valor de la llamada anterior.
 - Esperar que una variable local recuerde. Empieza de nuevo en cada llamada, así que un contador cuya cuenta vive en la función nunca cuenta.
 - Escribir `Percent := 50;` en el programa. El nombre solo se puede asignar dentro de su propia función: ZPLC lo rechaza con "Unknown identifier".
-- Leer dentro de la función una variable del programa. Páselo como entrada.
-- Llamar a una función como sentencia y olvidar usar el valor. ZPLC lo compila, y el resultado simplemente se descarta.
+- Leer dentro de la función una variable del programa. Pásela como entrada.
+- Llamar a una función como instrucción y olvidar usar el valor. ZPLC lo compila, y el resultado simplemente se descarta.
 
 ## Compruebe lo aprendido
 
@@ -106,7 +106,7 @@ options:
 ```quiz
 question: 'Una función asigna su propio nombre solo cuando X > 10. Se llama con X = 20 y devuelve 1. La llamada siguiente es con X = 5. ¿Qué devuelve?'
 options:
-  - { text: '0', correct: true, feedback: 'Correcto. Ninguna sentencia ejecutada asignó el nombre, así que la llamada devuelve 0. En la ejecución fue 0, sin ningún aviso de ZPLC.' }
+  - { text: '0', correct: true, feedback: 'Correcto. Ninguna instrucción ejecutada asignó el nombre, así que la llamada devuelve 0. En la ejecución fue 0, sin ningún aviso de ZPLC.' }
   - { text: '1, el valor de la llamada anterior', feedback: 'Una función no conserva nada de una llamada a la siguiente. En la ejecución la segunda llamada devolvió 0.' }
   - { text: 'Nada: ZPLC rechaza compilarla', feedback: 'Se compila sin ningún aviso. En la ejecución devolvió 0.' }
 ```

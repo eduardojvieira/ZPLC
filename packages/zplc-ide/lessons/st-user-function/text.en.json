@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Oven.st an oven has two zones, Bake and Dry. A block at the top of the program stands for the operator panel: each switch Case1 to Case8 gives one pair of requested setpoints, AskBake and AskDry, in degrees. SetBake and SetDry are the setpoints that the zones receive. SetBake must be AskBake kept between 50 and 250 degrees, and SetDry must be AskDry kept between 20 and 120 degrees. A request of 0 means that the zone is off, and then the setpoint is 0. Eight lamps show the result: BakeOff and DryOff are ON while a setpoint is 0; BakeAtMin and DryAtMin while it equals the lowest value of its zone; BakeAtMax and DryAtMax while it equals the highest value; BakeKept and DryKept while it equals the request. Those lines are written already. The limiting is done by a function that you write and that the program calls.",
-      "checkpoint": "You can say which lamps must be ON for Bake when the request is 300, when it is 0 and when it is -30."
+      "body": "In src/Oven.st an oven has two zones, Bake and Dry. A block at the top of the program stands for the operator panel: each switch Case1 to Case8 gives one pair of requested setpoints, AskBake and AskDry, in degrees. SetBake and SetDry are the setpoints that the zones receive. SetBake must be AskBake kept between 50 and 250 degrees, and SetDry must be AskDry kept between 20 and 120 degrees. A request of 0 means that the zone is off, and then the setpoint is 0. Eight lamps show the result: BakeOff and DryOff are ON while a setpoint is 0; BakeAtMin and DryAtMin while it equals the lowest value of its zone; BakeAtMax and DryAtMax while it equals the highest value; BakeKept and DryKept while it equals the request. Those lines are written already. The limiting is done by a function that you write and that the program calls. The scenario sees only the eight lamps: it does not see whether you wrote a function.",
+      "checkpoint": "You can say which lamps must be ON for Bake when the request is 300, when it is 0 and when it is -60."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "With no switch on, both requests are 0. At {{t:200}} ms Case2 asks 300 degrees for Bake and 130 for Dry. At {{t:600}} ms Case6 asks -30 for Bake and 1 for Dry. Before running, predict BakeAtMax and DryAtMax at {{t:250}} ms, and BakeAtMin and DryAtMin at {{t:650}} ms.",
+      "body": "With no switch on, both requests are 0. At {{t:200}} ms Case2 asks 300 degrees for Bake and 130 for Dry. At {{t:600}} ms Case6 asks -60 for Bake and 1 for Dry. Before running, predict BakeAtMax and DryAtMax at {{t:250}} ms, and BakeAtMin and DryAtMin at {{t:650}} ms.",
       "checkpoint": "{{v:Oven.BakeAtMax=true,Oven.DryAtMax=true@250|both ON}} at {{t:250}} ms and {{v:Oven.BakeAtMin=true,Oven.DryAtMin=true@650|both ON}} at {{t:650}} ms."
     },
     {
@@ -35,13 +35,13 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Each case lasts {{t:100}} ms. At {{t:450}} ms Bake is asked for 0: BakeOff and BakeKept are ON and BakeAtMin is OFF, although 0 is below the lowest value of Bake. At {{t:550}} ms the requests are exactly the ends of the two ranges, 250 and 20: BakeAtMax and BakeKept are ON, and so are DryAtMin and DryKept. At {{t:850}} ms Bake is asked for 300 and Dry for 0: BakeAtMax is ON and BakeKept is OFF, while DryOff and DryKept are ON.",
+      "body": "Each case starts {{t:100}} ms after the one before. At {{t:450}} ms Bake is asked for 0: BakeOff and BakeKept are ON and BakeAtMin is OFF, although 0 is below the lowest value of Bake. At {{t:550}} ms the requests are exactly the ends of the two ranges, 250 and 20: BakeAtMax and BakeKept are ON, and so are DryAtMin and DryKept. At {{t:850}} ms Bake is asked for 300 and Dry for 0: BakeAtMax is ON and BakeKept is OFF, while DryOff and DryKept are ON.",
       "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the cases with a request of 0."
     },
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "On every scan the program calls your function twice, once for Bake and once for Dry. What does the call for Dry know of the call for Bake? And if you had written the rule as a function block with two instances, what would each instance keep from one scan to the next?",
+      "body": "If you wrote one function, the program calls it twice on every scan, once for Bake and once for Dry. What does the second call know of the first? And if you had written the rule as a function block with two instances, what would each instance keep from one scan to the next?",
       "checkpoint": "You can say that a function keeps nothing from one call to the next, so each call starts from its inputs alone, and that each instance of a function block keeps its own variables between scans."
     }
   ],

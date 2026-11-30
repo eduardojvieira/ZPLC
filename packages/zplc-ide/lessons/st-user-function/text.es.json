@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Oven.st un horno tiene dos zonas, Bake y Dry. Un bloque al principio del programa representa el panel del operador: cada interruptor Case1 a Case8 da un par de consignas pedidas, AskBake y AskDry, en grados. SetBake y SetDry son las consignas que reciben las zonas. SetBake debe ser AskBake mantenida entre 50 y 250 grados, y SetDry debe ser AskDry mantenida entre 20 y 120 grados. Una petición de 0 significa que la zona está apagada, y entonces la consigna es 0. Ocho lámparas muestran el resultado: BakeOff y DryOff están en ON mientras una consigna vale 0; BakeAtMin y DryAtMin mientras vale lo mismo que el valor más bajo de su zona; BakeAtMax y DryAtMax mientras vale lo mismo que el valor más alto; BakeKept y DryKept mientras vale lo mismo que la petición. Esas líneas ya están escritas. El límite lo aplica una función que usted escribe y que el programa llama.",
-      "checkpoint": "Usted puede decir qué lámparas deben estar en ON para Bake cuando la petición es 300, cuando es 0 y cuando es -30."
+      "body": "En src/Oven.st un horno tiene dos zonas, Bake y Dry. Un bloque al principio del programa representa el panel del operador: cada interruptor Case1 a Case8 da un par de consignas pedidas, AskBake y AskDry, en grados. SetBake y SetDry son las consignas que reciben las zonas. SetBake debe ser AskBake mantenida entre 50 y 250 grados, y SetDry debe ser AskDry mantenida entre 20 y 120 grados. Una petición de 0 significa que la zona está apagada, y entonces la consigna es 0. Ocho lámparas muestran el resultado: BakeOff y DryOff están en ON mientras una consigna vale 0; BakeAtMin y DryAtMin mientras vale lo mismo que el valor más bajo de su zona; BakeAtMax y DryAtMax mientras vale lo mismo que el valor más alto; BakeKept y DryKept mientras vale lo mismo que la petición. Esas líneas ya están escritas. El límite lo aplica una función que usted escribe y que el programa llama. El escenario ve solo las ocho lámparas: no ve si usted escribió una función.",
+      "checkpoint": "Usted puede decir qué lámparas deben estar en ON para Bake cuando la petición es 300, cuando es 0 y cuando es -60."
     },
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Con ningún interruptor activo, las dos peticiones valen 0. A los {{t:200}} ms Case2 pide 300 grados para Bake y 130 para Dry. A los {{t:600}} ms Case6 pide -30 para Bake y 1 para Dry. Antes de ejecutar, prediga BakeAtMax y DryAtMax a los {{t:250}} ms, y BakeAtMin y DryAtMin a los {{t:650}} ms.",
+      "body": "Con ningún interruptor activo, las dos peticiones valen 0. A los {{t:200}} ms Case2 pide 300 grados para Bake y 130 para Dry. A los {{t:600}} ms Case6 pide -60 para Bake y 1 para Dry. Antes de ejecutar, prediga BakeAtMax y DryAtMax a los {{t:250}} ms, y BakeAtMin y DryAtMin a los {{t:650}} ms.",
       "checkpoint": "{{v:Oven.BakeAtMax=true,Oven.DryAtMax=true@250|las dos en ON}} a los {{t:250}} ms y {{v:Oven.BakeAtMin=true,Oven.DryAtMin=true@650|las dos en ON}} a los {{t:650}} ms."
     },
     {
@@ -35,13 +35,13 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Cada caso dura {{t:100}} ms. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
+      "body": "Cada caso empieza {{t:100}} ms después del anterior. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
       "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "En cada ciclo de escaneo el programa llama dos veces a su función, una para Bake y otra para Dry. ¿Qué sabe la llamada para Dry de la llamada para Bake? Y si hubiera escrito la regla como un bloque de función con dos instancias, ¿qué conservaría cada instancia de un ciclo de escaneo al siguiente?",
+      "body": "Si escribió una sola función, el programa la llama dos veces en cada ciclo de escaneo, una para Bake y otra para Dry. ¿Qué sabe la segunda llamada de la primera? Y si hubiera escrito la regla como un bloque de función con dos instancias, ¿qué conservaría cada instancia de un ciclo de escaneo al siguiente?",
       "checkpoint": "Usted puede decir que una función no conserva nada de una llamada a la siguiente, así que cada llamada parte solo de sus entradas, y que cada instancia de un bloque de función conserva sus propias variables entre ciclos de escaneo."
     }
   ],

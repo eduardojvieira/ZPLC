@@ -28,7 +28,7 @@ ELSIF Case2 THEN AskBake := 300; AskDry := 130;
 ELSIF Case3 THEN AskBake := 20; AskDry := 5;
 ELSIF Case4 THEN AskBake := 0; AskDry := 60;
 ELSIF Case5 THEN AskBake := 250; AskDry := 20;
-ELSIF Case6 THEN AskBake := -30; AskDry := 1;
+ELSIF Case6 THEN AskBake := -60; AskDry := 1;
 ELSIF Case7 THEN AskBake := 50; AskDry := 120;
 ELSIF Case8 THEN AskBake := 300; AskDry := 0;
 END_IF;

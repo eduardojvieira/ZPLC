@@ -66,6 +66,7 @@
     "fault-stop-reset-sfc": ["sequence-steps", "sfc"],
     "interlock-guard-permissive-il": ["no-nc-contacts"],
     "function-block-pump-pair": ["function-blocks"],
+    "st-user-function": ["if-elsif-else"],
     "structures-arrays-call-panel": ["function-blocks"],
     "function-block-valves-fbd": ["function-blocks"],
     "function-block-call-il": ["function-blocks"],
