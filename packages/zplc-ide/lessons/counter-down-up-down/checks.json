@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "alsoGreen": [
+    {
+      "intent": "the counter value is compared instead of the counter outputs, in the gates and in the lamps",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND (Cars.CV < 3), CD := CarOut AND (Cars.CV > 0), R := Clear, LD := FALSE, PV := 3);\nFull := Cars.CV >= 3;\nEmpty := Cars.CV <= 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the two gated signals are variables of their own",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; Arrive : BOOL; Depart : BOOL; END_VAR\nArrive := CarIn AND NOT Cars.QU;\nDepart := CarOut AND NOT Cars.QD;\nCars(CU := Arrive, CD := Depart, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the gates read the lamps instead of the counter outputs",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Full, CD := CarOut AND NOT Empty, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "intent": "no gate at all: every signal of the sensors is counted, so a signal at an empty or a full car park moves the count out of its range",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn, CD := CarOut, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "only the entry is gated, so an exit signal at an empty car park takes the count below zero",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "only the exit is gated, so an entry signal at a full car park takes the count above its top",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the two gates are swapped, so cars are not counted in when the car park is empty",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QD, CD := CarOut AND NOT Cars.QU, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Clear is not connected, so the count never goes back to none",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := FALSE, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Clear is connected to the load input, so it sets the count to three instead of none",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := FALSE, LD := Clear, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the preset is four, so Full comes on one car too late",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 4);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the preset is two, so Full comes on one car too early",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 2);\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the lamps are swapped",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QD;\nEmpty := Cars.QU;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Empty is the opposite of Full, so it is ON with one or two cars inside",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nCars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := NOT Cars.QU;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the counter is called only while a sensor is ON, so nothing shows before the first car and Clear is not seen when no car moves",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTUD; END_VAR\nIF CarIn OR CarOut THEN\n    Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3);\nEND_IF;\nFull := Cars.QU;\nEmpty := Cars.QD;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the count is made with IF and adds one on every scan in which the sensor is ON, not once per car",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Inside : INT; END_VAR\nIF CarIn AND Inside < 3 THEN Inside := Inside + 1; END_IF;\nIF CarOut AND Inside > 0 THEN Inside := Inside - 1; END_IF;\nIF Clear THEN Inside := 0; END_IF;\nFull := Inside >= 3;\nEmpty := Inside <= 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "a counter that only counts up: cars that leave are never taken away",
+      "files": {
+        "src/CarPark.st": "PROGRAM CarPark\nVAR_INPUT CarIn AT %I0.0 : BOOL; CarOut AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Full AT %QX0.0 : BOOL; Empty AT %QX0.1 : BOOL; END_VAR\nVAR Cars : CTU; END_VAR\nCars(CU := CarIn, R := Clear, PV := 3);\nFull := Cars.Q;\nEmpty := NOT Cars.Q AND Cars.CV = 0;\nEND_PROGRAM\n"
+      }
+    }
+  ]
+}

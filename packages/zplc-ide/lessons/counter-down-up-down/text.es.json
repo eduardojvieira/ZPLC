@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Contar hacia arriba y hacia abajo con CTUD",
+  "summary": "Muestre Full y Empty de un estacionamiento de tres plazas a partir de las señales de sus sensores de entrada y de salida, y ponga la cuenta a cero con un pulsador.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo se comporta un sensor real con dos autos muy juntos.",
+  "objectives": [
+    "Cuente los autos que entran y los autos que salen con un solo contador que cuenta hacia arriba y hacia abajo, de modo que una señal que dura varios ciclos de escaneo cuente una vez.",
+    "Muestre cuándo la cuenta está en su tope y cuándo está en cero, y mantenga correcta la cuenta cuando un sensor da una señal sin que pueda contarse ningún auto."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/CarPark.st, las entradas CarIn y CarOut son los sensores del carril de entrada y del carril de salida de un estacionamiento de tres plazas, cada uno en TRUE un breve tiempo mientras pasa un auto, y Clear es el pulsador que el encargado pulsa a la hora del cierre. Full es la lámpara que debe estar en ON mientras hay tres autos dentro y Empty es la lámpara que debe estar en ON mientras no hay ninguno. Clear pone la cuenta de nuevo en ningún auto. Un auto al que se rechaza en la barrera de un estacionamiento lleno pasa igualmente por el sensor de entrada, y un auto que estaba estacionado antes de que empezara la cuenta pasa igualmente por el sensor de salida de uno vacío: esa señal no es un auto que esté dentro, y las lámparas deben seguir diciendo la verdad después de ella. Usted declara el contador.",
+      "checkpoint": "Usted puede decir cuándo deben estar en ON Full y Empty, y qué debe cambiar una señal en la entrada de un estacionamiento lleno o en la salida de uno vacío."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario da una señal en la entrada a los {{t:100}}, {{t:300}}, {{t:500}} y {{t:700}} ms, y después una señal en la salida a los {{t:900}}, {{t:1100}}, {{t:1300}} y {{t:1500}} ms. Cada señal dura {{t:100}} ms. Antes de ejecutar, calcule cuántos autos hay dentro después de cada señal y prediga Full a los {{t:650}} y {{t:1050}} ms y Empty a los {{t:1450}} y {{t:1850}} ms. El auto de los {{t:1700}} ms es un auto que entra de verdad.",
+      "checkpoint": "Full está en {{v:CarPark.Full=true@650|ON}} a los {{t:650}} ms y en {{v:CarPark.Full=false@1050|OFF}} a los {{t:1050}} ms; Empty está en {{v:CarPark.Empty=true@1450|ON}} a los {{t:1450}} ms y en {{v:CarPark.Empty=false@1850|OFF}} a los {{t:1850}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene ningún contador y nunca escribe las lámparas, así que Empty está en OFF a los {{t:50}} ms, cuando no hay ningún auto dentro. Haga que Full y Empty muestren lo que dice el objetivo en cada momento del escenario. Las entradas y las salidas ya están declaradas; usted declara el contador y escribe las instrucciones.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "checkpoint": "El escenario se llama CarPark y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los {{t:100}} ms. Full pasa a ON con el tercer auto a los {{t:500}} ms, y la cuarta señal en la entrada, a los {{t:700}} ms, no cambia nada. La primera salida, a los {{t:900}} ms, pone Full en OFF, y Empty pasa a ON a los {{t:1300}} ms con la tercera salida. La señal en la salida a los {{t:1500}} ms no cambia nada, así que el auto que entra a los {{t:1700}} ms pone Empty en OFF. Clear pone Empty en ON a los {{t:2100}} ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los {{t:2500}} ms, dejan Empty en OFF.",
+      "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales que ningún auto puede causar no cambiaron nada."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "El sensor de salida da una señal a los {{t:1500}} ms, cuando el estacionamiento ya está vacío. ¿Qué cuenta tendría un contador que resta uno en cada señal después de ella, y qué mostraría Empty después del auto que entra a los {{t:1700}} ms?",
+      "checkpoint": "Usted puede decir qué cuenta habría después de la señal de los {{t:1500}} ms, y por qué un auto que está dentro no se mostraría entonces como un auto que está dentro."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Abra la traza a los {{t:1050}} ms y a los {{t:1850}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+    },
+    {
+      "level": 2,
+      "text": "Añada VAR Cars : CTUD; END_VAR debajo de las declaraciones de las entradas y de las salidas y escriba Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; La llamada va en el programa en cada ciclo de escaneo. PV es la capacidad del estacionamiento. QU está en TRUE mientras la cuenta está en PV o por encima, y QD está en TRUE mientras está en cero o por debajo, así que cada lámpara copia una de ellas. Las dos condiciones de la llamada leen QU y QD como quedaron después de la llamada del ciclo de escaneo anterior, y impiden que llegue al contador una señal que no puede causar ningún cambio."
+    }
+  ],
+  "faultCases": [
+    "El proyecto inicial no tiene ningún contador y nunca escribe las lámparas, así que Empty está en OFF a los {{t:50}} ms, cuando no hay ningún auto dentro."
+  ]
+}
