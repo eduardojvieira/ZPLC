@@ -74,7 +74,7 @@ No necesita elegir uno para siempre. Una regla práctica es usar escalera para l
 
 ## Errores comunes
 
-- Escribir la condición sin forma de mantenerse. Con `Beacon := TurnOn;` como única línea, la baliza siguió al pulsador: en ON mientras se pulsaba `TurnOn` y en OFF apenas se soltaba.
+- Escribir la condición sin forma de mantenerse. Con `Beacon := TurnOn;` como única línea, la baliza siguió al pulsador: en ON mientras se pulsaba `TurnOn` y en OFF en cuanto se soltaba.
 - Olvidar guardar en lista de instrucciones. Con las tres primeras líneas y sin `ST Beacon`, la baliza nunca se encendió: el resultado actual se calculó y nunca se escribió en la salida.
 - Cambiar de lenguaje sin cambiar la tarea. Con `zplc.json` nombrando `Beacon.il` y solo `Other.il` en `src`, la línea de comandos rechazó el proyecto e informó `PROGRAM_NOT_FOUND`.
 
@@ -108,4 +108,4 @@ El curso completo está debajo de la ruta de escalera en el inicio de Aprender. 
 
 ## Qué hará en la práctica
 
-En la práctica, la lógica del portón ya está escrita como una condición en texto estructurado con un error. Usted lo corrige para que el portón siga abierto después de soltar Request y se cierre a orden, aunque Request también esté pulsado, y luego compara la misma lógica en los otros cuatro lenguajes. Un solo escenario califica los cinco.
+En la práctica, la lógica del portón ya está escrita como una condición en texto estructurado con un error. Usted lo corrige para que el portón siga abierto después de soltar Request y se cierre cuando se ordene, aunque Request también esté pulsado, y luego compara la misma lógica en los otros cuatro lenguajes. Un solo escenario califica los cinco.

@@ -2,7 +2,7 @@
 
 **Modbus TCP** is a way for a PLC to ask another device for a number. The PLC is the client. The device, a drive or a meter, is the server, and it keeps numbered **holding registers**. A request either reads one register or writes one.
 
-A program cannot stop and wait for the network: the scan has to finish. So a communication block never waits. It starts the request, and the answer shows up in a later scan. Every block has the same pins:
+A program cannot stop and wait for the network: the scan has to finish. So a communication block never waits. It starts the request, and the answer shows up in a later scan. The Modbus blocks share these pins:
 
 | Pin      | Direction | Meaning                                                               |
 | -------- | --------- | --------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ END_PROGRAM
 
 The first line makes the request when `Poll` rises. The next three read the pins of the block after the call: `Stopped` needs both the answer and a value of 0.
 
-ZPLC ran this program against the server of the simulation, which holds 0 in a register that nobody has written. `Poll` rose at 1 s. `BUSY` was TRUE in the scan where `Poll` rose, and in the next scan `Answered` and `Stopped` went ON. They stayed ON while `Poll` stayed TRUE and went OFF in the scan where `Poll` fell, at 3 s. A pulse of `Poll` one scan long at 4 s still got its answer: `Answered` was ON for one scan, just after the pulse ended. `Fault` stayed OFF.
+ZPLC ran this program against the server of the simulation, which holds 0 in a register that nobody has written. `Poll` rose at 1 s. `BUSY` was TRUE in the scan where `Poll` rose, and in a later scan `Answered` and `Stopped` went ON. They stayed ON while `Poll` stayed TRUE and went OFF in the scan where `Poll` fell, at 3 s. A pulse of `Poll` one scan long at 4 s still got its answer: `Answered` was ON for one scan, just after the pulse ended. `Fault` stayed OFF. The server answers in real time, so in other runs the answer came two or three scans after the edge.
 
 ```timing
 span: 6000
@@ -46,7 +46,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Stopped, edges: [1010, 3000, 4010, 4020] }
-caption: A read answers one scan after the rising edge of Poll, and the answer lasts as long as Poll does
+caption: In this run each read answered one scan after the rising edge of Poll, and the answer lasts as long as Poll does
 ```
 
 ## Common mistakes
@@ -60,8 +60,8 @@ caption: A read answers one scan after the rising edge of Poll, and the answer l
 ```quiz
 question: Poll rises at 1 s and stays TRUE until 3 s. What does Answered do?
 options:
-  - { text: 'It goes ON one scan after 1 s and stays ON until Poll falls', correct: true, feedback: 'Yes. The result is held while EN stays TRUE, and it is cleared in the scan where EN falls.' }
-  - { text: 'It goes ON in the same scan as Poll', feedback: 'The request needs a scan to finish. In the run BUSY was TRUE in the scan where Poll rose, and Answered went ON one scan later.' }
+  - { text: 'It goes ON one or a few scans after 1 s, when the answer comes, and stays ON until Poll falls', correct: true, feedback: 'Yes. The result is held while EN stays TRUE, and it is cleared in the scan where EN falls.' }
+  - { text: 'It goes ON in the same scan as Poll', feedback: 'The answer comes in a later scan. In the run BUSY was TRUE in the scan where Poll rose, and Answered went ON in a later scan.' }
   - { text: 'It pulses ON every scan, because the block asks again each time', feedback: 'One rising edge makes one request. While Poll stays TRUE nothing is asked again.' }
 ```
 

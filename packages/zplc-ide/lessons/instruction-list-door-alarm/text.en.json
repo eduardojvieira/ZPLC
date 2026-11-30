@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Siren follow the door, so Siren drops at {{t:30}} ms when the door closes. Siren must stay on after the door closes, until Silence is pressed.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Siren follow the door, so Siren drops at {{t:30}} ms when the door closes. Siren must stay on after the door closes, until Silence is pressed, even with the door open.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named DoorAlarm and contains {{assertions}} assertions."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Once it passes, move one line of your program up or down and press {{ui:learn.check}} again. Which assertion fails, and why?",
+      "body": "Once it passes, move one line of your program up or down and press {{ui:learn.check}} again. Which assertion fails, or why does it not build?",
       "checkpoint": "Each instruction works on the result of the lines above it, so moving a line changes what the lines below it receive. The scenario shows the logic only; it is not an alarm system."
     }
   ],

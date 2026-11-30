@@ -25,12 +25,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter writes register 8 but never reads it back, so Match stays OFF. Read register 8 once the write is done: Match must be ON when the value that came back is 1234, and Failed must be ON when either block reports an error.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
       "checkpoint": "The scenario is named ModbusRegister and contains {{assertions}} assertions."
     },
     {

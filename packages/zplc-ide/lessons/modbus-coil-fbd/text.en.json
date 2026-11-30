@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter writes coil 4 but Rd never reads it back, so Echo stays OFF. Rd must read the coil once the write is done; leave the shared constants as they are.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
       "checkpoint": "The scenario is named CoilEcho and contains {{assertions}} assertions."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "What would the scenario show if Rd read coil 5 instead of coil 4, or if Wr wrote FALSE? Wire a new constant 5 to Rd.ADDR and see which assertion fails.",
+      "body": "What would the scenario show if Rd read coil 5 instead of coil 4, or if Wr wrote FALSE? Remove the old wire to Rd.ADDR, wire a new constant 5 to it and see which assertion fails.",
       "checkpoint": "Coil 5 was never written and reads OFF, so Echo never turns ON; writing FALSE does the same. Sharing one constant between the two blocks is what keeps them on the same coil. The scenario shows how the blocks behave against the double that ZPLC starts. It does not show that a real Modbus device accepts the same function codes, addresses or timing: that has to be checked against that device."
     }
   ],

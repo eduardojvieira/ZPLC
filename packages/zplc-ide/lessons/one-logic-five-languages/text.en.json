@@ -24,24 +24,24 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Open follow Request, so Open drops the moment Request is released at {{t:40}} ms. Open must stay on after Request is released, and Close must still switch it off.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named GateLatch and contains {{assertions}} assertions."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:50}}, {{t:100}} and {{t:170}} ms: Open holds after Request is released, falls with Close, and does not start again when Request and Close are released together at {{t:160}} ms. It opens again at {{t:210}} ms after the second press at {{t:180}} ms.",
+      "body": "Compare {{t:50}}, {{t:100}} and {{t:170}} ms: Open holds after Request is released, falls with Close, and does not start again when Request and Close are released together at {{t:160}} ms. It is open again at {{t:210}} ms, after the second press at {{t:180}} ms.",
       "checkpoint": "The scenario never says which language wrote the program: it looks only at the output. That is why the same grade accepts the Instruction List, Ladder, Function Block Diagram and Sequential Function Chart forms of the same condition."
     },
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Choose one of the other languages, delete src/Gate.st, create the file for that language in the same folder, add it to the task of zplc.json, write the same condition and press Check. Then say which of your lines decides who wins when Request and Close arrive together, and which assertion would fail if Close did not win.",
+      "body": "Choose one of the other languages, delete src/Gate.st, create the file for that language in the same folder, add it to the task of zplc.json, write the same condition and press {{ui:learn.check}}. Then say which of your lines decides who wins when Request and Close arrive together, and which assertion would fail if Close did not win.",
       "checkpoint": "The order of operations decides the result in every language. A graph or a ladder shows the same order as a picture. The scenario shows the logic only; it is not a gate controller."
     }
   ],

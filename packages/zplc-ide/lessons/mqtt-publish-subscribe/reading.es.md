@@ -1,6 +1,6 @@
 ## Mensajes a través de un broker
 
-**MQTT** permite que los dispositivos se pasen mensajes cortos sin hablar entre sí. Un servidor llamado **broker** está en el medio. Un **mensaje** tiene un **tema**, un nombre como `greenhouse/vent`, y un **contenido** (payload), un texto como `OPEN`. Un dispositivo **publica** un contenido en un tema. Todo dispositivo que se haya **suscrito** a ese tema lo recibe.
+**MQTT** permite que los dispositivos se pasen mensajes cortos sin hablar entre sí. Un servidor llamado **broker** está en el medio. Un **mensaje** tiene un **tema**, un nombre como `greenhouse/vent`, y un **contenido** (payload), un texto como `OPEN`. Un dispositivo **publica** un contenido en un tema. Lo recibe todo dispositivo cuya **suscripción** a ese tema esté activa en ese momento. Un mensaje publicado antes no se entrega a una suscripción que empieza después.
 
 Un programa de PLC usa tres bloques, y son de dos clases:
 
@@ -8,7 +8,7 @@ Un programa de PLC usa tres bloques, y son de dos clases:
 - `MQTT_SUBSCRIBE` también es un bloque de servicio. `DONE` está en TRUE mientras la suscripción a su `TOPIC` se mantiene. `VALID` está en TRUE durante exactamente un ciclo de escaneo por cada mensaje que llega, y `PAYLOAD` conserva el texto del último mensaje.
 - `MQTT_PUBLISH` es un **bloque de solicitud**. Un flanco ascendente de su `EN` envía un mensaje, con su `TOPIC` y su `PAYLOAD`, y `DONE` indica que el cliente lo aceptó. Mientras `EN` siga en TRUE el resultado se mantiene y no se envía nada más.
 
-Los tres tienen además `ERROR`. En este curso `QOS` vale 0 y `RETAIN` vale FALSE. Un mensaje es una solicitud que el broker atiende en tiempo real, así que su respuesta llega una fracción de segundo después de la llamada, no en el ciclo de escaneo siguiente. En la simulación el programa habla con un broker que ZPLC inicia en este equipo.
+Los tres tienen además `ERROR`. En este curso `QOS` vale 0 y `RETAIN` vale FALSE. El broker atiende un mensaje en tiempo real mientras la simulación reproduce su tiempo más rápido, así que la respuesta llega uno o muchos ciclos de escaneo después de la llamada, y cuántos cambia de una ejecución a otra. En la simulación el programa habla con un broker que ZPLC inicia en este equipo.
 
 ## Ejemplo resuelto
 
@@ -33,7 +33,7 @@ END_PROGRAM
 
 La sesión se llama en cada ciclo de escaneo con `EN := TRUE`, y la suscripción empieza cuando la sesión está activa. El publicador espera al pulsador. Las dos últimas salidas leen los pines de los bloques.
 
-ZPLC ejecutó este programa contra el broker de la simulación, con `Report` pulsado a 5 s y soltado a 7 s. `Online` pasó a ON en el primer ciclo de escaneo. `Watching` pasó a ON antes de un segundo. `Sent` pasó a ON una fracción de segundo después de la pulsación, y en ese mismo ciclo de escaneo `Got` estuvo en ON, durante un solo ciclo de escaneo. `Sent` siguió en ON hasta que se soltó `Report`, y `Got` no volvió a pasar a ON: el mensaje se envió una sola vez, aunque el pulsador estuvo pulsado dos segundos. `Fault` siguió en OFF. Los tiempos de una ejecución cambian un poco de una ejecución a otra, porque el broker responde en tiempo real.
+ZPLC ejecutó este programa contra el broker de la simulación, con `Report` pulsado a 5 s y soltado a 7 s. `Online` pasó a ON en el primer ciclo de escaneo. `Watching` pasó a ON antes de un segundo. `Sent` pasó a ON a los 5,99 s, y en ese mismo ciclo de escaneo `Got` estuvo en ON, durante un solo ciclo de escaneo; en otras ejecuciones `Got` llegó uno o dos ciclos de escaneo después de `Sent`. `Sent` siguió en ON hasta que se soltó `Report`, y `Got` no volvió a pasar a ON: el mensaje se envió una sola vez, aunque el pulsador estuvo pulsado dos segundos. `Fault` siguió en OFF. Los tiempos cambian de una ejecución a otra, porque el broker responde en tiempo real: en 28 ejecuciones `Sent` pasó a ON entre 0,03 s y 1,56 s después de la pulsación.
 
 ```timing
 span: 10000
@@ -58,7 +58,7 @@ question: En la ejecución, Report se mantuvo pulsado dos segundos. ¿Cuántas v
 options:
   - { text: 'Una vez, durante un solo ciclo de escaneo', correct: true, feedback: 'Sí. Un flanco ascendente de EN envía un mensaje, y VALID está en TRUE durante exactamente un ciclo de escaneo por cada mensaje.' }
   - { text: 'En cada ciclo de escaneo mientras Report estuvo pulsado', feedback: 'EN envía un mensaje solo en su flanco ascendente. Mientras siga en TRUE no se envía nada más, así que no llega nada nuevo.' }
-  - { text: 'Nunca, porque el pulsador estuvo mantenido', feedback: 'El mensaje se envió en el flanco ascendente, al pulsar, y volvió en el ciclo de escaneo en que Sent pasó a ON.' }
+  - { text: 'Nunca, porque el pulsador estuvo mantenido', feedback: 'El mensaje se envió en el flanco ascendente, al pulsar, y volvió una vez.' }
 ```
 
 ```quiz

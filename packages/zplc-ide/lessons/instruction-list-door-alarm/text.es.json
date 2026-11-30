@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra. Siren debe seguir encendida después de que la puerta se cierra, hasta que se pulse Silence.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra. Siren debe seguir encendida después de que la puerta se cierra, hasta que se pulse Silence, aunque la puerta esté abierta.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama DoorAlarm y contiene {{assertions}} aserciones."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Cuando apruebe, mueva una línea de su programa hacia arriba o hacia abajo y pulse {{ui:learn.check}} otra vez. ¿Qué aserción falla y por qué?",
+      "body": "Cuando apruebe, mueva una línea de su programa hacia arriba o hacia abajo y pulse {{ui:learn.check}} otra vez. ¿Qué aserción falla, o por qué no compila?",
       "checkpoint": "Cada instrucción trabaja sobre el resultado de las líneas anteriores, así que mover una línea cambia lo que reciben las líneas de abajo. El escenario muestra solo la lógica; no es un sistema de alarma."
     }
   ],

@@ -5,7 +5,7 @@
   "scope": "The MQTT broker in this lesson is a loopback double that ZPLC starts inside the simulation session, on this computer. The scenario shows how the blocks and their handshake behave against that double; it does not show that a real broker, cloud service or device accepts the same session, topics or quality of service, and it says nothing about network timing.",
   "objectives": [
     "Tell a service block (MQTT_CONNECT, MQTT_SUBSCRIBE), which reports its state on every scan, from a request block (MQTT_PUBLISH), which sends once for each rising edge of EN.",
-    "Publish only once the subscription holds.",
+    "Publish only once the subscription holds, because a message sent earlier is not delivered to it.",
     "Keep a message that VALID reports for one scan only, and compare its PAYLOAD.",
     "Say what a loopback broker shows and what it does not show."
   ],
@@ -26,12 +26,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter joins the broker and subscribes, but it never publishes and never records what it receives, so Published and Heard stay OFF. When Send is ON and the subscription holds, START must be published to plant/cmd, and Heard must stay ON from the moment START comes back.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the broker of the simulation running.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the broker of the simulation running.",
       "checkpoint": "The scenario is named MqttLoop and contains {{assertions}} assertions."
     },
     {

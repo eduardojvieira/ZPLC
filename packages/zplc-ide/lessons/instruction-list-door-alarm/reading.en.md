@@ -1,6 +1,6 @@
 ## An output that remembers
 
-A machine often has to remember something after its cause has gone: a lamp that stays on after the level has recovered, a horn that keeps sounding after the door has closed again. A program has no separate place for that memory. In Instruction List the memory is an output variable, because a variable keeps its value from one scan to the next.
+A machine often has to remember something after its cause has gone: a lamp that stays on after the level has recovered, a horn that keeps sounding after the door has closed again. A program keeps that memory in a variable, because a variable keeps its value from one scan to the next. On this page the variable is the output itself.
 
 That gives every line a second kind of value to read. A line such as `LD Lamp` does not read a sensor: it loads the value that `Lamp` received at the end of the previous scan, because the `ST Lamp` that writes it comes later in the list. A program that reads its own output near the top and writes it at the bottom starts each scan from the result of the scan before.
 

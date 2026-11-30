@@ -25,12 +25,12 @@
       "key": "edit",
       "title": "Edite",
       "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial escribe el registro 8 pero nunca vuelve a leerlo, así que Match sigue en OFF. Lea el registro 8 cuando termine la escritura: Match debe estar en ON cuando el valor que volvió sea 1234, y Failed debe estar en ON cuando cualquiera de los dos bloques informe un error.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el servidor Modbus de la simulación en marcha.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el servidor Modbus de la simulación en marcha.",
       "checkpoint": "El escenario se llama ModbusRegister y contiene {{assertions}} aserciones."
     },
     {

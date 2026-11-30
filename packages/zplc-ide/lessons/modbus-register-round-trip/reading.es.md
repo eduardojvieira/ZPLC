@@ -2,7 +2,7 @@
 
 **Modbus TCP** es una forma de que un PLC le pida un número a otro dispositivo. El PLC es el cliente. El dispositivo, un variador o un medidor, es el servidor, y guarda **registros de retención** numerados. Una solicitud lee un registro o escribe uno.
 
-Un programa no puede detenerse a esperar la red: el ciclo de escaneo tiene que terminar. Por eso un bloque de comunicación nunca espera. Inicia la solicitud, y la respuesta aparece en un ciclo de escaneo posterior. Todos los bloques tienen los mismos pines:
+Un programa no puede detenerse a esperar la red: el ciclo de escaneo tiene que terminar. Por eso un bloque de comunicación nunca espera. Inicia la solicitud, y la respuesta aparece en un ciclo de escaneo posterior. Los bloques Modbus comparten estos pines:
 
 | Pin      | Dirección        | Significado                                                               |
 | -------- | ---------------- | ------------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ END_PROGRAM
 
 La primera línea hace la solicitud cuando `Poll` sube. Las tres siguientes leen los pines del bloque después de la llamada: `Stopped` necesita la respuesta y además un valor de 0.
 
-ZPLC ejecutó este programa contra el servidor de la simulación, que guarda 0 en un registro que nadie escribió. `Poll` subió a 1 s. `BUSY` estuvo en TRUE en el ciclo de escaneo en que subió `Poll`, y en el ciclo siguiente `Answered` y `Stopped` pasaron a ON. Siguieron en ON mientras `Poll` siguió en TRUE y pasaron a OFF en el ciclo de escaneo en que cayó `Poll`, a 3 s. Un pulso de `Poll` de un solo ciclo de escaneo a 4 s igual recibió su respuesta: `Answered` estuvo en ON durante un ciclo de escaneo, justo después de terminar el pulso. `Fault` siguió en OFF.
+ZPLC ejecutó este programa contra el servidor de la simulación, que guarda 0 en un registro que nadie escribió. `Poll` subió a 1 s. `BUSY` estuvo en TRUE en el ciclo de escaneo en que subió `Poll`, y en un ciclo posterior `Answered` y `Stopped` pasaron a ON. Siguieron en ON mientras `Poll` siguió en TRUE y pasaron a OFF en el ciclo de escaneo en que cayó `Poll`, a 3 s. Un pulso de `Poll` de un solo ciclo de escaneo a 4 s igual recibió su respuesta: `Answered` estuvo en ON durante un ciclo de escaneo, justo después de terminar el pulso. `Fault` siguió en OFF. El servidor responde en tiempo real, así que en otras ejecuciones la respuesta llegó dos o tres ciclos de escaneo después del flanco.
 
 ```timing
 span: 6000
@@ -46,7 +46,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Stopped, edges: [1010, 3000, 4010, 4020] }
-caption: Una lectura responde un ciclo de escaneo después del flanco ascendente de Poll, y la respuesta dura lo que dura Poll
+caption: En esta ejecución cada lectura respondió un ciclo de escaneo después del flanco ascendente de Poll, y la respuesta dura lo que dura Poll
 ```
 
 ## Errores comunes
@@ -60,8 +60,8 @@ caption: Una lectura responde un ciclo de escaneo después del flanco ascendente
 ```quiz
 question: Poll sube a 1 s y sigue en TRUE hasta 3 s. ¿Qué hace Answered?
 options:
-  - { text: 'Pasa a ON un ciclo de escaneo después de 1 s y sigue en ON hasta que cae Poll', correct: true, feedback: 'Sí. El resultado se mantiene mientras EN sigue en TRUE, y se borra en el ciclo de escaneo en que EN cae.' }
-  - { text: 'Pasa a ON en el mismo ciclo de escaneo que Poll', feedback: 'La solicitud necesita un ciclo de escaneo para terminar. En la ejecución BUSY estuvo en TRUE en el ciclo en que subió Poll, y Answered pasó a ON un ciclo de escaneo después.' }
+  - { text: 'Pasa a ON uno o unos pocos ciclos de escaneo después de 1 s, cuando llega la respuesta, y sigue en ON hasta que cae Poll', correct: true, feedback: 'Sí. El resultado se mantiene mientras EN sigue en TRUE, y se borra en el ciclo de escaneo en que EN cae.' }
+  - { text: 'Pasa a ON en el mismo ciclo de escaneo que Poll', feedback: 'La respuesta llega en un ciclo de escaneo posterior. En la ejecución BUSY estuvo en TRUE en el ciclo en que subió Poll, y Answered pasó a ON en un ciclo de escaneo posterior.' }
   - { text: 'Emite un pulso de ON en cada ciclo de escaneo, porque el bloque vuelve a preguntar cada vez', feedback: 'Un flanco ascendente hace una solicitud. Mientras Poll siga en TRUE no se vuelve a preguntar.' }
 ```
 

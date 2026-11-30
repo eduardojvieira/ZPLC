@@ -1,6 +1,6 @@
 ## Una salida que recuerda
 
-Una máquina suele tener que recordar algo cuando su causa ya pasó: una lámpara que sigue encendida cuando el nivel ya se recuperó, una bocina que sigue sonando cuando la puerta ya se cerró. Un programa no tiene un lugar aparte para esa memoria. En lista de instrucciones la memoria es una variable de salida, porque una variable conserva su valor de un ciclo de escaneo al siguiente.
+Una máquina suele tener que recordar algo cuando su causa ya pasó: una lámpara que sigue encendida cuando el nivel ya se recuperó, una bocina que sigue sonando cuando la puerta ya se cerró. Un programa guarda esa memoria en una variable, porque una variable conserva su valor de un ciclo de escaneo al siguiente. En esta página la variable es la propia salida.
 
 Eso le da a cada línea otra clase de valor para leer. Una línea como `LD Lamp` no lee un sensor: carga el valor que `Lamp` recibió al final del ciclo de escaneo anterior, porque el `ST Lamp` que lo escribe está más abajo en la lista. Un programa que lee su propia salida cerca del principio y la escribe al final empieza cada ciclo de escaneo con el resultado del ciclo anterior.
 
@@ -44,7 +44,7 @@ caption: La lámpara se mantiene cuando el nivel se recupera, hasta que se pulsa
 
 - No leer nunca la salida. Con `LD LowLevel` y `ST Lamp` como únicas líneas, `Lamp` siguió al nivel: ON a 1 s, OFF a 2 s, ON a 5 s y OFF a 7 s, y `Ack` no tuvo efecto.
 - Guardar antes de completar la condición. Con `LD Lamp`, `OR LowLevel`, `ST Lamp` y después `ANDN Ack`, la última línea solo cambió el resultado actual y nada lo guardó. `Lamp` pasó a ON a 1 s y nunca volvió a OFF.
-- Usar AND donde hace falta ANDN. Con `AND Ack` en lugar de `ANDN Ack`, el valor anterior pasaba solo mientras el pulsador estaba pulsado, así que `Lamp` pasó a OFF a 2 s, apenas se recuperó el nivel.
+- Usar AND donde hace falta ANDN. Con `AND Ack` en lugar de `ANDN Ack`, el valor anterior pasaba solo mientras el pulsador estaba pulsado, así que `Lamp` pasó a OFF a 2 s, en cuanto se recuperó el nivel.
 
 ## Compruebe lo aprendido
 
