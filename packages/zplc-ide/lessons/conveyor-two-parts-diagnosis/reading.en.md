@@ -35,16 +35,16 @@ END_PROGRAM
 
 The schedule has two bottles. Read it before the run and predict `Arm`.
 
-| Time | What changes |
-|---|---|
-| 1 s | `TooTall` turns ON: the first bottle is tall |
-| 1.2 s | `TooTall` turns OFF |
-| 2 s | `AtArm` turns ON: the first bottle is at the arm |
-| 2.4 s | `ArmOut` turns ON |
-| 2.6 s | `AtArm` turns OFF |
-| 2.8 s | `ArmOut` turns OFF |
-| 4 s | `AtArm` turns ON: the second bottle is at the arm |
-| 4.6 s | `AtArm` turns OFF |
+| Time  | What changes                                      |
+| ----- | ------------------------------------------------- |
+| 1 s   | `TooTall` turns ON: the first bottle is tall      |
+| 1.2 s | `TooTall` turns OFF                               |
+| 2 s   | `AtArm` turns ON: the first bottle is at the arm  |
+| 2.4 s | `ArmOut` turns ON                                 |
+| 2.6 s | `AtArm` turns OFF                                 |
+| 2.8 s | `ArmOut` turns OFF                                |
+| 4 s   | `AtArm` turns ON: the second bottle is at the arm |
+| 4.6 s | `AtArm` turns OFF                                 |
 
 ZPLC ran the program against this schedule. `Arm` went ON at 2 s, when the first bottle reached the arm, and OFF at 2.4 s, when `ArmOut` closed. It stayed OFF for the second bottle, which `TooTall` never saw.
 
@@ -64,7 +64,7 @@ The trace holds only the outputs. The memory `Remembered` is not in it. What the
 
 - Driving the arm from the first sensor, as in `Arm := TooTall AND AtArm;`. In the run the two signals are never TRUE together, because `TooTall` ended at 1.2 s and `AtArm` began at 2 s, and `Arm` never went ON.
 - Never letting the memory go. Without the `IF ArmOut` statement, `Arm` also went ON from 4 s to 4.6 s, for the second bottle, which was not tall.
-- Reading the trace as if it showed the program. The trace shows only what the outputs did at each sample. To know what the memory held, work it out from the schedule. With the first bottle alone, the program with no clearing and the right one both turned `Arm` ON at 2 s: only the second bottle told them apart.
+- Reading the trace as if it showed the program. The trace shows only what the outputs did at each sample. To know what the memory held, work it out from the schedule. With the first bottle alone, the program with no clearing and the right one both turned `Arm` ON at 2 s. They differed only in when it went OFF, at 2.6 s and at 2.4 s. Only the second bottle shows that one of them pushes a bottle it must not.
 - Predicting from the inputs of one moment. Predict from the schedule, in order, and ask at each change what the memory holds.
 
 ## Check yourself

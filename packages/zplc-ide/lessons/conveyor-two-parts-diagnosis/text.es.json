@@ -4,7 +4,7 @@
   "summary": "Use el calendario versionado para distinguir una pieza metálica de una no metálica sin inventar observabilidad.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Distinga una pieza metálica de una no metálica con una memoria que se conserva entre dos sensores.",
+    "Distinga una pieza metálica de una no metálica cuando dos sensores ven cada pieza en momentos distintos.",
     "Lea una línea de tiempo de entradas programadas y prediga las salidas antes de ejecutarla."
   ],
   "stages": [
@@ -29,8 +29,8 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial detiene la cinta en cuanto se suelta Start y nunca desvía. La cinta debe seguir en marcha después de la única pulsación de Start, y el desviador debe actuar sobre la pieza metálica, cuando llegue al desviador, y no sobre la otra pieza.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial detiene la cinta en cuanto se suelta Start y nunca desvía. La cinta debe seguir en marcha después de la única pulsación de Start, y el desviador debe actuar sobre la pieza metálica, cuando llegue al desviador, y no sobre la otra pieza.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
@@ -58,10 +58,10 @@
     },
     {
       "level": 2,
-      "text": "Agregue VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR después de las declaraciones de las entradas y las salidas. Ponga Requested en TRUE cuando Start sea TRUE y no lo borre nunca. Ponga MetalLatched en TRUE cuando PartAtClassifier y MetalDetected sean TRUE a la vez. Sustituya BeltCommand := Start; DiverterCommand := FALSE; por BeltCommand := Requested; y DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; y solo después de esas dos instrucciones borre MetalLatched cuando PartAtDiverter sea TRUE. Conserve FaultLamp := JamDetected;"
+      "text": "Agregue VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR después de las declaraciones de las entradas y las salidas. Ponga Requested en TRUE cuando Start sea TRUE y bórrelo cuando Stop sea TRUE. Ponga MetalLatched en TRUE cuando PartAtClassifier y MetalDetected sean TRUE a la vez. Sustituya BeltCommand := Start; DiverterCommand := FALSE; por BeltCommand := Requested; y DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; y solo después de esas dos instrucciones borre MetalLatched cuando PartAtDiverter sea TRUE. Conserve FaultLamp := JamDetected;"
     }
   ],
   "faultCases": [
-    "El programa inicial detiene la cinta en cuanto se suelta Start y nunca desvía. La cinta debe seguir en marcha después de la única pulsación de Start, y el desviador debe actuar sobre la pieza metálica, cuando llegue al desviador, y no sobre la otra pieza."
+    "El proyecto inicial detiene la cinta en cuanto se suelta Start y nunca desvía. La cinta debe seguir en marcha después de la única pulsación de Start, y el desviador debe actuar sobre la pieza metálica, cuando llegue al desviador, y no sobre la otra pieza."
   ]
 }

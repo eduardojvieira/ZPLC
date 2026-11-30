@@ -4,7 +4,7 @@
   "summary": "Use the versioned schedule to distinguish one metal part from one non-metal part without inventing observability.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
-    "Distinguish a metal part from a non-metal part with one memory that lives between two sensors.",
+    "Distinguish a metal part from a non-metal part when two sensors see each part at different moments.",
     "Read a scheduled input timeline and predict the outputs before running it."
   ],
   "stages": [
@@ -30,7 +30,7 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter drops the belt as soon as Start is released and never diverts. The belt must keep running after the single Start press, and the diverter must fire for the metal part, when it reaches the diverter, and not for the other part.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
@@ -58,7 +58,7 @@
     },
     {
       "level": 2,
-      "text": "Add VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR after the declarations of the inputs and the outputs. Set Requested when Start is TRUE and never clear it. Set MetalLatched when PartAtClassifier and MetalDetected are both TRUE. Replace BeltCommand := Start; DiverterCommand := FALSE; by BeltCommand := Requested; and DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; and only after those two statements clear MetalLatched when PartAtDiverter is TRUE. Keep FaultLamp := JamDetected;"
+      "text": "Add VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR after the declarations of the inputs and the outputs. Set Requested when Start is TRUE and clear it when Stop is TRUE. Set MetalLatched when PartAtClassifier and MetalDetected are both TRUE. Replace BeltCommand := Start; DiverterCommand := FALSE; by BeltCommand := Requested; and DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; and only after those two statements clear MetalLatched when PartAtDiverter is TRUE. Keep FaultLamp := JamDetected;"
     }
   ],
   "faultCases": [

@@ -8,7 +8,7 @@ Para comprobar un programa así no se lo prueba con una sola pieza. Se escribe u
 
 ## Ejemplo resuelto
 
-Una línea de botellas tiene un ojo `TooTall` en la primera estación, un sensor `AtArm` que es TRUE mientras una botella está frente al brazo de rechazo, y un interruptor `ArmOut` que se cierra cuando el brazo llegó al final de su carrera. La salida `Arm` empuja una botella fuera de la línea. El brazo debe empujar una botella alta y ninguna otra.
+Una línea de botellas tiene un sensor óptico `TooTall` en la primera estación, un sensor `AtArm` que es TRUE mientras una botella está frente al brazo de rechazo, y un interruptor `ArmOut` que se cierra cuando el brazo llegó al final de su carrera. La salida `Arm` empuja una botella fuera de la línea. El brazo debe empujar una botella alta y ninguna otra.
 
 ```st
 PROGRAM Sorter
@@ -35,16 +35,16 @@ END_PROGRAM
 
 El calendario tiene dos botellas. Léalo antes de la ejecución y prediga `Arm`.
 
-| Tiempo | Qué cambia |
-|---|---|
-| 1 s | `TooTall` pasa a ON: la primera botella es alta |
-| 1,2 s | `TooTall` pasa a OFF |
-| 2 s | `AtArm` pasa a ON: la primera botella está frente al brazo |
-| 2,4 s | `ArmOut` pasa a ON |
-| 2,6 s | `AtArm` pasa a OFF |
-| 2,8 s | `ArmOut` pasa a OFF |
-| 4 s | `AtArm` pasa a ON: la segunda botella está frente al brazo |
-| 4,6 s | `AtArm` pasa a OFF |
+| Tiempo | Qué cambia                                                 |
+| ------ | ---------------------------------------------------------- |
+| 1 s    | `TooTall` pasa a ON: la primera botella es alta            |
+| 1,2 s  | `TooTall` pasa a OFF                                       |
+| 2 s    | `AtArm` pasa a ON: la primera botella está frente al brazo |
+| 2,4 s  | `ArmOut` pasa a ON                                         |
+| 2,6 s  | `AtArm` pasa a OFF                                         |
+| 2,8 s  | `ArmOut` pasa a OFF                                        |
+| 4 s    | `AtArm` pasa a ON: la segunda botella está frente al brazo |
+| 4,6 s  | `AtArm` pasa a OFF                                         |
 
 ZPLC ejecutó el programa con este calendario. `Arm` pasó a ON a los 2 s, cuando la primera botella llegó al brazo, y a OFF a los 2,4 s, cuando `ArmOut` se cerró. Siguió en OFF para la segunda botella, que `TooTall` nunca vio.
 
@@ -64,7 +64,7 @@ La traza contiene solo las salidas. La memoria `Remembered` no está en ella. Lo
 
 - Accionar el brazo con el primer sensor, como en `Arm := TooTall AND AtArm;`. En la ejecución las dos señales nunca son TRUE a la vez, porque `TooTall` terminó a los 1,2 s y `AtArm` empezó a los 2 s, y `Arm` nunca pasó a ON.
 - No soltar nunca la memoria. Sin la instrucción `IF ArmOut`, `Arm` también pasó a ON de 4 s a 4,6 s, para la segunda botella, que no era alta.
-- Leer la traza como si mostrara el programa. La traza muestra solo lo que hicieron las salidas en cada muestra. Para saber qué guardaba la memoria, hay que deducirlo del calendario. Con la primera botella sola, el programa sin borrado y el correcto pusieron `Arm` en ON a los 2 s: solo la segunda botella los distinguió.
+- Leer la traza como si mostrara el programa. La traza muestra solo lo que hicieron las salidas en cada muestra. Para saber qué guardaba la memoria, hay que deducirlo del calendario. Con la primera botella sola, el programa sin borrado y el correcto pusieron `Arm` en ON a los 2 s. Solo se distinguieron en cuándo pasó a OFF, a los 2,6 s y a los 2,4 s. Solo la segunda botella muestra que uno de ellos empuja una botella que no debe.
 - Predecir a partir de las entradas de un solo momento. Prediga a partir del calendario, en orden, y pregunte en cada cambio qué guarda la memoria.
 
 ## Compruébelo usted
