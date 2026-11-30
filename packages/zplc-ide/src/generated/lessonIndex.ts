@@ -69,6 +69,7 @@ export const LESSON_IDS = [
   "set-reset-alarm-latch-il",
   "edge-counter-pulses-il",
   "analog-scaling-fbd",
+  "timer-pulse-tp",
   "conveyor-sorting-sfc",
   "function-block-call-il",
   "conveyor-two-parts-diagnosis",
