@@ -89,10 +89,20 @@ export const journeysU3G1: Journey[] = [
         async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
       );
       await app.click(css(`${GUIDE} [data-learn-check]`), 'Check in the Guide');
-      await app.until(
-        'the Guide to grade the program as passed',
-        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
-      );
+      await app
+        .until(
+          'the Guide to grade the program as passed',
+          async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
+        )
+        .catch(async (error: Error) => {
+          // Open on the hosted macOS runner (nightly 46475995243): what the Guide says when it does not grade a pass.
+          const screen = await app.eval<string>(
+            `JSON.stringify({ grades: [...document.querySelectorAll('${GUIDE} [data-learn-grade]')].map((el) => el.getAttribute('data-learn-grade')), ` +
+              `check: document.querySelector('${GUIDE} [data-learn-check]')?.disabled, guide: (document.querySelector('${GUIDE}')?.innerText ?? '')` +
+              `.replace(/\\s+/g, ' ').slice(0, 300) })`,
+          );
+          throw new Error(`${error.message}; the Guide says ${screen}`);
+        });
 
       // Next lesson: the lesson after this one in the module opens in the Guide
       const next = NEXT;
