@@ -16,7 +16,8 @@
     "pulse-timer": { "explainedBy": "timer-pulse-tp" },
     "down-counter": { "explainedBy": "counter-down-up-down" },
     "sfc": { "explainedBy": "sfc-fill-mix-sequence" },
-    "if-elsif-else": { "explainedBy": "st-if-then-else" }
+    "if-elsif-else": { "explainedBy": "st-if-then-else" },
+    "real-numbers": { "explainedBy": "st-real-numbers" }
   },
   "practises": {
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
@@ -45,6 +46,7 @@
     "timers-on-delay-off-delay-fbd": ["timers"],
     "timers-on-delay-off-delay-il": ["timers"],
     "types-arithmetic-comparison": ["variables-types", "comparison"],
+    "st-real-numbers": ["variables-types", "if-elsif-else"],
     "analog-scaling-integer": ["variables-types", "scaling"],
     "analog-scaling-fbd": ["scaling"],
     "types-arithmetic-comparison-fbd": ["variables-types", "comparison"],
