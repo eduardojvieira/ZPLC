@@ -63,16 +63,16 @@ El **CTUD**, el contador ascendente y descendente, es un CTU y un CTD en un solo
 
 Una llamada se escribe `Level(CU := Up, CD := Down, R := Clear, LD := FALSE, PV := 3);` y va en el programa en cada ciclo de escaneo. ZPLC ejecutó un CTUD con PV en tres y esto fue lo que hicieron sus salidas:
 
-| Qué llegó | CV | QU | QD |
-|---|---|---|---|
-| Todavía nada | 0 | OFF | ON |
-| Dos flancos en CU | 2 | OFF | OFF |
-| Tres flancos en CU | 3 | ON | OFF |
-| Cinco flancos en CU | 5 | ON | OFF |
-| Después dos flancos en CD | 3 | ON | OFF |
-| Después uno más | 2 | OFF | OFF |
-| Después dos más | 0 | OFF | ON |
-| Después dos más | -2 | OFF | ON |
+| Qué llegó                 | CV  | QU  | QD  |
+| ------------------------- | --- | --- | --- |
+| Todavía nada              | 0   | OFF | ON  |
+| Dos flancos en CU         | 2   | OFF | OFF |
+| Tres flancos en CU        | 3   | ON  | OFF |
+| Cinco flancos en CU       | 5   | ON  | OFF |
+| Después dos flancos en CD | 3   | ON  | OFF |
+| Después uno más           | 2   | OFF | OFF |
+| Después dos más           | 0   | OFF | ON  |
+| Después dos más           | -2  | OFF | ON  |
 
 La cuenta pasó de PV, hasta cinco, y bajó de cero, hasta menos dos. `QU` y `QD` siguen a la cuenta: ninguna de las dos la detiene.
 

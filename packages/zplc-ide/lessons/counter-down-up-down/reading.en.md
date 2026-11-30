@@ -63,16 +63,16 @@ The **CTUD**, the up and down counter, is a CTU and a CTD in one block, with one
 
 A call looks like `Level(CU := Up, CD := Down, R := Clear, LD := FALSE, PV := 3);` and goes in the program on every scan. ZPLC ran a CTUD with PV set to three and this is what its outputs did:
 
-| What came in | CV | QU | QD |
-|---|---|---|---|
-| Nothing yet | 0 | OFF | ON |
-| Two edges on CU | 2 | OFF | OFF |
-| Three edges on CU | 3 | ON | OFF |
-| Five edges on CU | 5 | ON | OFF |
-| Then two edges on CD | 3 | ON | OFF |
-| Then one more | 2 | OFF | OFF |
-| Then two more | 0 | OFF | ON |
-| Then two more | -2 | OFF | ON |
+| What came in         | CV  | QU  | QD  |
+| -------------------- | --- | --- | --- |
+| Nothing yet          | 0   | OFF | ON  |
+| Two edges on CU      | 2   | OFF | OFF |
+| Three edges on CU    | 3   | ON  | OFF |
+| Five edges on CU     | 5   | ON  | OFF |
+| Then two edges on CD | 3   | ON  | OFF |
+| Then one more        | 2   | OFF | OFF |
+| Then two more        | 0   | OFF | ON  |
+| Then two more        | -2  | OFF | ON  |
 
 The count went past PV, up to five, and below zero, down to minus two. `QU` and `QD` follow the count: neither one stops it.
 
