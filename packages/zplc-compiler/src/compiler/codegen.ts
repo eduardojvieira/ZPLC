@@ -65,7 +65,7 @@ import type { CodegenWarning } from './diagnostics.ts';
 import { getLoadStoreSuffix, buildSymbolTable, MemoryLayout, alignTo, parseStringType, typeToString as typeText } from './symbol-table.ts';
 import type { SymbolTable, Symbol, MemberInfo, MethodInfo } from './symbol-table.ts';
 import { getFn, getFB, type CodeGenContext, type MemberSize } from './stdlib/index.ts';
-import { strappendHelper, strdelHelper, strfindHelper, strsubHelper } from './stdlib/strings.ts';
+import { STRING_SIGNATURES, strappendHelper, strdelHelper, strfindHelper, strsubHelper } from './stdlib/strings.ts';
 import type { StringCells } from './stdlib/strings.ts';
 import {
     ADD64_LABEL,
@@ -4446,22 +4446,7 @@ function acquireStringBuffer(state: CodeGenState, capacity: number): number {
     return buffer.address;
 }
 
-const STRING_FUNCTION_NAMES = new Set([
-    'LEN',
-    'CONCAT',
-    'COPY',
-    'CLEAR',
-    'LEFT',
-    'RIGHT',
-    'MID',
-    'FIND',
-    'INSERT',
-    'DELETE',
-    'REPLACE',
-    'STRCMP',
-    'EQ_STRING',
-    'NE_STRING',
-]);
+const STRING_FUNCTION_NAMES = new Set(Object.keys(STRING_SIGNATURES));
 function isStringFunction(name: string): boolean {
     return STRING_FUNCTION_NAMES.has(name.toUpperCase());
 }
@@ -4928,6 +4913,44 @@ const WIDE_FUNCTIONS = new Set([
     'ROR',
 ]);
 
+/**
+ * A call of a string function gives as many arguments as the function takes, and each is of the type the parameter has:
+ * a text where the function takes a text, an integer where it takes a count. A number is not a text, and a text is not
+ * a count: without the check the value would be read as the address of a string.
+ */
+function checkStringSignature(state: CodeGenState, call: FunctionCall): void {
+    const name = call.name.toUpperCase();
+    const signature = STRING_SIGNATURES[name];
+    if (!signature) return;
+    const { params } = signature;
+    const values = call.args.map(argumentValue);
+    if (values.length !== params.length) {
+        const nest =
+            name === 'CONCAT' && values.length > params.length ? ': to join more than two strings, nest the calls, CONCAT(CONCAT(a, b), c)' : '';
+        fail(
+            'INVALID_ARGUMENTS',
+            call,
+            `${name} takes ${params.length} argument${params.length === 1 ? '' : 's'} (${params.map(([each]) => each).join(', ')}), ` +
+                `but the call has ${values.length}${nest}`,
+        );
+    }
+    values.forEach((value, index) => {
+        const [parameter, expected] = params[index]!;
+        const type = conversionType(state, value);
+        const isText = parseStringType(type) !== null;
+        // an argument whose type the generator cannot name is not refused: only the one that is known to be another type
+        if (expected === 'STRING' ? isText || type === UNKNOWN_TYPE : !isText) return;
+        const named = type === LITERAL_INT ? 'INT' : type;
+        fail(
+            'TYPE_MISMATCH',
+            value,
+            `${name} argument ${index + 1} ('${stringifyExpression(value)}') is ${
+                expected === 'STRING' ? `${/^[AEIOU]/.test(named) ? 'an' : 'a'} ${named}, not a STRING` : `a ${named}, not an INT`
+            } (parameter ${parameter}). IEC 61131-3 converts a text to a number, a BOOL or a time, and back, only through a function`,
+        );
+    });
+}
+
 function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
     // a method of the block being generated, called by its name (CMP-041)
     const implicit = implicitMethodCall(state, expr);
@@ -5006,6 +5029,8 @@ function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
             );
         }
     }
+
+    checkStringSignature(state, expr);
 
     emit(state, `    ; ${expr.name}(...)`);
 
@@ -5646,6 +5671,7 @@ function emitStringFunctionInto(state: CodeGenState, place: Place, call: Functio
     const name = call.name.toUpperCase();
     if (state.functionTable.has(call.name)) return false;
     if (!['CONCAT', 'LEFT', 'RIGHT', 'MID', 'DELETE', 'INSERT', 'REPLACE'].includes(name)) return false;
+    checkStringSignature(state, call);
     const args = call.args.map(argumentValue);
     if (place.addr.k !== 'const' || args.length === 0) return false;
     const text = parseStringType(storedType(state, place.type));

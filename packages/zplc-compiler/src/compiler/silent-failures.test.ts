@@ -23,8 +23,8 @@ function failure(body: string, extra = ''): CompilerError {
     throw new Error(`the build of \`${body.trim()}\` succeeded and produced an artifact`);
 }
 
-/** The column (1-based) of the first `needle` in the statement `body`, which sits on line 5. */
-const column = (body: string, needle: string): number => body.indexOf(needle) + 1;
+/** The column (1-based) of the first `needle` after the opening parenthesis of the statement `body`, which sits on line 5. */
+const column = (body: string, needle: string): number => body.indexOf(needle, Math.max(0, body.indexOf('('))) + 1;
 
 function compiles(body: string, extra = ''): void {
     expect(() => compileToBinary(inProgram(body, extra))).not.toThrow();
@@ -77,7 +77,7 @@ describe('a string function takes the arguments of its signature', () => {
         it(`${body.trim()} says how many arguments ${name} takes`, () => {
             const error = failure(body);
             expect(error.code).toBe('INVALID_ARGUMENTS');
-            expect([error.line, error.column]).toEqual([5, column(body, name)]);
+            expect([error.line, error.column]).toEqual([5, body.indexOf(name) + 1]);
             expect(error.detail).toContain(message);
         });
     }

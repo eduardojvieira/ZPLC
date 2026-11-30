@@ -14,6 +14,7 @@ import { compileST } from '../index.ts';
 import { getAllFBNames, getAllFnNames, getFB, getFn } from './index.ts';
 import { conversionResultType } from './conversions.ts';
 import { BLOCK_CATEGORIES, BLOCK_DOCS, FUNCTION_CATEGORIES, FUNCTION_DOCS } from './reference.ts';
+import { STRING_SIGNATURES } from './strings.ts';
 
 /** Bytes of a member of each IEC type that a pin table may name. */
 const TYPE_SIZE: Record<string, number> = {
@@ -30,6 +31,16 @@ const TYPE_SIZE: Record<string, number> = {
 
 const documentedFunctions = getAllFnNames().filter((name) => conversionResultType(name) === undefined);
 const sorted = (names: string[]) => [...names].sort();
+
+describe('the signatures the compiler checks a string call against are the ones the reference page documents', () => {
+    test('every string function has the parameters and the result of its page', () => {
+        for (const [name, signature] of Object.entries(STRING_SIGNATURES)) {
+            const doc = FUNCTION_DOCS[name]!;
+            expect({ name, params: signature.params, returns: signature.returns }).toEqual({ name, params: doc.params, returns: doc.returns });
+        }
+        expect(sorted(Object.keys(STRING_SIGNATURES))).toEqual(sorted(documentedFunctions.filter((name) => FUNCTION_DOCS[name]!.category === 'strings')));
+    });
+});
 
 describe('standard library reference data: every registered name has an entry (DOC-007)', () => {
     test('every registered function that is not a type conversion has an entry', () => {
