@@ -229,20 +229,69 @@ describe('the project close from the Plant activity (FLW-005)', () => {
 
 describe('a new project with unsaved work (FLW-005)', () => {
   const folder = (label: string) => handle(label);
-  it('FLW-005 New project with an unsaved scene is refused, the scene is kept and the form says why', async () => {
+  let picked = 0;
+  const pickerGives = (label: string, during: () => void = () => undefined) => {
+    picked = 0;
+    (window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = async () => {
+      picked += 1;
+      during();
+      return folder(label);
+    };
+  };
+  const reason = 'Save or discard changes before opening another folder.';
+  afterEach(() => useNewProjectDialog.setState({ open: false }));
+
+  // Picking a folder makes it the window's only root in the main process, so after it the open project cannot be saved any more.
+  it('FLW-005 Choose folder with an unsaved scene is refused before the folder picker, the scene is kept and the form says why', async () => {
     openProject();
     editScene();
-    (window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = async () => folder('B');
+    pickerGives('B');
     useNewProjectDialog.setState({ open: true });
     const view = dom.render(createElement(NewProjectDialog));
     await view.user.click(button(dom.t('project.new.chooseFolder')));
     await dom.settle();
+    expect(picked).toBe(0);
+    expect(dom.screen.getByRole('alert').textContent).toBe(reason);
+    expect((button(dom.t('project.new.create')) as HTMLButtonElement).disabled).toBe(true);
+    expect(useIDEStore.getState().projectName).toBe('A');
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(written).toEqual(['A:Probe floor.scene.json']);
+    await view.user.click(button(dom.t('project.new.chooseFolder')));
+    await dom.settle();
+    expect(picked).toBe(1);
+    expect(dom.screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('FLW-005 a scene that becomes unsaved after the folder was chosen still refuses Create', async () => {
+    openProject();
+    pickerGives('B');
+    useNewProjectDialog.setState({ open: true });
+    const view = dom.render(createElement(NewProjectDialog));
+    await view.user.click(button(dom.t('project.new.chooseFolder')));
+    await dom.settle();
+    dom.act(() => editScene());
     await view.user.click(button(dom.t('project.new.create')));
     await dom.settle();
     expect(useIDEStore.getState().projectName).toBe('A');
     expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
-    expect(document.body.textContent).toContain('Save or discard changes before opening another folder.');
-    useNewProjectDialog.setState({ open: false });
+    expect(dom.screen.getByRole('alert').textContent).toBe(reason);
+  });
+
+  it('FLW-005 without a folder the store refuses unsaved work before it opens the picker', async () => {
+    openProject();
+    editScene();
+    pickerGives('B');
+    expect(await useIDEStore.getState().createNewProjectInFolder({ name: 'B' } as never)).toBe(false);
+    expect(picked).toBe(0);
+  });
+
+  it('FLW-005 work that becomes unsaved while the picker is open is refused after it', async () => {
+    openProject();
+    pickerGives('B', editScene);
+    expect(await useIDEStore.getState().createNewProjectInFolder({ name: 'B' } as never)).toBe(false);
+    expect(picked).toBe(1);
+    expect(useIDEStore.getState().projectName).toBe('A');
+    expect(useIDEStore.getState().projectOpenError).toBe(reason);
   });
 
   it('FLW-005 New project with a modified file is refused as the other paths do', async () => {
@@ -254,19 +303,19 @@ describe('a new project with unsaved work (FLW-005)', () => {
 });
 
 describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
+  const failingHandle = {
+    name: 'A',
+    getFileHandle: async () => {
+      throw new Error('disk full');
+    },
+    getDirectoryHandle: async () => {
+      throw new Error('disk full');
+    },
+  } as never;
+
   it('FLW-005 Save and close of the project with a scene that cannot be written stays open and says so', async () => {
     openProject();
-    useIDEStore.setState({
-      directoryHandle: {
-        name: 'A',
-        getFileHandle: async () => {
-          throw new Error('disk full');
-        },
-        getDirectoryHandle: async () => {
-          throw new Error('disk full');
-        },
-      } as never,
-    });
+    useIDEStore.setState({ directoryHandle: failingHandle });
     editScene();
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
@@ -275,18 +324,55 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(true);
     expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('disk full'))).toBe(true);
+    expect(dom.screen.getByRole('alert').textContent).toContain('disk full');
   });
 
-  it('FLW-005 two unsaved items with the same name are both listed', async () => {
-    openProject(
-      new Map([
-        ['f1', { ...modified } as never],
-        ['f2', { ...modified, id: 'f2', path: 'lib/main.st' } as never],
-      ]),
-    );
-    dom.render(createElement(NavigatorDialogs));
-    closeProjectCommand();
+  it('FLW-005 Save and close of the window with a scene that cannot be written keeps the dialog, says why and closes nothing', async () => {
+    openProject();
+    useIDEStore.setState({ directoryHandle: failingHandle });
+    editScene();
+    const view = dom.render(createElement(CloseGuard));
     await dom.settle();
-    expect([...document.querySelectorAll('[data-unsaved-changes-dialog] li')].map((li) => li.textContent)).toEqual(['main.st', 'main.st']);
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    await view.user.click(button(dom.t('closeGuard.save.close')));
+    await dom.settle();
+    expect(closedNow).toBe(0);
+    expect(document.querySelector('[data-unsaved-changes-dialog]')?.textContent).toContain('Probe floor');
+    expect(dom.screen.getByRole('alert').textContent).toContain('disk full');
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('disk full'))).toBe(true);
+    await view.user.click(button(dom.t('common.cancel')));
+    expect(document.querySelector('[data-unsaved-changes-dialog]')).toBeNull();
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect(dom.screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('FLW-005 two unsaved items with the same name are both listed in both dialogs, each with its own key', async () => {
+    const errors: string[] = [];
+    const consoleError = console.error;
+    console.error = (...args: unknown[]) => void errors.push(args.map(String).join(' '));
+    try {
+      openProject(
+        new Map([
+          ['f1', { ...modified } as never],
+          ['f2', { ...modified, id: 'f2', path: 'lib/main.st' } as never],
+        ]),
+      );
+      const listed = () => [...document.querySelectorAll('[data-unsaved-changes-dialog] li')].map((li) => li.textContent);
+      const project = dom.render(createElement(NavigatorDialogs));
+      closeProjectCommand();
+      await dom.settle();
+      expect(listed()).toEqual(['main.st', 'main.st']);
+      project.unmount();
+      dom.render(createElement(CloseGuard));
+      await dom.settle();
+      dom.act(() => onClose?.('close'));
+      await dom.settle();
+      expect(listed()).toEqual(['main.st', 'main.st']);
+    } finally {
+      console.error = consoleError;
+    }
+    expect(errors.filter((text) => text.includes('same key'))).toEqual([]);
   });
 });
