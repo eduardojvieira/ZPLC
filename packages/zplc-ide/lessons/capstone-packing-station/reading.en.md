@@ -14,7 +14,7 @@ This lesson adds no new instruction. It gives a method for using the ones you al
 A spray booth has an extractor fan and a spray gun. This is its description.
 
 - Start switches the fan on, and it stays on after Start is released. Stop switches it off.
-- An open door switches the fan off. Closing the door does not switch it on again: the fan needs a new Start, and a Start pressed while the door is open does nothing.
+- An open door switches the fan off. Closing the door does not switch it on again: the fan needs a new Start, and a Start pressed and released while the door is open does nothing.
 - The gun sprays while the trigger is pulled, but only while the fan is on.
 
 Step 1 gives the table of signals.
@@ -30,7 +30,7 @@ Step 1 gives the table of signals.
 
 Step 2 gives three sentences: Start switches the fan on and keeps it on; Stop or an open door switches it off, and the door wins over a Start that arrives with it; the gun follows the trigger while the fan is on. Step 3 gives the tests. What must happen: the fan runs after Start, and the gun sprays while the trigger is pulled and the fan is on. What must not happen: the fan comes back by itself when the door closes, the fan starts with the door open, and the gun sprays while the fan is off.
 
-Step 4 is the program, one sentence at a time. The fan is a memory that Start turns on and that Stop or an open door turns off. It is an RS block, the latch of the set and reset lesson in which the reset wins, so a Start that arrives with an open door does nothing.
+Step 4 is the program, one sentence at a time. The fan is a memory that Start turns on and that Stop or an open door turns off. It is an RS block, the latch of the set and reset lesson in which the reset wins, so a Start that comes and goes while the door is open does nothing.
 
 ```st
 PROGRAM Booth

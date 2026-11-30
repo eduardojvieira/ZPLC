@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and five buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt runs again only after a new Start.",
+      "body": "A packing station has a belt, a part sensor and four buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt stays off until Start is pressed.",
       "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a jam, and never restarts without a new Start."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter only holds the belt on and lets Stop drop it, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light. Make Belt, BatchFull and Fault follow the five requirements of the objective at every moment of the scenario. The inputs and outputs are declared; you write the rest.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter only holds the belt on and lets Stop drop it, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light. Make Belt, BatchFull and Fault follow the five requirements of the objective at every moment of the scenario. The inputs, the outputs and the instances Count and Stuck are declared; you write the rest.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {

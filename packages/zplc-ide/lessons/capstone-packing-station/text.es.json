@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cinco pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta vuelva a funcionar solo con un nuevo Start.",
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta siga apagada hasta que se pulse Start.",
       "checkpoint": "La cinta funciona después de Start, se detiene con Stop, EStop, un lote lleno y un atasco, y nunca se reinicia sin un nuevo Start."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo mantiene la cinta encendida y deja que Stop la apague, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden. Haga que Belt, BatchFull y Fault sigan los cinco requisitos del objetivo en cada instante del escenario. Las entradas y las salidas están declaradas; usted escribe el resto.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo mantiene la cinta encendida y deja que Stop la apague, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden. Haga que Belt, BatchFull y Fault sigan los cinco requisitos del objetivo en cada instante del escenario. Las entradas, las salidas y las instancias Count y Stuck están declaradas; usted escribe el resto.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

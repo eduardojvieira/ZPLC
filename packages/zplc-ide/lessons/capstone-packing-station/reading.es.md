@@ -14,7 +14,7 @@ Esta lección no agrega ninguna instrucción nueva. Le da un método para usar l
 Una cabina de pintura tiene un ventilador extractor y una pistola de pulverizado. Esta es su descripción.
 
 - Start enciende el ventilador, y este sigue encendido al soltar Start. Stop lo apaga.
-- Una puerta abierta apaga el ventilador. Cerrar la puerta no lo vuelve a encender: el ventilador necesita un nuevo Start, y un Start pulsado con la puerta abierta no hace nada.
+- Una puerta abierta apaga el ventilador. Cerrar la puerta no lo vuelve a encender: el ventilador necesita un nuevo Start, y un Start pulsado y soltado con la puerta abierta no hace nada.
 - La pistola pulveriza mientras se acciona el gatillo, pero solo mientras el ventilador está encendido.
 
 El paso 1 da la tabla de señales.
@@ -30,7 +30,7 @@ El paso 1 da la tabla de señales.
 
 El paso 2 da tres frases: Start enciende el ventilador y lo mantiene; Stop o una puerta abierta lo apagan, y la puerta gana sobre un Start que llega con ella; la pistola sigue al gatillo mientras el ventilador está encendido. El paso 3 da las pruebas. Lo que debe ocurrir: el ventilador funciona después de Start, y la pistola pulveriza mientras se acciona el gatillo y el ventilador está encendido. Lo que no debe ocurrir: el ventilador vuelve a encenderse solo al cerrar la puerta, el ventilador arranca con la puerta abierta, y la pistola pulveriza con el ventilador apagado.
 
-El paso 4 es el programa, una frase a la vez. El ventilador es una memoria que Start enciende y que Stop o una puerta abierta apagan. Es un bloque RS, el biestable de la lección sobre set y reset en el que gana el reset, de modo que un Start que llega con la puerta abierta no hace nada.
+El paso 4 es el programa, una frase a la vez. El ventilador es una memoria que Start enciende y que Stop o una puerta abierta apagan. Es un bloque RS, el biestable de la lección sobre set y reset en el que gana el reset, de modo que un Start que llega y termina con la puerta abierta no hace nada.
 
 ```st
 PROGRAM Booth
