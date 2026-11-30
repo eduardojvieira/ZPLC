@@ -20,18 +20,18 @@
       "key": "predict",
       "title": "Prediga",
       "body": "Send pasa a ON a los {{t:500}} ms. Prediga Heard a los {{t:0}} ms y a los {{t:39990}} ms. Después prediga qué vería a los {{t:39990}} ms si Heard fuera solo el pin VALID de la suscripción.",
-      "checkpoint": "{{v:MqttLoop.Heard=false@0|Heard está en OFF}} a los {{t:0}} ms y {{v:MqttLoop.Heard=true@39990|en ON}} a los {{t:39990}} ms. VALID está en ON durante un solo ciclo, así que sin una retención Heard volvería a OFF mucho antes de los {{t:39990}} ms."
+      "checkpoint": "{{v:MqttLoop.Heard=false@0|Heard está en OFF}} a los {{t:0}} ms y {{v:MqttLoop.Heard=true@39990|en ON}} a los {{t:39990}} ms. VALID está en ON durante un solo ciclo, así que un Heard que solo lo copiara volvería a OFF mucho antes de los {{t:39990}} ms."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial se conecta al broker y se suscribe, pero nunca publica ni registra lo que recibe, así que Published y Heard quedan en OFF; llame a MQTT_PUBLISH con EN := Send AND Sub.DONE y mantenga Heard en ON una vez que Sub.VALID sea TRUE con el contenido 'START'.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial se conecta al broker y se suscribe, pero nunca publica ni registra lo que recibe, así que Published y Heard quedan en OFF. Cuando Send esté en ON y la suscripción esté activa, START debe publicarse en plant/cmd, y Heard debe seguir en ON desde el momento en que START vuelva.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
       "checkpoint": "El escenario se llama MqttLoop y contiene {{assertions}} aserciones."
     },
     {
@@ -50,14 +50,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "MQTT_PUBLISH envía un mensaje por cada flanco ascendente de su EN, así que Send AND Sub.DONE publica una vez, cuando ambas son TRUE. Sub.VALID es TRUE durante un solo ciclo, así que Heard necesita un IF que lo ponga en TRUE y nada que lo borre."
+      "text": "Mire cuándo la suscripción está activa, y cuánto tiempo está Sub.VALID en TRUE comparado con el tiempo que Heard debe seguir en ON."
     },
     {
       "level": 2,
-      "text": "Pub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START'); Published := Pub.DONE; IF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF; Failed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;"
+      "text": "MQTT_PUBLISH envía un mensaje por cada flanco ascendente de su EN, así que Send AND Sub.DONE publica una vez, cuando ambas son TRUE. Sub.VALID es TRUE durante un solo ciclo, así que Heard necesita un IF que lo ponga en TRUE y nada que lo borre. Pub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START'); Published := Pub.DONE; IF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF; Failed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;"
     }
   ],
   "faultCases": [
-    "El programa inicial se conecta al broker y se suscribe, pero nunca publica ni registra lo que recibe, así que Published y Heard quedan en OFF; llame a MQTT_PUBLISH con EN := Send AND Sub.DONE y mantenga Heard en ON una vez que Sub.VALID sea TRUE con el contenido 'START'."
+    "El proyecto inicial se conecta al broker y se suscribe, pero nunca publica ni registra lo que recibe, así que Published y Heard quedan en OFF. Cuando Send esté en ON y la suscripción esté activa, START debe publicarse en plant/cmd, y Heard debe seguir en ON desde el momento en que START vuelva."
   ]
 }
