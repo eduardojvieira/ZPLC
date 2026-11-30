@@ -8,13 +8,10 @@
  * in the text, or the journey fails and says which one is gone. A sentence that cannot be followed stops the journey and is named in
  * its message.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { assert, MONACO_MODULE } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import { pause } from '../journeyTiming';
-import type { Journey, JourneyContext } from '../journeys';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { courseOrder } from '../../src/learn/course';
 import { translate } from '../../src/i18n/translate';
@@ -121,7 +118,9 @@ async function openStage(app: App, lesson: Reader, key: string): Promise<void> {
   assert(target >= 0, `The lesson ${lesson.entry.id} has no stage ${key}.`);
   const shown = async () => {
     const text = await guideText(app);
-    return keys.findIndex((candidate) => text.includes(`${lesson.stage(candidate).title}\n`) || text.startsWith(lesson.stage(candidate).title));
+    return keys.findIndex(
+      (candidate) => text.includes(`${lesson.stage(candidate).title}\n`) || text.startsWith(lesson.stage(candidate).title),
+    );
   };
   for (let guard = 0; guard < keys.length * 2 && (await shown()) !== target; guard += 1) {
     const forward = (await shown()) < target;
@@ -133,6 +132,9 @@ async function openStage(app: App, lesson: Reader, key: string): Promise<void> {
   const stage = lesson.stage(key);
   const text = await guideText(app);
   assert(text.includes(stage.body), `The Guide shows the stage ${key} with other words than the text of the lesson:\n${text}`);
+  // the checkpoint is behind a disclosure of the stage: opened as a person does, it reads what the index says
+  await app.click(`${inGuide}?.querySelector('[data-guide-stage] summary')`, `the expected checkpoint of ${stage.title}`);
+  await app.until(`the checkpoint of ${stage.title}`, async () => ((await guideText(app)).includes(stage.checkpoint) ? true : undefined));
 }
 
 /** The editor's text, and its commands. */
@@ -153,7 +155,10 @@ async function select(app: App, find: string, where: 'text' | 'before'): Promise
 /** Types `text` in the editor, as a person does, and waits until the editor holds it. */
 async function typeInEditor(app: App, text: string): Promise<void> {
   await app.type(text);
-  await app.until(`${JSON.stringify(text.slice(0, 40))} in the editor`, async () => (await editorText(app)).includes(text.trim()) || undefined);
+  await app.until(
+    `${JSON.stringify(text.slice(0, 40))} in the editor`,
+    async () => (await editorText(app)).includes(text.trim()) || undefined,
+  );
 }
 
 async function save(app: App): Promise<void> {
@@ -161,8 +166,9 @@ async function save(app: App): Promise<void> {
   await app.until(
     'the file to be saved (no unsaved mark on its tab)',
     async () =>
-      (await app.eval<boolean>(`![...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes('*'))`)) ||
-      undefined,
+      (await app.eval<boolean>(
+        `![...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes('*'))`,
+      )) || undefined,
   );
 }
 
@@ -184,7 +190,9 @@ async function pressCheck(app: App, label: string): Promise<{ kind: string; text
     async () => {
       const kind = await grade(app);
       const running = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      return !running && (kind === 'passed' || kind === 'failed') && (await app.eval<number>(`Date.now()`)) - before > 1500 ? kind : undefined;
+      return !running && (kind === 'passed' || kind === 'failed') && (await app.eval<number>(`Date.now()`)) - before > 1500
+        ? kind
+        : undefined;
     },
     120_000,
   );
@@ -248,7 +256,7 @@ async function record(app: App, name: string, expression: string): Promise<void>
 /** The faceplate value of an output of a program, read from the Watch tab. */
 const outputOf = (program: string, output: string) =>
   `const text = document.querySelector(${JSON.stringify(`[data-output="${program}.${output}"] [data-output-value]`)})?.textContent ?? ''; ` +
-  `return /TRUE|FALSE/.test(text) ? text.includes('TRUE') : null;`
+  `return /TRUE|FALSE/.test(text) ? text.includes('TRUE') : null;`;
 const recordOutput = (app: App, program: string, output: string) => record(app, output, outputOf(program, output));
 const recorded = (app: App, name: string) => app.eval<Sample[]>(`window.__zplcRecordings?.[${JSON.stringify(name)}]?.seen ?? []`);
 const clock = (app: App) => app.eval<number>(`performance.now()`);
@@ -256,7 +264,10 @@ const clock = (app: App) => app.eval<number>(`performance.now()`);
 /** The values the recording holds in [from, to] (the one it held at `from`, and every change after it); empty when it began later. */
 const valuesBetween = (samples: Sample[], from: number, to: number): Set<boolean> => {
   const before = samples.filter((sample) => sample.t <= from).at(-1);
-  return new Set([...(before ? [before.v] : []), ...samples.filter((sample) => sample.t > from && sample.t <= to).map((sample) => sample.v)]);
+  return new Set([
+    ...(before ? [before.v] : []),
+    ...samples.filter((sample) => sample.t > from && sample.t <= to).map((sample) => sample.v),
+  ]);
 };
 
 /**
@@ -272,7 +283,9 @@ async function learnHomeShows(app: App, id: string): Promise<string> {
   await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
   return await app.until(
     `the Learn home to show ${id}`,
-    async () => (await app.eval<string | null>(`document.querySelector('[data-learn-lesson="${id}"]')?.getAttribute('data-state') ?? null`)) ?? undefined,
+    async () =>
+      (await app.eval<string | null>(`document.querySelector('[data-learn-lesson="${id}"]')?.getAttribute('data-state') ?? null`)) ??
+      undefined,
   );
 }
 
@@ -285,7 +298,7 @@ const firstLessonId = () => courseOrder(LESSON_INDEX).find((lesson) => lesson.tr
 /** The first lesson of the first plant module (12), in the same order. */
 const firstPlantLessonId = () => courseOrder(LESSON_INDEX).find((lesson) => lesson.module === 12)!.id;
 
-async function followFirstLesson(app: App, { root }: JourneyContext): Promise<void> {
+export async function followFirstLesson(app: App): Promise<void> {
   const L = reader(firstLessonId());
   const { entry } = L;
   const id = entry.id;
@@ -333,7 +346,9 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
     await app.until(`${file} in the editor`, async () => (await editorText(app)).startsWith('PROGRAM') || undefined, 30_000);
     const tabName = file!.split('/').at(-1)!;
     assert(
-      await app.eval<boolean>(`[...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes(${JSON.stringify(tabName)}))`),
+      await app.eval<boolean>(
+        `[...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes(${JSON.stringify(tabName)}))`,
+      ),
       `The editor does not show ${tabName}.`,
     );
   });
@@ -342,7 +357,10 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
 
   // Predict
   await openStage(app, L, 'predict');
-  const predicted = [...L.stage('predict').checkpoint.matchAll(/(OFF|ON) at (\d+) ms/g)].map(([, value, at]) => ({ value: value === 'ON', at: Number(at) }));
+  const predicted = [...L.stage('predict').checkpoint.matchAll(/(OFF|ON) at (\d+) ms/g)].map(([, value, at]) => ({
+    value: value === 'ON',
+    at: Number(at),
+  }));
   const listed = [...L.take('predict', /predict \w+ at ([\d, and]+) ms/)[0]!.matchAll(/\d+/g)].map(([n]) => Number(n));
   assert(
     predicted.length === listed.length && predicted.every(({ at }, index) => at === listed[index]),
@@ -382,7 +400,6 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
     const passed = await pressCheck(app, pressed!);
     assert(passed.kind === 'passed', `Check of the corrected program says ${passed.kind}: ${passed.text}`);
   });
-  void root;
 
   // Run: the toolbar, the Watch tab and the check once more.
   await openStage(app, L, 'run');
@@ -393,7 +410,10 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
   await step('run', `Press ${run} on the toolbar`, async () => {
     const notices = await pressRun(app, run!);
     // "saves the project, builds it ..., starts the simulator, loads the program and runs it, and one notice names the step in progress"
-    const verbs = L.take('run', /One press (\w+) the project, (\w+) it if the build is old, (\w+) the simulator, (\w+) the program and (\w+) it/);
+    const verbs = L.take(
+      'run',
+      /One press (\w+) the project, (\w+) it if the build is old, (\w+) the simulator, (\w+) the program and (\w+) it/,
+    );
     let from = 0;
     for (const verb of verbs) {
       const found = notices.findIndex((notice, index) => index >= from && notice.toLowerCase().startsWith(verb.slice(0, 3).toLowerCase()));
@@ -414,7 +434,11 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
     const edge = await app.until('a rising edge to measure from', async () => risingEdge(await recorded(app, output!), 350), 30_000);
     const zero = edge - Number(firstRise);
     const last = Math.max(...predicted.map(({ at }) => at));
-    await app.until('the run to be watched long enough', async () => ((await clock(app)) >= zero + last + tolerance + 100 ? true : undefined), 30_000);
+    await app.until(
+      'the run to be watched long enough',
+      async () => ((await clock(app)) >= zero + last + tolerance + 100 ? true : undefined),
+      30_000,
+    );
     const samples = await recorded(app, output!);
     for (const { value, at } of predicted) {
       const seen = valuesBetween(samples, zero + at - tolerance, zero + at + tolerance);
@@ -488,13 +512,18 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
   await app.click(guideButton(translate('en', 'u3Guide.back')), 'Back in the Guide');
   await app.until('the stage before Reflect', async () => (await guideText(app)).includes(L.stage('observe').body) || undefined);
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
-  assert((await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')), 'The Guide does not say the lesson was completed.');
+  assert(
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    'The Guide does not say the lesson was completed.',
+  );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');
 }
 
-export const journeysCourseText: Journey[] = [];
-export { followFirstLesson, firstPlantLessonId, plantFacts, holdPushButton, learnHomeShows, join, readFileSync };
-export async function followFirstPlantLesson(app: App, _context: JourneyContext): Promise<void> {
+// ---------------------------------------------------------------------------------------------------------------------
+// The first plant lesson
+// ---------------------------------------------------------------------------------------------------------------------
+
+export async function followFirstPlantLesson(app: App): Promise<void> {
   const L = reader(firstPlantLessonId());
   const { entry } = L;
   const id = entry.id;
@@ -514,7 +543,11 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
     await app.until('the reading page', async () => (await app.visible(css('[data-learn-reading]'))) || undefined, 30_000);
     await practiceFromReading(app, true);
   }
-  await app.until('the lesson beside its workspace', async () => (await app.visible(css(`${GUIDE} [data-guide-stage]`))) || undefined, 45_000);
+  await app.until(
+    'the lesson beside its workspace',
+    async () => (await app.visible(css(`${GUIDE} [data-guide-stage]`))) || undefined,
+    45_000,
+  );
   assert((await grade(app)) !== 'passed', 'The lesson is shown as passed before anything was done.');
   const reflectAt = entry.text.en.stages.findIndex((stage) => stage.key === 'reflect') + 1;
   const reflectLocked = (locked: boolean) =>
@@ -527,18 +560,28 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
   await openStage(app, L, 'objective');
   const [file] = L.take('objective', /In (src\/\w+\.st) the inputs/);
   const [in1, in2, out1, out2] = L.take('objective', /the inputs (\w+) and (\w+) and the outputs (\w+) and (\w+) are declared/);
-  await step('objective', `the inputs ${in1} and ${in2} and the outputs ${out1} and ${out2} are declared, and the program drives nothing yet`, async () => {
-    await app.until(`${file} in the editor`, async () => (await editorText(app)).includes('PROGRAM') || undefined, 30_000);
-    const tabName = file!.split('/').at(-1)!;
-    assert(
-      await app.eval<boolean>(`[...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes(${JSON.stringify(tabName)}))`),
-      `The editor does not show ${tabName}.`,
-    );
-    const text = await editorText(app);
-    for (const [kind, names] of [['VAR_INPUT', [in1, in2]], ['VAR_OUTPUT', [out1, out2]]] as const)
-      for (const name of names) assert(new RegExp(`${kind}[^]*?\\b${name}\\b[^]*?END_VAR`).test(text), `${name} is not declared in ${kind}.`);
-    assert(!/\w\s*:=/.test(text.replace(/\(\*[^]*?\*\)/g, '')), 'The starting program drives something already.');
-  });
+  await step(
+    'objective',
+    `the inputs ${in1} and ${in2} and the outputs ${out1} and ${out2} are declared, and the program drives nothing yet`,
+    async () => {
+      await app.until(`${file} in the editor`, async () => (await editorText(app)).includes('PROGRAM') || undefined, 30_000);
+      const tabName = file!.split('/').at(-1)!;
+      assert(
+        await app.eval<boolean>(
+          `[...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes(${JSON.stringify(tabName)}))`,
+        ),
+        `The editor does not show ${tabName}.`,
+      );
+      const text = await editorText(app);
+      for (const [kind, names] of [
+        ['VAR_INPUT', [in1, in2]],
+        ['VAR_OUTPUT', [out1, out2]],
+      ] as const)
+        for (const name of names)
+          assert(new RegExp(`${kind}[^]*?\\b${name}\\b[^]*?END_VAR`).test(text), `${name} is not declared in ${kind}.`);
+      assert(!/\w\s*:=/.test(text.replace(/\(\*[^]*?\*\)/g, '')), 'The starting program drives something already.');
+    },
+  );
   await openStage(app, L, 'predict');
   await openStage(app, L, 'edit');
   const [pressed] = L.take('edit', /then press (\w+)\./);
@@ -554,7 +597,11 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
   // Hint 1 says what the program must remember, hint 2 what to write: it is typed into the editor where it belongs.
   await revealHint(app, L, 1);
   const last = await revealHint(app, L, 2);
-  const [declared, statements] = /^Declare (.+?) in (\w+), then write (.+)$/.exec(last)?.slice(1, 4).filter((_, i) => i !== 1) ?? [];
+  const [declared, statements] =
+    /^Declare (.+?) in (\w+), then write (.+)$/
+      .exec(last)
+      ?.slice(1, 4)
+      .filter((_, i) => i !== 1) ?? [];
   const [block] = /^Declare .+? in (\w+),/.exec(last)?.slice(1) ?? [];
   assert(declared && statements && block, `The last hint no longer says what to declare and write: ${last}`);
   await step('edit', 'Write the program, save it, then press Check', async () => {
@@ -572,12 +619,21 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
     const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
-    assert(result.text.includes(scenario!) && result.text.includes(asserts!), `The result does not name ${scenario} and ${asserts}: ${result.text}`);
+    assert(
+      result.text.includes(scenario!) && result.text.includes(asserts!),
+      `The result does not name ${scenario} and ${asserts}: ${result.text}`,
+    );
   });
   const [run] = L.take('run', /press (Run \(F5\))/);
   await step('run', `press ${run}`, async () => {
     await app.click(button(run!, 'prefix'), `${run} on the toolbar`);
-    await app.until('the status rail to say Running', async () => ((await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') || undefined), 90_000);
+    await app.until(
+      'the status rail to say Running',
+      async () =>
+        (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') ||
+        undefined,
+      90_000,
+    );
   });
   // Observe: the plant answers the press of the start button; the facts of the plant say where the box is.
   const [view] = L.take('run', /open the (3D view)/);
@@ -599,7 +655,9 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
   await recordOutput(app, program, out1!);
   await record(app, in2!, `return /Active:[^.]*\\b${in2}\\b/.test(document.querySelector('[data-plant-text]')?.textContent ?? '');`);
   const runIs = (value: boolean) =>
-    app.eval<boolean>(`document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes(${value ? "'TRUE'" : "'FALSE'"}) ?? false`);
+    app.eval<boolean>(
+      `document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes(${value ? "'TRUE'" : "'FALSE'"}) ?? false`,
+    );
   const emittedOnce = async () => /Emitted: 1\b/.test(await plantFacts(app));
   let secondPress: { emitted: boolean; running: boolean; facts: string } | undefined;
   await openStage(app, L, 'observe');
@@ -619,7 +677,11 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
     await app.until(`${out1} to turn ON`, async () => ((await runIs(true)) ? true : undefined), 30_000);
     await holdPushButton(app, startButton, 'pointer', 200);
     secondPress = { emitted: await emittedOnce(), running: await runIs(true), facts: await plantFacts(app) };
-    await app.until('the box to stop in front of the sensor', async () => (/Active:[^.]*\bEyeFar\b/.test(await plantFacts(app)) ? true : undefined), 30_000);
+    await app.until(
+      'the box to stop in front of the sensor',
+      async () => (/Active:[^.]*\bEyeFar\b/.test(await plantFacts(app)) ? true : undefined),
+      30_000,
+    );
     const facts = await plantFacts(app);
     assert(/Emitted: 1\b/.test(facts) && /Dropped: 0\b/.test(facts), `The box was not emitted once and kept: ${facts}`);
   });
@@ -627,22 +689,44 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
   await step('predict', 'predict Run before the press', async () => {
     const [end] = L.checkpoint('predict', /still OFF at the end, at (\d+) ms/);
     const zero = pressedAt - zeroAt;
-    await app.until(`the end of the scenario, ${end} ms`, async () => ((await clock(app)) >= zero + Number(end) ? true : undefined), 30_000);
+    await app.until(
+      `the end of the scenario, ${end} ms`,
+      async () => ((await clock(app)) >= zero + Number(end) ? true : undefined),
+      30_000,
+    );
     const run = await recorded(app, out1!);
     const eye = await recorded(app, in2!);
     const tolerance = 150;
     const seenAt = (samples: Sample[], at: number) => valuesBetween(samples, at - tolerance, at + tolerance);
     const [before] = L.checkpoint('predict', /Run OFF at (\d+) ms, before the press/);
-    assert(seenAt(run, zero + Number(before)).has(false) && seenAt(run, zero + Number(before)).size === 1, `Run is not OFF at ${before} ms.`);
+    assert(
+      seenAt(run, zero + Number(before)).has(false) && seenAt(run, zero + Number(before)).size === 1,
+      `Run is not OFF at ${before} ms.`,
+    );
     const sensorOn = eye.find((sample) => sample.v)?.t;
-    assert(sensorOn !== undefined, `The sensor never saw the box: ${JSON.stringify(eye)} ${JSON.stringify(run)} now ${await clock(app)} ${await plantFacts(app)}`);
+    assert(
+      sensorOn !== undefined,
+      `The sensor never saw the box: ${JSON.stringify(eye)} ${JSON.stringify(run)} now ${await clock(app)} ${await plantFacts(app)}`,
+    );
     const running = run.find((sample) => sample.v && sample.t >= pressedAt - tolerance);
     assert(running && running.t < sensorOn, `Run does not turn ON before the sensor sees the box: ${JSON.stringify(run)}`);
     const released = pressedAt + 200;
-    assert(seenAt(run, released + 400).has(true) && seenAt(run, released + 400).size === 1, 'Run is not ON after the release while the box travels.');
+    assert(
+      seenAt(run, released + 400).has(true) && seenAt(run, released + 400).size === 1,
+      'Run is not ON after the release while the box travels.',
+    );
     const off = run.find((sample) => !sample.v && sample.t > running.t);
-    assert(off && off.t >= sensorOn - tolerance, `Run falls ${off ? Math.round(sensorOn - off.t) : '?'} ms before the sensor turns on, or never: ${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`);
-    assert(run.at(-1)!.v === false && !(await app.eval<boolean>(`document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes('TRUE') ?? false`)), `Run is not OFF at ${end} ms.`);
+    assert(
+      off && off.t >= sensorOn - tolerance,
+      `Run falls ${off ? Math.round(sensorOn - off.t) : '?'} ms before the sensor turns on, or never: ${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
+    );
+    assert(
+      run.at(-1)!.v === false &&
+        !(await app.eval<boolean>(
+          `document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes('TRUE') ?? false`,
+        )),
+      `Run is not OFF at ${end} ms.`,
+    );
   });
 
   await step('observe', `compare it with the ${out1} output in the ${trace}`, async () => {
@@ -665,17 +749,27 @@ export async function followFirstPlantLesson(app: App, _context: JourneyContext)
     assert(secondPress?.emitted && secondPress.running, `The second press changed something: ${secondPress?.facts}`);
   });
   await step('reflect', 'And with the box still standing in front of the sensor?', async () => {
-    await app.until('the box in front of the sensor', async () => (new RegExp(`Active:[^.]*\\b${in2}\\b`).test(await plantFacts(app)) ? true : undefined), 30_000);
+    await app.until(
+      'the box in front of the sensor',
+      async () => (new RegExp(`Active:[^.]*\\b${in2}\\b`).test(await plantFacts(app)) ? true : undefined),
+      30_000,
+    );
     await holdPushButton(app, startButton, 'pointer', 200);
     await pause(500);
     assert(await runIs(false), `${out1} is ON with the box in front of the sensor and ${in1} pressed.`);
     assert(await emittedOnce(), `A second box came: ${await plantFacts(app)}`);
     // the statement that decides it is the one that comes last
     const text = await editorText(app);
-    assert(text.indexOf(`IF ${in2} THEN`) > text.indexOf(`IF ${in1} THEN`), `The statement on ${in2} does not come after the one on ${in1}.`);
+    assert(
+      text.indexOf(`IF ${in2} THEN`) > text.indexOf(`IF ${in1} THEN`),
+      `The statement on ${in2} does not come after the one on ${in1}.`,
+    );
   });
   await app.click(guideButton(translate('en', 'u3Guide.back')), 'Back in the Guide');
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
-  assert((await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')), 'The Guide does not say the lesson was completed.');
+  assert(
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    'The Guide does not say the lesson was completed.',
+  );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');
 }
