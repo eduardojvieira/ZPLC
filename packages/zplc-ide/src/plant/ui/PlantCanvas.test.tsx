@@ -74,6 +74,34 @@ function rig() {
 // Pointer position as a canvas pixel; (50, 50) is the centre.
 const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1 });
 
+describe('the renderer of the 3D canvas', () => {
+  it('VIS-006 a renderer that arrives after the view was closed is disposed, and nobody is told of it', async () => {
+    const told: unknown[] = [];
+    let disposals = 0;
+    const late = { dispose: () => void disposals++ } as unknown as PlantRenderer;
+    let arrive: (renderer: PlantRenderer) => void = () => undefined;
+    const engine = { loadRenderer: () => new Promise((resolve) => (arrive = resolve)) } as unknown as PlantEngine;
+    const feed: SnapshotFeed = { latest: () => undefined, subscribe: () => () => undefined, count: () => 0 };
+    const view = dom.render(
+      <PlantCanvas
+        engine={engine}
+        scene={scene}
+        feed={feed}
+        visible
+        quality={undefined}
+        display={{ mode: 'light', reducedMotion: false }}
+        label="canvas"
+        onRenderer={(renderer) => void (renderer && told.push(renderer))}
+        onFailure={() => undefined}
+      />,
+    );
+    view.unmount();
+    arrive(late);
+    await dom.settle();
+    expect({ disposals, told }).toEqual({ disposals: 1, told: [] });
+  });
+});
+
 describe('pointer placement on the 3D canvas (SCN-008, SCN-010, SCN-014)', () => {
   it('SCN-008 a drag that starts on a part moves it with one editor.move to the snapped position, and one undo step', async () => {
     const r = rig();
