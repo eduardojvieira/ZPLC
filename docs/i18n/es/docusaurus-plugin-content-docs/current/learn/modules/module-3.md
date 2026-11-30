@@ -30,6 +30,7 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | [Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión](../lessons/timers-on-delay-off-delay-il.md) | `timers-on-delay-off-delay-il` | IL | 15 |
 | [Lista de instrucciones: contar pulsos con un CTU](../lessons/edge-counter-pulses-il.md) | `edge-counter-pulses-il` | IL | 15 |
 | [Un pulso de duración fija con TP](../lessons/timer-pulse-tp.md) | `timer-pulse-tp` | ST | 15 |
+| [Contar hacia arriba y hacia abajo con CTUD](../lessons/counter-down-up-down.md) | `counter-down-up-down` | ST | 15 |
 
 {/* <<< END GENERATED: learn/modules/module-3 <<< */}
 

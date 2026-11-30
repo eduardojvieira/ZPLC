@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 99 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, descrita en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 102 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 27, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
@@ -26,7 +26,7 @@ Primero se ve un resultado: el recorrido del módulo 0 termina con una salida qu
 
 Cada módulo indica a continuación por qué está donde está. La página de inicio de Aprender muestra las mismas palabras, porque ambas leen el mismo archivo del curso.
 
-Disponibles hoy: **99**. Planeadas: **0**. En total: **99**.
+Disponibles hoy: **102**. Planeadas: **0**. En total: **102**.
 
 ## Lenguajes
 
@@ -132,6 +132,7 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | `timers-on-delay-off-delay-il` Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión                                  | Disponible | IL        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Lista de instrucciones: contar pulsos con un CTU                                                                                    | Disponible | IL        | Simulación, Hardware | -      | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
 | `timer-pulse-tp` Un pulso de duración fija con TP                                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `timers-on-delay-off-delay`                                     |
+| `counter-down-up-down` Contar hacia arriba y hacia abajo con CTUD                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `edge-counter-pulses`                                           |
 
 Objetivos de las lecciones disponibles:
 
@@ -145,6 +146,7 @@ Objetivos de las lecciones disponibles:
 - **Lista de instrucciones: contar pulsos con un CTU**: Llame a un contador CTU con CAL y lea su salida con LD Count.Q. Cuente los flancos ascendentes de PulseInput hasta un valor preestablecido de 3, y borre la cuenta con Reset.
 - **Un pulso de duración fija con TP**: Encienda una salida durante un tiempo fijo con una pulsación, por mucho que se mantenga pulsado el pulsador. Haga que una pulsación inicie un pulso solo cuando se cumple una segunda condición, y que un pulso ya iniciado llegue hasta su final.
 - **Flancos en escalera: contactos P y N y pulsos de un escaneo**: Use un contacto de transición positiva (P) y un contacto de transición negativa (N) para convertir un nivel en un pulso de un escaneo. Explique por qué una entrada retenida debe contarse una sola vez y qué escaneo ve el pulso.
+- **Contar hacia arriba y hacia abajo con CTUD**: Cuente los autos que entran y los autos que salen con un solo contador que cuenta hacia arriba y hacia abajo, de modo que una señal que dura varios ciclos de escaneo cuente una vez. Muestre cuándo la cuenta está en su tope y cuándo está en cero, y mantenga correcta la cuenta cuando un sensor da una señal sin que pueda contarse ningún auto.
 
 ## Módulo 4: Datos: tipos, aritmética, comparación y escalado analógico
 
@@ -158,8 +160,10 @@ Las señales reales son números, no solo encendido y apagado. Los tipos, la ari
 | `ld-compare-math` Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura               | Disponible | LD        | Simulación           | -      | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT                            | Disponible | LD        | Simulación           | -      | 25      | `ld-compare-math`                                                 |
 | `types-arithmetic-comparison` Tipos, aritmética y comparación: un total y tres bandas                                       | Disponible | ST        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                             |
+| `st-real-numbers` Promedie lecturas en REAL y redondee el resultado a INT                                                   | Disponible | ST        | Simulación           | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Escalado analógico: de cuentas en bruto a un porcentaje                                            | Disponible | ST        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-fbd` Escalado analógico en diagrama de bloques de función: una alarma de nivel alto                         | Disponible | FBD       | Simulación, Hardware | -      | 20      | `analog-scaling-integer`, `counter-batch-fbd`                     |
+| `st-bits-and-words` Guarde alarmas en los bits de una WORD                                                                  | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`                  |
 | `types-arithmetic-comparison-fbd` Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres bandas | Disponible | FBD       | Simulación, Hardware | -      | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
 | `types-arithmetic-comparison-il` Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente         | Disponible | IL        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`, `edge-counter-pulses-il`           |
 
@@ -173,6 +177,8 @@ Objetivos de las lecciones disponibles:
 - **Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S**: Distinga un bit de memoria de una variable conectada a una entrada o salida física mediante su dirección. Elija el tipo que corresponde a un valor (BOOL, INT, REAL, TIME) y fije el valor de una variable TIME.
 - **Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura**: Use un bloque de comparación como condición en serie y elija entre GT y GE para un límite. Calcule con bloques matemáticos que se ejecutan solo mientras su peldaño tiene energía, y proteja una división con una comparación NE para que el divisor nunca sea cero.
 - **Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT**: Escale cuentas analógicas crudas a unidades de ingeniería multiplicando por el rango de las unidades y luego dividiendo entre el rango de las cuentas, en un tipo donde quepa el producto. Mantenga un valor dentro de su rango con una caja LIMIT y compare el valor escalado, no las cuentas crudas, con los umbrales de las alarmas.
+- **Promedie lecturas en REAL y redondee el resultado a INT**: Divida una suma de lecturas INT sin perder la fracción y redondee el resultado de vuelta a un INT. Promedie solo las sondas que funcionan.
+- **Guarde alarmas en los bits de una WORD**: Guarde varias alarmas en los bits de una sola WORD, cada una en un bit propio. Lea y cambie algunos bits de una WORD sin alterar los demás.
 
 ## Módulo 5: Máquinas de estado y secuencias
 

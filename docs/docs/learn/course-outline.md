@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 99 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 102 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 27, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **99**. Planned: **0**. In all: **99**.
+Available today: **102**. Planned: **0**. In all: **102**.
 
 ## Languages
 
@@ -132,6 +132,7 @@ Time and events come after logic: timers delay or hold a signal, edges turn a le
 | `timers-on-delay-off-delay-il` Instruction List: calling an off-delay and an on-delay timer                 | Available | IL        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Instruction List: counting pulses with a CTU                                       | Available | IL        | Simulation, Hardware | -     | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
 | `timer-pulse-tp` A pulse of fixed length with TP                                                            | Available | ST        | Simulation           | -     | 15      | `timers-on-delay-off-delay`                                     |
+| `counter-down-up-down` Counting up and down with CTUD                                                       | Available | ST        | Simulation           | -     | 15      | `edge-counter-pulses`                                           |
 
 Objectives of the available lessons:
 
@@ -145,6 +146,7 @@ Objectives of the available lessons:
 - **Instruction List: counting pulses with a CTU**: Call a CTU counter with CAL and read its output with LD Count.Q. Count the rising edges of PulseInput up to a preset of 3, and clear the count with Reset.
 - **A pulse of fixed length with TP**: Switch an output ON for a fixed time with one press, however long the button stays pressed. Let a press start a pulse only when a second condition holds, and let a pulse that has started run to its end.
 - **Edges in Ladder: P and N contacts and one-scan pulses**: Use a positive transition contact (P) and a negative transition contact (N) to turn a level into a pulse of one scan. Explain why a held input must be counted once, and which scan sees the pulse.
+- **Counting up and down with CTUD**: Count the cars that enter and the cars that leave with one counter that counts up and down, so that a signal that lasts several scans counts once. Show when the count is at its top and when it is at zero, and keep the count right when a sensor signals while no car can be counted.
 
 ## Module 4: Data: types, arithmetic, comparison, analog scaling
 
@@ -158,8 +160,10 @@ Real signals are numbers, not only on and off. Types, arithmetic, comparison and
 | `ld-compare-math` Comparison and math boxes in Ladder: a tank alarm and a safe division                               | Available | LD        | Simulation           | -     | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT                               | Available | LD        | Simulation           | -     | 25      | `ld-compare-math`                                                 |
 | `types-arithmetic-comparison` Types, arithmetic and comparison: a total and three bands                               | Available | ST        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                             |
+| `st-real-numbers` Average readings in REAL and round the result to INT                                                | Available | ST        | Simulation           | -     | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Analog scaling: from raw counts to a percentage                                              | Available | ST        | Simulation, Hardware | -     | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-fbd` Analog scaling in Function Block Diagram: a high level alarm                                     | Available | FBD       | Simulation, Hardware | -     | 20      | `analog-scaling-integer`, `counter-batch-fbd`                     |
+| `st-bits-and-words` Keep alarms in the bits of a WORD                                                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`                  |
 | `types-arithmetic-comparison-fbd` Types, arithmetic and comparison in Function Block Diagram: a total and three bands | Available | FBD       | Simulation, Hardware | -     | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
 | `types-arithmetic-comparison-il` Instruction List: arithmetic, comparison and a jump on a rising edge                 | Available | IL        | Simulation, Hardware | -     | 20      | `types-arithmetic-comparison`, `edge-counter-pulses-il`           |
 
@@ -173,6 +177,8 @@ Objectives of the available lessons:
 - **Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map**: Tell a memory bit from a variable that is wired to a physical input or output through its address. Choose the type that fits a value (BOOL, INT, REAL, TIME) and set the value of a TIME variable.
 - **Comparison and math boxes in Ladder: a tank alarm and a safe division**: Use a comparison box as a condition in series, and choose between GT and GE for a limit. Calculate with math boxes that run only while their rung has power, and guard a division with an NE comparison so that the divisor is never zero.
 - **Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT**: Scale raw analog counts to engineering units by multiplying by the span of the units and then dividing by the span of the counts, in a type that the product fits. Keep a value inside its range with a LIMIT box, and compare the scaled value, not the raw counts, with the thresholds of the alarms.
+- **Average readings in REAL and round the result to INT**: Divide a sum of INT readings without losing the fraction, and round the result back to an INT. Average only the probes that work.
+- **Keep alarms in the bits of a WORD**: Keep several alarms in the bits of one WORD, each in a bit of its own. Read and change some bits of a WORD without disturbing the others.
 
 ## Module 5: State machines and sequences
 
