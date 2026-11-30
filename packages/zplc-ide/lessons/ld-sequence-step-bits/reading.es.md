@@ -67,15 +67,17 @@ caption: Pulse Go una vez y luego púlselo otra vez mientras el rociador de jab�
 
 Cada temporizador tiene un valor preestablecido de `T#2s`. Al pulsar `Go`, el paso de jabón empieza y dura `T#2s`. En el mismo ciclo en que termina el tiempo de jabón, el paso de enjuague pasa a ON y el de jabón pasa a OFF. No hay hueco ni solapamiento.
 
+ZPLC ejecutó este programa con un ciclo de escaneo de 0,01 s. `Go` se pulsó a los 0,5 s, y `Soap` pasó a ON en el mismo ciclo de escaneo. A los 2,51 s, `Soap` pasó a OFF y `Rinse` pasó a ON en el mismo ciclo de escaneo, y `Rinse` pasó a OFF a los 4,52 s. Una segunda pulsación de `Go` a los 1,5 s, en medio del paso de jabón, no cambió nada.
+
 ```timing
 span: 6000
 signals:
   - { name: Go, edges: [500, 1000] }
-  - { name: Soap, edges: [500, 2500] }
-  - { name: Rinse, edges: [2500, 4500] }
+  - { name: Soap, edges: [500, 2510] }
+  - { name: Rinse, edges: [2510, 4520] }
 marks:
-  - { from: 500, to: 2500, label: SoapTimer }
-  - { from: 2500, to: 4500, label: RinseTimer }
+  - { from: 500, to: 2510, label: SoapTimer }
+  - { from: 2510, to: 4520, label: RinseTimer }
 caption: El jabón y el enjuague se suceden. Go se puede soltar enseguida, porque el bit de paso sostiene la secuencia.
 ```
 
@@ -84,11 +86,11 @@ Observe que `Go` se suelta mucho antes de que termine el paso de jabón. El bit 
 ## Errores frecuentes
 
 > [!WARNING]
-> Dos bits de paso en ON a la vez es el error clásico de las secuencias. Suele venir de una transición que activa el paso siguiente pero olvida desactivar el actual, o de un peldaño que activa un paso con una condición que se mantiene verdadera durante varios ciclos.
+> Dos bits de paso en ON a la vez es el error clásico de las secuencias. En una ejecución del lavadero sin el peldaño que desactiva el paso de jabón, `Soap` y `Rinse` estuvieron en ON a la vez desde los 2,51 s, y `Soap` nunca pasó a OFF. En otra ejecución, en que el peldaño de arranque no comprobaba que no hubiera un paso activo y `Go` siguió pulsado, los dos volvieron a estar en ON a la vez desde los 2,52 s.
 
-- Escribir la condición de la transición sin el bit de paso. Entonces la condición puede cumplirse en cualquier momento, no solo cuando la máquina está en ese paso.
-- Manejar una salida directamente desde un temporizador en lugar de desde el bit de paso. La salida entonces tiene vida propia y puede contradecir al paso.
-- Poner los peldaños de salida antes de los de transición. Las salidas entonces muestran los pasos del ciclo anterior. Póngalos después.
+- Escribir la condición de la transición sin el bit de paso. La transición deja entonces de depender de qué paso está activo.
+- Manejar una salida directamente desde un temporizador en lugar de desde el bit de paso. En una ejecución en que `Soap` seguía a `SoapTimer.Q`, el rociador estuvo en ON durante un ciclo de escaneo, a los 2,5 s, y no durante los dos segundos del paso.
+- Poner los peldaños de salida antes de los de transición. En una ejecución con ellos primero, `Soap` pasó a ON a los 0,51 s en lugar de a los 0,5 s, y `Rinse` a los 2,52 s en lugar de a los 2,51 s: las salidas mostraron los pasos del ciclo de escaneo anterior. Póngalos después.
 
 > [!WARNING]
 > Una secuencia no es una función de seguridad. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. Una máquina real también necesita una forma de detener y reiniciar la secuencia con seguridad.
