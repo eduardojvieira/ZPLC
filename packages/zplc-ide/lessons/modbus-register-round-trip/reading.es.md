@@ -46,7 +46,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Stopped, edges: [1010, 3000, 4010, 4020] }
-caption: En esta ejecución cada lectura respondió un ciclo de escaneo después del flanco ascendente de Poll, y la respuesta dura lo que dura Poll
+caption: En esta ejecución cada lectura respondió un ciclo de escaneo después del flanco ascendente de Poll
 ```
 
 ## Errores comunes

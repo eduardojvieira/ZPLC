@@ -22,7 +22,7 @@ El diagrama tiene estos bloques y conexiones:
 
 El bloque AND hace que `Idle` espere la respuesta: `VALUE` no significa nada hasta que `DONE` está en TRUE.
 
-ZPLC ejecutó este diagrama contra el servidor de la simulación, en el que toda bobina que nadie escribió está apagada. `Poll` subió a 1 s. `BUSY` estuvo en TRUE en ese ciclo de escaneo, y en un ciclo posterior `Answered` e `Idle` pasaron a ON. Siguieron en ON mientras `Poll` siguió en TRUE y pasaron a OFF en el ciclo de escaneo en que cayó `Poll`, a 3 s. Un pulso de `Poll` de un solo ciclo de escaneo a 4 s igual recibió su respuesta: las dos estuvieron en ON durante un ciclo de escaneo, justo después de terminar el pulso. `Fault` siguió en OFF. El servidor responde en tiempo real, así que en otras ejecuciones la respuesta llegó dos o tres ciclos de escaneo después del flanco.
+ZPLC ejecutó este diagrama contra el servidor de la simulación, en el que toda bobina que nadie escribió está apagada. `Poll` subió a 1 s. `BUSY` estuvo en TRUE en ese ciclo de escaneo, y en un ciclo posterior `Answered` e `Idle` pasaron a ON. Siguieron en ON mientras `Poll` siguió en TRUE y pasaron a OFF en el ciclo de escaneo en que cayó `Poll`, a 3 s. Un pulso de `Poll` de un solo ciclo de escaneo a 4 s igual recibió su respuesta: las dos estuvieron en ON durante un ciclo de escaneo, justo después de terminar el pulso. `Fault` siguió en OFF. El servidor responde en tiempo real, así que en otras ejecuciones la respuesta llegó dos ciclos de escaneo después del flanco.
 
 ```timing
 span: 6000
@@ -30,7 +30,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Idle, edges: [1010, 3000, 4010, 4020] }
-caption: En esta ejecución cada lectura de bobina respondió un ciclo de escaneo después del flanco ascendente de Poll, y la respuesta dura lo que dura Poll
+caption: En esta ejecución cada lectura de bobina respondió un ciclo de escaneo después del flanco ascendente de Poll
 ```
 
 ## Errores comunes

@@ -22,7 +22,7 @@ The diagram has these blocks and wires:
 
 The AND block makes `Idle` wait for the answer: `VALUE` means nothing until `DONE` is TRUE.
 
-ZPLC ran this diagram against the server of the simulation, in which every coil that nobody has written is off. `Poll` rose at 1 s. `BUSY` was TRUE in that scan, and in a later scan `Answered` and `Idle` went ON. They stayed ON while `Poll` stayed TRUE and went OFF in the scan where `Poll` fell, at 3 s. A pulse of `Poll` one scan long at 4 s still got its answer: both were ON for one scan, just after the pulse ended. `Fault` stayed OFF. The server answers in real time, so in other runs the answer came two or three scans after the edge.
+ZPLC ran this diagram against the server of the simulation, in which every coil that nobody has written is off. `Poll` rose at 1 s. `BUSY` was TRUE in that scan, and in a later scan `Answered` and `Idle` went ON. They stayed ON while `Poll` stayed TRUE and went OFF in the scan where `Poll` fell, at 3 s. A pulse of `Poll` one scan long at 4 s still got its answer: both were ON for one scan, just after the pulse ended. `Fault` stayed OFF. The server answers in real time, so in other runs the answer came two scans after the edge.
 
 ```timing
 span: 6000
@@ -30,7 +30,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Idle, edges: [1010, 3000, 4010, 4020] }
-caption: In this run each coil read answered one scan after the rising edge of Poll, and the answer lasts as long as Poll does
+caption: In this run each coil read answered one scan after the rising edge of Poll
 ```
 
 ## Common mistakes

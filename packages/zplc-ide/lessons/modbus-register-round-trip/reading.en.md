@@ -46,7 +46,7 @@ signals:
   - { name: Poll, edges: [1000, 3000, 4000, 4010] }
   - { name: Answered, edges: [1010, 3000, 4010, 4020] }
   - { name: Stopped, edges: [1010, 3000, 4010, 4020] }
-caption: In this run each read answered one scan after the rising edge of Poll, and the answer lasts as long as Poll does
+caption: In this run each read answered one scan after the rising edge of Poll
 ```
 
 ## Common mistakes
