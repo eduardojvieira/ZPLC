@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "alsoGreen": [
+    {
+      "intent": "one test per bit instead of a mask, and one clear per bit",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#0004; Register := Register AND NOT 16#0008; END_IF;\nSiren := Register <> 0;\nTrip := ((Register AND 16#0001) <> 0) AND ((Register AND 16#0002) <> 0);\nWarn := ((Register AND 16#0004) <> 0) OR ((Register AND 16#0008) <> 0);\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "each alarm is packed into its bit with BOOL_TO_WORD and SHL, and Reset clears with the complement written out",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nRegister := Register OR BOOL_TO_WORD(Overheat) OR SHL(BOOL_TO_WORD(LowOil), 1) OR SHL(BOOL_TO_WORD(DoorOpen), 2) OR SHL(BOOL_TO_WORD(Jam), 3);\nIF Reset THEN Register := Register AND 16#FFF3; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the alarms are recorded after Reset is handled, and the outputs compare the whole low nibble",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nSiren := (Register AND 16#000F) <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "intent": "rebuilds the register from the inputs on every scan, so an alarm disappears when its input does",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nRegister := 16#0000;\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "records an alarm by assigning its bit alone, so the earlier alarms are lost",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := 16#0001; END_IF;\nIF LowOil THEN Register := 16#0002; END_IF;\nIF DoorOpen THEN Register := 16#0004; END_IF;\nIF Jam THEN Register := 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Trip is ON when either of the two machine alarms is recorded, not both",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) <> 0;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset clears the whole register, the machine alarms too",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := 16#0000; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset keeps the door and jam alarms and clears the others",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset clears the door alarm and forgets the jam alarm",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#0004; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset clears the jam alarm and forgets the door alarm",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#0008; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset flips the door and jam bits instead of clearing them",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register XOR 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Warn needs both the door and the jam alarm",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) = 16#000C;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the door and jam alarms are cleared on every scan, not only when Reset is pressed",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nRegister := Register AND NOT 16#000C;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Trip tests the Overheat and DoorOpen bits instead of Overheat and LowOil",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0005) = 16#0005;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Siren looks only at the Overheat bit",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register AND NOT 16#000C; END_IF;\nSiren := (Register AND 16#0001) <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Reset is read but clears nothing",
+      "files": {
+        "src/Alarms.st": "PROGRAM Alarms\nVAR_INPUT\n    Overheat AT %I0.0 : BOOL; LowOil AT %I0.1 : BOOL; DoorOpen AT %I0.2 : BOOL; Jam AT %I0.3 : BOOL;\n    Reset AT %I0.4 : BOOL;\nEND_VAR\nVAR_OUTPUT Siren AT %QX0.0 : BOOL; Trip AT %QX0.1 : BOOL; Warn AT %QX0.2 : BOOL; END_VAR\n(* Register holds the alarms, one bit each: bit 0 Overheat, bit 1 LowOil, bit 2 DoorOpen, bit 3 Jam. *)\nVAR Register : WORD; END_VAR\nIF Overheat THEN Register := Register OR 16#0001; END_IF;\nIF LowOil THEN Register := Register OR 16#0002; END_IF;\nIF DoorOpen THEN Register := Register OR 16#0004; END_IF;\nIF Jam THEN Register := Register OR 16#0008; END_IF;\nIF Reset THEN Register := Register; END_IF;\nSiren := Register <> 0;\nTrip := (Register AND 16#0003) = 16#0003;\nWarn := (Register AND 16#000C) <> 0;\nEND_PROGRAM\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-bits-and-words",
+  "version": 1,
+  "order": 83,
+  "module": 4,
+  "level": "intermediate",
+  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson keeps the alarms of a compressor room in one status word; a learner board has no compressor, and the scenario presses the alarm inputs and the reset button.",
+        "es": "La lección guarda las alarmas de una sala de compresores en una palabra de estado; una placa del estudiante no tiene compresor, y el escenario pulsa las entradas de alarma y el pulsador Reset."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the alarm inputs and the reset button are part of the scenario.",
+        "es": "Complétela en Simulación, donde las entradas de alarma y el pulsador Reset forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_bits_and_words_starter",
+    "program": "src/Alarms.st"
+  },
+  "solution": {
+    "project": "st_bits_and_words",
+    "program": "src/Alarms.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "Alarms",
+    "path": "tests/alarms.scenario.json",
+    "sha256": "22e6c58aab39813cdcfeb365c8148bc259fb8ac5770f523e8b4b29dbdd67ad34"
+  },
+  "regressionScenarios": []
+}
