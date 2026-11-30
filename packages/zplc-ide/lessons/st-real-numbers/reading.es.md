@@ -1,6 +1,6 @@
 ## Números con fracción
 
-Un `INT` guarda un número entero. Un sensor que lee 21,4 grados no puede guardarse en un `INT`, así que muchos sensores envían **décimas de grado**: 214 representa 21,4 grados. El programa trabaja entonces con números enteros, y una fracción aparece solo cuando divide.
+Un `INT` guarda un número entero. Una lectura de 21,4 grados no cabe en un `INT`, así que muchos sensores envían **décimas de grado**: 214 representa 21,4 grados. El programa trabaja entonces con números enteros, y una fracción aparece solo cuando divide.
 
 Un `REAL` guarda un número con fracción, como 9,6 o 0,5. En Structured Text una constante `REAL` lleva un punto decimal: `10.0`.
 
@@ -23,21 +23,21 @@ Para conservar la fracción, convierta uno de los lados de la división en `REAL
 INT_TO_REAL(Tenths) / 10.0     (* 9.6 cuando Tenths vale 96 *)
 ```
 
-`INT_TO_REAL` da el `REAL` con el mismo valor. Cuando una expresión mezcla un `INT` y un `REAL`, ZPLC también ensancha el `INT` por sí mismo, pero la llamada muestra dónde empieza la fracción.
+`INT_TO_REAL` da el `REAL` con el mismo valor. Cuando una expresión mezcla un `INT` y un `REAL`, ZPLC también amplía el `INT` por sí mismo, pero la llamada muestra dónde empieza la fracción.
 
 El camino de vuelta es `REAL_TO_INT`. **Redondea al número entero más cercano**. ZPLC nunca da este paso por sí mismo: una línea como `Whole := 40.7;` se rechaza con "Type mismatch: a value of type REAL cannot be used where INT is expected. IEC 61131-3 converts implicitly only to a wider type of the same kind; convert it explicitly, for example with REAL_TO_INT".
 
 ¿Qué hace con un número que cae exactamente a mitad de camino entre dos enteros? ZPLC ejecutó las dos formas con siete lecturas:
 
 | Tenths | `Tenths / 10` (INT) | `REAL_TO_INT(INT_TO_REAL(Tenths) / 10.0)` |
-|---|---|---|
-| 96 | 9 | 10 |
-| 95 | 9 | 10 |
-| 105 | 10 | 10 |
-| 85 | 8 | 8 |
-| 75 | 7 | 8 |
-| -95 | -9 | -10 |
-| -85 | -8 | -8 |
+| ------ | ------------------- | ----------------------------------------- |
+| 96     | 9                   | 10                                        |
+| 95     | 9                   | 10                                        |
+| 105    | 10                  | 10                                        |
+| 85     | 8                   | 8                                         |
+| 75     | 7                   | 8                                         |
+| -95    | -9                  | -10                                       |
+| -85    | -8                  | -8                                        |
 
 Una mitad no siempre sube. 9,5 pasó a 10, 10,5 también pasó a 10, 8,5 pasó a 8, 7,5 pasó a 8, y lo mismo ocurrió por debajo de cero: -9,5 pasó a -10 y -8,5 pasó a -8. En todas las ejecuciones una mitad fue al vecino **par**. `REAL_TO_INT` de 0,5, 1,5, 2,5 y 3,5 dio 0, 2, 2 y 4. La división `INT` nunca redondea: descarta la fracción.
 

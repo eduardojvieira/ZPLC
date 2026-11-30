@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson averages three temperature probes of a cold store; a learner board has no probes, and a block of the program stands for them while the scenario presses the switches that choose their readings.",
-        "es": "La lección promedia tres sondas de temperatura de una cámara frigorífica; una placa del estudiante no tiene sondas, y un bloque del programa las representa mientras el escenario pulsa los interruptores que eligen sus lecturas."
+        "es": "La lección promedia tres sondas de temperatura de una cámara frigorífica; una placa del estudiante no tiene sondas, y un bloque del programa las representa mientras el escenario acciona los interruptores que eligen sus lecturas."
       },
       "instead": {
         "en": "Complete it in Simulation, where the switches and the readings they choose are part of the scenario.",

@@ -1,6 +1,6 @@
 ## Numbers with a fraction
 
-An `INT` holds a whole number. A sensor that reads 21.4 degrees cannot be kept in an `INT`, so many sensors send **tenths of a degree**: 214 stands for 21.4 degrees. The program then works with whole numbers, and a fraction appears only when it divides.
+An `INT` holds a whole number. A reading of 21.4 degrees does not fit in an `INT`, so many sensors send **tenths of a degree**: 214 stands for 21.4 degrees. The program then works with whole numbers, and a fraction appears only when it divides.
 
 A `REAL` holds a number with a fraction, such as 9.6 or 0.5. In Structured Text a `REAL` constant has a decimal point: `10.0`.
 
@@ -30,14 +30,14 @@ The way back is `REAL_TO_INT`. It **rounds to the nearest whole number**. ZPLC n
 What does it do with a number exactly half way between two whole numbers? ZPLC ran both ways on seven readings:
 
 | Tenths | `Tenths / 10` (INT) | `REAL_TO_INT(INT_TO_REAL(Tenths) / 10.0)` |
-|---|---|---|
-| 96 | 9 | 10 |
-| 95 | 9 | 10 |
-| 105 | 10 | 10 |
-| 85 | 8 | 8 |
-| 75 | 7 | 8 |
-| -95 | -9 | -10 |
-| -85 | -8 | -8 |
+| ------ | ------------------- | ----------------------------------------- |
+| 96     | 9                   | 10                                        |
+| 95     | 9                   | 10                                        |
+| 105    | 10                  | 10                                        |
+| 85     | 8                   | 8                                         |
+| 75     | 7                   | 8                                         |
+| -95    | -9                  | -10                                       |
+| -85    | -8                  | -8                                        |
 
 A half does not always go up. 9.5 went to 10, 10.5 also went to 10, 8.5 went to 8, 7.5 went to 8, and the same happened below zero: -9.5 went to -10 and -8.5 went to -8. In every run a half went to the **even** neighbour. `REAL_TO_INT` of 0.5, 1.5, 2.5 and 3.5 gave 0, 2, 2 and 4. `INT` division never rounds: it drops the fraction.
 

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "title": "Promedie lecturas en REAL y redondéelas de vuelta a INT",
+  "title": "Promedie lecturas en REAL y redondee el resultado a INT",
   "summary": "Convierta las lecturas de tres sondas de temperatura de una cámara frigorífica, en décimas de grado, en un promedio redondeado de vuelta a décimas enteras, para que dos lámparas se enciendan con las lecturas correctas.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Divida una suma de lecturas INT sin perder la fracción y redondee el resultado de vuelta a un INT.",
-    "Promedie solo las sondas que funcionan, sea cual sea su número."
+    "Promedie solo las sondas que funcionan."
   ],
   "stages": [
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "A los {{t:250}} ms y a los {{t:350}} ms la sonda C está averiada y el promedio cae exactamente a mitad de camino entre dos décimas: 4,15 grados a los {{t:250}} ms y 4,05 grados a los {{t:350}} ms. TooWarm está en ON en el primer caso y en OFF en el segundo. ¿Por qué?",
+      "body": "A los {{t:250}} ms y a los {{t:350}} ms la sonda C está averiada y el promedio cae exactamente a mitad de camino entre dos décimas: 4,15 grados a los {{t:250}} ms y 4,05 grados a los {{t:350}} ms. TooWarm está en ON en el primer caso y en OFF en el segundo: Mean vale 42 a los {{t:250}} ms y 40 a los {{t:350}} ms. ¿Por qué?",
       "checkpoint": "Usted puede decir cuál de las dos décimas vecinas elige ZPLC para un promedio que cae exactamente a mitad de camino entre ellas."
     }
   ],
@@ -55,5 +55,7 @@
       "text": "Borre la línea Mean := (ProbeA + ProbeB + ProbeC) / 3; y escriba en su lugar IF ProbeCBad THEN Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB) / 2.0); ELSE Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB + ProbeC) / 3.0); END_IF; Cada suma se convierte a REAL antes de la división, así que la división conserva su fracción, y REAL_TO_INT redondea el resultado de vuelta a décimas enteras. Cuando la sonda C está averiada solo se suman las otras dos lecturas y el divisor es 2.0; en caso contrario se suman las tres y el divisor es 3.0."
     }
   ],
-  "faultCases": ["A los {{t:150}} ms TooWarm está en OFF con el proyecto inicial, aunque las tres lecturas 4,0, 4,0 y 4,2 grados dan un promedio mayor que 4,0 grados."]
+  "faultCases": [
+    "A los {{t:150}} ms TooWarm está en OFF con el proyecto inicial, aunque las tres lecturas 4,0, 4,0 y 4,2 grados dan un promedio mayor que 4,0 grados."
+  ]
 }
