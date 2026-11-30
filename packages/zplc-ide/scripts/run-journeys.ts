@@ -198,6 +198,17 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
           Parameters<typeof layoutLine>[0] | undefined)
       : undefined;
     if (layout) console.log(layoutLine(layout));
+    if (launched) {
+      const diag = await Promise.race([
+        launched.app.cdp
+          .evaluate(
+            `JSON.stringify({ frames: window.__frames, ms: Math.round(performance.now() - window.__t0), ro: window.__ro, vis: document.visibilityState, focus: document.hasFocus(), active: document.activeElement?.outerHTML?.slice(0, 200), dialog: document.querySelector('[role="dialog"]')?.outerHTML?.slice(0, 400), log: window.__diag })`,
+          )
+          .catch((error: Error) => String(error)),
+        Bun.sleep(5_000).then(() => 'timeout'),
+      ]);
+      console.log('  DIAG ' + String(diag));
+    }
     const shots = process.env.ZPLC_JOURNEY_SHOTS;
     if (shots && launched) {
       const shot = (await launched.app.cdp.command('Page.captureScreenshot', { format: 'png' }).catch(() => undefined)) as

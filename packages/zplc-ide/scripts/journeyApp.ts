@@ -334,6 +334,7 @@ export async function launchApp(
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',
       '--lang=en-US',
+      ...(process.env.ZPLC_DIAG_FLAGS ?? '').split(' ').filter(Boolean),
       // the X display the run was given (xvfb-run), where journey 53 finds the window with xdotool: in a Wayland session
       // Electron would otherwise open its window on the person's own desktop
       ...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []),

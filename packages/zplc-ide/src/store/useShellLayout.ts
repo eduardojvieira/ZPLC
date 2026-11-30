@@ -184,3 +184,37 @@ export function resetLayout(): void {
   useEditorGroups.getState().reset();
   resetLayoutSizes();
 }
+
+// DIAGNOSTIC BRANCH ONLY (diag/macos-sidebar): never merged.
+{
+  const g = globalThis as any;
+  if (typeof window !== 'undefined' && typeof requestAnimationFrame === 'function') {
+    g.__t0 = performance.now();
+    g.__frames = 0;
+    g.__diag = [];
+    const at = () => Math.round(performance.now() - g.__t0);
+    const f = () => { g.__frames++; requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+    const RO = window.ResizeObserver;
+    g.__ro = 0;
+    window.ResizeObserver = class extends RO {
+      constructor(cb: ResizeObserverCallback) {
+        super((entries, o) => {
+          g.__ro++;
+          for (const e of entries) {
+            const id = (e.target as HTMLElement).id;
+            if (id === 'secondary') g.__diag.push(`${at()} RO secondary inline=${e.borderBoxSize?.[0]?.inlineSize} offset=${(e.target as HTMLElement).offsetWidth} grow=${(e.target as HTMLElement).style.flexGrow} frames=${g.__frames}`);
+          }
+          cb(entries, o);
+        });
+      }
+    } as any;
+    let last = useShellLayout.getState().secondaryVisible;
+    useShellLayout.subscribe((state) => {
+      if (state.secondaryVisible === last) return;
+      last = state.secondaryVisible;
+      g.__diag.push(`${at()} secondaryVisible=${last} inner=${window.innerWidth} frames=${g.__frames} ` + String(new Error().stack).split('\n').slice(3, 11).map((l) => l.trim().replace(/http\S*?\/src\//, '').replace(/http\S*?node_modules/, '')).join(' < '));
+    });
+    window.addEventListener('resize', () => g.__diag.push(`${at()} resize inner=${window.innerWidth}x${window.innerHeight}`));
+  }
+}

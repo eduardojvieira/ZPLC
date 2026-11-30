@@ -9,104 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  loader-fuzz:
-    name: Extended loader verification fuzz
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30 # 15 min of fuzzing (-max_total_time=900) and one build
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
-
-      - name: Build and fuzz loader verification
-        env:
-          ASAN_OPTIONS: detect_leaks=1
-          UBSAN_OPTIONS: halt_on_error=1
-        run: |
-          cmake -S firmware/lib/zplc_core -B "${{ runner.temp }}/zplc-loader-fuzz-build" \
-            -DCMAKE_C_COMPILER=clang -DZPLC_BUILD_FUZZER=ON
-          cmake --build "${{ runner.temp }}/zplc-loader-fuzz-build" --target fuzz_loader_verify --parallel
-          corpus_dir="$(mktemp -d)"
-          trap 'rm -rf -- "$corpus_dir"' EXIT
-          python3 - "$corpus_dir" <<'PY'
-          import sys
-          from pathlib import Path
-
-          fixture = Path("firmware/lib/zplc_core/tests/fixtures/zplc-v1-code-task-tags.hex")
-          Path(sys.argv[1], "fixture").write_bytes(bytes.fromhex(fixture.read_text()))
-          PY
-          "${{ runner.temp }}/zplc-loader-fuzz-build/fuzz_loader_verify" "$corpus_dir" \
-            -max_total_time=900 -max_len=65536 -timeout=2
-
-  native-sim-twister:
-    name: Repeated Zephyr Twister (native_sim/native/64)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45 # not measured here: two Twister runs on native_sim/native/64 after the Zephyr set-up
-    env:
-      ZEPHYR_TOOLCHAIN_VARIANT: zephyr
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
-        with:
-          path: zplc
-
-      - name: Setup Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: "3.12"
-
-      # VF-026: the Zephyr checkout, the SDK and the pip downloads are kept between runs under a key of the manifest, so
-      # that a run restores them and `west update` only fetches what changed. A restored workspace is never trusted: the
-      # set-up below still checks the revision of zephyr and the SDK toolchains, and installs the SDK only when it is absent.
-      - name: Restore the Zephyr workspace, the SDK and the pip cache
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: |
-            ${{ github.workspace }}/.west
-            ${{ github.workspace }}/zephyr
-            ${{ github.workspace }}/modules
-            ${{ github.workspace }}/bootloader
-            ${{ github.workspace }}/tools
-            ${{ runner.temp }}/zephyr-sdk-1.0.1
-            ~/.cache/pip
-          key: zephyr-${{ runner.os }}-${{ hashFiles('zplc/west.yml') }}-sdk-1.0.1
-
-      - name: Setup pinned Zephyr workspace
-        shell: bash
-        env:
-          ZPLC_WEST_SDK_GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          ZEPHYR_SDK_INSTALL_DIR="${RUNNER_TEMP}/zephyr-sdk-1.0.1"
-          echo "ZEPHYR_SDK_INSTALL_DIR=${ZEPHYR_SDK_INSTALL_DIR}" >> "${GITHUB_ENV}"
-          VENV_DIR="${RUNNER_TEMP}/zplc-zephyr-venv"
-          python3 -m venv "${VENV_DIR}"
-          "${VENV_DIR}/bin/pip" install west==1.5.0
-          if [ ! -d "${GITHUB_WORKSPACE}/.west" ]; then
-            "${VENV_DIR}/bin/west" init -l "${GITHUB_WORKSPACE}/zplc"
-          fi
-          "${VENV_DIR}/bin/west" update
-          test "$(git -C "${GITHUB_WORKSPACE}/zephyr" rev-parse HEAD)" = "dccb09599635bdff17633fa7e9dab014b91dce90"
-          "${VENV_DIR}/bin/west" zephyr-export
-          "${VENV_DIR}/bin/west" packages pip --install --ignore-venv-check
-          if [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/arm-zephyr-eabi" ] || [ ! -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/xtensa-espressif_esp32s3_zephyr-elf" ]; then
-            "${VENV_DIR}/bin/west" sdk install --version 1.0.1 --install-dir "${ZEPHYR_SDK_INSTALL_DIR}" --gnu-toolchains arm-zephyr-eabi xtensa-espressif_esp32s3_zephyr-elf --personal-access-token "${ZPLC_WEST_SDK_GITHUB_TOKEN}"
-          fi
-          test -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/arm-zephyr-eabi"
-          test -d "${ZEPHYR_SDK_INSTALL_DIR}/gnu/xtensa-espressif_esp32s3_zephyr-elf"
-          echo "${VENV_DIR}/bin" >> "${GITHUB_PATH}"
-
-      - name: Run Twister twice from clean output directories
-        run: |
-          west twister -T zplc/firmware/tests -p native_sim/native/64 --inline-logs --outdir "${RUNNER_TEMP}/zplc-twister-1"
-          west twister -T zplc/firmware/tests -p native_sim/native/64 --inline-logs --outdir "${RUNNER_TEMP}/zplc-twister-2"
-
-  # VF-024, VF-009: the compiler tests (shard 1 of each system), and the end-to-end journeys in shards, on the desktop systems
-  # that the pull-request jobs (Linux) do not cover: 6 on macOS and 8 on Windows. The journeys of a shard are those of
-  # ZPLC_JOURNEY_SHARD=k/n (run-journeys.ts), and every shard is judged like a full run. The waits of the journeys scale by the
-  # platform factor of packages/zplc-ide/scripts/journeyTiming.ts, and one journey is cut at 75 s x that factor (200 s on macOS,
-  # 300 s on Windows), reported as a TIME failure. The IDE unit tests run in the shards of tools/ci/test-shards.ts in
-  # desktop-ide-tests below. A result here is the evidence of the system it ran on and no other: nothing in it is hardware,
-  # timing or a signed installer.
   desktop-platforms:
     name: Compiler tests and journeys (${{ matrix.name }}, shard ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ${{ matrix.runner }}
@@ -122,19 +24,6 @@ jobs:
         # shard 1 to n of each system, n in shards (tools/ci/workflow-lint.ts checks that they agree)
         include:
           - { name: macOS arm64, runner: macos-15, shard: 1, shards: 6 }
-          - { name: macOS arm64, runner: macos-15, shard: 2, shards: 6 }
-          - { name: macOS arm64, runner: macos-15, shard: 3, shards: 6 }
-          - { name: macOS arm64, runner: macos-15, shard: 4, shards: 6 }
-          - { name: macOS arm64, runner: macos-15, shard: 5, shards: 6 }
-          - { name: macOS arm64, runner: macos-15, shard: 6, shards: 6 }
-          - { name: Windows x64, runner: windows-2025, shard: 1, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 2, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 3, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 4, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 5, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 6, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 7, shards: 8 }
-          - { name: Windows x64, runner: windows-2025, shard: 8, shards: 8 }
     defaults:
       run:
         shell: bash
@@ -194,16 +83,8 @@ jobs:
           test -n "${runtime}" || { echo "the native runtime was not built"; exit 1; }
           echo "ZPLC_NATIVE_SIM_BIN=${runtime}" >> "${GITHUB_ENV}"
 
-      - name: Test the compiler
-        if: ${{ matrix.shard == 1 }}
-        run: |
-          status=0
-          bun run test:compiler -- --reporter=junit --reporter-outfile="${RUNNER_TEMP}/junit-compiler.xml" || status=$?
-          bun tools/ci/check-expected-failures.ts --exit-code "${status}" "packages/zplc-compiler=${RUNNER_TEMP}/junit-compiler.xml"
-
       - name: Run the end-to-end journeys
         env:
-          ZPLC_JOURNEY_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           # the IDE build reaches the default heap of the runner's Node (nightly 46186915570: every journey shard stopped there)
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
@@ -211,121 +92,10 @@ jobs:
           # Electron 45 has no install script: its binary is downloaded here, or a fresh install has no electron/dist.
           bun run --cwd packages/zplc-ide electron:install
           bun run --cwd packages/zplc-ide electron:compile
-          bun run --cwd packages/zplc-ide smoke:journeys
-
-  # The IDE unit tests of ci.yml's ide-tests job, shard for shard, on the two desktop systems. They hold the check of the
-  # scene hashes (src/plant/ci/sceneCheck.test.ts): a platform whose entry in sceneHashes.json is null compares against
-  # the Linux hash, so a red case there names the hash that system computed.
-  desktop-ide-tests:
-    name: IDE tests (${{ matrix.platform.name }}, shard ${{ matrix.shard }})
-    runs-on: ${{ matrix.platform.runner }}
-    timeout-minutes: 120 # Linux shards measure up to 27.4 min on 4 cores; not measured on macOS and Windows, hence the margin
-    strategy:
-      fail-fast: false
-      matrix:
-        platform:
-          - name: macOS arm64
-            runner: macos-15
-          - name: Windows x64
-            runner: windows-2025
-        # 1 to SHARDS of tools/ci/test-shards.ts (tools/ci/workflow-lint.ts checks that they agree)
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Checkout
-        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '20'
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
-        with:
-          bun-version: 1.3.14
-
-      - name: Restore the bun install cache
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-${{ runner.arch }}-
-
-      # The root workspace (zplc) is in the filter for its devDependencies: tools/ci/i18n-guard.ts, which IDE tests import
-      # (lessonCi.test.ts), resolves `typescript` from the root node_modules, and the two packages alone do not link it there.
-      - name: Install dependencies
-        run: |
-          test -f bun.lock
-          bun install --filter zplc --filter '@zplc/ide' --filter '@zplc/compiler' --frozen-lockfile
-
-      # IDE-025: the IDE build embeds the WebAssembly runtime, and its tests run on it, with clang and wasm-ld. Apple's clang
-      # has no WebAssembly target: Homebrew's LLVM goes first on macOS.
-      - name: Install the WebAssembly toolchain
-        run: |
-          if [ "${{ runner.os }}" = macOS ]; then
-            brew install llvm lld
-            echo "$(brew --prefix llvm)/bin" >> "${GITHUB_PATH}"
-            echo "$(brew --prefix lld)/bin" >> "${GITHUB_PATH}"
-          else
-            choco install llvm --yes --no-progress
-            echo "C:\\Program Files\\LLVM\\bin" >> "${GITHUB_PATH}"
-          fi
-
-      - name: Build the compiler and the native POSIX runtime
-        run: |
-          bun run build:compiler
-          build="${RUNNER_TEMP}/zplc-native-sim-build"
-          cmake -S firmware/lib/zplc_core -B "${build}" -DCMAKE_BUILD_TYPE=Release
-          # zplc_loopback exists only where the host has the sockets it uses (CMakeLists.txt: if(NOT WIN32)).
-          targets=(zplc_runtime)
-          [ "${RUNNER_OS}" = Windows ] || targets+=(zplc_loopback)
-          cmake --build "${build}" --target "${targets[@]}" --config Release
-          runtime=''
-          for candidate in "${build}/zplc_runtime" "${build}/zplc_runtime.exe" "${build}/Release/zplc_runtime.exe"; do
-            if [ -f "${candidate}" ]; then runtime="${candidate}"; break; fi
+          for flags in "" "--disable-frame-rate-limit --disable-gpu-vsync"; do
+            for id in shl-008 "62 learn" "51c the visual" "w7 the status" "25 problems" "18 force"; do
+              echo "### flags='${flags}' id='${id}'"
+              ZPLC_DIAG_FLAGS="${flags}" ZPLC_JOURNEY_ONLY="${id}" bun run --cwd packages/zplc-ide smoke:journeys || true
+            done
           done
-          test -n "${runtime}" || { echo "the native runtime was not built"; exit 1; }
-          echo "ZPLC_NATIVE_SIM_BIN=${runtime}" >> "${GITHUB_ENV}"
 
-      - name: Build the IDE and select the test files of the shard
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: |
-          bun run build:ide
-          bun tools/ci/test-shards.ts env "${{ matrix.shard }}" | tee -a "${GITHUB_ENV}"
-
-      - name: Test the IDE
-        run: |
-          read -ra files <<< "${ZPLC_IDE_SHARD_FILES:?}"
-          report="${RUNNER_TEMP}/junit-ide-${{ matrix.shard }}.xml"
-          status=0
-          bun run test:ide -- "${files[@]}" --reporter=junit --reporter-outfile="${report}" || status=$?
-          bun tools/ci/test-shards.ts check "${{ matrix.shard }}" --exit-code "${status}" "${report}"
-
-  # VF-016: a scheduled run that fails opens an issue, or adds to the one that is open, so the failure has an owner to read
-  # it. Re-run the workflow from the Actions tab (workflow_dispatch) to confirm a fix.
-  report-failure:
-    needs: [loader-fuzz, native-sim-twister, desktop-platforms, desktop-ide-tests]
-    if: ${{ always() && contains(needs.*.result, 'failure') && github.event_name == 'schedule' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10 # not measured: two gh calls
-    permissions:
-      issues: write
-    steps:
-      - name: Open or update the issue of the failed nightly run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          title="Nightly quality run failed"
-          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The scheduled run failed: $RUN_URL. Close this issue when a run is green again."
-          fi
