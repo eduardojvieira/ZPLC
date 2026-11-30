@@ -137,14 +137,28 @@ export const journeysW6: Journey[] = [
         async () => (await app.eval<boolean>(`(${tab('Extra.st', 'prefix')})?.getAttribute('aria-selected') === 'true'`)) || undefined,
       );
       await editActiveFile(app, '(* third edit *) ');
-      await app.until(
-        'the third edit in the buffer of Extra.st',
-        async () =>
-          (await app.eval<boolean>(
-            `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => [...useIDEStore.getState().loadedFiles.values()].some((f) => ` +
-              `f.path === 'src/Extra.st' && f.content.includes('third edit')))`,
-          )) || undefined,
-      );
+      const inBuffer = () =>
+        app.eval<boolean>(
+          `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => [...useIDEStore.getState().loadedFiles.values()].some((f) => ` +
+            `f.path === 'src/Extra.st' && f.content.includes('third edit')))`,
+        );
+      try {
+        await app.until('the third edit in the buffer of Extra.st', async () => (await inBuffer()) || undefined);
+      } catch (error) {
+        // Open on the hosted macOS runner (nightly 46475995243): the text went into the editor or it went nowhere, and the store
+        // either lags or never heard of it. This says which, so that the next nightly decides.
+        const where = await monacoEval<string>(
+          app,
+          `const store = (await import('/src/store/useIDEStore.ts')).useIDEStore.getState(); ` +
+            `const file = [...store.loadedFiles.values()].find((f) => f.path === 'src/Extra.st'); ` +
+            `return JSON.stringify({ model: editor.getModel()?.uri.path, editorHead: editor.getValue().slice(0, 40), ` +
+            `editorHasIt: editor.getValue().includes('third edit'), storeHead: file?.content.slice(0, 40),` +
+            ` storeModified: file?.isModified, ` +
+            `focus: document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 40),` +
+            ` hasFocus: document.hasFocus() });`,
+        ).catch((e: Error) => `(unreadable: ${e.message})`);
+        throw new Error(`${(error as Error).message}; after the third edit: ${where}`);
+      }
       await app.click(button('Build options'));
       await app.click(menuItem('Compile'));
       await app.until('the build to succeed', async () => /Build succeeded/.test(await noticeText(app)) || undefined);

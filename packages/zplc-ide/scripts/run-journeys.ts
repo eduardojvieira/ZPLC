@@ -377,4 +377,15 @@ async function main(): Promise<void> {
   );
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  // `process.exit` drops the failure code Bun gives a run with an error nobody awaited or caught, so the run keeps it itself.
+  const failed = (error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  };
+  process.on('unhandledRejection', failed);
+  process.on('uncaughtException', failed);
+  await main().catch(failed);
+  // A handle that outlives the stopped harness must not keep a finished run until the limit of its job (nightly 46475995243, Windows).
+  process.exit();
+}
