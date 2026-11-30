@@ -105,7 +105,7 @@ options:
 ```quiz
 question: 'A project declares VAR_GLOBAL RETAIN Total : INT; and the scenario of a lesson passes. What does the pass show about a restart?'
 options:
-  - { text: 'Nothing: a scenario has no restart event', correct: true, feedback: 'Right. Inside one run a retained variable behaves like any other variable, and {{ui:learn.check}} cannot restart the program.' }
+  - { text: 'Nothing: a scenario has no restart event', correct: true, feedback: 'Right. Inside one run a retained variable behaves like any other variable, and Check cannot restart the program.' }
   - { text: 'That Total keeps its value after a restart', feedback: 'The scenario never restarts the program, so it cannot show this.' }
   - { text: 'That Total is lost after a restart', feedback: 'The scenario never restarts the program, so it cannot show this either.' }
 ```

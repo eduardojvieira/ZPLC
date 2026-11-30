@@ -105,7 +105,7 @@ options:
 ```quiz
 question: 'Un proyecto declara VAR_GLOBAL RETAIN Total : INT; y el escenario de una lección se aprueba. ¿Qué muestra el aprobado sobre un reinicio?'
 options:
-  - { text: 'Nada: un escenario no tiene ningún evento de reinicio', correct: true, feedback: 'Correcto. Dentro de una ejecución una variable retentiva se comporta como cualquier otra, y {{ui:learn.check}} no puede reiniciar el programa.' }
+  - { text: 'Nada: un escenario no tiene ningún evento de reinicio', correct: true, feedback: 'Correcto. Dentro de una ejecución una variable retentiva se comporta como cualquier otra, y Comprobar no puede reiniciar el programa.' }
   - { text: 'Que Total conserva su valor tras un reinicio', feedback: 'El escenario nunca reinicia el programa, así que no puede mostrar eso.' }
   - { text: 'Que Total se pierde tras un reinicio', feedback: 'El escenario nunca reinicia el programa, así que tampoco puede mostrar eso.' }
 ```
