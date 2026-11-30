@@ -209,3 +209,48 @@ describe('a call of a function that does not exist says so and lists the nearest
         expect(error.detail).toContain("There is no function or function block instance 'Twise'");
     });
 });
+
+describe('a VAR_EXTERNAL of a function block is checked as the one of a program is', () => {
+    const detail = (source: string): CompilerError => {
+        try {
+            compileToBinary(source);
+        } catch (e) {
+            return e as CompilerError;
+        }
+        throw new Error('the build succeeded and produced an artifact');
+    };
+    const block = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') =>
+        `${global}FUNCTION_BLOCK F\n${declaration}\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR f : F; END_VAR\n  f();\nEND_PROGRAM\n`;
+    const program = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') => `${global}PROGRAM P\n${declaration}\nEND_PROGRAM\n`;
+
+    it('a name that is no VAR_GLOBAL gives the diagnostic of the program, at the name', () => {
+        const inBlock = detail(block('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        const inProgram = detail(program('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        expect(inBlock.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inBlock.detail).toBe(inProgram.detail);
+        expect(inBlock.detail).toBe("VAR_EXTERNAL 'Missing' has no VAR_GLOBAL declaration");
+        expect([inBlock.line, inBlock.column]).toEqual([3, 14]);
+    });
+
+    it('another type than its VAR_GLOBAL gives the diagnostic of the program, at the name', () => {
+        const inBlock = detail(block('VAR_EXTERNAL G : REAL; END_VAR'));
+        const inProgram = detail(program('VAR_EXTERNAL G : REAL; END_VAR'));
+        expect(inBlock.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inBlock.detail).toBe(inProgram.detail);
+        expect(inBlock.detail).toBe("VAR_EXTERNAL 'G' is declared with another type than its VAR_GLOBAL");
+        expect([inBlock.line, inBlock.column]).toEqual([4, 14]);
+    });
+
+    it('is placed in the file of the block', () => {
+        const error = detail(block('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        expect(error.line).toBeGreaterThan(0);
+    });
+
+    it('a right declaration still builds, before or after the global, and a global used without it is not refused', () => {
+        expect(() => compileToBinary(block('VAR_EXTERNAL G : INT; END_VAR\n  G := G + 1;'))).not.toThrow();
+        const after = `FUNCTION_BLOCK F\nVAR_EXTERNAL G : INT; END_VAR\n  G := 1;\nEND_FUNCTION_BLOCK\nVAR_GLOBAL G : INT; END_VAR\nPROGRAM P\nVAR f : F; END_VAR\n  f();\nEND_PROGRAM\n`;
+        expect(() => compileToBinary(after)).not.toThrow();
+        expect(() => compileToBinary(block('  G := G + 1;'))).not.toThrow();
+        expect(() => compileToBinary(program('  G := G + 1;'))).not.toThrow();
+    });
+});
