@@ -4,15 +4,15 @@ Un programa puede dar la respuesta correcta en el momento equivocado: una válvu
 
 Una **aserción** es una pregunta sobre esas muestras, y cada clase pregunta algo distinto. Una pregunta que mira una sola muestra no puede ver lo que ocurre entre dos de ellas.
 
-| Clase | La pregunta que hace sobre las muestras |
-|---|---|
-| `AT` | En esta única muestra, ¿las salidas tienen estos valores? |
-| `WITHIN` | En alguna muestra de una ventana, ¿las salidas tienen estos valores? Una ventana de largo 0 es una sola muestra. |
-| `FOR` | En todas las muestras de una ventana, ¿las salidas tienen estos valores? |
-| `UNTIL` | Desde un instante, ¿las salidas tienen estos valores en todas las muestras anteriores a la primera muestra en que una entrada con nombre tiene un valor dado? La muestra de ese suceso no se comprueba, y si el suceso no llega la aserción falla. |
-| `RISING` | ¿Una salida pasa a ON entre dos muestras consecutivas, con la segunda dentro de la ventana? |
-| `FALLING` | Lo mismo para pasar a OFF. |
-| `NEVER` | ¿No hay ninguna muestra, en toda la ejecución, en que las salidas tengan estos valores? |
+| Clase     | La pregunta que hace sobre las muestras                                                                                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AT`      | En esta única muestra, ¿las salidas tienen estos valores?                                                                                                                                                                                          |
+| `WITHIN`  | En alguna muestra de una ventana, ¿las salidas tienen estos valores? Una ventana de largo 0 es una sola muestra.                                                                                                                                   |
+| `FOR`     | En todas las muestras de una ventana, ¿las salidas tienen estos valores?                                                                                                                                                                           |
+| `UNTIL`   | Desde un instante, ¿las salidas tienen estos valores en todas las muestras anteriores a la primera muestra en que una entrada con nombre tiene un valor dado? La muestra de ese suceso no se comprueba, y si el suceso no llega la aserción falla. |
+| `RISING`  | ¿Una salida pasa a ON entre dos muestras consecutivas, con la segunda dentro de la ventana?                                                                                                                                                        |
+| `FALLING` | Lo mismo para pasar a OFF.                                                                                                                                                                                                                         |
+| `NEVER`   | ¿No hay ninguna muestra, en toda la ejecución, en que las salidas tengan estos valores?                                                                                                                                                            |
 
 El diagrama de tiempos siguiente es de una ejecución del ejemplo resuelto. La barra marca la ventana de su aserción `UNTIL`.
 
@@ -56,7 +56,7 @@ FullLamp := LevelHigh;
 END_PROGRAM
 ```
 
-En el escenario, `Start` se pulsa a 1 s y a 5 s, y `LevelHigh` pasa a ON a los 4 s. El escenario tiene siete aserciones, una de cada clase, y la ejecución las pasó todas:
+En el escenario, `Start` se pulsa a 1 s y a 5 s, y `LevelHigh` pasa a ON a los 4 s. El escenario tiene siete aserciones, una de cada clase de la tabla, y la ejecución las pasó todas:
 
 - `AT` a los 2 s: `Valve` está en ON.
 - `WITHIN` desde 1 s, ventana de 0,1 s: `Valve` está en ON. La primera muestra que coincide es la de 1 s.

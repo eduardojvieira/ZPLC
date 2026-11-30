@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "title": "Aserciones temporales y falla por atasco",
-  "summary": "Retenga la falla por atasco y compruebe su temporización con aserciones AT, WITHIN, FOR, UNTIL, RISING y FALLING.",
+  "summary": "Conserve la falla por atasco y compruebe su temporización con aserciones AT, WITHIN, FOR, UNTIL, RISING y FALLING.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una falla física, el despeje físico ni los tiempos en el dispositivo de destino.",
   "objectives": [
-    "Retenga la falla por atasco y compruebe su temporización con aserciones temporales.",
+    "Conserve la falla por atasco y compruebe su temporización con aserciones temporales.",
     "Exija un nuevo Start antes de que la cinta vuelva a moverse tras liberar la falla."
   ],
   "stages": [
@@ -23,8 +23,8 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer hasta que llegue un Reset después de que el atasco se despeje, y la cinta debe volver a funcionar solo después de un nuevo Start.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Pulse {{ui:learn.check}} con el programa inicial y lea las aserciones fallidas: los instantes que nombran, por ejemplo {{t:30}} ms, muestran dónde la traza y el punto de control de Prediga se separan. Luego lea los tiempos del escenario para ver qué debe saber todavía el programa a los {{t:50}} ms sobre lo ocurrido a los {{t:30}} ms."
+      "text": "Pulse {{ui:learn.check}} con el proyecto inicial y lea las aserciones fallidas: los instantes que nombran, por ejemplo {{t:30}} ms, muestran dónde la traza y el punto de control de Prediga se separan. Luego lea los tiempos del escenario para ver qué debe saber todavía el programa a los {{t:50}} ms sobre lo ocurrido a los {{t:30}} ms."
     },
     {
       "level": 2,
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer hasta que llegue un Reset después de que el atasco se despeje, y la cinta debe volver a funcionar solo después de un nuevo Start."
+    "El proyecto inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start."
   ]
 }

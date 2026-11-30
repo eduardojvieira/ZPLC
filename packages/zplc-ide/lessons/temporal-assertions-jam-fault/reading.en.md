@@ -4,15 +4,15 @@ A program can give the right answer at the wrong time: a valve that closes too s
 
 An **assertion** is a question about those samples, and each kind asks a different one. A question that looks at one sample cannot see what happens between two of them.
 
-| Kind | The question it asks of the samples |
-|---|---|
-| `AT` | At this one sample, do the outputs have these values? |
-| `WITHIN` | At some sample of a window, do the outputs have these values? A window of length 0 is one sample. |
-| `FOR` | At every sample of a window, do the outputs have these values? |
-| `UNTIL` | From a time on, do the outputs have these values at every sample before the first sample at which a named input has a given value? The sample of that event itself is not checked, and if the event never comes the assertion fails. |
-| `RISING` | Does an output go ON between two consecutive samples, with the second one inside the window? |
-| `FALLING` | The same for going OFF. |
-| `NEVER` | Is there no sample at all, in the whole run, at which the outputs have these values? |
+| Kind      | The question it asks of the samples                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AT`      | At this one sample, do the outputs have these values?                                                                                                                                                                                |
+| `WITHIN`  | At some sample of a window, do the outputs have these values? A window of length 0 is one sample.                                                                                                                                    |
+| `FOR`     | At every sample of a window, do the outputs have these values?                                                                                                                                                                       |
+| `UNTIL`   | From a time on, do the outputs have these values at every sample before the first sample at which a named input has a given value? The sample of that event itself is not checked, and if the event never comes the assertion fails. |
+| `RISING`  | Does an output go ON between two consecutive samples, with the second one inside the window?                                                                                                                                         |
+| `FALLING` | The same for going OFF.                                                                                                                                                                                                              |
+| `NEVER`   | Is there no sample at all, in the whole run, at which the outputs have these values?                                                                                                                                                 |
 
 The timing diagram below is from a run of the worked example. The bar marks the window of its `UNTIL` assertion.
 
@@ -56,7 +56,7 @@ FullLamp := LevelHigh;
 END_PROGRAM
 ```
 
-In the scenario, `Start` is pressed at 1 s and at 5 s, and `LevelHigh` turns ON at 4 s. The scenario holds seven assertions, one of each kind, and the run passed all of them:
+In the scenario, `Start` is pressed at 1 s and at 5 s, and `LevelHigh` turns ON at 4 s. The scenario holds seven assertions, one of each kind in the table, and the run passed all of them:
 
 - `AT` at 2 s: `Valve` is ON.
 - `WITHIN` from 1 s, window 0.1 s: `Valve` is ON. The first matching sample is the one at 1 s.

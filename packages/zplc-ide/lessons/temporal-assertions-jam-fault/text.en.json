@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "title": "Temporal assertions and jam fault",
-  "summary": "Latch the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.",
+  "summary": "Keep the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a physical fault, physical clearance or target timing.",
   "objectives": [
-    "Latch the jam fault and prove its timing with temporal assertions.",
+    "Keep the jam fault and prove its timing with temporal assertions.",
     "Require a new Start before the belt moves again after the fault is released."
   ],
   "stages": [
@@ -23,8 +23,8 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay until a Reset comes after the jam has cleared, and the belt must run again only after a new Start.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay until a Reset comes after the jam has cleared, and the belt must run again only after a new Start."
+    "The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start."
   ]
 }
