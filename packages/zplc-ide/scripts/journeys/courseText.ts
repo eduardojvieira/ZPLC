@@ -694,11 +694,19 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     );
     const on = (word: string | undefined) => word === 'ON';
     const zero = pressedAt - zeroAt;
+    // the plant is not read by the wall clock (a window with software GL draws it slower than the scenario's time): the end is the
+    // box in front of the sensor and Run fallen, then a moment to see that it stays so
     await app.until(
-      `the end of the scenario, ${end} ms`,
-      async () => ((await clock(app)) >= zero + Number(end) ? true : undefined),
-      30_000,
+      `the end of the run (${end} ms of the scenario)`,
+      async () => {
+        const eyes = await recorded(app, in2!);
+        const runs = await recorded(app, out1!);
+        const risen = runs.findIndex((sample) => sample.v && sample.t > pressedAt);
+        return eyes.some((sample) => sample.v) && risen >= 0 && runs.slice(risen).some((sample) => !sample.v) ? true : undefined;
+      },
+      120_000,
     );
+    await pause(1000);
     const run = await recorded(app, out1!);
     const eye = await recorded(app, in2!);
     const tolerance = 150;
@@ -720,7 +728,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
       fall && fall.t >= sensorOn - tolerance && fall.t <= sensorOn + 2 * tolerance,
       `Run does not become ${sensorValue} as soon as ${in2} sees the box: ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
     );
-    is(zero + Number(end) - tolerance, on(endValue), `at the end, at ${end} ms`);
+    assert(run.at(-1)!.v === on(endValue), `Run is not ${endValue} at the end, at ${end} ms.`);
   });
   await step('observe', `compare it with the ${out1} output in the ${trace}`, async () => {
     // GAP: the trace lists the samples of the virtual machine, not the outputs of the program.
