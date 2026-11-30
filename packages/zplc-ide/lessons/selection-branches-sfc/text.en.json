@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Selection branches: one path out of two",
-  "summary": "Send a part to the small or to the large bay with two transitions that leave the same step, and let their priority decide which one fires.",
+  "summary": "Send each part to the small or to the large bay, and never open both gates.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show part sizing or gate timing on real equipment.",
   "objectives": [
     "Read a selection divergence as several transitions that leave one step, of which at most one fires.",
@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PartRouter.sfc.json the steps IDLE, SMALL and LARGE, their actions, the transition from IDLE to LARGE (Start AND IsLarge) and the two return transitions are drawn. Make every part that is not large go to the small bay, without ever sending a large part there.",
+      "body": "In src/PartRouter.sfc.json the steps IDLE, SMALL and LARGE, their actions, the transition from IDLE to LARGE (Start AND IsLarge, priority 1) and the two return transitions are drawn. Make every part that is not large go to the small bay, without ever sending a large part there.",
       "checkpoint": "A large part opens only the large-part gate, any other part opens only the small-part gate, and no part opens both."
     },
     {
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter sends a large part to the large bay but never opens the small-part gate, so a part that is not large opens no gate; every part that is not large must open the small-part gate, and a large part must still open only the large-part gate.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PartRouter and contains {{assertions}} assertions."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Which assertion fails if the two paths out of IDLE are tested in the opposite order? Change their priority numbers to find out.",
+      "body": "If the path to the small bay were tested before the path to the large bay, and its condition also held for a large part, which assertion would fail, and why?",
       "checkpoint": "The transition with the lowest priority number is evaluated first, and the others that leave the same step do not fire in that scan. Without a number the order of the transitions in the file decides, so a number makes the rule visible. The scenario shows the sequence logic only; it does not establish part sizing or gate behaviour on real equipment."
     }
   ],

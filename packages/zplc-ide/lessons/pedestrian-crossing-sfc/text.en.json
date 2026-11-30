@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Pedestrian crossing as a chart",
-  "summary": "Draw the pedestrian crossing as a Sequential Function Chart with one step per light combination, and check that WALK shows only while the vehicles are red.",
+  "summary": "Draw the pedestrian crossing as a Sequential Function Chart with one step per phase, and check that WALK shows only while the vehicles are red.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a physical crossing or real phase durations.",
   "objectives": [
     "Turn the phases of a pedestrian crossing into the steps of a chart, each with an action that sets every light.",
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter never leaves the vehicle green, so the pedestrian request is ignored; after PedRequest the crossing must run its whole sequence of lamps and return to green, and show WALK only while the vehicles are red.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PedestrianCrossingSfc and contains {{assertions}} assertions."
     },
     {

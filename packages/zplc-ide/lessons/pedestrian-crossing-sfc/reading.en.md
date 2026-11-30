@@ -19,12 +19,12 @@ A step does not last exactly the time in its condition. The condition is checked
 
 A pump station waters one bed. `ValveA` opens the valve of the bed and `Pump` starts the pump. The valve must be open whenever the pump runs. The cycle waits, opens the valve, runs the pump, stops the pump and only then closes the valve.
 
-| Step | `ValveA` | `Pump` | Leaves when |
-| --- | --- | --- | --- |
-| `IDLE`, the initial step | OFF | OFF | `IDLE.T >= T#2s` |
-| `PRIME` | ON | OFF | `PRIME.T >= T#1s` |
-| `WATER` | ON | ON | `WATER.T >= T#3s` |
-| `DRAIN` | ON | OFF | `DRAIN.T >= T#1s` |
+| Step                     | `ValveA` | `Pump` | Leaves when       |
+| ------------------------ | -------- | ------ | ----------------- |
+| `IDLE`, the initial step | OFF      | OFF    | `IDLE.T >= T#2s`  |
+| `PRIME`                  | ON       | OFF    | `PRIME.T >= T#1s` |
+| `WATER`                  | ON       | ON     | `WATER.T >= T#3s` |
+| `DRAIN`                  | ON       | OFF    | `DRAIN.T >= T#1s` |
 
 Every action writes both outputs. The steps follow the order of the table, and `DRAIN` leads back to `IDLE`. The order keeps the pump behind the valve: no step turns the pump on with the valve off, and no transition jumps from `WATER` to `IDLE`.
 
@@ -74,4 +74,4 @@ options:
 
 ## What you will do in the practice
 
-The chart of the practice has one step for each combination of the crossing lamps, and its timed transitions are drawn. You will make the crossing run its sequence of lamps once the plant raises PedRequest at {{t:10}} ms, then press {{ui:learn.check}}. The scenario checks the lamps at {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} and {{t:110}} ms, and that WALK never shows with a green lamp.
+The chart of the practice has one step for each phase of the crossing, and its timed transitions are drawn. You will make the crossing run its sequence of lamps once the plant raises PedRequest at {{t:10}} ms, then press {{ui:learn.check}}. The scenario checks the lamps at {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} and {{t:110}} ms, and that WALK never shows with a green lamp.

@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
       "checkpoint": "El escenario requerido se llama PedestrianCrossing y contiene {{assertions}} aserciones."
     },
     {
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Use una variable State y un contador de ciclos; al comienzo de cada ciclo, ponga todas las salidas en el valor seguro (vehículos detenidos, peatones en espera) y deje que cada estado encienda solo lo que necesita. La secuencia es verde, amarillo, despeje en rojo, WALK, rojo de recuperación y de nuevo verde; salga de verde solo con PedRequest y pase al estado siguiente cuando el contador de ciclos alcance la duración de esa fase."
+      "text": "Use una variable State y un contador de ciclos de escaneo. Al comienzo de cada ciclo de escaneo ponga todas las lámparas en FALSE menos PedStop, y deje que cada estado encienda solo lo que necesita: verde, VehicleGreen; amarillo, VehicleYellow; despeje en rojo, VehicleRed; WALK, VehicleRed y PedWalk, con PedStop en FALSE; rojo de recuperación, VehicleRed. La secuencia es verde, amarillo, despeje en rojo, WALK, rojo de recuperación y de nuevo verde. Salga de verde solo con PedRequest. En los demás estados sume 1 al contador en cada ciclo de escaneo y, cuando llegue a 2 (a 3 en WALK), pase al estado siguiente; ponga el contador en 0 en cada cambio de estado."
     }
   ],
   "faultCases": [
-    "El programa inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo."
+    "El proyecto inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo."
   ]
 }

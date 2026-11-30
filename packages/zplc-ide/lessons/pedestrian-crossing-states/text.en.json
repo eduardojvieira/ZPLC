@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores the pedestrian request, so the vehicles stay on green; after PedRequest the crossing must show the sequence of the Predict stage, return to green, and show WALK only while the vehicles are red.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named PedestrianCrossing and contains {{assertions}} assertions."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Keep one State variable and one counter of scans; at the top of every scan set all outputs to the safe default (vehicles stopped, pedestrians told to wait) and let each state turn on only what it needs. The sequence is green, yellow, red clearance, WALK, red recovery, then green again; leave green only on PedRequest and move to the next state when the scan counter reaches that phase's length."
+      "text": "Keep one State variable and one counter of scans. At the top of every scan set every lamp FALSE except PedStop, and let each state turn on only what it needs: green, VehicleGreen; yellow, VehicleYellow; red clearance, VehicleRed; WALK, VehicleRed and PedWalk, with PedStop FALSE; red recovery, VehicleRed. The sequence is green, yellow, red clearance, WALK, red recovery, then green again. Leave green only on PedRequest. In the other states add 1 to the counter on every scan and, when it reaches 2 (3 in WALK), move to the next state; set the counter to 0 at every change of state."
     }
   ],
   "faultCases": [

@@ -19,12 +19,12 @@ Un paso no dura exactamente el tiempo de su condición. La condición se comprue
 
 Una estación de bombeo riega una parcela. `ValveA` abre la válvula de la parcela y `Pump` arranca la bomba. La válvula debe estar abierta siempre que la bomba funcione. El ciclo espera, abre la válvula, hace funcionar la bomba, detiene la bomba y solo entonces cierra la válvula.
 
-| Paso | `ValveA` | `Pump` | Termina cuando |
-| --- | --- | --- | --- |
-| `IDLE`, el paso inicial | OFF | OFF | `IDLE.T >= T#2s` |
-| `PRIME` | ON | OFF | `PRIME.T >= T#1s` |
-| `WATER` | ON | ON | `WATER.T >= T#3s` |
-| `DRAIN` | ON | OFF | `DRAIN.T >= T#1s` |
+| Paso                    | `ValveA` | `Pump` | Termina cuando    |
+| ----------------------- | -------- | ------ | ----------------- |
+| `IDLE`, el paso inicial | OFF      | OFF    | `IDLE.T >= T#2s`  |
+| `PRIME`                 | ON       | OFF    | `PRIME.T >= T#1s` |
+| `WATER`                 | ON       | ON     | `WATER.T >= T#3s` |
+| `DRAIN`                 | ON       | OFF    | `DRAIN.T >= T#1s` |
 
 Cada acción escribe las dos salidas. Los pasos siguen el orden de la tabla, y `DRAIN` vuelve a `IDLE`. El orden mantiene la bomba detrás de la válvula: ningún paso enciende la bomba con la válvula apagada, y ninguna transición salta de `WATER` a `IDLE`.
 
@@ -74,4 +74,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama de la práctica tiene un paso por cada combinación de las lámparas del cruce, y sus transiciones temporizadas están dibujadas. Usted hará que el cruce recorra su secuencia de lámparas cuando la planta active PedRequest a los {{t:10}} ms, y después pulsará {{ui:learn.check}}. El escenario comprueba las lámparas a los {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} y {{t:110}} ms, y que WALK nunca se muestre con una lámpara verde.
+El diagrama de la práctica tiene un paso por cada fase del cruce, y sus transiciones temporizadas están dibujadas. Usted hará que el cruce recorra su secuencia de lámparas cuando la planta active PedRequest a los {{t:10}} ms, y después pulsará {{ui:learn.check}}. El escenario comprueba las lámparas a los {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} y {{t:110}} ms, y que WALK nunca se muestre con una lámpara verde.

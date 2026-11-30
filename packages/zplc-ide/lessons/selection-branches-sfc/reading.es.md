@@ -6,9 +6,9 @@ En un diagrama funcional secuencial, esa elección se dibuja como varias transic
 
 ## Cuando dos condiciones son TRUE a la vez
 
-Las condiciones de las transiciones pueden superponerse, y entonces dos de ellas son TRUE en el mismo ciclo de escaneo. El diagrama necesita una regla para elegir, y la regla es la **prioridad** de cada transición: un número escrito en ella. La transición con el **número más bajo** se comprueba primero. Si su condición es TRUE, se activa, y las demás que salen del mismo paso no se activan en ese ciclo de escaneo.
+Las condiciones de las transiciones pueden superponerse, y entonces dos de ellas son TRUE en el mismo ciclo de escaneo. El diagrama necesita una regla para elegir, y la regla es la **prioridad** de cada transición: un número guardado con ella en el archivo del diagrama. El dibujo no lo muestra. La transición con el **número más bajo** se comprueba primero. Si su condición es TRUE, se activa, y las demás que salen del mismo paso no se activan en ese ciclo de escaneo.
 
-Cuando las transiciones no llevan número, decide el orden en que están guardadas en el archivo del diagrama, y también cuando dos números son iguales. Un número hace visible la regla en el diagrama, en lugar de dejarla al orden del archivo.
+Cuando las transiciones no llevan número, decide el orden en que están guardadas en el archivo del diagrama, y también cuando dos números son iguales. Un número expresa la regla junto a su transición, en lugar de dejarla al orden del archivo.
 
 Una transición que no se activa no se guarda para después. Cuando el diagrama vuelve al primer paso, mira las condiciones tal como están en ese ciclo de escaneo.
 
@@ -16,12 +16,12 @@ Una transición que no se activa no se guarda para después. Cuando el diagrama 
 
 Un montacargas funciona entre dos pisos. `Call1` es TRUE mientras alguien pulsa el pulsador de llamada del piso inferior, y `Call2` es lo mismo para el piso superior. `GoDown` y `GoUp` accionan el motor. La cabina espera en `HOLD`. Una llamada la envía a `DOWN` o a `UP`, y después de 3 s vuelve a `HOLD`. Si las dos llamadas llegan juntas, se atiende primero el piso inferior.
 
-| De | A | Condición | Prioridad |
-| --- | --- | --- | --- |
-| `HOLD` | `DOWN` | `Call1` | 1 |
-| `HOLD` | `UP` | `Call2` | 2 |
-| `DOWN` | `HOLD` | `DOWN.T >= T#3s` | ninguna |
-| `UP` | `HOLD` | `UP.T >= T#3s` | ninguna |
+| De     | A      | Condición        | Prioridad |
+| ------ | ------ | ---------------- | --------- |
+| `HOLD` | `DOWN` | `Call1`          | 10        |
+| `HOLD` | `UP`   | `Call2`          | 20        |
+| `DOWN` | `HOLD` | `DOWN.T >= T#3s` | ninguna   |
+| `UP`   | `HOLD` | `UP.T >= T#3s`   | ninguna   |
 
 La acción de `HOLD` escribe OFF en las dos salidas, la acción de `DOWN` escribe `GoDown` en ON y `GoUp` en OFF, y la acción de `UP` hace lo contrario.
 
@@ -37,11 +37,11 @@ signals:
 caption: Con las dos llamadas juntas gana el piso inferior, y la llamada superior no se guarda
 ```
 
-Otras tres ejecuciones cambiaron los números o el orden del archivo. Con los números intercambiados, la cabina subió a los 6,1 s y `GoDown` nunca pasó a ON. Sin números y con la transición de `Call2` guardada primero en el archivo, la cabina también subió. Con el mismo número en las dos transiciones, ganó la que estaba guardada primero: bajó cuando la transición de `Call1` iba primero y subió cuando iba primero la de `Call2`.
+Otras cuatro ejecuciones cambiaron los números o el orden del archivo. Con los números intercambiados, la cabina subió a los 6,1 s y `GoDown` nunca pasó a ON. Sin números y con la transición de `Call2` guardada primero en el archivo, la cabina también subió. Con el mismo número en las dos transiciones, ganó la que estaba guardada primero: bajó cuando la transición de `Call1` iba primero y subió cuando iba primero la de `Call2`.
 
 ## Errores comunes
 
-- Esperar que dos transiciones de un mismo paso se activen juntas. Como máximo se activa una en cada ciclo de escaneo, así que un paso nunca divide la actividad en dos.
+- Esperar que dos transiciones de un mismo paso se activen juntas. Como máximo se activa una en cada ciclo de escaneo, así que una selección nunca activa dos pasos.
 - Dejar la elección al orden del archivo. El diagrama funciona hasta que alguien guarda las transiciones en otro orden, y entonces elige el otro camino, aunque el dibujo no muestra el orden del archivo.
 - Dar el mismo número a dos transiciones. Vuelve a decidir el orden del archivo.
 - Esperar que la llamada que perdió se atienda después de la primera. El diagrama no la guarda: si el pulsador ya no está pulsado cuando la cabina vuelve a `HOLD`, no pasa nada.
@@ -55,12 +55,12 @@ Otras tres ejecuciones cambiaron los números o el orden del archivo. Con los n�
 question: En el montacargas, las dos llamadas llegan en el mismo ciclo de escaneo. ¿Adónde va la cabina?
 options:
   - { text: 'Baja: la transición de Call1 tiene el número más bajo', correct: true, feedback: 'Sí. En la ejecución, GoDown pasó a ON un ciclo de escaneo después, a los 6,1 s, y GoUp siguió en OFF.' }
-  - { text: 'Sube: la llamada del piso superior es la posterior', feedback: 'Ninguna llamada es posterior: las dos son TRUE en el mismo ciclo de escaneo. Decide el número, y la transición de Call2 tiene el número 2.' }
+  - { text: 'Sube: la llamada del piso superior es la posterior', feedback: 'Ninguna llamada es posterior: las dos son TRUE en el mismo ciclo de escaneo. Decide el número, y la transición de Call2 tiene el número 20.' }
   - { text: 'Baja primero y sube después, para atender las dos llamadas', feedback: 'Una llamada que perdió no se guarda. En la ejecución la cabina se quedó en HOLD después de bajar.' }
 ```
 
 ```quiz
-question: 'Los dos números de prioridad del montacargas se intercambian: 2 para Call1 y 1 para Call2. Las dos llamadas llegan juntas. ¿Qué hace la cabina?'
+question: 'Los dos números de prioridad del montacargas se intercambian: 20 para Call1 y 10 para Call2. Las dos llamadas llegan juntas. ¿Qué hace la cabina?'
 options:
   - { text: 'Sube', correct: true, feedback: 'Correcto. En la ejecución con los números intercambiados, GoUp pasó a ON a los 6,1 s y GoDown nunca pasó a ON.' }
   - { text: 'Baja, porque las condiciones no cambiaron', feedback: 'Las condiciones no cambiaron, pero ahora se comprueba primero la transición de Call2 y esta se activa.' }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Cruce peatonal como diagrama funcional secuencial",
-  "summary": "Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por combinación de luces, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.",
+  "summary": "Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por fase, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra un cruce físico ni duraciones reales de las fases.",
   "objectives": [
     "Convierta las fases de un cruce peatonal en los pasos de un diagrama, cada uno con una acción que escribe todas las luces.",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama PedestrianCrossingSfc y contiene {{assertions}} aserciones."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo."
+    "El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo."
   ]
 }
