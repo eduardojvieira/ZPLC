@@ -5,13 +5,13 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Mantenga la bomba funcionando desde LevelLow hasta LevelHigh, aunque LevelLow pasa a FALSE en cuanto sube el nivel.",
-    "Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se normalizó."
+    "Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se haya normalizado."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/TankLevel.st, la planta controla LevelLow y LevelHigh. Mientras AutoEnable está en ON, Pump debe funcionar desde LevelLow hasta LevelHigh. Alarm debe pasar a ON con PumpFault o EStop, seguir en ON después de que la entrada se va y pasar a OFF solo con un Reset pulsado después de que la entrada de falla se normalizó. Pump debe seguir en OFF mientras Alarm esté en ON.",
+      "body": "En src/TankLevel.st, la planta controla LevelLow y LevelHigh. Mientras AutoEnable está en ON, Pump debe funcionar desde LevelLow hasta LevelHigh. Alarm debe pasar a ON con PumpFault o EStop, seguir en ON después de que la entrada se haya ido y pasar a OFF solo con un Reset pulsado después de que la entrada de falla se haya normalizado. Pump debe seguir en OFF mientras Alarm esté en ON.",
       "checkpoint": "Pump y Alarm cambian en los instantes que indica la etapa Prediga."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se va, y solo un Reset pulsado después de que la entrada de falla se normalizó puede pasarla a OFF.",
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los {{t:20}} ms, mientras que la bomba que sigue funcionando ve LevelHigh recién a los {{t:70}} ms. Luego mire los {{t:90}} ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
+      "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los {{t:20}} ms, mientras que la bomba que sigue funcionando ve LevelHigh hasta los {{t:70}} ms. Luego mire los {{t:90}} ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
     },
     {
       "level": 2,
-      "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se activa solo cuando Reset se ve suelto con la falla retenida; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+      "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
     }
   ],
   "faultCases": [
-    "El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se va, y solo un Reset pulsado después de que la entrada de falla se normalizó puede pasarla a OFF."
+    "El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF."
   ]
 }

@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Compare Command at {{t:10}} and {{t:20}} ms in the starter. What is ON at {{t:10}} ms and gone at {{t:20}} ms, and what would have to hold the order after that?"
+      "text": "Compare Command at {{t:10}} and {{t:20}} ms in the starter. What is ON at {{t:10}} ms and gone at {{t:20}} ms, and what would have to keep the command after that?"
     },
     {
       "level": 2,

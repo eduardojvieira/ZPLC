@@ -2,7 +2,7 @@
 
 Some outputs may be ON only while another condition is TRUE. A press may move only while its door is closed. A filling valve may open only while the tank is not full. A motor may start only while the air pressure is present. Such a condition is a **permissive**: it allows the output, and it never turns it on by itself. When the permissive is FALSE, the output must be OFF, whatever the command says.
 
-The command and the permissive are different signals with different jobs. The command says "I want it on". The permissive says "it may be on". An output needs both. The wiring that forbids a dangerous combination of signals is called an **interlock**.
+The command and the permissive are different signals with different jobs. The command says "I want it on". The permissive says "it may be on". An output needs both. A rule of the program that keeps one thing from happening unless another is true is called an **interlock**.
 
 Two moments matter. The first is when the permissive goes FALSE while the machine is running: the machine must stop at once, not at its next start. The second is when the permissive comes back TRUE: whether the machine runs again depends on whether somebody is still asking for it. The timing diagram below is from a run of the worked example; time runs to the right and a line is up while its signal is ON.
 
@@ -59,7 +59,7 @@ options:
 ```
 
 ```quiz
-question: A press program uses Ram := Pedal; with no door at all. The door opens at 50 ms while the pedal is down. What is Ram at 60 ms?
+question: A press program uses Ram := Pedal; and does not read the door. The door opens at 50 ms while the pedal is down. What is Ram at 60 ms?
 options:
   - { text: 'ON', correct: true, feedback: 'Right. Nothing in this line looks at the door, so the ram follows the pedal from 20 ms to 100 ms.' }
   - { text: 'OFF, because the door is open', feedback: 'The door is not in this expression. A permissive that the program does not read cannot stop anything.' }

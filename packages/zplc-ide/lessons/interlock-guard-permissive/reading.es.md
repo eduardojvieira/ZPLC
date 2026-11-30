@@ -2,7 +2,7 @@
 
 Algunas salidas pueden estar en ON solo mientras otra condición está en TRUE. Una prensa puede moverse solo mientras su puerta está cerrada. Una válvula de llenado puede abrirse solo mientras el tanque no está lleno. Un motor puede arrancar solo mientras hay presión de aire. Una condición así es un **permisivo**: permite la salida y nunca la enciende por sí solo. Cuando el permisivo está en FALSE, la salida debe estar en OFF, diga lo que diga la orden.
 
-La orden y el permisivo son señales distintas con trabajos distintos. La orden dice «quiero que esté encendido». El permisivo dice «puede estar encendido». Una salida necesita las dos. El cableado que prohíbe una combinación peligrosa de señales se llama **enclavamiento**.
+La orden y el permisivo son señales distintas con trabajos distintos. La orden dice «quiero que esté encendido». El permisivo dice «puede estar encendido». Una salida necesita las dos. Una regla del programa que impide una cosa si no se cumple otra se llama **enclavamiento**.
 
 Importan dos momentos. El primero es cuando el permisivo pasa a FALSE con la máquina en marcha: la máquina debe detenerse de inmediato, no en su próximo arranque. El segundo es cuando el permisivo vuelve a TRUE: que la máquina vuelva a funcionar depende de si alguien sigue pidiéndolo. El diagrama de tiempos de abajo es de una ejecución del ejemplo resuelto; el tiempo avanza hacia la derecha y una línea está arriba mientras su señal está en ON.
 
@@ -59,7 +59,7 @@ options:
 ```
 
 ```quiz
-question: Un programa de prensa usa Ram := Pedal; sin ninguna puerta. La puerta se abre a los 50 ms con el pedal pisado. ¿Cuánto vale Ram a los 60 ms?
+question: Un programa de prensa usa Ram := Pedal; y no lee la puerta. La puerta se abre a los 50 ms con el pedal pisado. ¿Cuánto vale Ram a los 60 ms?
 options:
   - { text: 'ON', correct: true, feedback: 'Correcto. Nada en esta línea mira la puerta, así que el pistón sigue al pedal desde los 20 ms hasta los 100 ms.' }
   - { text: 'OFF, porque la puerta está abierta', feedback: 'La puerta no está en esta expresión. Un permisivo que el programa no lee no puede detener nada.' }

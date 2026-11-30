@@ -6,7 +6,7 @@ Entre las dos marcas los interruptores solos no dicen qué debe hacer la bomba. 
 
 Además, un interruptor de nivel cambia en cuanto el nivel se mueve. La señal de nivel bajo pasa a FALSE justo después de que arranca la bomba, porque el nivel ya superó la marca. Una bomba que sigue solo esa señal se detiene casi de inmediato, mucho antes de la marca alta.
 
-Una falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o una parada de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se fue, hasta que una persona la vio y pulsó Reset. La bomba debe seguir apagada mientras la alarma esté en ON.
+Una falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o una parada de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se haya ido, hasta que una persona la haya visto y haya pulsado Reset. La bomba debe seguir apagada mientras la alarma esté en ON.
 
 El diagrama de tiempos de abajo es de una ejecución del ejemplo resuelto, con un pozo que se vacía en lugar de llenarse. El tiempo avanza hacia la derecha; una línea está arriba mientras su señal está en ON.
 
@@ -46,7 +46,7 @@ A los {{t:30}} ms y a los {{t:70}} ms el pozo da las mismas dos lecturas: `SumpW
 - Seguir solo el interruptor de nivel bajo. Pasa a FALSE en cuanto el nivel subió, así que la bomba se detiene mucho antes de la marca alta.
 - Usar la marca de arranque como condición de marcha. En el ejemplo resuelto `SumpHigh` se pierde a los {{t:50}} ms, con el agua todavía por encima del flotador bajo, así que una bomba que solo la sigue se detiene demasiado pronto.
 - Dejar que una alarma siga a su entrada de falla. La alarma pasa a OFF cuando lo hace la falla, y nadie la ve.
-- Aceptar un Reset que llega demasiado pronto. La alarma solo puede liberarse con un Reset pulsado después de que la entrada de falla se normalizó.
+- Aceptar un Reset que llega demasiado pronto. La alarma solo puede liberarse con un Reset pulsado después de que la entrada de falla se haya normalizado.
 - Hacer funcionar la bomba con la alarma en ON. Una bomba con una falla debe seguir apagada hasta que la falla se reponga.
 
 ## Compruébelo usted
@@ -69,6 +69,6 @@ options:
 
 ## Qué hará en la práctica
 
-La práctica tiene un tanque cuyo nivel sube mientras `Pump` está en ON y baja despacio mientras está en OFF. El proyecto inicial calcula `Pump` con `AutoEnable AND LevelLow` y nunca enciende `Alarm`. `AutoEnable` pasa a ON a los {{t:10}} ms y `Pump` pasa a ON con ella, pero a los {{t:20}} ms el nivel ya superó la marca baja, así que `LevelLow` está en FALSE y el `Pump` del proyecto inicial pasa a OFF a los {{t:20}} ms. Cuando la bomba sigue funcionando, `LevelHigh` llega recién a los {{t:70}} ms.
+La práctica tiene un tanque cuyo nivel sube mientras `Pump` está en ON y baja despacio mientras está en OFF. El proyecto inicial calcula `Pump` con `AutoEnable AND LevelLow` y nunca enciende `Alarm`. `AutoEnable` pasa a ON a los {{t:10}} ms y `Pump` pasa a ON con ella, pero a los {{t:20}} ms el nivel ya superó la marca baja, así que `LevelLow` está en FALSE y el `Pump` del proyecto inicial pasa a OFF a los {{t:20}} ms; vuelve a pasar a ON un ciclo de escaneo a los {{t:40}} ms y otro a los {{t:100}} ms, cuando el nivel bajó. Cuando la bomba sigue funcionando, `LevelHigh` no llega hasta los {{t:70}} ms.
 
 Usted hará que `Pump` funcione desde los {{t:10}} ms hasta los {{t:60}} ms y se detenga a los {{t:70}} ms, cuando llega `LevelHigh`. `PumpFault` pasa a ON a los {{t:80}} ms y `Alarm` debe pasar a ON con ella. `PumpFault` se va a los {{t:90}} ms y `Alarm` debe seguir en ON. `Reset` se pulsa a los {{t:100}} ms y `Alarm` pasa a OFF. `EStop` a los {{t:120}} ms se comporta igual: `Alarm` en ON a los {{t:120}} ms, todavía en ON a los {{t:130}} ms cuando se suelta `EStop`, y en OFF a los {{t:140}} ms cuando se pulsa `Reset`. En este escenario el nivel se mantiene por encima de `LevelLow` después de los {{t:70}} ms, así que `Pump` sigue en OFF, y `Pump` y `Alarm` nunca están en ON a la vez. Después pulse {{ui:learn.check}}.
