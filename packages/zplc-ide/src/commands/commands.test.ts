@@ -30,6 +30,7 @@ import {
   createShortcutMatcher,
   formatShortcut,
   parseChord,
+  shortcutFor,
   parseShortcut,
   toAccelerator,
 } from './shortcuts';
@@ -51,6 +52,23 @@ describe('command registry (UX-015)', () => {
     expect(new Set(shortcuts).size).toBe(shortcuts.length);
     const firstSteps = shortcuts.filter((shortcut) => shortcut.includes(' ')).map((shortcut) => shortcut.split(' ')[0]!);
     for (const step of firstSteps) expect(shortcuts).not.toContain(step);
+  });
+
+  it('UX-015 on every platform each command is the one its own shortcut runs, with Mod pressed as Control', () => {
+    for (const platform of ['linux', 'win32', 'darwin'] as const) {
+      const bindings = COMMAND_LIST.flatMap((command) => {
+        const shortcut = shortcutFor(command, platform);
+        return shortcut ? [{ id: command.id, chords: parseShortcut(shortcut) }] : [];
+      });
+      for (const binding of bindings) {
+        const matcher = createShortcutMatcher(bindings);
+        let id: string | null = null;
+        for (const chord of binding.chords) {
+          id = matcher.handle(key(chord.key, { ctrlKey: chord.mod || chord.ctrl === true, shiftKey: chord.shift, altKey: chord.alt })).id;
+        }
+        expect([platform, id]).toEqual([platform, binding.id]);
+      }
+    }
   });
 
   it('UX-015 declares every id once, in a category the menu has', () => {

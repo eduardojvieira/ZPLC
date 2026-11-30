@@ -16,7 +16,8 @@ import { useShellLayout } from '../store/useShellLayout';
 import { usePlantDocument } from '../store/usePlantDocument';
 import { bindCommands, publishCommandState, runCommand } from './bus';
 import { COMMAND_LIST, commandById, isCommandId, type CommandId } from './registry';
-import { createShortcutMatcher, parseShortcut } from './shortcuts';
+import { createShortcutMatcher, parseShortcut, shortcutFor } from './shortcuts';
+import { currentPlatform } from './shortcutLabels';
 import { openPalette, openShortcuts } from './surfaces';
 import { useU2Commands } from './bind';
 import { focusSoon, showActivity, showPanel } from './bind/layout';
@@ -34,9 +35,10 @@ const isTextField = (target: EventTarget | null): boolean => {
 export function useCommandShortcuts(): void {
   useEffect(() => {
     const matcher = createShortcutMatcher(
-      COMMAND_LIST.flatMap((command) =>
-        command.shortcut ? [{ id: command.id as CommandId, chords: parseShortcut(command.shortcut) }] : [],
-      ),
+      COMMAND_LIST.flatMap((command) => {
+        const shortcut = shortcutFor(command, currentPlatform());
+        return shortcut ? [{ id: command.id as CommandId, chords: parseShortcut(shortcut) }] : [];
+      }),
     );
     const onKeyDown = (event: KeyboardEvent): void => {
       const inField = isTextField(event.target);

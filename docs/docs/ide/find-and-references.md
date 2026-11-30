@@ -53,7 +53,7 @@ The areas are `I` (inputs), `Q` (outputs) and `M` (memory). An address that over
 
 ## Back, Forward and the place of the document
 
-**Go back** (`Alt+Left`) and **Go forward** (`Alt+Right`) move through the places you visited: a file and the position in it, however you arrived there (a tab, the navigator, a problem, a search result or a reference). The last 50 places are kept.
+**Go back** (`Alt+Left`, or `Ctrl+-` on macOS) and **Go forward** (`Alt+Right`, or `Ctrl+Shift+-` on macOS) move through the places you visited: a file and the position in it, however you arrived there (a tab, the navigator, a problem, a search result or a reference). The last 50 places are kept.
 
 Above a document that belongs to the project, the place bar shows where it sits among the PLC objects: the project, its group and the object. Each step is a button that shows that group in the navigator. The review of a change, Preferences, Project settings and the plant document have no place bar.
 
