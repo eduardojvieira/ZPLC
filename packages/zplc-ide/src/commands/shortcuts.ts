@@ -93,7 +93,9 @@ const MAC_SYMBOLS = { ctrl: '⌃', mod: '⌘', shift: '⇧', alt: '⌥' } as con
 export function formatChord(chord: KeyChord, platform: Platform, names: KeyNames = ENGLISH_KEY_NAMES): string {
   const key = chord.key.length === 1 ? chord.key.toUpperCase() : chord.key;
   if (platform === 'darwin')
-    return `${chord.ctrl ? MAC_SYMBOLS.ctrl : ''}${chord.alt ? MAC_SYMBOLS.alt : ''}${chord.shift ? MAC_SYMBOLS.shift : ''}${chord.mod ? MAC_SYMBOLS.mod : ''}${key}`;
+    return `${chord.ctrl ? MAC_SYMBOLS.ctrl : ''}${chord.alt ? MAC_SYMBOLS.alt : ''}${
+      chord.shift ? MAC_SYMBOLS.shift : ''
+    }${chord.mod ? MAC_SYMBOLS.mod : ''}${key}`;
   return [chord.mod || chord.ctrl ? names.ctrl : '', chord.shift ? names.shift : '', chord.alt ? names.alt : '', key]
     .filter((part) => part !== '')
     .join('+');
@@ -117,7 +119,9 @@ export function toAccelerator(shortcut: string): string | null {
   const chord = chords[0]!;
   // `+` joins the parts of an accelerator, so Electron names that key `Plus`.
   const key = chord.key === '+' ? 'Plus' : chord.key.length === 1 ? chord.key.toUpperCase() : chord.key;
-  return [chord.ctrl ? 'Ctrl' : chord.mod ? 'CmdOrCtrl' : '', chord.shift ? 'Shift' : '', chord.alt ? 'Alt' : '', key].filter((part) => part !== '').join('+');
+  return [chord.ctrl ? 'Ctrl' : chord.mod ? 'CmdOrCtrl' : '', chord.shift ? 'Shift' : '', chord.alt ? 'Alt' : '', key]
+    .filter((part) => part !== '')
+    .join('+');
 }
 
 export interface ShortcutBinding<Id extends string = string> {
