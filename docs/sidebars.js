@@ -236,6 +236,7 @@ const sidebars = {
         'integration/publishing',
         'release-notes/index',
         'reference/source-of-truth',
+        'reference/licences',
       ],
     },
   ],

@@ -62,7 +62,7 @@ A second run shows the order of the branches. When both switches were TRUE on th
 ```quiz
 question: In the heater of the worked example, the air goes from too cold to between the limits. What does HeaterOn do?
 options:
-  - { text: 'It stays ON', correct: true, feedback: 'Yes. No branch runs between the limits, so no statement writes HeaterOn and it keeps its value. In the run it stayed ON from {{t:200}} ms until TooHot came ON at {{t:600}} ms.' }
+  - { text: 'It stays ON', correct: true, feedback: 'Yes. No branch runs between the limits, so no statement writes HeaterOn and it keeps its value. In the run it stayed ON from 200 ms until TooHot came ON at 600 ms.' }
   - { text: 'It goes OFF, because TooCold is now FALSE', feedback: 'TooCold being FALSE only means that the first branch does not run. Nothing writes HeaterOn on that scan, so it stays ON.' }
   - { text: 'It is undefined until the next limit is crossed', feedback: 'It is not undefined: it holds the value it had on the scan before.' }
 ```

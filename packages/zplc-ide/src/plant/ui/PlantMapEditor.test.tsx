@@ -15,6 +15,8 @@ const { sensorParts } = await import('../core/parts/sensors');
 const { flowParts } = await import('../core/parts/flow');
 const { panelParts } = await import('../core/parts/panel');
 const { PlantMapEditor } = await import('./PlantMapEditor');
+const { SignalTable } = await import('../editor/SignalTable');
+const { plantEditorLearnerEn, plantEditorLearnerEs } = await import('../../i18n/catalog/plantEditorLearner');
 const { usePlantMapProblems } = await import('./plantMapProblems');
 const { createSceneEditor } = await import('../editor/model');
 const { parseScene } = await import('../core/scene');
@@ -173,5 +175,42 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }));
     await dom.waitFor(() => expect(written['plant-map.json']).toContain('Main.X'));
     expect(Object.keys(written)).toEqual(['plant-map.json']);
+  });
+
+  it('SCN-014 a signal is bound by keyboard with Enter without pointer events', async () => {
+    const pointer: string[] = [];
+    const onPointer = (event: Event) => pointer.push(event.type);
+    const pointerTypes = ['pointerdown', 'pointerup', 'mousedown', 'mouseup'] as const;
+    for (const type of pointerTypes) document.addEventListener(type, onPointer, true);
+    try {
+      const view = dom.render(<PlantMapEditor scene={scene} ioMap={EMPTY} />);
+      const input = dom.screen.getByLabelText(dom.t('plantEditor.point', { signal: first.name }));
+      dom.act(() => input.focus());
+      await view.user.keyboard('Main.Run{Enter}');
+      const row = view.container.querySelector(`tr[data-signal="${first.name}"]`)!;
+      expect(row.textContent).toContain(dom.t('plantEditor.bound', { point: 'Main.Run' }));
+      expect(pointer).toEqual([]);
+    } finally {
+      for (const type of pointerTypes) document.removeEventListener(type, onPointer, true);
+    }
+  });
+
+  it('SCN-013 the button appears only with the prop and calls it with the chosen language', async () => {
+    const tableSignals = [{ name: 'Belt1.run', direction: 'command' as const, type: 'BOOL' as const }];
+    const props = { signals: tableSignals, bindings: {}, problems: [], disabled: false, onBind() {}, onUnbind() {} };
+    const without = dom.render(<SignalTable {...props} />);
+    expect(without.container.querySelector('table')).toBeTruthy();
+    expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.declCreate') })).toBeNull();
+    without.unmount();
+    const chosen: string[] = [];
+    const { user } = dom.render(<SignalTable {...props} onCreateDeclarations={(l) => chosen.push(l)} />);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plantEditor.declCreate') }));
+    dom.fireEvent.change(dom.screen.getByLabelText(dom.t('plantEditor.declLanguage')), { target: { value: 'IL' } });
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plantEditor.declCreate') }));
+    expect(chosen).toEqual(['ST', 'IL']);
+  });
+
+  it('SCN-013 the declarations text exists in Spanish for every English key', () => {
+    expect(Object.keys(plantEditorLearnerEs).sort()).toEqual(Object.keys(plantEditorLearnerEn).sort());
   });
 });
