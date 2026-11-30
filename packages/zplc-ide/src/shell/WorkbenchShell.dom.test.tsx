@@ -20,6 +20,8 @@ afterEach(() => {
 /** Gives the group and panels real pixel sizes (the group `groupWidth` wide, changeable) and a ResizeObserver the test flushes by hand. */
 function installLayoutMocks() {
   let groupWidth = 1366;
+  // A panel whose flex-grow is in transition: the style already holds the new size and the box is still the old one.
+  const inTransition = new Map<string, number>();
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
   const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
   const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
@@ -32,6 +34,11 @@ function installLayoutMocks() {
       return { ...box, toJSON: () => ({}) } as DOMRect;
     }
     if (this.getAttribute('data-panel') !== null) {
+      const held = inTransition.get(this.id);
+      if (held !== undefined) {
+        const box = { x: 0, y: 0, top: 0, left: 0, bottom: 768, right: held, width: held, height: 768 };
+        return { ...box, toJSON: () => ({}) } as DOMRect;
+      }
       const raw = this.style.flexGrow;
       const basis = this.style.flexBasis;
       const width =
@@ -109,6 +116,8 @@ function installLayoutMocks() {
     setGroupWidth: (width: number) => {
       groupWidth = width;
     },
+    hold: (panel: string, width: number) => void inTransition.set(panel, width),
+    letGo: (panel: string) => void inTransition.delete(panel),
     restore: () => {
       HTMLElement.prototype.getBoundingClientRect = originalRect;
       if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
@@ -200,6 +209,72 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
       await dom.settle();
       expect(useShellLayout.getState().secondaryVisible).toBe(true);
       expect(document.getElementById('secondary')!.getBoundingClientRect().width).toBeGreaterThan(0);
+    } finally {
+      mocks.restore();
+    }
+  });
+
+  it('keeps the sidebar that was asked for when its opening transition is still at zero in the first frame', async () => {
+    const mocks = installLayoutMocks();
+    try {
+      await mount(mocks);
+      mocks.hold('secondary', 0);
+      await dom.act(async () => useShellLayout.getState().setSecondaryVisible(true));
+      for (const width of [0, 0, 120]) {
+        mocks.hold('secondary', width);
+        await dom.act(async () => mocks.flushResizeObservers());
+        await dom.settle();
+        expect([width, useShellLayout.getState().secondaryVisible]).toEqual([width, true]);
+      }
+      mocks.letGo('secondary');
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
+      expect(document.getElementById('secondary')!.getBoundingClientRect().width).toBeGreaterThan(0);
+    } finally {
+      mocks.restore();
+    }
+  });
+
+  it('keeps a sidebar hidden while its closing transition still shows a part of it', async () => {
+    const mocks = installLayoutMocks();
+    try {
+      await mount(mocks);
+      await dom.act(async () => useShellLayout.getState().setSecondaryVisible(true));
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      for (const panel of ['secondary', 'primary'] as const) {
+        const visible = () => useShellLayout.getState()[`${panel}Visible`];
+        expect([panel, visible()]).toEqual([panel, true]);
+        mocks.hold(panel, 280);
+        await dom.act(async () => {
+          if (panel === 'secondary') useShellLayout.getState().setSecondaryVisible(false);
+          else useShellLayout.getState().setPrimaryVisible(false);
+        });
+        for (const width of [280, 90, 0]) {
+          mocks.hold(panel, width);
+          await dom.act(async () => mocks.flushResizeObservers());
+          await dom.settle();
+          expect([panel, width, visible()]).toEqual([panel, width, false]);
+        }
+        mocks.letGo(panel);
+      }
+    } finally {
+      mocks.restore();
+      useShellLayout.setState({ ...DEFAULT_SHELL_STATE });
+    }
+  });
+
+  it('still follows a drag of the separator that opens a closed sidebar', async () => {
+    const mocks = installLayoutMocks();
+    try {
+      await mount(mocks);
+      await dom.act(async () => mocks.flushResizeObservers());
+      expect(useShellLayout.getState().secondaryVisible).toBe(false);
+      mocks.hold('secondary', 220);
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
     } finally {
       mocks.restore();
     }
