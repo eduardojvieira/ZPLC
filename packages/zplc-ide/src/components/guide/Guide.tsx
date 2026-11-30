@@ -15,7 +15,7 @@ import { lessonIntent } from '../../store/useAssistantEntry';
 import { useT } from '../../i18n';
 import { useGiveFocusBack } from '../../hooks/useGiveFocusBack';
 import { useAppSettings } from '../../store/useAppSettings';
-import { useIDEStore } from '../../store/useIDEStore';
+import { useIDEStore, unsavedSourceNames } from '../../store/useIDEStore';
 import { AlertDialog } from '../../ui';
 import { announce } from '../../utils/announce';
 import { getFileContent } from '../../utils/projectLoader';
@@ -182,7 +182,12 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
       <AlertDialog
         open={confirm === 'reset'}
         title={t('learn.reset.title')}
-        description={t('learn.reset.description')}
+        description={[
+          t('learn.reset.description'),
+          ...(confirm === 'reset' && unsavedSourceNames().length > 0
+            ? [t('learn.reset.scenes', { names: unsavedSourceNames().join(', ') })]
+            : []),
+        ].join(' ')}
         actionLabel={t('learn.reset.action')}
         cancelLabel={t('learn.reset.cancel')}
         destructive

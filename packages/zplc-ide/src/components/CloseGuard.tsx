@@ -5,7 +5,9 @@
 
 import { useT } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
-import { useIDEStore } from '../store/useIDEStore';
+import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
+import { saveAllDocuments } from '../store/saveAll';
+import { useSceneUnsaved } from '../plant/editSession';
 import { flushSession } from '../store/sessionPersistence';
 import { unsavedItems, unsavedOutcome, type UnsavedChoice } from '../utils/unsavedChanges';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog';
@@ -18,7 +20,9 @@ export function CloseGuard() {
   const [guard] = useState(() => window.electronAPI?.closeGuard);
   const [action, setAction] = useState<'close' | 'reload' | null>(null);
   const [saving, setSaving] = useState(false);
-  const dirty = useIDEStore((state) => state.hasUnsavedChanges());
+  const [problem, setProblem] = useState<string | null>(null);
+  const sceneUnsaved = useSceneUnsaved(); // the scene store is not the IDE store: its changes re-run this on their own
+  const dirty = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved;
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
 
@@ -26,24 +30,38 @@ export function CloseGuard() {
     void guard?.setDirty(dirty).catch(() => undefined);
   }, [guard, dirty]);
 
-  useEffect(() => guard?.onCloseRequested(setAction), [guard]);
+  useEffect(
+    () =>
+      guard?.onCloseRequested((next) => {
+        setProblem(null); // the question is asked again: what an earlier save said is not about it
+        setAction(next);
+      }),
+    [guard],
+  );
 
   const answer = useCallback(
     async (choice: UnsavedChoice) => {
       if (choice === 'save') {
         setSaving(true);
-        await useIDEStore.getState().saveAllFiles();
-        if (useIDEStore.getState().projectConfigDirty) await useIDEStore.getState().saveProjectConfig();
+        const { failed } = await saveAllDocuments();
         setSaving(false);
+        if (failed.length > 0) {
+          const message = t('closeGuard.saveFailed', { reason: failed.join('; ') });
+          useIDEStore.getState().addConsoleEntry({ type: 'error', message, source: 'system' });
+          setProblem(message);
+        }
       }
-      if (unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed') {
+      const proceed = unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed';
+      if (choice === 'save' && !proceed) return; // what could not be saved is still there: the question stays open
+      setProblem(null);
+      if (proceed) {
         // The main process destroys the window without unloading the page, so nothing else would send the session (IDE-008).
         await Promise.race([flushSession(), new Promise((resolve) => setTimeout(resolve, SESSION_FLUSH_WAIT_MS))]);
         await guard?.closeNow();
       }
       setAction(null);
     },
-    [guard],
+    [guard, t],
   );
 
   if (!action) return null;
@@ -51,7 +69,8 @@ export function CloseGuard() {
   return (
     <UnsavedChangesDialog
       title={t(`closeGuard.title.${verb}`)}
-      items={unsavedItems(loadedFiles.values(), projectConfigDirty)}
+      items={[...unsavedItems(loadedFiles.values(), projectConfigDirty), ...unsavedSourceNames()]}
+      problem={problem}
       busy={saving}
       saveLabel={t(`closeGuard.save.${verb}`)}
       discardLabel={t(`closeGuard.discard.${verb}`)}
