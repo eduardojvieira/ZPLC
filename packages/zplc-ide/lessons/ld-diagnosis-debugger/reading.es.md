@@ -19,7 +19,7 @@ Siga el mismo orden cada vez. Así evita cambiar el programa antes de entenderlo
 
 ## Ejemplo resuelto
 
-Una lámpara que hace lo contrario. Este es un programa pequeño con un error, en una máquina distinta de la de la práctica. Una lámpara de aviso debe encenderse mientras una puerta está **abierta**. El interruptor de la puerta `DoorClosed` es TRUE mientras la puerta está cerrada. Quien programó dibujó un contacto normalmente abierto, que conduce cuando su variable es TRUE.
+Este es un programa pequeño con un error, en una máquina distinta de la de la práctica. Una lámpara de aviso debe encenderse mientras una puerta está **abierta**. El interruptor de la puerta `DoorClosed` es TRUE mientras la puerta está cerrada. Quien programó dibujó un contacto normalmente abierto, que conduce cuando su variable es TRUE.
 
 ```ld-figure
 src: reading/door-lamp-bug.ld.json
@@ -61,7 +61,7 @@ Use un punto de interrupción cuando un valor cambia demasiado rápido para verl
 
 ## Forzado, solo en simulación
 
-**Forzar** mantiene una variable en un valor que usted elige, diga lo que diga el programa o la planta. En la tabla de observación, cada variable tiene una acción Forzar. Un valor forzado permanece hasta que usted lo libera; la tabla le avisa con el número de forzados activos, y una acción para liberar todos los forzados los borra.
+**Forzar** mantiene una variable en un valor que usted elige, diga lo que diga el programa o la planta. En la tabla de observación, cada variable tiene una acción Forzar. Un valor forzado permanece hasta que usted lo libera: desmarque la casilla {{ui:workbench.watch.force}} de su fila. La tabla le avisa con el número de forzados activos. El botón {{ui:workbench.watch.releaseAll}} de ese aviso funciona solo con una placa conectada, así que en Simulación se libera cada forzado en su fila.
 
 Forzar una entrada es un buen experimento. Si fuerza `DoorClosed` a FALSE y la lámpara no cambia, el peldaño no depende de esa entrada como usted pensaba. Si cambia, encontró el camino.
 
@@ -86,7 +86,7 @@ Después de una corrección, haga siempre dos cosas. Libere todos los forzados, 
 ## Errores comunes
 
 - Cambiar el programa antes de anotar el síntoma. Sin la frase "cuando ocurre X, debería ocurrir Y, pero ocurre Z", no sabe qué debe lograr una corrección.
-- Esperar valores en vivo de un programa que no se está ejecutando. La tabla de observación muestra valores en vivo solo mientras un programa se ejecuta en Simulación.
+- Esperar valores en vivo de un programa que no se está ejecutando. La tabla de observación muestra valores en vivo solo mientras un programa se ejecuta, aquí en Simulación.
 - Forzar un valor para que el síntoma desaparezca. Un forzado oculta el síntoma y no dice nada sobre la causa.
 - Dejar un forzado activo después del experimento. Un valor forzado permanece hasta que se libera, y oculta el comportamiento real de su programa.
 
@@ -95,7 +95,7 @@ Después de una corrección, haga siempre dos cosas. Libere todos los forzados, 
 ```quiz
 question: "Corrigió un error, pero una entrada sigue forzada por su experimento. ¿Qué hace antes de comprobar?"
 options:
-  - { text: "Liberar todos los forzados", correct: true, feedback: "Un valor forzado no es el comportamiento del programa. Libérelo y luego compruebe." }
+  - { text: "Liberar el forzado", correct: true, feedback: "Un valor forzado no es el comportamiento del programa. Libérelo y luego compruebe." }
   - { text: "Dejarlo, el programa ya está corregido", feedback: "El forzado mantiene la entrada en su valor, de modo que el resultado no mostraría el programa real." }
   - { text: "Borrar el peldaño", feedback: "El peldaño no es el problema. El forzado sí." }
 ```

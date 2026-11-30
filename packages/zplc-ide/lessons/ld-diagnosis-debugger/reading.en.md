@@ -19,7 +19,7 @@ Follow the same order every time. It keeps you from changing the program before 
 
 ## Worked example
 
-A lamp that does the opposite. Here is a small program with a bug, on a machine other than the one in the practice. A warning lamp should light while a door is **open**. The door switch `DoorClosed` is TRUE while the door is closed. The programmer drew a normally open contact, which conducts when its variable is TRUE.
+Here is a small program with a bug, on a machine other than the one in the practice. A warning lamp should light while a door is **open**. The door switch `DoorClosed` is TRUE while the door is closed. The programmer drew a normally open contact, which conducts when its variable is TRUE.
 
 ```ld-figure
 src: reading/door-lamp-bug.ld.json
@@ -61,7 +61,7 @@ Use a breakpoint when a value changes too fast to see, or when you want to know 
 
 ## Force, in simulation only
 
-**Force** holds a variable at a value that you choose, whatever the program or the plant says. In the Watch table, each variable has a Force action. A forced value stays until you release it; the table warns you with the number of active forces, and a Release all forces action clears them.
+**Force** holds a variable at a value that you choose, whatever the program or the plant says. In the Watch table, each variable has a Force action. A forced value stays until you release it: clear the {{ui:workbench.watch.force}} check box of its row. The table warns you with the number of active forces. The {{ui:workbench.watch.releaseAll}} button of that warning works only with a board connected, so in Simulation you release each force in its row.
 
 Forcing an input is a good experiment. If you force `DoorClosed` to FALSE and the lamp does not change, the rung does not depend on that input the way you thought. If it changes, you have found the path.
 
@@ -86,7 +86,7 @@ After a fix, always do two things. Release every force, because a forgotten forc
 ## Common mistakes
 
 - Changing the program before writing down the symptom. Without the sentence "when X happens, Y should happen, but Z happens", you do not know what a fix has to achieve.
-- Expecting live values from a program that is not running. The Watch table shows live values only while a program runs in Simulation.
+- Expecting live values from a program that is not running. The Watch table shows live values only while a program runs, here in Simulation.
 - Forcing a value to make the symptom go away. A force hides the symptom and tells you nothing about the cause.
 - Leaving a force active after the experiment. A forced value stays until you release it, and it hides the real behavior of your program.
 
@@ -95,7 +95,7 @@ After a fix, always do two things. Release every force, because a forgotten forc
 ```quiz
 question: "You fixed a bug, but an input is still forced from your experiment. What do you do before you check?"
 options:
-  - { text: "Release all forces", correct: true, feedback: "A forced value is not the program's behavior. Release it, then check." }
+  - { text: "Release the force", correct: true, feedback: "A forced value is not the program's behavior. Release it, then check." }
   - { text: "Leave it, the program is fixed", feedback: "The force keeps the input at your value, so the result would not show the real program." }
   - { text: "Delete the rung", feedback: "The rung is not the problem. The force is." }
 ```

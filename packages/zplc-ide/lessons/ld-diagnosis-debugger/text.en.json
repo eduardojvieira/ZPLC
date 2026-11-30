@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter fault, save it, then press {{ui:learn.check}}: A Stop press at {{t:60}} ms leaves Motor ON at {{t:80}} ms: the motor does not stop. Before you edit, diagnose it. Run the starter in Simulation and open the Watch table. Add Motor, StartPB and StopOK. Press the start button, then the stop button, and see that Motor stays ON. Select rung 1 and press F9 to set a breakpoint, run again, and read the values at the stop. Force StopOK to FALSE from the Watch table and see that nothing changes. Open the Trace and find where Motor should have fallen. Then correct the rung so that Stop and the overload both drop the motor.",
-      "checkpoint": "Check reports the scenario of this lesson as passed, and the Watch table shows no active force."
+      "body": "Correct this starter fault, save it, then press {{ui:learn.check}}: A Stop press at {{t:60}} ms leaves Motor ON at {{t:80}} ms: the motor does not stop. Before you edit, diagnose it. Run the starter in Simulation and open the Watch table. Add Motor, StartPB, StopOK and OverloadOK. Every input starts FALSE in Simulation, so set StopOK and OverloadOK to TRUE first, the values they have at rest. Set StartPB to TRUE and back to FALSE, then set StopOK to FALSE, and see that Motor stays ON. Set StopOK back to TRUE. Select rung 1 and press F9 to set a breakpoint, run again, and read the values at the stop. Force StopOK to FALSE from the Watch table and see that nothing changes. Open the Trace and find where Motor should have fallen. Then correct the rung so that Stop and the overload both drop the motor.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed, and the Watch table shows no active force."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson. Release every force first: a forced value stays in the simulator until you release it, and Check judges the program, not your forces. Read each failed assertion: it names the instant, the expected value and the observed value.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Release every force first: a forced value stays in the simulator until you release it, and Check judges the program, not your forces. Read each failed assertion: it names the instant, the expected value and the observed value.",
       "checkpoint": "The scenario is named MotorDiag and contains {{assertions}} assertions."
     },
     {
