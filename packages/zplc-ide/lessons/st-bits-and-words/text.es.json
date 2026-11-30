@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Alarms.st cuatro entradas son las alarmas de una sala de compresores: Overheat, LowOil, DoorOpen y Jam están cada una en TRUE mientras esa alarma está presente. Reset está en TRUE mientras el operador pulsa el pulsador de reinicio. Register es una WORD que guarda las alarmas, un bit cada una: el bit 0 es Overheat, el bit 1 es LowOil, el bit 2 es DoorOpen y el bit 3 es Jam. Una alarma queda registrada después de que su entrada pasa a FALSE. Siren debe estar en ON mientras haya alguna alarma registrada. Trip debe estar en ON mientras la alarma Overheat y la alarma LowOil estén registradas las dos. Warn debe estar en ON mientras la alarma DoorOpen o la alarma Jam estén registradas. Al pulsar Reset se quitan las alarmas DoorOpen y Jam; las alarmas Overheat y LowOil siguen registradas.",
+      "body": "En src/Alarms.st cuatro entradas son las alarmas de una sala de compresores: Overheat, LowOil, DoorOpen y Jam están cada una en TRUE mientras esa alarma está presente. Reset está en TRUE mientras el operador pulsa el pulsador de reinicio. Lo que hace Reset mientras una alarma sigue presente no se comprueba. Register es una WORD que guarda las alarmas, un bit cada una: el bit 0 es Overheat, el bit 1 es LowOil, el bit 2 es DoorOpen y el bit 3 es Jam. Una alarma queda registrada después de que su entrada pasa a FALSE. Siren debe estar en ON mientras haya alguna alarma registrada. Trip debe estar en ON mientras la alarma Overheat y la alarma LowOil estén registradas las dos. Warn debe estar en ON mientras la alarma DoorOpen o la alarma Jam esté registrada. Al pulsar Reset se quitan las alarmas DoorOpen y Jam; las alarmas Overheat y LowOil siguen registradas.",
       "checkpoint": "Usted puede decir de qué alarmas depende cada una de Siren, Trip y Warn, y qué alarmas quita Reset."
     },
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "El escenario pulsa DoorOpen desde los {{t:100}} ms hasta los {{t:150}} ms y Reset desde los {{t:250}} ms hasta los {{t:300}} ms. Más tarde pulsa Overheat desde los {{t:700}} ms hasta los {{t:750}} ms y LowOil desde los {{t:850}} ms hasta los {{t:900}} ms. Antes de ejecutar, prediga Siren y Warn a los {{t:200}} ms y a los {{t:350}} ms, y Trip a los {{t:800}} ms y a los {{t:950}} ms.",
+      "body": "El escenario activa DoorOpen desde los {{t:100}} ms hasta los {{t:150}} ms y pulsa Reset desde los {{t:250}} ms hasta los {{t:300}} ms. Más tarde activa Overheat y Jam a la vez desde los {{t:700}} ms hasta los {{t:750}} ms, y LowOil desde los {{t:850}} ms hasta los {{t:900}} ms. Antes de ejecutar, prediga Siren y Warn a los {{t:200}} ms y a los {{t:350}} ms, y Trip a los {{t:800}} ms y a los {{t:950}} ms.",
       "checkpoint": "{{v:Alarms.Siren=true,Alarms.Warn=true@200|Siren y Warn en ON}} a los {{t:200}} ms, {{v:Alarms.Siren=false,Alarms.Warn=false@350|las dos en OFF}} a los {{t:350}} ms, {{v:Alarms.Trip=false@800|Trip en OFF}} a los {{t:800}} ms, {{v:Alarms.Trip=true@950|Trip en ON}} a los {{t:950}} ms."
     },
     {
@@ -35,13 +35,13 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Siren, Trip y Warn en la traza. DoorOpen se pulsa solo desde los {{t:100}} ms hasta los {{t:150}} ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los {{t:250}} ms. A los {{t:800}} ms solo está registrada la alarma Overheat y Trip está en OFF; Trip pasa a ON a los {{t:850}} ms, cuando se le une la alarma LowOil. A los {{t:1100}} ms Reset quita la alarma DoorOpen registrada a los {{t:1000}} ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
+      "body": "Siga Siren, Trip y Warn en la traza. DoorOpen se activa solo desde los {{t:100}} ms hasta los {{t:150}} ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los {{t:250}} ms. A los {{t:800}} ms están registradas las dos alarmas que llegaron juntas, Overheat y Jam: Warn está en ON y Trip está en OFF. Trip pasa a ON a los {{t:850}} ms, cuando se les une la alarma LowOil. A los {{t:1100}} ms Reset quita la alarma Jam y la alarma DoorOpen registrada a los {{t:1000}} ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
       "checkpoint": "Siren está en ON siempre que hay al menos una alarma registrada, y Reset nunca apaga Trip."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "A los {{t:1100}} ms se pulsa Reset con tres alarmas registradas: Overheat, LowOil y DoorOpen. ¿Por qué Siren y Trip siguen en ON mientras Warn pasa a OFF, y qué hace su programa con el bit de la alarma Overheat en ese ciclo de escaneo?",
+      "body": "A los {{t:1100}} ms se pulsa Reset con las cuatro alarmas registradas. ¿Por qué Siren y Trip siguen en ON mientras Warn pasa a OFF, y qué hace su programa con el bit de la alarma Overheat en ese ciclo de escaneo?",
       "checkpoint": "Usted puede decir qué bits de Register cambia su programa cuando se pulsa Reset y cuáles deja como estaban."
     }
   ],
@@ -55,5 +55,7 @@
       "text": "Dé a cada entrada de alarma su propio IF que active el bit de esa alarma y deje los demás bits como están: IF Overheat THEN Register := Register OR 16#0001; END_IF; IF LowOil THEN Register := Register OR 16#0002; END_IF; IF DoorOpen THEN Register := Register OR 16#0004; END_IF; IF Jam THEN Register := Register OR 16#0008; END_IF; Después escriba IF Reset THEN Register := Register AND NOT 16#000C; END_IF; que pone en cero los bits 2 y 3 con una sola máscara y deja los bits 0 y 1 como estaban. Por último escriba las salidas: Siren := Register <> 0; está en ON mientras haya algún bit activo, Trip := (Register AND 16#0003) = 16#0003; está en ON solo cuando los dos bits de su máscara están activos, y Warn := (Register AND 16#000C) <> 0; está en ON cuando al menos uno de los dos bits de su máscara está activo."
     }
   ],
-  "faultCases": ["El proyecto inicial no escribe nada, así que Siren sigue en OFF a los {{t:200}} ms, mientras la alarma DoorOpen está registrada."]
+  "faultCases": [
+    "El proyecto inicial no escribe nada, así que Siren sigue en OFF a los {{t:200}} ms, mientras la alarma DoorOpen está registrada."
+  ]
 }

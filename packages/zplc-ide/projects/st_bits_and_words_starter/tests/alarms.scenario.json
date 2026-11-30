@@ -65,7 +65,7 @@
       }
     },
     {
-      "atMs": 450,
+      "atMs": 460,
       "set": {
         "Alarms.Overheat": false,
         "Alarms.LowOil": false,
@@ -100,7 +100,7 @@
         "Alarms.Overheat": true,
         "Alarms.LowOil": false,
         "Alarms.DoorOpen": false,
-        "Alarms.Jam": false,
+        "Alarms.Jam": true,
         "Alarms.Reset": false
       }
     },
@@ -227,7 +227,7 @@
       "condition": {
         "Alarms.Siren": true,
         "Alarms.Trip": false,
-        "Alarms.Warn": false
+        "Alarms.Warn": true
       }
     },
     {
@@ -236,7 +236,7 @@
       "condition": {
         "Alarms.Siren": true,
         "Alarms.Trip": true,
-        "Alarms.Warn": false
+        "Alarms.Warn": true
       }
     },
     {

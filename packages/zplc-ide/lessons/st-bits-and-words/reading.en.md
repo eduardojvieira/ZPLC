@@ -7,11 +7,15 @@ A `WORD` has 16 bits, and each bit is 0 or 1. **Bit 0 is the one on the right** 
 Structured Text writes a `WORD` in base 16: `16#00A5`. Each digit after `16#` stands for four bits:
 
 | Digit | Bits | Digit | Bits |
-|---|---|---|---|
-| 0 | 0000 | 5 | 0101 |
-| 1 | 0001 | 8 | 1000 |
-| 2 | 0010 | A | 1010 |
-| 4 | 0100 | F | 1111 |
+| ----- | ---- | ----- | ---- |
+| 0     | 0000 | 8     | 1000 |
+| 1     | 0001 | 9     | 1001 |
+| 2     | 0010 | A     | 1010 |
+| 3     | 0011 | B     | 1011 |
+| 4     | 0100 | C     | 1100 |
+| 5     | 0101 | D     | 1101 |
+| 6     | 0110 | E     | 1110 |
+| 7     | 0111 | F     | 1111 |
 
 So `16#00A5` is `0000 0000 1010 0101`. Reading from the right, bits 0, 2, 5 and 7 are 1 and every other bit is 0. ZPLC showed the word bit by bit and gave exactly this. A `WORD` goes from `16#0000` to `16#FFFF`: the constant `16#12345` is refused with "The constant 74565 does not fit WORD (0 to 65535)".
 
@@ -19,41 +23,41 @@ So `16#00A5` is `0000 0000 1010 0101`. Reading from the right, bits 0, 2, 5 and 
 
 On two `WORD` values, `AND`, `OR` and `XOR` take the bit of the same position from each word and give one bit. `AND` gives 1 only where both bits are 1. `OR` gives 1 where at least one is 1. `XOR` gives 1 where the two bits differ. `NOT` has one word and turns each of its 16 bits over. ZPLC ran these with `W` holding `16#00A5`:
 
-| Line | Result |
-|---|---|
+| Line            | Result    |
+| --------------- | --------- |
 | `W AND 16#000F` | `16#0005` |
-| `W OR 16#0002` | `16#00A7` |
+| `W OR 16#0002`  | `16#00A7` |
 | `W XOR 16#00FF` | `16#005A` |
-| `NOT W` | `16#FF5A` |
+| `NOT W`         | `16#FF5A` |
 
 ## A mask picks one bit
 
-A **mask** is a `WORD` with a 1 in each bit that you care about and a 0 everywhere else. The mask of one bit has a single 1: `16#0001` is bit 0, `16#0002` is bit 1, `16#0004` is bit 2, `16#0008` is bit 3, `16#0010` is bit 4 and `16#0080` is bit 7.
+A **mask** is a `WORD` with a 1 in each bit that you care about and a 0 everywhere else. The mask of one bit has a single 1: `16#0001` is bit 0, `16#0002` is bit 1, `16#0004` is bit 2, `16#0008` is bit 3, `16#0010` is bit 4, `16#0020` is bit 5 and `16#0080` is bit 7.
 
-With one mask you can do four jobs on one bit and leave the other 15 bits alone. ZPLC ran each of them on two words that differ only in bit 3: `16#00A5` has bit 3 at 0 and `16#00AD` has it at 1.
+With one mask you can do four jobs on one bit and leave the other 15 bits alone. ZPLC ran each of them on two words that differ only in bit 5: `16#0085` has bit 5 at 0 and `16#00A5` has it at 1.
 
-| Job | Line | On `16#00A5` | On `16#00AD` |
-|---|---|---|---|
-| Read the bit | `W AND 16#0008` | `16#0000` | `16#0008` |
-| Set it | `W OR 16#0008` | `16#00AD` | `16#00AD` |
-| Clear it | `W AND NOT 16#0008` | `16#00A5` | `16#00A5` |
-| Flip it | `W XOR 16#0008` | `16#00AD` | `16#00A5` |
+| Job          | Line                | On `16#0085` | On `16#00A5` |
+| ------------ | ------------------- | ------------ | ------------ |
+| Read the bit | `W AND 16#0020`     | `16#0000`    | `16#0020`    |
+| Set it       | `W OR 16#0020`      | `16#00A5`    | `16#00A5`    |
+| Clear it     | `W AND NOT 16#0020` | `16#0085`    | `16#0085`    |
+| Flip it      | `W XOR 16#0020`     | `16#00A5`    | `16#0085`    |
 
-To test a bit, compare the result of the `AND` with 0. `(W AND 16#0008) <> 0` was FALSE for `16#00A5` and TRUE for `16#00AD`. The brackets are needed, and so is the comparison: `IF W AND 16#0008 THEN` and `IF W AND 16#0008 <> 0 THEN` are both refused with "Type mismatch: a condition is a BOOL and this is a WORD; compare it, for example x <> 0".
+To test a bit, compare the result of the `AND` with 0. `(W AND 16#0020) <> 0` was FALSE for `16#0085` and TRUE for `16#00A5`. The brackets are needed, and so is the comparison: `IF W AND 16#0020 THEN` and `IF W AND 16#0020 <> 0 THEN` are both refused with "Type mismatch: a condition is a BOOL and this is a WORD; compare it, for example x <> 0".
 
-To write a bit, do not assign a mask to the word. `W := 16#0008;` is a new word: with `W` at `16#00A5` it gave `16#0008`, and every other bit was lost. `W := W OR 16#0008;` gave `16#00AD`.
+To write a bit, do not assign a mask to the word. `W := 16#0020;` is a new word: with `W` at `16#0085` it gave `16#0020`, and every other bit was lost. `W := W OR 16#0020;` gave `16#00A5`.
 
 ## SHL and SHR move the bits
 
 `SHL(W, N)` moves every bit `N` places to the left, toward bit 15, and fills the places on the right with 0. `SHR(W, N)` moves them to the right and fills the places on the left with 0. A bit that moves out of the 16 is lost. ZPLC ran these:
 
-| Line | Result |
-|---|---|
-| `SHL(16#00A5, 4)` | `16#0A50` |
-| `SHR(16#00A5, 4)` | `16#000A` |
-| `SHL(16#F00F, 4)` | `16#00F0` |
-| `SHR(16#F00F, 4)` | `16#0F00` |
-| `SHR(16#8001, 1)` | `16#4000` |
+| Line               | Result    |
+| ------------------ | --------- |
+| `SHL(16#00A5, 4)`  | `16#0A50` |
+| `SHR(16#00A5, 4)`  | `16#000A` |
+| `SHL(16#F00F, 4)`  | `16#00F0` |
+| `SHR(16#F00F, 4)`  | `16#0F00` |
+| `SHR(16#8001, 1)`  | `16#4000` |
 | `SHL(16#8001, 16)` | `16#0000` |
 
 In the third row the `F` of the left end left the word and four 0 bits came in on the right. In the fifth row the top bit was filled with 0, not with a copy of the bit that left, and the 1 of bit 0 was lost. A shift never brings a lost bit back.
@@ -62,9 +66,9 @@ Shifting a 1 gives the mask of any bit: `SHL(WORD#1, 3)` gave `16#0008`.
 
 ## BOOL and WORD do not mix
 
-A `BOOL` is not a bit of a `WORD` until it is converted. `BOOL_TO_WORD(TRUE)` gave `16#0001`, `BOOL_TO_WORD(FALSE)` gave `16#0000`, and `SHL(BOOL_TO_WORD(TRUE), 3)` gave `16#0008`. The line `R := W OR TRUE;` is refused: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
+A `BOOL` does not enter a `WORD` operation until it is converted. `BOOL_TO_WORD(TRUE)` gave `16#0001`, `BOOL_TO_WORD(FALSE)` gave `16#0000`, and `SHL(BOOL_TO_WORD(TRUE), 3)` gave `16#0008`. The line `R := W OR TRUE;` is refused: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
 
-ZPLC does not read a partial access such as `R.%X1 := TRUE;`: the compiler stops with "Expected member name after ., got IO_ADDRESS '%X1'". A single bit is read, set and cleared with a mask.
+ZPLC reads and writes one bit by its number: `R.1 := TRUE;` on a word at `16#0000` gave `16#0002`. It does not accept the form `R.%X1 := TRUE;`: the compiler stops with "Expected member name after ., got IO_ADDRESS '%X1'". A bit number reaches one bit; a mask can reach several bits in one operation.
 
 ## Worked example
 
@@ -140,4 +144,4 @@ options:
 
 ## What you will do in the practice
 
-A compressor room has four alarm inputs and a Reset button. The starting program declares the inputs, three outputs and a `WORD` called `Register`, and writes nothing. You will write the whole program so that the alarms are kept in the bits of `Register` and the three outputs follow them, then press {{ui:learn.check}}. The scenario presses the alarms and the button one at a time in {{t:1300}} ms.
+A compressor room has four alarm inputs and a Reset button. The starting program declares the inputs, three outputs and a `WORD` called `Register`, and writes nothing. You will write the whole program so that the alarms are kept in the bits of `Register` and the three outputs follow them, then press {{ui:learn.check}}. The scenario lasts {{t:1300}} ms; it presses the alarms and the button, and once two alarms together.

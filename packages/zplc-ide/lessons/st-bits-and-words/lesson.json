@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "st-bits-and-words",
-  "version": 1,
+  "version": 2,
   "order": 83,
   "module": 4,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "Alarms",
     "path": "tests/alarms.scenario.json",
-    "sha256": "22e6c58aab39813cdcfeb365c8148bc259fb8ac5770f523e8b4b29dbdd67ad34"
+    "sha256": "843ef1b0afde00f3863697e1eb8f3f18dd2c844bec958a629fe7a7c15417db95"
   },
   "regressionScenarios": []
 }

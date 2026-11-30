@@ -7,11 +7,15 @@ Una `WORD` tiene 16 bits, y cada bit vale 0 o 1. **El bit 0 es el de la derecha*
 Structured Text escribe una `WORD` en base 16: `16#00A5`. Cada dígito después de `16#` representa cuatro bits:
 
 | Dígito | Bits | Dígito | Bits |
-|---|---|---|---|
-| 0 | 0000 | 5 | 0101 |
-| 1 | 0001 | 8 | 1000 |
-| 2 | 0010 | A | 1010 |
-| 4 | 0100 | F | 1111 |
+| ------ | ---- | ------ | ---- |
+| 0      | 0000 | 8      | 1000 |
+| 1      | 0001 | 9      | 1001 |
+| 2      | 0010 | A      | 1010 |
+| 3      | 0011 | B      | 1011 |
+| 4      | 0100 | C      | 1100 |
+| 5      | 0101 | D      | 1101 |
+| 6      | 0110 | E      | 1110 |
+| 7      | 0111 | F      | 1111 |
 
 Así, `16#00A5` es `0000 0000 1010 0101`. Leyendo desde la derecha, los bits 0, 2, 5 y 7 valen 1 y todos los demás valen 0. ZPLC mostró la palabra bit por bit y dio exactamente esto. Una `WORD` va de `16#0000` a `16#FFFF`: la constante `16#12345` se rechaza con "The constant 74565 does not fit WORD (0 to 65535)".
 
@@ -19,41 +23,41 @@ Así, `16#00A5` es `0000 0000 1010 0101`. Leyendo desde la derecha, los bits 0, 
 
 Con dos valores `WORD`, `AND`, `OR` y `XOR` toman el bit de la misma posición de cada palabra y dan un bit. `AND` da 1 solo donde los dos bits son 1. `OR` da 1 donde al menos uno es 1. `XOR` da 1 donde los dos bits son distintos. `NOT` tiene una sola palabra y da la vuelta a cada uno de sus 16 bits. ZPLC ejecutó esto con `W` valiendo `16#00A5`:
 
-| Línea | Resultado |
-|---|---|
+| Línea           | Resultado |
+| --------------- | --------- |
 | `W AND 16#000F` | `16#0005` |
-| `W OR 16#0002` | `16#00A7` |
+| `W OR 16#0002`  | `16#00A7` |
 | `W XOR 16#00FF` | `16#005A` |
-| `NOT W` | `16#FF5A` |
+| `NOT W`         | `16#FF5A` |
 
 ## Una máscara elige un bit
 
-Una **máscara** es una `WORD` con un 1 en cada bit que le interesa y un 0 en todos los demás. La máscara de un bit tiene un solo 1: `16#0001` es el bit 0, `16#0002` es el bit 1, `16#0004` es el bit 2, `16#0008` es el bit 3, `16#0010` es el bit 4 y `16#0080` es el bit 7.
+Una **máscara** es una `WORD` con un 1 en cada bit que le interesa y un 0 en todos los demás. La máscara de un bit tiene un solo 1: `16#0001` es el bit 0, `16#0002` es el bit 1, `16#0004` es el bit 2, `16#0008` es el bit 3, `16#0010` es el bit 4, `16#0020` es el bit 5 y `16#0080` es el bit 7.
 
-Con una máscara se hacen cuatro trabajos sobre un bit sin tocar los otros 15. ZPLC ejecutó cada uno con dos palabras que se distinguen solo en el bit 3: `16#00A5` tiene el bit 3 en 0 y `16#00AD` lo tiene en 1.
+Con una máscara se hacen cuatro trabajos sobre un bit sin tocar los otros 15. ZPLC ejecutó cada uno con dos palabras que se distinguen solo en el bit 5: `16#0085` tiene el bit 5 en 0 y `16#00A5` lo tiene en 1.
 
-| Trabajo | Línea | Con `16#00A5` | Con `16#00AD` |
-|---|---|---|---|
-| Leer el bit | `W AND 16#0008` | `16#0000` | `16#0008` |
-| Activarlo | `W OR 16#0008` | `16#00AD` | `16#00AD` |
-| Ponerlo en cero | `W AND NOT 16#0008` | `16#00A5` | `16#00A5` |
-| Invertirlo | `W XOR 16#0008` | `16#00AD` | `16#00A5` |
+| Trabajo         | Línea               | Con `16#0085` | Con `16#00A5` |
+| --------------- | ------------------- | ------------- | ------------- |
+| Leer el bit     | `W AND 16#0020`     | `16#0000`     | `16#0020`     |
+| Activarlo       | `W OR 16#0020`      | `16#00A5`     | `16#00A5`     |
+| Ponerlo en cero | `W AND NOT 16#0020` | `16#0085`     | `16#0085`     |
+| Invertirlo      | `W XOR 16#0020`     | `16#00A5`     | `16#0085`     |
 
-Para probar un bit, compare con 0 el resultado del `AND`. `(W AND 16#0008) <> 0` fue FALSE con `16#00A5` y TRUE con `16#00AD`. Los paréntesis son necesarios, y también la comparación: `IF W AND 16#0008 THEN` y `IF W AND 16#0008 <> 0 THEN` se rechazan las dos con "Type mismatch: a condition is a BOOL and this is a WORD; compare it, for example x <> 0".
+Para probar un bit, compare con 0 el resultado del `AND`. `(W AND 16#0020) <> 0` fue FALSE con `16#0085` y TRUE con `16#00A5`. Los paréntesis son necesarios, y también la comparación: `IF W AND 16#0020 THEN` y `IF W AND 16#0020 <> 0 THEN` se rechazan las dos con "Type mismatch: a condition is a BOOL and this is a WORD; compare it, for example x <> 0".
 
-Para escribir un bit, no asigne una máscara a la palabra. `W := 16#0008;` es una palabra nueva: con `W` en `16#00A5` dio `16#0008`, y se perdieron todos los demás bits. `W := W OR 16#0008;` dio `16#00AD`.
+Para escribir un bit, no asigne una máscara a la palabra. `W := 16#0020;` es una palabra nueva: con `W` en `16#0085` dio `16#0020`, y se perdieron todos los demás bits. `W := W OR 16#0020;` dio `16#00A5`.
 
 ## SHL y SHR mueven los bits
 
 `SHL(W, N)` mueve cada bit `N` lugares a la izquierda, hacia el bit 15, y rellena con 0 los lugares de la derecha. `SHR(W, N)` los mueve a la derecha y rellena con 0 los lugares de la izquierda. Un bit que sale de los 16 se pierde. ZPLC ejecutó esto:
 
-| Línea | Resultado |
-|---|---|
-| `SHL(16#00A5, 4)` | `16#0A50` |
-| `SHR(16#00A5, 4)` | `16#000A` |
-| `SHL(16#F00F, 4)` | `16#00F0` |
-| `SHR(16#F00F, 4)` | `16#0F00` |
-| `SHR(16#8001, 1)` | `16#4000` |
+| Línea              | Resultado |
+| ------------------ | --------- |
+| `SHL(16#00A5, 4)`  | `16#0A50` |
+| `SHR(16#00A5, 4)`  | `16#000A` |
+| `SHL(16#F00F, 4)`  | `16#00F0` |
+| `SHR(16#F00F, 4)`  | `16#0F00` |
+| `SHR(16#8001, 1)`  | `16#4000` |
 | `SHL(16#8001, 16)` | `16#0000` |
 
 En la tercera fila la `F` del extremo izquierdo salió de la palabra y entraron cuatro bits en 0 por la derecha. En la quinta fila el bit superior se rellenó con 0, no con una copia del bit que salió, y el 1 del bit 0 se perdió. Un desplazamiento nunca devuelve un bit perdido.
@@ -62,9 +66,9 @@ Desplazar un 1 da la máscara de cualquier bit: `SHL(WORD#1, 3)` dio `16#0008`.
 
 ## BOOL y WORD no se mezclan
 
-Un `BOOL` no es un bit de una `WORD` hasta que se convierte. `BOOL_TO_WORD(TRUE)` dio `16#0001`, `BOOL_TO_WORD(FALSE)` dio `16#0000`, y `SHL(BOOL_TO_WORD(TRUE), 3)` dio `16#0008`. La línea `R := W OR TRUE;` se rechaza: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
+Un `BOOL` no entra en una operación con `WORD` hasta que se convierte. `BOOL_TO_WORD(TRUE)` dio `16#0001`, `BOOL_TO_WORD(FALSE)` dio `16#0000`, y `SHL(BOOL_TO_WORD(TRUE), 3)` dio `16#0008`. La línea `R := W OR TRUE;` se rechaza: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
 
-ZPLC no lee un acceso parcial como `R.%X1 := TRUE;`: el compilador se detiene con "Expected member name after ., got IO_ADDRESS '%X1'". Un solo bit se lee, se activa y se pone en cero con una máscara.
+ZPLC lee y escribe un bit por su número: `R.1 := TRUE;` en una palabra en `16#0000` dio `16#0002`. No acepta la forma `R.%X1 := TRUE;`: el compilador se detiene con "Expected member name after ., got IO_ADDRESS '%X1'". Un número de bit llega a un solo bit; una máscara puede llegar a varios bits en una operación.
 
 ## Ejemplo resuelto
 
@@ -112,7 +116,7 @@ Una comparación con la palabra entera muestra otra cosa. ZPLC comparó la palab
 - Esperar que un desplazamiento devuelva los bits. Un bit que sale de la palabra se pierde.
 - Escribir `R.%X1`. ZPLC lo rechaza.
 
-## Compruebe lo aprendido
+## Compruébelo usted
 
 ```quiz
 question: W vale 16#00AD. ¿Qué da W AND NOT 16#0008?
@@ -140,4 +144,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una sala de compresores tiene cuatro entradas de alarma y un pulsador Reset. El proyecto inicial declara las entradas, tres salidas y una `WORD` llamada `Register`, y no escribe nada. Usted escribirá el programa completo para que las alarmas se guarden en los bits de `Register` y las tres salidas las sigan, y después pulsará {{ui:learn.check}}. El escenario pulsa las alarmas y el pulsador de una en una durante {{t:1300}} ms.
+Una sala de compresores tiene cuatro entradas de alarma y un pulsador Reset. El proyecto inicial declara las entradas, tres salidas y una `WORD` llamada `Register`, y no escribe nada. Usted escribirá el programa completo para que las alarmas se guarden en los bits de `Register` y las tres salidas las sigan, y después pulsará {{ui:learn.check}}. El escenario dura {{t:1300}} ms; pulsa las alarmas y el pulsador, y una vez dos alarmas a la vez.
