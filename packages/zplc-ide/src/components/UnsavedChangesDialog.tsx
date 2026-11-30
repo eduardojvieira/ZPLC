@@ -10,13 +10,23 @@ import type { UnsavedChoice } from '../utils/unsavedChanges';
 interface UnsavedChangesDialogProps {
   title: string;
   items: string[];
+  /** Why the last save did not close anything. */
+  problem?: string | null;
   busy?: boolean;
   saveLabel?: string;
   discardLabel?: string;
   onChoice: (choice: UnsavedChoice) => void;
 }
 
-export function UnsavedChangesDialog({ title, items, busy = false, saveLabel, discardLabel, onChoice }: UnsavedChangesDialogProps) {
+export function UnsavedChangesDialog({
+  title,
+  items,
+  problem,
+  busy = false,
+  saveLabel,
+  discardLabel,
+  onChoice,
+}: UnsavedChangesDialogProps) {
   const { t } = useT();
   return (
     <AlertDialog
@@ -35,6 +45,11 @@ export function UnsavedChangesDialog({ title, items, busy = false, saveLabel, di
           <li key={`${index}:${item}`}>{item}</li>
         ))}
       </ul>
+      {problem && (
+        <p role="alert" className="text-sm text-[var(--color-accent-red)]">
+          {problem}
+        </p>
+      )}
     </AlertDialog>
   );
 }

@@ -20,6 +20,7 @@ export function CloseGuard() {
   const [guard] = useState(() => window.electronAPI?.closeGuard);
   const [action, setAction] = useState<'close' | 'reload' | null>(null);
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const sceneUnsaved = useSceneUnsaved(); // the scene store is not the IDE store: its changes re-run this on their own
   const dirty = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved;
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
@@ -36,13 +37,17 @@ export function CloseGuard() {
       if (choice === 'save') {
         setSaving(true);
         const { failed } = await saveAllDocuments();
-        if (failed.length > 0)
-          useIDEStore
-            .getState()
-            .addConsoleEntry({ type: 'error', message: t('closeGuard.saveFailed', { reason: failed.join('; ') }), source: 'system' });
         setSaving(false);
+        if (failed.length > 0) {
+          const message = t('closeGuard.saveFailed', { reason: failed.join('; ') });
+          useIDEStore.getState().addConsoleEntry({ type: 'error', message, source: 'system' });
+          setProblem(message);
+        }
       }
-      if (unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed') {
+      const proceed = unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed';
+      if (choice === 'save' && !proceed) return; // what could not be saved is still there: the question stays open
+      setProblem(null);
+      if (proceed) {
         // The main process destroys the window without unloading the page, so nothing else would send the session (IDE-008).
         await Promise.race([flushSession(), new Promise((resolve) => setTimeout(resolve, SESSION_FLUSH_WAIT_MS))]);
         await guard?.closeNow();
@@ -58,6 +63,7 @@ export function CloseGuard() {
     <UnsavedChangesDialog
       title={t(`closeGuard.title.${verb}`)}
       items={[...unsavedItems(loadedFiles.values(), projectConfigDirty), ...unsavedSourceNames()]}
+      problem={problem}
       busy={saving}
       saveLabel={t(`closeGuard.save.${verb}`)}
       discardLabel={t(`closeGuard.discard.${verb}`)}

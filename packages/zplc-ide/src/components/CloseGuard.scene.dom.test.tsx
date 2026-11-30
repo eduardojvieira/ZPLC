@@ -345,6 +345,7 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
     expect(document.querySelector('[data-unsaved-changes-dialog]')).toBeNull();
     dom.act(() => onClose?.('close'));
     await dom.settle();
+    expect(document.querySelector('[data-unsaved-changes-dialog]')).not.toBeNull();
     expect(dom.screen.queryByRole('alert')).toBeNull();
   });
 

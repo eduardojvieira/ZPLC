@@ -217,6 +217,7 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const afterClose = (closed: boolean): void => {
     onDone();
     if (!closed) requestAnimationFrame(() => document.getElementById('console-tab-watch')?.focus());
@@ -225,10 +226,9 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
     setSaving(true);
     try {
       const { failed } = await saveAllDocuments();
-      if (failed.length > 0)
-        useIDEStore
-          .getState()
-          .addConsoleEntry({ type: 'error', message: t('closeGuard.saveFailed', { reason: failed.join('; ') }), source: 'system' });
+      const message = failed.length > 0 ? t('closeGuard.saveFailed', { reason: failed.join('; ') }) : null;
+      if (message) useIDEStore.getState().addConsoleEntry({ type: 'error', message, source: 'system' });
+      setProblem(message);
     } catch {
       // The project stays open with what could not be written still modified.
     } finally {
@@ -240,6 +240,7 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
     <CloseProjectModal
       isOpen
       items={[...unsavedItems(loadedFiles.values(), projectConfigDirty), ...unsavedSourceNames()]}
+      problem={problem}
       busy={saving}
       onSave={() => void saveAndClose()}
       onConfirm={() => afterClose(useIDEStore.getState().closeProject({ discardUnsaved: true }))}
