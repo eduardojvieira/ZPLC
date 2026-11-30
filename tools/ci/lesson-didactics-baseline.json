@@ -1,9 +1,7 @@
 {
   "offences": [
     "blinky-ladder-timer-feedback:grows",
-    "conveyor-two-parts-diagnosis:grows",
     "edge-counter-pulses-ladder:grows",
-    "first-blink-simulation:grows",
     "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",
@@ -11,7 +9,6 @@
     "ld-sequence-step-bits:grows",
     "ld-sequence-step-bits:reading-parts",
     "mqtt-publish-subscribe:grows",
-    "pedestrian-crossing-states:grows",
     "plant-change-scene-ladder:grows",
     "plant-change-scene:grows",
     "plant-fault-actions:grows",

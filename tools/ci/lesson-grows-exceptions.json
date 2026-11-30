@@ -1,0 +1,20 @@
+{
+  "note": "Written exceptions of the rule `grows` of lesson-didactics.ts, decided by the owner: the last lesson of a module of one path whose 2.0 starter holds more than the rule allows. Each one holds for its lesson, in its path, up to its number of statements; any other path and any statement more still count.",
+  "exceptions": {
+    "conveyor-two-parts-diagnosis": {
+      "path": "st",
+      "statements": 3,
+      "reason": "The learner adds 44 lines to 3 placeholder statements: the learner writes the program (owner, 2026-11-30)."
+    },
+    "first-blink-simulation": {
+      "path": "st",
+      "statements": 5,
+      "reason": "Module 0 is the tour: this lesson is the one-line warm-up that CRS-018 allows (owner, 2026-11-30)."
+    },
+    "pedestrian-crossing-states": {
+      "path": "st",
+      "statements": 5,
+      "reason": "The learner adds 56 lines to a skeleton of 5 statements: the learner writes the program (owner, 2026-11-30)."
+    }
+  }
+}

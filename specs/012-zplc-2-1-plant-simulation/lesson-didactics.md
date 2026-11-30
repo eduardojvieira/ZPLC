@@ -11,14 +11,14 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 - `glossary`: 0 of 122 lessons break it
 - `reading-parts`: 1 of 122 lessons break it
 - `answer`: 0 of 122 lessons break it
-- `grows`: 19 of 122 lessons break it
+- `grows`: 16 of 122 lessons break it
 - `scope`: 1 of 122 lessons break it
 - `machine`: 0 of 122 lessons break it
 - constructs of the compiler support matrix without an explainer: none
 
 | # | Lesson | Module | Language | Minutes | Reading | Code lines to add | Starter statements | Text names Check | Wrong-program set | reading | check | vocabulary | order | glossary | reading-parts | answer | grows | scope | machine |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `first-blink-simulation` | 0 | ST | 10 | yes | 1 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 5 starter statements, last of module 0 in st | ok | ok |
+| 1 | `first-blink-simulation` | 0 | ST | 10 | yes | 1 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 2 | `verify-my-board` | 0 | ST | 30 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 3 | `ld-what-is-a-plc` | 1 | LD | 15 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 4 | `ld-scan-cycle` | 1 | LD | 15 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -59,7 +59,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 39 | `types-arithmetic-comparison-fbd` | 4 | FBD | 25 | yes |  | 13 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 40 | `types-arithmetic-comparison-il` | 4 | IL | 20 | yes | 12 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 41 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | no "Worked example" (en), no "Ejemplo resuelto" (es), no "Errores comunes" (es) | ok | 10 starter statements, last of module 5 in ladder | ok | ok |
-| 42 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 5 starter statements, last of module 5 in st | ok | ok |
+| 42 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 43 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 44 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 45 | `selection-branches-sfc` | 5 | SFC | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -87,7 +87,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 67 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 8 in ladder | ok | ok |
 | 68 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 69 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 70 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 44 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 3 starter statements, last of module 8 in st | ok | ok |
+| 70 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 44 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 71 | `instruction-list-door-alarm` | 9 | IL | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 72 | `one-logic-five-languages` | 9 | ST/LD/FBD/SFC/IL | 30 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 73 | `modbus-register-round-trip` | 10 | ST | 25 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
