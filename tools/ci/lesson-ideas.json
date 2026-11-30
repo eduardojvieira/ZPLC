@@ -11,6 +11,7 @@
     "scaling": { "explainedBy": "ld-analog-scaling" },
     "sequence-steps": { "explainedBy": "ld-sequence-step-bits" },
     "function-blocks": { "explainedBy": "ld-function-blocks" },
+    "user-function": { "explainedBy": "st-user-function" },
     "diagnosis": { "explainedBy": "ld-diagnosis-debugger" },
     "timers": { "explainedBy": "timers-on-delay-off-delay" },
     "pulse-timer": { "explainedBy": "timer-pulse-tp" },

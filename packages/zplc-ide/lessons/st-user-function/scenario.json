@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "id": "Oven",
+  "tickMs": 10,
+  "durationMs": 1000,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "Oven.Case1": true,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": true,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": true,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": true,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": true,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": true,
+        "Oven.Case7": false,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": true,
+        "Oven.Case8": false
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "Oven.Case1": false,
+        "Oven.Case2": false,
+        "Oven.Case3": false,
+        "Oven.Case4": false,
+        "Oven.Case5": false,
+        "Oven.Case6": false,
+        "Oven.Case7": false,
+        "Oven.Case8": true
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "Oven.BakeOff": true,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": true,
+        "Oven.DryOff": true,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": true,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": true,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": true,
+        "Oven.DryKept": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": true,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": true,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "Oven.BakeOff": true,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": true,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": true,
+        "Oven.BakeKept": true,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": true,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": true,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": true,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": true,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": true,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": true,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": true,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": true,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 210,
+      "forMs": 80,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": false,
+        "Oven.BakeAtMax": true,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": false,
+        "Oven.DryAtMax": true,
+        "Oven.DryKept": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 610,
+      "forMs": 80,
+      "condition": {
+        "Oven.BakeOff": false,
+        "Oven.BakeAtMin": true,
+        "Oven.BakeAtMax": false,
+        "Oven.BakeKept": false,
+        "Oven.DryOff": false,
+        "Oven.DryAtMin": true,
+        "Oven.DryAtMax": false,
+        "Oven.DryKept": false
+      }
+    }
+  ]
+}

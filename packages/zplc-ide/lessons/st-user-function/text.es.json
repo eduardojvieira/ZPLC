@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Escriba una función que mantiene una consigna dentro de su rango",
+  "summary": "Escriba una función propia y llámela para las dos zonas de un horno, de modo que cada zona reciba una consigna dentro de su rango.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
+  "objectives": [
+    "Declare una FUNCTION con entradas, dele un valor de retorno y llámela dentro de una expresión.",
+    "Explique por qué una función no conserva nada de una llamada a la siguiente, y cuándo hace falta en su lugar un bloque de función."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/Oven.st un horno tiene dos zonas, Bake y Dry. Un bloque al principio del programa representa el panel del operador: cada interruptor Case1 a Case8 da un par de consignas pedidas, AskBake y AskDry, en grados. SetBake y SetDry son las consignas que reciben las zonas. SetBake debe ser AskBake mantenida entre 50 y 250 grados, y SetDry debe ser AskDry mantenida entre 20 y 120 grados. Una petición de 0 significa que la zona está apagada, y entonces la consigna es 0. Ocho lámparas muestran el resultado: BakeOff y DryOff están en ON mientras una consigna vale 0; BakeAtMin y DryAtMin mientras vale lo mismo que el valor más bajo de su zona; BakeAtMax y DryAtMax mientras vale lo mismo que el valor más alto; BakeKept y DryKept mientras vale lo mismo que la petición. Esas líneas ya están escritas. El límite lo aplica una función que usted escribe y que el programa llama.",
+      "checkpoint": "Usted puede decir qué lámparas deben estar en ON para Bake cuando la petición es 300, cuando es 0 y cuando es -30."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "Con ningún interruptor activo, las dos peticiones valen 0. A los {{t:200}} ms Case2 pide 300 grados para Bake y 130 para Dry. A los {{t:600}} ms Case6 pide -30 para Bake y 1 para Dry. Antes de ejecutar, prediga BakeAtMax y DryAtMax a los {{t:250}} ms, y BakeAtMin y DryAtMin a los {{t:650}} ms.",
+      "checkpoint": "{{v:Oven.BakeAtMax=true,Oven.DryAtMax=true@250|las dos en ON}} a los {{t:250}} ms y {{v:Oven.BakeAtMin=true,Oven.DryAtMin=true@650|las dos en ON}} a los {{t:650}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial pasa cada petición tal como llega. A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake. Haga que las dos consignas sigan el objetivo en cada caso del escenario. El bloque que representa el panel y las líneas que encienden las lámparas ya están escritos; usted escribe la función y las líneas que dan SetBake y SetDry.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms.",
+      "checkpoint": "El escenario se llama Oven y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Cada caso dura {{t:100}} ms. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
+      "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "En cada ciclo de escaneo el programa llama dos veces a su función, una para Bake y otra para Dry. ¿Qué sabe la llamada para Dry de la llamada para Bake? Y si hubiera escrito la regla como un bloque de función con dos instancias, ¿qué conservaría cada instancia de un ciclo de escaneo al siguiente?",
+      "checkpoint": "Usted puede decir que una función no conserva nada de una llamada a la siguiente, así que cada llamada parte solo de sus entradas, y que cada instancia de un bloque de función conserva sus propias variables entre ciclos de escaneo."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Abra la traza a los {{t:250}} ms, a los {{t:450}} ms y a los {{t:650}} ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
+    },
+    {
+      "level": 2,
+      "text": "Escriba una función encima de la línea PROGRAM: FUNCTION KeepInRange : INT VAR_INPUT Wanted : INT; Lowest : INT; Highest : INT; END_VAR IF Wanted = 0 THEN KeepInRange := 0; ELSIF Wanted < Lowest THEN KeepInRange := Lowest; ELSIF Wanted > Highest THEN KeepInRange := Highest; ELSE KeepInRange := Wanted; END_IF; END_FUNCTION Luego reemplace en el programa las líneas SetBake := AskBake; y SetDry := AskDry; por SetBake := KeepInRange(Wanted := AskBake, Lowest := 50, Highest := 250); y SetDry := KeepInRange(Wanted := AskDry, Lowest := 20, Highest := 120); La función devuelve lo que contiene su propio nombre cuando termina, así que cada rama asigna KeepInRange. La primera rama deja pasar una petición de 0 como 0, para que no se suba al valor más bajo; las dos siguientes llevan una petición por debajo de Lowest o por encima de Highest al extremo del rango, y la última rama deja pasar la petición."
+    }
+  ],
+  "faultCases": ["A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake."]
+}
