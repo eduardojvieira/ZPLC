@@ -1110,6 +1110,8 @@ export interface FunctionBlockDecl extends ASTNode {
     outputs: VarDecl[]; // VAR_OUTPUT
     inouts: VarDecl[]; // VAR_IN_OUT
     locals: VarDecl[]; // VAR
+    /** VAR_EXTERNAL: names of VAR_GLOBAL variables. They take no storage in the block; each is checked against its global. */
+    externals?: VarDecl[];
     methods: MethodDecl[]; // Methods defined in this FB
     body: Statement[];
     /** `FUNCTION_BLOCK ABSTRACT Name`: it has no instances, and may have methods without a body. */

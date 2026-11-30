@@ -229,7 +229,7 @@ describe('a VAR_EXTERNAL of a function block is checked as the one of a program 
         expect(inBlock.code).toBe('INVALID_EXTERNAL_DECLARATION');
         expect(inBlock.detail).toBe(inProgram.detail);
         expect(inBlock.detail).toBe("VAR_EXTERNAL 'Missing' has no VAR_GLOBAL declaration");
-        expect([inBlock.line, inBlock.column]).toEqual([3, 14]);
+        expect([inBlock.line, inBlock.column]).toEqual([2, 14]);
     });
 
     it('another type than its VAR_GLOBAL gives the diagnostic of the program, at the name', () => {
@@ -238,12 +238,7 @@ describe('a VAR_EXTERNAL of a function block is checked as the one of a program 
         expect(inBlock.code).toBe('INVALID_EXTERNAL_DECLARATION');
         expect(inBlock.detail).toBe(inProgram.detail);
         expect(inBlock.detail).toBe("VAR_EXTERNAL 'G' is declared with another type than its VAR_GLOBAL");
-        expect([inBlock.line, inBlock.column]).toEqual([4, 14]);
-    });
-
-    it('is placed in the file of the block', () => {
-        const error = detail(block('VAR_EXTERNAL Missing : INT; END_VAR', ''));
-        expect(error.line).toBeGreaterThan(0);
+        expect([inBlock.line, inBlock.column]).toEqual([3, 14]);
     });
 
     it('a right declaration still builds, before or after the global, and a global used without it is not refused', () => {

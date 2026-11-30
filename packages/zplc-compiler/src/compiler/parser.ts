@@ -426,6 +426,7 @@ class Parser {
         const outputs: VarDecl[] = [];
         const inouts: VarDecl[] = [];
         const locals: VarDecl[] = [];
+        const externals: VarDecl[] = [];
         const methods: MethodDecl[] = [];
 
         // Parse variable blocks and methods
@@ -458,6 +459,9 @@ class Parser {
                     case VarSection.CONSTANT:
                         locals.push(...block.variables);
                         break;
+                    case VarSection.VAR_EXTERNAL:
+                        externals.push(...block.variables);
+                        break;
                 }
             }
         }
@@ -479,6 +483,7 @@ class Parser {
             outputs,
             inouts,
             locals,
+            ...(externals.length > 0 ? { externals } : {}),
             methods,
             body,
             ...(isAbstract ? { isAbstract } : {}),

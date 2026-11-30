@@ -441,7 +441,7 @@ export class SymbolTable {
     /**
      * VAR_EXTERNAL: the name refers to a VAR_GLOBAL variable declared elsewhere and takes no storage (CMP-030).
      */
-    private linkExternal(decl: VarDecl): Symbol {
+    linkExternal(decl: VarDecl): Symbol {
         const global = this.symbols.get(decl.name);
         const at = [decl.line, decl.column, decl.line, decl.column + decl.name.length] as const;
         if (!global) {
@@ -1266,6 +1266,13 @@ export function buildSymbolTable(unit: CompilationUnit | Program, workMemoryBase
                 for (const decl of globalBlock.variables) {
                     table.add(decl, { sourceRef: globalBlock.sourceRef });
                 }
+            }
+
+            // A VAR_EXTERNAL of a function block names a global: it is checked as the one of a program is (CMP-030). The block
+            // takes no storage for it, and reads and writes the global.
+            for (const block of unit.functionBlocks) {
+                currentFile = block.sourceRef;
+                for (const external of block.externals ?? []) table.linkExternal(external);
             }
 
             // 4. Process functions (inputs and locals). Each function is a scope of its own (CMP-034): its variables
