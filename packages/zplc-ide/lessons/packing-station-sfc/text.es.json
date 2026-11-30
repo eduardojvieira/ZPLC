@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Proyecto final: una estación de empaque como diagrama",
-  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta con autorretención, una cuenta de tres piezas, una parada de emergencia y una falla enclavada, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
+  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, una parada de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de una función de seguridad, tiempos de sensores ni ningún comportamiento de máquinas reales.",
   "objectives": [
     "Convierta cinco requisitos escritos en un diagrama de pasos, transiciones y acciones, y decida qué comportamiento es un paso y cuál es una transición.",
@@ -11,25 +11,25 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cinco pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta funcione de nuevo solo después de un nuevo Start. El programa inicial tiene los pasos IDLE y RUN; agregue SEEN (hay una pieza en el sensor), BATCH_FULL y JAMMED, con sus transiciones y acciones.",
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cinco pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta funcione de nuevo solo después de un nuevo Start. El diagrama del proyecto inicial tiene los pasos IDLE y RUN, con una transición de cada uno al otro.",
       "checkpoint": "La cinta funciona tras Start, se detiene con Stop, EStop, un lote completo y un sensor bloqueado, y nunca se reinicia sin un nuevo Start."
     },
     {
       "key": "predict",
       "title": "Prediga",
       "body": "Las piezas pasan por el sensor a los {{t:50}}, {{t:90}} y {{t:150}} ms. Prediga BatchFull a los {{t:140}} ms y a los {{t:180}} ms, y Belt a los {{t:180}} ms. Start se pulsa de nuevo a los {{t:200}} ms: prediga Belt a los {{t:230}} ms.",
-      "checkpoint": "{{v:Station.BatchFull=false@140|OFF}} a los {{t:140}} ms, tras dos piezas; {{v:Station.BatchFull=true@180|ON}} a los {{t:180}} ms, con {{v:Station.Belt=false@180|la cinta detenida}}; {{v:Station.Belt=false@230|la cinta sigue apagada}} a los {{t:230}} ms, porque el diagrama espera en BATCH_FULL y solo Reset lo deja."
+      "checkpoint": "{{v:Station.BatchFull=false@140|OFF}} a los {{t:140}} ms, tras dos piezas; {{v:Station.BatchFull=true@180|ON}} a los {{t:180}} ms, con {{v:Station.Belt=false@180|la cinta detenida}}; {{v:Station.Belt=false@230|la cinta sigue apagada}} a los {{t:230}} ms, porque el lote sigue lleno y solo Reset lo borra."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial solo tiene IDLE y RUN y deja que Stop detenga la cinta. Agregue el paso SEEN, con la acción A_RUN y una acción P1 que cuente, los pasos BATCH_FULL y JAMMED, las transiciones entre ellos con prioridades, y EStop en las transiciones de parada.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Complete el diagrama, guárdelo y pulse {{ui:learn.check}}: El diagrama del proyecto inicial solo tiene IDLE y RUN y deja que Stop detenga la cinta, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden. Haga que Belt, BatchFull y Fault sigan los cinco requisitos del objetivo en cada instante del escenario.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama PackingStationSfc y contiene {{assertions}} aserciones."
     },
     {
@@ -42,20 +42,20 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿A cuál de los cinco requisitos apuntó la primera aserción fallida, y cuáles solo encontró al leer el escenario? Piense en algo más que la estación nunca debería hacer, y si el escenario lo detectaría.",
-      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que se reinicia sola, una falla borrada demasiado pronto, una luz de lote que queda encendida. Un diagrama que solo hace lo pedido pasa el camino feliz y aun así falla estas. El escenario muestra solo la lógica; no es una línea de empaque ni una función de seguridad."
+      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que se reinicia sola, una falla borrada demasiado pronto, una luz de lote que queda encendida. Un diagrama que solo hace lo pedido pasa el camino feliz y aun así falla estas. El escenario comprueba la lógica de su diagrama y nada más."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Decida primero qué es un paso: esperar, funcionar, una pieza en el sensor, un lote completo, un atasco. Luego escriba las transiciones entre ellos, y dé una prioridad a las que salen del mismo paso para que Stop y EStop vayan primero."
+      "text": "Escriba la descripción como una lista de las situaciones en que puede estar la máquina. Para cada una, anote qué hacen sus salidas y qué espera la máquina. Agregue una situación a la vez y lea la primera aserción fallida antes de seguir."
     },
     {
       "level": 2,
-      "text": "SEEN ejecuta A_RUN con N y A_COUNT (Count := Count + 1;) con P1. Desde SEEN: Stop OR EStop a IDLE (prioridad 1); step_seen.T >= T#50ms a JAMMED (2); NOT Part AND Count >= 3 a BATCH_FULL (3); NOT Part a RUN (4). RUN pasa a SEEN con Part. Reset deja BATCH_FULL, y Reset AND NOT Part deja JAMMED; ambos pasos borran Count con una acción P0."
+      "text": "Los pasos además de IDLE y RUN son SEEN (hay una pieza en el sensor), BATCH_FULL y JAMMED. Declare una variable local Count de tipo INT con valor inicial 0. SEEN ejecuta A_RUN con N y A_COUNT (Count := Count + 1;) con P1. BATCH_FULL ejecuta una acción N que escribe Belt := FALSE; BatchFull := TRUE; Fault := FALSE; y JAMMED ejecuta una acción N que escribe Belt := FALSE; BatchFull := FALSE; Fault := TRUE; ambos pasos borran además Count con una acción P0. El editor del diagrama no muestra la prioridad de una transición: escríbala en el campo priority de la transición, en el archivo, donde se revisa primero el número más bajo. La transición de RUN a IDLE pasa a ser Stop OR EStop. Desde SEEN: Stop OR EStop a IDLE (prioridad 1); step_seen.T >= T#50ms a JAMMED (2); NOT Part AND Count >= 3 a BATCH_FULL (3); NOT Part a RUN (4). RUN pasa a SEEN con Part. Reset deja BATCH_FULL, y Reset AND NOT Part deja JAMMED, ambos hacia IDLE."
     }
   ],
   "faultCases": [
-    "El programa inicial solo tiene IDLE y RUN y deja que Stop detenga la cinta. Agregue el paso SEEN, con la acción A_RUN y una acción P1 que cuente, los pasos BATCH_FULL y JAMMED, las transiciones entre ellos con prioridades, y EStop en las transiciones de parada."
+    "El diagrama del proyecto inicial solo tiene IDLE y RUN y deja que Stop detenga la cinta, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden."
   ]
 }

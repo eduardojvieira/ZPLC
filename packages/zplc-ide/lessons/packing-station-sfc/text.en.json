@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Capstone: a packing station as a chart",
-  "summary": "Build a packing station as a Sequential Function Chart from a written description, with a seal-in belt, a count of three parts, an emergency stop and a latched fault, and prove it with a scenario that also checks what must not happen.",
+  "summary": "Build a packing station as a Sequential Function Chart from a written description, with a belt that runs after Start, a count of three parts, an emergency stop and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show packing-line requirements, safety function behaviour, sensor timing or any real machine behaviour.",
   "objectives": [
     "Turn five written requirements into a chart of steps, transitions and actions, and decide which behaviour is a step and which is a transition.",
@@ -11,25 +11,25 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and five buttons. Complete the chart in src/Station.sfc.json so that: (1) Start turns Belt on, and Stop or EStop turns it off and returns the chart to IDLE. (2) Each part that reaches the sensor is counted once, and three parts make a batch: BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, the belt runs again only after a new Start. The starter has the steps IDLE and RUN; add SEEN (a part is at the sensor), BATCH_FULL and JAMMED, with their transitions and actions.",
+      "body": "A packing station has a belt, a part sensor and five buttons. Complete the chart in src/Station.sfc.json so that: (1) Start turns Belt on, and Stop or EStop turns it off and returns the chart to IDLE. (2) Each part that reaches the sensor is counted once, and three parts make a batch: BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, the belt runs again only after a new Start. The starter chart has the steps IDLE and RUN, with a transition from each to the other.",
       "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a blocked sensor, and never restarts without a new Start."
     },
     {
       "key": "predict",
       "title": "Predict",
       "body": "Parts pass the sensor at {{t:50}}, {{t:90}} and {{t:150}} ms. Predict BatchFull at {{t:140}} ms and at {{t:180}} ms, and Belt at {{t:180}} ms. Start is pressed again at {{t:200}} ms: predict Belt at {{t:230}} ms.",
-      "checkpoint": "{{v:Station.BatchFull=false@140|OFF}} at {{t:140}} ms, after two parts; {{v:Station.BatchFull=true@180|ON}} at {{t:180}} ms, with {{v:Station.Belt=false@180|the belt stopped}}; {{v:Station.Belt=false@230|the belt stays off}} at {{t:230}} ms, because the chart waits in BATCH_FULL and only Reset leaves it."
+      "checkpoint": "{{v:Station.BatchFull=false@140|OFF}} at {{t:140}} ms, after two parts; {{v:Station.BatchFull=true@180|ON}} at {{t:180}} ms, with {{v:Station.Belt=false@180|the belt stopped}}; {{v:Station.Belt=false@230|the belt stays off}} at {{t:230}} ms, because the batch is still full and only Reset clears it."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter only has IDLE and RUN and lets Stop drop the belt. Add the step SEEN, with the action A_RUN and a P1 action that counts, the steps BATCH_FULL and JAMMED, the transitions between them with priorities, and EStop in the stop transitions.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Complete the chart, save it, then press {{ui:learn.check}}: The starter chart has only IDLE and RUN and lets Stop drop the belt, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light. Make Belt, BatchFull and Fault follow the five requirements of the objective at every moment of the scenario.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PackingStationSfc and contains {{assertions}} assertions."
     },
     {
@@ -42,20 +42,20 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "Which of the five requirements did the first failed assertion point to, and which ones did you only find by reading the scenario? Think of one more thing the station should never do, and whether the scenario would catch it.",
-      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A chart that only does what is asked passes the happy path and still fails these. The scenario shows the logic only; it is not a packing line and not a safety function."
+      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A chart that only does what is asked passes the happy path and still fails these. The scenario checks the logic of your chart and nothing else."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Decide first what is a step: waiting, running, a part at the sensor, a full batch, a jam. Then write the transitions between them, and give a priority to the ones that leave the same step so that Stop and EStop come first."
+      "text": "Write the description as a list of the situations the machine can be in. For each one, write down what its outputs do and what the machine waits for. Add one situation at a time and read the first failed assertion before you go on."
     },
     {
       "level": 2,
-      "text": "SEEN runs A_RUN with N and A_COUNT (Count := Count + 1;) with P1. From SEEN: Stop OR EStop to IDLE (priority 1); step_seen.T >= T#50ms to JAMMED (2); NOT Part AND Count >= 3 to BATCH_FULL (3); NOT Part to RUN (4). RUN goes to SEEN on Part. Reset leaves BATCH_FULL, and Reset AND NOT Part leaves JAMMED; both steps clear Count with a P0 action."
+      "text": "The steps besides IDLE and RUN are SEEN (a part is at the sensor), BATCH_FULL and JAMMED. Declare a local variable Count of type INT with the initial value 0. SEEN runs A_RUN with N and A_COUNT (Count := Count + 1;) with P1. BATCH_FULL runs an N action that writes Belt := FALSE; BatchFull := TRUE; Fault := FALSE; and JAMMED runs an N action that writes Belt := FALSE; BatchFull := FALSE; Fault := TRUE; both steps also clear Count with a P0 action. The chart editor does not show the priority of a transition: write it in the field priority of the transition, in the file, where the lowest number is checked first. The transition from RUN to IDLE becomes Stop OR EStop. From SEEN: Stop OR EStop to IDLE (priority 1); step_seen.T >= T#50ms to JAMMED (2); NOT Part AND Count >= 3 to BATCH_FULL (3); NOT Part to RUN (4). RUN goes to SEEN on Part. Reset leaves BATCH_FULL, and Reset AND NOT Part leaves JAMMED, both to IDLE."
     }
   ],
   "faultCases": [
-    "The starter only has IDLE and RUN and lets Stop drop the belt. Add the step SEEN, with the action A_RUN and a P1 action that counts, the steps BATCH_FULL and JAMMED, the transitions between them with priorities, and EStop in the stop transitions."
+    "The starter chart has only IDLE and RUN and lets Stop drop the belt, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light."
   ]
 }
