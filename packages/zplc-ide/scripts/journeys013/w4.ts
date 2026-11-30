@@ -5,6 +5,7 @@ import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { assert } from '../run-desktop-smoke';
 import { button, css, menuItem, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
+import { practiceFromReading } from '../journeys/learnReading';
 import { runFromPalette } from './w3';
 import { pause } from '../journeyTiming';
 
@@ -45,6 +46,7 @@ export const journeysW4: Journey[] = [
       app.answer(folder);
       await app.click(css(`[data-learn-start="${lesson.id}"]`), 'the start of the motor plant lesson');
       await app.until('the project workbench', async () => (await app.visible(css('[data-activity="project"]'))) || undefined);
+      await practiceFromReading(app, Boolean(lesson.reading));
 
       // Build, connect, Run: the command bar, with no control of the plant involved.
       await app.click(button('Build', 'prefix'));
