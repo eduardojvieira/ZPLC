@@ -288,6 +288,7 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
       await dom.settle();
       expect(useShellLayout.getState().secondaryVisible).toBe(true);
       mocks.setGroupWidth(1366);
+      await dom.act(async () => mocks.flushResizeObservers()); // a browser has reported the open size before anybody can drag it
       // the person drags the sidebar closed: the panel collapses with the group laid out
       const panel = document.getElementById('secondary') as HTMLElement;
       panel.style.flexGrow = '0';
