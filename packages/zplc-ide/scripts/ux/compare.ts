@@ -1,7 +1,7 @@
 /**
  * The tolerance of two runs on one build (UXV-003), and the tool that applies it:
  *
- *   bun scripts/ux/compare.ts <folder of run A> <folder of run B> [--edge-noise]
+ *   bun scripts/ux/compare.ts <folder of run A> <folder of run B>
  *
  * A picture of run A is the same as the one of run B when every pixel outside the 3D canvases (`canvases` of its record in
  * manifest.json, in picture pixels) is byte-equal, and inside them no channel differs by more than 2 of 255 in more than 0.1 % of
@@ -122,16 +122,9 @@ export function diffPictures(a: Png, b: Png, canvases: Rect[]): PictureDiff {
   return diff;
 }
 
-/**
- * Same size, nothing different outside the canvases, and inside them at most 2 levels in at most 0.1 % of their area. With
- * `edgeNoise`, the pixels outside may also differ by up to 2 levels in at most 0.01 % of the picture: the antialiased corners of the
- * same few controls (a search box, a select) move by a level between two launches of Chromium, and nothing in the page moves them.
- */
-export const withinRule = (diff: PictureDiff, options: { edgeNoise?: boolean } = {}): boolean =>
-  diff.sameSize &&
-  (options.edgeNoise ? diff.outsideMax <= 2 && diff.outside <= diff.area * 0.0001 : diff.outside === 0) &&
-  diff.insideMax <= 2 &&
-  diff.inside <= diff.canvasArea * 0.001;
+/** Same size, nothing different outside the canvases, and inside them at most 2 levels in at most 0.1 % of their area. */
+export const withinRule = (diff: PictureDiff): boolean =>
+  diff.sameSize && diff.outside === 0 && diff.insideMax <= 2 && diff.inside <= diff.canvasArea * 0.001;
 
 if (import.meta.main) {
   const [a, b] = Bun.argv.slice(2).filter((arg) => !arg.startsWith('--'));
@@ -139,7 +132,6 @@ if (import.meta.main) {
   const manifest = JSON.parse(readFileSync(join(a, 'manifest.json'), 'utf8')) as {
     captures: Array<{ file: string; canvases?: Rect[] }>;
   };
-  const edgeNoise = Bun.argv.includes('--edge-noise');
   let broken = 0;
   for (const capture of manifest.captures) {
     const other = join(b, capture.file);
@@ -149,7 +141,7 @@ if (import.meta.main) {
       continue;
     }
     const diff = diffPictures(decodePng(readFileSync(join(a, capture.file))), decodePng(readFileSync(other)), capture.canvases ?? []);
-    if (withinRule(diff, { edgeNoise })) continue;
+    if (withinRule(diff)) continue;
     broken++;
     console.log(`DIFF ${capture.file}: ${JSON.stringify(diff)}`);
   }
