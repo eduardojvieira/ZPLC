@@ -10,9 +10,9 @@ Un bloque de función es como una pequeña máquina con una etiqueta.
 
 - Tiene **entradas**, que usted alimenta.
 - Tiene **salidas**, que usted lee.
-- Tiene un interior, que usted no toca, y que **recuerda** cosas entre ciclos.
+- Tiene un interior, que usted no toca, y que **recuerda** cosas entre ciclos de escaneo.
 
-Usted ya conoce bloques de función. Un temporizador `TON` es uno: se le da una entrada y un valor preestablecido, entrega la salida `Q`, y por dentro recuerda cuánto tiempo lleva su entrada en ON. Un contador `CTU` es otro: por dentro recuerda la cuenta. Ninguno olvida entre ciclos, algo que un peldaño simple sí hace.
+Usted ya conoce bloques de función. Un temporizador `TON` es uno: se le da una entrada y un valor preestablecido, entrega la salida `Q`, y por dentro recuerda cuánto tiempo lleva su entrada en ON. Un contador `CTU` es otro: por dentro recuerda la cuenta. Ninguno olvida entre ciclos de escaneo, algo que un peldaño simple sí hace.
 
 El programa solo puede usar un bloque a través de sus entradas y salidas. Eso es una ventaja: quien usa el bloque no necesita saber cómo funciona por dentro.
 
@@ -46,9 +46,9 @@ timing: [ButtonA, LampA, ButtonB, LampB]
 caption: Pulse ButtonA y, un momento después, ButtonB. Cada lámpara lleva su propio tiempo.
 ```
 
-## Su propio bloque de función
+## Ejemplo resuelto
 
-ZPLC permite que un proyecto declare sus propios bloques de función, en texto estructurado, en un archivo junto al programa de escalera. Este es uno pequeño que pone una salida en ON cuando un nivel sube por encima de un límite alto y en OFF cuando baja de un límite bajo, y conserva su salida entre los dos límites:
+ZPLC permite que un proyecto declare sus propios bloques de función, en texto estructurado, en un archivo junto al programa de escalera. Un tanque de agua necesita una alarma que pase a ON cuando el nivel sube por encima de un límite alto y a OFF cuando baja de un límite bajo, y que conserve su estado entre los dos límites. Este bloque lo hace:
 
 ```st
 FUNCTION_BLOCK Hysteresis
@@ -59,9 +59,11 @@ IF Level < Low THEN Out := FALSE; END_IF;
 END_FUNCTION_BLOCK
 ```
 
-Léalo como un plano. `Out` es una salida, y como el bloque se llama en cada ciclo y `Out` no se reinicia al principio, **conserva su último valor** mientras no se cruce ningún límite. Esa es la memoria. Cada instancia tiene su propio `Out`.
+Léalo como un plano. `Out` es una salida, y como el bloque se llama en cada ciclo de escaneo y `Out` no se reinicia al principio, **conserva su último valor** mientras no se cruce ningún límite. Esa es la memoria. Cada instancia tiene su propio `Out`.
 
-Cuando el proyecto tiene este archivo, el editor de escalera muestra `Hysteresis` en la categoría **Proyecto** de su caja de herramientas, junto a `TON` y `CTU`. Usted declara una instancia, coloca el bloque en un peldaño y completa sus entradas.
+ZPLC ejecutó un programa que llama a este bloque con un límite alto de 80 y un límite bajo de 20. El nivel era 50 al empezar, subió a 90 a los {{t:10}} ms, volvió a 50 a los {{t:20}} ms, bajó a 10 a los {{t:30}} ms y volvió a 50 a los {{t:40}} ms. `Out` pasó a ON a los {{t:10}} ms, cuando el nivel superó 80, y siguió en ON cuando el nivel volvió a 50. Pasó a OFF a los {{t:30}} ms, cuando el nivel bajó de 20, y siguió en OFF cuando el nivel volvió a 50.
+
+Cuando el proyecto tiene este archivo, el editor de escalera muestra `Hysteresis` en la sección **Bloques de función** de su caja de herramientas, junto a `TON` y `CTU`. Usted declara una instancia, coloca el bloque en un peldaño y completa sus entradas.
 
 ## Cómo se coloca un bloque en un peldaño
 
@@ -70,7 +72,7 @@ En un peldaño, la energía que llega al bloque entra por una de sus entradas, m
 Dos detalles importan:
 
 - La condición del peldaño delante del bloque alimenta la entrada conectada. Si está en OFF, esa entrada está en OFF.
-- Llamar al bloque es lo que lo hace funcionar. Un bloque en un peldaño al que nunca se llega conserva su memoria, pero sus entradas no se actualizan.
+- El bloque se ejecuta en cada ciclo de escaneo, también cuando no le llega energía, y entonces su entrada conectada está en OFF. Por eso `LampA` pasa a OFF cuando se suelta `ButtonA`: el temporizador se llama con su entrada en OFF.
 
 ## Qué pasa con el tiempo
 
@@ -89,14 +91,14 @@ marks:
 caption: DelayA y DelayB cuentan al mismo tiempo, cada una desde su propio pulsador.
 ```
 
-## Errores frecuentes
+## Errores comunes
 
 > [!WARNING]
-> El error más común es llamar a una instancia desde dos lugares. La segunda llamada cambia la memoria que fijó la primera, y las salidas de ambos lugares se enredan. Una instancia debe llamarse desde exactamente un lugar por ciclo.
+> El error más común es llamar a una instancia desde dos lugares. La segunda llamada cambia la memoria que fijó la primera, y las salidas de ambos lugares se enredan. Una instancia debe llamarse desde exactamente un lugar por ciclo de escaneo.
 
-- Usar una instancia para dos máquinas. Si dos bombas comparten una instancia, comparten una memoria, y detener una detiene la otra.
-- Olvidar una entrada. Una entrada que no se conecta conserva su valor por defecto, normalmente `FALSE`, y el bloque se comporta como si esa entrada nunca ocurriera.
-- Esperar que el bloque conserve su salida cuando no se lo llama. Un bloque solo funciona mientras el programa lo llama.
+- Usar una instancia para dos máquinas. En una ejecución de una estación de bombeo cuyos dos peldaños llamaban a la misma instancia, la segunda bomba pasó a ON a los {{t:10}} ms, cuando solo se había pulsado el pulsador de la primera.
+- Olvidar una entrada. Una entrada que no se completa queda en `FALSE`. En una ejecución de la estación de bombeo de la práctica con la entrada del permisivo omitida en el peldaño de la bomba 2, `Pump2` nunca pasó a ON.
+- Declarar una instancia y no colocarla nunca en un peldaño. Nadie la llama, así que sus salidas nunca cambian.
 
 > [!WARNING]
 > Un bloque de función que arranca una bomba no hace segura a la bomba. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad.
@@ -113,11 +115,11 @@ options:
 ```quiz
 question: ¿Cuál de estas es la memoria de un bloque temporizador?
 options:
-  - { text: 'El tiempo que lleva su entrada en ON.', correct: true, feedback: 'Correcto. Se guarda dentro de la instancia y se conserva de un ciclo al siguiente.' }
+  - { text: 'El tiempo que lleva su entrada en ON.', correct: true, feedback: 'Correcto. Se guarda dentro de la instancia y se conserva de un ciclo de escaneo al siguiente.' }
   - { text: 'El nombre del peldaño que lo llama.', feedback: 'El temporizador no sabe desde dónde se lo llama.' }
-  - { text: 'El valor preestablecido.', feedback: 'El valor preestablecido es una entrada. Usted lo entrega en cada ciclo.' }
+  - { text: 'El valor preestablecido.', feedback: 'El valor preestablecido es una entrada. Usted lo entrega en cada ciclo de escaneo.' }
 ```
 
-## Lo que hará en la práctica
+## Qué hará en la práctica
 
-En la práctica recibe una estación de bombas. El proyecto declara un bloque, `PumpCtl`, en texto estructurado. La bomba 1 ya es un peldaño que llama a su propia instancia. Usted hará que la bomba 2 funcione como la bomba 1, con su propio pulsador de arranque, el mismo pulsador de paro y el mismo permisivo. Luego comprobará que las dos bombas conservan su propio estado.
+En la práctica recibe una estación de bombeo. El proyecto declara un bloque, `PumpCtl`, en texto estructurado. La bomba 1 ya es un peldaño que llama a su propia instancia. Usted hará que la bomba 2 funcione como la bomba 1, con su propio pulsador de arranque, el mismo pulsador de paro y el mismo permisivo, y después pulsará {{ui:learn.check}}. Las dos bombas deben conservar su propio estado. El escenario dura {{t:120}} ms.

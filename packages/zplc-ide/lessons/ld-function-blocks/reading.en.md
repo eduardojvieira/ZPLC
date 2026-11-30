@@ -46,9 +46,9 @@ timing: [ButtonA, LampA, ButtonB, LampB]
 caption: Press ButtonA, then ButtonB a moment later. Each lamp keeps its own time.
 ```
 
-## Your own function block
+## Worked example
 
-ZPLC lets a project declare its own function blocks, in Structured Text, in a file next to the Ladder program. Here is a small one that switches an output on when a level goes above a high limit and off when it falls below a low limit, and keeps its output between the two limits:
+ZPLC lets a project declare its own function blocks, in Structured Text, in a file next to the Ladder program. A water tank needs an alarm that switches on when the level goes above a high limit and off when it falls below a low limit, and that keeps its state between the two limits. This block does it:
 
 ```st
 FUNCTION_BLOCK Hysteresis
@@ -61,7 +61,9 @@ END_FUNCTION_BLOCK
 
 Read it as a plan. `Out` is an output, and because the block is called every scan and `Out` is not reset at the top, it **keeps its last value** whenever neither limit is crossed. That is the memory. Each instance has its own `Out`.
 
-Once the project has this file, the Ladder editor lists `Hysteresis` in the **Project** category of its toolbox, next to `TON` and `CTU`. You declare an instance, place the block in a rung, and fill in its inputs.
+ZPLC ran a program that calls this block with a high limit of 80 and a low limit of 20. The level was 50 at the start, went up to 90 at {{t:10}} ms, came back to 50 at {{t:20}} ms, fell to 10 at {{t:30}} ms and came back to 50 at {{t:40}} ms. `Out` came ON at {{t:10}} ms, when the level went above 80, and stayed ON when the level came back to 50. It went OFF at {{t:30}} ms, when the level fell below 20, and stayed OFF when the level came back to 50.
+
+Once the project has this file, the Ladder editor lists `Hysteresis` in the **Function blocks** section of its toolbox, next to `TON` and `CTU`. You declare an instance, place the block in a rung, and fill in its inputs.
 
 ## How a block sits in a Ladder rung
 
@@ -70,7 +72,7 @@ In a rung, the power that reaches the block enters one of its inputs, marked as 
 Two details matter:
 
 - The rung condition in front of the block feeds the connected input. If it is off, that input is off.
-- Calling the block is what makes it run. A block in a rung that is never reached still keeps its memory, but its inputs are not updated.
+- The block runs on every scan, also when no power reaches it, and then its connected input is off. That is why `LampA` goes OFF when `ButtonA` is released: the timer is called with its input off.
 
 ## What happens over time
 
@@ -94,9 +96,9 @@ caption: DelayA and DelayB count at the same time, each from its own button.
 > [!WARNING]
 > The most common mistake is to call one instance from two places. The second call changes the memory that the first call set, and the outputs of both places become tangled. One instance should be called from exactly one place per scan.
 
-- Using one instance for two machines. If two pumps share an instance, they share a memory, and stopping one stops the other.
-- Forgetting an input. An input you do not wire keeps its default value, usually `FALSE`, and the block behaves as if that input never happens.
-- Expecting the block to keep its output when it is not called. A block only works while the program calls it.
+- Using one instance for two machines. In a run of a pump station whose two rungs called the same instance, the second pump came ON at {{t:10}} ms, when only the button of the first pump had been pressed.
+- Forgetting an input. An input you do not fill in stays `FALSE`. In a run of the pump station of the practice with the permissive input left out of the rung of pump 2, `Pump2` never came ON.
+- Declaring an instance and never placing it in a rung. Nothing calls it, so its outputs never change.
 
 > [!WARNING]
 > A function block that starts a pump does not make the pump safe. An emergency stop is wired in hardware and never depends on the PLC program, and ZPLC makes no safety claim.
@@ -120,4 +122,4 @@ options:
 
 ## What you will do in the practice
 
-In the practice you get a pump station. The project declares a block, `PumpCtl`, in Structured Text. Pump 1 is already a rung that calls its own instance. You will make pump 2 work like pump 1, from its own start button and with the same stop button and permissive. Then you check that the two pumps keep their own state.
+In the practice you get a pump station. The project declares a block, `PumpCtl`, in Structured Text. Pump 1 is already a rung that calls its own instance. You will make pump 2 work like pump 1, from its own start button and with the same stop button and permissive, then press {{ui:learn.check}}. The two pumps must keep their own state. The scenario runs for {{t:120}} ms.
