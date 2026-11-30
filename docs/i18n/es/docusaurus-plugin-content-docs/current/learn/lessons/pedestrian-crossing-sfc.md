@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pedestrian-crossing-sfc. Do not edit. >>> */}
 
-Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por combinación de luces, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.
+Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por fase, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.
 
 ## Datos
 
@@ -19,14 +19,14 @@ Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por c
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`pedestrian-v1`](../plants.md)
 - Requisitos previos: [pedestrian-crossing-states](./pedestrian-crossing-states.md), [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objetivos
 
 - Convierta las fases de un cruce peatonal en los pasos de un diagrama, cada uno con una acción que escribe todas las luces.
-- Salga del paso verde con una transición sobre la solicitud de la planta y recorra las demás fases con transiciones temporizadas.
+- Haga que el cruce salga del paso verde cuando un peatón pide cruzar, y recorra las demás fases en orden.
 
 ## Etapas
 

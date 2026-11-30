@@ -5,13 +5,13 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a safety function, guard wiring or stopping time.",
   "objectives": [
     "Tell a permissive, a condition that must be true for the output to be on, from a command.",
-    "Put a permissive in the same condition that holds the motor, so that it drops the motor and also stops Start from restarting it."
+    "Make a guard that opens stop the motor, and make Start do nothing while the guard is open."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/MotorPlant.st the first assignment holds Command with a seal-in and the second sets Running when the plant reports AtSpeed. Add GuardClosed with AND to the first assignment, so that an open guard drops Command and blocks Start.",
+      "body": "In src/MotorPlant.st the motor starts with Start, holds itself, and stops with Stop. Make an open guard (GuardClosed FALSE) stop the motor, make Start do nothing while the guard is open, and keep the motor stopped when the guard closes until a new Start.",
       "checkpoint": "Command is on only while the guard is closed, and Running still needs the plant's AtSpeed."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it; add AND GuardClosed to the whole condition of Command, outside the brackets that hold Start and Command.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it; the motor must stop when the guard opens, Start must do nothing while the guard is open, and the motor must stay stopped when the guard closes until a new Start.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the motor plant answering your outputs.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the motor plant answering your outputs.",
       "checkpoint": "The scenario is named MotorInterlock and contains {{assertions}} assertions."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Why is a permissive on the whole condition safer than a permissive only on Start? Put GuardClosed next to Start and see which assertion fails.",
-      "checkpoint": "A permissive that gates only Start lets a running motor ignore an open guard. The scenario shows the logic only; it is not a safety function and does not replace a safety-rated guard interlock."
+      "body": "The guard opens while the motor runs and closes later. Which is worse here: a motor that keeps running when the guard opens, or a motor that restarts by itself when the guard closes? Which assertion of the scenario would notice each one?",
+      "checkpoint": "Both are wrong. The first is checked at {{t:50}} ms and the second at {{t:80}} ms; what the assertions check is tested, nothing else is."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Command may be TRUE only if the guard is closed, Stop is not pressed, and either Start is pressed or Command was already TRUE."
+      "text": "Look at {{t:50}} ms, when the guard opens, and at {{t:60}} ms, when Start is pressed with the guard open. What does Command do in the starter at each, and what should it do?"
     },
     {
       "level": 2,
-      "text": "Command := (Start OR Command) AND NOT Stop AND GuardClosed; Do not put GuardClosed inside the brackets with Start."
+      "text": "Command may be TRUE only if the guard is closed, Stop is not pressed, and either Start is pressed or Command was already TRUE: Command := (Start OR Command) AND NOT Stop AND GuardClosed; Do not put GuardClosed inside the brackets with Start."
     }
   ],
   "faultCases": [
-    "The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it; add AND GuardClosed to the whole condition of Command, outside the brackets that hold Start and Command."
+    "The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it; the motor must stop when the guard opens, Start must do nothing while the guard is open, and the motor must stay stopped when the guard closes until a new Start."
   ]
 }

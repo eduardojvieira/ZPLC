@@ -68,6 +68,8 @@ export interface PlantRenderer {
 }
 
 export interface RendererOptions {
+  /** Aborted when the view closed while the renderer loaded: its canvas may belong to another renderer by then. */
+  signal?: AbortSignal;
   quality?: QualityLevel;
   /** How long a lost context may stay lost before `unavailable` is reported. */
   restoreTimeoutMs?: number;
@@ -289,6 +291,21 @@ function meanColour(image: unknown, out: THREE_NS.Color): void {
   out.setRGB(r / n, g / n, b / n);
 }
 
+/**
+ * Gives a material its maps. Three compiles a map into the shader only when the material is updated, and the maps of a set load in
+ * any order: each one that comes or goes asks for the update, or the last to load (a roughness) would be missing from the picture.
+ */
+export function setMaps(m: THREE_NS.MeshStandardMaterial, maps: Partial<Record<MapName, THREE_NS.Texture>> | null): void {
+  const next = {
+    map: maps?.basecolor ?? null,
+    normalMap: maps?.normal ?? null,
+    roughnessMap: maps?.roughness ?? null,
+    metalnessMap: maps?.metalness ?? null,
+  };
+  if ((Object.keys(next) as (keyof typeof next)[]).some((key) => next[key] !== m[key])) m.needsUpdate = true;
+  Object.assign(m, next);
+}
+
 interface TextureSet {
   /** The maps whose image has loaded; a map that failed to load is left out, so the surface falls back to its plain colour. */
   maps: Partial<Record<MapName, THREE_NS.Texture>>;
@@ -422,16 +439,6 @@ export function createRenderer(
     const c = new THREE.Color(hex);
     if (!set) return c;
     return c.setRGB(c.r / Math.max(set.mean.r, 0.01), c.g / Math.max(set.mean.g, 0.01), c.b / Math.max(set.mean.b, 0.01));
-  };
-  const setMaps = (m: THREE_NS.MeshStandardMaterial, maps: Partial<Record<MapName, THREE_NS.Texture>> | null): void => {
-    const next = {
-      map: maps?.basecolor ?? null,
-      normalMap: maps?.normal ?? null,
-      roughnessMap: maps?.roughness ?? null,
-      metalnessMap: maps?.metalness ?? null,
-    };
-    if (next.map !== m.map || next.normalMap !== m.normalMap) m.needsUpdate = true;
-    Object.assign(m, next);
   };
   // A belt's band scrolls its own copies of the rubber maps (a copy shares the image, not the offset).
   const bandMaps = new Map<string, Partial<Record<MapName, THREE_NS.Texture>>>();
@@ -1209,6 +1216,8 @@ export async function loadRenderer(
       import('three/examples/jsm/environments/RoomEnvironment.js'),
       import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     ]);
+    // Two renderers on one canvas share one GL context: making the late one leaves that context in a state the other does not know of.
+    if (options.signal?.aborted) return { unavailable: 'The 3D view was closed before it loaded' };
     return createRenderer(canvas, scene, options, THREE, { RoomEnvironment, RoundedBoxGeometry });
   } catch (error) {
     return { unavailable: `The 3D view could not be loaded: ${error instanceof Error ? error.message : String(error)}` };

@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/capstone-packing-station. Do not edit. >>> */}
 
-Turn a written description of a small packing station into a Structured Text program, using a seal-in, an emergency stop, a counter, a timer and a latched fault, and prove it with a scenario that also checks what must not happen.
+Turn a written description of a small packing station into a Structured Text program: a belt that stays on and stops for every reason the description gives, a batch of three parts and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.
 
 ## Facts
 
@@ -19,13 +19,13 @@ Turn a written description of a small packing station into a Structured Text pro
 - Estimated time: 60 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
 
 ## Objectives
 
-- Turn five written requirements into one Structured Text program that combines a seal-in, an emergency stop, a counter, a timer and a latched fault.
+- Turn five written requirements into one Structured Text program: a belt that stays on and stops for every reason the description gives, a batch of three parts, and a fault for a blocked sensor.
 - Read a scenario that checks both what must happen and what must not happen, and use its failed assertions to find the requirement you missed.
 
 ## Stages

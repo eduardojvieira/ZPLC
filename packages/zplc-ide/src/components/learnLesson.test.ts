@@ -169,7 +169,8 @@ describe('Learn lesson catalog', () => {
       'Pump ON/Alarm NORMAL 10–60 ms; Pump OFF/Alarm NORMAL 70 ms; OFF/ALARM 80–90; OFF/NORMAL 100–110; OFF/ALARM 120–130; OFF/NORMAL ' +
         '140–150.',
     );
-    for (const name of ['PumpLatched', 'FaultLatched', 'ResetArmed']) expect(es[2]?.stages[0]?.body).toContain(name);
+    for (const name of ['PumpLatched', 'FaultLatched', 'ResetArmed'])
+      for (const lesson of [es[2], en[2]]) expect(lesson?.hints.at(-1)).toContain(name);
     expect(es[2]?.stages[4]?.body).toContain('80/100/120/140');
     expect(en[2]?.stages[4]?.body).toContain('80/100/120/140');
     expect(es[3]).toMatchObject({
@@ -189,7 +190,8 @@ describe('Learn lesson catalog', () => {
     expect(en[3]?.stages[1]?.checkpoint).toBe(
       'Belt ON 10–40; Diverter ON only 30; FaultLamp ON and Belt OFF 50–80. Reset at 60 does not release while JamDetected remains active.',
     );
-    for (const name of ['Requested', 'Faulted', 'MetalLatched']) expect(es[3]?.stages[0]?.body).toContain(name);
+    for (const name of ['Requested', 'MetalLatched']) expect(es[3]?.stages[0]?.body).toContain(name);
+    for (const lesson of [es[3], en[3]]) expect(lesson?.hints.at(-1)).toContain('Faulted');
     expect(es[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 a 30, jam 50');
     expect(en[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 at 30, jam 50');
     expect(es[3]?.stages[5]?.body).toBe('La aserción NEVER cubre DiverterCommand ON con BeltCommand OFF solo en este escenario.');
@@ -263,9 +265,9 @@ describe('Learn lesson catalog', () => {
     expect(es[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON y Running OFF; 30: ambos ON; 40: ambos OFF.');
     expect(en[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON and Running OFF; 30: both ON; 40: both OFF.');
     expect(es[5]?.stages[4]?.checkpoint).toBe('La matriz y la traza registradas muestran el avance discreto de speed/AtSpeed.');
-    expect(en[5]?.stages[0]?.checkpoint).toBe('Command reflects the request; Running also depends on AtSpeed.');
-    expect(es[5]?.stages[0]?.body).toContain('Requested, Command y Running');
-    expect(en[5]?.stages[0]?.body).toContain('Requested, Command, and Running');
+    expect(en[5]?.stages[0]?.checkpoint).toBe('Command stays ON from Start until Stop; Running also needs AtSpeed.');
+    expect(es[5]?.hints.at(-1)).toContain('Requested');
+    expect(en[5]?.hints.at(-1)).toContain('Requested');
     expect(es[5]?.stages[4]?.body).toContain('10 con 30 ms');
     expect(en[5]?.stages[4]?.body).toContain('10 with 30 ms');
     expect(es[5]?.stages[5]?.body).toBe(

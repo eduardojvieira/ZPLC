@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pedestrian-crossing-sfc. Do not edit. >>> */}
 
-Draw the pedestrian crossing as a Sequential Function Chart with one step per light combination, and check that WALK shows only while the vehicles are red.
+Draw the pedestrian crossing as a Sequential Function Chart with one step per phase, and check that WALK shows only while the vehicles are red.
 
 ## Facts
 
@@ -19,14 +19,14 @@ Draw the pedestrian crossing as a Sequential Function Chart with one step per li
 - Estimated time: 25 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`pedestrian-v1`](../plants.md)
 - Prerequisites: [pedestrian-crossing-states](./pedestrian-crossing-states.md), [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objectives
 
 - Turn the phases of a pedestrian crossing into the steps of a chart, each with an action that sets every light.
-- Leave the green step with a transition on the plant's request and move through the other phases with timed transitions.
+- Make the crossing leave the green step when a pedestrian asks to cross, and run through the other phases in order.
 
 ## Stages
 

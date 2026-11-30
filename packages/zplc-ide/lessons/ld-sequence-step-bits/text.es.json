@@ -5,13 +5,13 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra el tiempo de recorrido de las válvulas, el comportamiento del motor del mezclador ni la medición de nivel del tanque.",
   "objectives": [
     "Explique una secuencia como bits de paso, de los cuales exactamente uno está en ON a la vez y una transición pasa la secuencia al siguiente.",
-    "Escriba una transición en escalera como dos acciones en el mismo ciclo: activar el bit del paso siguiente y desactivar el del paso actual."
+    "Escriba una transición en escalera de modo que la secuencia pase de un paso al siguiente en un solo ciclo de escaneo."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/TankSequence.ld.json la secuencia tiene tres bits de paso, StepFill, StepMix y StepDrain, y un temporizador para cada uno. La transición de llenado a mezcla ya está escrita, con un peldaño que activa StepMix y otro que desactiva StepFill. Falta la transición de mezcla a vaciado. La secuencia debe dejar el paso de mezcla por el de vaciado cuando termine el tiempo de mezcla, con un solo bit de paso en ON a la vez.",
+      "body": "En src/TankSequence.ld.json la secuencia tiene tres bits de paso, StepFill, StepMix y StepDrain, y un temporizador para cada uno. La transición de llenado a mezcla ya está escrita. Falta la transición de mezcla a vaciado. La secuencia debe dejar el paso de mezcla por el de vaciado cuando termine el tiempo de mezcla, con un solo bit de paso en ON a la vez.",
       "checkpoint": "Usted puede decir qué paso debe seguir al de mezcla, y qué debe haber ocurrido antes."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire los dos peldaños de la transición de llenado a mezcla: una transición activa el paso siguiente y desactiva el actual en el mismo ciclo. ¿Qué paso viene después de la mezcla, y qué le indica que la mezcla terminó?"
+      "text": "Mire la transición de llenado a mezcla. ¿Qué paso viene después de la mezcla, y qué le indica que la mezcla terminó?"
     },
     {
       "level": 2,
-      "text": "Copie los dos peldaños de transición de arriba. Use StepMix y MixTimer.Q como contactos, con una bobina set sobre StepDrain en un peldaño y una bobina reset sobre StepMix en el otro."
+      "text": "Una transición activa el paso siguiente y desactiva el actual en el mismo ciclo. Copie los dos peldaños de transición de arriba. Use StepMix y MixTimer.Q como contactos, con una bobina set sobre StepDrain en un peldaño y una bobina reset sobre StepMix en el otro."
     }
   ],
   "faultCases": ["El programa inicial nunca sale del paso de mezcla: Mixer sigue en ON a los {{t:100}} ms y DrainValve sigue en OFF."]

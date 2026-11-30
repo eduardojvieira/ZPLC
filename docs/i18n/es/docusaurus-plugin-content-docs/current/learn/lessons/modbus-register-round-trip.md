@@ -19,13 +19,13 @@ Escriba un registro de retención con un bloque Modbus TCP, vuelva a leerlo cuan
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [structures-arrays-call-panel](./structures-arrays-call-panel.md)
 
 ## Objetivos
 
-- Escriba un registro de retención con MB_WRITE_HREG y vuelva a leerlo con MB_READ_HREG, en ese orden, usando la salida DONE del primer bloque como disparo del segundo.
+- Escriba un registro de retención con MB_WRITE_HREG y luego vuelva a leerlo con MB_READ_HREG cuando haya terminado la escritura.
 - Compare el valor leído con el valor escrito, e informe un ERROR de cualquiera de los dos bloques.
 - Indique qué muestra un doble de loopback y qué no muestra.
 

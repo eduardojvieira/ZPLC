@@ -19,13 +19,13 @@ Walk through pedestrian-crossing states with mutually consistent vehicle and ped
 - Estimated time: 25 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`pedestrian-v1`](../plants.md)
 - Prerequisites: [edge-counter-pulses](./edge-counter-pulses.md)
 
 ## Objectives
 
-- Model the crossing as numbered states, each with an explicit output combination.
+- Give every phase of the crossing one explicit, consistent combination of vehicle and pedestrian lamps.
 - Show WALK only while the vehicles are red.
 
 ## Stages

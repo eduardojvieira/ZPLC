@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-fbd. Do not edit. >>> */}
 
-Conecte un permisivo al reinicio de un biestable RS para que el motor funcione solo mientras la protección esté cerrada, y compruébelo con la planta del motor y su realimentación de velocidad.
+Haga que un motor funcione solo mientras su protección esté cerrada, de modo que una protección abierta lo detenga y Start no pueda volver a ponerlo en marcha, y compruébelo con la planta del motor y su realimentación de velocidad.
 
 ## Datos
 
@@ -19,14 +19,14 @@ Conecte un permisivo al reinicio de un biestable RS para que el motor funcione s
 - Tiempo estimado: 25 minutos
 - Lenguajes: FBD
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`motor-v1`](../plants.md)
 - Requisitos previos: [interlock-guard-permissive](./interlock-guard-permissive.md), [boolean-logic-two-hand-guard-fbd](./boolean-logic-two-hand-guard-fbd.md)
 
 ## Objetivos
 
 - Distinga un permisivo, una condición que debe ser TRUE para que la salida esté en ON, de una orden.
-- Conecte el permisivo al reinicio de un biestable RS, que es dominante al reinicio, para que una protección abierta suelte el motor y además impida que Start lo rearranque.
+- Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta.
 
 ## Etapas
 

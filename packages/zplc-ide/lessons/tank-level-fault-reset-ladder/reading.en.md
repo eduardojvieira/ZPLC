@@ -15,14 +15,16 @@ Ladder has two coils made for this.
 
 So the pattern has two rungs: one sets the latch when the fault appears, and one resets it when a person asks for it.
 
+## Worked example
+
+An oven switches its heater off when it overheats. The sensor is `Overheat`, the reset button is `Reset`, the fault latch is `Locked` and the alarm lamp is `Alarm`.
+
 ```ld-figure
 src: reading/oven-latch.ld.json
 caption: An overheat latch. Rung 1 sets it, rung 2 resets it, and rung 3 shows it on a lamp.
 ```
 
-## Resetting only when it is safe
-
-Look at rung 2. It resets `Locked` only when three things are true: the latch is on, the overheat is gone, and the reset button is pressed. The middle condition is the important one. Without it, a reset that is pressed while the overheat is still present would clear the latch, and the alarm would hide a fault that is still happening.
+Look at rung 2. It resets `Locked` only when three things are true: the latch is on, the overheat is gone, and the reset button is pressed. The middle condition is the important one. Without it, a reset that is pressed while the overheat is still present would clear the latch, and the alarm would go off for as long as the button is held although the fault is still happening.
 
 A good rule: **a reset must never clear a fault that is still happening**, and a reset must be an **action** by a person, not a state. The practice uses the same idea for a pump.
 
@@ -59,9 +61,9 @@ Between the moment the overheat disappears and the moment `Reset` is pressed, th
 
 A PLC solves the rungs from top to bottom, one scan at a time, and a variable keeps the value that the last rung gave it. So when two rungs write the same bit, **the lower one wins**.
 
-Imagine that rung 1 sets `Locked` when the fault is present, and rung 2 resets it when reset is pressed. If both conditions are true in the same scan, the later rung, the reset, wins, and the fault is cleared although it is still there. That is why the reset rung needs the "fault is gone" condition. It is also why you should place the rungs in a sensible order: set rungs first, reset rungs after them, and the outputs that read the latch at the end.
+Imagine that rung 1 sets `Locked` when the fault is present, and rung 2 resets it when reset is pressed. If both conditions are true in the same scan, the later rung, the reset, wins, and the fault is cleared although it is still there. ZPLC ran the oven with the rung 2 condition "the overheat is gone" removed: with the overheat on from 1 s, the alarm went OFF the moment `Reset` was pressed at 1.5 s and came back ON when it was released at 2 s. That is why the reset rung of the oven needs the "fault is gone" condition.
 
-The same applies to outputs. A rung that drives an alarm lamp from the latch should come **after** the rungs that change the latch. If it came before, the lamp would show the latch of the previous scan, one scan late.
+The same applies to a rung that reads a bit. It sees what the rungs above it wrote in this scan, and what the rungs below it wrote in the previous scan. ZPLC ran the oven with the lamp rung moved above the two latch rungs: `Alarm` came ON at 1.01 s instead of 1 s, one scan late.
 
 ## Common mistakes
 
@@ -70,15 +72,15 @@ The same applies to outputs. A rung that drives an alarm lamp from the latch sho
 
 - Using a plain coil for a fault. The coil follows the input, so the fault disappears with the input.
 - Letting the reset clear the fault while the cause is still present.
-- Letting a held reset button clear a new fault at once. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again.
-- Putting an output rung before the latch rungs, so that it shows old values.
+- Letting a reset button that is already held down clear the latch the moment the fault goes away. In a run of the oven with `Reset` held from 0.5 s, the alarm went OFF at 2 s, when the overheat ended, and nobody had pressed anything after the fault. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again.
+- Reading a bit in a rung that is above the rungs that write it. The rung sees the value of the previous scan.
 
 ## Check yourself
 
 ```quiz
 question: Overheat is still on and the operator presses Reset. The reset rung does not check Overheat. What happens in the same scan?
 options:
-  - { text: 'The latch is cleared although the fault is still there, so the alarm hides a real fault.', correct: true, feedback: 'Right. A reset must not act on a fault that is still happening.' }
+  - { text: 'The latch is cleared although the fault is still there, so the alarm goes OFF while Reset is held.', correct: true, feedback: 'Right. A reset must not act on a fault that is still happening.' }
   - { text: 'Nothing, because a set coil always beats a reset coil.', feedback: 'Not in a PLC. The rung solved last decides.' }
 ```
 
@@ -92,4 +94,6 @@ options:
 
 ## What you will do in the practice
 
-In the practice you get a tank pump that follows a level plant. The pump rung and the alarm rung are written. You will make the alarm stay on after the fault input goes away, until a fresh press of Reset after the fault has gone. Pay attention to the order of the rungs.
+The starting program has a pump rung and an alarm rung. The alarm rung lights `Alarm` while `EStop` or `PumpFault` is on, so `Alarm` falls as soon as the fault input goes away. In the scenario the pump starts at {{t:10}} ms and stops at {{t:70}} ms. `PumpFault` comes on at {{t:80}} ms and goes away at {{t:90}} ms. `Reset` is pressed at {{t:100}} ms, after the fault has gone. `EStop` comes on at {{t:120}} ms and goes away at {{t:130}} ms, and `Reset` is pressed again at {{t:140}} ms.
+
+You will make `Alarm` stay ON from the fault until the press of `Reset` that follows it: ON at {{t:80}} ms, OFF at {{t:100}} ms, ON again at {{t:120}} ms and OFF at {{t:140}} ms. `Pump` and `Alarm` are never ON together. A `Reset` that is held down while a fault is present must not clear it. The oven program with the names of this practice is not enough, even if {{ui:learn.check}} passes: it keeps only one of the two faults, and a held `Reset` clears it the moment the fault goes away. The scenario does not look at `Alarm` between {{t:120}} and {{t:140}} ms and never holds `Reset` through a fault, so try both yourself. Then press {{ui:learn.check}}.

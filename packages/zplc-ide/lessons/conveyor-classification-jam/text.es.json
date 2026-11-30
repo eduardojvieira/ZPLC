@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Conveyor.st, conserve Requested y MetalLatched y agregue Faulted; los sensores pertenecen a la planta.",
+      "body": "En src/Conveyor.st el programa ya clasifica las piezas y maneja el desviador: Requested guarda la solicitud del operador de poner en marcha la cinta, y MetalLatched marca una pieza metálica en camino al desviador. Los sensores pertenecen a la planta. La cinta todavía no reacciona a un atasco.",
       "checkpoint": "La lógica solo acciona salidas a partir de los sensores registrados por la planta."
     },
     {
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edite",
       "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
       "checkpoint": "El escenario requerido se llama Conveyor01 y contiene {{assertions}} aserciones."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Un atasco tiene prioridad sobre todo lo demás: con JamDetected en TRUE, active y retenga una memoria Faulted y anule la solicitud de la cinta, de modo que la cinta quede detenida aunque la entrada de atasco desaparezca."
+      "text": "Abra la traza a los {{t:50}} ms, cuando la planta informa el atasco. ¿Qué salida no es la que un atasco necesita, y qué instrucción del programa la decide? Luego piense qué debe hacer la máquina si la entrada de atasco desapareciera a los {{t:60}} ms."
     },
     {
       "level": 2,
-      "text": "Calcule BeltCommand como Requested AND NOT Faulted, FaultLamp como Faulted OR JamDetected, y borre Faulted con Reset solo cuando JamDetected sea FALSE."
+      "text": "Un atasco debe tener prioridad sobre todo lo demás. Agregue Faulted : BOOL := FALSE; a la sección VAR. Cuando JamDetected sea TRUE, ponga Faulted en TRUE y borre Requested, de modo que la cinta quede detenida aunque la entrada de atasco desaparezca. Borre Faulted con Reset solo cuando JamDetected sea FALSE. Después calcule BeltCommand como Requested AND NOT Faulted y FaultLamp como Faulted OR JamDetected, en lugar de las instrucciones BeltCommand := Requested; y FaultLamp := JamDetected; del proyecto inicial. Ponga las instrucciones sobre Faulted antes de ellas."
     }
   ],
   "faultCases": [

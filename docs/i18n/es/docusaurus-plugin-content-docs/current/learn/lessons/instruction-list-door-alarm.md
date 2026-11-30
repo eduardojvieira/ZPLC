@@ -19,14 +19,14 @@ Complete un programa en lista de instrucciones para que una alarma de puerta se 
 - Tiempo estimado: 20 minutos
 - Lenguajes: IL
 - Rutas: Simulación, Hardware
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md)
 
 ## Objetivos
 
 - Lea un programa en lista de instrucciones como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo.
-- Use LD, AND, OR, ANDN y ST, y vea que mover una instrucción cambia la lógica.
+- Combine cada operando con el resultado actual, línea por línea, y vea que mover una instrucción cambia la lógica.
 
 ## Etapas
 

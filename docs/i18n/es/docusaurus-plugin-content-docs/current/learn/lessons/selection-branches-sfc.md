@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/selection-branches-sfc. Do not edit. >>> */}
 
-Envíe una pieza a la bahía pequeña o a la grande con dos transiciones que salen del mismo paso, y deje que su prioridad decida cuál se activa.
+Envíe cada pieza a la bahía pequeña o a la grande, y no abra nunca las dos compuertas.
 
 ## Datos
 
@@ -19,14 +19,14 @@ Envíe una pieza a la bahía pequeña o a la grande con dos transiciones que sal
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objetivos
 
 - Lea una divergencia de selección como varias transiciones que salen de un paso, de las cuales se activa como máximo una.
-- Use la prioridad de una transición para decidir qué rama gana cuando se cumple más de una condición.
+- Asegúrese de que, cuando es posible más de un camino desde un paso, se tome solo el correcto.
 
 ## Etapas
 

@@ -17,16 +17,16 @@ Follow the same order every time. It keeps you from changing the program before 
 5. Read the trace to see when each value changed.
 6. Fix the bug, release every force, and check again.
 
-## A lamp that does the opposite
+## Worked example
 
-Here is a small program with a bug. A warning lamp should light while a door is **open**. The door switch `DoorClosed` is TRUE while the door is closed. The programmer drew a normally open contact, which conducts when its variable is TRUE.
+Here is a small program with a bug, on a machine other than the one in the practice. A warning lamp should light while a door is **open**. The door switch `DoorClosed` is TRUE while the door is closed. The programmer drew a normally open contact, which conducts when its variable is TRUE.
 
 ```ld-figure
 src: reading/door-lamp-bug.ld.json
 caption: "The lamp follows the switch directly"
 ```
 
-Press Run, then play with the switch. First write the symptom: the lamp is on when the door is closed, and off when it is open. That is the opposite of what we want.
+Press {{ui:learnReading.try.run}}, then play with the switch. First write the symptom: the lamp is on when the door is closed, and off when it is open. That is the opposite of what we want.
 
 ```ld-try
 src: reading/door-lamp-bug.ld.json
@@ -49,7 +49,7 @@ caption: "Lamp and DoorClosed have the same shape: the rung copies the switch"
 
 ## The Watch table
 
-The **Watch table** lists variables and their live values while a program runs in Simulation. You add a variable by its path, for example `Motor`, and its value updates as the program scans. Use it first, always. Most bugs show themselves in a table of five values: an output that is ON when it should be OFF, or an input that never changes.
+The **Watch table** lists variables and their live values while a program runs in Simulation. You add a variable by its path, for example `Motor`, and its value updates as the program scans. Use it first, always. Most bugs show themselves in a short table of values: an output that is ON when it should be OFF, or an input that never changes.
 
 Look at inputs and outputs together. If an output is wrong while its inputs are right, the bug is in the rungs. If an input is not what you expected, the problem is outside the program: the sensor, the wiring, or the simulated plant.
 
@@ -61,7 +61,7 @@ Use a breakpoint when a value changes too fast to see, or when you want to know 
 
 ## Force, in simulation only
 
-**Force** holds a variable at a value that you choose, whatever the program or the plant says. In the Watch table, each variable has a Force action. A forced value stays until you release it; the table warns you with the number of active forces, and a Release all forces action clears them.
+**Force** holds a variable at a value that you choose, whatever the program or the plant says. In the Watch table, each variable has a Force action. A forced value stays until you release it: clear the {{ui:workbench.watch.force}} check box of its row. The table warns you with the number of active forces. The {{ui:workbench.watch.releaseAll}} button of that warning works only with a board connected, so in Simulation you release each force in its row.
 
 Forcing an input is a good experiment. If you force `DoorClosed` to FALSE and the lamp does not change, the rung does not depend on that input the way you thought. If it changes, you have found the path.
 
@@ -83,12 +83,19 @@ caption: "A normally closed contact lights the lamp while the door is open"
 
 After a fix, always do two things. Release every force, because a forgotten force hides the real behavior of your program. Then run the check again and look at the result, not at your belief that you fixed it.
 
+## Common mistakes
+
+- Changing the program before writing down the symptom. Without the sentence "when X happens, Y should happen, but Z happens", you do not know what a fix has to achieve.
+- Expecting live values from a program that is not running. The Watch table shows live values only while a program runs, here in Simulation.
+- Forcing a value to make the symptom go away. A force hides the symptom and tells you nothing about the cause.
+- Leaving a force active after the experiment. A forced value stays until you release it, and it hides the real behavior of your program.
+
 ## Check yourself
 
 ```quiz
 question: "You fixed a bug, but an input is still forced from your experiment. What do you do before you check?"
 options:
-  - { text: "Release all forces", correct: true, feedback: "A forced value is not the program's behavior. Release it, then check." }
+  - { text: "Release the force", correct: true, feedback: "A forced value is not the program's behavior. Release it, then check." }
   - { text: "Leave it, the program is fixed", feedback: "The force keeps the input at your value, so the result would not show the real program." }
   - { text: "Delete the rung", feedback: "The rung is not the problem. The force is." }
 ```
@@ -103,4 +110,4 @@ options:
 
 ## What you will do in the practice
 
-In the practice you get a motor program with a realistic bug: the stop button does not stop the motor. You will apply the method: watch `Motor`, `StartPB` and `StopOK`, set a breakpoint on the rung, force `StopOK` and see that nothing changes, read the Trace, and then correct the rung. Finally you release every force and press Check. The scenario grades the fixed behavior only.
+In the practice you get a motor program with a realistic bug: the stop button does not stop the motor. You will apply the method: watch `Motor`, `StartPB` and `StopOK`, set a breakpoint on the rung, force `StopOK` and see that nothing changes, read the Trace, and then correct the rung. Finally you release every force and press {{ui:learn.check}}. The scenario grades the fixed behavior only.

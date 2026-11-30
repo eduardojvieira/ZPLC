@@ -19,14 +19,14 @@ Edit a Function Block Diagram so that MB_READ_COIL reads coil 4 back once MB_WRI
 - Estimated time: 25 minutes
 - Languages: FBD
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [modbus-register-round-trip](./modbus-register-round-trip.md), [counter-batch-fbd](./counter-batch-fbd.md)
 
 ## Objectives
 
 - Call a Modbus client block in a Function Block Diagram, with its inputs fed from constants that both blocks share, so that the write and the read name the same server and coil.
-- Chain two requests with a wire from the DONE output of the first block to the EN input of the second.
+- Make a second request start only after the first one has finished.
 
 ## Stages
 

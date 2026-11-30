@@ -5,13 +5,13 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a physical conveyor or jam clearance.",
   "objectives": [
     "Describe a conveyor as three steps, with the sorting memory kept in a local variable that the running action updates.",
-    "Move from RUNNING to FAULT on the jam sensor, and leave FAULT only when Reset is pressed and the jam is gone."
+    "Stop the belt and light the fault lamp when the plant reports a jam, and leave the fault only when Reset is pressed and the jam is gone."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Conveyor.sfc.json the steps STOPPED, RUNNING and FAULT, their actions and the transitions from STOPPED to RUNNING (Start), from RUNNING to STOPPED (Stop) and from FAULT to STOPPED (Reset AND NOT JamDetected) are drawn; the sensors belong to the plant. Add the missing transition from RUNNING to FAULT on JamDetected with priority 1, so that a jam wins over Stop.",
+      "body": "In src/Conveyor.sfc.json the steps STOPPED, RUNNING and FAULT, their actions and the transitions from STOPPED to RUNNING (Start), from RUNNING to STOPPED (Stop, priority 2) and from FAULT to STOPPED (Reset AND NOT JamDetected) are drawn; the sensors belong to the plant. A jam while the belt runs is not handled. The belt must stop and FaultLamp must light when the plant reports a jam, and a jam must win over Stop when both arrive on the same scan.",
       "checkpoint": "The belt runs after Start, the diverter fires once for the metal part, and a jam stops the belt and lights FaultLamp."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter has no transition from RUNNING to FAULT, so a jam changes nothing: the belt keeps running and FaultLamp stays off; add a transition from RUNNING to FAULT whose condition is JamDetected and whose priority is 1.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off; a jam must stop the belt and light FaultLamp, and it must win over Stop when both arrive on the same scan.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named ConveyorSfc and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "A transition has a source step, a target step and a condition. The transition from FAULT to STOPPED is already there; copy its shape for RUNNING to FAULT."
+      "text": "A transition has a source step, a target step and a condition. Ask which step the machine is in when a jam can happen, and what the starter does there."
     },
     {
       "level": 2,
-      "text": "Add a transition with fromStep step_running, toStep step_fault, the condition JamDetected and priority 1."
+      "text": "The transition from FAULT to STOPPED is already there; copy its shape for RUNNING to FAULT. Add a transition with fromStep step_running, toStep step_fault, the condition JamDetected and priority 1."
     }
   ],
   "faultCases": [
-    "The starter has no transition from RUNNING to FAULT, so a jam changes nothing: the belt keeps running and FaultLamp stays off; add a transition from RUNNING to FAULT whose condition is JamDetected and whose priority is 1."
+    "The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off; a jam must stop the belt and light FaultLamp, and it must win over Stop when both arrive on the same scan."
   ]
 }

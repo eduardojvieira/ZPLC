@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import * as THREE from 'three';
 import type { BodyPose, PartView, PlantSceneFile } from '../contracts';
-import { createFrameStats, createRenderer, loadRenderer, pieceGeometry, watchContext } from './renderer';
+import { createFrameStats, createRenderer, loadRenderer, pieceGeometry, setMaps, watchContext } from './renderer';
 import { paletteFor } from './displayModes';
 import { partColour, roleLook } from './look';
 import { extrusion, piece, pieceExtent, slotted, slottedSection } from './models/shared';
@@ -51,6 +51,35 @@ describe('renderer', () => {
     expect('unavailable' in r && r.unavailable.length > 0).toBe(true);
     const lazy = await loadRenderer(canvas, scene, { quality: 'low' });
     expect('unavailable' in lazy).toBe(true);
+  });
+
+  it('VIS-015 a material is compiled again for every map that loads, whichever of the set loads last', () => {
+    for (const last of ['basecolor', 'normal', 'roughness', 'metalness'] as const) {
+      const all = {
+        basecolor: new THREE.Texture(),
+        normal: new THREE.Texture(),
+        roughness: new THREE.Texture(),
+        metalness: new THREE.Texture(),
+      };
+      const m = new THREE.MeshStandardMaterial();
+      setMaps(m, { ...all, [last]: undefined });
+      const before = m.version;
+      setMaps(m, all);
+      expect([last, m.version > before]).toEqual([last, true]);
+      const settled = m.version;
+      setMaps(m, all);
+      expect([last, m.version]).toEqual([last, settled]);
+    }
+  });
+
+  it('VIS-006 a view that closed while its renderer loaded never takes the GL context of the canvas', async () => {
+    let contexts = 0;
+    const canvas = { getContext: () => (contexts++, null) } as unknown as HTMLCanvasElement;
+    const closed = new AbortController();
+    const loading = loadRenderer(canvas, scene, { quality: 'low', signal: closed.signal });
+    closed.abort();
+    expect('unavailable' in (await loading)).toBe(true);
+    expect(contexts).toBe(0);
   });
 
   it('VIS-006 a lost context emits lost and a restored one emits restored', () => {

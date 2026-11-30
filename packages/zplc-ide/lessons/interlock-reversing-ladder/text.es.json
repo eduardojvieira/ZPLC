@@ -4,7 +4,7 @@
   "summary": "Edite dos peldaños en diagrama de escalera para que un motor con inversión de giro nunca cierre a la vez sus contactores Forward y Reverse, y para que la pérdida del permisivo de lubricación apague cualquiera de los dos sentidos.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una función de seguridad, contactores con enclavamiento mecánico ni cableado.",
   "objectives": [
-    "Distinga un enclavamiento, un contacto que mantiene una salida apagada mientras otra está encendida, de un permisivo, un contacto que debe estar cerrado para que una salida funcione.",
+    "Distinga un enclavamiento, una regla que mantiene una salida apagada mientras otra está encendida, de un permisivo, una condición que debe estar en TRUE para que una salida funcione.",
     "Haga que dos bobinas se excluyan mutuamente, de modo que una nunca funcione mientras la otra está en ON, junto con Stop y el permisivo."
   ],
   "stages": [
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON. Cada sentido debe seguir en OFF mientras el otro funciona, y el paro, el permisivo y la autorretención de cada peldaño deben seguir funcionando como ahora. Haga el cambio en el editor de diagrama de escalera.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON. Cada sentido debe seguir en OFF mientras el otro funciona, y el paro, el permisivo y la autorretención de cada peldaño deben seguir funcionando como ahora. Haga el cambio en el editor de diagrama de escalera.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama Reversing y contiene {{assertions}} aserciones."
     },
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Una vez que pase, siga la energía por el peldaño de Reverse mientras Forward funciona y se pulsa RevPB: ¿qué lee el contacto que agregó y qué cambiaría si leyera otra cosa? ¿Y por qué LubeOk debe estar en serie antes de la bobina y no solo en el camino de arranque? Mueva LubeOk a la rama de arranque y vea qué aserción falla.",
-      "checkpoint": "Puede decir qué lee el contacto que agregó en cada peldaño y qué sería distinto si leyera otra cosa. Un permisivo solo en el camino de arranque deja que un motor en marcha lo ignore. El escenario muestra solo la lógica; los arrancadores reales con inversión de giro usan además contactores con enclavamiento mecánico, y esto no es una función de seguridad."
+      "body": "Una vez que pase, siga la energía por el peldaño de Reverse mientras Forward funciona y se pulsa RevPB: ¿qué lee la condición que agregó y qué cambiaría si leyera otra cosa? ¿Y por qué LubeOk debe estar en serie antes de la bobina y no solo en el camino de arranque? Mueva LubeOk a la rama de arranque y vea qué aserciones fallan.",
+      "checkpoint": "Puede decir qué lee la condición que agregó en cada peldaño y qué sería distinto si leyera otra cosa. Un permisivo solo en el camino de arranque deja que un motor en marcha lo ignore. El escenario muestra solo la lógica; los arrancadores reales con inversión de giro también bloquean sus contactores mecánicamente."
     }
   ],
   "hints": [
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON."
+    "El proyecto inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON."
   ]
 }

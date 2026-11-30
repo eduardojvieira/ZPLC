@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Conveyor.st, keep Requested and MetalLatched and add Faulted; the sensors belong to the plant.",
+      "body": "In src/Conveyor.st the program already classifies the parts and works the diverter: Requested holds the operator's request to run the belt, and MetalLatched marks a metal part on its way to the diverter. The sensors belong to the plant. The belt does not react to a jam yet.",
       "checkpoint": "The logic commands outputs only from plant-recorded sensors."
     },
     {
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter misses the deterministic jam lockout; stop the belt and light FaultLamp while the plant reports JamDetected, and do not let Reset release it while the jam remains.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named Conveyor01 and contains {{assertions}} assertions."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "A jam must win over everything else: when JamDetected is TRUE, latch a Faulted memory and drop the belt request, so the belt stays stopped even after the jam input goes away."
+      "text": "Open the trace at {{t:50}} ms, when the plant reports the jam. Which output is not what a jam needs, and which statement of the program decides it? Then think about what the machine must do if the jam input went away at {{t:60}} ms."
     },
     {
       "level": 2,
-      "text": "Compute BeltCommand as Requested AND NOT Faulted, FaultLamp as Faulted OR JamDetected, and clear Faulted with Reset only when JamDetected is FALSE."
+      "text": "A jam must win over everything else. Add Faulted : BOOL := FALSE; to the VAR section. When JamDetected is TRUE, set Faulted and clear Requested, so that the belt stays stopped even after the jam input goes away. Clear Faulted with Reset only when JamDetected is FALSE. Then compute BeltCommand as Requested AND NOT Faulted and FaultLamp as Faulted OR JamDetected, replacing the statements BeltCommand := Requested; and FaultLamp := JamDetected; of the starter. Put the statements about Faulted before them."
     }
   ],
   "faultCases": [

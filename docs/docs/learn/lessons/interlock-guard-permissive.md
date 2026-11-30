@@ -19,14 +19,14 @@ Add a permissive to a motor start and stop so that the motor runs only while a g
 - Estimated time: 20 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`motor-v1`](../plants.md)
 - Prerequisites: [pedestrian-crossing-states](./pedestrian-crossing-states.md)
 
 ## Objectives
 
 - Tell a permissive, a condition that must be true for the output to be on, from a command.
-- Put a permissive in the same condition that holds the motor, so that it drops the motor and also stops Start from restarting it.
+- Make a guard that opens stop the motor, and make Start do nothing while the guard is open.
 
 ## Stages
 

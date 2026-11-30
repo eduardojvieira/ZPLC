@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/selection-branches-sfc. Do not edit. >>> */}
 
-Send a part to the small or to the large bay with two transitions that leave the same step, and let their priority decide which one fires.
+Send each part to the small or to the large bay, and never open both gates.
 
 ## Facts
 
@@ -19,14 +19,14 @@ Send a part to the small or to the large bay with two transitions that leave the
 - Estimated time: 25 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objectives
 
 - Read a selection divergence as several transitions that leave one step, of which at most one fires.
-- Use the priority of a transition to decide which branch wins when more than one condition holds.
+- Make sure that, when more than one path out of a step is possible, only the right one is taken.
 
 ## Stages
 

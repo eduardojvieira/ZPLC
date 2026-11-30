@@ -4,15 +4,15 @@
   "summary": "Walk through pedestrian-crossing states with mutually consistent vehicle and pedestrian outputs.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
-    "Model the crossing as numbered states, each with an explicit output combination.",
+    "Give every phase of the crossing one explicit, consistent combination of vehicle and pedestrian lamps.",
     "Show WALK only while the vehicles are red."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PedestrianCrossing.st, add the states that coordinate vehicles and pedestrians; the plant raises PedRequest from {{t:10}} ms.",
-      "checkpoint": "Each state must leave an explicit output combination."
+      "body": "In src/PedestrianCrossing.st, make the crossing answer the pedestrian request, which the plant raises from {{t:10}} ms.",
+      "checkpoint": "Every phase of the crossing must leave one explicit combination of lamps."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores the pedestrian request; after PedRequest run yellow, red clearance, WALK, and red recovery before returning to green, and show WALK only while the vehicles are red.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores the pedestrian request, so the vehicles stay on green; after PedRequest the crossing must show the sequence of the Predict stage, return to green, and show WALK only while the vehicles are red.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named PedestrianCrossing and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Keep one State variable and one counter of scans; at the top of every scan set all outputs to the safe default (vehicles stopped, pedestrians told to wait) and let each state turn on only what it needs."
+      "text": "Look at what the crossing shows at each time of the Predict stage. What must the program remember from one scan to the next to know which combination to show?"
     },
     {
       "level": 2,
-      "text": "The sequence is green, yellow, red clearance, WALK, red recovery, then green again; leave green only on PedRequest and move to the next state when the scan counter reaches that phase's length."
+      "text": "Keep one State variable and one counter of scans. At the top of every scan set every lamp FALSE except PedStop, and let each state turn on only what it needs: green, VehicleGreen; yellow, VehicleYellow; red clearance, VehicleRed; WALK, VehicleRed and PedWalk, with PedStop FALSE; red recovery, VehicleRed. The sequence is green, yellow, red clearance, WALK, red recovery, then green again. Leave green only on PedRequest. In the other states add 1 to the counter on every scan and, when it reaches 2 (3 in WALK), move to the next state; set the counter to 0 at every change of state."
     }
   ],
   "faultCases": [
-    "The starter ignores the pedestrian request; after PedRequest run yellow, red clearance, WALK, and red recovery before returning to green, and show WALK only while the vehicles are red."
+    "The starter ignores the pedestrian request, so the vehicles stay on green; after PedRequest the crossing must show the sequence of the Predict stage, return to green, and show WALK only while the vehicles are red."
   ]
 }

@@ -19,14 +19,14 @@ Separe la orden del motor de la confirmación de marcha usando la planta Motor P
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`motor-v1`](../plants.md)
 - Requisitos previos: [pedestrian-crossing-states](./pedestrian-crossing-states.md)
 
 ## Objetivos
 
 - Separe la orden al motor de la confirmación de que está en marcha.
-- Retenga la solicitud hasta Stop y deje que Running siga a la solicitud solo cuando llegue AtSpeed.
+- Mantenga la orden al motor después de soltar Start, hasta Stop, e informe Running solo mientras el motor tiene la orden y AtSpeed ya llegó.
 
 ## Etapas
 

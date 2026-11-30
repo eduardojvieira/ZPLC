@@ -26,7 +26,7 @@ Agregue en una secuencia en escalera la transición del paso de mezcla al paso d
 ## Objetivos
 
 - Explique una secuencia como bits de paso, de los cuales exactamente uno está en ON a la vez y una transición pasa la secuencia al siguiente.
-- Escriba una transición en escalera como dos acciones en el mismo ciclo: activar el bit del paso siguiente y desactivar el del paso actual.
+- Escriba una transición en escalera de modo que la secuencia pase de un paso al siguiente en un solo ciclo de escaneo.
 
 ## Etapas
 

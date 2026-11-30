@@ -19,13 +19,13 @@ Write one holding register through a Modbus TCP block, read it back once the wri
 - Estimated time: 25 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [structures-arrays-call-panel](./structures-arrays-call-panel.md)
 
 ## Objectives
 
-- Write a holding register with MB_WRITE_HREG and read it back with MB_READ_HREG, in that order, using the DONE output of the first block as the trigger of the second.
+- Write a holding register with MB_WRITE_HREG, then read it back with MB_READ_HREG once the write has finished.
 - Compare the value read with the value written, and report an ERROR from either block.
 - Say what a loopback double shows and what it does not show.
 

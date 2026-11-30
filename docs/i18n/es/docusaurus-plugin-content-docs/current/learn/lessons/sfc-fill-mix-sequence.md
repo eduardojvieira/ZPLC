@@ -26,7 +26,7 @@ Complete un diagrama funcional secuencial de tres pasos agregando la transición
 ## Objetivos
 
 - Lea un diagrama funcional secuencial como pasos que se activan de uno en uno, acciones que se ejecutan mientras su paso está activo y transiciones que trasladan la actividad.
-- Agregue una transición temporizada que use el tiempo transcurrido de un paso.
+- Haga que un paso termine cuando lleve activo un tiempo fijo.
 
 ## Etapas
 

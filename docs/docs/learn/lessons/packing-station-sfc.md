@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/packing-station-sfc. Do not edit. >>> */}
 
-Build a packing station as a Sequential Function Chart from a written description, with a seal-in belt, a count of three parts, an emergency stop and a latched fault, and prove it with a scenario that also checks what must not happen.
+Build a packing station as a Sequential Function Chart from a written description, with a belt that runs after Start, a count of three parts, an emergency stop and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.
 
 ## Facts
 
@@ -19,7 +19,7 @@ Build a packing station as a Sequential Function Chart from a written descriptio
 - Estimated time: 60 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [capstone-packing-station](./capstone-packing-station.md), [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 

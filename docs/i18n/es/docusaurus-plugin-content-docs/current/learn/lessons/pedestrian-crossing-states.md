@@ -19,13 +19,13 @@ Recorra los estados de un cruce peatonal con salidas para vehículos y peatones 
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`pedestrian-v1`](../plants.md)
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)
 
 ## Objetivos
 
-- Modele el cruce como estados numerados, cada uno con una combinación de salidas explícita.
+- Dé a cada fase del cruce una combinación explícita y coherente de lámparas para vehículos y peatones.
 - Muestre WALK solo mientras los vehículos están en rojo.
 
 ## Etapas

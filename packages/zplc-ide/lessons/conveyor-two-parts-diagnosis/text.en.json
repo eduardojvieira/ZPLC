@@ -4,15 +4,15 @@
   "summary": "Use the versioned schedule to distinguish one metal part from one non-metal part without inventing observability.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
-    "Distinguish a metal part from a non-metal part with one memory that lives between two sensors.",
+    "Distinguish a metal part from a non-metal part when two sensors see each part at different moments.",
     "Read a scheduled input timeline and predict the outputs before running it."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Locate",
-      "body": "Use PartAtClassifier, MetalDetected, and PartAtDiverter in src/Conveyor.st and add MetalLatched.",
-      "checkpoint": "MetalLatched sets with classifier+metal and clears when the part reaches the diverter."
+      "body": "Read the inputs PartAtClassifier, MetalDetected and PartAtDiverter in src/Conveyor.st. The classifier and the diverter see a part at different moments.",
+      "checkpoint": "You can say at which sensor a part is known to be metal and at which sensor the diverter must act."
     },
     {
       "key": "predict",
@@ -23,26 +23,26 @@
     {
       "key": "schedule",
       "title": "Read the schedule",
-      "body": "The JSON schedules classifier→diverter at {{t:20}}→{{t:30}} ms and {{t:50}}→{{t:70}} ms, with a {{t:10}} ms tick through {{t:80}} ms. Start is pressed only at {{t:0}} ms, so the program must hold the belt request.",
+      "body": "The JSON schedules classifier→diverter at {{t:20}}→{{t:30}} ms and {{t:50}}→{{t:70}} ms, with a {{t:10}} ms tick through {{t:80}} ms. Start is pressed only at {{t:0}} ms, and the belt must keep running after it.",
       "checkpoint": "The three assertions are {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=true@30|AT@30 Belt=true/Diverter=true}}, {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=false@70|AT@70 Belt=true/Diverter=false}}, and NEVER Diverter=true with Belt=false."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter never latches metal for the diverter; hold the belt request after Start, latch metal at the classifier, and clear it only when the part reaches the diverter.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter drops the belt as soon as Start is released and never diverts. The belt must keep running after the single Start press, and the diverter must fire for the metal part, when it reaches the diverter, and not for the other part.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named ConveyorTwoParts and contains {{assertions}} assertions."
     },
     {
       "key": "observe",
       "title": "Diagnose",
-      "body": "The Tests matrix proves the outputs of the simulation: compare the {{t:30}} and {{t:70}} ms samples.",
-      "checkpoint": "It does not prove or record inputs, physical parts, or the internal MetalLatched state."
+      "body": "{{ui:learn.check}} proves only the outputs of the simulation: compare what the belt and the diverter do at {{t:30}} and {{t:70}} ms.",
+      "checkpoint": "It does not record the inputs, the physical parts or the internal memory of the program."
     },
     {
       "key": "reflect",
@@ -54,14 +54,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "The classifier and the diverter see the part at different instants, so remember what the classifier saw: MetalLatched sets with PartAtClassifier AND MetalDetected."
+      "text": "Compare the instants: when does the classifier see the metal part, and when is that part at the diverter? Is MetalDetected still TRUE at that moment? Then ask what the program must carry from one instant to the other."
     },
     {
       "level": 2,
-      "text": "Clear MetalLatched once the part reaches the diverter, drive DiverterCommand from BeltCommand AND PartAtDiverter AND MetalLatched, and hold the belt request after the single Start press at {{t:0}} ms."
+      "text": "Add VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR after the declarations of the inputs and the outputs. Set Requested when Start is TRUE and clear it when Stop is TRUE. Set MetalLatched when PartAtClassifier and MetalDetected are both TRUE. Replace BeltCommand := Start; DiverterCommand := FALSE; by BeltCommand := Requested; and DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; and only after those two statements clear MetalLatched when PartAtDiverter is TRUE. Keep FaultLamp := JamDetected;"
     }
   ],
   "faultCases": [
-    "The starter never latches metal for the diverter; hold the belt request after Start, latch metal at the classifier, and clear it only when the part reaches the diverter."
+    "The starter drops the belt as soon as Start is released and never diverts. The belt must keep running after the single Start press, and the diverter must fire for the metal part, when it reaches the diverter, and not for the other part."
   ]
 }

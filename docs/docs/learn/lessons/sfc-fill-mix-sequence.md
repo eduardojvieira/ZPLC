@@ -26,7 +26,7 @@ Complete a Sequential Function Chart with three steps by adding the missing time
 ## Objectives
 
 - Read a Sequential Function Chart as steps that are active one at a time, actions that run while their step is active, and transitions that move the activity.
-- Add a timed transition that uses the elapsed time of a step.
+- Make a step end after it has been active for a fixed time.
 
 ## Stages
 

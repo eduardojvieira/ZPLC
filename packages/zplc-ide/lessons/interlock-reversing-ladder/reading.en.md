@@ -11,17 +11,15 @@ There are two common rules, and it helps to name them.
 - A **permissive** is a condition that must be true for something to be allowed. "The lid must be closed to run the mixer." If the permissive is missing, the output cannot be on. If it disappears while the output is on, the output goes off.
 - A **mutual lock** is a rule between two outputs: when one is on, the other is not allowed. "The forward contactor and the reverse contactor are never on together."
 
-Both are done in Ladder with the same tool: a contact placed **in series** with the output. Contacts in series work like a chain of doors, and power passes only if every door is open. So every extra condition you add in series is one more thing that can block the output.
-
 ## Why a reversing motor needs it
 
 A three-phase motor turns the other way when two of its three wires swap places. A **reversing starter** has two **contactors**, which are heavy relays that switch the motor power: the forward contactor connects the wires one way and the reverse contactor connects them the other way.
 
 If both contactors close at once, the two swapped connections meet and make a short circuit between phases. The result can be a blown fuse, a damaged contactor or worse. So the program must make it impossible for both outputs to be on, even if the operator presses both buttons together. That is a mutual lock.
 
-## How it looks in Ladder
+## Worked example
 
-Here is a mixer with a lid. The motor holds itself on once started. It needs two things in series to run: the lid closed, and the stop button not pressed.
+Here is a mixer with a lid. In Ladder, contacts in series work like a chain of doors, and power passes only if every door is open, so every extra condition in series is one more thing that can block the coil. The motor holds itself on once started. It needs two things in series to run: the lid closed, and the stop button not pressed.
 
 ```ld-figure
 src: reading/mixer-lid.ld.json
@@ -51,18 +49,23 @@ Also try pressing the start button while the lid is open. Nothing happens, becau
 
 ## What happens over time
 
-The timing below shows the motor holding itself on after the start button is released, and dropping out when the lid opens.
+ZPLC ran this rung against a scenario in which the lid is closed at 0.2 s, the start button is pressed at 0.5 s and released at 1 s, the lid is opened at 3 s and closed again at 4 s, the start button is pressed with the lid still open at 3.5 s, and pressed again at 4.5 s.
 
 ```timing
 span: 6000
 signals:
-  - { name: LidClosed, edges: [200, 3000] }
-  - { name: StartButton, edges: [500, 1000] }
-  - { name: Motor, edges: [500, 3000] }
+  - { name: LidClosed, edges: [200, 3000, 4000] }
+  - { name: StartButton, edges: [500, 1000, 3500, 3600, 4500, 4600] }
+  - { name: Motor, edges: [500, 3000, 4500] }
 marks:
   - { from: 500, to: 3000, label: Motor }
-caption: The motor starts on StartButton, holds itself on, and drops out when the lid opens.
+caption: The motor starts on StartButton, holds itself on, drops out when the lid opens, and needs a new start afterwards
 ```
+
+- The motor came ON at 0.5 s and stayed ON after the button was released.
+- It went OFF at 3 s, when the lid opened.
+- The press at 3.5 s, with the lid open, did nothing.
+- Closing the lid at 4 s did not start it. Only the press at 4.5 s did.
 
 ## Why a real stop button is wired normally closed
 
@@ -80,9 +83,9 @@ In a real panel the stop button is a switch that is closed at rest. Its PLC inpu
 ## Check yourself
 
 ```quiz
-question: A permissive contact is placed in the seal-in branch only, not in series with the whole rung. The motor is running and the permissive is lost. What happens?
+question: A permissive contact is placed in series with the start button only, not with the whole rung, so that the seal-in contact bypasses it. The motor is running and the permissive is lost. What happens?
 options:
-  - { text: 'The motor keeps running.', correct: true, feedback: 'Right. The rest of the rung still conducts, so the lost permissive blocks nothing.' }
+  - { text: 'The motor keeps running.', correct: true, feedback: 'Right. The seal-in contact keeps the rung conducting without passing the permissive, so the lost permissive blocks nothing.' }
   - { text: 'The motor stops at once.', feedback: 'Only if the permissive is in series with the whole path to the coil.' }
 ```
 
