@@ -121,7 +121,7 @@ export class BrowserApp {
 
   /**
    * What decides why a suggestion list is not there: the suggest widget (visible, class, its text and message), the element that
-   * holds the focus, the language mode of the editor, and the keydown events `watchKeys` saw. Diagnostic text for a failed wait.
+   * holds the focus, and the keydown events `watchKeys` saw. Diagnostic text for a failed wait.
    */
   async suggestState(): Promise<string> {
     return await this.eval<string>(
@@ -129,7 +129,6 @@ export class BrowserApp {
         `visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display, text: el.innerText.slice(0, 120), ` +
         `message: el.querySelector('.message')?.textContent ?? null, options: el.querySelectorAll('[role="option"]').length })), ` +
         `activeElement: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className) : null, ` +
-        `modes: [...document.querySelectorAll('.monaco-editor')].map((el) => el.getAttribute('data-mode-id')), ` +
         `keysSeen: window.__zplcKeys ?? 'not watched', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })`,
     );
   }
