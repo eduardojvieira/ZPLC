@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "title": "Lista de instrucciones: una protección como permisivo de toda la condición",
+  "title": "Lista de instrucciones: una protección que detiene el motor",
   "summary": "Agregue un permisivo al arranque y la parada de un motor en lista de instrucciones para que el motor funcione solo mientras una protección está cerrada, y compruébelo con la planta del motor y su realimentación de velocidad.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una función de seguridad, el cableado de la protección ni el tiempo de parada.",
   "objectives": [
     "Distinga un permisivo, una condición que debe ser verdadera para que la salida esté en ON, de una orden, y escríbalo en lista de instrucciones.",
-    "Coloque el permisivo de modo que apague el motor y también impida que Start lo reinicie."
+    "Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta."
   ],
   "stages": [
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial ignora la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede reiniciarlo. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial ignora la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede reiniciarlo. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama MotorInterlock y contiene {{assertions}} aserciones."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Una vez que pase, piense qué debe hacer una protección abierta con un motor que ya está en marcha, y con una pulsación de Start. ¿En qué lugar de la lista de líneas debe ir la protección para lograr ambas cosas?",
-      "checkpoint": "Un permisivo que solo condiciona Start deja que un motor en marcha ignore una protección abierta. En IL la posición de la línea es su alcance: todo lo que está encima queda dentro de la condición. El escenario muestra solo la lógica; no es una función de seguridad ni reemplaza un enclavamiento de protección diseñado para seguridad."
+      "body": "Una vez que pase, diga qué debe hacer una protección abierta con un motor que ya está en marcha, y qué debe hacer con una pulsación de Start. Después diga por qué la línea que agregó alcanza a ambos.",
+      "checkpoint": "Una protección que solo bloquea Start deja que un motor en marcha ignore una protección abierta: Command sigue en ON a los {{t:50}} ms. El escenario muestra solo la lógica."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Mire la línea justo antes de ST Command: ahí termina la condición de Command. Cada línea se combina con todo lo que tiene encima."
+      "text": "Siga el resultado desde LD Start hasta ST Command y pregúntese qué señal del escenario no entra nunca en él."
     },
     {
       "level": 2,
-      "text": "LD Start, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. No ponga AND GuardClosed antes de OR Command."
+      "text": "La condición de Command termina en la línea justo antes de ST Command, y cada línea se combina con todo lo que tiene encima. LD Start, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. No ponga AND GuardClosed antes de OR Command."
     }
   ],
   "faultCases": [
-    "El programa inicial ignora la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede reiniciarlo."
+    "El proyecto inicial ignora la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede reiniciarlo."
   ]
 }
