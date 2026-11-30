@@ -10,10 +10,7 @@ const { shortcutText } = await import('./shortcutLabels');
 
 function Harness({ ran }: { ran: string[] }) {
   useCommandShortcuts();
-  useEffect(
-    () => bindCommands({ 'edit.goBack': () => void ran.push('back'), 'edit.goForward': () => void ran.push('forward') }),
-    [ran],
-  );
+  useEffect(() => bindCommands({ 'edit.goBack': () => void ran.push('back'), 'edit.goForward': () => void ran.push('forward') }), [ran]);
   return <button type="button">Tab</button>;
 }
 
@@ -51,7 +48,11 @@ describe('Back and Forward through the key host (FND-006)', () => {
 
   it('FND-006 on Linux Alt+Left runs Back and Control+Minus runs nothing', () => {
     expect(
-      pressesOn('linux', [{ key: 'ArrowLeft', altKey: true }, { key: 'ArrowRight', altKey: true }, { key: '-', ctrlKey: true }]),
+      pressesOn('linux', [
+        { key: 'ArrowLeft', altKey: true },
+        { key: 'ArrowRight', altKey: true },
+        { key: '-', ctrlKey: true },
+      ]),
     ).toEqual([['back'], ['forward'], []]);
   });
 
