@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Keep alarms in the bits of a WORD",
+  "summary": "Keep the alarms of a compressor room in one status word, so that three outputs read it and one button clears part of it.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Keep several alarms in the bits of one WORD, each in a bit of its own.",
+    "Read and change some bits of a WORD without disturbing the others."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/Alarms.st four inputs are the alarms of a compressor room: Overheat, LowOil, DoorOpen and Jam are each TRUE while that alarm is present. Reset is TRUE while the operator presses the reset button. What Reset does while an alarm is still present is not checked. Register is a WORD that keeps the alarms, one bit each: bit 0 is Overheat, bit 1 is LowOil, bit 2 is DoorOpen and bit 3 is Jam. An alarm stays recorded after its input goes FALSE. Siren must be ON while any alarm is recorded. Trip must be ON while the Overheat alarm and the LowOil alarm are both recorded. Warn must be ON while the DoorOpen alarm or the Jam alarm is recorded. Pressing Reset removes the DoorOpen and Jam alarms; the Overheat and LowOil alarms stay recorded.",
+      "checkpoint": "You can say which alarms each of Siren, Trip and Warn depends on, and which alarms Reset removes."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario switches DoorOpen on from {{t:100}} ms to {{t:150}} ms and presses Reset from {{t:250}} ms to {{t:300}} ms. Later it switches Overheat and Jam on together from {{t:700}} ms to {{t:750}} ms, and LowOil from {{t:850}} ms to {{t:900}} ms. Before running, predict Siren and Warn at {{t:200}} ms and at {{t:350}} ms, and Trip at {{t:800}} ms and at {{t:950}} ms.",
+      "checkpoint": "{{v:Alarms.Siren=true,Alarms.Warn=true@200|Siren and Warn ON}} at {{t:200}} ms, {{v:Alarms.Siren=false,Alarms.Warn=false@350|both OFF}} at {{t:350}} ms, {{v:Alarms.Trip=false@800|Trip OFF}} at {{t:800}} ms, {{v:Alarms.Trip=true@950|Trip ON}} at {{t:950}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Write the program in the starting project, save it, then press {{ui:learn.check}}. The starting program writes nothing, so Siren stays OFF at {{t:200}} ms, while the DoorOpen alarm is recorded. Make Siren, Trip and Warn follow the objective in every case of the scenario. The declarations are written already; you write all the statements.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:200}} ms.",
+      "checkpoint": "The scenario is named Alarms and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Follow Siren, Trip and Warn in the trace. DoorOpen is on only from {{t:100}} ms to {{t:150}} ms, yet Warn stays ON until Reset is pressed at {{t:250}} ms. At {{t:800}} ms the Overheat and Jam alarms, which came together, are both recorded: Warn is ON and Trip is OFF. Trip comes ON at {{t:850}} ms, when the LowOil alarm joins them. At {{t:1100}} ms Reset removes the Jam alarm and the DoorOpen alarm that was recorded at {{t:1000}} ms: Warn goes OFF, and Siren and Trip stay ON.",
+      "checkpoint": "Siren is ON whenever at least one alarm is recorded, and Reset never switches Trip off."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "At {{t:1100}} ms Reset is pressed while all four alarms are recorded. Why do Siren and Trip stay ON while Warn goes OFF, and what does your program do to the bit of the Overheat alarm on that scan?",
+      "checkpoint": "You can say which bits of Register your program changes when Reset is pressed and which it leaves as they were."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:200}} ms and at {{t:800}} ms. At {{t:200}} ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At {{t:800}} ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
+    },
+    {
+      "level": 2,
+      "text": "Give each alarm input its own IF that sets the bit of that alarm and leaves the other bits as they are: IF Overheat THEN Register := Register OR 16#0001; END_IF; IF LowOil THEN Register := Register OR 16#0002; END_IF; IF DoorOpen THEN Register := Register OR 16#0004; END_IF; IF Jam THEN Register := Register OR 16#0008; END_IF; Then write IF Reset THEN Register := Register AND NOT 16#000C; END_IF; which clears bits 2 and 3 with one mask and leaves bits 0 and 1 as they were. Last, write the outputs: Siren := Register <> 0; is ON while any bit is set, Trip := (Register AND 16#0003) = 16#0003; is ON only when both bits of its mask are set, and Warn := (Register AND 16#000C) <> 0; is ON when at least one of the two bits of its mask is set."
+    }
+  ],
+  "faultCases": ["The starting program writes nothing, so Siren stays OFF at {{t:200}} ms, while the DoorOpen alarm is recorded."]
+}

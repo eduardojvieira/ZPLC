@@ -89,8 +89,9 @@ describe('the course counter with alternative siblings', () => {
   });
 
   it('does not change a path counter: a path holds one sibling', () => {
+    // The path "st" holds ST itself, so passing only its Ladder twin leaves every path where it was with nothing passed.
     const paths = buildCourseView(index, passed(LADDER), opts).paths;
-    const plain = buildCourseView(INDEX_2_0, passed(ST), opts).paths;
+    const plain = buildCourseView(INDEX_2_0, passed(), opts).paths;
     expect(paths.map((path) => [path.passed, path.total])).toEqual(plain.map((path) => [path.passed, path.total]));
   });
 });

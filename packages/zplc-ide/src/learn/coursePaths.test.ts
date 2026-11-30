@@ -1,11 +1,13 @@
 // Learning paths (LRN-043): an ordered list of lessons of one language, with its own locking and its own Continue.
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 
 import { emptyProgress, withNote, withPassedIds } from '../../shared/learnProgressModel';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { buildCourseView, continueTarget, courseOrder, lessonStateOf, pathContinueTarget } from './course';
 import { validateCourseDefinition, validateCoursePlacement, type CoursePath } from './courseDefinition';
 import course from '../../lessons/course.json';
+import { BASELINE_FILE as BASELINE, evaluate, loadInput } from '../../../../tools/ci/lesson-didactics';
 
 const A = 'blinky-ladder-timer-feedback';
 const B = 'seal-in-ladder';
@@ -211,6 +213,7 @@ describe('the plant paths plant-st and plant-ld (CRS-002)', () => {
   it('CRS-002 the course has the paths ladder, plant-st and plant-ld, each with lessons of its language only', () => {
     expect(LESSON_INDEX.course.paths?.map((entry) => [entry.id, entry.language])).toEqual([
       ['ladder', 'LD'],
+      ['st', 'ST'],
       ['plant-st', 'ST'],
       ['plant-ld', 'LD'],
     ]);
@@ -238,6 +241,83 @@ describe('the plant paths plant-st and plant-ld (CRS-002)', () => {
       expect(lessonStateOf(LESSON_INDEX, first!, emptyProgress(), false, entry)).toEqual({ state: 'available', missing: [] });
       expect(lessonStateOf(LESSON_INDEX, second!, emptyProgress(), false, entry)).toEqual({ state: 'locked', missing: [first] });
       expect(lessonStateOf(LESSON_INDEX, second!, passed(first!), false, entry)).toEqual({ state: 'available', missing: [] });
+    }
+  });
+});
+
+// The path "Structured Text from zero" (CRS-022): the lessons of section 6.2 of the course outline that exist in 2.1.0, in the
+// outline's order. The six lessons marked new that are not written yet stay out until they are.
+const ST_TOPICS: Array<[topic: string, lesson: string]> = [
+  ['what a PLC is and a first program', 'first-blink-simulation'],
+  ['the scan cycle', 'scan-cycle-one-scan-memory'],
+  ['IF, ELSIF and ELSE', 'st-if-then-else'],
+  ['a first function block', 'blink-structured-text'],
+  ['boolean operators', 'boolean-logic-two-hand-guard'],
+  ['SR and RS', 'set-reset-alarm-latch'],
+  ['seal-in with stop and overload', 'motor-start-stop-safe'],
+  ['TON and TOF', 'timers-on-delay-off-delay'],
+  ['TP', 'timer-pulse-tp'],
+  ['edges and CTU', 'edge-counter-pulses'],
+  ['CTD and CTUD', 'counter-down-up-down'],
+  ['INT, arithmetic and comparison', 'types-arithmetic-comparison'],
+  ['REAL', 'st-real-numbers'],
+  ['analog scaling with integers', 'analog-scaling-integer'],
+  ['bits and words', 'st-bits-and-words'],
+  ['CASE state machine', 'pedestrian-crossing-states'],
+  ['command and feedback', 'motor-plant-feedback'],
+  ['interlock and permissive', 'interlock-guard-permissive'],
+  ['level control with faults', 'tank-level-fault-reset'],
+  ['function blocks and two instances', 'function-block-pump-pair'],
+  ['arrays of structures', 'structures-arrays-call-panel'],
+  ['classification and jam', 'conveyor-classification-jam'],
+  ['temporal assertions', 'temporal-assertions-jam-fault'],
+  ['diagnosis from the trace', 'conveyor-two-parts-diagnosis'],
+  ['Modbus register', 'modbus-register-round-trip'],
+  ['MQTT publish and subscribe', 'mqtt-publish-subscribe'],
+  ['a small machine from its description', 'capstone-packing-station'],
+];
+
+describe('the path "Structured Text from zero" (CRS-022)', () => {
+  const st = LESSON_INDEX.course.paths?.find((entry) => entry.id === 'st');
+
+  it('CRS-022 exists, in Structured Text, with the 27 lessons of the outline that exist, in the outline order', () => {
+    expect(st?.language).toBe('ST');
+    expect(st?.title).toEqual({ en: 'Structured Text from zero', es: 'Texto estructurado desde cero' });
+    expect(st?.lessons).toEqual(ST_TOPICS.map(([, lesson]) => lesson));
+    expect(st?.lessons).toHaveLength(27);
+  });
+
+  it('CRS-022 every lesson of it exists, is in Structured Text and offers the Simulation track', () => {
+    for (const id of st?.lessons ?? []) {
+      const lesson = LESSON_INDEX.lessons.find((candidate) => candidate.id === id);
+      expect(lesson, `${id} exists`).toBeDefined();
+      expect(lesson?.languages, `${id} languages`).toContain('ST');
+      expect(lesson?.tracks, `${id} tracks`).toContain('simulation');
+    }
+  });
+
+  it('CRS-022 follows course order inside each module, so each explanation comes first', () => {
+    const moduleOf = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!.module;
+    const lessons = st?.lessons ?? [];
+    for (let at = 1; at < lessons.length; at += 1) {
+      expect(moduleOf(lessons[at]!), `${lessons[at]} after ${lessons[at - 1]}`).toBeGreaterThanOrEqual(moduleOf(lessons[at - 1]!));
+    }
+  });
+
+  it('CRS-022 passes the rules order, reading and grows, except what the committed baseline records', () => {
+    const rows = evaluate(loadInput().input).filter((row) => st?.lessons.includes(row.lesson.id));
+    expect(rows).toHaveLength(27);
+    const baseline = new Set((JSON.parse(readFileSync(BASELINE, 'utf8')) as { offences: string[] }).offences);
+    for (const row of rows) {
+      expect(row.offences.order, `${row.lesson.id} order`).toBeUndefined();
+      // reading and grows: only the offences the baseline already records (lessons of 2.0 whose reading page or starter is
+      // still to be rewritten); the path adds none of its own.
+      for (const rule of ['reading', 'grows'] as const) {
+        if (row.offences[rule]) expect(baseline.has(`${row.lesson.id}:${rule}`), `${row.lesson.id} ${rule}`).toBe(true);
+      }
+    }
+    for (const id of ['timer-pulse-tp', 'counter-down-up-down', 'st-real-numbers', 'st-bits-and-words']) {
+      expect(rows.find((row) => row.lesson.id === id)?.offences, id).toEqual({});
     }
   });
 });

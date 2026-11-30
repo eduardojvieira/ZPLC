@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Promedie lecturas en REAL y redondee el resultado a INT",
+  "summary": "Convierta las lecturas de tres sondas de temperatura de una cámara frigorífica, en décimas de grado, en un promedio redondeado de vuelta a décimas enteras, para que dos lámparas se enciendan con las lecturas correctas.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
+  "objectives": [
+    "Divida una suma de lecturas INT sin perder la fracción y redondee el resultado de vuelta a un INT.",
+    "Promedie solo las sondas que funcionan."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/ColdStore.st tres sondas leen el aire de una cámara frigorífica, en décimas de grado: 40 significa 4,0 grados y -15 significa menos 1,5 grados. ProbeCBad es TRUE mientras la sonda C está averiada, y entonces su lectura no significa nada. Mean debe ser el promedio de las lecturas de las sondas que funcionan, en décimas de grado, redondeado a la décima más cercana. Un promedio que cae exactamente a mitad de camino entre dos décimas se redondea como ZPLC redondea un REAL que convierte a INT; la lectura muestra cómo. TooWarm está en ON mientras Mean es mayor que 40 y TooCold está en ON mientras Mean es menor que -15; esas dos líneas ya están escritas. Un escenario no puede fijar un número, así que un bloque al principio del programa representa las sondas: cada interruptor Case1 a Case6 da un conjunto de lecturas.",
+      "checkpoint": "Usted puede decir qué lecturas cuentan en el promedio cuando ProbeCBad es TRUE y cuando es FALSE."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario selecciona Case1 a los {{t:100}} ms: las sondas leen 4,0, 4,0 y 4,2 grados. A los {{t:300}} ms selecciona Case3 con la sonda C averiada: las sondas que funcionan leen 4,0 y 4,1 grados. A los {{t:500}} ms selecciona Case5 con la sonda C averiada: leen menos 1,5 y menos 1,6 grados. Antes de ejecutar, prediga TooWarm a los {{t:150}} ms y a los {{t:350}} ms, y TooCold a los {{t:550}} ms.",
+      "checkpoint": "{{v:ColdStore.TooWarm=true@150|ON}} a los {{t:150}} ms, {{v:ColdStore.TooWarm=false@350|OFF}} a los {{t:350}} ms, {{v:ColdStore.TooCold=true@550|ON}} a los {{t:550}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no hace caso de ProbeCBad. A los {{t:150}} ms TooWarm está en OFF con el proyecto inicial, aunque las tres lecturas 4,0, 4,0 y 4,2 grados dan un promedio mayor que 4,0 grados. Haga que Mean siga el objetivo en cada caso del escenario. El bloque que representa las sondas y las dos líneas que encienden las lámparas ya están escritos; usted escribe las líneas que dan Mean.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera está a los {{t:150}} ms.",
+      "checkpoint": "El escenario se llama ColdStore y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Cada caso dura {{t:100}} ms. A los {{t:350}} ms las dos lecturas 4,0 y 4,1 grados dan un promedio de 4,05, exactamente a mitad de camino entre 4,0 y 4,1, y TooWarm está en OFF: Mean vale 40. A los {{t:450}} ms las tres lecturas menos 1,6, menos 1,5 y menos 1,6 grados dan un promedio de menos 1,567 y TooCold está en ON.",
+      "checkpoint": "TooWarm está en ON solo en los casos en que Mean es mayor que 40, y TooCold solo en los que Mean es menor que -15."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "A los {{t:250}} ms y a los {{t:350}} ms la sonda C está averiada y el promedio cae exactamente a mitad de camino entre dos décimas: 4,15 grados a los {{t:250}} ms y 4,05 grados a los {{t:350}} ms. TooWarm está en ON en el primer caso y en OFF en el segundo: Mean vale 42 a los {{t:250}} ms y 40 a los {{t:350}} ms. ¿Por qué?",
+      "checkpoint": "Usted puede decir cuál de las dos décimas vecinas elige ZPLC para un promedio que cae exactamente a mitad de camino entre ellas."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Abra la traza a los {{t:150}} ms. ¿Qué lecturas da Case1 y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo a los {{t:250}} ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
+    },
+    {
+      "level": 2,
+      "text": "Borre la línea Mean := (ProbeA + ProbeB + ProbeC) / 3; y escriba en su lugar IF ProbeCBad THEN Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB) / 2.0); ELSE Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB + ProbeC) / 3.0); END_IF; Cada suma se convierte a REAL antes de la división, así que la división conserva su fracción, y REAL_TO_INT redondea el resultado de vuelta a décimas enteras. Cuando la sonda C está averiada solo se suman las otras dos lecturas y el divisor es 2.0; en caso contrario se suman las tres y el divisor es 3.0."
+    }
+  ],
+  "faultCases": [
+    "A los {{t:150}} ms TooWarm está en OFF con el proyecto inicial, aunque las tres lecturas 4,0, 4,0 y 4,2 grados dan un promedio mayor que 4,0 grados."
+  ]
+}

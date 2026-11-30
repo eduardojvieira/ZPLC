@@ -314,5 +314,11 @@
   "conformance/lng/lng-028-ld-type-error-names-the-box.ld.json": "error:TYPE_MISMATCH",
   "conformance/lng/lng-028-ld-undeclared-operand-names-the-box.ld.json": "error:TRANSLATION_FAILED",
   "projects/timer_pulse_tp": "28882a6553970ec4d771dca9ed4a954150e85c41b329b18a26e653c01010d1b9",
-  "projects/timer_pulse_tp_starter": "4835207744b847d850763be25fcf3e230fb0306560a3bcd15f04e4d18c45ffd3"
+  "projects/timer_pulse_tp_starter": "4835207744b847d850763be25fcf3e230fb0306560a3bcd15f04e4d18c45ffd3",
+  "projects/counter_down_up_down": "ff25f226a0bbb6915b87fecd68dbc6951081f120009fb42dbcf276e67cbaf1d0",
+  "projects/counter_down_up_down_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
+  "projects/st_bits_and_words": "d033ef5a2c2f19c5996e6ae6e868fa7d7c271b52033d582af87d2491db2289af",
+  "projects/st_bits_and_words_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
+  "projects/st_real_numbers": "c78f9a68afbecdff7739ba999be997d413a697489e3f18abac35b34910444b3f",
+  "projects/st_real_numbers_starter": "f9b4f7bb67608c30d5c7f595d3b819eaf7e7c2c2d1c7184978ebe9ff0c2a15d5"
 }
