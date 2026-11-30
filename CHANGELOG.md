@@ -24,6 +24,7 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- In a project with a plant, Run after Stop (or after a fault) starts the program again instead of ending in Fault with "cannot start a session that is stopped; reset it first". Stop is not Reset: the program starts a new run with its variables at their initial values while the plant continues from where it stood; Reset plant or Reset return the scene to its initial state. Step on a stopped or faulted plant prepares a new run the same way and stops before its first scan.
 - The 3D plant draws every surface with all its texture maps, whichever of them loads last (a belt or a metal part could be drawn without its roughness until the view was reopened), and a view closed while it is loading leaves no renderer behind.
 - On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
 - With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
