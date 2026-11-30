@@ -62,7 +62,7 @@ describe('the Learn home', () => {
     const headings = [...out.matchAll(/data-learn-module="(\d+)"/g)].map((match) => Number(match[1]));
     expect(headings).toEqual(Array.from({ length: 20 }, (_, index) => index));
     expect(out).toContain('Simulation');
-    expect(out).toContain('Foundation. Requires module 0. About 75 min.');
+    expect(out).toContain('Foundation. Requires module 0. About 87 min.');
     expect(out).toContain('Intermediate. Requires module 3.');
     expect((out.match(/No lessons yet\./g) ?? []).length).toBe(
       LESSON_INDEX.course.modules.filter((module) => !LESSON_INDEX.lessons.some((lesson) => lesson.module === module.id)).length,
