@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { assert, packageRoot } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
+import { chooseByKeys, pressMod } from '../journeyKeys';
+import { pause } from '../journeyTiming';
 import type { Journey } from '../journeys';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { courseOrder } from '../../src/learn/course';
@@ -36,7 +38,7 @@ async function reach(app: App, how: How, target: string, what: string): Promise<
         await app.eval(`(${target}).focus()`);
         if (!(await held())) return undefined;
         // the focus the palette gives back arrives late and takes it: the control must still hold it after that moment
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        await pause(400);
         return (await held()) || undefined;
       },
       10_000,
@@ -47,7 +49,7 @@ async function reach(app: App, how: How, target: string, what: string): Promise<
 /** Writes `text` in a field and commits it with Enter (the field applies on Enter or on blur). */
 async function fill(app: App, how: How, label: string, text: string): Promise<void> {
   await reach(app, how, control(label), `the field "${label}"`);
-  await app.press('Ctrl+A');
+  await pressMod(app, 'Ctrl+A');
   await app.type(text);
   await app.press('Enter');
 }
@@ -68,7 +70,12 @@ async function addPart(app: App, how: How, name: string): Promise<void> {
   await fill(app, how, 'Filter parts', name);
   const selected = `${control('Part to add')}.selectedOptions[0]?.textContent`;
   await app.eval(`${control('Part to add')}.focus()`);
-  for (let i = 0; i < 12 && (await app.eval<string>(selected)) !== name; i++) await app.press('ArrowDown');
+  const at = await app.eval<number>(
+    `[...${control('Part to add')}.options].findIndex((option) => option.textContent === ${JSON.stringify(name)})`,
+  );
+  await chooseByKeys(app, control('Part to add'), at, async () => {
+    for (let i = 0; i < 12 && (await app.eval<string>(selected)) !== name; i++) await app.press('ArrowDown');
+  });
   assert((await app.eval<string>(selected)) === name, `The catalogue select cannot be set to "${name}".`);
   await activate(app, how, button('Add part'), 'Add part');
   await app.until(`${name} in the parts of the scene`, async () => (await parts(app)).length === before + 1 || undefined);
@@ -355,6 +362,8 @@ journeysCourse.push(
       const entry = lessonEntry(id);
       const folder = workspaceOf(root, id);
       await startLesson(app, id);
+      // the reading covers the workbench until Practice (U3-G4)
+      await practiceFromReading(app, Boolean(entry.reading));
       // the starter scene is an empty floor: Check says a part is missing, with the code of the diagnostic
       const missing = await check(app);
       assert(

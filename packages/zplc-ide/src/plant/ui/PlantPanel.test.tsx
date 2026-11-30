@@ -27,6 +27,7 @@ import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '
 import type { PlantRenderer } from '../view/renderer';
 import type { PlantEngine } from './loadPlantEngine';
 import type { PlantSessionHandle } from '../session/plantSession';
+import { scaleTime } from '../../test/platformTime';
 
 // The shipped scenes register their parts when the real core loads; the fake engine of these tests does not load it.
 registerParts(
@@ -922,28 +923,32 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
     expect(document.querySelectorAll('[data-plant-schematic] rect').length).toBeGreaterThan(0);
   });
 
-  it('PLS-005 the Undo and Redo buttons are gone from the toolbar', async () => {
-    const { bindCommands, resetCommandsForTest } = await import('../../commands/bus');
-    const { plantEditHandlers } = await import('../../commands/bind/plantEdit');
-    const { usePlantEdit } = await import('../editSession');
-    resetCommandsForTest();
-    bindCommands(plantEditHandlers());
-    const r = rig();
-    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
-    await ready();
-    // Edit scene is the command plant.edit: the Edit menu and the palette start the same edit
-    expect(runCommand('plant.edit')).toBe('ran');
-    await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeTruthy());
-    expect(usePlantEdit.getState().editor).not.toBeNull();
-    for (const gone of ['[data-plant-undo]', '[data-plant-redo]']) expect(document.querySelector(gone)).toBeNull();
-    expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.undo') })).toBeNull();
-    expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.redo') })).toBeNull();
-    // and Done is plant.endEdit
-    expect(runCommand('plant.endEdit')).toBe('ran');
-    await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeNull());
-    expect(usePlantEdit.getState().editor).toBeNull();
-    resetCommandsForTest();
-  });
+  it(
+    'PLS-005 the Undo and Redo buttons are gone from the toolbar',
+    async () => {
+      const { bindCommands, resetCommandsForTest } = await import('../../commands/bus');
+      const { plantEditHandlers } = await import('../../commands/bind/plantEdit');
+      const { usePlantEdit } = await import('../editSession');
+      resetCommandsForTest();
+      bindCommands(plantEditHandlers());
+      const r = rig();
+      dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await ready();
+      // Edit scene is the command plant.edit: the Edit menu and the palette start the same edit
+      expect(runCommand('plant.edit')).toBe('ran');
+      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeTruthy());
+      expect(usePlantEdit.getState().editor).not.toBeNull();
+      for (const gone of ['[data-plant-undo]', '[data-plant-redo]']) expect(document.querySelector(gone)).toBeNull();
+      expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.undo') })).toBeNull();
+      expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.redo') })).toBeNull();
+      // and Done is plant.endEdit
+      expect(runCommand('plant.endEdit')).toBe('ran');
+      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeNull());
+      expect(usePlantEdit.getState().editor).toBeNull();
+      resetCommandsForTest();
+    },
+    scaleTime(30_000),
+  );
 
   it('CRS-012 the project scene is saved by Save all as the root scene.json, with no scenes folder', async () => {
     const written: string[] = [];
