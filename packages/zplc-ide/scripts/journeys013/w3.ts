@@ -5,6 +5,7 @@ import { translate } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
 import { button, css, menuItem, tab, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
+import { practiceFromReading } from '../journeys/learnReading';
 
 const en = (key: Parameters<typeof translate>[1]) => translate('en', key);
 const BUILT = en('toolbarMsg.builtSavedWorkspaceLocally').split('{')[0]!.replace(/\.$/, '');
@@ -51,6 +52,7 @@ export const journeysW3: Journey[] = [
       app.answer(folder);
       await app.click(css(`[data-learn-start="${lesson.id}"]`), 'the start of the motor plant lesson');
       await app.until('the workbench', async () => (await app.visible(css('[data-activity="project"]'))) || undefined);
+      await practiceFromReading(app, Boolean(lesson.reading));
       await app.click(button(en('toolbar.build.label')));
       await app.click(menuItem(en('toolbar.compile.text')));
       await app.click(tab(en('panel.output')), 'the Output tab');

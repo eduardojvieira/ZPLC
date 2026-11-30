@@ -7939,6 +7939,7 @@ export const JOURNEYS: Journey[] = [
       app.answer(folder);
       await app.click(css(`[data-learn-start="${lesson.id}"]`), 'the start of the motor plant lesson');
       await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
+      await practiceFromReading(app, Boolean(lesson.reading));
       const built = await compile(app);
       assert(built.kind === 'built', `The starter of the plant lesson does not build: ${built.message}`);
       await connectAndRun(app);
