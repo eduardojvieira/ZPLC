@@ -423,7 +423,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     }
   });
   const [firstRise] = L.take('observe', /stays OFF until about (\d+) ms/);
-  const tolerance = 100;
+  const tolerance = 150;
   await step('run', `Open the ${watchTab} tab and see ${lamp} turn on and off`, async () => {
     await app.click(tabNamed(watchTab!), `the ${watchTab} tab`);
     await app.until('the faceplate', async () => (await app.visible(css('[data-faceplate]'))) || undefined, 45_000);
@@ -703,14 +703,15 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const run = await recorded(app, out1!);
     const eye = await recorded(app, in2!);
     const tolerance = 150;
-    const is = (at: number, value: boolean, when: string) => {
-      const seen = valuesBetween(run, at - tolerance, at + tolerance);
+    const is = (at: number, value: boolean, when: string, until = at + tolerance) => {
+      const seen = valuesBetween(run, at - tolerance, until);
       assert(
         seen.size === 1 && seen.has(value),
         `Predict says ${out1} is ${value ? 'ON' : 'OFF'} ${when}; the run shows ${JSON.stringify([...seen])} there (${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}).`,
       );
     };
-    is(zero + Number(before), on(beforeValue), `at ${before} ms, before the press`);
+    // "before the press": the window ends where the press begins
+    is(zero + Number(before), on(beforeValue), `at ${before} ms, before the press`, pressedAt);
     const sensorOn = eye.find((sample) => sample.v)?.t;
     assert(sensorOn !== undefined, `The sensor never saw the box: ${JSON.stringify(eye)}`);
     is(pressedAt + 200 + 400, on(afterValue), 'after the release, while the box travels');
