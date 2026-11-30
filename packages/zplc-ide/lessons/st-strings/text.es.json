@@ -55,5 +55,7 @@
       "text": "Agregue Full : STRING; al bloque VAR que contiene Line, antes de END_VAR, y reemplace las líneas Line := ''; y Fits := FALSE; por estas líneas: Full := CONCAT(CONCAT(Name, '-'), CONCAT(MID('0123456789', Number / 10 + 1, 1), MID('0123456789', Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; Full no tiene tamaño, así que guarda 80 caracteres y conserva el texto completo. Number / 10 es el dígito de las decenas y Number MOD 10 es el dígito de las unidades. MID('0123456789', P, 1) es el carácter en la posición P de los diez dígitos, y las posiciones empiezan en 1, así que un dígito D está en la posición D + 1. Asignar Full a Line corta el texto a los 8 caracteres que guarda Line. LEN(Full) es la longitud del texto completo, y un texto de 8 caracteres cabe."
     }
   ],
-  "faultCases": ["Con el proyecto inicial Fits está en OFF a los {{t:50}} ms, aunque el texto PUMP-05 tiene 7 caracteres y cabe en la línea."]
+  "faultCases": [
+    "Con el proyecto inicial Fits está en OFF a los {{t:50}} ms, aunque el texto PUMP-05 tiene 7 caracteres y cabe en la línea."
+  ]
 }
