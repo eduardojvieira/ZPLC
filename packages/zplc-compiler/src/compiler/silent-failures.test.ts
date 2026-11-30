@@ -122,7 +122,7 @@ describe('an order comparison of two STRING values is refused and points to STRC
         ] as const) {
             const error = failure(body);
             expect(error.code === 'UNSUPPORTED_CONSTRUCT' || error.code === 'TYPE_MISMATCH').toBe(true);
-            expect([error.line, error.column]).toEqual([5, column(body, 's')]);
+            expect([error.line, error.column]).toEqual([5, body.indexOf(':=') + 4]);
             if (error.code === 'UNSUPPORTED_CONSTRUCT') expect(error.detail).toContain(`The operator ${operator} is not defined on STRING values`);
         }
     });

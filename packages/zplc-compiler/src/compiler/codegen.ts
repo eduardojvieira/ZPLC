@@ -4588,8 +4588,16 @@ function emitBinaryExpr(state: CodeGenState, expr: BinaryExpr, contextType?: str
             fail('UNSUPPORTED_CONSTRUCT', expr, `String + operator requires destination. Use CONCAT(s1, s2) instead.`);
         }
 
-        // Other operators don't make sense for strings
-        emit(state, `    ; WARNING: Operator ${expr.operator} not supported for STRING type`);
+        // an order is not defined on texts, and neither is any other operator: nothing is emitted for it
+        const sign = { LT: '<', GT: '>', LE: '<=', GE: '>=' }[expr.operator as 'LT' | 'GT' | 'LE' | 'GE'];
+        fail(
+            'UNSUPPORTED_CONSTRUCT',
+            expr,
+            sign === undefined
+                ? `The operator ${({ SUB: '-', MUL: '*', DIV: '/' } as Record<string, string>)[expr.operator] ?? expr.operator} is not defined on STRING values`
+                : `The operator ${sign} is not defined on STRING values: compare their order with STRCMP, which gives -1, 0 or 1, ` +
+                      `as in STRCMP(a, b) ${sign} 0`,
+        );
     }
 
     checkOperands(state, expr);
