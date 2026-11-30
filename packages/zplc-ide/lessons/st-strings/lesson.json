@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-strings",
+  "version": 1,
+  "order": 96,
+  "module": 10,
+  "level": "advanced",
+  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson builds the alarm text of a machine for a panel line; a learner board has no panel, and a block of the program stands for the machine while the scenario presses the switches that choose the alarms.",
+        "es": "La lección arma el texto de alarma de una máquina para la línea de un panel; una placa del estudiante no tiene panel, y un bloque del programa representa la máquina mientras el escenario acciona los interruptores que eligen las alarmas."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the switches and the alarms they choose are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores y las alarmas que eligen forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_strings_starter",
+    "program": "src/AlarmText.st"
+  },
+  "solution": {
+    "project": "st_strings",
+    "program": "src/AlarmText.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "AlarmText",
+    "path": "tests/alarm-text.scenario.json",
+    "sha256": "36c7b4a7ca4ecc5caf0d0fd12a5223644226373ada379fb36956fafa218d4c09"
+  },
+  "regressionScenarios": []
+}

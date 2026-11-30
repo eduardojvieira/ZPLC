@@ -15,9 +15,11 @@
     "timers": { "explainedBy": "timers-on-delay-off-delay" },
     "pulse-timer": { "explainedBy": "timer-pulse-tp" },
     "sfc": { "explainedBy": "sfc-fill-mix-sequence" },
-    "if-elsif-else": { "explainedBy": "st-if-then-else" }
+    "if-elsif-else": { "explainedBy": "st-if-then-else" },
+    "string": { "explainedBy": "st-strings" }
   },
   "practises": {
+    "st-strings": ["variables-types", "comparison", "if-elsif-else"],
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
     "blinky-ladder-timer-feedback": ["plc-basics", "scan-cycle"],
     "blink-structured-text": ["plc-basics", "scan-cycle", "if-elsif-else"],
