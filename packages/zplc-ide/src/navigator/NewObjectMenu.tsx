@@ -11,12 +11,13 @@ import { ICON_SIZES } from '../theme/tokens';
 import { AlertDialog, Button, IconButton, MenuButton, Select, TextField } from '../ui';
 import { Modal } from '../components/Modal';
 import { DeleteFolderDialog, EntryNameDialog, MoveDialog } from '../components/ExplorerDialogs';
+import { saveAllDocuments } from '../store/saveAll';
 import { CloseProjectModal } from '../components/SidebarDialogs';
-import { useIDEStore } from '../store/useIDEStore';
+import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
 import { collectFolders, parentPath } from '../project/treeOperations';
 import { createObject, renameTaskRow, type ObjectKind } from '../project/newObject';
 import { PLC_LANGUAGES, type FileTreeNode, type PLCLanguage } from '../types';
-import { unsavedOutcome } from '../utils/unsavedChanges';
+import { unsavedItems, unsavedOutcome } from '../utils/unsavedChanges';
 import type { ItemSubject } from './navigatorGroups';
 import { askNew, liveCreateContext, nodeOf, useNavigatorRequests, type ItemOperation } from './navigatorRequests';
 
@@ -212,7 +213,11 @@ function ItemDialog({ operation, subject, onDone }: { operation: ItemOperation; 
 }
 
 function CloseProjectDialog({ onDone }: { onDone: () => void }) {
+  const { t } = useT();
+  const loadedFiles = useIDEStore((state) => state.loadedFiles);
+  const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const afterClose = (closed: boolean): void => {
     onDone();
     if (!closed) requestAnimationFrame(() => document.getElementById('console-tab-watch')?.focus());
@@ -220,8 +225,10 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
   const saveAndClose = async (): Promise<void> => {
     setSaving(true);
     try {
-      await useIDEStore.getState().saveAllFiles();
-      if (useIDEStore.getState().projectConfigDirty) await useIDEStore.getState().saveProjectConfig();
+      const { failed } = await saveAllDocuments();
+      const message = failed.length > 0 ? t('closeGuard.saveFailed', { reason: failed.join('; ') }) : null;
+      if (message) useIDEStore.getState().addConsoleEntry({ type: 'error', message, source: 'system' });
+      setProblem(message);
     } catch {
       // The project stays open with what could not be written still modified.
     } finally {
@@ -232,6 +239,8 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
   return (
     <CloseProjectModal
       isOpen
+      items={[...unsavedItems(loadedFiles.values(), projectConfigDirty), ...unsavedSourceNames()]}
+      problem={problem}
       busy={saving}
       onSave={() => void saveAndClose()}
       onConfirm={() => afterClose(useIDEStore.getState().closeProject({ discardUnsaved: true }))}

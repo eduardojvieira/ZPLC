@@ -80,9 +80,13 @@ export interface CloseProjectModalProps {
   onConfirm: () => void;
   onSave: () => void;
   onCancel: () => void;
+  /** The names of what is unsaved: the modified files and the scenes (FLW-005). */
+  items?: string[];
+  /** Why the last save did not close anything. */
+  problem?: string | null;
 }
 
-export function CloseProjectModal({ isOpen, busy, onConfirm, onSave, onCancel }: CloseProjectModalProps) {
+export function CloseProjectModal({ isOpen, busy, onConfirm, onSave, onCancel, items = [], problem }: CloseProjectModalProps) {
   const { t } = useT();
   return (
     <AlertDialog
@@ -95,6 +99,19 @@ export function CloseProjectModal({ isOpen, busy, onConfirm, onSave, onCancel }:
       busy={busy}
       onAction={onSave}
       onCancel={onCancel}
-    />
+    >
+      {items.length > 0 && (
+        <ul className="list-disc pl-5 text-sm text-[var(--color-surface-100)]" data-unsaved-changes-dialog>
+          {items.map((item, index) => (
+            <li key={`${index}:${item}`}>{item}</li>
+          ))}
+        </ul>
+      )}
+      {problem && (
+        <p role="alert" className="text-sm text-[var(--color-accent-red)]">
+          {problem}
+        </p>
+      )}
+    </AlertDialog>
   );
 }

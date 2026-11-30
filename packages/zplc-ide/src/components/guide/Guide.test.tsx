@@ -7,7 +7,7 @@ await stubProjectLoader();
 await stubMonaco();
 const { LESSON_INDEX } = await import('../../generated/lessonIndex');
 const { useAppSettings } = await import('../../store/useAppSettings');
-const { useIDEStore } = await import('../../store/useIDEStore');
+const { useIDEStore, registerUnsavedSource } = await import('../../store/useIDEStore');
 const { useLearnUi } = await import('../../learn/learnUi');
 const { useLearnProgress } = await import('../../learn/progressState');
 const { learnLessonCatalog } = await import('../learnLesson');
@@ -55,6 +55,30 @@ function passed(id: string) {
     },
   } as never);
 }
+
+describe('The Guide and an unsaved plant scene (FLW-005)', () => {
+  it('FLW-005 restoring the starter names the edited scenes that are lost, and nothing when none is unsaved', async () => {
+    open();
+    const { user } = dom.render(<Guide />);
+    const ask = async () => {
+      await user.click(document.querySelector<HTMLElement>('[data-learn-reset]')!);
+      return dom.screen.getByRole('alertdialog').textContent!;
+    };
+    const lost = dom.t('learn.reset.scenes', { names: 'Probe floor' });
+    const clean = await ask();
+    expect(clean).toContain(dom.t('learn.reset.description'));
+    expect(clean).not.toContain(dom.t('learn.reset.scenes', { names: '' }).slice(0, 20));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('learn.reset.cancel') }));
+    const leave = registerUnsavedSource({ has: () => true, names: () => ['Probe floor'], discard: () => undefined });
+    try {
+      const text = await ask();
+      expect(text).toContain(dom.t('learn.reset.description'));
+      expect(text).toContain(lost);
+    } finally {
+      leave();
+    }
+  });
+});
 
 describe('The Guide (GDE-003)', () => {
   it('GDE-003 the Guide shows the title, the position, one stage with Back and Next, the hints and an action bar', async () => {
