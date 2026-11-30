@@ -6,7 +6,7 @@ Every counter keeps a number, the **current value**, written `CV`. Each one also
 
 ## Counting down: the CTD
 
-The **CTD**, the down counter, is a function block like the CTU of the pulse counter lesson. That lesson met the CTD briefly; here it gets a page of its own. You declare an instance, call it once on every scan and read its outputs after the call. It has three inputs and two outputs.
+The **CTD**, the down counter, is a function block like the CTU of the pulse counter lesson. The worked example of that lesson already used a CTD; this page looks at it again and shows what happens below zero. You declare an instance, call it once on every scan and read its outputs after the call. It has three inputs and two outputs.
 
 - **CD**, count down, a BOOL. Each rising edge of CD takes one away from CV.
 - **LD**, load, a BOOL. While LD is TRUE, CV is PV.

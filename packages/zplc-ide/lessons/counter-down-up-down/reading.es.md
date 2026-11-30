@@ -6,7 +6,7 @@ Todo contador guarda un número, el **valor actual**, que se escribe `CV`. Cada 
 
 ## Contar hacia abajo: el CTD
 
-El **CTD**, el contador descendente, es un bloque de función como el CTU de la lección de contadores de pulsos. Esa lección presentó el CTD de pasada; aquí tiene una página propia. Se declara una instancia, se llama una vez en cada ciclo de escaneo y se leen sus salidas después de la llamada. Tiene tres entradas y dos salidas.
+El **CTD**, el contador descendente, es un bloque de función como el CTU de la lección de contadores de pulsos. El ejemplo resuelto de esa lección ya usó un CTD; esta página vuelve sobre él y muestra qué pasa por debajo de cero. Se declara una instancia, se llama una vez en cada ciclo de escaneo y se leen sus salidas después de la llamada. Tiene tres entradas y dos salidas.
 
 - **CD**, contar hacia abajo, un BOOL. Cada flanco ascendente de CD resta uno a CV.
 - **LD**, carga, un BOOL. Mientras LD está en TRUE, CV vale PV.
