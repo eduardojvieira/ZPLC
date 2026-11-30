@@ -14,6 +14,7 @@ const { flowParts } = await import('../core/parts/flow');
 const { panelParts } = await import('../core/parts/panel');
 const { PlantActivityView } = await import('./PlantActivityView');
 const { PartList } = await import('../editor/PartList');
+const { SignalTable } = await import('../editor/SignalTable');
 const { usePlantChoice } = await import('./usePlantChoice');
 const { usePlantEdit } = await import('../editSession');
 const { usePlantDocument } = await import('../../store/usePlantDocument');
@@ -93,7 +94,7 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
     for (const s of SCENE_INDEX) expect(options).toContain(s.id);
   });
 
-  it('PLS-005 a part that cannot be placed is said in the Plant activity, with the text the editor panel uses', async () => {
+  it('PLS-005 a part that cannot be placed is said in the Plant activity, with the text of the scene editor', async () => {
     showScene(true);
     usePlantEdit.getState().begin({ scene, map }, 'belt-to-sensor');
     const editor = usePlantEdit.getState().editor!;
@@ -125,6 +126,7 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
           onDuplicate={() => {}}
           onRemove={() => {}}
         />
+        <SignalTable signals={editor.signals()} bindings={{}} problems={[]} disabled={false} onBind={() => {}} onUnbind={() => {}} />
       </>,
     );
     expect(view.container.querySelectorAll('section[aria-labelledby$="parts"]').length).toBe(2);

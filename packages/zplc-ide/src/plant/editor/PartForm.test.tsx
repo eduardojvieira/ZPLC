@@ -37,7 +37,10 @@ describe('part position and rotation form (SCN-014)', () => {
       await key(dom.screen.getByLabelText(dom.t('plantEditor.posX')), '{Control>}a{/Control}1.5{Enter}');
       await key(dom.screen.getByLabelText(dom.t('plantEditor.posZ')), '{Control>}a{/Control}2{Enter}');
       await key(dom.screen.getByLabelText(dom.t('plantEditor.rotation')), '{Control>}a{/Control}90{Enter}');
-      const moved = usePlantEdit.getState().editor!.state().scene.parts.find((p) => p.id === belt.id)!;
+      const moved = usePlantEdit
+        .getState()
+        .editor!.state()
+        .scene.parts.find((p) => p.id === belt.id)!;
       expect(moved.position).toEqual([1.5, belt.position[1], 2]);
       expect(moved.rotationYDeg).toBe(90);
       expect(pointer).toEqual([]);

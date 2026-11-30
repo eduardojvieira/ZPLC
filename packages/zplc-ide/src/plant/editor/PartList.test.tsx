@@ -160,6 +160,20 @@ describe('catalogue for learners', () => {
     expect(view.container.querySelector('li[data-part="p1"] button')!.getAttribute('aria-describedby')).toBe('plant-editor-problems-p1');
   });
 
+  const oneBelt = { parts: [{ id: 'belt-1', part: 'belt', name: 'Belt1', position: [0, 0, 0], rotationYDeg: 0, config: {} }] as never };
+
+  it('SCN-008 while the plant runs no part can be added, duplicated or deleted', () => {
+    const { screen } = mount('en', { ...oneBelt, disabled: true });
+    for (const name of ['Add part', 'Duplicate Belt1', 'Delete Belt1'])
+      expect([name, (screen.getByRole('button', { name }) as HTMLButtonElement).disabled]).toEqual([name, true]);
+  });
+
+  it('VIS-011 in Spanish the list is headed "Piezas" and shows no raw key', () => {
+    const { container } = dom.render(<PartList {...base} {...oneBelt} catalogue={all} locale="es" />, { locale: 'es' });
+    expect(container.querySelector('h3')!.textContent).toBe('Piezas');
+    expect(container.textContent).not.toContain('plantEditor.');
+  });
+
   it('SCN-015 a problem is shown at the part that causes it and the part is focusable from the list', async () => {
     const { createSceneEditor } = await import('./model');
     const editor = createSceneEditor(catalogue, {
