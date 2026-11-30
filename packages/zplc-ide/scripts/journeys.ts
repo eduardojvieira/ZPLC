@@ -73,7 +73,7 @@ export interface Journey {
   /** Added to the environment of the app: a journey that needs it started in a particular way (ZPLC_RUNTIME=wasm, for one). */
   environment?: Record<string, string>;
   /** Started with WebGL 2 in software: a journey that watches the 3D view. */
-  gl?: true;
+  gl?: 'software';
   run(app: App, context: JourneyContext): Promise<void>;
 }
 
@@ -8574,7 +8574,7 @@ export const JOURNEYS: Journey[] = [
     example: 'none',
     proves: ['CRS-025'],
     partly: [],
-    gl: true,
+    gl: 'software',
     run: followFirstPlantLesson,
   },
 ];

@@ -173,18 +173,18 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   if (journey.example !== 'none') cpSync(join(packageRoot, 'projects', journey.example), project, { recursive: true });
   let launched: Awaited<ReturnType<typeof launchApp>> | undefined;
   try {
-    launched = await launchApp(harness, root, journey.environment, journey.gl);
+    launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
     const notes: string[] = [];
     const relaunch = async () => {
       notes.push(...launched!.notes);
       await launched!.stop();
-      launched = await launchApp(harness, root, journey.environment, journey.gl);
+      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
       return launched.app;
     };
     const crash = async () => {
       notes.push(...launched!.notes);
       await launched!.crash();
-      launched = await launchApp(harness, root, journey.environment, journey.gl);
+      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
       return launched.app;
     };
     const capMs = (journeyCapSeconds() ?? 0) * 1000;
