@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/CallPanel.st the structure Call has the members Pressed and Held, and the array Calls holds three of them. The program copies the buttons into Calls[1].Pressed to Calls[3].Pressed. Write a FOR loop over i from 1 to 3 that sets Held when Pressed is TRUE, clears it when Ack is TRUE, and sets Pending when any Held is TRUE and AllCalling when all three are.",
+      "body": "In src/CallPanel.st the structure Call has the members Pressed and Held, and the array Calls holds three of them. The program copies the buttons into Calls[1].Pressed to Calls[3].Pressed. A call must stay held after its button is released and until Ack is pressed. Pending must be ON while any call is held and AllCalling while all three are, and one FOR loop must treat the three calls in the same way.",
       "checkpoint": "A call stays held after its button is released, Ack clears them, and the loop handles the three the same way."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter copies the three buttons into the array Calls but has no loop, so Pending and AllCalling stay OFF; add a FOR loop over the three elements that holds a pressed call until Ack and sets the two outputs.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter copies the three buttons into the array Calls but has no loop, so Pending and AllCalling stay OFF; make a pressed call stay held until Ack and set the two outputs from the three calls, with one FOR loop.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named CallPanel and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "An element of the array is Calls[i], and a member of it is Calls[i].Held. Start Pending at FALSE and AllCalling at TRUE before the loop, and let the loop change them."
+      "text": "An element of the array is Calls[i], and a member of it is Calls[i].Held. Think about what Pending and AllCalling must be before the loop has looked at any call, for \"any\" and for \"all\"."
     },
     {
       "level": 2,
-      "text": "FOR i := 1 TO 3 DO  IF Calls[i].Pressed THEN Calls[i].Held := TRUE; END_IF;  IF Ack THEN Calls[i].Held := FALSE; END_IF;  IF Calls[i].Held THEN Pending := TRUE; ELSE AllCalling := FALSE; END_IF; END_FOR;"
+      "text": "Start Pending at FALSE and AllCalling at TRUE before the loop, and let the loop change them. Then write FOR i := 1 TO 3 DO  IF Calls[i].Pressed THEN Calls[i].Held := TRUE; END_IF;  IF Ack THEN Calls[i].Held := FALSE; END_IF;  IF Calls[i].Held THEN Pending := TRUE; ELSE AllCalling := FALSE; END_IF; END_FOR;"
     }
   ],
   "faultCases": [
-    "The starter copies the three buttons into the array Calls but has no loop, so Pending and AllCalling stay OFF; add a FOR loop over the three elements that holds a pressed call until Ack and sets the two outputs."
+    "The starter copies the three buttons into the array Calls but has no loop, so Pending and AllCalling stay OFF; make a pressed call stay held until Ack and set the two outputs from the three calls, with one FOR loop."
   ]
 }
