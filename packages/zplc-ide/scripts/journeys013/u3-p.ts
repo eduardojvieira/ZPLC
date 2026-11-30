@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
 import { button, css, tab, type App } from '../journeyApp';
@@ -161,6 +161,12 @@ export const journeysU3P: Journey[] = [
         async () => ((await rowText(app, 'Start')).includes('From the plant') ? true : undefined),
         30_000,
       );
+      // the plant-fed note shows at once; the value cell only exists once the first poll answers
+      await app.until(
+        'the value of Start',
+        async () => ((await app.eval<boolean>(`!!${watchRow('Start')}?.querySelector('[data-forced]')`)) ? true : undefined),
+        30_000,
+      );
       // no editor: the row takes no keyboard focus, and a double-click on the value, scrolled into view, opens nothing
       assert(
         await app.eval<boolean>(`!${watchRow('Start')}.querySelector('[data-forced]').hasAttribute('tabindex')`),
@@ -207,6 +213,67 @@ export const journeysU3P: Journey[] = [
           30_000,
         );
       }
+    },
+  },
+  {
+    // PLS-005, SCN-010: the Edit menu commands of the plant (from the palette: the same commands the menu runs).
+    name: 'U3-P5 Edit the plant, Undo and Redo of the Edit menu act on the scene being edited, and Finish editing ends it',
+    example: 'none',
+    proves: [],
+    partly: ['PLS-005', 'SCN-010', 'SCN-015'],
+    run: async (app, { root }) => {
+      const project = shippedSceneProject(SHIPPED.smallest);
+      app.answer(writeSceneProject(join(root, 'plant-edit-menu'), project));
+      await app.click(button('Open project', 'contains'), 'the Open project button');
+      await app.until('the project workbench', async () => (await app.visible(toolbar)) || undefined);
+      await openPlantDocument(app, project);
+      await app.click(css('[data-activity="plant"]'), 'the Plant activity of the rail');
+      await runFromPalette(app, 'plant.edit', 'edit the plant');
+      const parts = () => app.eval<number>(`(${ACTIVITY}).querySelectorAll('li[data-part]').length`);
+      await app.until(
+        'the parts catalogue',
+        async () => (await app.eval<boolean>(`Boolean((${ACTIVITY}).querySelector('li[data-part]'))`)) || undefined,
+      );
+      const before = await parts();
+      await app.eval(`[...(${ACTIVITY}).querySelectorAll('button')].find((b) => b.textContent === 'Add part').click()`);
+      await app.until('one more part', async () => ((await parts()) === before + 1 ? true : undefined));
+      assert(!(await app.visible(css('[data-plant-undo]'))), 'The plant document still has an Undo button.');
+      await runFromPalette(app, 'edit.undo', 'undo');
+      await app.until('Undo to take the part back', async () => ((await parts()) === before ? true : undefined));
+      await runFromPalette(app, 'edit.redo', 'redo');
+      await app.until('Redo to bring the part back', async () => ((await parts()) === before + 1 ? true : undefined));
+      await runFromPalette(app, 'plant.endEdit', 'finish editing');
+      await app.until('the editor to close', async () => !(await app.visible(css('[data-plant-editor]'))) || undefined);
+    },
+  },
+  // U3-P4: the plant map is a configuration editor.
+  {
+    name: 'U3-P4 the plant map opens as a configuration editor, a problem opens its row, and Create the declarations reports',
+    example: 'none',
+    proves: [],
+    partly: ['PLS-006', 'SCN-012', 'SCN-013'],
+    run: async (app, { root }) => {
+      const project = shippedSceneProject(SHIPPED.smallest);
+      const folder = writeSceneProject(join(root, 'plant-map-editor'), project);
+      // The project's own scene and map, at its root: the plant document has not been opened when the map is.
+      writeFileSync(join(folder, 'scene.json'), project.scene);
+      writeFileSync(join(folder, 'plant-map.json'), project.map);
+      app.answer(folder);
+      await app.click(button('Open project', 'contains'), 'the Open project button');
+      await app.until('the project workbench', async () => (await app.visible(toolbar)) || undefined);
+      await runFromPalette(app, 'project.plantMap', 'open the plant map');
+      await app.until('the plant map editor', async () => (await app.visible(css('[data-plant-map-editor]'))) || undefined, 30_000);
+      // Opened before the plant document, the map already lists the signals of the scene.
+      await app.until('the signal rows', async () => (await app.visible(css('[data-plant-map-editor] tr[data-signal]'))) || undefined);
+      // The shipped map binds every signal: unbinding one through the editor creates the situation to check.
+      await app.click(button('Unbind ', 'prefix'), 'the Unbind button of the first bound signal');
+      const problem = css('[data-plant-map-problems] button[data-problem-kind="unbound"]');
+      await app.until('an unbound signal as a problem', async () => (await app.visible(problem)) || undefined);
+      await app.click(problem, 'the first unbound signal problem');
+      const focused = await app.eval<boolean>(`document.activeElement?.closest('tr[data-signal]') !== null`);
+      assert(focused, 'The problem did not put the focus in the row of its signal.');
+      await app.click(button('Create declarations', 'contains'), 'Create declarations');
+      await app.until('what the action did', async () => (await app.visible(css('[data-plant-map-editor] [role="status"]'))) || undefined);
     },
   },
   {

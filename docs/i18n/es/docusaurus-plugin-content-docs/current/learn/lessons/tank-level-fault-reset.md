@@ -19,14 +19,14 @@ Recorra el control de nivel y las memorias de falla y de reset del ejemplo Tank 
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`tank-v1`](../plants.md)
 - Requisitos previos: [motor-plant-feedback](./motor-plant-feedback.md)
 
 ## Objetivos
 
-- Mantenga la bomba encendida desde LevelLow hasta LevelHigh con una retención.
-- Retenga la alarma con PumpFault o EStop y libérela solo con un nuevo Reset, después de que la falla haya desaparecido.
+- Mantenga la bomba funcionando desde LevelLow hasta LevelHigh, aunque LevelLow pasa a FALSE en cuanto sube el nivel.
+- Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se haya normalizado.
 
 ## Etapas
 

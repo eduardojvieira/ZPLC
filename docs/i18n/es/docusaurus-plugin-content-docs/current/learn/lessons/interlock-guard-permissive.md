@@ -19,14 +19,14 @@ Agregue un permisivo al arranque y a la parada de un motor para que funcione sol
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`motor-v1`](../plants.md)
 - Requisitos previos: [pedestrian-crossing-states](./pedestrian-crossing-states.md)
 
 ## Objetivos
 
 - Distinga un permisivo, una condición que debe ser verdadera para que la salida esté encendida, de una orden.
-- Ponga un permisivo en la misma condición que mantiene el motor, para que lo apague y además impida que Start lo vuelva a arrancar.
+- Haga que una protección que se abre detenga el motor, y que Start no haga nada mientras esté abierta.
 
 ## Etapas
 

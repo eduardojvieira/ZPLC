@@ -397,7 +397,6 @@
     "src/plant/editor/catalogue.sweep.test.ts": 0,
     "src/plant/editor/declarations.test.ts": 0,
     "src/plant/editor/editor.test.ts": 0,
-    "src/plant/editor/EditorPanel.test.tsx": 0.7,
     "src/plant/editor/mapEditor.test.ts": 0,
     "src/plant/editor/numericMap.test.ts": 0.3,
     "src/plant/editor/PartList.test.tsx": 0.4,

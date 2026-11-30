@@ -5,13 +5,13 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show alarm requirements, siren timing or any real machine behaviour.",
   "objectives": [
     "Read an Instruction List program as one current result that each instruction combines with an operand, from top to bottom.",
-    "Use LD, AND, OR, ANDN and ST, and see that moving one instruction changes the logic."
+    "Combine each operand with the current result, line by line, and see that moving one instruction changes the logic."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/DoorAlarm.il each line is an instruction: LD loads an operand into the current result, AND combines it, and ST stores the result in Siren. Siren must hold itself on once it has started, and Silence must turn it off.",
+      "body": "In src/DoorAlarm.il each line is an instruction: LD loads an operand into the current result, AND combines it, and ST stores the result in Siren. Siren must stay on after the door closes, and Silence must turn it off.",
       "checkpoint": "The siren starts when the alarm is armed and the door opens, stays on after the door closes, and goes off when Silence is pressed."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Siren follow the door, so Siren drops at {{t:30}} ms when the door closes. Siren must stay on after the door closes, until Silence is pressed.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Siren follow the door, so Siren drops at {{t:30}} ms when the door closes. Siren must stay on after the door closes, until Silence is pressed, even with the door open.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named DoorAlarm and contains {{assertions}} assertions."
     },
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "What happens if the line for Silence comes before the line that holds Siren on? Swap the two lines and see which assertion fails.",
-      "checkpoint": "Each instruction works on the result of the lines above it, so a hold applied after Silence puts the held value back. The scenario shows the logic only; it is not an alarm system."
+      "body": "Once it passes, move one line of your program up or down and press {{ui:learn.check}} again. Which assertion fails, or why does it not build?",
+      "checkpoint": "Each instruction works on the result of the lines above it, so moving a line changes what the lines below it receive. The scenario shows the logic only; it is not an alarm system."
     }
   ],
   "hints": [

@@ -19,14 +19,14 @@ Walk through level control and the fault and reset latches in the Tank Level exa
 - Estimated time: 25 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`tank-v1`](../plants.md)
 - Prerequisites: [motor-plant-feedback](./motor-plant-feedback.md)
 
 ## Objectives
 
-- Keep the pump on from LevelLow until LevelHigh with a latch.
-- Latch the alarm on PumpFault or EStop and release it only with a fresh Reset after the fault has cleared.
+- Keep the pump running from LevelLow until LevelHigh, although LevelLow goes FALSE as soon as the level rises.
+- Keep Alarm ON after PumpFault or EStop has gone, and release it only with a Reset pressed after the fault input has cleared.
 
 ## Stages
 

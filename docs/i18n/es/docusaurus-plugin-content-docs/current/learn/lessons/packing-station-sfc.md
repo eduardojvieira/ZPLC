@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/packing-station-sfc. Do not edit. >>> */}
 
-Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta con autorretención, una cuenta de tres piezas, una parada de emergencia y una falla enclavada, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.
+Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, una parada de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.
 
 ## Datos
 
@@ -19,7 +19,7 @@ Construya una estación de empaque como un diagrama funcional secuencial a parti
 - Tiempo estimado: 60 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [capstone-packing-station](./capstone-packing-station.md), [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 

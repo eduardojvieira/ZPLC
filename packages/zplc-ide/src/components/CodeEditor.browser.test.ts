@@ -58,9 +58,10 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     const app = await browserApp();
     await app.open({ name: 'main.st', language: 'ST', content: ST });
     await caretOnBlankLine(app);
+    await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    const option = await app.axNode('option', /^x\b/);
+    const option = await app.axNodeOrSuggestState('option', /^x\b/);
     expect(option.name).toContain('x');
     await app.type('x');
     await app.press('Enter');
@@ -69,6 +70,27 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
       `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); return ` +
         `s.loadedFiles.get(s.activeFileId)?.content.includes('\\nx\\n'); })`,
     );
+  });
+
+  test('the state a failed Ctrl+Space wait reports names the widget, the focus and the keys seen', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.st', language: 'ST', content: ST });
+    await caretOnBlankLine(app);
+    await app.watchKeys();
+    await app.press('Ctrl+ ');
+    await app.axNode('option', /^x\b/);
+    const state = JSON.parse(await app.suggestState()) as {
+      widgets: Array<{ options: number }>;
+      keysSeen: string[];
+    };
+    expect(state.keysSeen.some((key) => key.startsWith(' /Space+ctrl'))).toBe(true);
+    expect(state.widgets[0]!.options).toBeGreaterThan(0);
+    // the wait itself is stubbed: a real timeout on one core hangs the page for minutes
+    const axNode = app.axNode;
+    app.axNode = () => Promise.reject(new Error('Timed out waiting for option'));
+    const failure = await app.axNodeOrSuggestState('option', /^x\b/).catch((error: Error) => error);
+    app.axNode = axNode; // the app is shared by the tests of the file
+    expect(String((failure as Error).message)).toMatch(/Timed out waiting for option; suggest state: \{"widgets":\[/);
   });
 
   test('a statement that does not parse is reported with its position and the report clears when it is fixed', async () => {
@@ -92,13 +114,15 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     );
   });
 
+  // Monaco binds "toggle Tab key moves focus" to Ctrl+M, and on macOS to Ctrl+Shift+M (toggleTabFocusMode.js: mac: WinCtrl | Shift | M)
+  const TOGGLE_TAB_FOCUS = process.platform === 'darwin' ? 'Ctrl+Shift+M' : 'Ctrl+M';
   test('Tab is a character until Ctrl+M, then it moves the focus out of the editor', async () => {
     const app = await browserApp();
     await app.open({ name: 'main.st', language: 'ST', content: ST });
     await caretOnBlankLine(app);
     await app.press('Tab');
     expect(await app.fileContent()).toMatch(/END_VAR\n +\nEND_PROGRAM/);
-    await app.press('Ctrl+M');
+    await app.press(TOGGLE_TAB_FOCUS);
     await app.press('Tab');
     const focused = await app.untilFocused('focus to leave the code editor', (node) => node.name !== editorName('src/main.st', en));
     expect(focused).toBeDefined();
@@ -199,8 +223,9 @@ describe('Instruction List editor in a browser (VF-007, LNG-015)', () => {
     await app.open({ name: 'main.il', language: 'IL', content: IL });
     await caretOnBlankLine(app);
     await app.type('LD ');
+    await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    await app.axNode('option', /^x\b/);
+    await app.axNodeOrSuggestState('option', /^x\b/);
   });
 });

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "title": "Capstone: a packing station, from description to tested program",
-  "summary": "Turn a written description of a small packing station into a Structured Text program, using a seal-in, an emergency stop, a counter, a timer and a latched fault, and prove it with a scenario that also checks what must not happen.",
+  "summary": "Turn a written description of a small packing station into a Structured Text program: a belt that stays on and stops for every reason the description gives, a batch of three parts and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show packing-line requirements, safety function behaviour, sensor timing or any real machine behaviour.",
   "objectives": [
-    "Turn five written requirements into one Structured Text program that combines a seal-in, an emergency stop, a counter, a timer and a latched fault.",
+    "Turn five written requirements into one Structured Text program: a belt that stays on and stops for every reason the description gives, a batch of three parts, and a fault for a blocked sensor.",
     "Read a scenario that checks both what must happen and what must not happen, and use its failed assertions to find the requirement you missed."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and five buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt runs again only after a new Start.",
-      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a jam, and never restarts without a new Start."
+      "body": "A packing station has a belt, a part sensor and four buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt stays off until Start is pressed.",
+      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a jam, and never restarts while Start is not pressed."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter only seals the belt in and lets Stop drop it. Add the counter with Reset on its R input, the timer on Part for the jam, the Fault latch that Reset releases only when Part is clear, and then NOT EStop, NOT Fault and NOT BatchFull in the condition of Belt.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter only holds the belt on and lets Stop drop it, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light. Make Belt, BatchFull and Fault follow the five requirements of the objective at every moment of the scenario. The inputs, the outputs and the instances Count and Stuck are declared; you write the rest.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value.",
       "checkpoint": "The scenario is named PackingStation and contains {{assertions}} assertions."
     },
     {
@@ -42,20 +42,20 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "Which of the five requirements did the first failed assertion point to, and which ones did you only find by reading the scenario? Think of one more thing the station should never do, and whether the scenario would catch it.",
-      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A program that only does what is asked passes the happy path and still fails these. The scenario shows the logic only; it is not a packing line and not a safety function."
+      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A program that only does what is asked passes the happy path and still fails these. The scenario checks the logic of your program and nothing else."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Write one requirement at a time: the counter and BatchFull first, then the timer and the fault, then put every reason to stop into the condition of Belt. Which reasons are there?"
+      "text": "Take one requirement at a time and read the first failed assertion before you go on. For each output of the station, Belt, BatchFull and Fault, write down what makes it come ON, what makes it go OFF, and what it has to remember in between."
     },
     {
       "level": 2,
-      "text": "Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
+      "text": "Build it in this order: the counter and BatchFull first, then the timer and the fault, and last the condition of Belt, which has to hold every reason to stop: Stop, EStop, Fault and BatchFull. Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
     }
   ],
   "faultCases": [
-    "The starter only seals the belt in and lets Stop drop it. Add the counter with Reset on its R input, the timer on Part for the jam, the Fault latch that Reset releases only when Part is clear, and then NOT EStop, NOT Fault and NOT BatchFull in the condition of Belt."
+    "The starter only holds the belt on and lets Stop drop it, so parts are never counted, EStop does not stop the belt, and BatchFull and Fault never light."
   ]
 }

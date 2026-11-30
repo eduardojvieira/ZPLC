@@ -302,6 +302,7 @@ export const baseEn = {
   'closeGuard.title.close': 'Unsaved changes before you close',
   'closeGuard.title.reload': 'Unsaved changes before you reload',
   'closeGuard.save.close': 'Save all and close',
+  'closeGuard.saveFailed': 'Not everything was saved, so nothing was closed: {reason}',
   'closeGuard.save.reload': 'Save all and reload',
   'closeGuard.discard.close': 'Discard and close',
   'closeGuard.discard.reload': 'Discard and reload',

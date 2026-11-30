@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "modbus-coil-fbd",
-  "version": 3,
+  "version": 4,
   "order": 34,
   "module": 10,
   "level": "advanced",

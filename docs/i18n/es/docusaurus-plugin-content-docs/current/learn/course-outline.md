@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 97 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, descrita en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 99 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, descrita en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
@@ -26,7 +26,7 @@ Primero se ve un resultado: el recorrido del módulo 0 termina con una salida qu
 
 Cada módulo indica a continuación por qué está donde está. La página de inicio de Aprender muestra las mismas palabras, porque ambas leen el mismo archivo del curso.
 
-Disponibles hoy: **97**. Planeadas: **0**. En total: **97**.
+Disponibles hoy: **99**. Planeadas: **0**. En total: **99**.
 
 ## Lenguajes
 
@@ -67,6 +67,7 @@ Un PLC repite un ciclo: leer las entradas, ejecutar el programa y escribir las s
 | `ld-what-is-a-plc` Qué es un PLC: su primer peldaño                           | Disponible | LD        | Simulación           | -      | 15      | -                            |
 | `ld-scan-cycle` El ciclo de escaneo: por qué importa el orden de los peldaños | Disponible | LD        | Simulación           | -      | 15      | `ld-what-is-a-plc`           |
 | `scan-cycle-one-scan-memory` Ciclo de escaneo y memoria de un ciclo           | Disponible | ST        | Simulación, Hardware | -      | 10      | `first-blink-simulation`     |
+| `st-if-then-else` Elegir uno de tres estados con IF, ELSIF y ELSE             | Disponible | ST        | Simulación           | -      | 12      | `scan-cycle-one-scan-memory` |
 | `blinky-ladder-timer-feedback` Oscilador TON y realimentación de salida       | Disponible | LD        | Simulación, Hardware | -      | 20      | `scan-cycle-one-scan-memory` |
 | `blink-structured-text` Escriba un parpadeador en texto estructurado          | Disponible | ST        | Simulación, Hardware | -      | 15      | `scan-cycle-one-scan-memory` |
 
@@ -75,6 +76,7 @@ Objetivos de las lecciones disponibles:
 - **Ciclo de escaneo y memoria de un ciclo**: Compruebe que una variable conserva su valor de un ciclo al siguiente. Construya un retardo de un ciclo y un pulso de un ciclo con una única memoria.
 - **Oscilador TON y realimentación de salida**: Lea un oscilador de dos temporizadores en diagrama de escalera: cada temporizador cuenta durante un semiperíodo y pone en marcha al siguiente. Complételo con una bobina SET y una bobina RESET accionadas por las salidas Q de los temporizadores.
 - **Escriba un parpadeador en texto estructurado**: Escriba el patrón de temporizador y memoria que hace cambiar una salida a intervalos fijos. Condicione una salida a una entrada para que se detenga de inmediato cuando la entrada cae.
+- **Elegir uno de tres estados con IF, ELSIF y ELSE**: Escriba una instrucción IF con ramas ELSIF que elija un estado entre tres. Haga que exactamente una de tres salidas esté encendida en todo momento, sea cual sea el nivel anterior.
 - **Qué es un PLC: su primer peldaño**: Nombre las tres partes de un sistema con PLC: las entradas que leen el mundo, un programa que decide y las salidas que actúan sobre el mundo. Complete un peldaño en diagrama de escalera en el que un botón pulsado enciende una lámpara, y lea el resultado en el laboratorio simulado.
 - **El ciclo de escaneo: por qué importa el orden de los peldaños**: Describa el ciclo de escaneo: leer las entradas, resolver los peldaños de arriba hacia abajo, escribir las salidas y repetir. Reordene dos peldaños para que un valor se calcule antes del peldaño que lo usa, y vea en la traza registrada la diferencia de un ciclo.
 
@@ -129,6 +131,7 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | `timers-on-delay-off-delay-fbd` Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión | Disponible | FBD       | Simulación, Hardware | -      | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión                                  | Disponible | IL        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Lista de instrucciones: contar pulsos con un CTU                                                                                    | Disponible | IL        | Simulación, Hardware | -      | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
+| `timer-pulse-tp` Un pulso de duración fija con TP                                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `timers-on-delay-off-delay`                                     |
 
 Objetivos de las lecciones disponibles:
 
@@ -140,6 +143,7 @@ Objetivos de las lecciones disponibles:
 - **Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión**: Mantenga una salida en ON durante un tiempo fijo después de que su entrada cae, con un bloque TOF cuya entrada PT está conectada a una constante TIME. Ignore una entrada que está en ON menos de un tiempo fijo, con un bloque TON, y diga qué temporizador retrasa el inicio y cuál retrasa el final.
 - **Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión**: Llame a una instancia de temporizador con CAL, pasándole su entrada y su valor preestablecido, y lea su salida con LD. Mantenga una salida encendida un tiempo fijo después de que su entrada baja, con TOF, e ignore una entrada que está en ON menos de un tiempo fijo, con TON.
 - **Lista de instrucciones: contar pulsos con un CTU**: Llame a un contador CTU con CAL y lea su salida con LD Count.Q. Cuente los flancos ascendentes de PulseInput hasta un valor preestablecido de 3, y borre la cuenta con Reset.
+- **Un pulso de duración fija con TP**: Encienda una salida durante un tiempo fijo con una pulsación, por mucho que se mantenga pulsado el pulsador. Haga que una pulsación inicie un pulso solo cuando se cumple una segunda condición, y que un pulso ya iniciado llegue hasta su final.
 - **Flancos en escalera: contactos P y N y pulsos de un escaneo**: Use un contacto de transición positiva (P) y un contacto de transición negativa (N) para convertir un nivel en un pulso de un escaneo. Explique por qué una entrada retenida debe contarse una sola vez y qué escaneo ve el pulso.
 
 ## Módulo 4: Datos: tipos, aritmética, comparación y escalado analógico
@@ -341,10 +345,10 @@ Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna un
 
 Objetivos de las lecciones disponibles:
 
-- **Mover una caja hasta un sensor**: Arrancar un actuador con la pulsación de un botón y recordar que está en marcha. Detener el actuador cuando un sensor ve la caja.
-- **Mover una caja hasta un sensor en diagrama de escalera**: Arrancar un actuador con la pulsación de un botón mediante una bobina de activación y recordar que está en marcha. Detener el actuador con una bobina de borrado cuando un sensor ve la caja.
+- **Mover una caja hasta un sensor**: Arrancar un actuador con la pulsación de un pulsador y recordar que está en marcha. Detener el actuador cuando un sensor ve la caja.
+- **Mover una caja hasta un sensor en diagrama de escalera**: Arrancar un actuador con la pulsación de un pulsador y recordar que está en marcha. Detener el actuador cuando un sensor ve la caja.
 - **Del sensor A al sensor B**: Usar un set y un reset para mantener una salida entre dos eventos. Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo.
-- **Del sensor A al sensor B en diagrama de escalera**: Usar un set y un reset para mantener una salida entre dos eventos. Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo.
+- **Del sensor A al sensor B en diagrama de escalera**: Mantener una salida activa entre dos eventos de sensor sin una variable de memoria aparte. Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo.
 - **Cargar y descargar tres cajas**: Contar elementos con un contador de valor preestablecido. Usar un contador para dejar de cargar y otro para saber que el lote terminó.
 - **Cargar y descargar tres cajas en diagrama de escalera**: Contar elementos con un contador de valor preestablecido. Usar un contador para dejar de cargar y otro para saber que el lote terminó.
 
@@ -365,10 +369,10 @@ Las plantas tienen tiempo y valores continuos. Los temporizadores, el escalado a
 
 Objetivos de las lecciones disponibles:
 
-- **Llenar y vaciar con temporizadores**: Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso. Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
+- **Llenar y vaciar con temporizadores**: Temporizar los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo. Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
 - **Llenar y vaciar con temporizadores en diagrama de escalera**: Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso. Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
-- **Leer el nivel**: Escalar un valor analógico a unidades de ingeniería: convertir primero a REAL y luego dividir por el rango bruto. Leer el mapa de la planta para hallar el rango bruto de cada señal, y ver qué hace una escala errónea en el proceso.
-- **Leer el nivel en diagrama de escalera**: Escalar con cuadros un valor analógico a unidades de ingeniería: convertir primero a REAL y luego dividir entre el rango crudo. Leer el mapa de planta para hallar el rango crudo de cada señal, y ver qué hace al proceso una escala equivocada.
+- **Leer el nivel**: Escalar un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Leer el mapa de la planta para hallar el rango bruto de cada señal, y ver qué hace una escala errónea en el proceso.
+- **Leer el nivel en diagrama de escalera**: Escalar con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Leer el mapa de planta para hallar el rango crudo de cada señal, y ver qué hace al proceso una escala equivocada.
 - **Mantener el nivel con PID**: Ejecutar un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida. Ajustar las ganancias a partir de la respuesta del nivel y distinguir el efecto de los términos proporcional, integral y derivativo.
 - **El mismo lazo con bloques de función**: Cablear un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha. Seguir un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada.
 
@@ -407,12 +411,12 @@ Los manipuladores añaden pasos que deben ocurrir en orden. Tomar, colocar y ens
 
 Objetivos de las lecciones disponibles:
 
-- **Tomar de una cinta y dejar en otra**: Secuenciar un tomar y colocar con un estado por movimiento, cada uno a la espera de su final de carrera. Esperar la señal de agarre antes de elevar y mantener detenida la cinta receptora mientras se deja una caja.
-- **Tomar de una cinta y dejar en otra en diagrama de escalera**: Secuenciar un tomar y colocar con un estado por movimiento, cada uno a la espera de su final de carrera. Esperar la señal de agarre antes de elevar y mantener detenida la cinta receptora mientras se deja una caja.
+- **Tomar de una cinta y dejar en otra**: Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado. Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla.
+- **Tomar de una cinta y dejar en otra en diagrama de escalera**: Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado. Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla.
 - **Ensamblar tapas y bases**: Coordinar dos ejes y una ventosa en una sola secuencia, con un paso por movimiento. Elegir entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
 - **Lo mismo con posiciones numéricas**: Enviar un eje a una posición con nombre mediante una consigna y leer su posición de vuelta. Decidir que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella.
 - **Paletizar por capas**: Formar una capa contando pares de cajas y escuadrarla antes de que la pinza la tome. Guardar el descenso de cada capa en un arreglo y llenarlo con un bucle FOR, de modo que cada capa se coloque una altura de caja más arriba que la inferior.
-- **Paletizar con un pórtico**: Ordenar tres ejes con cuentas enteras y comparar cada posición con su orden con un margen de una cuenta. Elegir el lugar de cada caja a partir de su número: el hueco en la capa y la altura de la capa.
+- **Paletizar con un pórtico**: Ordenar tres ejes con cuentas enteras y hacer que cada movimiento espere a que cada eje haya llegado. Elegir el lugar de cada caja a partir de su número: el hueco en la capa y la altura de la capa.
 
 ## Módulo 16: Clasificación: decidir una ruta según lo que informan los sensores
 
@@ -439,9 +443,9 @@ Objetivos de las lecciones disponibles:
 - **La misma clasificación en Lista de instrucciones**: Convertir los estados de una secuencia de clasificación en bloques de comparar y saltar. Llamar a un TON desde Lista de instrucciones con CAL y leer su salida Q.
 - **Clasificar por peso**: Clasificar una pieza comparando un valor analógico con un límite. Leer el valor solo cuando la báscula indica que es estable.
 - **Clasificar por peso en diagrama de escalera**: Clasificar una pieza comparando un valor analógico con un límite. Leer el valor solo cuando la báscula indica que es estable.
-- **Clasificar por altura, transferencia de cadenas**: Decidir una ruta a partir de una combinación de dos sensores. Recordar una decisión mientras la caja siguiente ya pasa por los sensores.
-- **Clasificar por altura, transferencia de cadenas en diagrama de escalera**: Decidir una ruta a partir de una combinación de dos sensores. Recordar una decisión mientras la caja siguiente ya pasa por los sensores.
-- **Clasificar por altura, mesa giratoria**: Reducir un flujo de lecturas a un valor, el máximo, y clasificarlo con dos límites. Coordinar una mesa giratoria con la decisión: detener, girar, sacar la caja y volver a girar.
+- **Clasificar por altura, transferencia de cadenas**: Decidir una ruta a partir de una combinación de dos sensores. Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura.
+- **Clasificar por altura, transferencia de cadenas en diagrama de escalera**: Decidir una ruta a partir de una combinación de dos sensores. Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura.
+- **Clasificar por altura, mesa giratoria**: Distinguir cajas de tres alturas con una cortina de luz que informa una altura solo mientras hay una caja en ella. Hacer que una mesa giratoria trabaje con la caja que gira, de modo que cada caja salga por la cinta de su clase.
 - **Clasificar por código de identidad**: Encaminar piezas por un código entero y no por un interruptor. Sincronizar un actuador con el recorrido de una pieza ya leída.
 
 ## Módulo 17: Estaciones: varias máquinas que trabajan como una
@@ -459,10 +463,10 @@ Una estación agrupa clasificación, transferencia y secuencia en una sola unida
 
 Objetivos de las lecciones disponibles:
 
-- **Mover cajas entre tres niveles**: Describir cada elevador como su propia cadena de pasos que vuelve a su primer paso. Arrancar ambas cadenas con una sola transición y dejar que se encuentren solo en la cinta entre los elevadores.
+- **Mover cajas entre tres niveles**: Describir cada elevador como un ciclo de pasos propio que vuelve al punto de partida. Hacer que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos.
 - **Reunir piezas en un cajón**: Combinar un conteo, un elevador y un cajón en una sola secuencia de pasos. Mover el elevador solo con su superficie detenida y alimentar la pieza siguiente solo después de que la anterior haya aterrizado.
 - **Almacenar y recuperar**: Escribir las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos. Llevar una tabla de celdas ocupadas y las peticiones que esperan, y elegir el trabajo siguiente a partir de ellas.
-- **Equilibrar una línea de producción**: Mover el control de una máquina a un bloque de función y usar una instancia para cada máquina. Equilibrar dos máquinas de distinta velocidad alternando las piezas entre ellas.
+- **Equilibrar una línea de producción**: Mover el control de una máquina a un bloque de función y usar una instancia para cada máquina. Dar a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
 
 ## Módulo 18: Máquinas seguras y diagnosticables: enclavamientos, manual y automático, y fallas
 
@@ -480,11 +484,11 @@ Una máquina debe detenerse de forma segura y mostrar qué falló. Los enclavami
 
 Objetivos de las lecciones disponibles:
 
-- **Paro de emergencia y enclavamientos**: Detener todas las salidas mientras el paro de emergencia está pulsado. Recordar el paro, de modo que soltar el botón no reinicie la línea.
-- **Paro de emergencia y enclavamientos en diagrama de escalera**: Detener todas las salidas mientras el paro de emergencia está pulsado. Recordar el paro, de modo que soltar el botón no reinicie la línea.
-- **Modos manual y automático**: Guardar el modo en una memoria que cambie con una pulsación de ModeBtn, y dejar que la máquina arranque en manual. Mover el brazo con los botones de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
-- **Modos manual y automático**: Guardar el modo en una memoria que cambie con una pulsación de ModeBtn, y dejar que la máquina arranque en manual. Mover el brazo con los botones de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
-- **Encontrar la falla**: Diagnosticar un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor. Elegir una reacción segura: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven.
+- **Paro de emergencia y enclavamientos**: Detener todas las salidas mientras el paro de emergencia está pulsado. Recordar el paro, de modo que soltar el pulsador no reinicie la línea.
+- **Paro de emergencia y enclavamientos en diagrama de escalera**: Detener todas las salidas mientras el paro de emergencia está pulsado. Recordar el paro, de modo que soltar el pulsador no reinicie la línea.
+- **Modos manual y automático**: Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual. Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- **Modos manual y automático**: Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual. Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- **Encontrar la falla**: Diagnosticar un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor. Elegir una reacción que se ajuste a la máquina: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven.
 
 ## Módulo 19: Construya sus propias escenas: colocar piezas, enlazar señales y ejecutar
 
@@ -496,15 +500,15 @@ El curso termina construyendo la propia planta: piezas, señales y un programa q
 | ---------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | ---------------------------------------------------- |
 | `plant-build-belt-scene` Construir una escena de cinta desde el suelo vacío        | Disponible | ST        | Simulación | -      | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
 | `plant-build-belt-scene-ladder` Construir una escena de cinta desde el suelo vacío | Disponible | LD        | Simulación | -      | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-change-scene` Modificar una escena: agregar el segundo emisor               | Disponible | ST        | Simulación | -      | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
-| `plant-change-scene-ladder` Modificar una escena: agregar el segundo emisor        | Disponible | LD        | Simulación | -      | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
+| `plant-change-scene` Modificar una escena: alimentar la segunda línea              | Disponible | ST        | Simulación | -      | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
+| `plant-change-scene-ladder` Modificar una escena: alimentar la segunda línea       | Disponible | LD        | Simulación | -      | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
 
 Objetivos de las lecciones disponibles:
 
-- **Construir una escena de cinta desde el suelo vacío**: Colocar las piezas de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa. Ejecutar un programa sobre la escena que usted construyó y ver que la Comprobación califica esa escena, no una copia.
-- **Construir una escena de cinta desde el suelo vacío**: Colocar las piezas de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa. Ejecutar un programa sobre la escena que usted construyó y ver que la Comprobación califica esa escena, no una copia.
-- **Modificar una escena: agregar el segundo emisor**: Agregar una pieza a una escena existente y colocarla donde el resto de la escena la espera. Enlazar la señal de la pieza nueva en el mapa de la planta con la variable del programa que ya la gobierna, sin cambiar el programa.
-- **Modificar una escena: agregar el segundo emisor**: Agregar una pieza a una escena existente y colocarla donde el resto de la escena la espera. Enlazar la señal de la pieza nueva en el mapa de la planta con la variable del programa que ya la gobierna, sin cambiar el programa.
+- **Construir una escena de cinta desde el suelo vacío**: Colocar los elementos de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa. Ejecutar un programa sobre la escena que usted construyó y ver que Comprobar califica esa escena, no una copia.
+- **Construir una escena de cinta desde el suelo vacío**: Colocar los elementos de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa. Ejecutar un programa sobre la escena que usted construyó y ver que Comprobar califica esa escena, no una copia.
+- **Modificar una escena: alimentar la segunda línea**: Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita. Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
+- **Modificar una escena: alimentar la segunda línea**: Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita. Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
 
 ## Páginas de cableado por placa
 

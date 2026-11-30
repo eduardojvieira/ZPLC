@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "title": "Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños",
-  "summary": "Controle la bomba de un tanque con una autorretención, enclave una falla con bobinas SET y RESET y bórrela solo con un Reset nuevo, en un programa que sigue el nivel de la planta.",
+  "title": "Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños",
+  "summary": "Controle la bomba de un tanque con una autorretención, conserve una falla en la alarma después de que su causa desaparezca y bórrela solo con un Reset nuevo, en un programa que sigue el nivel de la planta.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Mantenga la bomba encendida desde LevelLow hasta LevelHigh con una autorretención, con todas las condiciones de parada en serie.",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset. La alarma debe seguir en ON después de EStop o PumpFault hasta que se pulse Reset una vez desaparecida la falla; un Reset mantenido durante la falla no debe borrarla.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset. La alarma debe seguir en ON después de EStop o PumpFault hasta que se pulse Reset una vez desaparecida la falla; un Reset mantenido durante la falla no debe borrarla.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
       "checkpoint": "El escenario requerido se llama TankLevel y contiene {{assertions}} aserciones."
     },
     {
@@ -42,20 +42,20 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "La aserción NEVER cubre Pump y Alarm solo en este escenario registrado. Pruebe a pulsar Reset antes de que desaparezca la entrada de falla: ¿qué peldaño lo impide?",
-      "checkpoint": "El escenario nunca mantiene Reset pulsado durante una falla, así que el Reset armado se explica aquí pero no lo demuestra."
+      "checkpoint": "El escenario nunca mantiene Reset pulsado durante una falla ni mira Alarm entre los {{t:120}} y los {{t:140}} ms, así que aprobar no demuestra que un Reset mantenido deje la falla como está ni que Alarm siga en ON después de EStop."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Mire qué gobierna Alarm: lee FaultLatched, que ningún peldaño activa. Los peldaños se ejecutan de arriba abajo, así que un peldaño ve lo que escribieron en este ciclo los peldaños de arriba."
+      "text": "Mire qué gobierna Alarm en el proyecto inicial y qué gobierna cada señal de ese peldaño."
     },
     {
       "level": 2,
-      "text": "Agregue una bobina SET de FaultLatched accionada por EStop o PumpFault en paralelo; una bobina SET de ResetArmed cuando FaultLatched está en ON y Reset, EStop y PumpFault están en OFF; una bobina RESET de FaultLatched cuando FaultLatched, ResetArmed y Reset están en ON y EStop y PumpFault en OFF; y una bobina RESET de ResetArmed cuando EStop o PumpFault están en ON, o FaultLatched está en OFF. Una variable admite como máximo una bobina SET y una bobina RESET."
+      "text": "Alarm lee FaultLatched, que ningún peldaño activa. Los peldaños se ejecutan de arriba abajo, así que un peldaño ve lo que escribieron en este ciclo los peldaños de arriba. Agregue una bobina SET de FaultLatched accionada por EStop o PumpFault en paralelo; una bobina SET de ResetArmed cuando FaultLatched está en ON y Reset, EStop y PumpFault están en OFF; una bobina RESET de FaultLatched cuando FaultLatched, ResetArmed y Reset están en ON y EStop y PumpFault en OFF; y una bobina RESET de ResetArmed cuando EStop o PumpFault están en ON, o FaultLatched está en OFF. Una variable admite como máximo una bobina SET y una bobina RESET. Ponga estos cuatro peldaños encima del peldaño que gobierna Alarm."
     }
   ],
   "faultCases": [
-    "El programa inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset."
+    "El proyecto inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset."
   ]
 }

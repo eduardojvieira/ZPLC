@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 97 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 99 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **97**. Planned: **0**. In all: **97**.
+Available today: **99**. Planned: **0**. In all: **99**.
 
 ## Languages
 
@@ -62,19 +62,21 @@ Foundation. Requires module: 0. Tracks: Simulation, Hardware.
 
 A PLC repeats one cycle: read the inputs, run the program, write the outputs. Seal-in, edges and timers cannot be understood without the scan cycle, so it comes first, and a first blink in Ladder and in Structured Text follows at once.
 
-| Lesson                                                             | Status    | Languages | Tracks               | Plant | Minutes | Requires                     |
-| ------------------------------------------------------------------ | --------- | --------- | -------------------- | ----- | ------- | ---------------------------- |
-| `ld-what-is-a-plc` What a PLC is: your first rung                  | Available | LD        | Simulation           | -     | 15      | -                            |
-| `ld-scan-cycle` The scan cycle: why the order of the rungs matters | Available | LD        | Simulation           | -     | 15      | `ld-what-is-a-plc`           |
-| `scan-cycle-one-scan-memory` Scan cycle and one-scan memory        | Available | ST        | Simulation, Hardware | -     | 10      | `first-blink-simulation`     |
-| `blinky-ladder-timer-feedback` TON oscillator and output feedback  | Available | LD        | Simulation, Hardware | -     | 20      | `scan-cycle-one-scan-memory` |
-| `blink-structured-text` Write a blinker in Structured Text         | Available | ST        | Simulation, Hardware | -     | 15      | `scan-cycle-one-scan-memory` |
+| Lesson                                                               | Status    | Languages | Tracks               | Plant | Minutes | Requires                     |
+| -------------------------------------------------------------------- | --------- | --------- | -------------------- | ----- | ------- | ---------------------------- |
+| `ld-what-is-a-plc` What a PLC is: your first rung                    | Available | LD        | Simulation           | -     | 15      | -                            |
+| `ld-scan-cycle` The scan cycle: why the order of the rungs matters   | Available | LD        | Simulation           | -     | 15      | `ld-what-is-a-plc`           |
+| `scan-cycle-one-scan-memory` Scan cycle and one-scan memory          | Available | ST        | Simulation, Hardware | -     | 10      | `first-blink-simulation`     |
+| `st-if-then-else` Choose one of three states with IF, ELSIF and ELSE | Available | ST        | Simulation           | -     | 12      | `scan-cycle-one-scan-memory` |
+| `blinky-ladder-timer-feedback` TON oscillator and output feedback    | Available | LD        | Simulation, Hardware | -     | 20      | `scan-cycle-one-scan-memory` |
+| `blink-structured-text` Write a blinker in Structured Text           | Available | ST        | Simulation, Hardware | -     | 15      | `scan-cycle-one-scan-memory` |
 
 Objectives of the available lessons:
 
 - **Scan cycle and one-scan memory**: See that a variable keeps its value from one scan to the next. Build a one-scan delay and a one-scan pulse from a single memory.
 - **TON oscillator and output feedback**: Read a two-timer Ladder oscillator: each timer runs in one half period and starts the next. Complete it with a SET coil and a RESET coil driven by the timers' Q outputs.
 - **Write a blinker in Structured Text**: Write the timer-and-memory pattern that makes an output change state at a fixed interval. Gate an output with an input so that it stops at once when the input drops.
+- **Choose one of three states with IF, ELSIF and ELSE**: Write one IF statement with ELSIF branches that picks one state out of three. Make exactly one of three outputs ON at any time, whatever the level did before.
 - **What a PLC is: your first rung**: Name the three parts of a PLC system: inputs that read the world, a program that decides, and outputs that act on the world. Complete a Ladder rung in which a pressed button lights a lamp, and read the result in the simulated lab.
 - **The scan cycle: why the order of the rungs matters**: Describe the scan cycle: read the inputs, solve the rungs from top to bottom, write the outputs, and repeat. Reorder two rungs so that a value is calculated before the rung that uses it, and see the difference of one scan in the recorded trace.
 
@@ -129,6 +131,7 @@ Time and events come after logic: timers delay or hold a signal, edges turn a le
 | `timers-on-delay-off-delay-fbd` Timers in Function Block Diagram: an off-delay light and an on-delay filter | Available | FBD       | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Instruction List: calling an off-delay and an on-delay timer                 | Available | IL        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Instruction List: counting pulses with a CTU                                       | Available | IL        | Simulation, Hardware | -     | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
+| `timer-pulse-tp` A pulse of fixed length with TP                                                            | Available | ST        | Simulation           | -     | 15      | `timers-on-delay-off-delay`                                     |
 
 Objectives of the available lessons:
 
@@ -140,6 +143,7 @@ Objectives of the available lessons:
 - **Timers in Function Block Diagram: an off-delay light and an on-delay filter**: Keep an output ON for a fixed time after its input drops, with a TOF block whose PT input is wired to a TIME constant. Ignore an input that is ON for less than a fixed time, with a TON block, and say which timer delays the start and which one delays the end.
 - **Instruction List: calling an off-delay and an on-delay timer**: Call a timer instance with CAL, passing its input and its preset, and read its output with LD. Keep an output on for a fixed time after its input drops, using TOF, and ignore an input that is on for less than a fixed time, using TON.
 - **Instruction List: counting pulses with a CTU**: Call a CTU counter with CAL and read its output with LD Count.Q. Count the rising edges of PulseInput up to a preset of 3, and clear the count with Reset.
+- **A pulse of fixed length with TP**: Switch an output ON for a fixed time with one press, however long the button stays pressed. Let a press start a pulse only when a second condition holds, and let a pulse that has started run to its end.
 - **Edges in Ladder: P and N contacts and one-scan pulses**: Use a positive transition contact (P) and a negative transition contact (N) to turn a level into a pulse of one scan. Explain why a held input must be counted once, and which scan sees the pulse.
 
 ## Module 4: Data: types, arithmetic, comparison, analog scaling
@@ -342,9 +346,9 @@ Your first programs now move real parts. Each one reads a sensor and drives a be
 Objectives of the available lessons:
 
 - **Move a box to a sensor**: Start an actuator from a button press and remember that it is running. Stop the actuator when a sensor sees the box.
-- **Move a box to a sensor in Ladder**: Start an actuator from a button press with a set coil and remember that it is running. Stop the actuator with a reset coil when a sensor sees the box.
+- **Move a box to a sensor in Ladder**: Start an actuator from a button press and remember that it is running. Stop the actuator when a sensor sees the box.
 - **From sensor A to sensor B**: Use a set and a reset to hold an output between two events. Explain why a sensor that goes dark cannot hold the output by itself.
-- **From sensor A to sensor B in Ladder**: Use a set and a reset to hold an output between two events. Explain why a sensor that goes dark cannot hold the output by itself.
+- **From sensor A to sensor B in Ladder**: Hold an output on between two sensor events without a separate memory variable. Explain why a sensor that goes dark cannot hold the output by itself.
 - **Load and unload three boxes**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
 - **Load and unload three boxes in Ladder**: Count items with a counter that has a preset value. Use one counter to stop loading and another to know the batch is finished.
 
@@ -365,10 +369,10 @@ Plants have time and continuous values. Timers, analog scaling and a PID loop co
 
 Objectives of the available lessons:
 
-- **Fill and drain with timers**: Time one step of a process with an on-delay timer (TON), using one timer for each step. Use a timer as a safety limit on a step that normally ends on a sensor, and let an emergency stop abort the cycle.
+- **Fill and drain with timers**: Time the steps of a process so that each timed step lasts its own time. Use a timer as a safety limit on a step that normally ends on a sensor, and let an emergency stop abort the cycle.
 - **Fill and drain with timers in Ladder**: Time one step of a process with an on-delay timer (TON), using one timer for each step. Use a timer as a safety limit on a step that normally ends on a sensor, and let an emergency stop abort the cycle.
-- **Read the level**: Scale an analog value to engineering units: convert to REAL first, then divide by the raw span. Read the plant map to find the raw range of each signal, and see what a wrong scale does to the process.
-- **Read the level in Ladder**: Scale an analog value to engineering units with boxes: convert to REAL first, then divide by the raw span. Read the plant map to find the raw range of each signal, and see what a wrong scale does to the process.
+- **Read the level**: Scale an analog value to engineering units so that fractions of a unit are kept. Read the plant map to find the raw range of each signal, and see what a wrong scale does to the process.
+- **Read the level in Ladder**: Scale an analog value to engineering units with boxes so that fractions of a unit are kept. Read the plant map to find the raw range of each signal, and see what a wrong scale does to the process.
 - **Hold the level with PID**: Run a PID loop with PID_Compact: set point, process value, gains, scan time and output limits. Tune the gains from the response of the level, and tell the effect of the proportional, integral and derivative terms apart.
 - **The same loop in function blocks**: Wire a PID_Compact function block in a diagram: set point, process value, gains, scan time and output limits on the left, the output on the right. Follow one value across the diagram, from the raw whole number of the level to metres and on to the inlet valve.
 
@@ -407,12 +411,12 @@ Manipulators add steps that must happen in order. Pick, place and assembly use t
 
 Objectives of the available lessons:
 
-- **Pick from one belt, place on another**: Sequence a pick and place with one state per move, each move waiting for its limit sensor. Wait for the grip feedback before lifting, and keep the receiving belt still while a box is put down.
-- **Pick from one belt, place on another in Ladder**: Sequence a pick and place with one state per move, each move waiting for its limit sensor. Wait for the grip feedback before lifting, and keep the receiving belt still while a box is put down.
+- **Pick from one belt, place on another**: Sequence a pick and place so that each move starts only when the previous one is complete. Lift a box only when the clamp reports that it holds it, and put each box down without disturbing it.
+- **Pick from one belt, place on another in Ladder**: Sequence a pick and place so that each move starts only when the previous one is complete. Lift a box only when the clamp reports that it holds it, and put each box down without disturbing it.
 - **Assemble lids and bases**: Coordinate two axes and a vacuum pad in one sequence, with one step for each move. Choose between two next steps with transition conditions that exclude each other.
 - **The same with numeric positions**: Send an axis to a named position with a setpoint and read its position back. Decide that a move is done when the position is within a tolerance of the setpoint, not when it is equal to it.
 - **Palletize in layers**: Build a layer by counting pairs of boxes, and square it before the clamp takes it. Keep the jog of each layer in an array and fill it with a FOR loop, so each layer sets down one box height higher than the one below.
-- **Palletize with a gantry**: Command three axes with integer counts and compare each position with its command within one count. Choose the place of each box from its number: the slot in the layer and the height of the layer.
+- **Palletize with a gantry**: Command three axes with integer counts and let every move wait until each axis has arrived. Choose the place of each box from its number: the slot in the layer and the height of the layer.
 
 ## Module 16: Sorting: decide a route from what the sensors report
 
@@ -441,7 +445,7 @@ Objectives of the available lessons:
 - **Sort by weight in Ladder**: Classify an item by comparing an analog value with a limit. Read the value only when the scale says it is stable.
 - **Sort by height, chain transfer**: Decide a route from a combination of two sensors. Remember a decision while the next box is already passing the sensors.
 - **Sort by height, chain transfer in Ladder**: Decide a route from a combination of two sensors. Remember a decision while the next box is already passing the sensors.
-- **Sort by height, turntable**: Reduce a stream of readings to one value, the peak, and classify it with two limits. Coordinate a turntable with the decision: stop, turn, run out, turn back.
+- **Sort by height, turntable**: Tell boxes of three heights apart with a light array that reports a height only while a box is in it. Make a turntable work with the box it turns, so that each box leaves on the belt of its class.
 - **Sort by identity code**: Route items by an integer code instead of a switch. Time an actuator against the travel of an item that has already been read.
 
 ## Module 17: Stations: several machines working as one
@@ -459,10 +463,10 @@ A station groups sorting, transfer and sequencing into one unit. It comes after 
 
 Objectives of the available lessons:
 
-- **Move boxes between three levels**: Describe each lift as its own chain of steps that loops back to its first step. Start both chains with one transition and let them meet only at the belt between the lifts.
+- **Move boxes between three levels**: Describe each lift as a cycle of steps of its own that returns to where it began. Make both lifts work at the same time, meeting only at the belt between them.
 - **Gather items into a crate**: Combine a count, a lift and a crate in one sequence of steps. Move the lift only with its surface stopped, and feed the next workpiece only after the last one has landed.
 - **Store and retrieve**: Write the store and the retrieve sequences of a crane as chains of steps. Keep a table of occupied cells and the requests that wait, and choose the next job from them.
-- **Balance a production line**: Move the control of one machine into a function block and use one instance for each machine. Balance two machines of different speeds by alternating the blanks between them.
+- **Balance a production line**: Move the control of one machine into a function block and use one instance for each machine. Give two machines of different speeds the same control, so that each finishes four cycles.
 
 ## Module 18: Safe and diagnosable machines: interlocks, manual and automatic, and faults
 
@@ -482,9 +486,9 @@ Objectives of the available lessons:
 
 - **Emergency stop and interlocks**: Stop every output while the emergency stop is pressed. Remember the stop, so that releasing the button does not restart the line.
 - **Emergency stop and interlocks in Ladder**: Stop every output while the emergency stop is pressed. Remember the stop, so that releasing the button does not restart the line.
-- **Manual and automatic modes**: Keep the mode in a memory that one press of ModeBtn switches, and let the machine power up in manual. Move the pad with the jog buttons only in manual, never past a limit switch, and start the cycle with Start only in automatic.
-- **Manual and automatic modes**: Keep the mode in a memory that one press of ModeBtn switches, and let the machine power up in manual. Move the pad with the jog buttons only in manual, never past a limit switch, and start the cycle with Start only in automatic.
-- **Find the fault**: Diagnose a stuck sensor from a fact the program can read, not from the sensor itself. Choose a safe reaction: stop what brings new boxes and let the boxes already moving arrive.
+- **Manual and automatic modes**: Switch between manual and automatic with each press of the mode button, and power up in manual. Move the pad with the jog buttons only in manual, never past a limit switch, and start the cycle with Start only in automatic.
+- **Manual and automatic modes**: Switch between manual and automatic with each press of the mode button, and power up in manual. Move the pad with the jog buttons only in manual, never past a limit switch, and start the cycle with Start only in automatic.
+- **Find the fault**: Diagnose a stuck sensor from a fact the program can read, not from the sensor itself. Choose a reaction that fits the machine: stop what brings new boxes and let the boxes already moving arrive.
 
 ## Module 19: Build your own scenes: place parts, bind signals and run
 
@@ -496,15 +500,15 @@ The course ends by building the plant itself: parts, signals and a program that 
 | ----------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ---------------------------------------------------- |
 | `plant-build-belt-scene` Build a belt scene from the empty floor        | Available | ST        | Simulation | -     | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
 | `plant-build-belt-scene-ladder` Build a belt scene from the empty floor | Available | LD        | Simulation | -     | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-change-scene` Change a scene: add the second emitter             | Available | ST        | Simulation | -     | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
-| `plant-change-scene-ladder` Change a scene: add the second emitter      | Available | LD        | Simulation | -     | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
+| `plant-change-scene` Change a scene: feed the second line               | Available | ST        | Simulation | -     | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
+| `plant-change-scene-ladder` Change a scene: feed the second line        | Available | LD        | Simulation | -     | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
 
 Objectives of the available lessons:
 
 - **Build a belt scene from the empty floor**: Place the parts of a scene by name and bind each signal of the plant map to a program variable. Run a program on the scene you built and see the Check grade that scene, not a copy of it.
 - **Build a belt scene from the empty floor**: Place the parts of a scene by name and bind each signal of the plant map to a program variable. Run a program on the scene you built and see the Check grade that scene, not a copy of it.
-- **Change a scene: add the second emitter**: Add a part to an existing scene and place it where the rest of the scene expects it. Bind the new part's signal in the plant map to the program variable that already drives it, leaving the program unchanged.
-- **Change a scene: add the second emitter**: Add a part to an existing scene and place it where the rest of the scene expects it. Bind the new part's signal in the plant map to the program variable that already drives it, leaving the program unchanged.
+- **Change a scene: feed the second line**: Read a finished scene against the program and the scenario that run on it, and find what the scene needs. Change a scene in the scene editor and its plant map, leaving the program unchanged.
+- **Change a scene: feed the second line**: Read a finished scene against the program and the scenario that run on it, and find what the scene needs. Change a scene in the scene editor and its plant map, leaving the program unchanged.
 
 ## Hardware wiring pages
 

@@ -1,12 +1,12 @@
 ---
-title: "Lista de instrucciones: una protección como permisivo de toda la condición"
+title: "Lista de instrucciones: una protección que detiene el motor"
 sidebar_label: "interlock-guard-permissive-il"
 description: "La lección interlock-guard-permissive-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 unlisted: true
 ---
 
-# Lista de instrucciones: una protección como permisivo de toda la condición
+# Lista de instrucciones: una protección que detiene el motor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-il. Do not edit. >>> */}
 
@@ -19,14 +19,14 @@ Agregue un permisivo al arranque y la parada de un motor en lista de instruccion
 - Tiempo estimado: 20 minutos
 - Lenguajes: IL
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`motor-v1`](../plants.md)
 - Requisitos previos: [interlock-guard-permissive](./interlock-guard-permissive.md), [boolean-logic-two-hand-guard-il](./boolean-logic-two-hand-guard-il.md)
 
 ## Objetivos
 
 - Distinga un permisivo, una condición que debe ser verdadera para que la salida esté en ON, de una orden, y escríbalo en lista de instrucciones.
-- Coloque el permisivo de modo que apague el motor y también impida que Start lo reinicie.
+- Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta.
 
 ## Etapas
 

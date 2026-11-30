@@ -1,16 +1,16 @@
 ---
-title: "Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños"
+title: "Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños"
 sidebar_label: "tank-level-fault-reset-ladder"
 description: "La lección tank-level-fault-reset-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 unlisted: true
 ---
 
-# Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños
+# Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset-ladder. Do not edit. >>> */}
 
-Controle la bomba de un tanque con una autorretención, enclave una falla con bobinas SET y RESET y bórrela solo con un Reset nuevo, en un programa que sigue el nivel de la planta.
+Controle la bomba de un tanque con una autorretención, conserve una falla en la alarma después de que su causa desaparezca y bórrela solo con un Reset nuevo, en un programa que sigue el nivel de la planta.
 
 ## Datos
 

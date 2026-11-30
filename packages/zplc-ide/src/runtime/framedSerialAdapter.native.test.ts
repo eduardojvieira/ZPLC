@@ -3,7 +3,7 @@
 // runtime reads, and what it writes comes back as `ZF:<hex>` lines), so the engine and the program store are the
 // real ones and the adapter, the transport and the router are Studio's.
 import { afterEach, describe, expect } from 'bun:test';
-import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,10 +24,14 @@ const itNative = (process.platform === 'win32' ? () => undefined : itNativeRunti
 
 // Registered only on Windows, not skipped elsewhere: a skip on Linux would read as a missing binary to the VF-023 guard.
 if (process.platform === 'win32') {
-  itNativeRuntime(`on Windows the runtime says "${LINK_UNAVAILABLE}" and exits 1`, () => {
-    const result = spawnSync(nativeRuntimeBinary, ['--device-link'], { encoding: 'utf8', input: '', timeout: 10_000 });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(LINK_UNAVAILABLE);
+  itNativeRuntime(`on Windows the runtime says "${LINK_UNAVAILABLE}" and exits 1`, async () => {
+    // Not spawnSync with a timeout: Bun 1.3.14 on Windows reports ETIMEDOUT at once in a process that has run for a while.
+    const child = spawn(nativeRuntimeBinary, ['--device-link'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk: Buffer) => void (stderr += chunk.toString()));
+    const status = await new Promise((resolve, reject) => child.once('error', reject).once('close', resolve));
+    expect(status).toBe(1);
+    expect(stderr).toContain(LINK_UNAVAILABLE);
   });
 }
 

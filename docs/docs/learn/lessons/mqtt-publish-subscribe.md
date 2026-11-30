@@ -19,14 +19,14 @@ Join the broker of the simulation, subscribe to a topic, publish a message on it
 - Estimated time: 25 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [modbus-register-round-trip](./modbus-register-round-trip.md)
 
 ## Objectives
 
 - Tell a service block (MQTT_CONNECT, MQTT_SUBSCRIBE), which reports its state on every scan, from a request block (MQTT_PUBLISH), which sends once for each rising edge of EN.
-- Publish only after the subscription holds, because a message sent earlier is not delivered to it.
+- Publish only once the subscription holds, because a message sent earlier is not delivered to it.
 - Keep a message that VALID reports for one scan only, and compare its PAYLOAD.
 - Say what a loopback broker shows and what it does not show.
 

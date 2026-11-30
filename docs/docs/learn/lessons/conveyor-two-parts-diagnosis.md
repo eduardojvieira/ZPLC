@@ -19,13 +19,13 @@ Use the versioned schedule to distinguish one metal part from one non-metal part
 - Estimated time: 20 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [conveyor-classification-jam](./conveyor-classification-jam.md)
 
 ## Objectives
 
-- Distinguish a metal part from a non-metal part with one memory that lives between two sensors.
+- Distinguish a metal part from a non-metal part when two sensors see each part at different moments.
 - Read a scheduled input timeline and predict the outputs before running it.
 
 ## Stages

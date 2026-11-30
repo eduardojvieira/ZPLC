@@ -15,9 +15,9 @@ Una planta es una máquina simulada que una lección conecta a su programa: la l
 | Planta | La usan |
 | --- | --- |
 | `conveyor-v1` | [Cinta de clasificación y atasco seguro](./lessons/conveyor-classification-jam.md), [Clasificación en un transportador como diagrama](./lessons/conveyor-sorting-sfc.md) |
-| `motor-v1` | [Orden, realimentación y velocidad](./lessons/motor-plant-feedback.md), [Enclavamientos y permisivos: una protección que detiene el motor](./lessons/interlock-guard-permissive.md), [Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor](./lessons/interlock-guard-permissive-fbd.md), [Lista de instrucciones: una protección como permisivo de toda la condición](./lessons/interlock-guard-permissive-il.md) |
+| `motor-v1` | [Orden, realimentación y velocidad](./lessons/motor-plant-feedback.md), [Enclavamientos y permisivos: una protección que detiene el motor](./lessons/interlock-guard-permissive.md), [Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor](./lessons/interlock-guard-permissive-fbd.md), [Lista de instrucciones: una protección que detiene el motor](./lessons/interlock-guard-permissive-il.md) |
 | `pedestrian-v1` | [Cruce peatonal y estados seguros](./lessons/pedestrian-crossing-states.md), [Cruce peatonal como diagrama funcional secuencial](./lessons/pedestrian-crossing-sfc.md) |
-| `tank-v1` | [Nivel de tanque, fallas y reset](./lessons/tank-level-fault-reset.md), [Nivel de tanque, fallas y reset en escalera: enclavamientos y orden de los peldaños](./lessons/tank-level-fault-reset-ladder.md) |
+| `tank-v1` | [Nivel de tanque, fallas y reset](./lessons/tank-level-fault-reset.md), [Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños](./lessons/tank-level-fault-reset-ladder.md) |
 
 ## Escenas
 
@@ -33,7 +33,7 @@ Una lección de escena corre su programa en una escena de la simulación de la p
 | [Ensamble de dos ejes, numérico](../plant/scenes/two-axis-assembly-numeric.md) | [Lo mismo con posiciones numéricas](./lessons/plant-assembler-numeric.md) |
 | [Almacén con transelevador](../plant/scenes/stacker-crane-warehouse.md) | [Almacenar y recuperar](./lessons/plant-warehouse.md) |
 | [Búfer y liberación](../plant/scenes/buffer-release.md) | [Acumular y liberar](./lessons/plant-buffer-release.md) |
-| [Unión de dos líneas](../plant/scenes/merge-lines.md) | [Fusionar dos líneas](./lessons/plant-merge-lines.md), [Modificar una escena: agregar el segundo emisor](./lessons/plant-change-scene.md), [Fusionar dos líneas en diagrama de escalera](./lessons/plant-merge-lines-ladder.md), [Modificar una escena: agregar el segundo emisor](./lessons/plant-change-scene-ladder.md) |
+| [Unión de dos líneas](../plant/scenes/merge-lines.md) | [Fusionar dos líneas](./lessons/plant-merge-lines.md), [Modificar una escena: alimentar la segunda línea](./lessons/plant-change-scene.md), [Fusionar dos líneas en diagrama de escalera](./lessons/plant-merge-lines-ladder.md), [Modificar una escena: alimentar la segunda línea](./lessons/plant-change-scene-ladder.md) |
 | [Elevador con apilado](../plant/scenes/lift-stacking.md) | [Reunir piezas en un cajón](./lessons/plant-lift-stacking.md) |
 | [Elevadores de tres niveles](../plant/scenes/three-level-lifts.md) | [Mover cajas entre tres niveles](./lessons/plant-three-level-lifts.md), [Paro de emergencia y enclavamientos](./lessons/plant-estop-interlocks.md), [Paro de emergencia y enclavamientos en diagrama de escalera](./lessons/plant-estop-interlocks-ladder.md) |
 | [Control de nivel de un tanque](../plant/scenes/tank-level-control.md) | [Leer el nivel](./lessons/plant-tank-level-scaling.md), [Mantener el nivel con PID](./lessons/plant-tank-pid.md), [El mismo lazo con bloques de función](./lessons/plant-tank-pid-fbd.md), [Leer el nivel en diagrama de escalera](./lessons/plant-tank-level-scaling-ladder.md) |

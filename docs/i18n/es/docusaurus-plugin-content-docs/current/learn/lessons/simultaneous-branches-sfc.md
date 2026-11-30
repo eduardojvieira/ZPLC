@@ -19,14 +19,14 @@ Inicie dos ramas a la vez, deje que cada una termine a su tiempo y únalas para 
 - Tiempo estimado: 30 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objetivos
 
 - Lea una divergencia simultánea como una transición que activa varios pasos a la vez, de modo que se ejecuten en paralelo.
-- Escriba una convergencia como una transición que sale de todos los pasos que espera y se activa solo cuando todos están activos.
+- Haga que la secuencia espere a que termine cada rama antes de seguir.
 
 ## Etapas
 

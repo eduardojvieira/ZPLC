@@ -24,10 +24,19 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
+- With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
+- Drop-downs now take exactly the control height of the chosen density (UX-008: on macOS and Windows the Density drop-down measured its comfortable height in Compact).
+- A new lesson in module 3, `timer-pulse-tp`, teaches the TP pulse timer in Structured Text with a lubrication pump: each press switches the pump ON for half a second however long the button is held, a press with the guard open does nothing, and a pulse that has started runs to its end. It brings the course to 99 lessons.
+- A new lesson in module 1, `st-if-then-else`, teaches IF, ELSIF and ELSE in Structured Text with a tank of three lamps: exactly one lamp must be ON, whatever the level did before.
 - The installer now carries `zplc-mcp`, the same executable the release publishes as a separate download (which remains), and the MCP panel writes its full path into the client configuration.
+- Releasing a forced variable no longer leaves a stale force in the Watch table. Editing the value in the Watch table after forcing it from the Live I/O panel used to add a second record under the short name. The simulator had released the force, but that record stayed and showed the variable as forced. On a board, releasing the stale row later made the device answer "Force entry not found" and marked every force unconfirmed. The Live I/O panel is not available on a board, so only the Watch table could do this there. The Live I/O panel now reads a force the way the Watch table does, so both show the same forces. Bits that share a byte are forced and released together, as the runtime always did.
+- With a plant document open and Run pressed, the Live I/O panel no longer says the simulation is paused while the status bar says it is running; its inputs and forces work again.
 - In the Guide, the Reflect stage is listed but locked, with the text of what opens it, until the lesson passes or you choose to see the solution; it then opens at once and stays open.
 - With the classroom setting that hides solutions on, the last hint of a lesson, which is the full answer, is hidden in the Guide too, as it already was for the assistant and `zplc://lesson/current`; the earlier hints and the notice stay.
 - **Feed the board from the plant** (the Online menu and a button of the plant document) now works with a connected board whose firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and response time, and the mode ends, leaving the board as it was, on Stop, disconnection, a project or plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a physical board is pending the owner's bench record, and on Windows and macOS it is not measured.
+- A plant scene you edited and did not save counts as unsaved work everywhere: closing the project or the window offers to save it with the other files (or discard it, after which another project opens), the lesson Check asks first, and the project archive export refuses until it is saved.
+- **Undo** and **Redo** of the Edit menu act on the scene you are editing in the plant document, and update the part list, the part form and the signals together; in a code editor they stay the code editor's. The Undo and Redo buttons of the plant document are gone, and **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette. The problems of a scene are in the Problems tab under Plant and select their part, the plant map's unbound signals open their row there, and an edited scene is saved by Save all, with its plant map, whether or not the editor is on screen.
 - A Function Block Diagram and a Ladder rung place every function of the compiler, the 240 type conversions included, so a
   `REAL` is converted with a block such as `REAL_TO_INT` and no second file in Structured Text is needed. `MUX` takes up
   to eight inputs.
@@ -47,6 +56,8 @@ and version when the release is cut (see `RELEASING.md`).
   now it gives `16#FFFFFFFE`, and `NOT(k)` into `BYTE`, `WORD`, `DWORD` and `LWORD` equals `NOT(BYTE#k)`, `NOT(WORD#k)`,
   `NOT(DWORD#k)` and `NOT(LWORD#k)`. A `BOOL` destination is still refused. No published project or lesson uses this form,
   and the bytecode of every project, file and documentation example is unchanged.
+- A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and the
+  64-bit conversions; 2.0 refused it at build time.
 
 ### Breaking changes
 
@@ -68,16 +79,23 @@ and version when the release is cut (see `RELEASING.md`).
 
 - `SEL` and `MUX` do not select strings in any language. In FBD and Ladder the build refuses them with `STRING` and says
   to use an `IF` in Structured Text.
-- A 64-bit literal (`LWORD#`, `ULINT#`, `LINT#`) as the input of `SHL`, `SHR`, `ROL` or `ROR` is refused at build time.
-  Assign the literal to a variable first. Assignment and arithmetic with those literals work.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`.
 
 ### Details for contributors
 
+- OSS-002: added `docs/docs/reference/licences.md` (and its Spanish copy), `NOTICE.md`, `README.md` licence links,
+  `docs/static/img/generated/provenance.json`, and `tools/ci/oss-licences.ts` (with `tools/ci/oss-licences.test.ts`),
+  wired into CI.
+- OSS-005: fixed twelve off-by-one `AGENTS.md` rule/guideline citations across specs 011 to 013 (dependencies rule 6,
+  bilingual docs rule 5, physical operations rule 8) and added `tools/ci/oss-crossrefs.ts` (with
+  `tools/ci/oss-crossrefs.test.ts`), wired into CI.
 - AIX-015: `trace_get` answers in mode `changes` by default ("never whole by default"); mode `full` is the 2.0 answer,
   proved byte for byte on recorded traces, and takes no options.
+- OSS-001, OSS-003: rewrote the first screen of `README.md` in the terms of spec 014 section 2 with direct OS install
+  and first-lesson links; updated `CONTRIBUTING.md` and the English/Spanish `contributing/` docs with build, check and
+  review workflows. Verified on a clean clone: the set-up and build commands and the listed checks; the full application suite, the journeys and the firmware layer were not run for this change.
 
 ## 2.0.1 - 2026-11-12
 

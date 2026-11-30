@@ -36,12 +36,14 @@ import { attachEmulatedDevice } from './emulatedDevice';
 import { findTextOutOfBox } from './textFit';
 import { JOURNEYS_013 } from './journeys013';
 import { practiceFromReading } from './journeys/learnReading';
+import { JOURNEYS_014 } from './journeys014';
 import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
 import { journeysCourse } from './journeys/plantCourse';
 import { journeysOperator } from './journeys/plantOperator';
 import { pause } from './journeyTiming';
+import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
 
 export interface JourneyContext {
   root: string;
@@ -585,7 +587,12 @@ function findOnDisk(folder: string, name: string): string[] {
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) visit(join(directory, entry.name));
-      else if (entry.name === name) found.push(join(directory, entry.name).slice(folder.length + 1));
+      else if (entry.name === name)
+        found.push(
+          join(directory, entry.name)
+            .slice(folder.length + 1)
+            .replaceAll('\\', '/'),
+        );
     }
   };
   visit(folder);
@@ -604,6 +611,9 @@ async function newFile(app: App, name: string, language: 'ST' | 'IL' | 'LD' | 'F
   await app.type(name);
   // The language select starts on Structured Text; the arrow keys walk its options in order, as a keyboard user would.
   const order = ['ST', 'IL', 'LD', 'FBD', 'SFC'];
+  const field = `document.getElementById('new-file-language')`;
+  // On macOS the arrow keys open the popup of a closed select; there the option is set through the element.
+  if (process.platform === 'darwin') await chooseByKeys(app, field, order.indexOf(language), async () => undefined);
   // Each step is judged by what the field shows: on a loaded machine the dialog can take the focus back or lose a key, and then a fixed
   // count of presses ends on the wrong option.
   await app.until(`${language} in the language field`, async () => {
@@ -1137,7 +1147,8 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
     },
     60_000,
   );
-  await app.click(button('Stop (Shift+F5)', 'prefix'), 'Stop'); // the simulator session is implicit: there is no Disconnect to press
+  // the simulator session is implicit: there is no Disconnect to press
+  await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
   // a target chosen while the stop is still under way asks "Change the target?" (a program is running), which nobody answers here
   await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
 
@@ -1200,16 +1211,28 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
             `; the shell saw ${JSON.stringify(device.transcript.slice(-40).map((line) => line.slice(0, 40)))}`,
         );
       });
+    if (process.platform === 'win32')
+      notPossible('the emulated device is the native runtime with --device-link, which the Windows build does not serve');
     if ((await watchValue(app, CHAIN_WATCHED)) === null) await watch(app, CHAIN_WATCHED);
     const onDevice = new Set<string | null>();
-    await app.until(
-      `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
-      async () => {
-        onDevice.add(await watchValue(app, CHAIN_WATCHED));
-        return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
-      },
-      60_000,
-    );
+    // The program blinks every half second, and the bound has to end before the cap of the journey (300 s on Windows), which says
+    // nothing of the device.
+    await app
+      .until(
+        `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
+        async () => {
+          onDevice.add(await watchValue(app, CHAIN_WATCHED));
+          return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
+        },
+        10_000,
+      )
+      .catch(async (error: Error) => {
+        throw new Error(
+          `${error.message}: the Watch table showed ${JSON.stringify([...onDevice])}; Output ends ` +
+            `${JSON.stringify((await outputText(app)).replace(/\s+/g, ' ').slice(-400))}; the shell saw ` +
+            `${JSON.stringify(device.transcript.slice(-60).map((line) => line.slice(0, 40)))}`,
+        );
+      });
     assert(
       device.transcript.some((line) => line.startsWith('zplc link ')),
       'The deploy never reached the device.',
@@ -1288,7 +1311,7 @@ export const JOURNEYS: Journey[] = [
           (await app.eval<boolean>(`document.querySelector('[data-new-project="name"]')?.value === 'empty-project'`)) || undefined,
       );
       await app.click(field, 'the name field');
-      await app.press('Ctrl+A');
+      await pressMod(app, 'Ctrl+A');
       await app.type('Packing line');
       await selectOption(app, '[data-new-project="language"]', 'Ladder Diagram');
       await app.click(button('Create project'), 'the Create project button');
@@ -1346,7 +1369,7 @@ export const JOURNEYS: Journey[] = [
       await cursorAtEndOfLine(app, 1);
       await app.type(EDIT);
       await app.until('the editor to hold the typed text', async () => (await editorText(app)).includes(EDIT) || undefined);
-      await app.press('Ctrl+S');
+      await pressMod(app, 'Ctrl+S');
       await app.until(
         'Ctrl+S to write the typed text to the file (the cursor is in the editor)',
         () => disk(file).includes(EDIT) || undefined,
@@ -1385,7 +1408,7 @@ export const JOURNEYS: Journey[] = [
         async () =>
           (await app.eval<boolean>(
             `Boolean(document.querySelector('[data-command="debug.run"] kbd')?.textContent === 'F5' && ` +
-              `document.querySelector('[data-command="file.save"] kbd')?.textContent === 'Ctrl+S')`,
+              `document.querySelector('[data-command="file.save"] kbd')?.textContent === ${JSON.stringify(shortcutText('Mod+S'))})`,
           )) || undefined,
       );
     },
@@ -1483,7 +1506,7 @@ export const JOURNEYS: Journey[] = [
       );
       // undoing the typing clears it the next time the project is checked
       await clickEditorLine(app, last + 1);
-      for (let key = 0; key < 3; key++) await app.press('Ctrl+Z');
+      for (let key = 0; key < 3; key++) await pressMod(app, 'Ctrl+Z');
       await app.until(
         'the live diagnostics to be gone',
         async () => !(await app.eval<string>(`${live}?.innerText ?? ''`)).includes('UndefinedVariable') || undefined,
@@ -1665,7 +1688,7 @@ export const JOURNEYS: Journey[] = [
         ),
         'The add field does not offer Start for "Sta".',
       );
-      await app.press('Ctrl+A');
+      await pressMod(app, 'Ctrl+A');
       await app.type('Start');
       await app.press('Enter');
       await watch(app, 'Forward');
@@ -1693,7 +1716,7 @@ export const JOURNEYS: Journey[] = [
         'the value editor of Start to take focus',
         async () => (await app.eval(`document.activeElement === ${watchRow('Start')}?.querySelector('input[type="text"]')`)) || undefined,
       );
-      await app.press('Ctrl+A');
+      await pressMod(app, 'Ctrl+A');
       await app.type('1');
       await app.press('Shift+Enter');
       await app.until(
@@ -1803,13 +1826,13 @@ export const JOURNEYS: Journey[] = [
       await app.click(editorTab('file:src/Motor.st'));
       await app.until('Motor.st in the editor', async () => hasProgram(await editorText(app), 'Motor') || undefined);
       await clickEditorLine(app, 5);
-      await app.press('Ctrl+Z');
+      await pressMod(app, 'Ctrl+Z');
       await app.until('undo in Motor.st', async () => (await modelText(app, 'Motor.st')) === original || undefined);
       assert((await modelText(app, 'Second.st')) === appendToFirstLine(second, ' XY'), 'Undo in Motor.st changed the second file.');
       await app.click(editorTab('file:src/Second.st'));
       await app.until('Second.st in the editor', async () => (await editorText(app)) === appendToFirstLine(second, ' XY') || undefined);
       await clickEditorLine(app, 1);
-      await app.press('Ctrl+Z');
+      await pressMod(app, 'Ctrl+Z');
       await app.until('undo in Second.st', async () => (await modelText(app, 'Second.st')) === second || undefined);
       assert((await modelText(app, 'Motor.st')) === original, 'Undo in Second.st changed Motor.st.');
     },
@@ -2381,11 +2404,11 @@ export const JOURNEYS: Journey[] = [
         'The theme control shows no focus ring.',
       );
       const theme = () => app.eval<string>(`document.documentElement.getAttribute('data-theme')`);
-      await app.press('End');
+      await chooseByKeys(app, `document.querySelector('select[data-theme-control]')`, 2, () => app.press('End'));
       await app.until('High contrast to apply', async () => (await theme()) === 'high-contrast' || undefined);
-      await app.press('ArrowUp');
+      await chooseByKeys(app, `document.querySelector('select[data-theme-control]')`, 1, () => app.press('ArrowUp'));
       await app.until('Dark to apply', async () => (await theme()) === 'dark' || undefined);
-      await app.press('Home');
+      await chooseByKeys(app, `document.querySelector('select[data-theme-control]')`, 0, () => app.press('Home'));
       await app.until('Light to apply', async () => (await theme()) === 'light' || undefined);
       assert(
         (await app.eval<string>(`document.querySelector('select[data-theme-control]').value`)) === 'light',
@@ -2481,7 +2504,7 @@ export const JOURNEYS: Journey[] = [
       const rungs = (await ladderRungs(app)) as number;
       await app.click(button('Add rung', 'contains'), 'the Add rung button');
       await app.until('one more rung in the editor', async () => (await ladderRungs(app)) === rungs + 1 || undefined);
-      await app.press('Ctrl+S');
+      await pressMod(app, 'Ctrl+S');
       const saved = await app.until('pump.ld.json on disk', () => {
         const found = findOnDisk(project, 'pump.ld.json');
         return found.length === 1 ? found[0] : undefined;
@@ -2929,20 +2952,7 @@ export const JOURNEYS: Journey[] = [
     partly: ['IDE-010'],
     run: async (app, { project, relaunch }) => {
       const file = join(project, 'src', 'Motor.st');
-      /** Walks a native select to the option with this text with the arrow keys, as a keyboard user would. */
-      const choose = async (target: App, selector: string, label: string) => {
-        const state = () =>
-          target.eval<{ labels: string[]; index: number }>(
-            `(() => { const select = document.querySelector(${JSON.stringify(selector)}); return { labels: ` +
-              `[...select.options].map((option) => option.textContent), index: select.selectedIndex }; })()`,
-          );
-        const { labels, index } = await state();
-        const wanted = labels.indexOf(label);
-        assert(wanted >= 0, `${selector} offers ${JSON.stringify(labels)}, not ${label}`);
-        await target.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`);
-        for (let step = 0; step < Math.abs(wanted - index); step++) await target.press(wanted > index ? 'ArrowDown' : 'ArrowUp');
-        await target.until(`${selector} to show ${label}`, async () => (await state()).index === wanted || undefined);
-      };
+      const choose = chooseOption;
       const chosen = (target: App, selector: string) =>
         target.eval<string>(
           `(() => { const select = document.querySelector(${JSON.stringify(selector)}); return ` +
@@ -3144,7 +3154,7 @@ export const JOURNEYS: Journey[] = [
       const typeName = async (name: string) => {
         await app.until('the name dialog', async () => (await app.visible(entryDialog)) || undefined);
         await app.eval(`document.getElementById('entry-name').focus()`);
-        await app.press('Ctrl+A');
+        await pressMod(app, 'Ctrl+A');
         await app.type(name);
       };
 
@@ -3227,7 +3237,9 @@ export const JOURNEYS: Journey[] = [
       const folders = await app.eval<string[]>(`[...document.getElementById('entry-folder').options].map((option) => option.value)`);
       assert(folders.includes('src/drivers'), `The move dialog does not offer the new folder: ${JSON.stringify(folders)}`);
       const current = await app.eval<number>(`document.getElementById('entry-folder').selectedIndex`);
-      for (let step = 0; step < folders.indexOf('src/drivers') - current; step++) await app.press('ArrowDown');
+      await chooseByKeys(app, `document.getElementById('entry-folder')`, folders.indexOf('src/drivers'), async () => {
+        for (let step = 0; step < folders.indexOf('src/drivers') - current; step++) await app.press('ArrowDown');
+      });
       await app.click(button('Move'));
       await app.until('the copy in the folder', async () => (await app.visible(node('src/drivers/Drive_copy.st', 'file'))) || undefined);
       assert(
@@ -4029,13 +4041,13 @@ export const JOURNEYS: Journey[] = [
       const moved = await place();
       // one undo takes the whole drag back, and one redo does it again
       await app.click(node, 'the dragged block');
-      await app.press('Ctrl+Z');
+      await pressMod(app, 'Ctrl+Z');
       await app
         .until('the block back where it was', async () => (await place()) === original || undefined)
         .catch(async (error: Error) => {
           throw new Error(`${error.message}: the block is at ${await place()}, was at ${original} and was put down at ${moved}`);
         });
-      await app.press('Ctrl+Shift+Z');
+      await pressMod(app, 'Ctrl+Shift+Z');
       await app.until('the drag done again', async () => (await place()) === moved || undefined);
     },
   },
@@ -4900,7 +4912,9 @@ export const JOURNEYS: Journey[] = [
       const at = folders.indexOf('lib');
       assert(at >= 0, `The dialog does not offer the folder: ${JSON.stringify(folders)}`);
       const current = await app.eval<number>(`document.getElementById('library-folder').selectedIndex`);
-      for (let step = 0; step < Math.abs(at - current); step++) await app.press(at > current ? 'ArrowDown' : 'ArrowUp');
+      await chooseByKeys(app, `document.getElementById('library-folder')`, at, async () => {
+        for (let step = 0; step < Math.abs(at - current); step++) await app.press(at > current ? 'ArrowDown' : 'ArrowUp');
+      });
       await app.click(button('Add library'), 'the Add library button');
       await app.until(
         'zplc.json to name the library',
@@ -5259,7 +5273,7 @@ export const JOURNEYS: Journey[] = [
         (await textOf('run')).includes(ui('studio.flow.done.run')),
         `The run notification should say the program runs: ${await textOf('run')}`,
       );
-      await app.click(button('Stop (Shift+F5)', 'prefix'), 'Stop');
+      await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
 
       // A long operation shows progress and a Cancel action, and its end is a result.
       for (const name of ['LongA', 'LongB', 'LongC']) {
@@ -6277,7 +6291,7 @@ export const JOURNEYS: Journey[] = [
       /**
        * Start a lesson from the Learn home, build, connect and run it, then stop, put the reference solution in its program and check it.
        */
-      const doLesson = async (id: string, start: Target, running: () => Promise<void>) => {
+      const doLesson = async (id: string, start: Target, running: () => Promise<void>, graded = true) => {
         const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!;
         await app.click(start, `Start for ${id}`);
         await practiceFromReading(app, Boolean(entry.reading));
@@ -6294,8 +6308,9 @@ export const JOURNEYS: Journey[] = [
         await connectAndRun(app);
         await app.click(tab('Watch', 'prefix'), 'the Watch tab');
         await running();
-        await app.click(button('Stop (Shift+F5)', 'prefix'), 'Stop');
+        await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
         await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
+        if (!graded) return;
         writeFileSync(
           join(root, 'profile', 'learn-workspaces', id, entry.starter.program),
           disk(join(packageRoot, 'projects', entry.solution.project, entry.solution.program)),
@@ -6335,33 +6350,43 @@ export const JOURNEYS: Journey[] = [
       );
 
       // A Communications lesson (module 10): its blocks talk to the Modbus server and MQTT broker of the simulation, on this computer.
+      // The Windows simulator has no loopback endpoints: there the lesson opens, says so, builds and runs, and only its grade is not
+      // possible.
+      const loopback = process.platform !== 'win32';
       const communications = courseOrder(LESSON_INDEX).find((lesson) => lesson.module === 10 && lesson.tracks.includes('simulation'))!;
       await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
       await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
       await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
       const startCommunications = css(`[data-learn-start="${communications.id}"]`);
       await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
-      await doLesson(communications.id, startCommunications, async () => {
-        // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
-        // unavailable.
-        await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
-        assert(
-          !/unavailable in simulation/i.test(await app.text()),
-          'A communication block reports that its endpoint is unavailable in simulation.',
-        );
-      });
+      await doLesson(
+        communications.id,
+        startCommunications,
+        async () => {
+          // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
+          // unavailable.
+          await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
+          assert(
+            !/unavailable in simulation/i.test(await app.text()),
+            'A communication block reports that its endpoint is unavailable in simulation.',
+          );
+          if (!loopback)
+            assert(await app.visible(css('[data-guide-comm-limit]')), 'The Guide does not say the lesson is not available on Windows.');
+        },
+        loopback,
+      );
 
       // Both grades are recorded as passes in the progress of this fresh profile.
       const progressFile = join(root, 'profile', 'zplc-learn-progress.v2.json');
       const passed = () => {
         try {
           const saved = JSON.parse(disk(progressFile)) as { lessons: Record<string, { state: string }> };
-          return [first.id, communications.id].every((id) => saved.lessons[id]?.state === 'passed');
+          return [first.id, ...(loopback ? [communications.id] : [])].every((id) => saved.lessons[id]?.state === 'passed');
         } catch {
           return false;
         }
       };
-      await app.until('both lessons recorded as passed', () => passed() || undefined);
+      await app.until('every lesson checked recorded as passed', () => passed() || undefined);
       // Only a load from another host counts: a policy report of "eval" or "inline" is not a network request.
       const blocked = async () =>
         (await app.eval<string[]>('window.__zplcBlocked ?? []')).filter(
@@ -6378,6 +6403,8 @@ export const JOURNEYS: Journey[] = [
         'the refused fetch to be recorded',
         async () => [...remote, ...(await blocked())].some((url) => url.startsWith('https://example.com')) || undefined,
       );
+      if (!loopback)
+        notPossible('the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson ran, and its Check cannot pass');
       app.note(
         `offline: ${first.id} and ${communications.id} ran and passed; ${local} requests to this computer went through, none to another ` +
           `host; a remote fetch was ${reached}`,
@@ -6635,7 +6662,7 @@ export const JOURNEYS: Journey[] = [
       await app.click(button('Close the changes'), 'Close the changes');
       await showExplorer(app);
       await clickEditorLine(app, last + 1);
-      for (let attempt = 0; attempt < 6 && (await editorText(app)) !== before; attempt++) await app.press('Ctrl+Z');
+      for (let attempt = 0; attempt < 6 && (await editorText(app)) !== before; attempt++) await pressMod(app, 'Ctrl+Z');
       assert((await editorText(app)) === before, 'The journey could not undo its statement.');
       await cursorAtEndOfLine(app, last);
       await app.press('Enter');
@@ -6728,8 +6755,8 @@ export const JOURNEYS: Journey[] = [
         assert(await app.visible(css(region)), `The region ${region} is not shown at 1366 by 768.`);
       }
       assert(
-        await app.eval<boolean>(`document.querySelectorAll('[data-object-navigator] [data-navigator-group]').length === 9`),
-        'The navigator does not list the nine groups of PLC objects when the project opens.',
+        await app.eval<boolean>(`document.querySelectorAll('[data-object-navigator] [data-navigator-group]').length === 10`),
+        'The navigator does not list the nine groups of PLC objects and Plant when the project opens.',
       );
       assert(
         await app.eval<boolean>(
@@ -6803,7 +6830,7 @@ export const JOURNEYS: Journey[] = [
       await cursorAtEndOfLine(app, 9);
       await app.type('  ');
       await app.until('the typed text in the editor', async () => (await editorText(app)).split('\n')[8] === '  ' || undefined);
-      await app.press('Ctrl+S');
+      await pressMod(app, 'Ctrl+S');
       const built = await compile(app);
       assert(built.kind === 'built', `The example does not build at 1366: ${built.message}`);
       await connectAndRun(app);
@@ -7112,8 +7139,8 @@ export const JOURNEYS: Journey[] = [
           `document.activeElement?.getAttribute('aria-label') ` + `?? ''`,
         )}`,
       );
-      await app.press('Ctrl+A');
-      await app.press('Ctrl+V');
+      await pressMod(app, 'Ctrl+A');
+      await pressMod(app, 'Ctrl+V');
       await app.until('the solution in the editor', async () => (await editorText(app)).includes('Forward') || undefined);
       // Monaco tells the workspace about a paste a few milliseconds after its model holds it, and Save writes what the workspace
       // holds: wait for the tab to show the file as modified, as a person sees it before saving.
@@ -7121,22 +7148,23 @@ export const JOURNEYS: Journey[] = [
         'the tab of Motor.st to show the paste as unsaved',
         async () => (await app.eval<string>(`${editorTab('file:src/Motor.st')}?.textContent ?? ''`)).includes('*') || undefined,
       );
-      await app.press('Ctrl+S');
+      await pressMod(app, 'Ctrl+S');
       await app.until('the save to be announced', async () => /Saved/.test(await live('polite')) || undefined);
 
       // no keyboard trap in the code editor: Tab types a tab there, and Ctrl+M (Monaco's Tab focus mode) makes Tab and Shift+Tab move the
       // focus
-      await app.press('Ctrl+M');
+      await toggleTabFocus(app);
       await app.press('Tab');
       assert(
         await app.eval<boolean>(`document.activeElement?.closest('.monaco-editor') === null`),
         'Tab stayed in the code editor after Ctrl+M (toggle Tab focus mode).',
       );
       await reach('the code editor again', `el.closest('.monaco-editor') !== null`, 'Shift+Tab', 8);
-      await app.press('Ctrl+M');
+      await toggleTabFocus(app);
 
       // 3. Build: Ctrl+B; the result is written to Output and announced
-      await app.press('Ctrl+B');
+      // Mod+B: Command on macOS, where a raw Control+B is the editor's cursor-left (Monaco's emacs binding) and never reaches the app
+      await pressMod(app, 'Ctrl+B');
       await app
         .until('a successful build in Output', async () => /Built the project/.test(await outputText(app)) || undefined, 30_000)
         .catch(async (error: Error) => {
@@ -7358,17 +7386,17 @@ export const JOURNEYS: Journey[] = [
           `area.select(); document.execCommand('copy'); area.remove(); })()`,
       );
       await reach('the code editor of the lesson workspace', `el.closest('.monaco-editor') !== null`, 'Tab', 80);
-      await app.press('Ctrl+A');
-      await app.press('Ctrl+V');
+      await pressMod(app, 'Ctrl+A');
+      await pressMod(app, 'Ctrl+V');
       await app.until('the solution in the lesson workspace', async () => (await editorText(app)).includes('Forward') || undefined);
       await app.until(
         'the tab of Motor.st to show the paste as unsaved',
         async () => (await app.eval<string>(`${editorTab('file:src/Motor.st')}?.textContent ?? ''`)).includes('*') || undefined,
       );
-      await app.press('Ctrl+S');
+      await pressMod(app, 'Ctrl+S');
       await app.until('the save to be announced', async () => /Saved/.test(await live('polite')) || undefined);
       // Ctrl+M lets Tab leave the code editor (step 2).
-      await app.press('Ctrl+M');
+      await toggleTabFocus(app);
       await app.until('the Check button to be enabled', async () => (await isEnabled('[data-learn-check]')) || undefined);
       await reach('the Check button', `el.matches('[data-learn-check]')`, 'Tab', 80);
       // each stage's checkpoint disclosure has its own name (the Guide shows one stage at a time, so the names are read from the
@@ -7863,7 +7891,7 @@ export const JOURNEYS: Journey[] = [
       await outputIs('Total', '100000');
 
       // Where the runtime cannot apply a change the controls are disabled and the panel says why in words.
-      await app.click(button('Stop (Shift+F5)', 'prefix'), 'Stop');
+      await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
       const reason = () => app.eval<string>(`document.querySelector('[data-faceplate-reason]')?.textContent ?? ''`);
       await patiently(
         'the faceplate to say that the simulation is not running',
@@ -8065,7 +8093,19 @@ export const JOURNEYS: Journey[] = [
       const compact = await measure();
       assert(compact.density === 'compact', `The root says ${compact.density}, not compact.`);
       for (const key of ['control', 'row', 'spacing', 'field'] as const) {
-        assert(compact[key] < comfortable[key], `Compact does not shrink ${key}: ${JSON.stringify({ comfortable, compact })}`);
+        const style = await app
+          .eval<string>(
+            `(() => { const e = document.querySelector('[data-setting="density"]'); if (!e) return 'absent'; const s = ` +
+              `getComputedStyle(e); ` +
+              `return JSON.stringify({ density: document.documentElement.dataset.density, height: s.height, minHeight: s.minHeight, ` +
+              `lineHeight: s.lineHeight, fontFamily: s.fontFamily, fontSize: s.fontSize, paddingTop: s.paddingTop, ` +
+              `borderTopWidth: s.borderTopWidth, boxSizing: s.boxSizing }); })()`,
+          )
+          .catch(String);
+        assert(
+          compact[key] < comfortable[key],
+          `Compact does not shrink ${key}: ${JSON.stringify({ comfortable, compact })}; density select style ${style}`,
+        );
       }
 
       // The same setting reaches the other screen: the project workbench measures with the compact tokens.
@@ -8120,11 +8160,13 @@ export const JOURNEYS: Journey[] = [
       const themes = await app.eval<string[]>(
         `[...document.querySelector('select[data-theme-control]').options].map((option) => option.value)`,
       );
-      const current = await app.eval<number>(`document.querySelector('select[data-theme-control]').selectedIndex`);
       const wanted = themes.indexOf(theme);
       assert(wanted >= 0, `The theme control offers ${JSON.stringify(themes)}, not ${theme}`);
       await app.eval(`document.querySelector('select[data-theme-control]').focus()`);
-      for (let step = 0; step < Math.abs(wanted - current); step++) await app.press(wanted > current ? 'ArrowDown' : 'ArrowUp');
+      const current = await app.eval<number>(`document.querySelector('select[data-theme-control]').selectedIndex`);
+      await chooseByKeys(app, `document.querySelector('select[data-theme-control]')`, wanted, async () => {
+        for (let step = 0; step < Math.abs(wanted - current); step++) await app.press(wanted > current ? 'ArrowDown' : 'ArrowUp');
+      });
       const themed = () =>
         app.until(
           `the ${theme} theme`,
@@ -8149,6 +8191,8 @@ export const JOURNEYS: Journey[] = [
           undefined,
         45_000,
       );
+      // the reading covers the workbench until Practice (U3-G4)
+      await practiceFromReading(app, Boolean(first.reading));
       writeFileSync(
         join(root, 'profile', 'learn-workspaces', first.id, first.starter.program),
         disk(join(packageRoot, 'projects', first.solution.project, first.solution.program)),
@@ -8507,32 +8551,10 @@ export const JOURNEYS: Journey[] = [
     },
   },
   ...JOURNEYS_013,
+  ...JOURNEYS_014,
   ...journeysOperator,
   ...journeysManipulator,
   ...journeysSorting,
   ...journeysStations,
   ...journeysCourse,
 ];
-
-/** Walks a native select to the option with this text with the arrow keys, as a keyboard user would. */
-async function selectOption(app: App, selector: string, label: string): Promise<void> {
-  const state = () =>
-    app.eval<{ labels: string[]; index: number }>(
-      `(() => { const select = document.querySelector(${JSON.stringify(selector)}); return { labels: [...select.options].map((option) => ` +
-        `option.textContent), index: select.selectedIndex }; })()`,
-    );
-  const { labels, index } = await state();
-  const wanted = labels.indexOf(label);
-  assert(wanted >= 0, `${selector} offers ${JSON.stringify(labels)}, not ${label}`);
-  await app.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`);
-  for (let step = 0; step < Math.abs(wanted - index); step++) await app.press(wanted > index ? 'ArrowDown' : 'ArrowUp');
-  // macOS does not move a native select with the arrow keys while its popup is closed: set the option through the element and tell
-  // React the way a change from the popup would
-  if ((await state()).index !== wanted) {
-    await app.eval(
-      `(() => { const select = document.querySelector(${JSON.stringify(selector)}); select.selectedIndex = ${wanted}; ` +
-        `select.dispatchEvent(new Event('input', { bubbles: true })); select.dispatchEvent(new Event('change', { bubbles: true })); })()`,
-    );
-  }
-  await app.until(`${selector} to show ${label}`, async () => (await state()).index === wanted || undefined);
-}

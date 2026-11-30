@@ -19,13 +19,13 @@ Use el calendario versionado para distinguir una pieza metálica de una no metá
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [conveyor-classification-jam](./conveyor-classification-jam.md)
 
 ## Objetivos
 
-- Distinga una pieza metálica de una no metálica con una memoria que se conserva entre dos sensores.
+- Distinga una pieza metálica de una no metálica cuando dos sensores ven cada pieza en momentos distintos.
 - Lea una línea de tiempo de entradas programadas y prediga las salidas antes de ejecutarla.
 
 ## Etapas

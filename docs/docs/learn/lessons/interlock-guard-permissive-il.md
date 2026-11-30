@@ -1,12 +1,12 @@
 ---
-title: "Instruction List: a guard as a permissive on the whole condition"
+title: "Instruction List: a guard that stops the motor"
 sidebar_label: "interlock-guard-permissive-il"
 description: "The lesson interlock-guard-permissive-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
 unlisted: true
 ---
 
-# Instruction List: a guard as a permissive on the whole condition
+# Instruction List: a guard that stops the motor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-il. Do not edit. >>> */}
 
@@ -19,14 +19,14 @@ Add a permissive to a motor start and stop in Instruction List so that the motor
 - Estimated time: 20 minutes
 - Languages: IL
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`motor-v1`](../plants.md)
 - Prerequisites: [interlock-guard-permissive](./interlock-guard-permissive.md), [boolean-logic-two-hand-guard-il](./boolean-logic-two-hand-guard-il.md)
 
 ## Objectives
 
 - Tell a permissive, a condition that must be true for the output to be on, from a command, and write it in Instruction List.
-- Place the permissive so that it drops the motor and also stops Start from restarting it.
+- Make an open guard drop a running motor and keep Start from starting it while the guard stays open.
 
 ## Stages
 

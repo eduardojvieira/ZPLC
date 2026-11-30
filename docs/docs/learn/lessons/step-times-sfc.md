@@ -19,13 +19,13 @@ Use the time a step has been active in a transition, so that a horn sounds for a
 - Estimated time: 20 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objectives
 
-- Use the elapsed time of a step, written step.T, as the condition of a transition.
+- Make a transition wait until a step has been active for a fixed time.
 - Check that the time of a step restarts at zero each time the step becomes active, so that two cycles take the same time.
 
 ## Stages

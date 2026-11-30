@@ -23,25 +23,25 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial hace que Open siga a Request, de modo que Open cae en cuanto se suelta Request a los {{t:40}} ms. Open debe seguir encendida después de soltar Request, y Close todavía debe poder apagarla.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial hace que Open siga a Request, de modo que Open cae en cuanto se suelta Request a los {{t:40}} ms. Open debe seguir encendida después de soltar Request, y Close todavía debe poder apagarla.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama GateLatch y contiene {{assertions}} aserciones."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare los {{t:50}}, {{t:100}} y {{t:170}} ms: Open se mantiene después de soltar Request, cae con Close y no vuelve a encenderse cuando Request y Close se sueltan juntos a los {{t:160}} ms. Se abre de nuevo a los {{t:210}} ms, después de la segunda pulsación a los {{t:180}} ms.",
+      "body": "Compare los {{t:50}}, {{t:100}} y {{t:170}} ms: Open se mantiene después de soltar Request, cae con Close y no vuelve a encenderse cuando Request y Close se sueltan juntos a los {{t:160}} ms. Está abierta de nuevo a los {{t:210}} ms, después de la segunda pulsación a los {{t:180}} ms.",
       "checkpoint": "El escenario nunca indica en qué lenguaje se escribió el programa: solo observa la salida. Por eso la misma calificación acepta las versiones en lista de instrucciones, diagrama de escalera, diagrama de bloques de función y diagrama funcional secuencial de la misma condición."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Elija uno de los otros lenguajes, elimine src/Gate.st, cree en la misma carpeta el archivo de ese lenguaje, agréguelo a la tarea de zplc.json, escriba la misma condición y pulse Comprobar. Después diga qué línea suya decide quién gana cuando Request y Close llegan juntas, y qué aserción fallaría si Close no ganara.",
+      "body": "Elija uno de los otros lenguajes, elimine src/Gate.st, cree en la misma carpeta el archivo de ese lenguaje, agréguelo a la tarea de zplc.json, escriba la misma condición y pulse {{ui:learn.check}}. Después diga qué línea suya decide quién gana cuando Request y Close llegan juntas, y qué aserción fallaría si Close no ganara.",
       "checkpoint": "El orden de las operaciones decide el resultado en todos los lenguajes. Un gráfico o un diagrama de escalera muestran el mismo orden en forma de imagen. El escenario muestra solo la lógica; no es un controlador de portón."
     }
   ],
@@ -55,5 +55,5 @@
       "text": "Open := (Request OR Open) AND NOT Close; el OR mantiene la salida encendida y el AND NOT Close va al final para que Close tenga prioridad. En los otros cuatro lenguajes: en lista de instrucciones, LD Request, OR Open, ANDN Close, ST Open; en diagrama de escalera, Request en paralelo con un contacto de Open, luego un contacto normalmente cerrado de Close y después la bobina Open; en diagrama de bloques de función, un bloque OR que alimenta un bloque AND cuya segunda entrada viene de un bloque NOT de Close; en diagrama funcional secuencial, un paso IS_CLOSED y un paso IS_OPEN, con una transición a IS_OPEN con Request AND NOT Close y una transición de regreso con Close."
     }
   ],
-  "faultCases": ["El programa inicial hace que Open siga a Request, de modo que Open cae en cuanto se suelta Request a los {{t:40}} ms."]
+  "faultCases": ["El proyecto inicial hace que Open siga a Request, de modo que Open cae en cuanto se suelta Request a los {{t:40}} ms."]
 }

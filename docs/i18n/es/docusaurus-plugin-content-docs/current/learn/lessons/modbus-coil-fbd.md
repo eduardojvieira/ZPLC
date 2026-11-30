@@ -19,14 +19,14 @@ Edite un diagrama de bloques de función para que MB_READ_COIL vuelva a leer la 
 - Tiempo estimado: 25 minutos
 - Lenguajes: FBD
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [modbus-register-round-trip](./modbus-register-round-trip.md), [counter-batch-fbd](./counter-batch-fbd.md)
 
 ## Objetivos
 
 - Llame a un bloque cliente Modbus en un diagrama de bloques de función, con sus entradas alimentadas desde constantes que comparten los dos bloques, para que la escritura y la lectura nombren el mismo servidor y la misma bobina.
-- Encadene dos solicitudes con un cable desde la salida DONE del primer bloque hasta la entrada EN del segundo.
+- Haga que una segunda solicitud empiece solo cuando la primera haya terminado.
 
 ## Etapas
 

@@ -339,7 +339,12 @@ export async function launchApp(
             '--disable-gpu-compositing',
             '--disable-gpu-rasterization',
           ]
-        : ['--disable-gpu']),
+        : [
+            '--disable-gpu',
+            // no WebGL 2 on any system: without it a Windows runner draws the 3D view in software, which the journeys of the plant without
+            // WebGL do not expect and which makes the others several times slower (the WebGL journeys start their own window)
+            '--disable-3d-apis',
+          ]),
       // pictures that two runs can compare: one raster thread, no sub-pixel text, one colour profile (opt-in)
       ...(options.stable ? ['--num-raster-threads=1', '--disable-lcd-text', '--force-color-profile=srgb'] : []),
       // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background

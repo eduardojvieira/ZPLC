@@ -19,14 +19,14 @@ Complete an Instruction List program so that a door alarm holds itself on after 
 - Estimated time: 20 minutes
 - Languages: IL
 - Tracks: Simulation, Hardware
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [function-block-pump-pair](./function-block-pump-pair.md)
 
 ## Objectives
 
 - Read an Instruction List program as one current result that each instruction combines with an operand, from top to bottom.
-- Use LD, AND, OR, ANDN and ST, and see that moving one instruction changes the logic.
+- Combine each operand with the current result, line by line, and see that moving one instruction changes the logic.
 
 ## Stages
 

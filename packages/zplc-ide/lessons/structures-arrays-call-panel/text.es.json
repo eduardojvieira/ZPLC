@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/CallPanel.st la estructura Call tiene los miembros Pressed y Held, y el arreglo Calls contiene tres de ellas. El programa copia los pulsadores a Calls[1].Pressed hasta Calls[3].Pressed. Escriba un bucle FOR con i de 1 a 3 que ponga Held en TRUE cuando Pressed sea TRUE, lo borre cuando Ack sea TRUE, y active Pending si algún Held es TRUE y AllCalling si los tres lo son.",
+      "body": "En src/CallPanel.st la estructura Call tiene los miembros Pressed y Held, y el arreglo Calls contiene tres de ellas. El programa copia los pulsadores a Calls[1].Pressed hasta Calls[3].Pressed. Una llamada debe quedar retenida al soltar su pulsador y hasta que se pulse Ack. Pending debe estar en ON mientras alguna llamada esté retenida y AllCalling mientras lo estén las tres, y un solo bucle FOR debe tratar las tres llamadas de la misma manera.",
       "checkpoint": "Una llamada queda retenida al soltar su pulsador, Ack las borra, y el bucle trata las tres de la misma manera."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial copia los tres pulsadores al arreglo Calls pero no tiene bucle, así que Pending y AllCalling quedan en OFF; agregue un bucle FOR sobre los tres elementos que mantenga una llamada pulsada hasta Ack y active las dos salidas.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial copia los tres pulsadores al arreglo Calls pero no tiene bucle, así que Pending y AllCalling quedan en OFF; haga que una llamada pulsada quede retenida hasta Ack y active las dos salidas a partir de las tres llamadas, con un solo bucle FOR.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama CallPanel y contiene {{assertions}} aserciones."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Un elemento del arreglo es Calls[i], y uno de sus miembros es Calls[i].Held. Ponga Pending en FALSE y AllCalling en TRUE antes del bucle, y deje que el bucle los cambie."
+      "text": "Un elemento del arreglo es Calls[i], y uno de sus miembros es Calls[i].Held. Piense cuánto deben valer Pending y AllCalling antes de que el bucle haya mirado ninguna llamada, para «alguna» y para «todas»."
     },
     {
       "level": 2,
-      "text": "FOR i := 1 TO 3 DO  IF Calls[i].Pressed THEN Calls[i].Held := TRUE; END_IF;  IF Ack THEN Calls[i].Held := FALSE; END_IF;  IF Calls[i].Held THEN Pending := TRUE; ELSE AllCalling := FALSE; END_IF; END_FOR;"
+      "text": "Ponga Pending en FALSE y AllCalling en TRUE antes del bucle, y deje que el bucle los cambie. Después escriba FOR i := 1 TO 3 DO  IF Calls[i].Pressed THEN Calls[i].Held := TRUE; END_IF;  IF Ack THEN Calls[i].Held := FALSE; END_IF;  IF Calls[i].Held THEN Pending := TRUE; ELSE AllCalling := FALSE; END_IF; END_FOR;"
     }
   ],
   "faultCases": [
-    "El programa inicial copia los tres pulsadores al arreglo Calls pero no tiene bucle, así que Pending y AllCalling quedan en OFF; agregue un bucle FOR sobre los tres elementos que mantenga una llamada pulsada hasta Ack y active las dos salidas."
+    "El proyecto inicial copia los tres pulsadores al arreglo Calls pero no tiene bucle, así que Pending y AllCalling quedan en OFF; haga que una llamada pulsada quede retenida hasta Ack y active las dos salidas a partir de las tres llamadas, con un solo bucle FOR."
   ]
 }

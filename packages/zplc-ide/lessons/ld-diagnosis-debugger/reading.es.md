@@ -17,16 +17,16 @@ Siga el mismo orden cada vez. Así evita cambiar el programa antes de entenderlo
 5. Lea la traza para ver cuándo cambió cada valor.
 6. Corrija el error, libere todos los forzados y compruebe de nuevo.
 
-## Una lámpara que hace lo contrario
+## Ejemplo resuelto
 
-Este es un programa pequeño con un error. Una lámpara de aviso debe encenderse mientras una puerta está **abierta**. El interruptor de la puerta `DoorClosed` es TRUE mientras la puerta está cerrada. Quien programó dibujó un contacto normalmente abierto, que conduce cuando su variable es TRUE.
+Este es un programa pequeño con un error, en una máquina distinta de la de la práctica. Una lámpara de aviso debe encenderse mientras una puerta está **abierta**. El interruptor de la puerta `DoorClosed` es TRUE mientras la puerta está cerrada. Quien programó dibujó un contacto normalmente abierto, que conduce cuando su variable es TRUE.
 
 ```ld-figure
 src: reading/door-lamp-bug.ld.json
 caption: "La lámpara sigue directamente al interruptor"
 ```
 
-Pulse Ejecutar y juegue con el interruptor. Primero escriba el síntoma: la lámpara está encendida con la puerta cerrada y apagada con la puerta abierta. Es lo contrario de lo que queremos.
+Pulse {{ui:learnReading.try.run}} y juegue con el interruptor. Primero escriba el síntoma: la lámpara está encendida con la puerta cerrada y apagada con la puerta abierta. Es lo contrario de lo que queremos.
 
 ```ld-try
 src: reading/door-lamp-bug.ld.json
@@ -49,7 +49,7 @@ caption: "Lamp y DoorClosed tienen la misma forma: el peldaño copia el interrup
 
 ## La tabla de observación
 
-La **tabla de observación** enumera variables y sus valores en vivo mientras un programa se ejecuta en Simulación. Usted agrega una variable por su ruta, por ejemplo `Motor`, y su valor se actualiza en cada ciclo. Úsela siempre primero. La mayoría de los errores se muestran en una tabla de cinco valores: una salida que está en ON cuando debería estar en OFF, o una entrada que nunca cambia.
+La **tabla de observación** enumera variables y sus valores en vivo mientras un programa se ejecuta en Simulación. Usted agrega una variable por su ruta, por ejemplo `Motor`, y su valor se actualiza en cada ciclo. Úsela siempre primero. La mayoría de los errores se muestran en una tabla corta de valores: una salida que está en ON cuando debería estar en OFF, o una entrada que nunca cambia.
 
 Mire entradas y salidas juntas. Si una salida es incorrecta mientras sus entradas son correctas, el error está en los peldaños. Si una entrada no es la que esperaba, el problema está fuera del programa: el sensor, el cableado o la planta simulada.
 
@@ -61,7 +61,7 @@ Use un punto de interrupción cuando un valor cambia demasiado rápido para verl
 
 ## Forzado, solo en simulación
 
-**Forzar** mantiene una variable en un valor que usted elige, diga lo que diga el programa o la planta. En la tabla de observación, cada variable tiene una acción Forzar. Un valor forzado permanece hasta que usted lo libera; la tabla le avisa con el número de forzados activos, y una acción para liberar todos los forzados los borra.
+**Forzar** mantiene una variable en un valor que usted elige, diga lo que diga el programa o la planta. En la tabla de observación, cada variable tiene una acción Forzar. Un valor forzado permanece hasta que usted lo libera: desmarque la casilla {{ui:workbench.watch.force}} de su fila. La tabla le avisa con el número de forzados activos. El botón {{ui:workbench.watch.releaseAll}} de ese aviso funciona solo con una placa conectada, así que en Simulación se libera cada forzado en su fila.
 
 Forzar una entrada es un buen experimento. Si fuerza `DoorClosed` a FALSE y la lámpara no cambia, el peldaño no depende de esa entrada como usted pensaba. Si cambia, encontró el camino.
 
@@ -83,12 +83,19 @@ caption: "Un contacto normalmente cerrado enciende la lámpara mientras la puert
 
 Después de una corrección, haga siempre dos cosas. Libere todos los forzados, porque un forzado olvidado oculta el comportamiento real de su programa. Luego ejecute la comprobación de nuevo y mire el resultado, no su creencia de que lo corrigió.
 
-## Compruébese
+## Errores comunes
+
+- Cambiar el programa antes de anotar el síntoma. Sin la frase "cuando ocurre X, debería ocurrir Y, pero ocurre Z", no sabe qué debe lograr una corrección.
+- Esperar valores en vivo de un programa que no se está ejecutando. La tabla de observación muestra valores en vivo solo mientras un programa se ejecuta, aquí en Simulación.
+- Forzar un valor para que el síntoma desaparezca. Un forzado oculta el síntoma y no dice nada sobre la causa.
+- Dejar un forzado activo después del experimento. Un valor forzado permanece hasta que se libera, y oculta el comportamiento real de su programa.
+
+## Compruébelo usted
 
 ```quiz
 question: "Corrigió un error, pero una entrada sigue forzada por su experimento. ¿Qué hace antes de comprobar?"
 options:
-  - { text: "Liberar todos los forzados", correct: true, feedback: "Un valor forzado no es el comportamiento del programa. Libérelo y luego compruebe." }
+  - { text: "Liberar el forzado", correct: true, feedback: "Un valor forzado no es el comportamiento del programa. Libérelo y luego compruebe." }
   - { text: "Dejarlo, el programa ya está corregido", feedback: "El forzado mantiene la entrada en su valor, de modo que el resultado no mostraría el programa real." }
   - { text: "Borrar el peldaño", feedback: "El peldaño no es el problema. El forzado sí." }
 ```
@@ -103,4 +110,4 @@ options:
 
 ## Qué hará en la práctica
 
-En la práctica recibe un programa de un motor con un error realista: el pulsador de paro no detiene el motor. Aplicará el método: observar `Motor`, `StartPB` y `StopOK`, poner un punto de interrupción en el peldaño, forzar `StopOK` y ver que nada cambia, leer la traza y luego corregir el peldaño. Por último libera todos los forzados y pulsa Comprobar. El escenario califica solo el comportamiento corregido.
+En la práctica recibe un programa de un motor con un error realista: el pulsador de paro no detiene el motor. Aplicará el método: observar `Motor`, `StartPB` y `StopOK`, poner un punto de interrupción en el peldaño, forzar `StopOK` y ver que nada cambia, leer la traza y luego corregir el peldaño. Por último, libere todos los forzados y pulse {{ui:learn.check}}. El escenario califica solo el comportamiento corregido.

@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/capstone-packing-station. Do not edit. >>> */}
 
-Convierta la descripción escrita de una pequeña estación de empaque en un programa en texto estructurado, con una autorretención, una parada de emergencia, un contador, un temporizador y una falla retenida, y demuestre que funciona con un escenario que también comprueba lo que no debe ocurrir.
+Convierta la descripción escrita de una pequeña estación de empaque en un programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado, y demuestre que funciona con un escenario que también comprueba lo que no debe ocurrir.
 
 ## Datos
 
@@ -19,13 +19,13 @@ Convierta la descripción escrita de una pequeña estación de empaque en un pro
 - Tiempo estimado: 60 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
 
 ## Objetivos
 
-- Convierta cinco requisitos escritos en un solo programa en texto estructurado que combine una autorretención, una parada de emergencia, un contador, un temporizador y una falla retenida.
+- Convierta cinco requisitos escritos en un solo programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado.
 - Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto.
 
 ## Etapas

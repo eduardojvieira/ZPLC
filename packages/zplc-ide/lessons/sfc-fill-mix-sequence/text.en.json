@@ -5,7 +5,7 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show how much a real tank holds, how well it mixes or how fast a real valve moves.",
   "objectives": [
     "Read a Sequential Function Chart as steps that are active one at a time, actions that run while their step is active, and transitions that move the activity.",
-    "Add a timed transition that uses the elapsed time of a step."
+    "Make a step end after it has been active for a fixed time."
   ],
   "stages": [
     {
@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:70}}, {{t:80}} and {{t:130}} ms: the valve closes and the mixer starts in the same scan at {{t:80}} ms, and the mixer runs for {{t:50}} ms before the sequence returns to IDLE.",
+      "body": "Compare {{t:70}}, {{t:80}} and {{t:130}} ms: the valve closes and the mixer starts in the same scan at {{t:80}} ms, and the mixer is still ON at {{t:130}} ms. It is OFF again at {{t:140}} ms, with the sequence back in IDLE.",
       "checkpoint": "The valve and the mixer are never ON together. A second Start at {{t:160}} ms repeats the cycle."
     },
     {
       "key": "reflect",
       "title": "Reflect",
       "body": "Which step is active while the valve is open, and why can only one be active at a time? A real tank leaves FILL when a level switch says it is full, not after a time: what would change in the chart?",
-      "checkpoint": "Each action writes both outputs, so a step defines the whole output state and the sequence cannot leave an output on by accident. With a level switch only the condition of the transition out of FILL changes: it reads the switch instead of the clock of the step."
+      "checkpoint": "Each action writes both outputs, so a step defines the whole output state and the sequence cannot leave an output on by accident. With a level switch only the condition of the transition out of FILL changes: it reads the switch."
     }
   ],
   "hints": [

@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset-ladder. Do not edit. >>> */}
 
-Control a tank pump with a seal-in, latch a fault with SET and RESET coils, and clear it only with a fresh Reset, in a program that follows the plant level.
+Control a tank pump with a seal-in, keep a fault on the alarm after its cause is gone, and clear it only with a fresh Reset, in a program that follows the plant level.
 
 ## Facts
 

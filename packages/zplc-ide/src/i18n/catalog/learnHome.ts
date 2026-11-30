@@ -65,6 +65,7 @@ export const learnHomeEn = {
   'learn.reset.description':
     'The program and the scenario files of this lesson go back to the starter. Your changes to those files are lost. Files you added stay.',
   'learn.reset.action': 'Restore the starter',
+  'learn.reset.scenes': 'The plant scenes you edited and did not save are lost too: {names}.',
   'learn.reset.cancel': 'Keep my changes',
   'learn.reset.done': 'The starter was restored.',
   'learn.reset.failed': 'The starter could not be restored. Your files may be unchanged or partly changed; review the folder.',
@@ -142,6 +143,7 @@ export const learnHomeEs: Record<keyof typeof learnHomeEn, string> = {
   'learn.reset.description':
     'El programa y los archivos de escenario de esta lección vuelven al proyecto inicial. Se pierden sus cambios en esos archivos. Los archivos que usted agregó se conservan.',
   'learn.reset.action': 'Restaurar el proyecto inicial',
+  'learn.reset.scenes': 'También se pierden las escenas de planta que editó y no guardó: {names}.',
   'learn.reset.cancel': 'Conservar mis cambios',
   'learn.reset.done': 'Se restauró el proyecto inicial.',
   'learn.reset.failed':

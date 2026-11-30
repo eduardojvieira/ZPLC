@@ -111,6 +111,37 @@ export class BrowserApp {
     await this.cdp.command('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
   }
 
+  /** Starts recording the keydown events that reach the window (capture phase), for `suggestState`. */
+  async watchKeys(): Promise<void> {
+    await this.eval(
+      `(() => { const w = window; w.__zplcKeys = []; window.addEventListener('keydown', (e) => w.__zplcKeys.push(` +
+        `e.key + '/' + e.code + (e.ctrlKey ? '+ctrl' : '') + (e.defaultPrevented ? '+prevented' : '')), true); return true; })()`,
+    );
+  }
+
+  /**
+   * What decides why a suggestion list is not there: the suggest widget (visible, class, its text and message), the element that
+   * holds the focus, and the keydown events `watchKeys` saw. Diagnostic text for a failed wait.
+   */
+  async suggestState(): Promise<string> {
+    return await this.eval<string>(
+      `JSON.stringify({ widgets: [...document.querySelectorAll('.suggest-widget')].map((el) => ({ class: el.className, ` +
+        `visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display, text: el.innerText.slice(0, 120), ` +
+        `message: el.querySelector('.message')?.textContent ?? null, options: el.querySelectorAll('[role="option"]').length })), ` +
+        `activeElement: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className) : null, ` +
+        `keysSeen: window.__zplcKeys ?? 'not watched', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })`,
+    );
+  }
+
+  /** `axNode`, and when it times out, the message also says what `suggestState` found. */
+  async axNodeOrSuggestState(role: string, name: string | RegExp, timeoutMs = DEFAULT_WAIT_MS): Promise<AxNode> {
+    try {
+      return await this.axNode(role, name, timeoutMs);
+    } catch (error) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; suggest state: ${await this.suggestState()}`);
+    }
+  }
+
   /** Types printable text the way the keyboard does, one key at a time. */
   async type(text: string): Promise<void> {
     for (const char of text) await this.press(char);
@@ -208,11 +239,25 @@ export class BrowserApp {
   /** Waits until the tree holds a node of `role` whose name matches `name`, and returns it. */
   async axNode(role: string, name: string | RegExp, timeoutMs = DEFAULT_WAIT_MS): Promise<AxNode> {
     const matches = (candidate: string) => (typeof name === 'string' ? candidate === name : name.test(candidate));
-    return await waitFor(
-      `${role} named ${String(name)} in the accessibility tree`,
-      async () => (await this.ax()).find((node) => node.role === role && matches(node.name)),
-      timeoutMs,
-    );
+    let seen: string[] = [];
+    try {
+      return await waitFor(
+        `${role} named ${String(name)} in the accessibility tree`,
+        async () => {
+          const nodes = await this.ax();
+          seen = nodes.filter((node) => node.role === role).map((node) => node.name);
+          return nodes.find((node) => node.role === role && matches(node.name));
+        },
+        timeoutMs,
+      );
+    } catch (error) {
+      // diagnostic only: what the tree did hold of that role at the last look (at most 20 names)
+      const names = seen.slice(0, 20).map((n) => JSON.stringify(n));
+      const more = seen.length > 20 ? `, and ${seen.length - 20} more` : '';
+      throw new Error(
+        `${error instanceof Error ? error.message : String(error)} (${role} names seen: ${names.join(', ') || 'none'}${more})`,
+      );
+    }
   }
 
   async axAbsent(role: string, name: string | RegExp): Promise<boolean> {

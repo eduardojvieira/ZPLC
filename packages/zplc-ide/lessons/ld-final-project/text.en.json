@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and four buttons. Edit src/PackStation.ld.json so that: (1) Start turns Belt on and it stays on after Start is released; the stop button (StopOK) and the emergency stop (EStopOK) are wired normally closed, so each is TRUE at rest and FALSE while pressed, and either one turns Belt off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for `T#80ms` or more, the sensor is blocked: Fault latches and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, whether by Stop, the emergency stop, a full batch or a fault, the belt runs again only after a new Start.",
-      "checkpoint": "The belt runs after Start, stops for Stop, the emergency stop, a full batch and a jam, and never restarts without a new Start."
+      "body": "A packing station has a belt, a part sensor and four buttons. Edit src/PackStation.ld.json so that: (1) Start turns Belt on and it stays on after Start is released; the stop button (StopOK) and the emergency stop (EStopOK) are wired normally closed, so each is TRUE at rest and FALSE while pressed, and either one turns Belt off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for `T#80ms` or more, the sensor is blocked: Fault latches and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, whether by Stop, the emergency stop, a full batch or a fault, the belt stays off until Start is pressed.",
+      "checkpoint": "The belt runs after Start, stops for Stop, the emergency stop, a full batch and a jam, and never restarts while Start is not pressed."
     },
     {
       "key": "predict",
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has only the belt rung, so a full batch never stops the belt and a blocked sensor never raises Fault. The program must meet the five requirements of the objective. Plan first: write the inputs and outputs in a table, then the steps, then the tests.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value. If you want to see inside, run the program in Simulation and use the Watch table, as in the previous lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value. If you want to see inside, run the program in Simulation and use the Watch table, as in the previous lesson.",
       "checkpoint": "The scenario is named PackStation and contains {{assertions}} assertions."
     },
     {
@@ -42,17 +42,17 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "Which of the five requirements did the first failed assertion point to, and which ones did you only find by reading the scenario? Think of one more thing the station should never do, and whether the scenario would catch it. Then write down the three tests you would run on a real station before trusting it.",
-      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A program that only does what is asked passes the happy path and still fails these. The scenario shows the logic only; it is not a packing line and not a safety function."
+      "checkpoint": "Most of the assertions check what must not happen: a belt that restarts by itself, a fault cleared too early, a batch lamp that stays on. A program that only does what is asked passes the happy path and still fails these. The scenario checks the logic of your program and nothing else."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Take the requirements one at a time, starting with the full batch and then the blocked sensor. For each one, ask what the program must remember and what the belt rung must read to stop."
+      "text": "Take the requirements one at a time. For each one, ask what the program must remember and what the belt rung must read to stop."
     },
     {
       "level": 2,
-      "text": "Rung 1: Part, then a CTU block Count with CU connected, R set to Reset and PV set to 3, then the coil BatchFull. Rung 2: Part, then a TON block Stuck with PT set to T#80ms, then a SET coil on Fault. Rung 3: Reset in series with a normally closed contact of Part, then a RESET coil on Fault. Belt rung: Start in parallel with Belt, then StopOK, EStopOK, a normally closed Fault and a normally closed BatchFull, then the coil Belt."
+      "text": "Take the full batch first and then the blocked sensor, and put the new rungs above the belt rung of the starter, so that the belt rung is the last one: it reads Fault and BatchFull, which the other rungs write in the same scan. Rung 1: Part, then a CTU block Count with CU connected, R set to Reset and PV set to 3, then the coil BatchFull. Rung 2: Part, then a TON block Stuck with PT set to T#80ms, then a SET coil on Fault. Rung 3: Reset in series with a normally closed contact of Part, then a RESET coil on Fault. Belt rung: Start in parallel with Belt, then StopOK, EStopOK, a normally closed Fault and a normally closed BatchFull, then the coil Belt."
     }
   ],
   "faultCases": ["The starter has only the belt rung, so a full batch never stops the belt and a blocked sensor never raises Fault."]

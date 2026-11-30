@@ -61,6 +61,14 @@ export const stubMonaco = async (): Promise<void> => {
     DiffEditor: () => null,
     monacoEditor: { setTheme: () => undefined, getModels: () => [], defineTheme: () => undefined },
   }));
+  // A file that mocks the code editor does not reach a `React.lazy` that an earlier file resolved with the real one, and the real one
+  // starts the wrapper's loader, which fetches Monaco from the network; the wrapper is empty too.
+  await mock.module('@monaco-editor/react', () => ({
+    default: () => null,
+    Editor: () => null,
+    DiffEditor: () => null,
+    loader: { config: () => undefined, init: () => Promise.resolve(undefined) },
+  }));
 };
 
 /** True when `element` holds the focus. A boolean keeps a failing assertion short: a happy-dom element prints thousands of lines. */

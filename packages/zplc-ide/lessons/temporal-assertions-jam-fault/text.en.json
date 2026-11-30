@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "title": "Temporal assertions and jam fault",
-  "summary": "Latch the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.",
+  "summary": "Keep the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a physical fault, physical clearance or target timing.",
   "objectives": [
-    "Latch the jam fault and prove its timing with temporal assertions.",
+    "Keep the jam fault and prove its timing with temporal assertions.",
     "Require a new Start before the belt moves again after the fault is released."
   ],
   "stages": [
@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objective",
       "body": "Read tests/conveyor-jam-timing.scenario.json next to src/Conveyor.st. Start is pressed at {{t:0}} ms, a jam appears at {{t:30}} ms and clears at {{t:50}} ms, Reset is pressed at {{t:40}} ms (jam present) and at {{t:60}} ms (jam cleared), and Start is pressed again at {{t:80}} ms.",
-      "checkpoint": "The starter must latch the jam fault (building on lesson 4) before the scenario can pass."
+      "checkpoint": "The program must keep the fault after the jam has gone, until a Reset releases it, before the scenario can pass."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter misses the jam latch; latch the fault on JamDetected, ignore Reset while the jam is present, release it only with Reset after the jam clears, and require a new Start to run the belt again.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named ConveyorJamTiming and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Build on lesson 4: JamDetected latches Faulted, and a Reset only counts when the jam input is gone; read the scenario times to see which Reset must be ignored."
+      "text": "Press {{ui:learn.check}} on the starter and read the failed assertions: the instants they name, for example {{t:30}} ms, show where the trace and the Predict checkpoint part. Then read the scenario times to see what the program must still know at {{t:50}} ms about what happened at {{t:30}} ms."
     },
     {
       "level": 2,
-      "text": "Clear Requested and StartArmed when the jam appears, release Faulted only with Reset while JamDetected is FALSE, and let Requested come back only from a Start pressed after Start was seen released."
+      "text": "Add Faulted : BOOL := FALSE; and StartArmed : BOOL := TRUE; to the VAR section. Faulted is the fault memory: set it when JamDetected is TRUE, and clear it with Reset only on a scan in which JamDetected is FALSE, after the request handling. In the request handling, replace the starter's IF with one that, when JamDetected is TRUE, sets Faulted and clears Requested and StartArmed; otherwise, when Stop is TRUE, clears Requested and StartArmed; otherwise, when Start is FALSE, sets StartArmed to NOT Faulted; otherwise, when StartArmed is TRUE and Faulted is FALSE, sets Requested. Then compute BeltCommand as Requested AND NOT Faulted and FaultLamp as Faulted OR JamDetected."
     }
   ],
   "faultCases": [
-    "The starter misses the jam latch; latch the fault on JamDetected, ignore Reset while the jam is present, release it only with Reset after the jam clears, and require a new Start to run the belt again."
+    "The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start."
   ]
 }

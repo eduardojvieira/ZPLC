@@ -148,6 +148,9 @@ jobs:
 
       # The IDE unit tests run in the ide-tests shards below; this job builds the IDE for its lint and its smokes.
       - name: Build and lint IDE
+        env:
+          # eslint over the whole IDE ran out of Node's default heap on the hosted runner (run 46148296492: V8 OOM, exit 134)
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           bun run build:ide
           bun run lint:ide
@@ -265,6 +268,9 @@ jobs:
           sudo apt-get install --yes --no-install-recommends clang lld
 
       - name: Build the native POSIX simulator, the compiler and the IDE
+        env:
+          # the IDE build reaches the default heap of the runner's Node (exit 134, CI 46186912416)
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           cmake -S firmware/lib/zplc_core -B "${RUNNER_TEMP}/zplc-native-sim-build"
           cmake --build "${RUNNER_TEMP}/zplc-native-sim-build" --target zplc_runtime zplc_loopback --parallel
@@ -719,6 +725,8 @@ jobs:
           bun tools/docs/check_doc_claims.ts
           bun tools/ci/test-inventory.ts
           bun tools/ci/test-source-guard.ts
+          bun tools/ci/oss-licences.ts
+          bun tools/ci/oss-crossrefs.ts
 
       # VF-006: the time limits of every workflow and the shard jobs of the IDE suite, checked by a lint and not by a test
       - name: Lint the workflows
