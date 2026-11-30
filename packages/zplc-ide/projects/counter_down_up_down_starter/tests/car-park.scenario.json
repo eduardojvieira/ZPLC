@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "id": "CarPark",
+  "tickMs": 10,
+  "durationMs": 2900,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1100,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1200,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1300,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1400,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1500,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1600,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1700,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1800,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 1900,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2000,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2100,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": true
+      }
+    },
+    {
+      "atMs": 2200,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2300,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2400,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2500,
+      "set": {
+        "CarPark.CarIn": true,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2600,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2700,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": true,
+        "CarPark.Clear": false
+      }
+    },
+    {
+      "atMs": 2800,
+      "set": {
+        "CarPark.CarIn": false,
+        "CarPark.CarOut": false,
+        "CarPark.Clear": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "CarPark.Full": true,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "CarPark.Full": true,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1050,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1250,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1450,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1650,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1850,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2050,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2250,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2450,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2650,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2850,
+      "condition": {
+        "CarPark.Full": false,
+        "CarPark.Empty": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 610,
+      "forMs": 280,
+      "condition": {
+        "CarPark.Full": true,
+        "CarPark.Empty": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1510,
+      "forMs": 180,
+      "condition": {
+        "CarPark.Empty": true
+      }
+    }
+  ]
+}

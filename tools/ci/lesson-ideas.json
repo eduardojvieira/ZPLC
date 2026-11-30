@@ -14,6 +14,7 @@
     "diagnosis": { "explainedBy": "ld-diagnosis-debugger" },
     "timers": { "explainedBy": "timers-on-delay-off-delay" },
     "pulse-timer": { "explainedBy": "timer-pulse-tp" },
+    "down-counter": { "explainedBy": "counter-down-up-down" },
     "sfc": { "explainedBy": "sfc-fill-mix-sequence" },
     "if-elsif-else": { "explainedBy": "st-if-then-else" }
   },
@@ -34,6 +35,7 @@
     "ld-series-parallel": ["series-parallel"],
     "timers-on-delay-off-delay": ["timers"],
     "timer-pulse-tp": ["timers"],
+    "counter-down-up-down": ["edges"],
     "edge-counter-pulses": ["edges"],
     "counter-batch-fbd": ["edges"],
     "edge-counter-pulses-ladder": ["edges"],
