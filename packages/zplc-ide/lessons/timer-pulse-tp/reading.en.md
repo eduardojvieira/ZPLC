@@ -22,7 +22,7 @@ span: 2600
 signals:
   - { name: Hand, edges: [100, 1000, 1200, 1260, 1500, 1520, 2000, 2020] }
   - { name: Valve, edges: [100, 500, 1200, 1600, 2000, 2400] }
-caption: The valve opens for 400 ms per touch, not for as long as the hand stays
+caption: The valve opens for 400 ms each time, not for as long as the hand stays
 ```
 
 ## Worked example
