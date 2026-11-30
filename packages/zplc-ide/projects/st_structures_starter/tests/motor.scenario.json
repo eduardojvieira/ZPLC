@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "id": "Motor",
+  "tickMs": 10,
+  "durationMs": 800,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": true,
+        "Motor.Case2": false,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": false,
+        "Motor.Case2": true,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": false,
+        "Motor.Case4": true,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": true,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": true,
+        "Motor.Case4": false,
+        "Motor.Reset": true
+      }
+    },
+    {
+      "atMs": 550,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": true,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": false,
+        "Motor.Case4": true,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": true,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "Motor.Tripped": false,
+        "Motor.RecHigh": false,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "Motor.Tripped": false,
+        "Motor.RecHigh": false,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": true,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": true,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": true,
+        "Motor.LiveLow": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 580,
+      "condition": {
+        "Motor.Tripped": false,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": true,
+        "Motor.LiveLow": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": true,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": true,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": true
+      }
+    }
+  ]
+}
