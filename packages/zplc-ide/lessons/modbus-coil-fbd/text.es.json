@@ -55,7 +55,5 @@
       "text": "Rd lee solo mientras su EN es TRUE, y DONE de Wr es TRUE cuando la bobina ya se escribió. Trace un cable de Wr.DONE a Rd.EN. No conecte Send a Rd.EN: la lectura podría ejecutarse antes de que termine la escritura."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial escribe la bobina 4 pero Rd nunca la vuelve a leer, así que Echo sigue en OFF."
-  ]
+  "faultCases": ["El proyecto inicial escribe la bobina 4 pero Rd nunca la vuelve a leer, así que Echo sigue en OFF."]
 }
