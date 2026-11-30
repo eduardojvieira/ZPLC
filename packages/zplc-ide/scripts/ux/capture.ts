@@ -169,6 +169,14 @@ const SCROLL_TO: Record<string, string> = {
 };
 /** The surfaces with a 3D canvas: they are captured in a launch with software GL (WebGL 2 without a GPU), the others without it. */
 const GL_SURFACES = new Set(['editor.plant', 'plant.operate', 'plant.chooser', 'plant.editor']);
+/** What the screen says when a 3D surface has no 3D view: the message of a failed capture, or null when the view is there and no error shows. */
+export function glFailure(surface: string, screen: { hasCanvas: boolean; alerts: string[]; text: string }): string | null {
+  if (!GL_SURFACES.has(surface)) return null;
+  const failed = screen.text.match(/.*(?:failed to fetch|failed to load|could not (?:start|load)).*/i)?.[0] ?? screen.alerts.join(' | ');
+  if (screen.hasCanvas && !failed) return null;
+  const says = failed || screen.text.replace(/\s+/g, ' ').trim().slice(0, 200) || 'nothing';
+  return `the 3D canvas of ${surface} is ${screen.hasCanvas ? 'next to an error' : 'missing'}; the screen says: ${says.slice(0, 300)}`;
+}
 /** Surfaces that are shown in a dialog of their own, so that a dialog on screen is expected. */
 const IN_DIALOG = new Set(['shell.statusDetails']);
 /** Why a surface has no way in yet; what a fixture cannot show without a real failure or a hook in the product code. */
@@ -516,6 +524,17 @@ async function captureCondition(
     );
     // a 3D view is only the picture once its canvas has drawn something other than the background (it loads the scene after it shows)
     for (let attempt = 0; attempt < 40 && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
+    // a surface that must show the 3D view fails when it does not (an error page is not the picture of it)
+    if (GL_SURFACES.has(surface)) {
+      for (let attempt = 0; attempt < 20 && !(await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)); attempt++)
+        await Bun.sleep(500);
+      const failure = glFailure(surface, {
+        hasCanvas: await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`),
+        alerts: await app.eval<string[]>(`[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim())`),
+        text: await app.eval<string>('document.body.innerText'),
+      });
+      if (failure) throw new Error(failure);
+    }
     // the camera's framing follows the load timing; the command that fits the scene (it only moves the camera) puts it in one place
     if (await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)) {
       await fit();
