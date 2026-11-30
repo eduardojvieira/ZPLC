@@ -1205,14 +1205,24 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
       });
     if ((await watchValue(app, CHAIN_WATCHED)) === null) await watch(app, CHAIN_WATCHED);
     const onDevice = new Set<string | null>();
-    await app.until(
-      `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
-      async () => {
-        onDevice.add(await watchValue(app, CHAIN_WATCHED));
-        return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
-      },
-      60_000,
-    );
+    // The program blinks every half second, and the bound has to end before the cap of the journey (300 s on Windows), which says
+    // nothing of the device.
+    await app
+      .until(
+        `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
+        async () => {
+          onDevice.add(await watchValue(app, CHAIN_WATCHED));
+          return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
+        },
+        10_000,
+      )
+      .catch(async (error: Error) => {
+        throw new Error(
+          `${error.message}: the Watch table showed ${JSON.stringify([...onDevice])}; Output ends ` +
+            `${JSON.stringify((await outputText(app)).replace(/\s+/g, ' ').slice(-400))}; the shell saw ` +
+            `${JSON.stringify(device.transcript.slice(-60).map((line) => line.slice(0, 40)))}`,
+        );
+      });
     assert(
       device.transcript.some((line) => line.startsWith('zplc link ')),
       'The deploy never reached the device.',
