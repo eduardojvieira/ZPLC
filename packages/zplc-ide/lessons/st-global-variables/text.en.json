@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Share one count between a program and its function block",
+  "summary": "Keep the number of bottles of a carton in a variable declared in its own file, so that a function block and the program that lights the lamps work on the same count.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Declare a value in a VAR_GLOBAL block in its own file and use it in a program and in a function block.",
+    "Say what VAR_EXTERNAL declares and what a RETAIN variable declares."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/PackLine.st a packing station counts the bottles that go into a carton. The input Bottle is TRUE while a bottle is in front of the sensor, and Clear is TRUE while the operator holds the clear push button. Packed, declared in src/Globals.st, must be the number of bottles counted since the last clear. Three lamps follow it: AnyBottle is ON while Packed is 1 or more, HalfFull while it is 3 or more, and CartonFull while it is 6 or more. Those lines are written already. A bottle counts once, however long it stays in front of the sensor. When a bottle arrives on the same scan as a clear, Packed is 0 after that scan.",
+      "checkpoint": "You can say what Packed must be after each event of the scenario and which lamps are ON."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario starts with no bottle. At {{t:100}} ms a bottle arrives and stays in front of the sensor until {{t:200}} ms. Five more bottles arrive, each for {{t:50}} ms, at {{t:300}}, {{t:400}}, {{t:500}}, {{t:600}} and {{t:700}} ms. Before running, predict the three lamps at {{t:250}}, {{t:450}} and {{t:760}} ms.",
+      "checkpoint": "{{v:PackLine.AnyBottle=true,PackLine.HalfFull=false,PackLine.CartonFull=false@250|only AnyBottle}} at {{t:250}} ms, {{v:PackLine.AnyBottle=true,PackLine.HalfFull=true,PackLine.CartonFull=false@450|AnyBottle and HalfFull}} at {{t:450}} ms, {{v:PackLine.AnyBottle=true,PackLine.HalfFull=true,PackLine.CartonFull=true@760|all three}} at {{t:760}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms. Make Packed follow the objective in every case of the scenario. The lamp lines and the call of the block BottleCounter are written already; you decide which lines to change and where to write the line for the clear.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:150}} ms.",
+      "checkpoint": "The scenario is named PackLine and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Follow the three lamps in the trace. The first bottle stays in front of the sensor for {{t:100}} ms, and the lamps still show one bottle at {{t:250}} ms. The sixth bottle turns CartonFull ON at {{t:700}} ms. The clear at {{t:800}} ms turns all three lamps OFF. At {{t:900}} ms a bottle and the clear arrive on the same scan: at {{t:960}} ms the three lamps are OFF. The next bottle, at {{t:1000}} ms, turns on AnyBottle alone.",
+      "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the scan on which a bottle and the clear arrive together."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "At {{t:900}} ms a bottle and the clear arrive on the same scan. Which statement of your program wrote Packed last on that scan, and what did it leave in Packed?",
+      "checkpoint": "You can name the statement that wrote Packed last on that scan and say why a statement written lower in the program has the last word on a variable."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:150}} ms and at {{t:960}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
+    },
+    {
+      "level": 2,
+      "text": "In BottleCounter, remove Count from the VAR line, add a line VAR_EXTERNAL Packed : INT; END_VAR, and write Packed := Packed + 1; in place of Count := Count + 1;. In PackLine, write IF Clear THEN Packed := 0; END_IF; on the line after Counter(Pulse := Bottle); and before the lamp lines. The block then counts in the variable that src/Globals.st declares, and the line for the clear runs after the call, so that a clear on the scan of a bottle has the last word."
+    }
+  ],
+  "faultCases": ["At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms."]
+}
