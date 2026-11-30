@@ -44,7 +44,7 @@ describe('journey verdict', () => {
     expect(judge([{ name: 'only on linux', outcome: pass }], {}, limits)).toEqual([]);
   });
 
-  test('what is not possible on Windows (35, 53, 58, the deploys of 64) and on macOS (35, 53, VIS-002, VIS-016) has a reason; Linux has none', () => {
+  test('what is not possible on Windows and on macOS is listed with its reason, and nothing on Linux', () => {
     const names = new Set(allJourneys().map((journey) => journey.name));
     const short = (platform: NodeJS.Platform) => Object.keys(PLATFORM_NOT_POSSIBLE[platform] ?? {}).map((name) => name.split(' ')[0]);
     expect(short('win32')).toEqual(['58', '64a', '64b', '64c', '64d', '64e', '35', '53']);
