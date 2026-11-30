@@ -5,14 +5,14 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
     "Separate the command to the motor from the confirmation that it runs.",
-    "Keep the request until Stop and let Running follow the request only once AtSpeed arrives."
+    "Keep the motor commanded after Start is released, until Stop, and report Running only while the motor is commanded and AtSpeed has arrived."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/MotorPlant.st, keep a Requested memory set by Start and cleared by Stop, and wire Requested, Command, and Running.",
-      "checkpoint": "Command reflects the request; Running also depends on AtSpeed."
+      "body": "In src/MotorPlant.st, Start is a push button. Command must stay ON after Start is released, until Stop. Running must say that the motor is turning: ON only while Command is ON and AtSpeed has arrived.",
+      "checkpoint": "Command stays ON from Start until Stop; Running also needs AtSpeed."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter loses Command when Start falls and ignores Stop; retain the request until Stop and gate Running with AtSpeed.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter copies Start to Command, so Command drops as soon as Start is released and AtSpeed never arrives; Command must stay ON until Stop, and Running must be ON only while Command is ON and AtSpeed has arrived.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named MotorPlant and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Start only needs a pulse, so the request has to be remembered: set Requested with Start and clear it with Stop (Stop wins when both are TRUE)."
+      "text": "Compare Command at {{t:10}} and {{t:20}} ms in the starter. What is ON at {{t:10}} ms and gone at {{t:20}} ms, and what would have to hold the order after that?"
     },
     {
       "level": 2,
-      "text": "Drive Command from Requested and Running from Requested AND AtSpeed: Command rises first, Running follows when the plant reports speed, and both fall together at Stop."
+      "text": "Declare a BOOL memory Requested in VAR: Start sets it and Stop clears it (Stop wins when both are TRUE). Then write Command := Requested; and Running := Requested AND AtSpeed; Command rises first, Running follows when the plant reports speed, and both fall together at Stop."
     }
   ],
   "faultCases": [
-    "The starter loses Command when Start falls and ignores Stop; retain the request until Stop and gate Running with AtSpeed."
+    "The starter copies Start to Command, so Command drops as soon as Start is released and AtSpeed never arrives; Command must stay ON until Stop, and Running must be ON only while Command is ON and AtSpeed has arrived."
   ]
 }
