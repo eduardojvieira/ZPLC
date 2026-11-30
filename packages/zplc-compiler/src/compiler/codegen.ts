@@ -64,7 +64,8 @@ import type { ErrorCode } from './error-codes.ts';
 import type { CodegenWarning } from './diagnostics.ts';
 import { getLoadStoreSuffix, buildSymbolTable, MemoryLayout, alignTo, parseStringType, typeToString as typeText } from './symbol-table.ts';
 import type { SymbolTable, Symbol, MemberInfo, MethodInfo } from './symbol-table.ts';
-import { getFn, getFB, type CodeGenContext, type MemberSize } from './stdlib/index.ts';
+import { getAllFnNames, getFn, getFB, type CodeGenContext, type MemberSize } from './stdlib/index.ts';
+import { nearestNames } from './nearest-names.ts';
 import { STRING_SIGNATURES, strappendHelper, strdelHelper, strfindHelper, strsubHelper } from './stdlib/strings.ts';
 import type { StringCells } from './stdlib/strings.ts';
 import {
@@ -2832,7 +2833,7 @@ function emitFBCallStatement(state: CodeGenState, stmt: FBCallStatement): void {
             return;
         }
 
-        fail('UNKNOWN_FUNCTION', stmt, `Unknown function block instance or function '${stmt.fbName}'`);
+        failUnknownFunction(state, stmt, stmt.fbName, 'function or function block instance');
     }
 
     emitInstanceCall(state, stmt, sym);
@@ -4931,6 +4932,21 @@ const WIDE_FUNCTIONS = new Set([
     'ROR',
 ]);
 
+/** The call of a name that is no function: it says so, and lists the nearest valid names (the standard ones and the project's own). */
+function failUnknownFunction(state: CodeGenState, at: { line: number; column: number }, name: string, what: string): never {
+    const near = nearestNames(name, [...getAllFnNames(), ...state.functionTable.keys()]);
+    fail(
+        'UNKNOWN_FUNCTION',
+        at,
+        `There is no ${what} '${name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''),
+    );
+}
+
+/** Whether `call` names something that can be called: a function of the project, a standard one or a method of the block. */
+function isKnownCall(state: CodeGenState, call: FunctionCall): boolean {
+    return state.functionTable.has(call.name) || getFn(call.name) !== undefined || implicitMethodCall(state, call) !== null;
+}
+
 /**
  * A call of a string function gives as many arguments as the function takes, and each is of the type the parameter has:
  * a text where the function takes a text, an integer where it takes a count. A number is not a text, and a text is not
@@ -5023,7 +5039,7 @@ function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
     // 2. Check if it's a built-in function
     const fnDef = getFn(expr.name);
     if (!fnDef) {
-        fail('UNKNOWN_FUNCTION', expr, `Unknown function '${expr.name}'`);
+        failUnknownFunction(state, expr, expr.name, 'function');
     }
 
     // Most standard functions work on one cell per operand; the ones in WIDE_FUNCTIONS (and the conversions)
@@ -5801,6 +5817,7 @@ function emitStringAssign(state: CodeGenState, place: Place, value: Expression, 
         }
         checkStringFits(value, type, place.name);
     } else if (!isStringExpression(state, value)) {
+        if (value.kind === 'FunctionCall' && !isKnownCall(state, value)) failUnknownFunction(state, value, value.name, 'function');
         fail(
             'TYPE_MISMATCH',
             value,

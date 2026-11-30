@@ -431,7 +431,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:8`. Message: `Unknown function 'NoSuchFunction'`
+Reported at: `src/Main.st` `6:8`. Message: `There is no function 'NoSuchFunction'`
 
 ### UNKNOWN_METHOD
 
