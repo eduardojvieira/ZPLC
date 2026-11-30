@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import { useIDEStore } from '../store/useIDEStore';
+import { useShellLayout } from '../store/useShellLayout';
 import { useProjectSources } from '../store/projectSources';
 import { projectGlobalVariables } from '../project/globalVariables';
 import type { CreateContext, ObjectKind } from '../project/newObject';
@@ -96,6 +97,9 @@ export function closeProjectCommand(): void {
   if (forcedValues.size > 0 || forcesUnconfirmed) {
     state.closeProject();
     requestAnimationFrame(() => document.getElementById('console-tab-watch')?.focus());
-  } else if (state.hasUnsavedChanges()) useNavigatorRequests.setState({ closing: true });
-  else state.closeProject();
+  } else if (state.hasUnsavedChanges()) {
+    // The dialog is mounted with the project navigator, so it is shown from there whatever activity is on screen.
+    useShellLayout.getState().showActivity('project');
+    useNavigatorRequests.setState({ closing: true });
+  } else state.closeProject();
 }
