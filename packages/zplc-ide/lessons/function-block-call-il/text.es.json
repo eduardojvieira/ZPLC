@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "src/Latch.st declara el bloque de función Latch con las entradas Set y Reset y la salida Q, y src/PumpPair.il declara dos instancias, PumpA y PumpB. PumpA ya se llama: CAL PumpA(Set := StartA, Reset := StopA) la ejecuta, LD PumpA.Q carga su salida y ST RunA la guarda. PumpB debe hacer lo mismo para la bomba B: StartB la arranca, StopB la detiene y RunB lo muestra.",
+      "body": "src/Latch.st declara el bloque de función Latch con las entradas Set y Reset y la salida Q, y src/PumpPair.il declara dos instancias, PumpA y PumpB. La bomba A ya funciona: StartA la arranca, StopA la detiene y RunA lo muestra. La bomba B debe funcionar de la misma manera con StartB y StopB, y RunB debe mostrarlo.",
       "checkpoint": "Cada bomba arranca con su propio Start, se detiene con su propio Stop, y una bomba nunca mueve a la otra."
     },
     {
@@ -29,7 +29,7 @@
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama PumpPair y contiene {{assertions}} aserciones."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire las tres líneas de PumpA: una ejecuta la instancia con sus entradas entre paréntesis, otra carga su salida y otra la guarda. CAL no devuelve la salida; usted la lee después de la llamada."
+      "text": "La bomba A ya funciona. Mire cómo las líneas de PumpA llevan la salida de su instancia a RunA."
     },
     {
       "level": 2,
-      "text": "CAL PumpB(Set := StartB, Reset := StopB), LD PumpB.Q, ST RunB, después de las tres líneas de PumpA."
+      "text": "Cada bomba usa tres líneas: una ejecuta la instancia con sus entradas entre paréntesis, otra carga su salida y otra la guarda. CAL no devuelve la salida; usted la lee después de la llamada. Agregue CAL PumpB(Set := StartB, Reset := StopB), LD PumpB.Q, ST RunB, después de las tres líneas de PumpA."
     }
   ],
   "faultCases": ["El programa inicial solo hace funcionar la bomba A, así que RunB nunca sube y queda en OFF a los {{t:30}} ms."]
