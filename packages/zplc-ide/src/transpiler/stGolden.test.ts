@@ -186,9 +186,13 @@ describe('LNG-029 the ST of every existing diagram, and of every rung for the La
   // 184 adds plant-estop-interlocks-ladder/reading/compressor (2.1 plant readings, same 2026-11-26 decision); every earlier entry
   // unchanged.
   // 185 adds plant-manual-auto-ladder/reading/ticket-machine (2.1 plant readings, same 2026-11-26 decision); every earlier entry unchanged.
-  it('covers the 185 files and the 23 synthetic fixtures', () => {
+  // 192 adds the four diagrams of the starter and the solution of timer-pulse-tp-ladder and counter-down-up-down-ladder (course T8,
+  // the owner's decision for T8: new entries only, every earlier entry unchanged byte for byte) and the three Ladder figures of
+  // their readings (same 2026-11-26 decision as the plant readings): timer-pulse-tp-ladder/reading/soap-dispenser,
+  // counter-down-up-down-ladder/reading/snack-machine and counter-down-up-down-ladder/reading/shelf.
+  it('covers the 192 files and the 23 synthetic fixtures', () => {
     const keys = Object.keys(golden);
-    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(185);
+    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(192);
     expect(keys.filter((key) => key.startsWith('fixture/')).length).toBe(23);
     expect(Object.keys(now).sort()).toEqual(keys.sort());
   });
