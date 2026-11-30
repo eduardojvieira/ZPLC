@@ -1,7 +1,7 @@
 /**
  * The body of the Plant activity of the rail (SHL-005, plan-u3 P2): the scene of the plant document with a chooser of the empty
- * floor, the shipped scenes and the project's, the parts catalogue while the scene is being edited (PartList, mounted with the
- * props it has in the editor panel) and the signals of the scene with type, direction and binding as text (VIS-003).
+ * floor, the shipped scenes and the project's, the parts catalogue while the scene is being edited (PartList) and the signals of the
+ * scene with type, direction and binding as text (VIS-003).
  */
 import { useMemo, useState } from 'react';
 import { currentLocale, useT } from '../../i18n';
