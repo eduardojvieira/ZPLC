@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Because LevelLow goes FALSE as soon as the level rises, the pump needs its own memory, PumpLatched, that LevelLow sets (while AutoEnable is ON) and LevelHigh clears. Add FaultLatched, set by PumpFault or EStop and kept after the input goes away, and ResetArmed, set only when Reset is seen released while the fault is latched and no fault input is present; clear FaultLatched, and ResetArmed with it, on a Reset press while armed and with no fault input present. Then write Alarm := FaultLatched; and Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+      "text": "Because LevelLow goes FALSE as soon as the level rises, the pump needs its own memory, PumpLatched, that LevelLow sets (while AutoEnable is ON) and LevelHigh clears. Add FaultLatched, set by PumpFault or EStop and kept after the input goes away, and ResetArmed, cleared while a fault input is present and set only when Reset is seen released while the fault is latched and no fault input is present; clear FaultLatched, and ResetArmed with it, on a Reset press while armed and with no fault input present. Then write Alarm := FaultLatched; and Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
     }
   ],
   "faultCases": [

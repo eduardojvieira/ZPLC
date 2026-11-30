@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los {{t:20}} ms, mientras que la bomba que sigue funcionando ve LevelHigh hasta los {{t:70}} ms. Luego mire los {{t:90}} ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
+      "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los {{t:20}} ms, mientras que la bomba que sigue funcionando no ve LevelHigh hasta los {{t:70}} ms. Luego mire los {{t:90}} ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
     },
     {
       "level": 2,
-      "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+      "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se borra mientras haya una entrada de falla y se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
     }
   ],
   "faultCases": [
