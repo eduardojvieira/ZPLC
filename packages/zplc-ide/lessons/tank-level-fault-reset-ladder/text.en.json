@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Tank level, faults and reset in Ladder: latches and the order of the rungs",
-  "summary": "Control a tank pump with a seal-in, latch a fault with SET and RESET coils, and clear it only with a fresh Reset, in a program that follows the plant level.",
+  "summary": "Control a tank pump with a seal-in, keep a fault on the alarm after its cause is gone, and clear it only with a fresh Reset, in a program that follows the plant level.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
     "Keep the pump on from LevelLow until LevelHigh with a seal-in, with every stop condition in series.",
@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter forgets the fault: Alarm drops as soon as PumpFault goes away at {{t:90}} ms instead of staying ON until a Reset. The alarm must stay ON after EStop or PumpFault until Reset is pressed after the fault has gone; a Reset held down through the fault must not clear it.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
       "checkpoint": "The required scenario is named TankLevel and contains {{assertions}} assertions."
     },
     {
@@ -42,17 +42,17 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "The NEVER assertion covers Pump and Alarm only in this recorded scenario. Try pressing Reset before the fault input has gone away: which rung stops it?",
-      "checkpoint": "The scenario never holds Reset through a fault, so the armed Reset is explained here but not proved by it."
+      "checkpoint": "The scenario never holds Reset through a fault, so this behaviour is explained here but not proved by it."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Look at what drives Alarm: it reads FaultLatched, which no rung sets. The rungs run from top to bottom, so a rung sees what the rungs above it wrote in this scan."
+      "text": "Look at what drives Alarm in the starter, and at what drives each signal in that rung."
     },
     {
       "level": 2,
-      "text": "Add a SET coil on FaultLatched driven by EStop or PumpFault in parallel; a SET coil on ResetArmed when FaultLatched is on and Reset, EStop and PumpFault are off; a RESET coil on FaultLatched when FaultLatched, ResetArmed and Reset are on and EStop and PumpFault are off; and a RESET coil on ResetArmed when EStop or PumpFault is on, or FaultLatched is off. A variable takes one SET coil and one RESET coil at most."
+      "text": "Alarm reads FaultLatched, which no rung sets. The rungs run from top to bottom, so a rung sees what the rungs above it wrote in this scan. Add a SET coil on FaultLatched driven by EStop or PumpFault in parallel; a SET coil on ResetArmed when FaultLatched is on and Reset, EStop and PumpFault are off; a RESET coil on FaultLatched when FaultLatched, ResetArmed and Reset are on and EStop and PumpFault are off; and a RESET coil on ResetArmed when EStop or PumpFault is on, or FaultLatched is off. A variable takes one SET coil and one RESET coil at most. Put these four rungs above the rung that drives Alarm."
     }
   ],
   "faultCases": [
