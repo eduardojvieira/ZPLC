@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/PumpPair.st el bloque de función Latch tiene las entradas Set y Reset y la salida Q, y el programa declara dos instancias, PumpA y PumpB. Escriba el cuerpo de Latch: Q pasa a ON con Set, pasa a OFF con Reset, conserva su valor en los demás casos, y Reset tiene prioridad cuando ambas son TRUE.",
+      "body": "En src/PumpPair.st el bloque de función Latch tiene las entradas Set y Reset y la salida Q, y el programa declara dos instancias, PumpA y PumpB. Escriba el cuerpo de Latch para que Q pase a ON con Set, pase a OFF con Reset y conserve su valor en los demás casos, y para que una bomba que recibe Start y Stop a la vez no funcione.",
       "checkpoint": "Cada bomba arranca con su propio Start, se detiene con su propio Stop, y una bomba nunca mueve a la otra."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas.",
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas.",
       "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama PumpPair y contiene {{assertions}} aserciones."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Q es una salida que conserva su valor de una llamada a la siguiente, así que puede aparecer a la derecha de su propia asignación."
+      "text": "Q es una salida que conserva su valor de una llamada a la siguiente. ¿Qué debe valer Q después de una llamada en la que ni Set ni Reset son TRUE?"
     },
     {
       "level": 2,
-      "text": "Q := (Set OR Q) AND NOT Reset; escrito entre la sección VAR_OUTPUT y END_FUNCTION_BLOCK."
+      "text": "Q puede aparecer a la derecha de su propia asignación, porque conserva su valor de una llamada a la siguiente. Escriba Q := (Set OR Q) AND NOT Reset; entre la sección VAR_OUTPUT y END_FUNCTION_BLOCK."
     }
   ],
   "faultCases": [

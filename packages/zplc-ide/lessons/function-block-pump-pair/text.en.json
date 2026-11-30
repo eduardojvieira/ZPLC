@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PumpPair.st the function block Latch has the inputs Set and Reset and the output Q, and the program declares two instances, PumpA and PumpB. Write the body of Latch: Q turns ON on Set, turns OFF on Reset, keeps its value otherwise, and Reset wins when both are TRUE.",
+      "body": "In src/PumpPair.st the function block Latch has the inputs Set and Reset and the output Q, and the program declares two instances, PumpA and PumpB. Write the body of Latch so that Q turns ON on Set, turns OFF on Reset and keeps its value otherwise, and so that a pump that gets Start and Stop together does not run.",
       "checkpoint": "Each pump starts on its own Start, stops on its own Stop, and one pump never moves the other."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter defines the Latch function block and calls it twice, but the body of Latch is empty, so Q never changes and both pumps stay OFF; write the body so that Set turns Q ON, Reset turns it OFF, and Q keeps its value between calls.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter defines the Latch function block and calls it twice, but the body of Latch is empty, so Q never changes and both pumps stay OFF; write the body so that Set turns Q ON, Reset turns it OFF, and Q keeps its value between calls.",
       "checkpoint": "Check reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PumpPair and contains {{assertions}} assertions."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Q is an output that keeps its value from one call to the next, so it can appear on the right-hand side of its own assignment."
+      "text": "Q is an output that keeps its value from one call to the next. What must Q be after a call in which neither Set nor Reset is TRUE?"
     },
     {
       "level": 2,
-      "text": "Q := (Set OR Q) AND NOT Reset; written between the VAR_OUTPUT section and END_FUNCTION_BLOCK."
+      "text": "Q can appear on the right-hand side of its own assignment, because it keeps its value from one call to the next. Write Q := (Set OR Q) AND NOT Reset; between the VAR_OUTPUT section and END_FUNCTION_BLOCK."
     }
   ],
   "faultCases": [
