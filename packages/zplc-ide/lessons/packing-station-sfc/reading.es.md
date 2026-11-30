@@ -11,17 +11,17 @@ Así que no toda frase de una descripción se convierte en un paso. Una frase qu
 
 Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE en el mismo ciclo de escaneo. El diagrama revisa las transiciones de un paso en un orden, y gana la primera que es TRUE. En el archivo del diagrama, cada transición puede llevar un número en su campo `priority`, y se revisa primero el número más bajo. Sin prioridad, decide el orden de las transiciones en el archivo. El editor del diagrama agrega pasos, transiciones y condiciones. Dibuja las acciones de un paso pero no las agrega ni las cambia, no declara variables y no dibuja la prioridad: eso se escribe en el archivo con un editor de texto.
 
-## Cada cuánto corre una acción
+## Cada cuánto se ejecuta una acción
 
-Una acción tiene un **calificador** que dice cuándo corre.
+Una acción tiene un **calificador** que dice cuándo se ejecuta.
 
-| Calificador | La acción corre                                       |
+| Calificador | La acción se ejecuta                                  |
 | ----------- | ----------------------------------------------------- |
 | `N`         | en cada ciclo de escaneo mientras su paso está activo |
 | `P1`        | una vez, cuando su paso pasa a estar activo           |
 | `P0`        | una vez, cuando se sale de su paso                    |
 
-Una acción `N` que escribe `Raise := TRUE;` lo escribe otra vez en cada ciclo de escaneo, lo que no cambia nada. Una acción `P1` o `P0` corre una vez cada vez que se entra en su paso o se sale de él.
+Una acción `N` que escribe `Raise := TRUE;` lo escribe otra vez en cada ciclo de escaneo, lo que no cambia nada. Una acción `P1` o `P0` se ejecuta una vez cada vez que se entra en su paso o se sale de él.
 
 ## Ejemplo resuelto
 
@@ -65,8 +65,8 @@ La prioridad importa solo cuando las dos condiciones llegan juntas. En otra ejec
 - Hacer un paso por cada frase de la descripción. "Blocked devuelve la barrera hacia arriba" es un camino de salida de CLOSING, no una situación propia.
 - Un paso sin camino de salida, o un camino cuya condición nunca pasa a TRUE. El paso queda activo para siempre.
 - Dos caminos de salida de un mismo paso sin orden entre ellos, cuando ambos pueden ser TRUE en el mismo ciclo de escaneo. El resultado depende entonces del orden del archivo, que nadie decidió.
-- Escribir una salida en un solo paso. Cuando ese paso termina, su acción deja de correr y la salida conserva su último valor.
-- Esperar que una acción `N` corra una sola vez. Corre en cada ciclo de escaneo mientras su paso está activo.
+- Escribir una salida en un solo paso. Cuando ese paso termina, su acción deja de ejecutarse y la salida conserva su último valor.
+- Esperar que una acción `N` se ejecute una sola vez. Se ejecuta en cada ciclo de escaneo mientras su paso está activo.
 
 > [!NOTE]
 > Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o un paro de emergencia se cablea de modo que detenga la máquina sea cual sea el paso activo.

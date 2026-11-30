@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and four buttons. Edit src/PackStation.ld.json so that: (1) Start turns Belt on and it stays on after Start is released; the stop button (StopOK) and the emergency stop (EStopOK) are wired normally closed, so each is TRUE at rest and FALSE while pressed, and either one turns Belt off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for `T#80ms` or more, the sensor is blocked: Fault latches and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, whether by Stop, the emergency stop, a full batch or a fault, the belt runs again only after a new Start.",
-      "checkpoint": "The belt runs after Start, stops for Stop, the emergency stop, a full batch and a jam, and never restarts without a new Start."
+      "body": "A packing station has a belt, a part sensor and four buttons. Edit src/PackStation.ld.json so that: (1) Start turns Belt on and it stays on after Start is released; the stop button (StopOK) and the emergency stop (EStopOK) are wired normally closed, so each is TRUE at rest and FALSE while pressed, and either one turns Belt off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for `T#80ms` or more, the sensor is blocked: Fault latches and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer on. (5) After any stop, whether by Stop, the emergency stop, a full batch or a fault, the belt stays off until Start is pressed.",
+      "checkpoint": "The belt runs after Start, stops for Stop, the emergency stop, a full batch and a jam, and never restarts while Start is not pressed."
     },
     {
       "key": "predict",

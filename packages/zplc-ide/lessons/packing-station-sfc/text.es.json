@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Tras un lote completo, Reset borre la cuenta y BatchFull. Tras un sensor bloqueado, Reset borre Fault, y solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta siga apagada hasta que se pulse Start. El diagrama del proyecto inicial tiene los pasos IDLE y RUN, con una transición de cada uno al otro.",
-      "checkpoint": "La cinta funciona tras Start, se detiene con Stop, EStop, un lote completo y un sensor bloqueado, y nunca se reinicia sin un nuevo Start."
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Tras un lote completo, Reset borre la cuenta y BatchFull. Tras un sensor bloqueado, Reset borre Fault, y solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta siga apagada mientras Start no esté pulsado. El diagrama del proyecto inicial tiene los pasos IDLE y RUN, con una transición de cada uno al otro.",
+      "checkpoint": "La cinta funciona tras Start, se detiene con Stop, EStop, un lote completo y un sensor bloqueado, y nunca se reinicia mientras Start no esté pulsado."
     },
     {
       "key": "predict",

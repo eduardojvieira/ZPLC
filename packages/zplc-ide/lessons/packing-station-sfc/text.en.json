@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objective",
       "body": "A packing station has a belt, a part sensor and four buttons. Complete the chart in src/Station.sfc.json so that: (1) Start turns Belt on, and Stop or EStop turns it off and returns the chart to IDLE. (2) Each part that reaches the sensor is counted once, and three parts make a batch: BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) After a full batch, Reset clears the count and BatchFull. After a blocked sensor, Reset clears Fault, and only when Part is no longer on. (5) After any stop, the belt stays off until Start is pressed. The starter chart has the steps IDLE and RUN, with a transition from each to the other.",
-      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a blocked sensor, and never restarts without a new Start."
+      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a blocked sensor, and never restarts while Start is not pressed."
     },
     {
       "key": "predict",
