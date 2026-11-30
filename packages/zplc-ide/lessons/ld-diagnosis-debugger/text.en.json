@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objective",
       "body": "In src/MotorDiag.ld.json a motor starts with StartPB, but it does not stop when the stop button is pressed. StartPB is a normally open pushbutton. StopOK is wired normally closed: it is TRUE at rest and FALSE while the stop button is pressed. OverloadOK is TRUE while the motor is healthy. Diagnose the program in simulation, then fix it so that Stop and the overload both drop the motor and Alarm follows the overload.",
-      "checkpoint": "You can name the contact that is in the wrong place before you change anything."
+      "checkpoint": "Before you change anything, you can say why Motor stays ON when StopOK is FALSE."
     },
     {
       "key": "predict",
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "The first symptom was only that the motor did not stop. Which of the four tools told you the most: the Watch table, the breakpoint, the force or the trace? Why must a force never be left on, and why is forcing on a real machine a different matter from forcing in simulation?",
-      "checkpoint": "The scenario grades the fixed behavior only. It does not show how you found the bug, and it is not a safety function: the emergency stop of a real machine is wired in hardware."
+      "checkpoint": "The scenario grades the fixed behavior only. It does not show how you found the bug."
     }
   ],
   "hints": [

@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/MotorDiag.ld.json un motor arranca con StartPB, pero no se detiene cuando se acciona el pulsador de paro. StartPB es un pulsador normalmente abierto. StopOK está cableado normalmente cerrado: es TRUE en reposo y FALSE mientras se acciona el pulsador de paro. OverloadOK es TRUE mientras el motor está sano. Diagnostique el programa en simulación y luego corríjalo para que el paro y la sobrecarga detengan el motor y Alarm siga a la sobrecarga.",
-      "checkpoint": "Puede nombrar el contacto que está en el lugar equivocado antes de cambiar nada."
+      "checkpoint": "Antes de cambiar nada, puede decir por qué Motor sigue en ON cuando StopOK es FALSE."
     },
     {
       "key": "predict",
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "El primer síntoma fue solo que el motor no se detenía. ¿Cuál de las cuatro herramientas le dijo más: la tabla de observación, el punto de interrupción, el forzado o la traza? ¿Por qué un forzado nunca debe quedar activo, y por qué forzar en una máquina real es muy distinto de forzar en simulación?",
-      "checkpoint": "El escenario califica solo el comportamiento corregido. No muestra cómo encontró el error, y no es una función de seguridad: el paro de emergencia de una máquina real se cablea en hardware."
+      "checkpoint": "El escenario califica solo el comportamiento corregido. No muestra cómo encontró el error."
     }
   ],
   "hints": [
