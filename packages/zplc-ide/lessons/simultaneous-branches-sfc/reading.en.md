@@ -47,7 +47,7 @@ With the door closed from the start, `Cycle` came ON at 6.3 s: one scan after th
 ## Common mistakes
 
 - Making the convergence leave only one of the steps that wait. In a run with the door closed from the start, where it left only `PURGE_OK`, `Cycle` came ON at 4.3 s while `Lamp` was still ON until 5.2 s and `Heater` until 6.2 s.
-- Leaving a branch that cannot end. In a run where the condition of the lamp branch was never TRUE, `Fan` and `Heater` went OFF at 4.2 s and 6.2 s, `Lamp` stayed ON, and `Cycle` never came ON in 20 s.
+- Leaving in the chart a branch that cannot end. In a run where the condition of the lamp branch was never TRUE, `Fan` and `Heater` went OFF at 4.2 s and 6.2 s, `Lamp` stayed ON, and `Cycle` never came ON in 20 s.
 - Taking a simultaneous divergence for a selection. Several transitions that leave one step to different steps are a selection and take one path. One transition that lists several next steps takes all of them.
 
 > [!NOTE]

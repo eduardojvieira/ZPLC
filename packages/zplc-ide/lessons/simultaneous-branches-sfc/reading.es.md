@@ -47,7 +47,7 @@ Con la puerta cerrada desde el principio, `Cycle` pasó a ON a los 6,3 s: un cic
 ## Errores comunes
 
 - Hacer que la convergencia salga de uno solo de los pasos que esperan. En una ejecución con la puerta cerrada desde el principio, en que salía solo de `PURGE_OK`, `Cycle` pasó a ON a los 4,3 s mientras `Lamp` seguía en ON hasta los 5,2 s y `Heater` hasta los 6,2 s.
-- Abandonar una rama que no puede terminar. En una ejecución en que la condición de la rama de la lámpara nunca era TRUE, `Fan` y `Heater` pasaron a OFF a los 4,2 s y a los 6,2 s, `Lamp` siguió en ON, y `Cycle` no pasó a ON en 20 s.
+- Dejar en el diagrama una rama que no puede terminar. En una ejecución en que la condición de la rama de la lámpara nunca era TRUE, `Fan` y `Heater` pasaron a OFF a los 4,2 s y a los 6,2 s, `Lamp` siguió en ON, y `Cycle` no pasó a ON en 20 s.
 - Tomar una divergencia simultánea por una selección. Varias transiciones que salen de un paso hacia pasos distintos son una selección y toman un camino. Una transición que lista varios pasos siguientes los toma todos.
 
 > [!NOTE]
