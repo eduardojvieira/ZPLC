@@ -4,7 +4,7 @@
  * a program that did something else.
  */
 import { describe, it, expect } from 'bun:test';
-import { CompilerError, compileToBinary } from './index.ts';
+import { CompilerError, compileST, compileToBinary } from './index.ts';
 
 const DECLARATIONS = '  s : STRING; t : STRING; u : STRING[10]; n : INT; d : DINT; r : REAL; l : LREAL; b : BOOL; tm : TIME;';
 
@@ -129,5 +129,41 @@ describe('an order comparison of two STRING values is refused and points to STRC
 
     it('still builds the comparisons that are defined, and STRCMP in their place', () => {
         compiles("  b := s = t;\n  b := s <> t;\n  b := s = 'x';\n  b := LEFT(s, 1) <> 'x';\n  b := STRCMP(s, t) < 0;\n  b := STRCMP(s, t) >= 0;");
+    });
+});
+
+describe('an integer result of a standard function goes to a REAL as an INT variable does', () => {
+    /** The assembly of one statement. */
+    const assembly = (statement: string): string => compileST(inProgram(statement));
+    /** The lines of the cycle after `marker` that convert the value to `to`. */
+    const converts = (statement: string, marker: string, to: 'I2F' | 'I2D'): boolean =>
+        new RegExp(`${marker}\\n\\s+${to}\\n`).test(assembly(statement));
+
+    it('converts the INT of LEN, FIND and STRCMP in a REAL and in an LREAL', () => {
+        for (const [call, marker] of [
+            ['LEN(s)', 'STRLEN'],
+            ['FIND(s, t)', 'CALL _zplc_strfind'],
+            ['STRCMP(s, t)', 'STRCMP'],
+        ] as const) {
+            expect([call, converts(`  r := ${call};`, marker, 'I2F')]).toEqual([call, true]);
+            expect([call, converts(`  l := ${call};`, marker, 'I2D')]).toEqual([call, true]);
+        }
+    });
+
+    it('converts the DINT of UPTIME and CYCLE_TIME, and an integer function inside a REAL expression', () => {
+        expect(converts('  r := UPTIME();', 'GET_TICKS', 'I2F')).toBe(true);
+        expect(assembly('  r := CYCLE_TIME();')).toContain('I2F');
+        expect(converts('  r := LEN(s) + 1.5;', 'STRLEN', 'I2F')).toBe(true);
+    });
+
+    it('passes the conversion on to a REAL parameter of a function', () => {
+        const source = `FUNCTION Half : REAL\nVAR_INPUT x : REAL; END_VAR\n  Half := x / 2.0;\nEND_FUNCTION\n${inProgram('  r := Half(LEN(s));')}`;
+        expect(compileST(source)).toMatch(/STRLEN\n\s+I2F\n/);
+    });
+
+    it('leaves the assembly of an integer target as it was', () => {
+        expect(assembly('  n := LEN(s);')).not.toContain('I2F');
+        expect(assembly('  d := LEN(s) + FIND(s, t) + STRCMP(s, t);')).not.toContain('I2F');
+        expect(assembly('  b := LEN(s) > 2;')).not.toContain('I2F');
     });
 });

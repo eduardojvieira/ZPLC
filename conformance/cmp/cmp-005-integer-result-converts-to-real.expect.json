@@ -1,0 +1,53 @@
+{
+  "requirement": "CMP-005",
+  "title": "an integer result of a standard function stored in a REAL or LREAL is converted, as an INT variable is",
+  "matrix": [
+    "functions.string-functions"
+  ],
+  "note": "CMP-005: LEN, FIND and STRCMP give an INT, and an INT given to a REAL or LREAL converts (IEC 61131-3 widening); the bits of the integer are never read as a REAL",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    {
+      "at": "%QD0",
+      "type": "REAL",
+      "value": 7
+    },
+    {
+      "at": "%QD1",
+      "type": "REAL",
+      "value": 5
+    },
+    {
+      "at": "%QD2",
+      "type": "REAL",
+      "value": 3
+    },
+    {
+      "at": "%QD3",
+      "type": "REAL",
+      "value": -1
+    },
+    {
+      "at": "%QD4",
+      "type": "REAL",
+      "value": 5
+    },
+    {
+      "at": "%QD5",
+      "type": "REAL",
+      "value": 5
+    },
+    {
+      "at": "%QD6",
+      "type": "REAL",
+      "value": 6.5
+    },
+    {
+      "at": "%QW14",
+      "type": "INT",
+      "value": 8
+    }
+  ],
+  "warnings": []
+}
