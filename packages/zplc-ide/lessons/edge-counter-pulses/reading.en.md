@@ -23,6 +23,33 @@ marks:
 caption: A short arrival and a long one; each begins with one rising edge
 ```
 
+## R_TRIG gives the edge as a signal
+
+The standard library has a function block that does only the comparison and hands you the result: **R_TRIG**, the rising trigger. It has one input, **CLK**, a BOOL, and one output, **Q**, a BOOL. You declare an instance, call it with the signal to watch, and read Q:
+
+```st
+VAR
+  PressEdge : R_TRIG;
+END_VAR
+
+PressEdge(CLK := Pressed);
+Arrived := PressEdge.Q;
+```
+
+`PressEdge.Q` is TRUE only in the scan in which CLK is TRUE and was FALSE in the scan before. ZPLC ran this program with `Pressed` rising at {{t:10}} ms, falling at {{t:40}} ms and rising again at {{t:60}} ms, with a scan every {{t:10}} ms. `Arrived` was TRUE in the scans at {{t:10}} ms and {{t:60}} ms and FALSE in every other scan. `Pressed` was still TRUE at {{t:20}} ms, and Q was already FALSE: Q lasts one scan, however long CLK stays TRUE.
+
+```timing
+span: 80
+signals:
+  - { name: Pressed, edges: [10, 40, 60] }
+  - { name: Arrived, edges: [10, 20, 60, 70] }
+caption: Arrived is TRUE for one scan at each rising edge of Pressed
+```
+
+The instance can only compare with the scan before if it was called in that scan, so call it on every scan, never inside an IF. ZPLC ran a second instance called only while a `Gate` input was TRUE. A pulse of the input from {{t:10}} ms to {{t:20}} ms, while `Gate` was FALSE, never made its Q TRUE: the instance was not called and saw nothing. When the input rose at {{t:50}} ms and `Gate` came ON at {{t:60}} ms, Q was TRUE at {{t:60}} ms: the first call after a silence compares with the last value the instance saw, FALSE, so an input that is already TRUE counts as an edge, late.
+
+The same holds at the start. A new instance remembers FALSE. ZPLC ran the first program with `Pressed` TRUE from the first scan: Q was TRUE in that first scan, at {{t:0}} ms, and FALSE in the scans after it. An input that is already TRUE when the program starts therefore gives one edge, in the first scan.
+
 ## A counter is an instance you call
 
 You do not have to compare the scans yourself. The **CTU**, the up counter, is a function block that does it: it keeps the value of its input from the scan before and adds one only on a rising edge. Like every function block, you declare an instance of it in `VAR`, with a name of its own:

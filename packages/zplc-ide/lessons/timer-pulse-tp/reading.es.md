@@ -22,7 +22,7 @@ span: 2600
 signals:
   - { name: Hand, edges: [100, 1000, 1200, 1260, 1500, 1520, 2000, 2020] }
   - { name: Valve, edges: [100, 500, 1200, 1600, 2000, 2400] }
-caption: La válvula se abre 400 ms por contacto, no mientras la mano permanece
+caption: La válvula se abre 400 ms cada vez, no mientras la mano permanece
 ```
 
 ## Ejemplo resuelto

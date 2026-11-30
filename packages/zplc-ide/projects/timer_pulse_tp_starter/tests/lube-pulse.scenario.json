@@ -106,6 +106,13 @@
     },
     {
       "kind": "AT",
+      "atMs": 620,
+      "condition": {
+        "LubePulse.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
       "atMs": 800,
       "condition": {
         "LubePulse.Pump": false
@@ -149,7 +156,7 @@
     {
       "kind": "FOR",
       "fromMs": 110,
-      "forMs": 380,
+      "forMs": 480,
       "condition": {
         "LubePulse.Pump": true
       }

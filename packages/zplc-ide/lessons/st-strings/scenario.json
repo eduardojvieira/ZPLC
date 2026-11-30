@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "id": "AlarmText",
+  "tickMs": 10,
+  "durationMs": 1000,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "AlarmText.Case1": true,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": true,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": true,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": true,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": true,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": true,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": true,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "AlarmText.Case1": true,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": true
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": true,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": false,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": true
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "AlarmText.Case1": false,
+        "AlarmText.Case2": false,
+        "AlarmText.Case3": false,
+        "AlarmText.Case4": false,
+        "AlarmText.Case5": true,
+        "AlarmText.Case6": false,
+        "AlarmText.Standby": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "AlarmText.Fits": false,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "AlarmText.Fits": false,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "AlarmText.Fits": false,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "AlarmText.Fits": true,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 950,
+      "condition": {
+        "AlarmText.Fits": false,
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 0,
+      "forMs": 990,
+      "condition": {
+        "AlarmText.LineOk": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 300,
+      "forMs": 190,
+      "condition": {
+        "AlarmText.Fits": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 500,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 600,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 700,
+      "forMs": 190,
+      "condition": {
+        "AlarmText.Fits": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 900,
+      "forMs": 90,
+      "condition": {
+        "AlarmText.Fits": false
+      }
+    }
+  ]
+}

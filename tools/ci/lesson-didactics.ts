@@ -31,7 +31,9 @@
 
 //   grows       the starter of the last lesson of each module of a path (course.json) holds at most two statements beyond its
 //               declarations (ST, IL: `;` of a body, instruction lines) or no rung, connection, transition or step beyond the initial
-//               one (LD, FBD, SFC); the column "Starter statements" shows that count for every lesson (CRS-018)
+//               one (LD, FBD, SFC); the column "Starter statements" shows that count for every lesson (CRS-018).
+//               tools/ci/lesson-grows-exceptions.json names the lessons the owner accepted, each with its path, its count and
+//               its reason
 //   scope       no checkpoint holds SCOPE_WORDS below, except the board term in SCOPE_EXEMPT's lessons; the lesson's scope says
 //               what a pass proves (CRS-020)
 //   machine     each reading page of a lesson that names a scene embeds images/machine.<lang>.png and the signal tables that
@@ -56,6 +58,7 @@ export const BASELINE_FILE = join(import.meta.dir, 'lesson-didactics-baseline.js
 const IDEAS_FILE = join(import.meta.dir, 'lesson-ideas.json');
 const TERMS_FILE = join(import.meta.dir, 'glossary-terms.json');
 const EXCEPTIONS_FILE = join(import.meta.dir, 'lesson-answer-exceptions.json');
+const GROWS_EXCEPTIONS_FILE = join(import.meta.dir, 'lesson-grows-exceptions.json');
 const MATRIX_FILE = join(ROOT, 'specs/012-zplc-2-1-plant-simulation/course-l7-support.md');
 const GLOSSARY_PAGES = {
   en: join(ROOT, 'docs/docs/learn/glossary.md'),
@@ -210,6 +213,16 @@ export const ANSWER_EXCEPTIONS = (
   }
 ).exceptions;
 
+/**
+ * The written exceptions of the rule grows (tools/ci/lesson-grows-exceptions.json), decided by the owner: each one holds for its
+ * lesson, in its path, up to its number of starter statements.
+ */
+export const GROWS_EXCEPTIONS = (
+  JSON.parse(readFileSync(GROWS_EXCEPTIONS_FILE, 'utf8')) as {
+    exceptions: Record<string, { path: string; statements: number; reason: string }>;
+  }
+).exceptions;
+
 /** A line of one word, such as `VAR`, `ELSE` or `END_IF;`: the frame of a statement, not its answer. */
 const KEYWORD_LINE = /^[\p{L}\p{N}_]+;?$/u;
 
@@ -326,8 +339,9 @@ export function evaluate(input: Input): Row[] {
       if (given.length > 0) offences.answer = given.join(SEPARATOR);
     }
 
-    const endOf = ends.get(lesson.id);
-    if (endOf && lesson.starter.statements > (lesson.starter.graphic ? 0 : 2))
+    const allowed = GROWS_EXCEPTIONS[lesson.id];
+    const endOf = (ends.get(lesson.id) ?? []).filter((path) => path !== allowed?.path || lesson.starter.statements > allowed.statements);
+    if (endOf.length > 0 && lesson.starter.statements > (lesson.starter.graphic ? 0 : 2))
       offences.grows = `${lesson.starter.statements} starter statements, last of module ${lesson.module} in ${endOf.join(SEPARATOR)}`;
 
     const scopeWords = LANGS.flatMap((lang) =>

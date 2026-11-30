@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "alsoGreen": [
+    {
+      "intent": "EXIT leaves the loop at the first free slot",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Slot <= 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n        EXIT;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "REPEAT with the bound in its UNTIL, and the result read after the loop",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 0;\nREPEAT\n    Slot := Slot + 1;\nUNTIL Slot = 5 OR NOT Occupied[Slot]\nEND_REPEAT;\nIF Occupied[Slot] THEN\n    Free := 0;\nELSE\n    Free := Slot;\nEND_IF;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "a FOR loop from the last slot down to the first, so the lowest free slot is written last",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nFree := 0;\nFOR Slot := 5 TO 1 BY -1 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\nEND_FOR;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the whole rack is walked and the first free slot is kept",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nFree := 0;\nSlot := 1;\nWHILE Slot <= 5 DO\n    IF Free = 0 AND NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the counter is moved past the bound by hand when a free slot is found",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nFree := 0;\nSlot := 1;\nWHILE Slot <= 5 DO\n    IF Occupied[Slot] THEN\n        Slot := Slot + 1;\n    ELSE\n        Free := Slot;\n        Slot := 6;\n    END_IF;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "REPEAT that tests a flag and the bound after each body",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nREPEAT\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nUNTIL Free > 0 OR Slot > 5\nEND_REPEAT;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    }
+  ],
+  "wrong": [
+    {
+      "intent": "the loop stops one slot early, so a rack with only slot 5 free looks full",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Free = 0 AND Slot < 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the test is inverted, so the loop finds the first taken slot",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Free = 0 AND Slot <= 5 DO\n    IF Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the search starts at slot 2, so a free slot 1 is never found",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 2;\nFree := 0;\nWHILE Free = 0 AND Slot <= 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the loop does not stop at the first free slot, so the last free slot is kept",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Slot <= 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Free is not set to 0 before the loop, so a slot found on an earlier scan stays",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nWHILE Free = 0 AND Slot <= 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the loop stops at slot 5 without looking at it and Free takes the counter, so a full rack shows slot 5",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nWHILE Slot < 5 AND Occupied[Slot] DO\n    Slot := Slot + 1;\nEND_WHILE;\nFree := Slot;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "REPEAT adds 1 before it looks, so slot 1 is never examined",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nREPEAT\n    Slot := Slot + 1;\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\nUNTIL Free > 0 OR Slot = 5\nEND_REPEAT;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Free counts the taken slots instead of naming the first free one",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nFree := 0;\nFOR Slot := 1 TO 5 DO\n    IF Occupied[Slot] THEN\n        Free := Free + 1;\n    END_IF;\nEND_FOR;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Free is set to the counter after it moved on, so it names the slot after the free one",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Free = 0 AND Slot <= 5 DO\n    Slot := Slot + 1;\n    IF NOT Occupied[Slot - 1] THEN\n        Free := Slot;\n    END_IF;\nEND_WHILE;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "a full rack is shown as slot 5 because the loop stops one slot early and the empty result is replaced",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nSlot := 1;\nFree := 0;\nWHILE Free = 0 AND Slot < 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nIF Free = 0 THEN\n    Free := 5;\nEND_IF;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the loop is written after the six outputs, so they show the rack of the scan before",
+      "files": {
+        "src/Rack.st": "PROGRAM Rack\nVAR_INPUT Occ1 AT %I0.0 : BOOL; Occ2 AT %I0.1 : BOOL; Occ3 AT %I0.2 : BOOL; Occ4 AT %I0.3 : BOOL; Occ5 AT %I0.4 : BOOL; END_VAR\nVAR_OUTPUT Target1 AT %QX0.0 : BOOL; Target2 AT %QX0.1 : BOOL; Target3 AT %QX0.2 : BOOL; Target4 AT %QX0.3 : BOOL; Target5 AT %QX0.4 : BOOL; RackFull AT %QX0.5 : BOOL; END_VAR\nVAR Occupied : ARRAY[1..5] OF BOOL; Slot : INT; Free : INT; END_VAR\n(* The five switches say which slots of the rack hold a pallet. *)\nOccupied[1] := Occ1; Occupied[2] := Occ2; Occupied[3] := Occ3; Occupied[4] := Occ4; Occupied[5] := Occ5;\nTarget1 := Free = 1;\nTarget2 := Free = 2;\nTarget3 := Free = 3;\nTarget4 := Free = 4;\nTarget5 := Free = 5;\nRackFull := Free = 0;\nSlot := 1;\nFree := 0;\nWHILE Free = 0 AND Slot <= 5 DO\n    IF NOT Occupied[Slot] THEN\n        Free := Slot;\n    END_IF;\n    Slot := Slot + 1;\nEND_WHILE;\nEND_PROGRAM\n"
+      }
+    }
+  ]
+}

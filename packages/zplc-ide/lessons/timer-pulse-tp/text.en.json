@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "Press stays ON from {{t:100}} ms to {{t:1000}} ms, and the pulse ends at {{t:600}} ms. Why does Pump not come ON again at {{t:600}} ms, while Press is still ON?",
-      "checkpoint": "You can say what has to happen to Press before your program can start another pulse."
+      "checkpoint": "You can say what has to be OFF and then ON again before your program can start another pulse."
     }
   ],
   "hints": [
