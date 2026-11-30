@@ -61,6 +61,33 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### Breaking changes
 
+Each of these forms built in 2.0 into a program that did something else. The build now stops, with the line and column of
+the form and a message that names it. No example project, lesson or documentation example of 2.0.1 uses any of them, and
+the bytecode of every one is unchanged.
+
+- `CONCAT` with an argument that is not a `STRING` (`CONCAT(n, t)`, `CONCAT(1, t)`, `CONCAT(t, TRUE)`): the number was read
+  as the address of a string. The message names the argument. Write the text you mean; there is no function that turns a
+  number into text in this release.
+- `CONCAT` with one, three or more arguments: the extra ones were dropped and a missing one stopped the compiler with an
+  internal error. `CONCAT` takes two. To join three strings write `CONCAT(CONCAT(a, b), c)`; it gives the right value and
+  leaves `a`, `b` and `c` as they were.
+- The same check applies to every string function: `LEN`, `LEFT`, `RIGHT`, `MID`, `FIND`, `INSERT`, `DELETE`, `REPLACE`,
+  `STRCMP`, `COPY`, `CLEAR`, `EQ_STRING` and `NE_STRING` refuse a number where they take text, a text where they take a
+  count, and any other number of arguments.
+- `<`, `>`, `<=` and `>=` between two `STRING` values, and any other operator on them (`s - t`, `s * t`): the operands were
+  compared as addresses, or the operator became a comment in the assembly. Order two strings with `STRCMP(a, b) < 0`
+  (`STRCMP` gives -1, 0 or 1). `=` and `<>` are unchanged: they compare the characters.
+- A call of a function that does not exist, such as `INT_TO_STRING(n)` in a string assignment, was reported as "it is not a
+  string". It is now reported as a function that does not exist, with at most three of the nearest valid names, the
+  standard ones and your own.
+- A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` was ignored whatever it named. It is now checked as in a program: a name with no
+  `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block that uses a
+  global without declaring it is still accepted, as in a program.
+
+Not breaking, but different: `LEN`, `FIND`, `STRCMP`, `UPTIME` and `CYCLE_TIME` stored in a `REAL` or an `LREAL` now
+convert as an `INT` variable does. In 2.0 the integer was stored as the bits of a `REAL`, so `r := LEN(s)` gave a value near
+zero. A program that relied on that value was already wrong.
+
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass
@@ -72,7 +99,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### Migration
 
-1. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
+1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
+   write instead.
+2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 
 ### Known limits
@@ -85,6 +114,16 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### Details for contributors
 
+- D-33 (spec 011 P1, "no silent failure"): the compiler checks a call of a string function against `STRING_SIGNATURES`
+  (`stdlib/strings.ts`, held equal to the reference page by `reference.test.ts`); an order comparison or any other operator
+  on `STRING` fails where it emitted a comment; `LEN`, `FIND` and `STRCMP` have the result type `INT` and `UPTIME` and
+  `CYCLE_TIME` convert as `DINT` into a `REAL` or `LREAL` (they stay untyped elsewhere, because programs store them in a
+  `TIME`); an unknown function is reported before the assignment check and lists the nearest names (`nearest-names.ts`); the
+  parser keeps the `VAR_EXTERNAL` of a function block (`externals`) and the symbol table checks it. Tests:
+  `packages/zplc-compiler/src/compiler/silent-failures.test.ts`, `packages/zplc-ide/src/transpiler/silentFailures.test.ts`
+  (FBD, Ladder, SFC and IL), and the native cases `cmp-005-string-equality-values`, `cmp-005-string-order-through-strcmp`,
+  `cmp-005-integer-result-converts-to-real` and `cmp-021-concat-nested-three-strings`. A `VAR_EXTERNAL` in a method is still
+  not read. The two `wrong` programs of the lesson `st-strings` that use these forms are removed with the lesson merge.
 - OSS-002: added `docs/docs/reference/licences.md` (and its Spanish copy), `NOTICE.md`, `README.md` licence links,
   `docs/static/img/generated/provenance.json`, and `tools/ci/oss-licences.ts` (with `tools/ci/oss-licences.test.ts`),
   wired into CI.

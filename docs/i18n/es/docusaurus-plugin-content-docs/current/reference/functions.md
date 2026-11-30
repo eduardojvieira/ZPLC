@@ -760,7 +760,7 @@ Resultado tras un ciclo: `Result` = `100`.
 
 `LEN(S : STRING) : INT`
 
-Cantidad de caracteres de una cadena.
+Cantidad de caracteres de una cadena. El resultado es un INT: guardado en un REAL o un LREAL se convierte, igual que una variable INT.
 
 ```pascal runnable expect="Result=5"
 PROGRAM Example
@@ -778,7 +778,7 @@ Resultado tras un ciclo: `Result` = `5`.
 
 `CONCAT(S1 : STRING, S2 : STRING) : STRING`
 
-Une S2 al final de S1.
+Une S2 al final de S1. Toma exactamente dos argumentos STRING: cualquier otro tipo, o cualquier otra cantidad de argumentos, es un error de compilación que nombra el argumento o la cantidad. Para unir tres cadenas se anidan las llamadas, CONCAT(CONCAT(A, B), C).
 
 ```pascal runnable expect="Same=TRUE"
 PROGRAM Example
@@ -858,7 +858,7 @@ Resultado tras un ciclo: `Same` = `TRUE`.
 
 `FIND(S1 : STRING, S2 : STRING) : INT`
 
-La posición, base 1, de la primera aparición de S2 dentro de S1, o 0 si no está.
+La posición, base 1, de la primera aparición de S2 dentro de S1, o 0 si no está. El resultado es un INT, como en LEN.
 
 ```pascal runnable expect="Result=3"
 PROGRAM Example
@@ -936,7 +936,7 @@ Resultado tras un ciclo: `Same` = `TRUE`.
 
 `STRCMP(S1 : STRING, S2 : STRING) : INT`
 
-Compara dos cadenas: -1 cuando S1 va antes que S2, 0 cuando son iguales, 1 cuando S1 va después de S2.
+Compara dos cadenas: -1 cuando S1 va antes que S2, 0 cuando son iguales, 1 cuando S1 va después de S2. Así se ordenan dos cadenas: los operadores &lt;, >, &lt;= y >= no están definidos sobre STRING, por eso se escribe STRCMP(S1, S2) &lt; 0. El resultado es un INT, como en LEN.
 
 ```pascal runnable expect="Result=-1"
 PROGRAM Example
