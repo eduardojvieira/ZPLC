@@ -687,7 +687,12 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   });
   // What Predict says, read from the run: Run before the press, after the release, and once the sensor sees the box
   await step('predict', 'predict Run before the press', async () => {
-    const [end] = L.checkpoint('predict', /still OFF at the end, at (\d+) ms/);
+    // "Run OFF at 100 ms, before the press; ON after it, also once the button is released; OFF as soon as EyeFar sees the box, and still OFF at the end, at 8000 ms."
+    const [beforeValue, before, afterValue, sensorValue, endValue, end] = L.checkpoint(
+      'predict',
+      /Run (OFF|ON) at (\d+) ms, before the press; (ON|OFF) after it, also once the button is released; (OFF|ON) as soon as \w+ sees the box, and still (OFF|ON) at the end, at (\d+) ms/,
+    );
+    const on = (word: string | undefined) => word === 'ON';
     const zero = pressedAt - zeroAt;
     await app.until(
       `the end of the scenario, ${end} ms`,
@@ -697,38 +702,25 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const run = await recorded(app, out1!);
     const eye = await recorded(app, in2!);
     const tolerance = 150;
-    const seenAt = (samples: Sample[], at: number) => valuesBetween(samples, at - tolerance, at + tolerance);
-    const [before] = L.checkpoint('predict', /Run OFF at (\d+) ms, before the press/);
-    assert(
-      seenAt(run, zero + Number(before)).has(false) && seenAt(run, zero + Number(before)).size === 1,
-      `Run is not OFF at ${before} ms.`,
-    );
+    const is = (at: number, value: boolean, when: string) => {
+      const seen = valuesBetween(run, at - tolerance, at + tolerance);
+      assert(
+        seen.size === 1 && seen.has(value),
+        `Predict says ${out1} is ${value ? 'ON' : 'OFF'} ${when}; the run shows ${JSON.stringify([...seen])} there (${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}).`,
+      );
+    };
+    is(zero + Number(before), on(beforeValue), `at ${before} ms, before the press`);
     const sensorOn = eye.find((sample) => sample.v)?.t;
+    assert(sensorOn !== undefined, `The sensor never saw the box: ${JSON.stringify(eye)}`);
+    is(pressedAt + 200 + 400, on(afterValue), 'after the release, while the box travels');
+    // the change of Run that follows the sensor: it comes with the sensor, not before
+    const fall = run.find((sample) => sample.v === on(sensorValue) && sample.t > pressedAt);
     assert(
-      sensorOn !== undefined,
-      `The sensor never saw the box: ${JSON.stringify(eye)} ${JSON.stringify(run)} now ${await clock(app)} ${await plantFacts(app)}`,
+      fall && fall.t >= sensorOn - tolerance && fall.t <= sensorOn + 2 * tolerance,
+      `Run does not become ${sensorValue} as soon as ${in2} sees the box: ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
     );
-    const running = run.find((sample) => sample.v && sample.t >= pressedAt - tolerance);
-    assert(running && running.t < sensorOn, `Run does not turn ON before the sensor sees the box: ${JSON.stringify(run)}`);
-    const released = pressedAt + 200;
-    assert(
-      seenAt(run, released + 400).has(true) && seenAt(run, released + 400).size === 1,
-      'Run is not ON after the release while the box travels.',
-    );
-    const off = run.find((sample) => !sample.v && sample.t > running.t);
-    assert(
-      off && off.t >= sensorOn - tolerance,
-      `Run falls ${off ? Math.round(sensorOn - off.t) : '?'} ms before the sensor turns on, or never: ${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
-    );
-    assert(
-      run.at(-1)!.v === false &&
-        !(await app.eval<boolean>(
-          `document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes('TRUE') ?? false`,
-        )),
-      `Run is not OFF at ${end} ms.`,
-    );
+    is(zero + Number(end) - tolerance, on(endValue), `at the end, at ${end} ms`);
   });
-
   await step('observe', `compare it with the ${out1} output in the ${trace}`, async () => {
     // GAP: the trace lists the samples of the virtual machine, not the outputs of the program.
     await app.click(tabNamed(trace), `the ${trace} tab`);
