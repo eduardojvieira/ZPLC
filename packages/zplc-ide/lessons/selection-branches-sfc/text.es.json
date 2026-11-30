@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "Si el camino hacia la bahía pequeña se comprobara antes que el camino hacia la bahía grande, y su condición también se cumpliera con una pieza grande, ¿qué aserción fallaría y por qué?",
-      "checkpoint": "La transición con el número de prioridad más bajo se evalúa primero, y las demás que salen del mismo paso no se activan en ese ciclo. Sin número decide el orden de las transiciones en el archivo, así que un número hace visible la regla. El escenario muestra solo la lógica de la secuencia; no demuestra el dimensionado de piezas ni el comportamiento de las compuertas en equipos reales."
+      "checkpoint": "Fallan las aserciones sobre la pieza grande, a los {{t:120}} ms y después, porque la transición de la pieza pequeña se activaría primero. El escenario muestra solo la lógica de la secuencia; no demuestra el dimensionado de piezas ni el comportamiento de las compuertas en equipos reales."
     }
   ],
   "hints": [

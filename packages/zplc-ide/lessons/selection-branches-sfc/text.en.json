@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "If the path to the small bay were tested before the path to the large bay, and its condition also held for a large part, which assertion would fail, and why?",
-      "checkpoint": "The transition with the lowest priority number is evaluated first, and the others that leave the same step do not fire in that scan. Without a number the order of the transitions in the file decides, so a number makes the rule visible. The scenario shows the sequence logic only; it does not establish part sizing or gate behaviour on real equipment."
+      "checkpoint": "The assertions about the large part fail, at {{t:120}} ms and after it, because the small-part transition would fire first. The scenario shows the sequence logic only; it does not establish part sizing or gate behaviour on real equipment."
     }
   ],
   "hints": [
