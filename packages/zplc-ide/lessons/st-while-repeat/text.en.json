@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Find the first free slot with WHILE and REPEAT",
+  "summary": "Find the first free slot of a rack with a loop that always ends inside one scan, also when every slot is taken, and show it on six lamps.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Write a WHILE or a REPEAT loop that looks at the slots of a rack one after the other.",
+    "Make the loop end on every scan, whatever the rack holds, also when no slot is free."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/Rack.st the inputs Occ1 to Occ5 are the presence switches of a rack with five slots: each is TRUE while a pallet lies in that slot. The program copies them into the array Occupied. Free is a variable of the program, and the six outputs are written already from it: Target1 to Target5 are lamps that show where the next pallet goes, and RackFull is ON when every slot is taken. On every scan Free must hold the number of the first slot that has no pallet, counting from slot 1, or 0 when all five slots are taken. You write the statements that give it this value.",
+      "checkpoint": "You can say what Free must hold for the pallets in slots 1, 2 and 4 and for a full rack, and which of the six outputs is ON in each case."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario starts with an empty rack. At {{t:100}} ms slot 1 is taken. At {{t:200}} ms slots 1 and 2 are taken, at {{t:300}} ms all five slots are taken, and at {{t:400}} ms slots 1 to 4 are taken and slot 5 is free. Before running, predict the six outputs at {{t:150}}, {{t:350}} and {{t:450}} ms.",
+      "checkpoint": "{{v:Rack.Target1=false,Rack.Target2=true,Rack.Target3=false,Rack.Target4=false,Rack.Target5=false,Rack.RackFull=false@150|only Target2}} at {{t:150}} ms, {{v:Rack.Target1=false,Rack.Target2=false,Rack.Target3=false,Rack.Target4=false,Rack.Target5=false,Rack.RackFull=true@350|only RackFull}} at {{t:350}} ms, {{v:Rack.Target1=false,Rack.Target2=false,Rack.Target3=false,Rack.Target4=false,Rack.Target5=true,Rack.RackFull=false@450|only Target5}} at {{t:450}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Extend the starting project, save it, then press {{ui:learn.check}}. The starting project leaves Free at 0, so RackFull is ON at {{t:50}} ms, while the rack is empty. Make the six outputs follow the rack in every case of the scenario, also on the scan on which a pallet is put in or taken out, and also when the rack is full. Write your statements before the six outputs; the declarations and the outputs are written already.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting project the first one is at {{t:50}} ms.",
+      "checkpoint": "The scenario is named Rack and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Follow the six outputs in the trace: one lamp at a time, and RackFull only while every slot is taken. At {{t:300}} ms the rack becomes full, and at {{t:400}} ms slot 5 is free again while slots 1 to 4 stay taken.",
+      "checkpoint": "At every sample of the trace exactly one of the six outputs is ON, including the scan on which the rack changes."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "On the scan at {{t:300}} ms all five slots are taken, and on the scan at {{t:400}} ms only slot 5 is free. How many turns does your loop make on each of the two scans, and what ends it each time?",
+      "checkpoint": "You can say how many turns your loop made on each of the two scans and what ended it."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:50}} ms and at {{t:350}} ms. At {{t:50}} ms the rack is empty and at {{t:350}} ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at {{t:300}} ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
+    },
+    {
+      "level": 2,
+      "text": "Write these lines before the line Target1 := Free = 1; Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free is set to 0 on every scan, so it means that no free slot was found until the loop finds one, and Slot starts again at 1, because a variable keeps the value of the scan before. The loop stops as soon as Free is not 0 and also when Slot passes 5, so it never reads an element after Occupied[5]: a condition that read Occupied[Slot] with Slot at 6 would stop the run on the scan on which the rack is full."
+    }
+  ],
+  "faultCases": [
+    "The starting project leaves Free at 0, so RackFull is ON at {{t:50}} ms, while the rack is empty."
+  ]
+}

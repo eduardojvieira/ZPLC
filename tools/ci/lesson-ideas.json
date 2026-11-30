@@ -15,7 +15,8 @@
     "timers": { "explainedBy": "timers-on-delay-off-delay" },
     "pulse-timer": { "explainedBy": "timer-pulse-tp" },
     "sfc": { "explainedBy": "sfc-fill-mix-sequence" },
-    "if-elsif-else": { "explainedBy": "st-if-then-else" }
+    "if-elsif-else": { "explainedBy": "st-if-then-else" },
+    "while-repeat": { "explainedBy": "st-while-repeat" }
   },
   "practises": {
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
@@ -65,6 +66,7 @@
     "fault-stop-reset-sfc": ["sequence-steps", "sfc"],
     "interlock-guard-permissive-il": ["no-nc-contacts"],
     "function-block-pump-pair": ["function-blocks"],
+    "st-while-repeat": ["variables-types", "comparison", "if-elsif-else"],
     "structures-arrays-call-panel": ["function-blocks"],
     "function-block-valves-fbd": ["function-blocks"],
     "function-block-call-il": ["function-blocks"],
