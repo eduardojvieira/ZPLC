@@ -531,14 +531,13 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   const step = (stage: string, fragment: string, run: () => Promise<void>) => follow(L, stage, L.say(stage, fragment), run);
 
   // The lessons of a module wait for the ones before; the learner of this journey has unlocked them, as Learn's own switch does.
-  await app.eval(
-    `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
-      `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
-  );
-  await app.cdp.command('Page.reload');
-  await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
   await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
   await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
+  await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
+  await app.until(
+    `${id} to be startable`,
+    async () => (await app.eval<boolean>(`document.querySelector('[data-learn-start="${id}"]')?.disabled === false`)) || undefined,
+  );
   await app.click(css(`[data-learn-start="${id}"]`), `Start for ${id}`);
   if (entry.reading) {
     await app.until('the reading page', async () => (await app.visible(css('[data-learn-reading]'))) || undefined, 30_000);
