@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-arrays-for",
+  "version": 1,
+  "order": 29,
+  "module": 7,
+  "level": "intermediate",
+  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson reads the levels of five tanks and drives three lamps; a learner board has no tanks, and the scenario selects the levels with five bench switches.",
+        "es": "La lección lee los niveles de cinco tanques y maneja tres lámparas; una placa del estudiante no tiene tanques, y el escenario elige los niveles con cinco interruptores de banco."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the bench switches are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores de banco forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_arrays_for_starter",
+    "program": "src/TankLevels.st"
+  },
+  "solution": {
+    "project": "st_arrays_for",
+    "program": "src/TankLevels.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "TankLevels",
+    "path": "tests/tank-levels.scenario.json",
+    "sha256": "e2e34783c35be2cc7092979851457cb789158ac71b1f6eb36e0c1cd6ea325fbe"
+  },
+  "regressionScenarios": []
+}
