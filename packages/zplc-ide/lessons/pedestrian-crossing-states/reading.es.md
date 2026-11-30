@@ -17,7 +17,7 @@ Cada rama hace dos trabajos. Escribe las salidas de su estado y comprueba si la 
 
 El cambio surte efecto en el ciclo de escaneo siguiente. El ciclo de escaneo ya eligió su rama, de modo que las salidas del estado nuevo aparecen un ciclo de escaneo después.
 
-El texto estructurado tiene una sentencia hecha para esta elección, `CASE`. Lee un entero y ejecuta la rama que lleva su número:
+Structured Text tiene una instrucción hecha para esta elección, `CASE`. Lee un entero y ejecuta la rama que lleva su número:
 
 ```st
 CASE State OF
