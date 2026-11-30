@@ -30,7 +30,8 @@ export const KNOWN_GAPS: Record<string, string> = {};
 const PROC = 'the process tree of the app is read from /proc, which only Linux has';
 const NO_WEBGL = 'the hosted macOS runner has no WebGL 2; the 3D view on macOS is checked by hand in the Mac rehearsal';
 const DEVICE_LINK = 'the emulated device is the native runtime with --device-link, which the Windows build does not serve';
-const LOOPBACK = 'the Windows simulator has no Modbus or MQTT endpoints, so the Communications lesson cannot run there';
+const LOOPBACK =
+  'the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson opens, builds and runs there, and its Check cannot pass';
 const XDOTOOL = 'the real key press is made with xdotool on an X display, which only the Linux host has';
 /**
  * Journeys that cannot run on a platform, with the reason (owner, L868). There a not-possible result is a visible skip, printed as not

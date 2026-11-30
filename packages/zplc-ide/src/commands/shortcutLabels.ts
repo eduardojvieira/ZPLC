@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n';
 import { commandById, type CommandId } from './registry';
-import { formatShortcut, type Platform } from './shortcuts';
+import { formatShortcut, shortcutFor, type Platform } from './shortcuts';
 
 export function currentPlatform(): Platform {
   const reported = typeof window === 'undefined' ? undefined : window.electronAPI?.platform;
@@ -16,7 +16,7 @@ export function currentPlatform(): Platform {
 
 /** The shortcut of a command as text, or null when it has none. */
 export function shortcutText(id: CommandId, platform: Platform = currentPlatform()): string | null {
-  const shortcut = commandById(id).shortcut;
+  const shortcut = shortcutFor(commandById(id), platform);
   return shortcut
     ? formatShortcut(shortcut, platform, { ctrl: t('shortcut.key.ctrl'), shift: t('shortcut.key.shift'), alt: t('shortcut.key.alt') })
     : null;

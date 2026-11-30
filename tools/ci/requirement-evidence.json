@@ -2551,6 +2551,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 moves the active row with the arrow keys and wraps at both ends"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 no U2 command is physical, and the ones that need a project are offered only with one open"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 offers a command only in a state where it can work"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 on every platform each command is the one its own shortcut runs, with Mod pressed as Control"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 parses a chord and a two-step shortcut"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 publishes the command state and ignores a report that changes nothing"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/commands.test.ts","test":"UX-015 puts the command palette on Ctrl or Cmd+Shift+P and the shortcut reference on the two-step Ctrl or Cmd+K Ctrl or Cmd+S"},

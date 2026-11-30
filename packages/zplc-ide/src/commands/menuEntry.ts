@@ -5,7 +5,7 @@
  * nothing here runs a command.
  */
 import { COMMAND_CATEGORIES, COMMAND_LIST, MENU_TITLE_KEYS, isCommandId } from './registry';
-import { toAccelerator } from './shortcuts';
+import { shortcutFor, toAccelerator } from './shortcuts';
 import { translate } from '../i18n/translate';
 import type { Locale } from '../i18n/locale';
 
@@ -14,6 +14,7 @@ export const menuCommands = COMMAND_LIST.filter((command) => !command.pending).m
   titleKey: command.titleKey as string,
   category: command.category as string,
   accelerator: command.shortcut ? toAccelerator(command.shortcut) : null,
+  macAccelerator: shortcutFor(command, 'darwin') ? toAccelerator(shortcutFor(command, 'darwin')!) : null,
 }));
 
 export const menuCategories = COMMAND_CATEGORIES.map((category) => ({

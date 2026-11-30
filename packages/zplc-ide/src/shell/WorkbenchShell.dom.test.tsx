@@ -205,6 +205,21 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
     }
   });
 
+  it('still follows a drag of the separator that opens a closed sidebar', async () => {
+    const mocks = installLayoutMocks();
+    try {
+      await mount(mocks);
+      await dom.act(async () => mocks.flushResizeObservers());
+      expect(useShellLayout.getState().secondaryVisible).toBe(false);
+      (document.getElementById('secondary') as HTMLElement).style.flexGrow = '16';
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
+    } finally {
+      mocks.restore();
+    }
+  });
+
   it('still follows a drag of the separator to zero', async () => {
     const mocks = installLayoutMocks();
     try {

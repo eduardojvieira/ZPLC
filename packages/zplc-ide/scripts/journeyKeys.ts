@@ -1,5 +1,5 @@
 import type { App } from './journeyApp';
-import { formatShortcut, type Platform } from '../src/commands/shortcuts';
+import { formatShortcut, shortcutFor, type Platform } from '../src/commands/shortcuts';
 
 const EDIT_COMMANDS: Record<string, string> = { A: 'selectAll', C: 'copy', V: 'paste', X: 'cut', Z: 'undo' };
 
@@ -142,4 +142,30 @@ export async function selectOption(
 /** Monaco's Tab focus mode: Ctrl+M, and Ctrl+Shift+M on macOS (toggleTabFocusMode.js). */
 export async function toggleTabFocus(app: Pick<App, 'press'>, platform: NodeJS.Platform = process.platform): Promise<void> {
   await app.press(platform === 'darwin' ? 'Ctrl+Shift+M' : 'Ctrl+M');
+}
+
+/**
+ * Presses the shortcut the app itself declares for this platform (the registry's `shortcut`, or its `shortcutMac` on macOS), so a
+ * journey never hard-codes a chord that a platform gives to the text. `Ctrl` stays the Control key; `Mod` goes through `pressMod`.
+ */
+export async function pressShortcut(
+  app: Pick<App, 'press' | 'cdp'>,
+  command: { shortcut?: string; shortcutMac?: string },
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
+  const shortcut = shortcutFor(command, platform as Platform);
+  if (!shortcut) throw new Error('The command has no shortcut on this platform.');
+  const parts = shortcut.split('+');
+  const name = parts.pop()!;
+  const shift = parts.includes('Shift');
+  if (name === 'Minus') {
+    const base = { key: shift ? '_' : '-', code: 'Minus', windowsVirtualKeyCode: 189 };
+    const modifiers = (parts.includes('Alt') ? 1 : 0) | (parts.includes('Ctrl') ? 2 : 0) | (shift ? 8 : 0);
+    await app.cdp.command('Input.dispatchKeyEvent', { type: 'keyDown', ...base, modifiers });
+    await app.cdp.command('Input.dispatchKeyEvent', { type: 'keyUp', ...base, modifiers });
+    return;
+  }
+  const arrow: Record<string, string> = { Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown' };
+  const press = [...parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)), arrow[name] ?? name].join('+');
+  await (parts.includes('Mod') ? pressMod(app as App, press, platform) : app.press(press));
 }

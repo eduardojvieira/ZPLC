@@ -50,6 +50,8 @@ export interface CommandDefinition {
   readonly category: CommandCategory;
   /** The default shortcut: `Mod+S`, `Shift+F5`, or two steps such as `Mod+K Mod+S`. */
   readonly shortcut?: string;
+  /** The shortcut on macOS when it differs: there the text and the menu take the keys the default would use. */
+  readonly shortcutMac?: string;
   /** It acts on a device or on the running program; it is run by a person, through the same gates as its button. */
   readonly physical?: boolean;
   /** Whether the menu and the palette offer it now; absent means always. The handler keeps its own checks and messages. */
@@ -212,8 +214,8 @@ export const COMMANDS = [
   { id: 'build.checkInterlocks', titleKey: 'command.build.checkInterlocks', category: 'build', enabled: open },
   { id: 'edit.goToDefinition', titleKey: 'command.edit.goToDefinition', category: 'edit', shortcut: 'F12', enabled: open },
   { id: 'edit.findAllReferences', titleKey: 'command.edit.findAllReferences', category: 'edit', shortcut: 'Shift+F12', enabled: open },
-  { id: 'edit.goBack', titleKey: 'command.edit.goBack', category: 'edit', shortcut: 'Alt+Left' },
-  { id: 'edit.goForward', titleKey: 'command.edit.goForward', category: 'edit', shortcut: 'Alt+Right' },
+  { id: 'edit.goBack', titleKey: 'command.edit.goBack', category: 'edit', shortcut: 'Alt+Left', shortcutMac: 'Ctrl+Minus' },
+  { id: 'edit.goForward', titleKey: 'command.edit.goForward', category: 'edit', shortcut: 'Alt+Right', shortcutMac: 'Ctrl+Shift+Minus' },
   { id: 'project.newProgram', titleKey: 'command.project.newProgram', category: 'project', enabled: open },
   { id: 'project.newFunctionBlock', titleKey: 'command.project.newFunctionBlock', category: 'project', enabled: open },
   { id: 'project.newFunction', titleKey: 'command.project.newFunction', category: 'project', enabled: open },

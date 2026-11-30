@@ -6403,7 +6403,8 @@ export const JOURNEYS: Journey[] = [
         'the refused fetch to be recorded',
         async () => [...remote, ...(await blocked())].some((url) => url.startsWith('https://example.com')) || undefined,
       );
-      if (!loopback) notPossible('the Windows simulator has no Modbus or MQTT endpoints, so the Communications lesson cannot run there');
+      if (!loopback)
+        notPossible('the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson ran, and its Check cannot pass');
       app.note(
         `offline: ${first.id} and ${communications.id} ran and passed; ${local} requests to this computer went through, none to another ` +
           `host; a remote fetch was ${reached}`,
@@ -7162,7 +7163,8 @@ export const JOURNEYS: Journey[] = [
       await toggleTabFocus(app);
 
       // 3. Build: Ctrl+B; the result is written to Output and announced
-      await app.press('Ctrl+B');
+      // Mod+B: Command on macOS, where a raw Control+B is the editor's cursor-left (Monaco's emacs binding) and never reaches the app
+      await pressMod(app, 'Ctrl+B');
       await app
         .until('a successful build in Output', async () => /Built the project/.test(await outputText(app)) || undefined, 30_000)
         .catch(async (error: Error) => {
