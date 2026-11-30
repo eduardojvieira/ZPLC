@@ -29,14 +29,15 @@
     "repeat": { "explainedBy": "st-while-repeat" },
     "struct": { "explainedBy": "st-structures" },
     "string": { "explainedBy": "st-strings" },
+    "text-value": { "explainedBy": "mqtt-publish-subscribe" },
     "case": { "explainedBy": "pedestrian-crossing-states" },
     "r-trig": { "explainedBy": "edge-counter-pulses" },
     "shl-shr-rol-ror-on-byte-word-dword": { "explainedBy": "st-bits-and-words" }
   },
   "practises": {
     "st-structures": ["function-blocks", "edges", "r-trig"],
-    "st-strings": ["variables-types", "comparison", "if-elsif-else"],
-    "mqtt-publish-subscribe": ["string"],
+    "st-strings": ["variables-types", "comparison", "if-elsif-else", "text-value"],
+    "mqtt-publish-subscribe": ["text-value"],
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
     "blinky-ladder-timer-feedback": ["plc-basics", "scan-cycle"],
     "blink-structured-text": ["plc-basics", "scan-cycle", "if-elsif-else"],

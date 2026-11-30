@@ -10,6 +10,12 @@ A PLC program uses three blocks, and they come in two kinds:
 
 All three also have `ERROR`. In this course `QOS` is 0 and `RETAIN` is FALSE. The broker handles a message in real time while the simulation plays its time faster, so the answer comes one or many scans after the call, and how many changes from one run to the next. In the simulation the program talks to a broker that ZPLC starts on this computer.
 
+## A text is a value
+
+A `TOPIC` and a `PAYLOAD` are texts, and a text has its own type, `STRING`. A text written in the program, a literal, goes between single quotes, such as `'OPEN'`. A pin of type `STRING`, such as the `PAYLOAD` of `MQTT_SUBSCRIBE`, holds a text, and a variable `Msg : STRING;` can keep a copy of it: ZPLC compiled and ran a program with `Msg := Watch.PAYLOAD;`.
+
+`=` is TRUE when two texts have the same characters in the same order, and `<>` is TRUE when they differ. The case counts: in a run, `'open' = 'OPEN'` was FALSE, and `'OPEN' <> 'SHUT'` was TRUE. The lesson `st-strings`, which closes this module, goes further with texts.
+
 ## Worked example
 
 A greenhouse controller has a button `Report`. When it is pressed, the program publishes `OPEN` to the topic `greenhouse/vent`, and the same program subscribes to that topic, so the message comes back. `Online` shows the session, `Watching` the subscription, `Sent` the publish and `Got` the arrival of `OPEN`. `Fault` lights when any block fails.
