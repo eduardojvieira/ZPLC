@@ -5,14 +5,14 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Separe la orden al motor de la confirmación de que está en marcha.",
-    "Retenga la solicitud hasta Stop y deje que Running siga a la solicitud solo cuando llegue AtSpeed."
+    "Mantenga la orden al motor después de soltar Start, hasta Stop, e informe Running solo mientras el motor tiene la orden y AtSpeed ya llegó."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MotorPlant.st, mantenga una memoria Requested que Start activa y Stop borra, y conecte Requested, Command y Running.",
-      "checkpoint": "Command refleja la solicitud; Running depende además de AtSpeed."
+      "body": "En src/MotorPlant.st, Start es un pulsador. Command debe seguir en ON después de soltar Start, hasta Stop. Running debe decir que el motor está girando: en ON solo mientras Command está en ON y AtSpeed ya llegó.",
+      "checkpoint": "Command sigue en ON desde Start hasta Stop; Running necesita además AtSpeed."
     },
     {
       "key": "predict",
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial pierde Command cuando Start cae y no respeta Stop; retenga la solicitud hasta Stop y condicione Running con AtSpeed.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial copia Start a Command, así que Command cae en cuanto se suelta Start y AtSpeed nunca llega; Command debe seguir en ON hasta Stop, y Running debe estar en ON solo mientras Command está en ON y AtSpeed ya llegó.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
       "checkpoint": "El escenario requerido se llama MotorPlant y contiene {{assertions}} aserciones."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Start solo necesita un pulso, así que la solicitud tiene que recordarse: active Requested con Start y bórrela con Stop (Stop tiene prioridad si ambos están en TRUE)."
+      "text": "Compare Command a los {{t:10}} y a los {{t:20}} ms en el proyecto inicial. ¿Qué está en ON a los {{t:10}} ms y ya no está a los {{t:20}} ms, y qué tendría que sostener la orden después?"
     },
     {
       "level": 2,
-      "text": "Calcule Command a partir de Requested, y Running a partir de Requested AND AtSpeed: Command sube primero, Running lo sigue cuando la planta informa la velocidad, y ambos caen juntos con Stop."
+      "text": "Declare en VAR una memoria BOOL Requested: Start la activa y Stop la borra (Stop tiene prioridad si ambos están en TRUE). Luego escriba Command := Requested; y Running := Requested AND AtSpeed; Command sube primero, Running lo sigue cuando la planta informa la velocidad, y ambos caen juntos con Stop."
     }
   ],
   "faultCases": [
-    "El programa inicial pierde Command cuando Start cae y no respeta Stop; retenga la solicitud hasta Stop y condicione Running con AtSpeed."
+    "El proyecto inicial copia Start a Command, así que Command cae en cuanto se suelta Start y AtSpeed nunca llega; Command debe seguir en ON hasta Stop, y Running debe estar en ON solo mientras Command está en ON y AtSpeed ya llegó."
   ]
 }

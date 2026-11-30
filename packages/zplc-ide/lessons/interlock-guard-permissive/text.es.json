@@ -5,13 +5,13 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una función de seguridad, el cableado de la protección ni el tiempo de parada.",
   "objectives": [
     "Distinga un permisivo, una condición que debe ser verdadera para que la salida esté encendida, de una orden.",
-    "Ponga un permisivo en la misma condición que mantiene el motor, para que lo apague y además impida que Start lo vuelva a arrancar."
+    "Haga que una protección que se abre detenga el motor, y que Start no haga nada mientras esté abierta."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MotorPlant.st la primera asignación mantiene Command con una autorretención y la segunda enciende Running cuando la planta informa AtSpeed. Agregue GuardClosed con AND a la primera asignación, para que una protección abierta apague Command y bloquee Start.",
+      "body": "En src/MotorPlant.st el motor arranca con Start, se retiene a sí mismo y se detiene con Stop. Haga que una protección abierta (GuardClosed en FALSE) detenga el motor, que Start no haga nada mientras la protección esté abierta y que el motor siga detenido cuando la protección se cierre, hasta un nuevo Start.",
       "checkpoint": "Command está encendido solo mientras la protección está cerrada, y Running sigue necesitando AtSpeed de la planta."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial no tiene el permisivo de la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede volver a arrancarlo; agregue AND GuardClosed a toda la condición de Command, fuera del paréntesis que contiene Start y Command.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene el permisivo de la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede volver a arrancarlo; el motor debe detenerse cuando la protección se abre, Start no debe hacer nada mientras esté abierta y el motor debe seguir detenido cuando se cierre, hasta un nuevo Start.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, y la planta del motor responde a sus salidas.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, y la planta del motor responde a sus salidas.",
       "checkpoint": "El escenario se llama MotorInterlock y contiene {{assertions}} aserciones."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "¿Por qué un permisivo en toda la condición es más seguro que uno solo en Start? Ponga GuardClosed junto a Start y vea qué aserción falla.",
-      "checkpoint": "Un permisivo que solo condiciona Start deja que un motor en marcha ignore una protección abierta. El escenario muestra solo la lógica; no es una función de seguridad ni reemplaza un enclavamiento de protección diseñado para seguridad."
+      "body": "La protección se abre con el motor en marcha y se cierra después. ¿Qué es peor aquí: un motor que sigue funcionando cuando la protección se abre, o un motor que se reinicia solo cuando la protección se cierra? ¿Qué aserción del escenario notaría cada caso?",
+      "checkpoint": "Los dos casos son incorrectos. El primero se comprueba a los {{t:50}} ms y el segundo a los {{t:80}} ms; solo se prueba lo que comprueban las aserciones, nada más."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Command puede ser TRUE solo si la protección está cerrada, Stop no está pulsado y, además, Start está pulsado o Command ya era TRUE."
+      "text": "Mire los {{t:50}} ms, cuando la protección se abre, y los {{t:60}} ms, cuando se pulsa Start con la protección abierta. ¿Qué hace Command en el proyecto inicial en cada caso, y qué debería hacer?"
     },
     {
       "level": 2,
-      "text": "Command := (Start OR Command) AND NOT Stop AND GuardClosed; No ponga GuardClosed dentro del paréntesis con Start."
+      "text": "Command puede ser TRUE solo si la protección está cerrada, Stop no está pulsado y, además, Start está pulsado o Command ya era TRUE: Command := (Start OR Command) AND NOT Stop AND GuardClosed; No ponga GuardClosed dentro del paréntesis con Start."
     }
   ],
   "faultCases": [
-    "El programa inicial no tiene el permisivo de la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede volver a arrancarlo; agregue AND GuardClosed a toda la condición de Command, fuera del paréntesis que contiene Start y Command."
+    "El proyecto inicial no tiene el permisivo de la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando y Start puede volver a arrancarlo; el motor debe detenerse cuando la protección se abre, Start no debe hacer nada mientras esté abierta y el motor debe seguir detenido cuando se cierre, hasta un nuevo Start."
   ]
 }
