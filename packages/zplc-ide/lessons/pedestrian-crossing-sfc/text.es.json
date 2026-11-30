@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "title": "Cruce peatonal como diagrama funcional secuencial",
-  "summary": "Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por combinación de luces, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.",
+  "summary": "Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por fase, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra un cruce físico ni duraciones reales de las fases.",
   "objectives": [
     "Convierta las fases de un cruce peatonal en los pasos de un diagrama, cada uno con una acción que escribe todas las luces.",
-    "Salga del paso verde con una transición sobre la solicitud de la planta y recorra las demás fases con transiciones temporizadas."
+    "Haga que el cruce salga del paso verde cuando un peatón pide cruzar, y recorra las demás fases en orden."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/PedestrianCrossing.sfc.json están dibujados los pasos GREEN, YELLOW, RED, WALK y RECOVERY, sus acciones y las cuatro transiciones temporizadas. Agregue la transición que falta de GREEN a YELLOW, que se activa con PedRequest; la planta activa PedRequest a partir de los {{t:10}} ms.",
+      "body": "En src/PedestrianCrossing.sfc.json están dibujados los pasos GREEN, YELLOW, RED, WALK y RECOVERY, sus acciones y las cuatro transiciones temporizadas, pero el diagrama nunca sale de GREEN: el cruce debe recorrer su secuencia de lámparas tras la solicitud peatonal, que la planta activa como PedRequest a partir de los {{t:10}} ms.",
       "checkpoint": "Cada paso escribe las cinco luces, así que se muestra exactamente una combinación a la vez."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial no tiene salida desde GREEN, así que el cruce nunca deja el verde de los vehículos; agregue una transición de GREEN a YELLOW cuya condición sea PedRequest.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama PedestrianCrossingSfc y contiene {{assertions}} aserciones."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Una transición tiene un paso de origen, un paso de destino y una condición. Las cuatro transiciones temporizadas ya están; copie su forma para GREEN a YELLOW."
+      "text": "Una transición tiene un paso de origen, un paso de destino y una condición. Hay cuatro transiciones dibujadas: lea qué espera cada una y pregúntese qué espera GREEN."
     },
     {
       "level": 2,
-      "text": "Agregue una transición con fromStep step_green, toStep step_yellow y la condición PedRequest."
+      "text": "Las cuatro transiciones temporizadas ya están; copie su forma para GREEN a YELLOW. Agregue una transición con fromStep step_green, toStep step_yellow y la condición PedRequest."
     }
   ],
   "faultCases": [
-    "El programa inicial no tiene salida desde GREEN, así que el cruce nunca deja el verde de los vehículos; agregue una transición de GREEN a YELLOW cuya condición sea PedRequest."
+    "El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo."
   ]
 }

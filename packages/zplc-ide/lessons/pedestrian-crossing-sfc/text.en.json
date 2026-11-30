@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "title": "Pedestrian crossing as a chart",
-  "summary": "Draw the pedestrian crossing as a Sequential Function Chart with one step per light combination, and check that WALK shows only while the vehicles are red.",
+  "summary": "Draw the pedestrian crossing as a Sequential Function Chart with one step per phase, and check that WALK shows only while the vehicles are red.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a physical crossing or real phase durations.",
   "objectives": [
     "Turn the phases of a pedestrian crossing into the steps of a chart, each with an action that sets every light.",
-    "Leave the green step with a transition on the plant's request and move through the other phases with timed transitions."
+    "Make the crossing leave the green step when a pedestrian asks to cross, and run through the other phases in order."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PedestrianCrossing.sfc.json the steps GREEN, YELLOW, RED, WALK and RECOVERY, their actions and the four timed transitions are drawn. Add the missing transition from GREEN to YELLOW that fires on PedRequest; the plant raises PedRequest from {{t:10}} ms.",
+      "body": "In src/PedestrianCrossing.sfc.json the steps GREEN, YELLOW, RED, WALK and RECOVERY, their actions and the four timed transitions are drawn, but the chart never leaves GREEN: the crossing must run its sequence of lamps after the pedestrian request, which the plant raises as PedRequest from {{t:10}} ms.",
       "checkpoint": "Each step sets all five lights, so exactly one combination is shown at a time."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter has no way out of GREEN, so the crossing never leaves the vehicle green; add a transition from GREEN to YELLOW whose condition is PedRequest.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter never leaves the vehicle green, so the pedestrian request is ignored; after PedRequest the crossing must run its whole sequence of lamps and return to green, and show WALK only while the vehicles are red.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PedestrianCrossingSfc and contains {{assertions}} assertions."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "A transition has a source step, a target step and a condition. The four timed transitions are already there; copy their shape for GREEN to YELLOW."
+      "text": "A transition has a source step, a target step and a condition. Four transitions are already drawn: read what each one waits for, and ask what GREEN waits for."
     },
     {
       "level": 2,
-      "text": "Add a transition with fromStep step_green, toStep step_yellow and the condition PedRequest."
+      "text": "The four timed transitions are already there; copy their shape for GREEN to YELLOW. Add a transition with fromStep step_green, toStep step_yellow and the condition PedRequest."
     }
   ],
   "faultCases": [
-    "The starter has no way out of GREEN, so the crossing never leaves the vehicle green; add a transition from GREEN to YELLOW whose condition is PedRequest."
+    "The starter never leaves the vehicle green, so the pedestrian request is ignored; after PedRequest the crossing must run its whole sequence of lamps and return to green, and show WALK only while the vehicles are red."
   ]
 }
