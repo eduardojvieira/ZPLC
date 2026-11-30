@@ -9,8 +9,8 @@ Levels[1] := 10; Levels[2] := 20; Levels[3] := 30; Levels[4] := 40; Levels[5] :=
 IF Bench1 THEN Levels[1] := 12; Levels[2] := 95; Levels[3] := 30; Levels[4] := 25; Levels[5] := 60;
 ELSIF Bench2 THEN Levels[1] := -30; Levels[2] := -10; Levels[3] := -50; Levels[4] := -20; Levels[5] := -40;
 ELSIF Bench3 THEN Levels[1] := 60; Levels[2] := 60; Levels[3] := 60; Levels[4] := 60; Levels[5] := 60;
-ELSIF Bench4 THEN Levels[1] := 90; Levels[2] := 10; Levels[3] := 10; Levels[4] := 10; Levels[5] := 10;
-ELSIF Bench5 THEN Levels[1] := 10; Levels[2] := 10; Levels[3] := 10; Levels[4] := 10; Levels[5] := 90;
+ELSIF Bench4 THEN Levels[1] := 90; Levels[2] := -10; Levels[3] := 70; Levels[4] := 50; Levels[5] := 50;
+ELSIF Bench5 THEN Levels[1] := 40; Levels[2] := 40; Levels[3] := 40; Levels[4] := 41; Levels[5] := 90;
 END_IF;
 Largest := Levels[1];
 Sum := 0;

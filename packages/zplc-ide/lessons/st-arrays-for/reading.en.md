@@ -8,13 +8,13 @@ VAR Weights : ARRAY[1..5] OF INT; END_VAR
 
 Each value is an **element**. Its place in the array is its **index**, written in square brackets: `Weights[1]` is the first element and `Weights[5]` is the last. The two numbers in `1..5` are the **bounds**, and you choose them. `ARRAY[0..4] OF INT` also holds five elements, from `[0]` to `[4]`, and bounds may be negative: ZPLC ran a program that wrote `[-2]` and `[2]` of an `ARRAY[-2..2]` and read the same values back.
 
-An element that no statement has written holds 0. ZPLC read the elements `[1]` and `[5]` of an `ARRAY[1..5] OF INT` on the first scan, before any statement wrote them, and both were 0.
+An element whose declaration gives it no value, and that no statement has written, holds 0. ZPLC read the elements `[1]` and `[5]` of an `ARRAY[1..5] OF INT` on the first scan, before any statement wrote them, and both were 0.
 
 ## An index outside the bounds
 
 The bounds are part of the declaration, and ZPLC checks them. When the index is a number written in the program, the build refuses it. Reading `Weights[6]` of the array above stopped the build with `Array index 6 is outside the bounds 1..5 of 'Weights'`, and `Weights[0]` stopped it in the same way.
 
-When the index is a variable, the build cannot know its value, so it accepts the program. ZPLC built a program that read `Taken[I]` after `FOR I := 1 TO 4`, with `I` at 5 and a `Taken` of four elements, and the run of the scenario failed with `RUNTIME_FAILED`.
+When the index is a variable, the build cannot know its value, so it accepts the program. ZPLC built a program that read `Taken[I]` after `FOR I := 1 TO 4`, with `I` at 5 and a `Taken` of four elements, and the run of the scenario failed with `RUNTIME_FAILED`. A computed index is the same: `Weights[2+4]` was not refused by the build, and the run failed with `RUNTIME_FAILED`.
 
 ## FOR repeats a block once for each value of a counter
 
@@ -30,26 +30,26 @@ After the last turn `I` is one step past the last value. ZPLC ran `FOR I := 1 TO
 
 `BY` sets the step, and without it the step is 1. ZPLC ran these loops with the counter `I`:
 
-| Loop                     | What it did                                          |
-| ------------------------ | ---------------------------------------------------- |
-| `FOR I := 1 TO 5 BY 2`   | three turns, with `I` at 1, 3 and 5; the sum of the values of `I` was 9 |
-| `FOR I := 5 TO 1 BY -1`  | five turns, the first with `I` at 5 and the last at 1 |
-| `FOR I := 5 TO 1`        | no turn at all, and `I` stayed at 5                  |
+| Loop                    | What it did                                                             |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `FOR I := 1 TO 5 BY 2`  | three turns, with `I` at 1, 3 and 5; the sum of the values of `I` was 9 |
+| `FOR I := 5 TO 1 BY -1` | five turns, the first with `I` at 5 and the last at 1                   |
+| `FOR I := 5 TO 1`       | no turn at all, and `I` stayed at 5                                     |
 
 The last row is a mistake that is easy to make. A loop that counts down needs a negative step. Without one, its first value is already past its last value and the block never runs.
 
 ## A loop runs whole inside one scan
 
-The program leaves a `FOR` only after its last turn, and only then does it run the next statement. All the turns belong to the scan that began them. A statement after `END_FOR` sees the result of every turn, and an output written after the loop shows that result on the same scan.
+A `FOR` like these ends only after its last turn, and only then does the program run the next statement. All the turns belong to the scan that began them. A statement after `END_FOR` sees the result of every turn, and an output written after the loop shows that result on the same scan.
 
 ## Worked example
 
-A rack has four shelves, and each has a presence switch: `Sw1` to `Sw4` are TRUE while a parcel lies on that shelf. The lamp `Busy` must be ON while two or more shelves are taken, and the lamp `Full` while all four are.
+A rack has four shelves, and each has a presence switch: `Sw1` to `Sw4` are TRUE while a parcel lies on that shelf. The lamp `Busy` must be ON while two or more shelves are taken,.
 
 ```st
 PROGRAM Rack
 VAR_INPUT Sw1 AT %I0.0 : BOOL; Sw2 AT %I0.1 : BOOL; Sw3 AT %I0.2 : BOOL; Sw4 AT %I0.3 : BOOL; END_VAR
-VAR_OUTPUT Busy AT %QX0.0 : BOOL; Full AT %QX0.1 : BOOL; END_VAR
+VAR_OUTPUT Busy AT %QX0.0 : BOOL; END_VAR
 VAR Taken : ARRAY[1..4] OF BOOL; I : INT; Count : INT; END_VAR
 Taken[1] := Sw1; Taken[2] := Sw2; Taken[3] := Sw3; Taken[4] := Sw4;
 Count := 0;
@@ -59,11 +59,10 @@ FOR I := 1 TO 4 DO
     END_IF;
 END_FOR;
 Busy := Count >= 2;
-Full := Count = 4;
 END_PROGRAM
 ```
 
-The program copies the four switches into the array, counts the elements that are TRUE, and writes the two lamps from the count. ZPLC ran it against a scenario: `Sw1` is TRUE from {{t:100}} ms to {{t:400}} ms, `Sw3` from {{t:200}} ms to {{t:400}} ms, `Sw2` from {{t:300}} ms to {{t:400}} ms and `Sw4` from {{t:300}} ms to {{t:500}} ms. `Busy` came ON at {{t:200}} ms, when the second shelf was taken, and `Full` came ON at {{t:300}} ms, when the third and the fourth were taken on the same scan. Both went OFF at {{t:400}} ms. On the scans at {{t:200}} ms, {{t:300}} ms and {{t:400}} ms the lamps already showed the result of the whole loop, with no scan in between.
+The program copies the four switches into the array, counts the elements that are TRUE, and writes the lamp from the count. ZPLC ran it against a scenario: `Sw1` is TRUE from {{t:100}} ms to {{t:400}} ms, `Sw3` from {{t:200}} ms to {{t:400}} ms, `Sw2` from {{t:300}} ms to {{t:400}} ms and `Sw4` from {{t:300}} ms to {{t:500}} ms. `Busy` came ON at {{t:200}} ms, when the second shelf was taken, and went OFF at {{t:400}} ms, when only one shelf was left. On the scans at {{t:200}} ms and {{t:400}} ms the lamp already showed the result of the whole loop, with no scan in between.
 
 ```timing
 span: 600
@@ -73,11 +72,10 @@ signals:
   - { name: Sw2, edges: [300, 400] }
   - { name: Sw4, edges: [300, 500] }
   - { name: Busy, edges: [200, 400] }
-  - { name: Full, edges: [300, 400] }
-caption: The two lamps follow the number of taken shelves
+caption: The lamp follows the number of taken shelves
 ```
 
-The line `Count := 0;` is there because a variable keeps its value from one scan to the next. ZPLC ran the same rack without that line. `Busy` came ON at {{t:110}} ms with only one shelf taken and never went OFF again, and `Full` was ON only from {{t:130}} ms to {{t:140}} ms, because `Count` went on growing on every scan.
+The line `Count := 0;` is there because a variable keeps its value from one scan to the next. ZPLC ran the same rack without that line. `Busy` came ON at {{t:110}} ms with only one shelf taken and never went OFF again, because `Count` went on growing on every scan.
 
 ## Common mistakes
 
@@ -115,4 +113,4 @@ options:
 
 ## What you will do in the practice
 
-A bench loads the levels of five tanks into an array called `Levels`, and five switches choose which set of five levels it loads. The starting project declares the array and the variables `Largest` and `Sum`, and writes the three lamps from them. You will write the statements that give `Largest` and `Sum` their values, then press {{ui:learn.check}}. The scenario lasts {{t:900}} ms and the bench changes its levels eight times.
+A bench loads the levels of five tanks into an array called `Levels`, and five switches choose which set of five levels it loads. The starting project declares the array and the variables `Largest` and `Sum`, and writes the three lamps from them. The scenario sees only the three lamps: it does not see whether you wrote a loop. You will write the statements that give `Largest` and `Sum` their values, then press {{ui:learn.check}}. The scenario lasts {{t:900}} ms and the bench changes its levels eight times.

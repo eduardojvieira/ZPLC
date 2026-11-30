@@ -11,19 +11,19 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/TankLevels.st el arreglo Levels guarda los niveles de cinco tanques, en centímetros desde una marca de referencia: un nivel por debajo de la marca es negativo. Un banco carga los niveles. Cada una de las entradas Bench1 a Bench5 elige un conjunto de cinco niveles, y con ninguna de ellas en ON los niveles son 10, 20, 30, 40 y 50. Largest y Sum son dos variables del programa, y las tres salidas ya están escritas a partir de ellas: AnyHigh está en ON mientras Largest es mayor que 80, AllLow está en ON mientras Largest es menor que 0, y TotalHigh está en ON mientras Sum es mayor que 250. En cada ciclo de escaneo Largest debe contener el mayor de los cinco niveles de ese ciclo y Sum debe contener su suma. Usted escribe las instrucciones que les dan esos valores.",
+      "body": "En src/TankLevels.st el arreglo Levels guarda los niveles de cinco tanques, en centímetros desde una marca de referencia: un nivel por debajo de la marca es negativo. Un banco de pruebas carga los niveles. Cada una de las entradas Bench1 a Bench5 elige un conjunto de cinco niveles, y con ninguna de ellas en ON los niveles son 10, 20, 30, 40 y 50. Largest y Sum son dos variables del programa, y las tres salidas ya están escritas a partir de ellas: AnyHigh está en ON mientras Largest es mayor que 80, AllLow está en ON mientras Largest es menor que 0, y TotalHigh está en ON mientras Sum es mayor que 250. En cada ciclo de escaneo Largest debe contener el mayor de los cinco niveles de ese ciclo y Sum debe contener su suma. Usted escribe las instrucciones que les dan esos valores.",
       "checkpoint": "Usted puede decir qué deben contener Largest y Sum con los niveles 12, 95, 30, 25 y 60, y cuáles de las tres salidas ponen en ON."
     },
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "El escenario empieza con el banco en sus propios niveles. A los {{t:100}} ms Bench1 carga 12, 95, 30, 25 y 60. A los {{t:200}} ms Bench2 carga -30, -10, -50, -20 y -40. A los {{t:300}} ms Bench3 carga cinco niveles de 60. Antes de ejecutar, prediga AnyHigh, AllLow y TotalHigh a los {{t:150}}, {{t:250}} y {{t:350}} ms.",
+      "body": "El escenario empieza con el banco de pruebas en sus propios niveles. A los {{t:100}} ms Bench1 carga 12, 95, 30, 25 y 60. A los {{t:200}} ms Bench2 carga -30, -10, -50, -20 y -40. A los {{t:300}} ms Bench3 carga cinco niveles de 60. Antes de ejecutar, prediga AnyHigh, AllLow y TotalHigh a los {{t:150}}, {{t:250}} y {{t:350}} ms.",
       "checkpoint": "{{v:TankLevels.AnyHigh=true,TankLevels.AllLow=false,TankLevels.TotalHigh=false@150|solo AnyHigh}} a los {{t:150}} ms, {{v:TankLevels.AnyHigh=false,TankLevels.AllLow=true,TankLevels.TotalHigh=false@250|solo AllLow}} a los {{t:250}} ms, {{v:TankLevels.AnyHigh=false,TankLevels.AllLow=false,TankLevels.TotalHigh=true@350|solo TotalHigh}} a los {{t:350}} ms."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Amplíe el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial deja Largest y Sum en 0, así que AnyHigh sigue en OFF a los {{t:150}} ms, mientras un nivel vale 95. Haga que las tres salidas sigan los niveles en cada caso del escenario, también en el ciclo de escaneo en que el banco pasa de un conjunto de niveles a otro. Escriba sus instrucciones antes de las tres salidas; las declaraciones y las salidas ya están escritas.",
+      "body": "Amplíe el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial deja Largest y Sum en 0, así que AnyHigh sigue en OFF a los {{t:150}} ms, mientras un nivel vale 95. Haga que las tres salidas sigan los niveles en cada caso del escenario, también en el ciclo de escaneo en que el banco de pruebas pasa de un conjunto de niveles a otro. Escriba sus instrucciones antes de las tres salidas; las declaraciones y las salidas ya están escritas.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -35,13 +35,13 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco: a los {{t:100}}, {{t:200}} y {{t:300}} ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los {{t:200}} ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los {{t:400}} ms, cuando el banco vuelve a sus propios niveles, las tres salidas están en OFF.",
-      "checkpoint": "En cada cambio del banco las tres salidas muestran el resultado de los cinco niveles nuevos, nunca una mezcla de los anteriores y los nuevos."
+      "body": "Siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco de pruebas: a los {{t:100}}, {{t:200}} y {{t:300}} ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los {{t:200}} ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los {{t:400}} ms, cuando el banco de pruebas vuelve a sus propios niveles, las tres salidas están en OFF.",
+      "checkpoint": "En cada cambio del banco de pruebas las tres salidas muestran el resultado de los cinco niveles nuevos, nunca una mezcla de los anteriores y los nuevos."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "A los {{t:200}} ms el banco pasa de niveles que incluyen 95 a niveles que están todos por debajo de cero. ¿Qué contienen Largest y Sum al empezar ese ciclo de escaneo, antes de que su bucle haya leído un nivel, y de dónde sale ese valor en su programa?",
+      "body": "A los {{t:200}} ms el banco de pruebas pasa de niveles que incluyen 95 a niveles que están todos por debajo de cero. ¿Qué contienen Largest y Sum al empezar ese ciclo de escaneo, antes de que su bucle haya leído un nivel, y de dónde sale ese valor en su programa?",
       "checkpoint": "Usted puede decir qué contienen Largest y Sum al empezar cada ciclo de escaneo en su programa, y de dónde sale ese valor."
     }
   ],

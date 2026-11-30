@@ -165,7 +165,7 @@
       "condition": {
         "TankLevels.AnyHigh": true,
         "TankLevels.AllLow": false,
-        "TankLevels.TotalHigh": false
+        "TankLevels.TotalHigh": true
       }
     },
     {
@@ -179,8 +179,8 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 110,
-      "forMs": 80,
+      "fromMs": 100,
+      "forMs": 90,
       "condition": {
         "TankLevels.AnyHigh": true,
         "TankLevels.AllLow": false,
@@ -189,12 +189,22 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 310,
-      "forMs": 80,
+      "fromMs": 300,
+      "forMs": 90,
       "condition": {
         "TankLevels.AnyHigh": false,
         "TankLevels.AllLow": false,
         "TankLevels.TotalHigh": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 200,
+      "forMs": 90,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": true,
+        "TankLevels.TotalHigh": false
       }
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "st-arrays-for",
-  "version": 1,
+  "version": 2,
   "order": 29,
   "module": 7,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "TankLevels",
     "path": "tests/tank-levels.scenario.json",
-    "sha256": "e2e34783c35be2cc7092979851457cb789158ac71b1f6eb36e0c1cd6ea325fbe"
+    "sha256": "c25ab8a5dbba4bf7b366e84be53ef736896b51a68be2db000781c2ffba875f13"
   },
   "regressionScenarios": []
 }
