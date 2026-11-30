@@ -4,14 +4,14 @@
   "summary": "Build the text of an alarm from a name and a number with CONCAT, and say with LEN whether the text fits the line of a panel.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
-    "Build a STRING with CONCAT from a name, a hyphen and a number written with two digits.",
+    "Write, from its declarations, a program that builds a STRING with CONCAT from the name that a function block gives, a hyphen and the number that it gives, written with two digits.",
     "Say whether a text fits in a STRING of a given size, knowing what a STRING does with a text that does not fit."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/AlarmText.st each switch Case1 to Case6 stands for one alarm of a machine. A block at the top of the program gives the name and the number of the machine: PUMP 5, PUMP 42, MOTOR 10, COMPRESSOR 5, BOILER 0 and FAN 0. While the switch Standby is ON the alarm is the one of the standby machine, whose number is one higher: MOTOR 11 for MOTOR 10. The line of the panel, Line, holds 8 characters. The text of an alarm is the name, a hyphen and the number written with two digits, as in PUMP-05. When the text is longer than 8 characters, the panel shows its first 8, as in COMPRESS. Fits must be ON while the whole text fits in the line and OFF while it does not. The check of the panel, LineOk, is written already: it is ON while Line holds the text of the alarm, or its first 8 characters when the text is longer.",
+      "body": "In src/AlarmText.st each switch Case1 to Case6 stands for one alarm of a machine. A function block, the bench, is called at the top of the program and gives the name and the number of the machine as Bench.Name and Bench.Number: PUMP 5, PUMP 42, MOTOR 10, COMPRESSOR 5, BOILER 0 and FAN 0. While the switch Standby is ON the alarm is the one of the standby machine, whose number is one higher: MOTOR 11 for MOTOR 10. The line of the panel, Line, holds 8 characters. The text of an alarm is the name, a hyphen and the number written with two digits, as in PUMP-05. When the text is longer than 8 characters, the panel shows its first 8, as in COMPRESS. Fits must be ON while the whole text fits in the line and OFF while it does not. The check of the panel is another function block, called already: it sets LineOk, which is ON while Line holds the text of the alarm, or its first 8 characters when the text is longer.",
       "checkpoint": "You can say the text that each of the six alarms must give, and which of them are longer than 8 characters."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line. Make Line and Fits follow the objective for every alarm of the scenario, also on the scan on which the alarm changes. The block that gives the names and the numbers and the statements that check the panel are written already.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line. Make Line and Fits follow the objective for every alarm of the scenario, also on the scan on which the alarm changes. The starting program calls the bench and the panel check and holds nothing else: the statements that give Line and Fits their values are yours to write.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Each alarm lasts {{t:100}} ms. At {{t:250}} ms the text MOTOR-10 has exactly 8 characters and Fits is ON. At {{t:350}} ms the text COMPRESSOR-05 has 13 characters, the panel shows only COMPRESS, LineOk is ON and Fits is OFF. At {{t:450}} ms the text BOILER-00 has 9 characters, one more than the line holds: the panel shows BOILER-0, LineOk is ON and Fits is OFF. At {{t:550}} ms the text FAN-00 fits. At {{t:650}} ms the block goes back to COMPRESSOR 5, and Line and Fits follow it. At {{t:750}} ms Standby is ON with PUMP 5: the text is PUMP-06. At {{t:850}} ms Standby is ON with MOTOR 10: the text is MOTOR-11, it has 8 characters and Fits is ON.",
+      "body": "Each alarm lasts {{t:100}} ms. At {{t:250}} ms the text MOTOR-10 has exactly 8 characters and Fits is ON. At {{t:350}} ms the text COMPRESSOR-05 has 13 characters, the panel shows only COMPRESS, LineOk is ON and Fits is OFF. At {{t:450}} ms the text BOILER-00 has 9 characters, one more than the line holds: the panel shows BOILER-0, LineOk is ON and Fits is OFF. At {{t:550}} ms the text FAN-00 fits. At {{t:650}} ms the bench goes back to COMPRESSOR 5, and Line and Fits follow it. At {{t:750}} ms Standby is ON with PUMP 5: the text is PUMP-06. At {{t:850}} ms Standby is ON with MOTOR 10: the text is MOTOR-11, it has 8 characters and Fits is ON.",
       "checkpoint": "LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
     },
     {
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+      "text": "Open the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask three questions of your program: where does each digit of the number come from, what is the text of BOILER 0 when it reaches the line, and when does the panel check read the line?"
     },
     {
       "level": 2,
-      "text": "Add Full : STRING; to the VAR block that holds Line, before END_VAR, and replace the lines Line := ''; and Fits := FALSE; with these lines: Full := CONCAT(CONCAT(Name, '-'), CONCAT(MID('0123456789', Number / 10 + 1, 1), MID('0123456789', Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; That is the whole change. Full has no size, so it holds 80 characters and keeps the whole text. Number / 10 is the tens digit and Number MOD 10 is the units digit. MID('0123456789', P, 1) is the character at position P of the ten digits, and positions start at 1, so a digit D is at position D + 1. Assigning Full to Line cuts the text to the 8 characters that Line holds. LEN(Full) is the length of the whole text, and a text of 8 characters fits."
+      "text": "Add Full : STRING; to the VAR block that holds Line, before END_VAR, and write these lines between the call of Bench and the call of Panel: Full := CONCAT(CONCAT(Bench.Name, '-'), CONCAT(MID('0123456789', Bench.Number / 10 + 1, 1), MID('0123456789', Bench.Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; That is the whole change. The lines go after the call of Bench, which gives the name and the number, and before the call of Panel, which reads Line when it is called. Full has no size, so it holds 80 characters and keeps the whole text. Bench.Number / 10 is the tens digit and Bench.Number MOD 10 is the units digit. MID('0123456789', P, 1) is the character at position P of the ten digits, and positions start at 1, so a digit D is at position D + 1. Assigning Full to Line cuts the text to the 8 characters that Line holds. LEN(Full) is the length of the whole text, and a text of 8 characters fits."
     }
   ],
   "faultCases": ["With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line."]

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "st-strings",
-  "version": 1,
-  "order": 28,
+  "version": 2,
+  "order": 29,
   "module": 10,
   "level": "advanced",
   "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
