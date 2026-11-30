@@ -25,7 +25,7 @@ Edite dos peldaños en diagrama de escalera para que un motor con inversión de 
 
 ## Objetivos
 
-- Distinga un enclavamiento, un contacto que mantiene una salida apagada mientras otra está encendida, de un permisivo, un contacto que debe estar cerrado para que una salida funcione.
+- Distinga un enclavamiento, una regla que mantiene una salida apagada mientras otra está encendida, de un permisivo, una condición que debe estar en TRUE para que una salida funcione.
 - Haga que dos bobinas se excluyan mutuamente, de modo que una nunca funcione mientras la otra está en ON, junto con Stop y el permisivo.
 
 ## Etapas

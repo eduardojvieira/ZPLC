@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/fault-stop-reset-sfc. Do not edit. >>> */}
 
-Stop a feed and press cycle the moment a fault appears, and return it to IDLE only after the fault is gone and Reset is pressed.
+Stop a feed and press cycle the moment a fault appears, keep the alarm on until the fault is gone and somebody resets it, and then allow a new cycle.
 
 ## Facts
 
@@ -19,14 +19,14 @@ Stop a feed and press cycle the moment a fault appears, and return it to IDLE on
 - Estimated time: 25 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md), [tank-level-fault-reset](./tank-level-fault-reset.md)
 
 ## Objectives
 
-- Add a fault step that every working step can reach, with a transition of higher priority than the timers.
-- Return the chart to its initial step with a Reset that works only once the fault is gone.
+- Tell how a chart stops from every working step when a fault appears, and why the fault transitions come ahead of the timers.
+- Return the chart to its initial step with a Reset that cannot hide a fault that is still present.
 
 ## Stages
 

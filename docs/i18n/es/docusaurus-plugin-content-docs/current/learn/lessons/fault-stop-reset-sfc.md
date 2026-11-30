@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/fault-stop-reset-sfc. Do not edit. >>> */}
 
-Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, y devuélvalo a IDLE solo cuando la falla haya desaparecido y se pulse Reset.
+Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, mantenga la alarma en ON hasta que la falla haya desaparecido y alguien la reinicie, y entonces permita un nuevo ciclo.
 
 ## Datos
 
@@ -19,14 +19,14 @@ Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, y devué
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md), [tank-level-fault-reset](./tank-level-fault-reset.md)
 
 ## Objetivos
 
-- Agregue un paso de falla al que pueda llegar todo paso de trabajo, con una transición de mayor prioridad que las temporizadas.
-- Devuelva el diagrama a su paso inicial con un Reset que funciona solo cuando la falla ha desaparecido.
+- Diga cómo se detiene un diagrama desde cada paso de trabajo cuando aparece una falla, y por qué las transiciones de falla van por delante de las temporizadas.
+- Devuelva el diagrama a su paso inicial con un Reset que no pueda ocultar una falla que sigue presente.
 
 ## Etapas
 

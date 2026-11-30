@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/temporal-assertions-jam-fault. Do not edit. >>> */}
 
-Latch the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.
+Keep the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, and FALLING assertions.
 
 ## Facts
 
@@ -19,13 +19,13 @@ Latch the jam fault and prove its timing with AT, WITHIN, FOR, UNTIL, RISING, an
 - Estimated time: 25 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [conveyor-classification-jam](./conveyor-classification-jam.md)
 
 ## Objectives
 
-- Latch the jam fault and prove its timing with temporal assertions.
+- Keep the jam fault and prove its timing with temporal assertions.
 - Require a new Start before the belt moves again after the fault is released.
 
 ## Stages

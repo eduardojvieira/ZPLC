@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-fbd. Do not edit. >>> */}
 
-Wire a permissive into the reset of an RS bistable so that the motor runs only while a guard is closed, and check it against the motor plant and its speed feedback.
+Make a motor run only while its guard is closed, so that an open guard stops it and Start cannot bring it back, and check it against the motor plant and its speed feedback.
 
 ## Facts
 
@@ -19,14 +19,14 @@ Wire a permissive into the reset of an RS bistable so that the motor runs only w
 - Estimated time: 25 minutes
 - Languages: FBD
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`motor-v1`](../plants.md)
 - Prerequisites: [interlock-guard-permissive](./interlock-guard-permissive.md), [boolean-logic-two-hand-guard-fbd](./boolean-logic-two-hand-guard-fbd.md)
 
 ## Objectives
 
 - Tell a permissive, a condition that must be TRUE for the output to be ON, from a command.
-- Wire the permissive into the reset of an RS bistable, which is reset dominant, so that an open guard drops the motor and also stops Start from restarting it.
+- Make an open guard drop a running motor and keep Start from starting it while the guard stays open.
 
 ## Stages
 
