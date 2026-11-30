@@ -53,21 +53,21 @@ marks "Teach". RETAIN gets a section of a reading page and no graded lesson, bec
 
 ## 2.1.0 and 2.1.x
 
-Recommendation: in 2.1.0, T1, T2, T3, T6 and T7, with their verifiers and corrections, about 43 units: the modules every learner starts
-with, the path "Structured Text from zero" from lesson 1 to the end of module 4, and the plant course that 2.1 adds. In 2.1.x (2.1.1 and
-2.1.2), T4, T5 and T8, about 21 units: modules 5 to 11 to the standard and the six new lessons of modules 7 and 10.
+Recommendation: in 2.1.0, T1, T2, T3, T5, T6 and T7, with their verifiers and corrections, about 49 units: the modules every learner
+starts with, the whole path "Structured Text from zero" (its 33 lessons, the eleven new ones included), and the plant course that 2.1
+adds. In 2.1.x (2.1.1 and 2.1.2), T4 and T8, about 15 units: modules 5 to 11 to the standard and the two Ladder siblings.
 
 Why this split:
 - Modules 0 to 4 are where the review found the explanation after the practice (L2) and where a new learner decides whether the course
   teaches. Modules 12 to 19 are what 2.1 is released for, and the review found that they do not present the machine (L8).
 - Modules 5 to 11 keep working as they do in 2.0 meanwhile: every lesson passes, has its wrong-program set (step 1) and leads to Check.
   What they lack is the reading page and the Edit text of the standard.
-- The new lessons add packages, never rename or remove one, so the path grows in 2.1.x without touching saved progress. In 2.1.0 the
-  path lists 33 lessons: the 22 that exist and the eleven new ones of T3 and T5.
+- The new lessons add packages, never rename or remove one, so they touch no saved progress. In 2.1.0 the path lists 33 lessons: the
+  22 that exist and the eleven new ones of T3 and T5.
 - The definition of done (spec section 7, item 9) then holds for the modules the release carries; the baseline of the didactics check
   keeps the entries of modules 5 to 11 until 2.1.x removes them.
 
-Everything in 2.1.0 is possible: about 21 units more before the cut. A smaller 2.1.0, T1 and T6 only, is not recommended: the plant
+Everything in 2.1.0 is possible: about 15 units more before the cut. A smaller 2.1.0, T1 and T6 only, is not recommended: the plant
 lessons would teach better than the lessons a learner meets first.
 
 ## Risks
