@@ -232,19 +232,25 @@ interface Sample {
 }
 
 /**
- * Starts recording the faceplate value of `output` (TRUE or FALSE, a change at a time) in the page, so that the times between its
- * changes are read from what the screen showed and not from this journey's polling.
+ * Starts recording, in the page, a TRUE/FALSE reading (`expression` yields the text the screen shows, or an empty text), a change at a
+ * time with the time of the page's clock, so that the times between changes are read from what the screen showed.
  */
-async function recordOutput(app: App, program: string, output: string): Promise<void> {
+async function record(app: App, name: string, expression: string): Promise<void> {
   await app.eval(
-    `(() => { const key = '__zplcLamp'; if (window[key]) clearInterval(window[key].timer); const seen = []; ` +
-      `const read = () => document.querySelector(${JSON.stringify(`[data-output="${program}.${output}"] [data-output-value]`)})?.textContent?.trim() ?? ''; ` +
+    `(() => { const all = (window.__zplcRecordings ??= {}); if (all[${JSON.stringify(name)}]) clearInterval(all[${JSON.stringify(name)}].timer); ` +
+      `const seen = []; const read = () => { ${expression} }; ` +
       // journey-time: this 20 ms is the sampling of the page, not a wait of the journey
-      `const timer = setInterval(() => { const now = read(); if (!/TRUE|FALSE/.test(now)) return; const v = now.includes('TRUE'); ` +
-      `if (seen.length === 0 || seen[seen.length - 1].v !== v) seen.push({ t: performance.now(), v }); }, 20); window[key] = { seen, timer }; })()`,
+      `const timer = setInterval(() => { const now = read(); if (now === null) return; ` +
+      `if (seen.length === 0 || seen[seen.length - 1].v !== now) seen.push({ t: performance.now(), v: now }); }, 20); ` +
+      `all[${JSON.stringify(name)}] = { seen, timer }; })()`,
   );
 }
-const recorded = (app: App) => app.eval<Sample[]>(`window.__zplcLamp?.seen ?? []`);
+/** The faceplate value of an output of a program, read from the Watch tab. */
+const outputOf = (program: string, output: string) =>
+  `const text = document.querySelector(${JSON.stringify(`[data-output="${program}.${output}"] [data-output-value]`)})?.textContent ?? ''; ` +
+  `return /TRUE|FALSE/.test(text) ? text.includes('TRUE') : null;`
+const recordOutput = (app: App, program: string, output: string) => record(app, output, outputOf(program, output));
+const recorded = (app: App, name: string) => app.eval<Sample[]>(`window.__zplcRecordings?.[${JSON.stringify(name)}]?.seen ?? []`);
 const clock = (app: App) => app.eval<number>(`performance.now()`);
 
 /** The values the recording holds in [from, to] (the one it held at `from`, and every change after it); empty when it began later. */
@@ -401,15 +407,15 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
     await app.click(tabNamed(watchTab!), `the ${watchTab} tab`);
     await app.until('the faceplate', async () => (await app.visible(css('[data-faceplate]'))) || undefined, 45_000);
     await recordOutput(app, program, output!);
-    await app.until(`${lamp} to turn on and off`, async () => ((await recorded(app)).length >= 5 ? true : undefined), 30_000);
+    await app.until(`${lamp} to turn on and off`, async () => ((await recorded(app, output!)).length >= 5 ? true : undefined), 30_000);
   });
   // The checkpoint of Predict, read in its stage of the Guide, is what the run shows at those times of the run.
   await step('predict', 'predict Lamp at', async () => {
-    const edge = await app.until('a rising edge to measure from', async () => risingEdge(await recorded(app), 350), 30_000);
+    const edge = await app.until('a rising edge to measure from', async () => risingEdge(await recorded(app, output!), 350), 30_000);
     const zero = edge - Number(firstRise);
     const last = Math.max(...predicted.map(({ at }) => at));
     await app.until('the run to be watched long enough', async () => ((await clock(app)) >= zero + last + tolerance + 100 ? true : undefined), 30_000);
-    const samples = await recorded(app);
+    const samples = await recorded(app, output!);
     for (const { value, at } of predicted) {
       const seen = valuesBetween(samples, zero + at - tolerance, zero + at + tolerance);
       assert(
@@ -450,7 +456,7 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
   });
   // What the sentence says of Lamp, read from the Watch tab (the trace has no Lamp): it changes state about every half of the 1000 ms.
   await step('observe', 'then OFF again until about 1500 ms', async () => {
-    const samples = await recorded(app);
+    const samples = await recorded(app, output!);
     const edge = risingEdge(samples, 350)!;
     const at = samples.findIndex((sample) => sample.t === edge);
     const [on, off] = [times[1]! - times[0]!, times[2]! - times[1]!];
@@ -488,4 +494,188 @@ async function followFirstLesson(app: App, { root }: JourneyContext): Promise<vo
 
 export const journeysCourseText: Journey[] = [];
 export { followFirstLesson, firstPlantLessonId, plantFacts, holdPushButton, learnHomeShows, join, readFileSync };
-export async function followFirstPlantLesson(): Promise<void> {}
+export async function followFirstPlantLesson(app: App, _context: JourneyContext): Promise<void> {
+  const L = reader(firstPlantLessonId());
+  const { entry } = L;
+  const id = entry.id;
+  const step = (stage: string, fragment: string, run: () => Promise<void>) => follow(L, stage, L.say(stage, fragment), run);
+
+  // The lessons of a module wait for the ones before; the learner of this journey has unlocked them, as Learn's own switch does.
+  await app.eval(
+    `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+      `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+  );
+  await app.cdp.command('Page.reload');
+  await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
+  await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
+  await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
+  await app.click(css(`[data-learn-start="${id}"]`), `Start for ${id}`);
+  if (entry.reading) {
+    await app.until('the reading page', async () => (await app.visible(css('[data-learn-reading]'))) || undefined, 30_000);
+    await practiceFromReading(app, true);
+  }
+  await app.until('the lesson beside its workspace', async () => (await app.visible(css(`${GUIDE} [data-guide-stage]`))) || undefined, 45_000);
+  assert((await grade(app)) !== 'passed', 'The lesson is shown as passed before anything was done.');
+  const reflectAt = entry.text.en.stages.findIndex((stage) => stage.key === 'reflect') + 1;
+  const reflectLocked = (locked: boolean) =>
+    app.eval<boolean>(
+      `${named('button', translate('en', 'u3Guide.jump', { n: reflectAt }), inGuide)}?.getAttribute('aria-disabled') === ${locked ? "'true'" : 'null'}`,
+    );
+  assert(await reflectLocked(true), 'Reflect is not locked before the lesson is passed.');
+
+  // Objective
+  await openStage(app, L, 'objective');
+  const [file] = L.take('objective', /In (src\/\w+\.st) the inputs/);
+  const [in1, in2, out1, out2] = L.take('objective', /the inputs (\w+) and (\w+) and the outputs (\w+) and (\w+) are declared/);
+  await step('objective', `the inputs ${in1} and ${in2} and the outputs ${out1} and ${out2} are declared, and the program drives nothing yet`, async () => {
+    await app.until(`${file} in the editor`, async () => (await editorText(app)).includes('PROGRAM') || undefined, 30_000);
+    const tabName = file!.split('/').at(-1)!;
+    assert(
+      await app.eval<boolean>(`[...document.querySelectorAll('[id^="editor-tab-"]')].some((el) => (el.textContent ?? '').includes(${JSON.stringify(tabName)}))`),
+      `The editor does not show ${tabName}.`,
+    );
+    const text = await editorText(app);
+    for (const [kind, names] of [['VAR_INPUT', [in1, in2]], ['VAR_OUTPUT', [out1, out2]]] as const)
+      for (const name of names) assert(new RegExp(`${kind}[^]*?\\b${name}\\b[^]*?END_VAR`).test(text), `${name} is not declared in ${kind}.`);
+    assert(!/\w\s*:=/.test(text.replace(/\(\*[^]*?\*\)/g, '')), 'The starting program drives something already.');
+  });
+  await openStage(app, L, 'predict');
+  await openStage(app, L, 'edit');
+  const [pressed] = L.take('edit', /then press (\w+)\./);
+  await step('edit', 'The starting program drives no output, so the belt never moves and no box arrives', async () => {
+    const starter = await pressCheck(app, pressed!);
+    assert(starter.kind === 'failed', `Check of the starting program says ${starter.kind}.`);
+    assert(
+      starter.text.includes(`fact:count:${in2}`) && /observed fact:count:\w+ = false/.test(starter.text),
+      `The failed Check does not say that no box arrives (${in2} never true): ${starter.text}`,
+    );
+  });
+
+  // Hint 1 says what the program must remember, hint 2 what to write: it is typed into the editor where it belongs.
+  await revealHint(app, L, 1);
+  const last = await revealHint(app, L, 2);
+  const [declared, statements] = /^Declare (.+?) in (\w+), then write (.+)$/.exec(last)?.slice(1, 4).filter((_, i) => i !== 1) ?? [];
+  const [block] = /^Declare .+? in (\w+),/.exec(last)?.slice(1) ?? [];
+  assert(declared && statements && block, `The last hint no longer says what to declare and write: ${last}`);
+  await step('edit', 'Write the program, save it, then press Check', async () => {
+    await select(app, '(* Goal', 'before');
+    await typeInEditor(app, `${block} ${declared}; END_${block}\n`);
+    await select(app, 'END_PROGRAM', 'before');
+    await typeInEditor(app, `${statements}\n`);
+    await save(app);
+    const passed = await pressCheck(app, pressed!);
+    assert(passed.kind === 'passed', `Check of the program of the hint says ${passed.kind}: ${passed.text}`);
+  });
+  await openStage(app, L, 'run');
+  const [again] = L.take('run', /Press (\w+)\./);
+  await step('run', 'Press Check', async () => {
+    const result = await pressCheck(app, again!);
+    assert(result.kind === 'passed', `Check says ${result.kind}.`);
+    const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
+    assert(result.text.includes(scenario!) && result.text.includes(asserts!), `The result does not name ${scenario} and ${asserts}: ${result.text}`);
+  });
+  const [run] = L.take('run', /press (Run \(F5\))/);
+  await step('run', `press ${run}`, async () => {
+    await app.click(button(run!, 'prefix'), `${run} on the toolbar`);
+    await app.until('the status rail to say Running', async () => ((await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') || undefined), 90_000);
+  });
+  // Observe: the plant answers the press of the start button; the facts of the plant say where the box is.
+  const [view] = L.take('run', /open the (3D view)/);
+  await step('run', `open the ${view}`, async () => {
+    await app.click(named('button', view!, 'document'), `the ${view}`);
+    await app.until(
+      `the ${view} to be the one shown`,
+      async () => (await app.eval<boolean>(`${named('button', view!, 'document')}?.getAttribute('aria-pressed') === 'true'`)) || undefined,
+    );
+    const panel = await app.eval<string>(`document.querySelector('[data-plant-panel]')?.innerText ?? ''`);
+    if (!(await app.visible(css('[data-plant-panel] canvas'))) || /not available|no está disponible/.test(panel))
+      app.note(`The ${view} cannot be drawn here: ${panel.slice(0, 200)}`);
+  });
+  // The Run output is on the Watch tab; the sensor is in the facts of the plant (its text announcements).
+  const [watchTab] = ['Watch'];
+  await app.click(tabNamed(watchTab), `the ${watchTab} tab`);
+  await app.until('the faceplate', async () => (await app.visible(css('[data-faceplate]'))) || undefined, 45_000);
+  const program = (await editorText(app)).match(/^PROGRAM (\w+)/m)![1]!;
+  await recordOutput(app, program, out1!);
+  await record(app, in2!, `return /Active:[^.]*\\b${in2}\\b/.test(document.querySelector('[data-plant-text]')?.textContent ?? '');`);
+  const runIs = (value: boolean) =>
+    app.eval<boolean>(`document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes(${value ? "'TRUE'" : "'FALSE'"}) ?? false`);
+  const emittedOnce = async () => /Emitted: 1\b/.test(await plantFacts(app));
+  let secondPress: { emitted: boolean; running: boolean; facts: string } | undefined;
+  await openStage(app, L, 'observe');
+  const trace = L.take('observe', /in the (trace)/)[0]!;
+  const zeroAt = Number((L.stage('predict').body.match(/at (\d+) ms and releases/) ?? [])[1]);
+  assert(zeroAt > 0, 'The text of Predict no longer says when the start button is pressed.');
+  // the push button of the plant that the sentence calls the start button: the one whose name begins with the input it is bound to
+  const startButton = await app.eval<string>(
+    `[...document.querySelectorAll('[data-plant-press]')].map((el) => el.getAttribute('data-plant-press') ?? '').find((name) => name.toLowerCase().startsWith(${JSON.stringify(in1!.toLowerCase())})) ?? ''`,
+  );
+  assert(startButton, `The plant has no push button that ${in1} is bound to.`);
+  await pause(500);
+  const pressedAt = await clock(app);
+  await step('observe', `Watch the box ride the belt in the ${view} and stop in front of the sensor`, async () => {
+    await holdPushButton(app, startButton, 'pointer', 200);
+    // the second question of Reflect, tried while the box rides: a second press of the start button
+    await app.until(`${out1} to turn ON`, async () => ((await runIs(true)) ? true : undefined), 30_000);
+    await holdPushButton(app, startButton, 'pointer', 200);
+    secondPress = { emitted: await emittedOnce(), running: await runIs(true), facts: await plantFacts(app) };
+    await app.until('the box to stop in front of the sensor', async () => (/Active:[^.]*\bEyeFar\b/.test(await plantFacts(app)) ? true : undefined), 30_000);
+    const facts = await plantFacts(app);
+    assert(/Emitted: 1\b/.test(facts) && /Dropped: 0\b/.test(facts), `The box was not emitted once and kept: ${facts}`);
+  });
+  // What Predict says, read from the run: Run before the press, after the release, and once the sensor sees the box
+  await step('predict', 'predict Run before the press', async () => {
+    const [end] = L.checkpoint('predict', /still OFF at the end, at (\d+) ms/);
+    const zero = pressedAt - zeroAt;
+    await app.until(`the end of the scenario, ${end} ms`, async () => ((await clock(app)) >= zero + Number(end) ? true : undefined), 30_000);
+    const run = await recorded(app, out1!);
+    const eye = await recorded(app, in2!);
+    const tolerance = 150;
+    const seenAt = (samples: Sample[], at: number) => valuesBetween(samples, at - tolerance, at + tolerance);
+    const [before] = L.checkpoint('predict', /Run OFF at (\d+) ms, before the press/);
+    assert(seenAt(run, zero + Number(before)).has(false) && seenAt(run, zero + Number(before)).size === 1, `Run is not OFF at ${before} ms.`);
+    const sensorOn = eye.find((sample) => sample.v)?.t;
+    assert(sensorOn !== undefined, `The sensor never saw the box: ${JSON.stringify(eye)} ${JSON.stringify(run)} now ${await clock(app)} ${await plantFacts(app)}`);
+    const running = run.find((sample) => sample.v && sample.t >= pressedAt - tolerance);
+    assert(running && running.t < sensorOn, `Run does not turn ON before the sensor sees the box: ${JSON.stringify(run)}`);
+    const released = pressedAt + 200;
+    assert(seenAt(run, released + 400).has(true) && seenAt(run, released + 400).size === 1, 'Run is not ON after the release while the box travels.');
+    const off = run.find((sample) => !sample.v && sample.t > running.t);
+    assert(off && off.t >= sensorOn - tolerance, `Run falls ${off ? Math.round(sensorOn - off.t) : '?'} ms before the sensor turns on, or never: ${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`);
+    assert(run.at(-1)!.v === false && !(await app.eval<boolean>(`document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes('TRUE') ?? false`)), `Run is not OFF at ${end} ms.`);
+  });
+
+  await step('observe', `compare it with the ${out1} output in the ${trace}`, async () => {
+    // GAP: the trace lists the samples of the virtual machine, not the outputs of the program.
+    await app.click(tabNamed(trace), `the ${trace} tab`);
+    await pause(1000);
+    const shown = await app.eval<string>(`document.querySelector('[role="tabpanel"][id^="console-panel-"]')?.innerText ?? ''`);
+    assert(!shown.includes(out1!), `The ${trace} tab lists ${out1} now: the sentence can be followed, so follow it and remove this gap.`);
+    app.note(
+      `NOT FOLLOWED: "compare it with the ${out1} output in the ${trace}": the ${trace} tab shows ${shown.split('\n')[3]?.replace(/\t/g, ' | ')} per sample and no ${out1}.`,
+    );
+    await app.click(tabNamed(watchTab), `the ${watchTab} tab`);
+  });
+
+  // Reflect is open now: Check passed.
+  assert(await reflectLocked(false), 'Reflect is still locked after Check passed.');
+  await openStage(app, L, 'reflect');
+  await step('reflect', 'What would a second press of Start do while the box travels?', async () => {
+    // tried during the ride (Observe): the belt already ran and the emitter holds one box, so nothing changed
+    assert(secondPress?.emitted && secondPress.running, `The second press changed something: ${secondPress?.facts}`);
+  });
+  await step('reflect', 'And with the box still standing in front of the sensor?', async () => {
+    await app.until('the box in front of the sensor', async () => (new RegExp(`Active:[^.]*\\b${in2}\\b`).test(await plantFacts(app)) ? true : undefined), 30_000);
+    await holdPushButton(app, startButton, 'pointer', 200);
+    await pause(500);
+    assert(await runIs(false), `${out1} is ON with the box in front of the sensor and ${in1} pressed.`);
+    assert(await emittedOnce(), `A second box came: ${await plantFacts(app)}`);
+    // the statement that decides it is the one that comes last
+    const text = await editorText(app);
+    assert(text.indexOf(`IF ${in2} THEN`) > text.indexOf(`IF ${in1} THEN`), `The statement on ${in2} does not come after the one on ${in1}.`);
+  });
+  await app.click(guideButton(translate('en', 'u3Guide.back')), 'Back in the Guide');
+  assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
+  assert((await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')), 'The Guide does not say the lesson was completed.');
+  assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');
+}
