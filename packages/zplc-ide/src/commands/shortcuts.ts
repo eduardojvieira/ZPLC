@@ -8,6 +8,8 @@
 export type Platform = 'darwin' | 'win32' | 'linux';
 
 export interface KeyChord {
+  /** The Control key itself, on every platform; `Mod` is Ctrl or Cmd. Only a chord that must not be Cmd on macOS uses it. */
+  ctrl?: true;
   mod: boolean;
   shift: boolean;
   alt: boolean;
@@ -48,6 +50,7 @@ export function parseChord(text: string): KeyChord {
   const chord: KeyChord = { mod: false, shift: false, alt: false, key: '' };
   for (const part of text.split('+')) {
     if (part === 'Mod') chord.mod = true;
+    else if (part === 'Ctrl') chord.ctrl = true;
     else if (part === 'Shift') chord.shift = true;
     else if (part === 'Alt') chord.alt = true;
     else chord.key = part.length === 1 ? part.toLowerCase() : (ARROWS[part] ?? PUNCTUATION[part] ?? part);
@@ -70,9 +73,11 @@ export function parseShortcut(shortcut: string): KeyChord[] {
  */
 export function chordMatches(chord: KeyChord, event: KeyEventLike): boolean {
   if (MODIFIER_KEYS.has(event.key)) return false;
-  const mod = event.ctrlKey || event.metaKey;
+  const mod = chord.ctrl ? event.ctrlKey && !event.metaKey : (event.ctrlKey || event.metaKey) === chord.mod;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  return key === chord.key && mod === chord.mod && event.shiftKey === chord.shift && event.altKey === chord.alt;
+  // Shift turns `-` into `_` on the keyboards that report the character.
+  const keyOk = key === chord.key || (chord.shift && chord.key === '-' && key === '_');
+  return keyOk && mod && event.shiftKey === chord.shift && event.altKey === chord.alt;
 }
 
 export interface KeyNames {
@@ -82,14 +87,14 @@ export interface KeyNames {
 }
 export const ENGLISH_KEY_NAMES: KeyNames = { ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt' };
 
-const MAC_SYMBOLS = { mod: '⌘', shift: '⇧', alt: '⌥' } as const;
+const MAC_SYMBOLS = { ctrl: '⌃', mod: '⌘', shift: '⇧', alt: '⌥' } as const;
 
 /** One chord as the person reads it: `Ctrl+Shift+P`, or `⌘⇧P` on macOS. */
 export function formatChord(chord: KeyChord, platform: Platform, names: KeyNames = ENGLISH_KEY_NAMES): string {
   const key = chord.key.length === 1 ? chord.key.toUpperCase() : chord.key;
   if (platform === 'darwin')
-    return `${chord.alt ? MAC_SYMBOLS.alt : ''}${chord.shift ? MAC_SYMBOLS.shift : ''}${chord.mod ? MAC_SYMBOLS.mod : ''}${key}`;
-  return [chord.mod ? names.ctrl : '', chord.shift ? names.shift : '', chord.alt ? names.alt : '', key]
+    return `${chord.ctrl ? MAC_SYMBOLS.ctrl : ''}${chord.alt ? MAC_SYMBOLS.alt : ''}${chord.shift ? MAC_SYMBOLS.shift : ''}${chord.mod ? MAC_SYMBOLS.mod : ''}${key}`;
+  return [chord.mod || chord.ctrl ? names.ctrl : '', chord.shift ? names.shift : '', chord.alt ? names.alt : '', key]
     .filter((part) => part !== '')
     .join('+');
 }
@@ -100,6 +105,11 @@ export function formatShortcut(shortcut: string, platform: Platform, names?: Key
     .join(' ');
 }
 
+/** The shortcut of a command on a platform: its own macOS shortcut where it declares one, the default everywhere else. */
+export function shortcutFor(command: { shortcut?: string; shortcutMac?: string }, platform: Platform): string | undefined {
+  return platform === 'darwin' && command.shortcutMac ? command.shortcutMac : command.shortcut;
+}
+
 /** The Electron accelerator of a single-chord shortcut; a two-step shortcut has none, because a menu cannot hold one. */
 export function toAccelerator(shortcut: string): string | null {
   const chords = parseShortcut(shortcut);
@@ -107,7 +117,7 @@ export function toAccelerator(shortcut: string): string | null {
   const chord = chords[0]!;
   // `+` joins the parts of an accelerator, so Electron names that key `Plus`.
   const key = chord.key === '+' ? 'Plus' : chord.key.length === 1 ? chord.key.toUpperCase() : chord.key;
-  return [chord.mod ? 'CmdOrCtrl' : '', chord.shift ? 'Shift' : '', chord.alt ? 'Alt' : '', key].filter((part) => part !== '').join('+');
+  return [chord.ctrl ? 'Ctrl' : chord.mod ? 'CmdOrCtrl' : '', chord.shift ? 'Shift' : '', chord.alt ? 'Alt' : '', key].filter((part) => part !== '').join('+');
 }
 
 export interface ShortcutBinding<Id extends string = string> {

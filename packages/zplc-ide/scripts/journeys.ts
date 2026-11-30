@@ -7130,7 +7130,8 @@ export const JOURNEYS: Journey[] = [
       await toggleTabFocus(app);
 
       // 3. Build: Ctrl+B; the result is written to Output and announced
-      await app.press('Ctrl+B');
+      // Mod+B: Command on macOS, where a raw Control+B is the editor's cursor-left (Monaco's emacs binding) and never reaches the app
+      await pressMod(app, 'Ctrl+B');
       await app
         .until('a successful build in Output', async () => /Built the project/.test(await outputText(app)) || undefined, 30_000)
         .catch(async (error: Error) => {

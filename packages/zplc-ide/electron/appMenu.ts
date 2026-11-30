@@ -8,6 +8,8 @@ export interface MenuCommand {
   titleKey: string;
   category: string;
   accelerator: string | null;
+  /** The accelerator on macOS, where it is not the default one (Back and Forward leave Option+Arrow to the text). */
+  macAccelerator?: string | null;
 }
 export interface MenuCategory {
   id: string;
@@ -56,7 +58,7 @@ export function buildMenuTemplate(
     commands
       .filter((command) => command.category === category)
       .map((command) => {
-        const accelerator = command.accelerator ?? historyKeys[command.id];
+        const accelerator = (isMac ? command.macAccelerator : null) ?? command.accelerator ?? historyKeys[command.id];
         return {
           label: t(command.titleKey),
           ...(accelerator ? { accelerator, registerAccelerator: isMac } : {}),

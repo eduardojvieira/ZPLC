@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { chordEvent, pressMod, shortcutName, shortcutText, selectOption, chooseByKeys, chooseOption, toggleTabFocus } from './journeyKeys';
+import { commandById } from '../src/commands/registry';
+import { chordEvent, pressMod, pressShortcut, shortcutName, shortcutText, selectOption, chooseByKeys, chooseOption, toggleTabFocus } from './journeyKeys';
 
 for (const platform of ['linux', 'win32'] as const) {
   test(`on ${platform} Ctrl is the Control modifier (2)`, () => {
@@ -178,4 +179,26 @@ test('on darwin Monaco toggles Tab focus with Ctrl+Shift+M', async () => {
   const sent: string[] = [];
   await toggleTabFocus({ press: async (chord: string) => void sent.push(chord) } as never, 'darwin');
   expect(sent).toEqual(['Ctrl+Shift+M']);
+});
+
+test('pressShortcut sends the chord the app declares for the platform: Option+Arrow on linux and win32, Control+Minus on macOS', async () => {
+  const sent: unknown[] = [];
+  const app = {
+    press: async (chord: string) => void sent.push(['press', chord]),
+    cdp: { command: async (_: string, p: { type: string; key: string; modifiers: number }) => void sent.push([p.type, p.key, p.modifiers]) },
+  } as never;
+  for (const platform of ['linux', 'win32', 'darwin'] as const) {
+    await pressShortcut(app, commandById('edit.goBack'), platform);
+    await pressShortcut(app, commandById('edit.goForward'), platform);
+  }
+  expect(sent).toEqual([
+    ['press', 'Alt+ArrowLeft'],
+    ['press', 'Alt+ArrowRight'],
+    ['press', 'Alt+ArrowLeft'],
+    ['press', 'Alt+ArrowRight'],
+    ['keyDown', '-', 2],
+    ['keyUp', '-', 2],
+    ['keyDown', '_', 10],
+    ['keyUp', '_', 10],
+  ]);
 });

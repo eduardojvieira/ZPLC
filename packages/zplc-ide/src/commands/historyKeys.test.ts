@@ -52,7 +52,7 @@ describe('Back and Forward keys by platform (FND-006)', () => {
     for (const platform of ['linux', 'win32'] as const) {
       expect(shortcutFor(back, platform)).toBe('Alt+Left');
       expect(shortcutFor(forward, platform)).toBe('Alt+Right');
-      expect(acceleratorsOn(platform)).toEqual({ back: 'Alt+Left', forward: 'Alt+Right' });
+      expect(acceleratorsOn(platform)).toEqual({ back: 'Alt+ArrowLeft', forward: 'Alt+ArrowRight' });
     }
   });
 

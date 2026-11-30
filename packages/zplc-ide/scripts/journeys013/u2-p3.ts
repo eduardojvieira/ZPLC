@@ -4,6 +4,8 @@ import { translate } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
+import { commandById } from '../../src/commands/registry';
+import { pressShortcut } from '../journeyKeys';
 
 const NAMES = ['PlaceOne', 'PlaceTwo', 'PlaceThree'] as const;
 const selected = (name: string) =>
@@ -51,11 +53,11 @@ export const journeysU2P3: Journey[] = [
 
       const expectShown = async (name: string, why: string) =>
         app.until(why, async () => (await app.eval<boolean>(selected(name))) || undefined);
-      await app.press('Alt+ArrowLeft');
+      await pressShortcut(app, commandById('edit.goBack'));
       await expectShown(NAMES[1], 'Back to the second document');
-      await app.press('Alt+ArrowLeft');
+      await pressShortcut(app, commandById('edit.goBack'));
       await expectShown(NAMES[0], 'Back to the first document');
-      await app.press('Alt+ArrowRight');
+      await pressShortcut(app, commandById('edit.goForward'));
       await expectShown(NAMES[1], 'Forward to the second document');
     },
   },
