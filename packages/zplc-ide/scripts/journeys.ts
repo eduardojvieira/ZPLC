@@ -41,6 +41,7 @@ import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
 import { journeysCourse } from './journeys/plantCourse';
+import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
@@ -8557,4 +8558,19 @@ export const JOURNEYS: Journey[] = [
   ...journeysSorting,
   ...journeysStations,
   ...journeysCourse,
+  {
+    // CRS-025: the first lesson of the course, followed sentence by sentence from the text Learn shows (journeys/courseText.ts).
+    name: 'CRS-025 the first lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    run: followFirstLesson,
+  },
+  {
+    name: 'CRS-025 the first plant lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    run: followFirstPlantLesson,
+  },
 ];
