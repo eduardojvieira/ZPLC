@@ -57,7 +57,8 @@ function reader(id: string): Reader {
       const { body } = stage(key);
       assert(
         body.includes(fragment),
-        `The fragment ${JSON.stringify(fragment)} is gone from the stage ${key} of ${id}: the text changed, and the journey follows words that are no longer there.`,
+        `The fragment ${JSON.stringify(fragment)} is gone from the stage ${key} of ${id}: the text changed, and the journey follows ` +
+          `words that are no longer there.`,
       );
       return sentenceWith(body, fragment);
     },
@@ -146,7 +147,8 @@ const editorText = (app: App) => monaco<string>(app, 'return editor?.getModel()?
 async function select(app: App, find: string, where: 'text' | 'before'): Promise<void> {
   const found = await monaco<boolean>(
     app,
-    `const match = editor?.getModel()?.findMatches(${JSON.stringify(find)}, false, false, true, null, false)[0]; if (!match) return false; ` +
+    `const match = editor?.getModel()?.findMatches(${JSON.stringify(find)}, false, false, true, null, false)[0]; if (!match) return ` +
+      `false; ` +
       `editor.focus(); editor.setSelection(${where === 'text' ? 'match.range' : 'match.range.collapseToStart()'}); return true;`,
   );
   assert(found, `The open file has no ${JSON.stringify(find)} to put the cursor on.`);
@@ -208,7 +210,8 @@ async function revealHint(app: App, lesson: Reader, level: number): Promise<stri
     `${name} to show its text`,
     async () =>
       (await app.eval<string | null>(
-        `(() => { const summary = ${named('summary', name, inGuide)}; return summary?.parentElement?.open ? summary.parentElement.querySelector('p')?.innerText ?? null : null; })()`,
+        `(() => { const summary = ${named('summary', name, inGuide)}; return summary?.parentElement?.open ? ` +
+          `summary.parentElement.querySelector('p')?.innerText ?? null : null; })()`,
       )) ?? undefined,
   );
   assert(shown === lesson.hint(level), `${name} shows other words than the text of the lesson: ${shown}`);
@@ -223,8 +226,10 @@ async function revealHint(app: App, lesson: Reader, level: number): Promise<stri
 async function pressRun(app: App, label: string): Promise<string[]> {
   // the notices the window shows while the press works: every text that appears in a status, alert or live region
   await app.eval(
-    `(() => { const seen = new Set(); window.__zplcNotices = seen; const take = () => { for (const el of document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')) ` +
-      `{ const text = (el.innerText ?? '').trim(); if (text) seen.add(text); } }; new MutationObserver(take).observe(document.body, { subtree: true, childList: true, characterData: true }); take(); })()`,
+    `(() => { const seen = new Set(); window.__zplcNotices = seen; const take = () => { for (const el of ` +
+      `document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')) ` +
+      `{ const text = (el.innerText ?? '').trim(); if (text) seen.add(text); } }; new MutationObserver(take).observe(document.body, { ` +
+      `subtree: true, childList: true, characterData: true }); take(); })()`,
   );
   await app.click(button(label, 'prefix'), `${label} on the toolbar`);
   await app
@@ -246,7 +251,8 @@ interface Sample {
  */
 async function record(app: App, name: string, expression: string): Promise<void> {
   await app.eval(
-    `(() => { const all = (window.__zplcRecordings ??= {}); if (all[${JSON.stringify(name)}]) clearInterval(all[${JSON.stringify(name)}].timer); ` +
+    `(() => { const all = (window.__zplcRecordings ??= {}); if ` +
+      `(all[${JSON.stringify(name)}]) clearInterval(all[${JSON.stringify(name)}].timer); ` +
       `const seen = []; const read = () => { ${expression} }; ` +
       // journey-time: this 20 ms is the sampling of the page, not a wait of the journey
       `const timer = setInterval(() => { const now = read(); if (now === null) return; ` +
@@ -256,8 +262,9 @@ async function record(app: App, name: string, expression: string): Promise<void>
 }
 /** The faceplate value of an output of a program, read from the Watch tab. */
 const outputOf = (program: string, output: string) =>
-  `const text = document.querySelector(${JSON.stringify(`[data-output="${program}.${output}"] [data-output-value]`)})?.textContent ?? ''; ` +
-  `return /TRUE|FALSE/.test(text) ? text.includes('TRUE') : null;`;
+  `const text = document.querySelector(${JSON.stringify(
+    `[data-output="${program}.${output}"] [data-output-value]`,
+  )})?.textContent ?? ''; ` + `return /TRUE|FALSE/.test(text) ? text.includes('TRUE') : null;`;
 const recordOutput = (app: App, program: string, output: string) => record(app, output, outputOf(program, output));
 const recorded = (app: App, name: string) => app.eval<Sample[]>(`window.__zplcRecordings?.[${JSON.stringify(name)}]?.seen ?? []`);
 const clock = (app: App) => app.eval<number>(`performance.now()`);
@@ -336,7 +343,9 @@ export async function followFirstLesson(app: App): Promise<void> {
   const reflectAt = entry.text.en.stages.findIndex((stage) => stage.key === 'reflect') + 1;
   const locked = (opened: boolean) =>
     app.eval<boolean>(
-      `${named('button', translate('en', 'u3Guide.jump', { n: reflectAt }), inGuide)}?.getAttribute('aria-disabled') === ${opened ? 'null' : "'true'"}`,
+      `${named('button', translate('en', 'u3Guide.jump', { n: reflectAt }), inGuide)}?.getAttribute('aria-disabled') === ${
+        opened ? 'null' : "'true'"
+      }`,
     );
   assert(await locked(false), 'Reflect is not locked before the lesson is passed.');
 
@@ -445,7 +454,8 @@ export async function followFirstLesson(app: App): Promise<void> {
       const seen = valuesBetween(samples, zero + at - tolerance, zero + at + tolerance);
       assert(
         seen.has(value),
-        `Predict says ${lamp} is ${value ? 'ON' : 'OFF'} at ${at} ms; the run shows ${JSON.stringify([...seen])} around it (changes: ${JSON.stringify(samples.map((x) => [Math.round(x.t - zero), x.v]))}).`,
+        `Predict says ${lamp} is ${value ? 'ON' : 'OFF'} at ${at} ms; the run shows ${JSON.stringify([...seen])} around it ` +
+          `(changes: ${JSON.stringify(samples.map((x) => [Math.round(x.t - zero), x.v]))}).`,
       );
     }
   });
@@ -473,10 +483,13 @@ export async function followFirstLesson(app: App): Promise<void> {
       },
       30_000,
     );
-    // GAP: the sentence names a column the trace has not. Studio shows what the note below says; the journey does not follow Lamp elsewhere.
+    // GAP: the sentence names a column the trace has not. Studio shows what the note below says; the journey does not follow Lamp
+    // elsewhere.
     assert(!shown.includes(lamp!), `The ${trace} tab lists ${lamp} now: the sentence can be followed, so follow it and remove this gap.`);
     app.note(
-      `NOT FOLLOWED: "Open the ${trace} of the run and follow ${lamp}": the ${trace} tab shows ${shown.split('\n')[3]?.replace(/\t/g, ' | ')} per sample and no ${lamp}.`,
+      `NOT FOLLOWED: "Open the ${trace} of the run and follow ${lamp}": the ${trace} tab shows ${shown
+        .split('\n')[3]
+        ?.replace(/\t/g, ' | ')} per sample and no ${lamp}.`,
     );
   });
   // What the sentence says of Lamp, read from the Watch tab (the trace has no Lamp): it changes state about every half of the 1000 ms.
@@ -552,7 +565,9 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   const reflectAt = entry.text.en.stages.findIndex((stage) => stage.key === 'reflect') + 1;
   const reflectLocked = (locked: boolean) =>
     app.eval<boolean>(
-      `${named('button', translate('en', 'u3Guide.jump', { n: reflectAt }), inGuide)}?.getAttribute('aria-disabled') === ${locked ? "'true'" : 'null'}`,
+      `${named('button', translate('en', 'u3Guide.jump', { n: reflectAt }), inGuide)}?.getAttribute('aria-disabled') === ${
+        locked ? "'true'" : 'null'
+      }`,
     );
   assert(await reflectLocked(true), 'Reflect is not locked before the lesson is passed.');
 
@@ -656,7 +671,9 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await record(app, in2!, `return /Active:[^.]*\\b${in2}\\b/.test(document.querySelector('[data-plant-text]')?.textContent ?? '');`);
   const runIs = (value: boolean) =>
     app.eval<boolean>(
-      `document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes(${value ? "'TRUE'" : "'FALSE'"}) ?? false`,
+      `document.querySelector('[data-output$=".${out1}"] [data-output-value]')?.textContent?.includes(${
+        value ? "'TRUE'" : "'FALSE'"
+      }) ?? false`,
     );
   const emittedOnce = async () => /Emitted: 1\b/.test(await plantFacts(app));
   let secondPress: { emitted: boolean; running: boolean; facts: string } | undefined;
@@ -666,7 +683,8 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   assert(zeroAt > 0, 'The text of Predict no longer says when the start button is pressed.');
   // the push button of the plant that the sentence calls the start button: the one whose name begins with the input it is bound to
   const startButton = await app.eval<string>(
-    `[...document.querySelectorAll('[data-plant-press]')].map((el) => el.getAttribute('data-plant-press') ?? '').find((name) => name.toLowerCase().startsWith(${JSON.stringify(in1!.toLowerCase())})) ?? ''`,
+    `[...document.querySelectorAll('[data-plant-press]')].map((el) => el.getAttribute('data-plant-press') ?? '').find((name) => ` +
+      `name.toLowerCase().startsWith(${JSON.stringify(in1!.toLowerCase())})) ?? ''`,
   );
   assert(startButton, `The plant has no push button that ${in1} is bound to.`);
   await pause(500);
@@ -687,10 +705,14 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   });
   // What Predict says, read from the run: Run before the press, after the release, and once the sensor sees the box
   await step('predict', 'predict Run before the press', async () => {
-    // "Run OFF at 100 ms, before the press; ON after it, also once the button is released; OFF as soon as EyeFar sees the box, and still OFF at the end, at 8000 ms."
+    // "Run OFF at 100 ms, before the press; ON after it, also once the button is released; OFF as soon as EyeFar sees the box, and still
+    // OFF at the end, at 8000 ms."
     const [beforeValue, before, afterValue, sensorValue, endValue, end] = L.checkpoint(
       'predict',
-      /Run (OFF|ON) at (\d+) ms, before the press; (ON|OFF) after it, also once the button is released; (OFF|ON) as soon as \w+ sees the box, and still (OFF|ON) at the end, at (\d+) ms/,
+      new RegExp(
+        'Run (OFF|ON) at (\\d+) ms, before the press; (ON|OFF) after it, also once the button is released; ' +
+          '(OFF|ON) as soon as \\w+ sees the box, and still (OFF|ON) at the end, at (\\d+) ms',
+      ),
     );
     const on = (word: string | undefined) => word === 'ON';
     const zero = pressedAt - zeroAt;
@@ -714,7 +736,9 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
       const seen = valuesBetween(run, at - tolerance, until);
       assert(
         seen.size === 1 && seen.has(value),
-        `Predict says ${out1} is ${value ? 'ON' : 'OFF'} ${when}; the run shows ${JSON.stringify([...seen])} there (${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}).`,
+        `Predict says ${out1} is ${value ? 'ON' : 'OFF'} ${when}; the run shows ${JSON.stringify([...seen])} there ` +
+          `(${out1} ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ` +
+          `${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}).`,
       );
     };
     // "before the press": the window ends where the press begins
@@ -726,7 +750,9 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const fall = run.find((sample) => sample.v === on(sensorValue) && sample.t > pressedAt);
     assert(
       fall && fall.t >= sensorOn - tolerance && fall.t <= sensorOn + 2 * tolerance,
-      `Run does not become ${sensorValue} as soon as ${in2} sees the box: ${JSON.stringify(run.map((x) => [Math.round(x.t - zero), x.v]))}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
+      `Run does not become ${sensorValue} as soon as ${in2} sees the box: ${JSON.stringify(
+        run.map((x) => [Math.round(x.t - zero), x.v]),
+      )}, ${in2} ${JSON.stringify(eye.map((x) => [Math.round(x.t - zero), x.v]))}.`,
     );
     assert(run.at(-1)!.v === on(endValue), `Run is not ${endValue} at the end, at ${end} ms.`);
   });
@@ -737,7 +763,9 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const shown = await app.eval<string>(`document.querySelector('[role="tabpanel"][id^="console-panel-"]')?.innerText ?? ''`);
     assert(!shown.includes(out1!), `The ${trace} tab lists ${out1} now: the sentence can be followed, so follow it and remove this gap.`);
     app.note(
-      `NOT FOLLOWED: "compare it with the ${out1} output in the ${trace}": the ${trace} tab shows ${shown.split('\n')[3]?.replace(/\t/g, ' | ')} per sample and no ${out1}.`,
+      `NOT FOLLOWED: "compare it with the ${out1} output in the ${trace}": the ${trace} tab shows ${shown
+        .split('\n')[3]
+        ?.replace(/\t/g, ' | ')} per sample and no ${out1}.`,
     );
     await app.click(tabNamed(watchTab), `the ${watchTab} tab`);
   });
