@@ -19,8 +19,8 @@ A spray booth has an extractor fan and a spray gun. This is its description.
 
 Step 1 gives the table of signals.
 
-| Name     | Kind   | Meaning                               |
-| -------- | ------ | ------------------------------------- |
+| Name     | Kind   | Meaning                                |
+| -------- | ------ | -------------------------------------- |
 | Start    | Input  | TRUE while the start button is pressed |
 | Stop     | Input  | TRUE while the stop button is pressed  |
 | DoorOpen | Input  | TRUE while the door is open            |
