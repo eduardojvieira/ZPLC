@@ -3906,13 +3906,15 @@ export const JOURNEYS: Journey[] = [
         .until('a step after the transition', async () => (await nodes()) === before + 2 || undefined)
         .catch(async (error: Error) => {
           // Open on the hosted macOS runner (nightly 46475995243): where the key went and what the editor said about it.
-          const screen = await app.eval<string>(
-            `JSON.stringify({ nodes: document.querySelectorAll('.react-flow__node').length, selected:` +
-              ` [...document.querySelectorAll('.react-flow__node.selected')]` +
-              `.map((el) => el.getAttribute('data-id')), status: document.querySelector('[data-visual-status]')?.textContent, focus: ` +
-              `document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 60), pickers: ` +
-              `document.querySelectorAll('[data-keyboard-picker]').length, hasFocus: document.hasFocus() })`,
-          );
+          const screen = await app
+            .eval<string>(
+              `JSON.stringify({ nodes: document.querySelectorAll('.react-flow__node').length, selected:` +
+                ` [...document.querySelectorAll('.react-flow__node.selected')]` +
+                `.map((el) => el.getAttribute('data-id')), status: document.querySelector('[data-visual-status]')?.textContent, focus: ` +
+                `document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 60), pickers: ` +
+                `document.querySelectorAll('[data-keyboard-picker]').length, hasFocus: document.hasFocus() })`,
+            )
+            .catch((e: Error) => `(unreadable: ${e.message})`);
           throw new Error(`${error.message}; after S (${before} nodes at the start) the editor says ${screen}`);
         });
       await app.press('F2');

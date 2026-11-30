@@ -175,26 +175,29 @@ export const journeysManipulator: Journey[] = [
       );
       await holdPushButton(app, 'StartButton', 'keyboard');
       const state = () => app.eval<Q4State>('window.__q4');
-      let stretch: string[];
+      let ended: Q4State;
       try {
-        stretch = await untilFacts(
+        // 45 s on Linux, 180 s on Windows: the wait ends, with its account, before the cap (the gantry stops after its 8 boxes, about 48 s)
+        ended = await untilFacts(
           app,
           'the gantry to move through six positions with the situation unchanged',
           async () => {
             const q = await state();
-            assert(q.bad === '', q.bad);
-            return q.stretch ?? false;
+            return (q.bad !== '' || q.stretch !== null) && q;
           },
-          90_000,
+          15_000,
         );
       } catch (error) {
-        const q = await state();
+        const q = await state().catch((): undefined => undefined);
+        if (!q) throw error;
         throw new Error(
           `${(error as Error).message}; the page sampled ${q.samples} times (longest gap ${Math.round(q.gap)} ms), the longest stretch ` +
             `of unchanged facts held ${q.longest} positions, the last stretch held ${q.positions.length}` +
             (q.poisoned ? ` (${q.poisoned})` : ''),
         );
       }
+      assert(ended.bad === '', ended.bad);
+      const stretch = ended.stretch ?? [];
       app.note(`quiet while the gantry showed ${stretch.length} positions, for example ${stretch.slice(0, 2).join(' | ')}`);
     },
   },

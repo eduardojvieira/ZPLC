@@ -377,8 +377,14 @@ async function main(): Promise<void> {
 }
 
 if (import.meta.main) {
-  await main();
-  // On Windows the event loop keeps a handle of the stopped harness and the process never ended by itself: every shard whose journeys
-  // all passed was cut by the limit of its job. A failure has already left with its own code.
-  process.exit(0);
+  // `process.exit` drops the failure code Bun gives a run with an error nobody awaited or caught, so the run keeps it itself.
+  const failed = (error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  };
+  process.on('unhandledRejection', failed);
+  process.on('uncaughtException', failed);
+  await main().catch(failed);
+  // A handle that outlives the stopped harness must not keep a finished run until the limit of its job (nightly 46475995243, Windows).
+  process.exit();
 }
