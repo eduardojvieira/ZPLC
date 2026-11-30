@@ -36,23 +36,23 @@
       "key": "observe",
       "title": "Observe",
       "body": "Follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at {{t:100}} ms. Full comes ON with the third car at {{t:500}} ms and the fourth signal at the entry, at {{t:700}} ms, changes nothing. The first exit at {{t:900}} ms puts Full OFF, and Empty comes ON at {{t:1300}} ms with the third exit. The signal at the exit at {{t:1500}} ms changes nothing, so the car that enters at {{t:1700}} ms puts Empty OFF. Clear puts Empty ON at {{t:2100}} ms, and a car at the entry and a car at the exit in the same scan, at {{t:2500}} ms, leave Empty OFF.",
-      "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals that no car can cause changed nothing."
+      "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals at {{t:700}} and {{t:1500}} ms changed nothing."
     },
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The exit sensor signals at {{t:1500}} ms, when the car park is already empty. What would a counter that takes one away at every signal hold after it, and what would Empty show after the car that enters at {{t:1700}} ms?",
-      "checkpoint": "You can say what the count would be after the signal at {{t:1500}} ms, and why a car that is inside would then not be shown as a car inside."
+      "body": "The entry sensor signals at {{t:700}} ms, when three cars are already inside. What would a counter that adds one at every signal of CarIn and takes one away at every signal of CarOut hold after it, and what would Full show at {{t:1050}} ms, after the first car has left, and Empty at {{t:1450}} ms, after the third?",
+      "checkpoint": "You can say what that count would be after the signal at {{t:700}} ms, and why Full would still be ON at {{t:1050}} ms and Empty still OFF at {{t:1450}} ms."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:1050}} ms and at {{t:1850}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+      "text": "Open the trace at {{t:1050}} ms and at {{t:1450}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
     },
     {
       "level": 2,
-      "text": "Add VAR Cars : CTUD; END_VAR under the declarations of the inputs and the outputs and write Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; The call goes in the program on every scan. PV is the capacity of the car park. QU is TRUE while the count is at PV or above, and QD is TRUE while it is at zero or below, so each lamp copies one of them. The two conditions of the call read QU and QD as they were after the call of the scan before, and they keep a signal that can cause no change from reaching the counter."
+      "text": "Add VAR Cars : CTUD; END_VAR under the declarations of the inputs and the outputs and write Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; The call goes in the program on every scan. PV is the capacity of the car park. QU is TRUE while the count is at PV or above, and QD is TRUE while it is at zero or below, so each lamp copies one of them. The two conditions of the call read QU and QD as they were after the call of the scan before, so CU stays FALSE while the count was at its top in the scan before, and CD while it was at zero: the signals at {{t:700}} and {{t:1500}} ms do not reach the counter."
     }
   ],
   "faultCases": ["The starting program has no counter and never writes the lamps, so Empty is OFF at {{t:50}} ms, when no car is inside."]

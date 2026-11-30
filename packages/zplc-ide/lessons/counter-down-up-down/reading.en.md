@@ -6,7 +6,7 @@ Every counter keeps a number, the **current value**, written `CV`. Each one also
 
 ## Counting down: the CTD
 
-The **CTD**, the down counter, is a function block like the CTU of the pulse counter lesson. You declare an instance, call it once on every scan and read its outputs after the call. It has three inputs and two outputs.
+The **CTD**, the down counter, is a function block like the CTU of the pulse counter lesson. That lesson met the CTD briefly; here it gets a page of its own. You declare an instance, call it once on every scan and read its outputs after the call. It has three inputs and two outputs.
 
 - **CD**, count down, a BOOL. Each rising edge of CD takes one away from CV.
 - **LD**, load, a BOOL. While LD is TRUE, CV is PV.
@@ -50,7 +50,7 @@ caption: A refill loads four, four sales take the count to zero, and a fifth sig
 
 ## Counting both ways: the CTUD
 
-The **CTUD**, the up and down counter, is a CTU and a CTD in one block, with one CV. Besides the inputs of the two it has a reset, and it has two outputs.
+The **CTUD**, the up and down counter, is a CTU and a CTD in one block, with one CV and one PV. It has five inputs and three outputs.
 
 - **CU**, count up, a BOOL. Each rising edge of CU adds one to CV.
 - **CD**, count down, a BOOL. Each rising edge of CD takes one away.
@@ -61,7 +61,7 @@ The **CTUD**, the up and down counter, is a CTU and a CTD in one block, with one
 - **QD**, a BOOL, TRUE while CV is zero or below.
 - **CV**, an INT: the count now.
 
-A call looks like `Level(CU := Up, CD := Down, R := Clear, LD := FALSE, PV := 3);` and goes in the program on every scan. ZPLC ran a CTUD with PV set to three and this is what its outputs did:
+A call looks like `Level(CU := Up, CD := Down, R := ToZero, LD := ToTop, PV := 8);` and goes in the program on every scan. ZPLC ran a CTUD with PV set to three and this is what its outputs did:
 
 | What came in         | CV  | QU  | QD  |
 | -------------------- | --- | --- | --- |
@@ -79,7 +79,7 @@ The count went past PV, up to five, and below zero, down to minus two. `QU` and 
 What else the runs showed:
 
 - A rising edge of CU and a rising edge of CD in the same scan cancel each other: CV stayed at two.
-- While R was TRUE, CV was zero and the edges that came on CU were not counted. An edge that was already TRUE when R fell was not counted either: the input has to fall and rise again. The same held for LD and CD.
+- While R was TRUE, CV was zero and the edges that came on CU were not counted. A signal that was already TRUE when R fell was not counted either: the input has to fall and rise again. The same held for LD and CD.
 - With R and LD both TRUE, CV was zero: R won.
 - A call that is skipped sees nothing. A signal that rose and fell during the scans without the call was lost, and an R pressed in those scans did nothing: QU stayed ON.
 
@@ -120,4 +120,4 @@ options:
 
 ## What you will do in the practice
 
-A car park has three spaces, a sensor at the entry, a sensor at the exit and a Clear button that the attendant presses at closing time. The starting program has no counter and writes nothing. You will make the lamps Full and Empty show what is inside, decide what the signals of the sensors may and may not change, and then press {{ui:learn.check}}. The scenario sends signals at the entry and at the exit and presses Clear in {{t:2900}} ms.
+A car park has three spaces, a sensor at the entry, a sensor at the exit and a Clear button that the attendant presses at closing time. The starting program has no counter and writes nothing. You will make the lamps Full and Empty show what is inside, decide what the signals of the sensors may and may not change, and then press {{ui:learn.check}}. The scenario lasts {{t:2900}} ms: it sends signals at the entry and at the exit, and presses Clear once.

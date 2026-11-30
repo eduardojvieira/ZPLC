@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/CarPark.st, las entradas CarIn y CarOut son los sensores del carril de entrada y del carril de salida de un estacionamiento de tres plazas, cada uno en TRUE un breve tiempo mientras pasa un auto, y Clear es el pulsador que el encargado pulsa a la hora del cierre. Full es la lámpara que debe estar en ON mientras hay tres autos dentro y Empty es la lámpara que debe estar en ON mientras no hay ninguno. Clear pone la cuenta de nuevo en ningún auto. Un auto al que se rechaza en la barrera de un estacionamiento lleno pasa igualmente por el sensor de entrada, y un auto que estaba estacionado antes de que empezara la cuenta pasa igualmente por el sensor de salida de uno vacío: esa señal no es un auto que esté dentro, y las lámparas deben seguir diciendo la verdad después de ella. Usted declara el contador.",
+      "body": "En src/CarPark.st, las entradas CarIn y CarOut son los sensores del carril de entrada y del carril de salida de un estacionamiento de tres plazas, cada uno en TRUE un breve tiempo mientras pasa un auto, y Clear es el pulsador que el encargado pulsa a la hora del cierre. Full es la lámpara que debe estar en ON mientras hay tres autos dentro y Empty es la lámpara que debe estar en ON mientras no hay ninguno. Clear deja la cuenta otra vez en cero autos. Un auto al que se rechaza en la barrera de un estacionamiento lleno pasa igualmente por el sensor de entrada, y un auto que estaba estacionado antes de que empezara la cuenta pasa igualmente por el sensor de salida de uno vacío: esa señal no es un auto que esté dentro, y las lámparas deben seguir diciendo la verdad después de ella. Usted declara el contador.",
       "checkpoint": "Usted puede decir cuándo deben estar en ON Full y Empty, y qué debe cambiar una señal en la entrada de un estacionamiento lleno o en la salida de uno vacío."
     },
     {
@@ -36,23 +36,23 @@
       "key": "observe",
       "title": "Observe",
       "body": "Siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los {{t:100}} ms. Full pasa a ON con el tercer auto a los {{t:500}} ms, y la cuarta señal en la entrada, a los {{t:700}} ms, no cambia nada. La primera salida, a los {{t:900}} ms, pone Full en OFF, y Empty pasa a ON a los {{t:1300}} ms con la tercera salida. La señal en la salida a los {{t:1500}} ms no cambia nada, así que el auto que entra a los {{t:1700}} ms pone Empty en OFF. Clear pone Empty en ON a los {{t:2100}} ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los {{t:2500}} ms, dejan Empty en OFF.",
-      "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales que ningún auto puede causar no cambiaron nada."
+      "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales de los {{t:700}} y {{t:1500}} ms no cambiaron nada."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "El sensor de salida da una señal a los {{t:1500}} ms, cuando el estacionamiento ya está vacío. ¿Qué cuenta tendría un contador que resta uno en cada señal después de ella, y qué mostraría Empty después del auto que entra a los {{t:1700}} ms?",
-      "checkpoint": "Usted puede decir qué cuenta habría después de la señal de los {{t:1500}} ms, y por qué un auto que está dentro no se mostraría entonces como un auto que está dentro."
+      "body": "El sensor de entrada da una señal a los {{t:700}} ms, cuando ya hay tres autos dentro. ¿Qué cuenta tendría después de ella un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y qué mostrarían Full a los {{t:1050}} ms, después de salir el primer auto, y Empty a los {{t:1450}} ms, después de salir el tercero?",
+      "checkpoint": "Usted puede decir qué cuenta habría después de la señal de los {{t:700}} ms, y por qué Full seguiría en ON a los {{t:1050}} ms y Empty seguiría en OFF a los {{t:1450}} ms."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:1050}} ms y a los {{t:1850}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+      "text": "Abra la traza a los {{t:1050}} ms y a los {{t:1450}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
     },
     {
       "level": 2,
-      "text": "Añada VAR Cars : CTUD; END_VAR debajo de las declaraciones de las entradas y de las salidas y escriba Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; La llamada va en el programa en cada ciclo de escaneo. PV es la capacidad del estacionamiento. QU está en TRUE mientras la cuenta está en PV o por encima, y QD está en TRUE mientras está en cero o por debajo, así que cada lámpara copia una de ellas. Las dos condiciones de la llamada leen QU y QD como quedaron después de la llamada del ciclo de escaneo anterior, y impiden que llegue al contador una señal que no puede causar ningún cambio."
+      "text": "Añada VAR Cars : CTUD; END_VAR debajo de las declaraciones de las entradas y de las salidas y escriba Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; La llamada va en el programa en cada ciclo de escaneo. PV es la capacidad del estacionamiento. QU está en TRUE mientras la cuenta está en PV o por encima, y QD está en TRUE mientras está en cero o por debajo, así que cada lámpara copia una de ellas. Las dos condiciones de la llamada leen QU y QD como quedaron después de la llamada del ciclo de escaneo anterior, así que CU se queda en FALSE mientras la cuenta estaba en su tope en el ciclo de escaneo anterior, y CD mientras estaba en cero: las señales de los {{t:700}} y {{t:1500}} ms no llegan al contador."
     }
   ],
   "faultCases": [

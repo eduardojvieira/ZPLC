@@ -6,7 +6,7 @@ Todo contador guarda un número, el **valor actual**, que se escribe `CV`. Cada 
 
 ## Contar hacia abajo: el CTD
 
-El **CTD**, el contador descendente, es un bloque de función como el CTU de la lección de contadores de pulsos. Se declara una instancia, se llama una vez en cada ciclo de escaneo y se leen sus salidas después de la llamada. Tiene tres entradas y dos salidas.
+El **CTD**, el contador descendente, es un bloque de función como el CTU de la lección de contadores de pulsos. Esa lección presentó el CTD de pasada; aquí tiene una página propia. Se declara una instancia, se llama una vez en cada ciclo de escaneo y se leen sus salidas después de la llamada. Tiene tres entradas y dos salidas.
 
 - **CD**, contar hacia abajo, un BOOL. Cada flanco ascendente de CD resta uno a CV.
 - **LD**, carga, un BOOL. Mientras LD está en TRUE, CV vale PV.
@@ -50,7 +50,7 @@ caption: Una reposición carga cuatro, cuatro ventas llevan la cuenta a cero y u
 
 ## Contar en los dos sentidos: el CTUD
 
-El **CTUD**, el contador ascendente y descendente, es un CTU y un CTD en un solo bloque, con un único CV. Además de las entradas de los dos tiene una puesta a cero, y tiene dos salidas.
+El **CTUD**, el contador ascendente y descendente, es un CTU y un CTD en un solo bloque, con un único CV y un único PV. Tiene cinco entradas y tres salidas.
 
 - **CU**, contar hacia arriba, un BOOL. Cada flanco ascendente de CU suma uno a CV.
 - **CD**, contar hacia abajo, un BOOL. Cada flanco ascendente de CD resta uno.
@@ -61,7 +61,7 @@ El **CTUD**, el contador ascendente y descendente, es un CTU y un CTD en un solo
 - **QD**, un BOOL, en TRUE mientras CV está en cero o por debajo.
 - **CV**, un INT: la cuenta ahora.
 
-Una llamada se escribe `Level(CU := Up, CD := Down, R := Clear, LD := FALSE, PV := 3);` y va en el programa en cada ciclo de escaneo. ZPLC ejecutó un CTUD con PV en tres y esto fue lo que hicieron sus salidas:
+Una llamada se escribe `Level(CU := Up, CD := Down, R := ToZero, LD := ToTop, PV := 8);` y va en el programa en cada ciclo de escaneo. ZPLC ejecutó un CTUD con PV en tres y esto fue lo que hicieron sus salidas:
 
 | Qué llegó                 | CV  | QU  | QD  |
 | ------------------------- | --- | --- | --- |
@@ -79,7 +79,7 @@ La cuenta pasó de PV, hasta cinco, y bajó de cero, hasta menos dos. `QU` y `QD
 Qué más mostraron las ejecuciones:
 
 - Un flanco ascendente de CU y un flanco ascendente de CD en el mismo ciclo de escaneo se anulan: CV siguió en dos.
-- Mientras R estuvo en TRUE, CV valió cero y los flancos que llegaron a CU no se contaron. Un flanco que ya estaba en TRUE cuando R cayó tampoco se contó: la entrada tiene que caer y volver a subir. Lo mismo valió para LD y CD.
+- Mientras R estuvo en TRUE, CV valió cero y los flancos que llegaron a CU no se contaron. Una señal que ya estaba en TRUE cuando R cayó tampoco se contó: la entrada tiene que caer y volver a subir. Lo mismo valió para LD y CD.
 - Con R y LD en TRUE a la vez, CV valió cero: ganó R.
 - Una llamada que se omite no ve nada. Una señal que subió y cayó durante los ciclos de escaneo sin llamada se perdió, y un R pulsado en esos ciclos no hizo nada: QU siguió en ON.
 
@@ -120,4 +120,4 @@ options:
 
 ## Qué hará en la práctica
 
-Un estacionamiento tiene tres plazas, un sensor en la entrada, un sensor en la salida y un pulsador Clear que el encargado pulsa a la hora del cierre. El proyecto inicial no tiene ningún contador y no escribe nada. Usted hará que las lámparas Full y Empty muestren lo que hay dentro, decidirá qué pueden y qué no pueden cambiar las señales de los sensores, y después pulsará {{ui:learn.check}}. El escenario da señales en la entrada y en la salida y pulsa Clear en {{t:2900}} ms.
+Un estacionamiento tiene tres plazas, un sensor en la entrada, un sensor en la salida y un pulsador Clear que el encargado pulsa a la hora del cierre. El proyecto inicial no tiene ningún contador y no escribe nada. Usted hará que las lámparas Full y Empty muestren lo que hay dentro, decidirá qué pueden y qué no pueden cambiar las señales de los sensores, y después pulsará {{ui:learn.check}}. El escenario dura {{t:2900}} ms: da señales en la entrada y en la salida, y pulsa Clear una vez.
