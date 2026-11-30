@@ -53,7 +53,7 @@ Las áreas son `I` (entradas), `Q` (salidas) y `M` (memoria). Una dirección que
 
 ## Atrás, Adelante y la ubicación del documento
 
-**Ir atrás** (`Alt+Izquierda`, o `Ctrl+-` en macOS) e **Ir adelante** (`Alt+Derecha`, o `Ctrl+Shift+-` en macOS) recorren los lugares que usted visitó: un archivo y la posición en él, sin importar cómo llegó (una pestaña, el navegador, un problema, un resultado de búsqueda o una referencia). Se conservan los últimos 50 lugares.
+**Ir atrás** (`Alt+Izquierda`, o `Ctrl+-` en macOS) e **Ir adelante** (`Alt+Derecha`, o `Ctrl+Mayús+-` en macOS) recorren los lugares que usted visitó: un archivo y la posición en él, sin importar cómo llegó (una pestaña, el navegador, un problema, un resultado de búsqueda o una referencia). Se conservan los últimos 50 lugares.
 
 Sobre un documento que pertenece al proyecto, la barra de ubicación muestra dónde está entre los objetos del PLC: el proyecto, su grupo y el objeto. Cada paso es un botón que muestra ese grupo en el navegador. La revisión de un cambio, las Preferencias, la Configuración del proyecto y el documento de la planta no tienen barra de ubicación.
 

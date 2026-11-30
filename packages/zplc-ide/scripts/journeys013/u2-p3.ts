@@ -12,8 +12,9 @@ const selected = (name: string) =>
   `document.querySelector('[id="editor-tab-file:src/${name}.st"]')?.getAttribute('aria-selected') === 'true'`;
 
 /**
- * Journeys of task U2-P3 (plan-u2.md): Back and Forward through the places visited. Alt+Left and Alt+Right reach the renderer's
- * shortcut handler (a key sent through the debugger does not reach the menu accelerator, which a person's key would).
+ * Journeys of task U2-P3 (plan-u2.md): Back and Forward through the places visited. The journey presses the chord the app declares
+ * for the platform (Alt+Left and Alt+Right; Ctrl+- and Ctrl+Shift+- on macOS), which reaches the renderer's shortcut handler (a key
+ * sent through the debugger does not reach the menu accelerator, which a person's key would).
  */
 export const journeysU2P3: Journey[] = [
   {
