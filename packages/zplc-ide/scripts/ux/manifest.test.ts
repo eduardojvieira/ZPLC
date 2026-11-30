@@ -246,7 +246,8 @@ describe('the surfaces that only lacked a way in', () => {
     expect(by.get('learn.reading')?.lesson).toEqual({ id: 'ld-no-nc-contacts', stage: 'reading' });
     expect(by.get('learn.tryIt')?.lesson?.stage).toBe('reading');
     expect(by.get('learn.readingFrame')?.lesson?.stage).toBe('reading');
-    expect(unreached.find((entry) => entry.surface === 'editor.config.plantMap')?.reason).toContain('U3-P4');
+    expect(by.get('editor.config.plantMap')?.command).toBe('project.plantMap');
+    expect(unreached.map((entry) => entry.surface)).not.toContain('editor.config.plantMap');
     expect(by.get('secondary.guide')?.lesson?.stage).toBe('exercise');
     expect(by.get('learn.exercise')?.lesson?.stage).toBe('exercise');
     expect(by.get('plant.operate')?.command).toBe('view.plant');
@@ -270,8 +271,16 @@ describe('the conditions of the golden-journey surfaces (D-36)', () => {
 
 describe('where a capture may write (S2)', () => {
   test('UXV-003 an --out is refused unless it is a folder inside a .cache folder, so that a typo never deletes real work', () => {
-    for (const bad of ['/', '/home/someone', '/home/someone/Documents', '/tmp/x', '/home/someone/.cache', 'relative/dir'])
+    for (const bad of ['/', '/home/someone', '/home/someone/Documents', '/tmp/x', '/home/someone/.cache'])
       expect(() => assertSafeOut(bad)).toThrow('--out');
+    // a relative path is resolved from the working folder: from `/` it is never inside a .cache, wherever the checkout is
+    const here = process.cwd();
+    process.chdir('/');
+    try {
+      expect(() => assertSafeOut('relative/dir')).toThrow('--out');
+    } finally {
+      process.chdir(here);
+    }
     for (const good of ['/home/someone/.cache/zplc-tmp/uxv', '/repo/.cache/claude-ux-review/uxv/smoke'])
       expect(() => assertSafeOut(good)).not.toThrow();
   });
