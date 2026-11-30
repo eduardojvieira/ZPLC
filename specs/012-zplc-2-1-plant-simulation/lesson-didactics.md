@@ -14,7 +14,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 - `grows`: 19 of 122 lessons break it
 - `scope`: 1 of 122 lessons break it
 - `machine`: 0 of 122 lessons break it
-- constructs of the compiler support matrix without an explainer: `and-or-xor-not-on-byte-word-dword`, `array`, `ctd`, `ctud`, `for`, `real`, `repeat`, `retain`, `shl-shr-rol-ror-on-byte-word-dword`, `struct`, `tp`, `var-global`, `while`
+- constructs of the compiler support matrix without an explainer: `shl-shr-rol-ror-on-byte-word-dword`
 
 | # | Lesson | Module | Language | Minutes | Reading | Code lines to add | Starter statements | Text names Check | Wrong-program set | reading | check | vocabulary | order | glossary | reading-parts | answer | grows | scope | machine |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

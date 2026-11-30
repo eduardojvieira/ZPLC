@@ -1,14 +1,9 @@
 {
   "offences": [
-    "and-or-xor-not-on-byte-word-dword:explainer",
-    "array:explainer",
     "blinky-ladder-timer-feedback:grows",
     "conveyor-two-parts-diagnosis:grows",
-    "ctd:explainer",
-    "ctud:explainer",
     "edge-counter-pulses-ladder:grows",
     "first-blink-simulation:grows",
-    "for:explainer",
     "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",
@@ -26,17 +21,10 @@
     "plant-tank-pid-fbd:reading",
     "plant-tank-pid:reading",
     "plant-timed-tank-ladder:reading",
-    "real:explainer",
-    "repeat:explainer",
-    "retain:explainer",
     "set-reset-alarm-latch-ladder:grows",
     "shl-shr-rol-ror-on-byte-word-dword:explainer",
     "step-times-sfc:scope",
-    "struct:explainer",
     "structures-arrays-call-panel:grows",
-    "tank-level-fault-reset-ladder:grows",
-    "tp:explainer",
-    "var-global:explainer",
-    "while:explainer"
+    "tank-level-fault-reset-ladder:grows"
   ]
 }

@@ -7,6 +7,7 @@ import { LESSON_INDEX } from '../generated/lessonIndex';
 import { buildCourseView, continueTarget, courseOrder, lessonStateOf, pathContinueTarget } from './course';
 import { validateCourseDefinition, validateCoursePlacement, type CoursePath } from './courseDefinition';
 import course from '../../lessons/course.json';
+import twoZeroIds from '../../../../tools/ci/two-zero-lesson-ids.json';
 import { BASELINE_FILE as BASELINE, evaluate, loadInput } from '../../../../tools/ci/lesson-didactics';
 
 const A = 'blinky-ladder-timer-feedback';
@@ -331,8 +332,9 @@ describe('the path "Structured Text from zero" (CRS-022)', () => {
         if (row.offences[rule]) expect(baseline.has(`${row.lesson.id}:${rule}`), `${row.lesson.id} ${rule}`).toBe(true);
       }
     }
-    for (const id of ['timer-pulse-tp', 'counter-down-up-down', 'st-real-numbers', 'st-bits-and-words']) {
-      expect(rows.find((row) => row.lesson.id === id)?.offences, id).toEqual({});
-    }
+    // the eleven lessons written for the path break no rule at all, whatever the baseline holds
+    const written = (st?.lessons ?? []).filter((id) => !(twoZeroIds as string[]).includes(id));
+    expect(written).toHaveLength(11);
+    for (const id of written) expect(rows.find((row) => row.lesson.id === id)?.offences, id).toEqual({});
   });
 });
