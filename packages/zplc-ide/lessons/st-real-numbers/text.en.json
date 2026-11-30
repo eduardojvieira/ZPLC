@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Average readings in REAL and round them back to INT",
+  "summary": "Turn the readings of three temperature probes of a cold store, in tenths of a degree, into one average that is rounded back to whole tenths, so that two lamps light at the right readings.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Divide a sum of INT readings without losing the fraction, and round the result back to an INT.",
+    "Average only the probes that work, whatever number of them that is."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/ColdStore.st three probes read the air of a cold store, in tenths of a degree: 40 means 4.0 degrees and -15 means minus 1.5 degrees. ProbeCBad is TRUE while probe C has failed, and then its reading means nothing. Mean must be the average of the readings of the probes that work, in tenths of a degree, rounded to the nearest tenth. An average that falls exactly half way between two tenths is rounded the way ZPLC rounds a REAL that it converts to an INT; the reading shows how. TooWarm is ON while Mean is above 40 and TooCold is ON while Mean is below -15; those two lines are written already. A scenario cannot set a number, so a block at the top of the program stands for the probes: each switch Case1 to Case6 gives one set of readings.",
+      "checkpoint": "You can say which readings count in the average when ProbeCBad is TRUE and when it is FALSE."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario selects Case1 at {{t:100}} ms: the probes read 4.0, 4.0 and 4.2 degrees. At {{t:300}} ms it selects Case3 with probe C failed: the working probes read 4.0 and 4.1 degrees. At {{t:500}} ms it selects Case5 with probe C failed: they read minus 1.5 and minus 1.6 degrees. Before running, predict TooWarm at {{t:150}} ms and at {{t:350}} ms, and TooCold at {{t:550}} ms.",
+      "checkpoint": "{{v:ColdStore.TooWarm=true@150|ON}} at {{t:150}} ms, {{v:ColdStore.TooWarm=false@350|OFF}} at {{t:350}} ms, {{v:ColdStore.TooCold=true@550|ON}} at {{t:550}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program takes no notice of ProbeCBad. At {{t:150}} ms TooWarm is OFF with the starting program, although the three readings 4.0, 4.0 and 4.2 degrees average more than 4.0 degrees. Make Mean follow the objective in every case of the scenario. The block that stands for the probes and the two lines that switch the lamps are written already; you write the lines that give Mean.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:150}} ms.",
+      "checkpoint": "The scenario is named ColdStore and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Each case lasts {{t:100}} ms. At {{t:350}} ms the two readings 4.0 and 4.1 degrees average 4.05, exactly half way between 4.0 and 4.1, and TooWarm is OFF: Mean is 40. At {{t:450}} ms the three readings minus 1.6, minus 1.5 and minus 1.6 degrees average minus 1.567 and TooCold is ON.",
+      "checkpoint": "TooWarm is ON only in the cases where Mean is above 40, and TooCold only where Mean is below -15."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "At {{t:250}} ms and at {{t:350}} ms probe C has failed and the average falls exactly half way between two tenths: 4.15 degrees at {{t:250}} ms and 4.05 degrees at {{t:350}} ms. TooWarm is ON in the first case and OFF in the second. Why?",
+      "checkpoint": "You can say which of the two neighbouring tenths ZPLC picks for an average that falls exactly half way between them."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:150}} ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at {{t:250}} ms, where probe C has failed: how many readings should go into the average there?"
+    },
+    {
+      "level": 2,
+      "text": "Delete the line Mean := (ProbeA + ProbeB + ProbeC) / 3; and write in its place IF ProbeCBad THEN Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB) / 2.0); ELSE Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB + ProbeC) / 3.0); END_IF; Each sum is converted to REAL before the division, so the division keeps its fraction, and REAL_TO_INT rounds the result back to whole tenths. When probe C has failed only the other two readings are summed and the divisor is 2.0; otherwise all three are summed and the divisor is 3.0."
+    }
+  ],
+  "faultCases": ["At {{t:150}} ms TooWarm is OFF with the starting program, although the three readings 4.0, 4.0 and 4.2 degrees average more than 4.0 degrees."]
+}
