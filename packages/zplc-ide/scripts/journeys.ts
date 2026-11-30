@@ -587,7 +587,12 @@ function findOnDisk(folder: string, name: string): string[] {
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) visit(join(directory, entry.name));
-      else if (entry.name === name) found.push(join(directory, entry.name).slice(folder.length + 1));
+      else if (entry.name === name)
+        found.push(
+          join(directory, entry.name)
+            .slice(folder.length + 1)
+            .replaceAll('\\', '/'),
+        );
     }
   };
   visit(folder);
@@ -606,6 +611,9 @@ async function newFile(app: App, name: string, language: 'ST' | 'IL' | 'LD' | 'F
   await app.type(name);
   // The language select starts on Structured Text; the arrow keys walk its options in order, as a keyboard user would.
   const order = ['ST', 'IL', 'LD', 'FBD', 'SFC'];
+  const field = `document.getElementById('new-file-language')`;
+  // On macOS the arrow keys open the popup of a closed select; there the option is set through the element.
+  if (process.platform === 'darwin') await chooseByKeys(app, field, order.indexOf(language), async () => undefined);
   // Each step is judged by what the field shows: on a loaded machine the dialog can take the focus back or lose a key, and then a fixed
   // count of presses ends on the wrong option.
   await app.until(`${language} in the language field`, async () => {
@@ -1145,6 +1153,8 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
   await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
 
   // 4. deploy by a human action to the emulated device, run it there, and watch the same value change
+  if (process.platform === 'win32')
+    notPossible('the emulated device is the native runtime with --device-link, which the Windows build does not serve');
   const device = await attachEmulatedDevice(app, runtime, CHAIN_BOARD);
   try {
     await chooseTarget(app, CHAIN_BOARD);
@@ -6339,33 +6349,37 @@ export const JOURNEYS: Journey[] = [
       );
 
       // A Communications lesson (module 10): its blocks talk to the Modbus server and MQTT broker of the simulation, on this computer.
+      // The Windows simulator has no loopback endpoints: there the first lesson is measured, and the journey ends as not possible.
+      const loopback = process.platform !== 'win32';
       const communications = courseOrder(LESSON_INDEX).find((lesson) => lesson.module === 10 && lesson.tracks.includes('simulation'))!;
-      await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
-      await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
-      await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
-      const startCommunications = css(`[data-learn-start="${communications.id}"]`);
-      await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
-      await doLesson(communications.id, startCommunications, async () => {
-        // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
-        // unavailable.
-        await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
-        assert(
-          !/unavailable in simulation/i.test(await app.text()),
-          'A communication block reports that its endpoint is unavailable in simulation.',
-        );
-      });
+      if (loopback) {
+        await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
+        await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
+        await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
+        const startCommunications = css(`[data-learn-start="${communications.id}"]`);
+        await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
+        await doLesson(communications.id, startCommunications, async () => {
+          // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
+          // unavailable.
+          await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
+          assert(
+            !/unavailable in simulation/i.test(await app.text()),
+            'A communication block reports that its endpoint is unavailable in simulation.',
+          );
+        });
+      }
 
       // Both grades are recorded as passes in the progress of this fresh profile.
       const progressFile = join(root, 'profile', 'zplc-learn-progress.v2.json');
       const passed = () => {
         try {
           const saved = JSON.parse(disk(progressFile)) as { lessons: Record<string, { state: string }> };
-          return [first.id, communications.id].every((id) => saved.lessons[id]?.state === 'passed');
+          return [first.id, ...(loopback ? [communications.id] : [])].every((id) => saved.lessons[id]?.state === 'passed');
         } catch {
           return false;
         }
       };
-      await app.until('both lessons recorded as passed', () => passed() || undefined);
+      await app.until('every lesson checked recorded as passed', () => passed() || undefined);
       // Only a load from another host counts: a policy report of "eval" or "inline" is not a network request.
       const blocked = async () =>
         (await app.eval<string[]>('window.__zplcBlocked ?? []')).filter(
@@ -6382,6 +6396,7 @@ export const JOURNEYS: Journey[] = [
         'the refused fetch to be recorded',
         async () => [...remote, ...(await blocked())].some((url) => url.startsWith('https://example.com')) || undefined,
       );
+      if (!loopback) notPossible('the Windows simulator has no Modbus or MQTT endpoints, so the Communications lesson cannot run there');
       app.note(
         `offline: ${first.id} and ${communications.id} ran and passed; ${local} requests to this computer went through, none to another ` +
           `host; a remote fetch was ${reached}`,

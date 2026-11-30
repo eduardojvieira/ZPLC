@@ -29,6 +29,8 @@ export const KNOWN_GAPS: Record<string, string> = {};
 
 const PROC = 'the process tree of the app is read from /proc, which only Linux has';
 const NO_WEBGL = 'the hosted macOS runner has no WebGL 2; the 3D view on macOS is checked by hand in the Mac rehearsal';
+const DEVICE_LINK = 'the emulated device is the native runtime with --device-link, which the Windows build does not serve';
+const LOOPBACK = 'the Windows simulator has no Modbus or MQTT endpoints, so the Communications lesson cannot run there';
 const XDOTOOL = 'the real key press is made with xdotool on an X display, which only the Linux host has';
 /**
  * Journeys that cannot run on a platform, with the reason (owner, L868). There a not-possible result is a visible skip, printed as not
@@ -36,6 +38,12 @@ const XDOTOOL = 'the real key press is made with xdotool on an X display, which 
  */
 export const PLATFORM_NOT_POSSIBLE: Partial<Record<NodeJS.Platform, Record<string, string>>> = {
   win32: {
+    '58 The simulation track works offline: a lesson and a Communications lesson run and pass with every remote request refused': LOOPBACK,
+    '64a Structured Text from a new project to a deployed program that is watched': DEVICE_LINK,
+    '64b Instruction List from a new project to a deployed program that is watched': DEVICE_LINK,
+    '64c Ladder Diagram from a new project to a deployed program that is watched': DEVICE_LINK,
+    '64d Function Block Diagram from a new project to a deployed program that is watched': DEVICE_LINK,
+    '64e Sequential Function Chart from a new project to a deployed program that is watched': DEVICE_LINK,
     '35 A long test run can be cancelled and leaves no process behind': PROC,
     '53 Ctrl+R in the development host asks before it discards unsaved work, through a real key press': XDOTOOL,
   },

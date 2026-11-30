@@ -330,6 +330,9 @@ export async function launchApp(
       electronPath,
       '--headless',
       '--disable-gpu',
+      // no WebGL 2 on any system: without it a Windows runner draws the 3D view in software, which the journeys of the plant without
+      // WebGL do not expect and which makes the others several times slower (the WebGL journeys start their own window)
+      '--disable-3d-apis',
       // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',
