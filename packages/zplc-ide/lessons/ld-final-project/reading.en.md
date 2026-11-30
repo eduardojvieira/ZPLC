@@ -4,13 +4,17 @@ On a real project, nobody hands you a Ladder program. They hand you a few paragr
 
 Think of a packing station in a plant. A belt carries parts past a sensor. When a box has enough parts, the belt must stop so that someone can close the box. A packer can stop the belt, an emergency stop can stop it, and if a part blocks the sensor the belt must stop and report a fault. That is a small machine, but every real machine is built from the same kinds of sentences.
 
-This lesson gives you no new instruction. It gives you a method to use the ones you already know: seal-in, normally closed stops, a counter, a timer and a latch.
+This lesson gives you no new instruction. It gives you a method to use the ones you already know, in three steps.
 
-## Step 1: read it and list the inputs and outputs
+## Worked example
+
+The three steps are worked on a small box counter. It is not the packing station: a sensor sees the parts that fall into a box, a lamp lights when four have fallen, and a Reset button empties the count.
+
+### Step 1: read it and list the inputs and outputs
 
 Read the description slowly, and underline every thing that can be sensed or pressed (an **input**) and every thing that the program switches (an **output**). Then write them in a table. This table is your map of the program.
 
-Here is the table for a small box counter that counts parts and lights a lamp when the box is full.
+Here is the table for the box counter.
 
 | Name    | Kind   | Meaning                                |
 | ------- | ------ | -------------------------------------- |
@@ -20,7 +24,7 @@ Here is the table for a small box counter that counts parts and lights a lamp wh
 
 Note how the buttons are described. A stop button is usually wired **normally closed**: it conducts at rest, so a broken wire stops the machine instead of leaving it running. The program then reads TRUE at rest and FALSE while the button is pressed. Name such inputs so that you remember it, for example `StopOK`.
 
-## Step 2: plan the steps
+### Step 2: plan the steps
 
 Before you draw a contact, write the behavior as short sentences with a cause and an effect. Each sentence becomes a rung, or part of one.
 
@@ -35,9 +39,9 @@ src: reading/parts-counter.ld.json
 caption: "A CTU counts the parts; BoxFull follows its output"
 ```
 
-## Try it
+### Try it
 
-Press Run, then press and release `Sensor` four times. Watch the lamp. Then press `Reset`.
+Press {{ui:learnReading.try.run}}, then press and release the input `Sensor` four times. Watch the lamp. Then press the input `Reset`.
 
 ```ld-try
 src: reading/parts-counter.ld.json
@@ -58,13 +62,13 @@ signals:
 caption: "BoxFull turns on at the fourth rising edge of Sensor"
 ```
 
-## Step 3: plan the tests
+### Step 3: plan the tests
 
 A program is finished when you can show that it works, not when it looks right. Write the tests as a list, in the same order as the description, and add the cases that the description does not mention.
 
-- What must happen: the belt starts, a box fills, the lamp lights.
-- What must not happen: the belt must not restart by itself after a stop, and a fault must not clear while the sensor is still blocked.
-- The order of events: reset before the batch is full, and a stop while the box is filling.
+- What must happen: the lamp lights at the fourth part, and Reset puts it out.
+- What must not happen: the lamp must not light at the third part, and a part that stays in front of the sensor must not count more than once.
+- The order of events: a Reset before the box is full. In a run, two parts and a Reset were followed by four parts, and the lamp lit at the fourth of them, not at the second.
 
 The scenario of the practice follows this idea. Most of its checks are about what must **not** happen, because a program that only does what is asked passes the easy case and still fails on the machine.
 
@@ -73,7 +77,7 @@ The scenario of the practice follows this idea. Most of its checks are about wha
 
 ## Common mistakes
 
-- Starting to draw before listing the inputs and outputs. You end up with a variable that two rungs write.
+- Starting to draw before listing the inputs and outputs. You lose track of which rung drives which output, and two plain coils on one output leave the last one in charge.
 - Reading a normally closed stop as if it were TRUE when pressed. Check each input against the wiring.
 - Testing only the happy path. Add at least one test per "must not".
 - Changing three rungs at once after a failed assertion. Change one, check, and read the next failure.
@@ -97,4 +101,4 @@ options:
 
 ## What you will do in the practice
 
-You get a packing station with five inputs and three outputs, and a starter that only holds the belt in. Read the five requirements in the objective, list the inputs and outputs, then meet them one at a time. Press Check and use each failed assertion to find the requirement you missed. If you want to look inside, run the program in Simulation and use the Watch table as in the previous lesson.
+You get a packing station with five inputs and three outputs, and a starter that only holds the belt in. Read the five requirements in the objective, list the inputs and outputs, then meet them one at a time. Press {{ui:learn.check}} and use each failed assertion to find the requirement you missed. If you want to look inside, run the program in Simulation and use the Watch table as in the previous lesson.

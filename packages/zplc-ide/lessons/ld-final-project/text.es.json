@@ -24,12 +24,12 @@
       "key": "edit",
       "title": "Edite",
       "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial tiene solo el peldaño de la cinta, de modo que un lote lleno nunca detiene la cinta y un sensor bloqueado nunca activa Fault. El programa debe cumplir los cinco requisitos del objetivo. Planifique primero: escriba las entradas y salidas en una tabla, luego los pasos y luego las pruebas.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación, como en la lección anterior.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación, como en la lección anterior.",
       "checkpoint": "El escenario se llama PackStation y contiene {{assertions}} aserciones."
     },
     {
@@ -42,17 +42,17 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿A cuál de los cinco requisitos apuntó la primera aserción fallida, y cuáles encontró solo al leer el escenario? Piense en otra cosa que la estación nunca debería hacer, y en si el escenario la detectaría. Luego escriba las tres pruebas que haría en una estación real antes de confiar en ella.",
-      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que vuelve a arrancar sola, una falla borrada demasiado pronto, una lámpara de lote que sigue encendida. Un programa que solo hace lo que se pide pasa el caso normal y aun así no supera estas comprobaciones. El escenario muestra solo la lógica; no es una línea de empaque ni una función de seguridad."
+      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que vuelve a arrancar sola, una falla borrada demasiado pronto, una lámpara de lote que sigue encendida. Un programa que solo hace lo que se pide pasa el caso normal y aun así no supera estas comprobaciones. El escenario comprueba la lógica de su programa y nada más."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Tome los requisitos de uno en uno, empezando por el lote lleno y luego el sensor bloqueado. Para cada uno, pregúntese qué debe recordar el programa y qué debe leer el peldaño de la cinta para detenerse."
+      "text": "Tome los requisitos de uno en uno. Para cada uno, pregúntese qué debe recordar el programa y qué debe leer el peldaño de la cinta para detenerse."
     },
     {
       "level": 2,
-      "text": "Peldaño 1: Part, luego un bloque CTU Count con CU conectado, R en Reset y PV en 3, luego la bobina BatchFull. Peldaño 2: Part, luego un bloque TON Stuck con PT en T#80ms, luego una bobina SET sobre Fault. Peldaño 3: Reset en serie con un contacto normalmente cerrado de Part, luego una bobina RESET sobre Fault. Peldaño de la cinta: Start en paralelo con Belt, luego StopOK, EStopOK, un Fault normalmente cerrado y un BatchFull normalmente cerrado, luego la bobina Belt."
+      "text": "Tome primero el lote lleno y luego el sensor bloqueado, y ponga los peldaños nuevos encima del peldaño de la cinta del proyecto inicial, de modo que el peldaño de la cinta sea el último: lee Fault y BatchFull, que los otros peldaños escriben en el mismo ciclo de escaneo. Peldaño 1: Part, luego un bloque CTU Count con CU conectado, R en Reset y PV en 3, luego la bobina BatchFull. Peldaño 2: Part, luego un bloque TON Stuck con PT en T#80ms, luego una bobina SET sobre Fault. Peldaño 3: Reset en serie con un contacto normalmente cerrado de Part, luego una bobina RESET sobre Fault. Peldaño de la cinta: Start en paralelo con Belt, luego StopOK, EStopOK, un Fault normalmente cerrado y un BatchFull normalmente cerrado, luego la bobina Belt."
     }
   ],
   "faultCases": [
