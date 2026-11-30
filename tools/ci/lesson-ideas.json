@@ -19,7 +19,8 @@
     "down-counter": { "explainedBy": "counter-down-up-down" },
     "sfc": { "explainedBy": "sfc-fill-mix-sequence" },
     "if-elsif-else": { "explainedBy": "st-if-then-else" },
-    "real-numbers": { "explainedBy": "st-real-numbers" }
+    "real-numbers": { "explainedBy": "st-real-numbers" },
+    "arrays-for": { "explainedBy": "st-arrays-for" }
   },
   "practises": {
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
@@ -73,6 +74,7 @@
     "interlock-guard-permissive-il": ["no-nc-contacts"],
     "function-block-pump-pair": ["function-blocks"],
     "st-user-function": ["if-elsif-else"],
+    "st-arrays-for": ["variables-types", "comparison", "if-elsif-else"],
     "structures-arrays-call-panel": ["function-blocks"],
     "function-block-valves-fbd": ["function-blocks"],
     "function-block-call-il": ["function-blocks"],
