@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:70}}, {{t:80}} y {{t:130}} ms: la válvula se cierra y el mezclador arranca en el mismo ciclo a los {{t:80}} ms, y el mezclador funciona {{t:50}} ms antes de que la secuencia vuelva a IDLE.",
+      "body": "Compare {{t:70}}, {{t:80}} y {{t:130}} ms: la válvula se cierra y el mezclador arranca en el mismo ciclo a los {{t:80}} ms, y el mezclador sigue en ON a los {{t:130}} ms. Vuelve a OFF a los {{t:140}} ms, con la secuencia otra vez en IDLE.",
       "checkpoint": "La válvula y el mezclador nunca están en ON a la vez. Un segundo Start a los {{t:160}} ms repite el ciclo."
     },
     {

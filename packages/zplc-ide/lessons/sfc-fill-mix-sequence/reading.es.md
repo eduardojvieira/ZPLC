@@ -18,28 +18,30 @@ Cada paso tiene además su propio reloj: cuánto tiempo lleva activo. Se lee com
 
 ## Ejemplo resuelto
 
-Un lavadero de autos pequeño arranca cuando cae una moneda. Enjabona durante treinta segundos, enjuaga durante veinte segundos y después espera la moneda siguiente. Las salidas son `SoapPump` y `WaterPump`, la entrada es `Coin`.
+Un lavadero de autos pequeño arranca cuando cae una moneda. Enjabona hasta que se cierra el final de carrera `ArchEnd` del arco de jabón, enjuaga durante veinte segundos y después espera la moneda siguiente. Las salidas son `SoapPump` y `WaterPump`, las entradas son `Coin` y `ArchEnd`.
 
-Tres fases dan tres pasos: WAIT, que es el paso inicial, SOAP y RINSE. Tres cambios dan tres transiciones: una moneda, el fin del tiempo de jabón y el fin del tiempo de enjuague. Cada acción escribe las dos salidas, así que cada paso dice el estado completo de la máquina.
+Tres fases dan tres pasos: WAIT, que es el paso inicial, SOAP y RINSE. Tres cambios dan tres transiciones: una moneda, el final de carrera del arco de jabón y el fin del tiempo de enjuague. Cada acción escribe las dos salidas, así que cada paso dice el estado completo de la máquina.
+
+![Un diagrama de tres pasos uno debajo del otro, WAIT con doble borde, SOAP y RINSE. Cada uno tiene una acción N que escribe SoapPump y WaterPump. Las transiciones son Coin, ArchEnd y RINSE.T >= T#20s, y la última vuelve a WAIT.](images/car-wash-chart.svg)
 
 | Paso             | Acción                                   | Transición de salida             |
 | ---------------- | ---------------------------------------- | -------------------------------- |
 | `WAIT` (inicial) | `SoapPump := FALSE; WaterPump := FALSE;` | `Coin`, hacia `SOAP`             |
-| `SOAP`           | `SoapPump := TRUE; WaterPump := FALSE;`  | `SOAP.T >= T#30s`, hacia `RINSE` |
+| `SOAP`           | `SoapPump := TRUE; WaterPump := FALSE;`  | `ArchEnd`, hacia `RINSE`         |
 | `RINSE`          | `SoapPump := FALSE; WaterPump := TRUE;`  | `RINSE.T >= T#20s`, hacia `WAIT` |
 
-ZPLC ejecutó este diagrama con un ciclo de escaneo de 0,1 s. `Coin` se pulsó al segundo 1 y se soltó al segundo 2. `SoapPump` pasó a ON a los 1,1 s, un ciclo de escaneo después de la moneda, y a OFF a los 31,2 s, treinta segundos y un ciclo de escaneo después. A los 31,2 s `WaterPump` pasó a ON en el mismo ciclo de escaneo, porque SOAP terminó y empezó RINSE. `WaterPump` pasó a OFF a los 51,3 s, cuando el diagrama volvió a WAIT, que escribe las dos salidas en OFF.
+ZPLC ejecutó este diagrama con un ciclo de escaneo de 0,1 s. `Coin` se pulsó al segundo 1 y se soltó al segundo 2, y `ArchEnd` se cerró a los 25 s y se abrió a los 26 s. `SoapPump` pasó a ON a los 1,1 s, un ciclo de escaneo después de la moneda, y a OFF a los 25,1 s, un ciclo de escaneo después del final de carrera. A los 25,1 s `WaterPump` pasó a ON en el mismo ciclo de escaneo, porque SOAP terminó y empezó RINSE. `WaterPump` pasó a OFF a los 45,2 s, veinte segundos y un ciclo de escaneo después, cuando el diagrama volvió a WAIT, que escribe las dos salidas en OFF.
 
 ```timing
-span: 60000
+span: 50000
 signals:
   - { name: Coin, edges: [1000, 2000] }
-  - { name: SoapPump, edges: [1100, 31200] }
-  - { name: WaterPump, edges: [31200, 51300] }
+  - { name: ArchEnd, edges: [25000, 26000] }
+  - { name: SoapPump, edges: [1100, 25100] }
+  - { name: WaterPump, edges: [25100, 45200] }
 marks:
-  - { from: 1100, to: 31200, label: 'SOAP: T#30s' }
-  - { from: 31200, to: 51300, label: 'RINSE: T#20s' }
-caption: Una moneda hace que la bomba de jabón funcione treinta segundos y luego la de agua veinte
+  - { from: 25100, to: 45200, label: 'RINSE: T#20s' }
+caption: La bomba de jabón funciona hasta que se cierra el final de carrera del arco, y luego la de agua funciona veinte segundos
 ```
 
 Un paso cambia en el ciclo siguiente a aquel en que su condición se hace TRUE. Con un ciclo de unos pocos milisegundos esa demora no se nota en un lavadero, pero una lección que comprueba cada ciclo la ve, así que recuérdela cuando haga su predicción.
@@ -47,9 +49,9 @@ Un paso cambia en el ciclo siguiente a aquel en que su condición se hace TRUE. 
 ## Errores comunes
 
 - Olvidar una transición, o escribir una condición que nunca se hace TRUE. El paso anterior queda activo para siempre y su acción sigue ejecutándose.
-- Escribir una salida solo en el paso que la enciende. Cuando el paso termina su acción deja de ejecutarse, y la salida conserva su último valor. En una ejecución en que cada acción escribía solo su propia salida, `SoapPump` siguió en ON mientras RINSE funcionaba, hasta los 51,3 s. Haga que cada acción escriba todas las salidas que maneja la secuencia, o apague la salida en el paso siguiente.
+- Escribir una salida solo en el paso que la enciende. Cuando el paso termina su acción deja de ejecutarse, y la salida conserva su último valor. En una ejecución en que cada acción escribía solo su propia salida, `SoapPump` siguió en ON mientras RINSE funcionaba, hasta los 45,2 s. Haga que cada acción escriba todas las salidas que maneja la secuencia, o apague la salida en el paso siguiente.
 - Esperar el paso siguiente en el mismo ciclo que la condición. El diagrama avanza en el ciclo siguiente.
-- Usar el reloj del paso equivocado. `SOAP.T` cuenta solo mientras SOAP está activo, y empieza de cero cada vez que SOAP comienza.
+- Usar el reloj del paso equivocado. `RINSE.T` cuenta solo mientras RINSE está activo, y empieza de cero cada vez que RINSE comienza.
 
 > [!NOTE]
 > Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o una parada de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
@@ -57,17 +59,17 @@ Un paso cambia en el ciclo siguiente a aquel en que su condición se hace TRUE. 
 ## Compruébelo usted
 
 ```quiz
-question: SOAP está activo y su condición SOAP.T >= T#30s se hace TRUE en este ciclo. ¿Cuándo pasa RINSE a estar activo?
+question: RINSE está activo y su condición RINSE.T >= T#20s se hace TRUE en este ciclo. ¿Cuándo pasa WAIT a estar activo?
 options:
-  - { text: 'En el ciclo siguiente', correct: true, feedback: 'Sí. El diagrama ve la condición en este ciclo y traslada la actividad en el siguiente. En la ejecución, WaterPump pasó a ON a los 31,2 s, un ciclo de escaneo después de que SoapPump funcionó treinta segundos.' }
+  - { text: 'En el ciclo siguiente', correct: true, feedback: 'Sí. El diagrama ve la condición en este ciclo y traslada la actividad en el siguiente.  En la ejecución, WaterPump pasó a OFF a los 45,2 s, un ciclo de escaneo después de los veinte segundos de RINSE.' }
   - { text: 'En este mismo ciclo', feedback: 'La condición se evalúa en este ciclo; el paso cambia en el siguiente.' }
-  - { text: 'Treinta segundos después', feedback: 'Los treinta segundos ya pasaron: eso es lo que dice la condición.' }
+  - { text: 'Veinte segundos después', feedback: 'Los veinte segundos ya pasaron: eso es lo que dice la condición.' }
 ```
 
 ```quiz
 question: La acción de SOAP escribe SoapPump := TRUE y nada más, y la acción de RINSE escribe WaterPump := TRUE y nada más. ¿Qué vale SoapPump mientras RINSE está activo?
 options:
-  - { text: 'TRUE, porque nada lo apagó', correct: true, feedback: 'Correcto. La acción de SOAP dejó de ejecutarse pero SoapPump conservó su último valor. Cada acción debería escribir todas las salidas. En una ejecución con esas acciones, SoapPump siguió en ON hasta los 51,3 s.' }
+  - { text: 'TRUE, porque nada lo apagó', correct: true, feedback: 'Correcto. La acción de SOAP dejó de ejecutarse pero SoapPump conservó su último valor. Cada acción debería escribir todas las salidas. En una ejecución con esas acciones, SoapPump siguió en ON hasta los 45,2 s.' }
   - { text: 'FALSE, porque SOAP ya no está activo', feedback: 'Una salida no se pone a cero cuando su paso termina; conserva el valor que se le dio.' }
   - { text: 'Cambia en cada ciclo', feedback: 'Ninguna acción escribe SoapPump mientras RINSE está activo, así que no cambia.' }
 ```

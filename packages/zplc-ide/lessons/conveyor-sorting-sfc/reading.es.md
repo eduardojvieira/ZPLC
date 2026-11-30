@@ -10,15 +10,15 @@ Dos salidas de un mismo paso pueden ser TRUE en el mismo ciclo de escaneo, por e
 
 Una estación de bombeo tiene una bocina, una bomba y una lámpara de falla. `Start` hace sonar la bocina durante 2 s y luego funciona la bomba. Una sobrepresión o una bomba en seco deben detener la bomba y encender la lámpara, y la lámpara sigue encendida hasta que se pulse `Reset` con las dos causas desaparecidas. `Stop` devuelve la estación al reposo. Si una falla y `Stop` llegan en el mismo ciclo de escaneo, debe ganar la falla.
 
-| De | A | Condición | Prioridad |
-| --- | --- | --- | --- |
-| `STOPPED` | `STARTING` | `Start` | ninguna |
-| `STARTING` | `RUNNING` | `STARTING.T >= T#2s` | ninguna |
-| `STARTING` | `ALARM` | `Overpressure OR DryRun` | 3 |
-| `STARTING` | `STOPPED` | `Stop` | 8 |
-| `RUNNING` | `ALARM` | `Overpressure OR DryRun` | 3 |
-| `RUNNING` | `STOPPED` | `Stop` | 8 |
-| `ALARM` | `STOPPED` | `Reset AND NOT Overpressure AND NOT DryRun` | ninguna |
+| De         | A          | Condición                                   | Prioridad |
+| ---------- | ---------- | ------------------------------------------- | --------- |
+| `STOPPED`  | `STARTING` | `Start`                                     | ninguna   |
+| `STARTING` | `RUNNING`  | `STARTING.T >= T#2s`                        | ninguna   |
+| `STARTING` | `ALARM`    | `Overpressure OR DryRun`                    | 3         |
+| `STARTING` | `STOPPED`  | `Stop`                                      | 8         |
+| `RUNNING`  | `ALARM`    | `Overpressure OR DryRun`                    | 3         |
+| `RUNNING`  | `STOPPED`  | `Stop`                                      | 8         |
+| `ALARM`    | `STOPPED`  | `Reset AND NOT Overpressure AND NOT DryRun` | ninguna   |
 
 La acción de cada paso escribe las tres salidas: `STOPPED` todas en OFF, `STARTING` solo `Horn` en ON, `RUNNING` solo `Pump` en ON y `ALARM` solo `Lamp` en ON.
 
@@ -36,7 +36,7 @@ signals:
 caption: El primer Reset se ignora mientras dura la sobrepresión, y el segundo libera el bloqueo
 ```
 
-Tres ejecuciones más probaron el resto. Con `Stop` y `Overpressure` pulsados en el mismo ciclo de escaneo a los 6 s, `Lamp` pasó a ON a los 6,1 s y siguió en ON. Con los dos números intercambiados, 8 para la falla y 3 para `Stop`, `Lamp` nunca pasó a ON y la estación volvió al reposo. Con `Overpressure` a los 2 s, mientras sonaba la bocina, `Lamp` pasó a ON a los 2,1 s y `Pump` nunca pasó a ON.
+Tres ejecuciones más probaron el resto. Con `Stop` y `Overpressure` llegando en el mismo ciclo de escaneo a los 6 s, `Lamp` pasó a ON a los 6,1 s y siguió en ON. Con los dos números intercambiados, 8 para la falla y 3 para `Stop`, `Lamp` nunca pasó a ON y la estación volvió al reposo. Con `Overpressure` a los 2 s, mientras sonaba la bocina, `Lamp` pasó a ON a los 2,1 s y `Pump` nunca pasó a ON.
 
 ## Errores comunes
 
@@ -51,7 +51,7 @@ Tres ejecuciones más probaron el resto. Con `Stop` y `Overpressure` pulsados en
 ## Compruébelo usted
 
 ```quiz
-question: La estación de bombeo está en marcha. Stop y Overpressure se pulsan en el mismo ciclo de escaneo, y la falla tiene el número más bajo. ¿Qué pasa?
+question: La estación de bombeo está en marcha. Stop y Overpressure llegan en el mismo ciclo de escaneo, y la falla tiene el número más bajo. ¿Qué pasa?
 options:
   - { text: 'La alarma: Lamp pasa a ON y la bomba se detiene', correct: true, feedback: 'Sí. En la ejecución, Lamp pasó a ON a los 6,1 s y siguió en ON.' }
   - { text: 'La estación vuelve al reposo, porque se pulsó Stop', feedback: 'Pulsar Stop no basta por sí solo. Decide el número, y la falla tiene el más bajo. Con los números intercambiados, la estación volvió al reposo.' }

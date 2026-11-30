@@ -10,15 +10,15 @@ Two exits from one step can be TRUE on the same scan, for example a stop button 
 
 A pump station has a horn, a pump and a fault lamp. `Start` sounds the horn for 2 s, and then the pump runs. Overpressure or a dry pump must stop the pump and light the lamp, and the lamp stays on until `Reset` is pressed with both causes gone. `Stop` returns the station to rest. If a fault and `Stop` arrive on the same scan, the fault must win.
 
-| From | To | Condition | Priority |
-| --- | --- | --- | --- |
-| `STOPPED` | `STARTING` | `Start` | none |
-| `STARTING` | `RUNNING` | `STARTING.T >= T#2s` | none |
-| `STARTING` | `ALARM` | `Overpressure OR DryRun` | 3 |
-| `STARTING` | `STOPPED` | `Stop` | 8 |
-| `RUNNING` | `ALARM` | `Overpressure OR DryRun` | 3 |
-| `RUNNING` | `STOPPED` | `Stop` | 8 |
-| `ALARM` | `STOPPED` | `Reset AND NOT Overpressure AND NOT DryRun` | none |
+| From       | To         | Condition                                   | Priority |
+| ---------- | ---------- | ------------------------------------------- | -------- |
+| `STOPPED`  | `STARTING` | `Start`                                     | none     |
+| `STARTING` | `RUNNING`  | `STARTING.T >= T#2s`                        | none     |
+| `STARTING` | `ALARM`    | `Overpressure OR DryRun`                    | 3        |
+| `STARTING` | `STOPPED`  | `Stop`                                      | 8        |
+| `RUNNING`  | `ALARM`    | `Overpressure OR DryRun`                    | 3        |
+| `RUNNING`  | `STOPPED`  | `Stop`                                      | 8        |
+| `ALARM`    | `STOPPED`  | `Reset AND NOT Overpressure AND NOT DryRun` | none     |
 
 The action of each step writes the three outputs: `STOPPED` all OFF, `STARTING` only `Horn` ON, `RUNNING` only `Pump` ON and `ALARM` only `Lamp` ON.
 
@@ -36,7 +36,7 @@ signals:
 caption: The first Reset is ignored while the overpressure lasts, and the second one releases the lockout
 ```
 
-Three more runs tested the rest. With `Stop` and `Overpressure` pressed on the same scan at 6 s, `Lamp` came ON at 6.1 s and stayed ON. With the two numbers swapped, 8 for the fault and 3 for `Stop`, `Lamp` never came ON and the station went to rest. With `Overpressure` at 2 s, while the horn sounded, `Lamp` came ON at 2.1 s and `Pump` never came ON.
+Three more runs tested the rest. With `Stop` and `Overpressure` arriving on the same scan at 6 s, `Lamp` came ON at 6.1 s and stayed ON. With the two numbers swapped, 8 for the fault and 3 for `Stop`, `Lamp` never came ON and the station went to rest. With `Overpressure` at 2 s, while the horn sounded, `Lamp` came ON at 2.1 s and `Pump` never came ON.
 
 ## Common mistakes
 
@@ -51,7 +51,7 @@ Three more runs tested the rest. With `Stop` and `Overpressure` pressed on the s
 ## Check yourself
 
 ```quiz
-question: The pump station runs. Stop and Overpressure are pressed on the same scan, and the fault has the lower number. What happens?
+question: The pump station runs. Stop and Overpressure arrive on the same scan, and the fault has the lower number. What happens?
 options:
   - { text: 'The alarm: Lamp comes ON and the pump stops', correct: true, feedback: 'Yes. In the run, Lamp came ON at 6.1 s and stayed ON.' }
   - { text: 'The station goes to rest, because Stop was pressed', feedback: 'Pressing Stop does not matter on its own. The number decides, and the fault has the lower one. With the numbers swapped, the station went to rest.' }

@@ -18,28 +18,30 @@ Every step also has its own clock: how long it has been active. You read it as t
 
 ## Worked example
 
-A small car wash starts when a coin drops. It soaps for thirty seconds, rinses for twenty seconds and then waits for the next coin. The outputs are `SoapPump` and `WaterPump`, the input is `Coin`.
+A small car wash starts when a coin drops. It soaps until the limit switch `ArchEnd` of the soap arch closes, rinses for twenty seconds and then waits for the next coin. The outputs are `SoapPump` and `WaterPump`, the inputs are `Coin` and `ArchEnd`.
 
-Three phases give three steps: WAIT, which is the initial step, SOAP and RINSE. Three changes give three transitions: a coin, the end of the soap time and the end of the rinse time. Each action writes both outputs, so each step says the whole state of the machine.
+Three phases give three steps: WAIT, which is the initial step, SOAP and RINSE. Three changes give three transitions: a coin, the switch at the end of the soap arch and the end of the rinse time. Each action writes both outputs, so each step says the whole state of the machine.
+
+![A chart of three steps one above the other, WAIT with a double border, SOAP and RINSE. Each has an N action that writes SoapPump and WaterPump. The transitions are Coin, ArchEnd and RINSE.T >= T#20s, and the last one leads back to WAIT.](images/car-wash-chart.svg)
 
 | Step             | Action                                   | Transition out                |
 | ---------------- | ---------------------------------------- | ----------------------------- |
 | `WAIT` (initial) | `SoapPump := FALSE; WaterPump := FALSE;` | `Coin`, to `SOAP`             |
-| `SOAP`           | `SoapPump := TRUE; WaterPump := FALSE;`  | `SOAP.T >= T#30s`, to `RINSE` |
+| `SOAP`           | `SoapPump := TRUE; WaterPump := FALSE;`  | `ArchEnd`, to `RINSE`         |
 | `RINSE`          | `SoapPump := FALSE; WaterPump := TRUE;`  | `RINSE.T >= T#20s`, to `WAIT` |
 
-ZPLC ran this chart with a scan of 0.1 s. `Coin` was pressed at 1 s and released at 2 s. `SoapPump` came ON at 1.1 s, one scan after the coin, and went OFF at 31.2 s, thirty seconds and one scan later. At 31.2 s `WaterPump` came ON in the same scan, because SOAP ended and RINSE began. `WaterPump` went OFF at 51.3 s, when the chart was back in WAIT, which writes both outputs OFF.
+ZPLC ran this chart with a scan of 0.1 s. `Coin` was pressed at 1 s and released at 2 s, and `ArchEnd` closed at 25 s and opened at 26 s. `SoapPump` came ON at 1.1 s, one scan after the coin, and went OFF at 25.1 s, one scan after the switch. At 25.1 s `WaterPump` came ON in the same scan, because SOAP ended and RINSE began. `WaterPump` went OFF at 45.2 s, twenty seconds and one scan later, when the chart was back in WAIT, which writes both outputs OFF.
 
 ```timing
-span: 60000
+span: 50000
 signals:
   - { name: Coin, edges: [1000, 2000] }
-  - { name: SoapPump, edges: [1100, 31200] }
-  - { name: WaterPump, edges: [31200, 51300] }
+  - { name: ArchEnd, edges: [25000, 26000] }
+  - { name: SoapPump, edges: [1100, 25100] }
+  - { name: WaterPump, edges: [25100, 45200] }
 marks:
-  - { from: 1100, to: 31200, label: 'SOAP: T#30s' }
-  - { from: 31200, to: 51300, label: 'RINSE: T#20s' }
-caption: One coin makes the soap pump run for thirty seconds and then the water pump for twenty
+  - { from: 25100, to: 45200, label: 'RINSE: T#20s' }
+caption: The soap pump runs until the arch switch closes, then the water pump runs for twenty seconds
 ```
 
 A step changes on the scan after its condition becomes TRUE. At a scan of a few milliseconds that delay is invisible in a car wash, but a lesson that checks every scan sees it, so remember it when you predict.
@@ -47,9 +49,9 @@ A step changes on the scan after its condition becomes TRUE. At a scan of a few 
 ## Common mistakes
 
 - Forgetting a transition, or writing a condition that never becomes TRUE. The step before it stays active for ever, and its action keeps running.
-- Writing an output only in the step that turns it on. When the step ends its action stops running, and the output keeps its last value. In a run where each action wrote only its own output, `SoapPump` stayed ON while RINSE ran, until 51.3 s. Let every action write every output the sequence drives, or turn the output off in the next step.
+- Writing an output only in the step that turns it on. When the step ends its action stops running, and the output keeps its last value. In a run where each action wrote only its own output, `SoapPump` stayed ON while RINSE ran, until 45.2 s. Let every action write every output the sequence drives, or turn the output off in the next step.
 - Expecting the next step in the same scan as the condition. The chart moves on the following scan.
-- Using the clock of the wrong step. `SOAP.T` counts only while SOAP is active, and it starts from zero each time SOAP begins.
+- Using the clock of the wrong step. `RINSE.T` counts only while RINSE is active, and it starts from zero each time RINSE begins.
 
 > [!NOTE]
 > A chart shows the order of a machine, not its safety. A guard or an emergency stop is wired so that it stops the machine whatever step is active.
@@ -57,17 +59,17 @@ A step changes on the scan after its condition becomes TRUE. At a scan of a few 
 ## Check yourself
 
 ```quiz
-question: SOAP is active and its condition SOAP.T >= T#30s becomes TRUE on this scan. When does RINSE become active?
+question: RINSE is active and its condition RINSE.T >= T#20s becomes TRUE on this scan. When does WAIT become active?
 options:
-  - { text: 'On the next scan', correct: true, feedback: 'Yes. The chart sees the condition on this scan and moves the activity on the next one. In the run, WaterPump came ON at 31.2 s, one scan after SoapPump had run for thirty seconds.' }
+  - { text: 'On the next scan', correct: true, feedback: 'Yes. The chart sees the condition on this scan and moves the activity on the next one.  In the run, WaterPump went OFF at 45.2 s, one scan after the twenty seconds of RINSE.' }
   - { text: 'On this same scan', feedback: 'The condition is evaluated on this scan; the step changes on the following one.' }
-  - { text: 'Thirty seconds later', feedback: 'The thirty seconds are already over: that is what the condition says.' }
+  - { text: 'Twenty seconds later', feedback: 'The twenty seconds are already over: that is what the condition says.' }
 ```
 
 ```quiz
 question: The action of SOAP writes SoapPump := TRUE and nothing else, and the action of RINSE writes WaterPump := TRUE and nothing else. What is SoapPump while RINSE is active?
 options:
-  - { text: 'TRUE, because nothing turned it off', correct: true, feedback: 'Right. The action of SOAP stopped running but SoapPump kept its last value. Each action should write every output. In a run with these actions, SoapPump stayed ON until 51.3 s.' }
+  - { text: 'TRUE, because nothing turned it off', correct: true, feedback: 'Right. The action of SOAP stopped running but SoapPump kept its last value. Each action should write every output. In a run with these actions, SoapPump stayed ON until 45.2 s.' }
   - { text: 'FALSE, because SOAP is no longer active', feedback: 'An output is not reset when its step ends; it keeps the value it was given.' }
   - { text: 'It changes on every scan', feedback: 'No action writes SoapPump while RINSE is active, so it does not change.' }
 ```

@@ -17,14 +17,14 @@ Cada rama tiene sus propios pasos y sus propios tiempos. Una rama que termina pr
 
 Un gabinete esterilizador tiene un ventilador, un calentador y una lámpara UV. `Start` inicia tres trabajos juntos: el ventilador purga durante 3 s, el calentador calienta durante 5 s y la lámpara luce durante 4 s. Cuando los tres terminaron y la puerta está cerrada, `Cycle` se enciende durante 2 s.
 
-| De | A | Condición |
-| --- | --- | --- |
-| `IDLE` | `PURGE`, `WARM` y `UV` | `Start` |
-| `PURGE` | `PURGE_OK` | `PURGE.T >= T#3s` |
-| `WARM` | `WARM_OK` | `WARM.T >= T#5s` |
-| `UV` | `UV_OK` | `UV.T >= T#4s` |
-| `PURGE_OK`, `WARM_OK` y `UV_OK` | `RUN` | `DoorClosed` |
-| `RUN` | `IDLE` | `RUN.T >= T#2s` |
+| De                              | A                      | Condición         |
+| ------------------------------- | ---------------------- | ----------------- |
+| `IDLE`                          | `PURGE`, `WARM` y `UV` | `Start`           |
+| `PURGE`                         | `PURGE_OK`             | `PURGE.T >= T#3s` |
+| `WARM`                          | `WARM_OK`              | `WARM.T >= T#5s`  |
+| `UV`                            | `UV_OK`                | `UV.T >= T#4s`    |
+| `PURGE_OK`, `WARM_OK` y `UV_OK` | `RUN`                  | `DoorClosed`      |
+| `RUN`                           | `IDLE`                 | `RUN.T >= T#2s`   |
 
 La acción de `IDLE` escribe OFF en las cuatro salidas. Las acciones de `PURGE`, `WARM` y `UV` encienden `Fan`, `Heater` y `Lamp`. La acción de cada paso `_OK` apaga la salida de su rama, y la acción de `RUN` enciende `Cycle`.
 
@@ -46,12 +46,12 @@ Con la puerta cerrada desde el principio, `Cycle` pasó a ON a los 6,3 s: un cic
 
 ## Errores comunes
 
-- Hacer que la convergencia salga de uno solo de los pasos que esperan. En una ejecución en que salía solo de `PURGE_OK`, `Cycle` pasó a ON a los 4,3 s mientras `Lamp` seguía en ON hasta los 5,2 s y `Heater` hasta los 6,2 s.
-- Dejar una rama que no puede terminar. En una ejecución en que la condición de la rama de la lámpara nunca era TRUE, `Fan` y `Heater` pasaron a OFF a los 4,2 s y a los 6,2 s, `Lamp` siguió en ON, y `Cycle` no pasó a ON en 20 s.
+- Hacer que la convergencia salga de uno solo de los pasos que esperan. En una ejecución con la puerta cerrada desde el principio, en que salía solo de `PURGE_OK`, `Cycle` pasó a ON a los 4,3 s mientras `Lamp` seguía en ON hasta los 5,2 s y `Heater` hasta los 6,2 s.
+- Abandonar una rama que no puede terminar. En una ejecución en que la condición de la rama de la lámpara nunca era TRUE, `Fan` y `Heater` pasaron a OFF a los 4,2 s y a los 6,2 s, `Lamp` siguió en ON, y `Cycle` no pasó a ON en 20 s.
 - Tomar una divergencia simultánea por una selección. Varias transiciones que salen de un paso hacia pasos distintos son una selección y toman un camino. Una transición que lista varios pasos siguientes los toma todos.
 
 > [!NOTE]
-> Las ramas se ejecutan en paralelo, pero el diagrama las revisa un ciclo de escaneo a la vez. Una convergencia se activa en el ciclo de escaneo en que ve todos sus pasos activos, y su paso siguiente muestra sus salidas un ciclo de escaneo después.
+> Las ramas se ejecutan en paralelo, pero el diagrama las revisa un ciclo de escaneo a la vez. Una convergencia se activa en el ciclo de escaneo en que ve todos sus pasos activos y su condición en TRUE, y su paso siguiente muestra sus salidas un ciclo de escaneo después.
 
 ## Compruébelo usted
 

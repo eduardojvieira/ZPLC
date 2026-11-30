@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/GateWarning.sfc.json están dibujados los pasos IDLE, WARN y OPEN, sus acciones, la transición de IDLE a WARN (Start) y el regreso de OPEN a IDLE tras {{t:40}} ms. La bocina debe sonar {{t:30}} ms antes de que arranque el motor de la puerta, de modo que la bocina suene un tiempo fijo, luego el motor funcione otro tiempo fijo, y los dos nunca funcionen a la vez.",
+      "body": "En src/GateWarning.sfc.json están dibujados los pasos IDLE, WARN y OPEN, sus acciones, la transición de IDLE a WARN (Start) y el regreso de OPEN a IDLE tras {{t:40}} ms. Cuando la bocina lleve {{t:30}} ms sonando, el motor de la puerta debe arrancar un ciclo de escaneo después, y los dos nunca deben funcionar a la vez.",
       "checkpoint": "La bocina suena un tiempo fijo, luego el motor de la puerta funciona otro tiempo fijo, y los dos nunca funcionan a la vez."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: La transición de WARN a OPEN del programa inicial tiene la condición TRUE, así que la bocina suena durante un solo ciclo de escaneo y la puerta se abre de inmediato.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: La transición de WARN a OPEN del proyecto inicial tiene la condición TRUE, así que la bocina suena durante un solo ciclo de escaneo y la puerta se abre de inmediato; cuando la bocina lleve {{t:30}} ms sonando, el motor de la puerta debe arrancar un ciclo de escaneo después, y los dos nunca deben funcionar a la vez.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "La transición de WARN a OPEN del programa inicial tiene la condición TRUE, así que la bocina suena durante un solo ciclo de escaneo y la puerta se abre de inmediato."
+    "La transición de WARN a OPEN del proyecto inicial tiene la condición TRUE, así que la bocina suena durante un solo ciclo de escaneo y la puerta se abre de inmediato; cuando la bocina lleve {{t:30}} ms sonando, el motor de la puerta debe arrancar un ciclo de escaneo después, y los dos nunca deben funcionar a la vez."
   ]
 }

@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire qué sale de FILL_DONE y de HEAT_DONE en el programa inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
+      "text": "Mire qué sale de FILL_DONE y de HEAT_DONE en el proyecto inicial. ¿Qué tiene que cumplirse antes de que arranque el mezclador?"
     },
     {
       "level": 2,
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta."
+    "El proyecto inicial inicia las dos ramas pero nada las sigue, así que el diagrama espera en FILL_DONE y HEAT_DONE y el mezclador nunca se ejecuta; el mezclador debe arrancar cuando las dos ramas hayan terminado, con la válvula y el calentador en OFF."
   ]
 }

@@ -17,14 +17,14 @@ Each branch has its own steps and its own times. A branch that finishes first st
 
 A sterilising cabinet has a fan, a heater and a UV lamp. `Start` begins three jobs together: the fan purges for 3 s, the heater warms for 5 s and the lamp shines for 4 s. When all three are done and the door is closed, `Cycle` switches on for 2 s.
 
-| From | To | Condition |
-| --- | --- | --- |
-| `IDLE` | `PURGE`, `WARM` and `UV` | `Start` |
-| `PURGE` | `PURGE_OK` | `PURGE.T >= T#3s` |
-| `WARM` | `WARM_OK` | `WARM.T >= T#5s` |
-| `UV` | `UV_OK` | `UV.T >= T#4s` |
-| `PURGE_OK`, `WARM_OK` and `UV_OK` | `RUN` | `DoorClosed` |
-| `RUN` | `IDLE` | `RUN.T >= T#2s` |
+| From                              | To                       | Condition         |
+| --------------------------------- | ------------------------ | ----------------- |
+| `IDLE`                            | `PURGE`, `WARM` and `UV` | `Start`           |
+| `PURGE`                           | `PURGE_OK`               | `PURGE.T >= T#3s` |
+| `WARM`                            | `WARM_OK`                | `WARM.T >= T#5s`  |
+| `UV`                              | `UV_OK`                  | `UV.T >= T#4s`    |
+| `PURGE_OK`, `WARM_OK` and `UV_OK` | `RUN`                    | `DoorClosed`      |
+| `RUN`                             | `IDLE`                   | `RUN.T >= T#2s`   |
 
 The action of `IDLE` writes all four outputs OFF. The actions of `PURGE`, `WARM` and `UV` switch `Fan`, `Heater` and `Lamp` ON. The action of each `_OK` step switches the output of its branch OFF, and the action of `RUN` switches `Cycle` ON.
 
@@ -46,12 +46,12 @@ With the door closed from the start, `Cycle` came ON at 6.3 s: one scan after th
 
 ## Common mistakes
 
-- Making the convergence leave only one of the steps that wait. In a run where it left only `PURGE_OK`, `Cycle` came ON at 4.3 s while `Lamp` was still ON until 5.2 s and `Heater` until 6.2 s.
-- Letting a branch that cannot end. In a run where the condition of the lamp branch was never TRUE, `Fan` and `Heater` went OFF at 4.2 s and 6.2 s, `Lamp` stayed ON, and `Cycle` never came ON in 20 s.
+- Making the convergence leave only one of the steps that wait. In a run with the door closed from the start, where it left only `PURGE_OK`, `Cycle` came ON at 4.3 s while `Lamp` was still ON until 5.2 s and `Heater` until 6.2 s.
+- Leaving a branch that cannot end. In a run where the condition of the lamp branch was never TRUE, `Fan` and `Heater` went OFF at 4.2 s and 6.2 s, `Lamp` stayed ON, and `Cycle` never came ON in 20 s.
 - Taking a simultaneous divergence for a selection. Several transitions that leave one step to different steps are a selection and take one path. One transition that lists several next steps takes all of them.
 
 > [!NOTE]
-> The branches run side by side, but the chart still checks them one scan at a time. A convergence fires on the scan in which it sees all its steps active, and its next step shows its outputs one scan later.
+> The branches run side by side, but the chart still checks them one scan at a time. A convergence fires on the scan in which it sees all its steps active and its condition TRUE, and its next step shows its outputs one scan later.
 
 ## Check yourself
 

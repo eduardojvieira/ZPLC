@@ -10,11 +10,11 @@ La condición de una transición también puede unir el reloj con otra señal, c
 
 Una prensa de estampado tiene una mordaza y un pistón. `Start` hace que la mordaza se cierre. Cuando la mordaza ha sujetado la pieza durante 2 s, y solo si `GuardClosed` es TRUE, el pistón baja durante 3 s. Después todo se abre de nuevo.
 
-| De | A | Condición |
-| --- | --- | --- |
-| `IDLE` | `HOLD` | `Start` |
-| `HOLD` | `PRESS` | `HOLD.T >= T#2s AND GuardClosed` |
-| `PRESS` | `IDLE` | `PRESS.T >= T#3s` |
+| De      | A       | Condición                        |
+| ------- | ------- | -------------------------------- |
+| `IDLE`  | `HOLD`  | `Start`                          |
+| `HOLD`  | `PRESS` | `HOLD.T >= T#2s AND GuardClosed` |
+| `PRESS` | `IDLE`  | `PRESS.T >= T#3s`                |
 
 La acción de `IDLE` escribe `Clamp` y `Ram` en OFF, la acción de `HOLD` escribe `Clamp` en ON y `Ram` en OFF, y la acción de `PRESS` escribe las dos en ON.
 
@@ -34,7 +34,7 @@ marks:
 caption: El pistón baja cuando la mordaza ha sujetado 2 s, y el segundo ciclo tarda lo mismo
 ```
 
-En otra ejecución `GuardClosed` se cerró recién a los 6 s. La parte de tiempo de la condición era TRUE desde los 3,1 s, pero la protección no, así que la mordaza siguió sujetando. `Ram` pasó a ON a los 6,1 s, un ciclo de escaneo después de que se cerró la protección, y las dos pasaron a OFF a los 9,2 s.
+En otra ejecución `GuardClosed` no se cerró hasta los 6 s. La parte de tiempo de la condición ya era TRUE desde los 3,1 s, pero la protección no, así que la mordaza siguió sujetando. `Ram` pasó a ON a los 6,1 s, un ciclo de escaneo después de que se cerró la protección, y las dos pasaron a OFF a los 9,2 s.
 
 ## Errores comunes
 
@@ -74,4 +74,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama de la práctica es una puerta con una bocina de aviso: IDLE, WARN y OPEN. La bocina debe sonar {{t:30}} ms antes de que arranque el motor de la puerta, y el motor funciona luego {{t:40}} ms. Usted hará que el diagrama espere ese tiempo, y luego pulsará {{ui:learn.check}}. `Start` se pulsa a los {{t:10}} ms.
+El diagrama de la práctica es una puerta con una bocina de aviso: IDLE, WARN y OPEN. Cuando la bocina lleve {{t:30}} ms sonando, el motor de la puerta debe arrancar un ciclo de escaneo después; el regreso desde OPEN, tras {{t:40}} ms en ese paso, ya está dibujado. Usted hará que el diagrama espere, y luego pulsará {{ui:learn.check}}. `Start` se pulsa a los {{t:10}} ms.

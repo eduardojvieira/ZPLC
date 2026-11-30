@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Conveyor.sfc.json están dibujados los pasos STOPPED, RUNNING y FAULT, sus acciones y las transiciones de STOPPED a RUNNING (Start), de RUNNING a STOPPED (Stop) y de FAULT a STOPPED (Reset AND NOT JamDetected); los sensores pertenecen a la planta. Un atasco mientras la cinta funciona no está atendido. La cinta debe detenerse y FaultLamp debe encenderse cuando la planta informe un atasco, y un atasco debe ganar sobre Stop cuando los dos llegan en el mismo ciclo de escaneo.",
+      "body": "En src/Conveyor.sfc.json están dibujados los pasos STOPPED, RUNNING y FAULT, sus acciones y las transiciones de STOPPED a RUNNING (Start), de RUNNING a STOPPED (Stop, prioridad 2) y de FAULT a STOPPED (Reset AND NOT JamDetected); los sensores pertenecen a la planta. Un atasco mientras la cinta funciona no está atendido. La cinta debe detenerse y FaultLamp debe encenderse cuando la planta informe un atasco, y un atasco debe ganar sobre Stop cuando los dos llegan en el mismo ciclo de escaneo.",
       "checkpoint": "La cinta funciona tras Start, el desviador actúa una vez para la pieza metálica, y un atasco detiene la cinta y enciende FaultLamp."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial ignora un atasco mientras la cinta funciona: la cinta sigue en marcha y FaultLamp queda apagada.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial ignora un atasco mientras la cinta funciona: la cinta sigue en marcha y FaultLamp queda apagada; un atasco debe detener la cinta y encender FaultLamp, y debe ganar sobre Stop cuando los dos llegan en el mismo ciclo de escaneo.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,12 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Una transición tiene un paso de origen, un paso de destino y una condición. Pregúntese en qué paso está la máquina cuando puede ocurrir un atasco, y qué hace el programa inicial allí."
+      "text": "Una transición tiene un paso de origen, un paso de destino y una condición. Pregúntese en qué paso está la máquina cuando puede ocurrir un atasco, y qué hace el proyecto inicial allí."
     },
     {
       "level": 2,
       "text": "La transición de FAULT a STOPPED ya está; copie su forma para RUNNING a FAULT. Agregue una transición con fromStep step_running, toStep step_fault, la condición JamDetected y prioridad 1."
     }
   ],
-  "faultCases": ["El programa inicial ignora un atasco mientras la cinta funciona: la cinta sigue en marcha y FaultLamp queda apagada."]
+  "faultCases": [
+    "El proyecto inicial ignora un atasco mientras la cinta funciona: la cinta sigue en marcha y FaultLamp queda apagada; un atasco debe detener la cinta y encender FaultLamp, y debe ganar sobre Stop cuando los dos llegan en el mismo ciclo de escaneo."
+  ]
 }

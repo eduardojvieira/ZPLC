@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/GateWarning.sfc.json the steps IDLE, WARN and OPEN, their actions, the transition from IDLE to WARN (Start) and the return from OPEN to IDLE after {{t:40}} ms are drawn. The horn must sound for {{t:30}} ms before the gate motor starts, so that the horn sounds for a fixed time, then the gate motor runs for another fixed time, and the two never run together.",
+      "body": "In src/GateWarning.sfc.json the steps IDLE, WARN and OPEN, their actions, the transition from IDLE to WARN (Start) and the return from OPEN to IDLE after {{t:40}} ms are drawn. Once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together.",
       "checkpoint": "The horn sounds for a fixed time, then the gate motor runs for another fixed time, and the two never run together."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once."
+    "The starter's transition from WARN to OPEN has the condition TRUE, so the horn sounds for a single scan and the gate opens at once; once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later, and the two must never run together."
   ]
 }

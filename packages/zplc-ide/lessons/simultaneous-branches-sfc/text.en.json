@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs."
+    "The starter starts both branches but nothing follows them, so the chart waits in FILL_DONE and HEAT_DONE and the mixer never runs; the mixer must start once both branches are done, with the valve and the heater OFF."
   ]
 }

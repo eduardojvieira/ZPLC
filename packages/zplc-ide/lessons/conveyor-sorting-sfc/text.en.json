@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Conveyor.sfc.json the steps STOPPED, RUNNING and FAULT, their actions and the transitions from STOPPED to RUNNING (Start), from RUNNING to STOPPED (Stop) and from FAULT to STOPPED (Reset AND NOT JamDetected) are drawn; the sensors belong to the plant. A jam while the belt runs is not handled. The belt must stop and FaultLamp must light when the plant reports a jam, and a jam must win over Stop when both arrive on the same scan.",
+      "body": "In src/Conveyor.sfc.json the steps STOPPED, RUNNING and FAULT, their actions and the transitions from STOPPED to RUNNING (Start), from RUNNING to STOPPED (Stop, priority 2) and from FAULT to STOPPED (Reset AND NOT JamDetected) are drawn; the sensors belong to the plant. A jam while the belt runs is not handled. The belt must stop and FaultLamp must light when the plant reports a jam, and a jam must win over Stop when both arrive on the same scan.",
       "checkpoint": "The belt runs after Start, the diverter fires once for the metal part, and a jam stops the belt and lights FaultLamp."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off; a jam must stop the belt and light FaultLamp, and it must win over Stop when both arrive on the same scan.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -55,5 +55,7 @@
       "text": "The transition from FAULT to STOPPED is already there; copy its shape for RUNNING to FAULT. Add a transition with fromStep step_running, toStep step_fault, the condition JamDetected and priority 1."
     }
   ],
-  "faultCases": ["The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off."]
+  "faultCases": [
+    "The starter ignores a jam while the belt runs: the belt keeps running and FaultLamp stays off; a jam must stop the belt and light FaultLamp, and it must win over Stop when both arrive on the same scan."
+  ]
 }

@@ -10,11 +10,11 @@ The condition of a transition can also join the clock with another signal, with 
 
 A stamping press has a clamp and a ram. `Start` makes the clamp close. After the clamp has held the part for 2 s, and only if `GuardClosed` is TRUE, the ram comes down for 3 s. Then everything opens again.
 
-| From | To | Condition |
-| --- | --- | --- |
-| `IDLE` | `HOLD` | `Start` |
-| `HOLD` | `PRESS` | `HOLD.T >= T#2s AND GuardClosed` |
-| `PRESS` | `IDLE` | `PRESS.T >= T#3s` |
+| From    | To      | Condition                        |
+| ------- | ------- | -------------------------------- |
+| `IDLE`  | `HOLD`  | `Start`                          |
+| `HOLD`  | `PRESS` | `HOLD.T >= T#2s AND GuardClosed` |
+| `PRESS` | `IDLE`  | `PRESS.T >= T#3s`                |
 
 The action of `IDLE` writes `Clamp` and `Ram` OFF, the action of `HOLD` writes `Clamp` ON and `Ram` OFF, and the action of `PRESS` writes both ON.
 
@@ -34,7 +34,7 @@ marks:
 caption: The ram comes down after the clamp has held for 2 s, and the second cycle takes the same times
 ```
 
-In another run `GuardClosed` was closed only at 6 s. The condition of the time was TRUE since 3.1 s, but the guard was not, so the clamp went on holding. `Ram` came ON at 6.1 s, one scan after the guard closed, and both went OFF at 9.2 s.
+In another run `GuardClosed` was closed only at 6 s. The condition of the time had been TRUE since 3.1 s, but the guard was not, so the clamp went on holding. `Ram` came ON at 6.1 s, one scan after the guard closed, and both went OFF at 9.2 s.
 
 ## Common mistakes
 
@@ -74,4 +74,4 @@ options:
 
 ## What you will do in the practice
 
-The chart of the practice is a gate with a warning horn: IDLE, WARN and OPEN. The horn must sound for {{t:30}} ms before the gate motor starts, and the gate motor then runs for {{t:40}} ms. You will make the chart wait that time, then press {{ui:learn.check}}. `Start` is pressed at {{t:10}} ms.
+The chart of the practice is a gate with a warning horn: IDLE, WARN and OPEN. Once the horn has sounded for {{t:30}} ms, the gate motor must start, one scan later; the return from OPEN, after {{t:40}} ms in that step, is already drawn. You will make the chart wait, then press {{ui:learn.check}}. `Start` is pressed at {{t:10}} ms.
