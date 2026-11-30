@@ -7,6 +7,7 @@
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
+import { shortcutName } from '../journeyKeys';
 import type { Journey } from '../journeys';
 import {
   holdPushButton,
@@ -132,6 +133,42 @@ export const journeysPlant: Journey[] = [
       await app.eval(`document.querySelector('[data-activity="plant"]').focus()`);
       await app.press('Enter');
       await app.until('the parts of the scene', async () => (await app.visible(css('[data-part]'))) || undefined);
+    },
+  },
+  {
+    // FLW-001, PLT-012: a press of Run after Stop is a new run of the program while the plant stays where it stood; Reset plant then
+    // returns the scene to its initial state. The rail says Running each time, never Fault.
+    name: 'Q2 The plant runs again after Stop, where it stood, and after Reset plant',
+    example: 'none',
+    proves: [],
+    partly: ['FLW-001', 'PLT-012'],
+    run: async (app, { root }) => {
+      await openScene(app, root, SHIPPED.smallest);
+      const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const stop = async () => {
+        await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
+        await app.until('the rail to say Stopped', async () => /Stopped/.test(await rail()) || undefined, 30_000);
+      };
+      const emitted = async (n: number) =>
+        app.until(`the plant to have emitted ${n}`, async () => (await plantFacts(app)).includes(`Emitted: ${n}`) || undefined, 30_000);
+      await runInSimulation(app);
+      await holdPushButton(app, 'StartButton', 'pointer');
+      await emitted(1);
+      await stop();
+      const stood = await plantFacts(app);
+      assert(stood.includes('Emitted: 1') && !/EyeFar: 1 pulses/.test(stood), `Stop did not leave the plant where it stood: ${stood}`);
+      await runInSimulation(app);
+      assert(!/Fault/.test(await rail()), `The rail says Fault after Run, Stop, Run: ${await rail()}`);
+      assert((await plantFacts(app)).includes('Emitted: 1'), 'The second Run did not keep the plant where it stood.');
+      // the emitter gives one item: the new run's program answers the press by moving the item that stood to the sensor
+      await holdPushButton(app, 'StartButton', 'pointer');
+      await app.until('the sensor to see the item', async () => /EyeFar: 1 pulses/.test(await plantFacts(app)) || undefined, 60_000);
+      await stop();
+      await app.click(css('[data-plant-reset]'), 'Reset plant');
+      await emitted(0);
+      await runInSimulation(app);
+      await holdPushButton(app, 'StartButton', 'pointer');
+      await emitted(1);
     },
   },
 ];
