@@ -7,133 +7,144 @@
     {
       "atMs": 0,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 100,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
-      "atMs": 200,
+      "atMs": 250,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 300,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": true,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 350,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 400,
       "set": {
-        "PackLine.Bottle": true,
-        "PackLine.Clear": false
-      }
-    },
-    {
-      "atMs": 450,
-      "set": {
-        "PackLine.Bottle": false,
-        "PackLine.Clear": false
-      }
-    },
-    {
-      "atMs": 500,
-      "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": true,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 550,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 600,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 650,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 700,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": true,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 750,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 800,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": true
       }
     },
     {
       "atMs": 850,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 900,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": true,
         "PackLine.Clear": true
       }
     },
     {
-      "atMs": 910,
+      "atMs": 920,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 950,
+      "set": {
+        "PackLine.SensorA": true,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 1000,
       "set": {
-        "PackLine.Bottle": true,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": true,
         "PackLine.Clear": false
       }
     },
     {
       "atMs": 1050,
       "set": {
-        "PackLine.Bottle": false,
+        "PackLine.SensorA": false,
+        "PackLine.SensorB": false,
         "PackLine.Clear": false
       }
     }
@@ -168,7 +179,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 350,
+      "atMs": 280,
       "condition": {
         "PackLine.AnyBottle": true,
         "PackLine.HalfFull": false,
@@ -177,7 +188,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 450,
+      "atMs": 330,
       "condition": {
         "PackLine.AnyBottle": true,
         "PackLine.HalfFull": true,
@@ -186,7 +197,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 550,
+      "atMs": 450,
       "condition": {
         "PackLine.AnyBottle": true,
         "PackLine.HalfFull": true,
@@ -240,11 +251,41 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 900,
+      "fromMs": 100,
+      "forMs": 140,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 300,
+      "forMs": 40,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 400,
+      "forMs": 140,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 600,
       "forMs": 90,
       "condition": {
-        "PackLine.AnyBottle": false,
-        "PackLine.HalfFull": false,
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
         "PackLine.CartonFull": false
       }
     },
@@ -256,6 +297,36 @@
         "PackLine.AnyBottle": true,
         "PackLine.HalfFull": true,
         "PackLine.CartonFull": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 800,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 900,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1000,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
       }
     }
   ]

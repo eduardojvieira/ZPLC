@@ -26,7 +26,7 @@ END_FUNCTION_BLOCK
 
 `VAR_EXTERNAL` creates no variable. It says: this name is not mine, it is the global of that name. The block can read it, and it can also write it; a write by the block is a write to the one variable that everyone sees.
 
-In a program, ZPLC checks the line. A `VAR_EXTERNAL` for a name that no `VAR_GLOBAL` has was refused with `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, and one with another type with `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. In a block ZPLC does not check the line. A name that no `VAR_GLOBAL` has is refused only where a statement of the block uses it, with `Unknown identifier 'Count'`; a line that no statement uses was built without a message. The type of the line has no effect: the name stands for the global with the type of the global. In a run, a block whose line said `DINT` for the `INT` count `Starts` built without a message, and the count went from 32767 to -32768, as an `INT` does. So read the name and the type of the line against the global yourself. In the runs of this lesson, a program and a block that used the global without any `VAR_EXTERNAL` line also built; the line is still the way to tell the reader that the name is not local.
+ZPLC checks the line, in a program and in a block. A `VAR_EXTERNAL` for a name that no `VAR_GLOBAL` has is refused with `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, and one with another type than the global's is refused with `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. In the runs of this lesson, a program and a block that used the global without any `VAR_EXTERNAL` line also built; the line is still the way to tell the reader that the name is not local.
 
 ## One value, several writers
 
@@ -112,4 +112,4 @@ options:
 
 ## What you will do in the practice
 
-A packing station counts the bottles that go into a carton. The count `Packed` is a global declared in its own file, and three lamps follow it. The starting program has a block that counts the bottles and a program that lights the lamps. You will correct it so that the lamps follow the bottles counted since the last clear, then press {{ui:learn.check}}. The scenario brings six bottles, a clear, a bottle together with a clear, and one more bottle, in {{t:1200}} ms.
+A packing station counts the bottles that go into a carton. Two lanes feed it, and each lane has a sensor. The count `Packed` is a global declared in its own file, and three lamps follow it. The starting project has a block with its input, two instances of that block and an empty program. You will write what is missing so that the lamps follow the bottles that both sensors counted since the last clear, then press {{ui:learn.check}}. The scenario brings bottles at each sensor, two together, a bottle held in front of its sensor, a clear, and a bottle together with a clear, in {{t:1200}} ms.
