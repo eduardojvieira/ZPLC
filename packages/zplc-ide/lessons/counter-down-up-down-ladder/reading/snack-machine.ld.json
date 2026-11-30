@@ -1,0 +1,116 @@
+{
+  "name": "SnackMachine",
+  "description": "A vending machine of four snacks: the lamp lights when none is left.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Stock",
+        "type": "CTD",
+        "comment": "Down counter: Stock.CV is the number of snacks left"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Dropped",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Tray sensor: TRUE while a snack falls"
+      },
+      {
+        "name": "Refill",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Key switch of the operator: TRUE while turned"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "SoldOut",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Lamp: no snack is left"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Dropped"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ctd_1",
+              "type": "function_block",
+              "fbType": "CTD",
+              "instance": "Stock",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "CD": "CONNECTED",
+                "LD": "Refill",
+                "PV": "4"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_1",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "SoldOut"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Each sale takes one away; a refill loads four; the lamp is ON while the count is zero or below."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

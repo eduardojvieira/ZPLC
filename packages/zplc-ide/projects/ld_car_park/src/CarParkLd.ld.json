@@ -1,0 +1,205 @@
+{
+  "name": "CarParkLd",
+  "description": "A car park of three spaces: a counter that counts up and down shows when it is full and when it is empty.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Cars",
+        "type": "CTUD",
+        "comment": "Up and down counter of the cars"
+      },
+      {
+        "name": "ExitFlag",
+        "type": "BOOL",
+        "comment": "Internal flag of the program"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "CarIn",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Entry sensor: TRUE while a car passes it"
+      },
+      {
+        "name": "CarOut",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Exit sensor: TRUE while a car passes it"
+      },
+      {
+        "name": "Clear",
+        "type": "BOOL",
+        "address": "%I0.2",
+        "comment": "Attendant button, normally open: TRUE while pressed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Full",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Lamp: all three spaces are taken"
+      },
+      {
+        "name": "Empty",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Lamp: no space is taken"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "CarOut"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 1,
+              "variable": "Empty"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_1",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "ExitFlag"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The exit signal counts only while Empty is OFF."
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_2",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "CarIn"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_2",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 1,
+              "variable": "Full"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ctud_1",
+              "type": "function_block",
+              "fbType": "CTUD",
+              "instance": "Cars",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "CU": "CONNECTED",
+                "CD": "ExitFlag",
+                "R": "Clear",
+                "LD": "FALSE",
+                "PV": "3"
+              },
+              "outputs": {
+                "QU": "Full",
+                "QD": "Empty"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "A car at the entry adds one unless Full is ON; the lamps follow the counter."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}
