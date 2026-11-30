@@ -587,7 +587,12 @@ function findOnDisk(folder: string, name: string): string[] {
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) visit(join(directory, entry.name));
-      else if (entry.name === name) found.push(join(directory, entry.name).slice(folder.length + 1));
+      else if (entry.name === name)
+        found.push(
+          join(directory, entry.name)
+            .slice(folder.length + 1)
+            .replaceAll('\\', '/'),
+        );
     }
   };
   visit(folder);
@@ -606,6 +611,9 @@ async function newFile(app: App, name: string, language: 'ST' | 'IL' | 'LD' | 'F
   await app.type(name);
   // The language select starts on Structured Text; the arrow keys walk its options in order, as a keyboard user would.
   const order = ['ST', 'IL', 'LD', 'FBD', 'SFC'];
+  const field = `document.getElementById('new-file-language')`;
+  // On macOS the arrow keys open the popup of a closed select; there the option is set through the element.
+  if (process.platform === 'darwin') await chooseByKeys(app, field, order.indexOf(language), async () => undefined);
   // Each step is judged by what the field shows: on a loaded machine the dialog can take the focus back or lose a key, and then a fixed
   // count of presses ends on the wrong option.
   await app.until(`${language} in the language field`, async () => {
@@ -1203,16 +1211,28 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
             `; the shell saw ${JSON.stringify(device.transcript.slice(-40).map((line) => line.slice(0, 40)))}`,
         );
       });
+    if (process.platform === 'win32')
+      notPossible('the emulated device is the native runtime with --device-link, which the Windows build does not serve');
     if ((await watchValue(app, CHAIN_WATCHED)) === null) await watch(app, CHAIN_WATCHED);
     const onDevice = new Set<string | null>();
-    await app.until(
-      `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
-      async () => {
-        onDevice.add(await watchValue(app, CHAIN_WATCHED));
-        return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
-      },
-      60_000,
-    );
+    // The program blinks every half second, and the bound has to end before the cap of the journey (300 s on Windows), which says
+    // nothing of the device.
+    await app
+      .until(
+        `${CHAIN_WATCHED} to change between TRUE and FALSE on the device`,
+        async () => {
+          onDevice.add(await watchValue(app, CHAIN_WATCHED));
+          return (onDevice.has('TRUE') && onDevice.has('FALSE')) || undefined;
+        },
+        10_000,
+      )
+      .catch(async (error: Error) => {
+        throw new Error(
+          `${error.message}: the Watch table showed ${JSON.stringify([...onDevice])}; Output ends ` +
+            `${JSON.stringify((await outputText(app)).replace(/\s+/g, ' ').slice(-400))}; the shell saw ` +
+            `${JSON.stringify(device.transcript.slice(-60).map((line) => line.slice(0, 40)))}`,
+        );
+      });
     assert(
       device.transcript.some((line) => line.startsWith('zplc link ')),
       'The deploy never reached the device.',
@@ -6271,7 +6291,7 @@ export const JOURNEYS: Journey[] = [
       /**
        * Start a lesson from the Learn home, build, connect and run it, then stop, put the reference solution in its program and check it.
        */
-      const doLesson = async (id: string, start: Target, running: () => Promise<void>) => {
+      const doLesson = async (id: string, start: Target, running: () => Promise<void>, graded = true) => {
         const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!;
         await app.click(start, `Start for ${id}`);
         await practiceFromReading(app, Boolean(entry.reading));
@@ -6290,6 +6310,7 @@ export const JOURNEYS: Journey[] = [
         await running();
         await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
         await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
+        if (!graded) return;
         writeFileSync(
           join(root, 'profile', 'learn-workspaces', id, entry.starter.program),
           disk(join(packageRoot, 'projects', entry.solution.project, entry.solution.program)),
@@ -6329,33 +6350,43 @@ export const JOURNEYS: Journey[] = [
       );
 
       // A Communications lesson (module 10): its blocks talk to the Modbus server and MQTT broker of the simulation, on this computer.
+      // The Windows simulator has no loopback endpoints: there the lesson opens, says so, builds and runs, and only its grade is not
+      // possible.
+      const loopback = process.platform !== 'win32';
       const communications = courseOrder(LESSON_INDEX).find((lesson) => lesson.module === 10 && lesson.tracks.includes('simulation'))!;
       await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
       await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
       await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
       const startCommunications = css(`[data-learn-start="${communications.id}"]`);
       await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
-      await doLesson(communications.id, startCommunications, async () => {
-        // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
-        // unavailable.
-        await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
-        assert(
-          !/unavailable in simulation/i.test(await app.text()),
-          'A communication block reports that its endpoint is unavailable in simulation.',
-        );
-      });
+      await doLesson(
+        communications.id,
+        startCommunications,
+        async () => {
+          // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
+          // unavailable.
+          await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
+          assert(
+            !/unavailable in simulation/i.test(await app.text()),
+            'A communication block reports that its endpoint is unavailable in simulation.',
+          );
+          if (!loopback)
+            assert(await app.visible(css('[data-guide-comm-limit]')), 'The Guide does not say the lesson is not available on Windows.');
+        },
+        loopback,
+      );
 
       // Both grades are recorded as passes in the progress of this fresh profile.
       const progressFile = join(root, 'profile', 'zplc-learn-progress.v2.json');
       const passed = () => {
         try {
           const saved = JSON.parse(disk(progressFile)) as { lessons: Record<string, { state: string }> };
-          return [first.id, communications.id].every((id) => saved.lessons[id]?.state === 'passed');
+          return [first.id, ...(loopback ? [communications.id] : [])].every((id) => saved.lessons[id]?.state === 'passed');
         } catch {
           return false;
         }
       };
-      await app.until('both lessons recorded as passed', () => passed() || undefined);
+      await app.until('every lesson checked recorded as passed', () => passed() || undefined);
       // Only a load from another host counts: a policy report of "eval" or "inline" is not a network request.
       const blocked = async () =>
         (await app.eval<string[]>('window.__zplcBlocked ?? []')).filter(
@@ -6372,6 +6403,8 @@ export const JOURNEYS: Journey[] = [
         'the refused fetch to be recorded',
         async () => [...remote, ...(await blocked())].some((url) => url.startsWith('https://example.com')) || undefined,
       );
+      if (!loopback)
+        notPossible('the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson ran, and its Check cannot pass');
       app.note(
         `offline: ${first.id} and ${communications.id} ran and passed; ${local} requests to this computer went through, none to another ` +
           `host; a remote fetch was ${reached}`,

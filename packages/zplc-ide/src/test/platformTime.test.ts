@@ -24,6 +24,17 @@ describe('the platform time factor of the unit tests', () => {
     expect(scaleWait(1_000, 'win32')).toBe(scaleTime(1_000, 'win32'));
   });
 
+  it('prints the default timeout of the system it is asked for', () => {
+    const printed = (platform: string) =>
+      Bun.spawnSync(['bun', 'scripts/testTimeout.ts'], {
+        cwd: join(import.meta.dir, '..', '..'),
+        env: { ...process.env, ZPLC_TEST_PLATFORM: platform },
+      })
+        .stdout.toString()
+        .trim();
+    expect(['linux', 'darwin', 'win32'].map(printed)).toEqual(['15000', '37500', '60000']);
+  });
+
   // bun applies a preload's setDefaultTimeout to the first file of a process only; --timeout reaches every file (bun 1.3.14, 1.4.5)
   it('gives the SECOND test file of one run the scaled default timeout, through the package test script', () => {
     const dir = mkdtempSync(join(tmpdir(), 'zplc-timeout-'));

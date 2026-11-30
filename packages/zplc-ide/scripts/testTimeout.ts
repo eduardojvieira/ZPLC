@@ -3,4 +3,6 @@
 // ZPLC_TEST_PLATFORM names another platform (the proof that the scaling reaches every file).
 import { scaleTime } from '../src/test/platformTime';
 
-console.log(scaleTime(5_000, process.env.ZPLC_TEST_PLATFORM || process.platform));
+// 15 s on Linux: a hang guard, not a measurement. At bun's own 5 s three unrelated plant and lesson tests were cut on loaded runners
+// (CI 46445005471, nightly 46445013606), each a few per cent over it.
+console.log(scaleTime(15_000, process.env.ZPLC_TEST_PLATFORM || process.platform));
