@@ -313,11 +313,15 @@ async function connectApp(
   return app;
 }
 
-/** `environment` is added to the environment of the app: a journey that needs the app started in a particular way names it. */
+/**
+ * `environment` is added to the environment of the app: a journey that needs the app started in a particular way names it. `gl` gives its
+ * window WebGL 2 in software.
+ */
 export async function launchApp(
   harness: Harness,
   root: string,
   environment: Record<string, string> = {},
+  gl = false,
 ): Promise<{ app: App; notes: string[]; stop(): Promise<void>; crash(): Promise<void> }> {
   const notes: string[] = [];
   const answerFile = join(root, 'folder-answer.txt');
@@ -329,10 +333,9 @@ export async function launchApp(
     [
       electronPath,
       '--headless',
-      '--disable-gpu',
-      // no WebGL 2 on any system: without it a Windows runner draws the 3D view in software, which the journeys of the plant without
-      // WebGL do not expect and which makes the others several times slower (the WebGL journeys start their own window)
-      '--disable-3d-apis',
+      // no WebGL 2 on any system unless the journey watches the 3D view (software GL, as journeys013/plantFraming.ts): without it a
+      // Windows runner draws the 3D view in software, which the other journeys do not expect and which makes them several times slower
+      ...(gl ? ['--use-angle=swiftshader-webgl', '--use-gl=angle', '--enable-unsafe-swiftshader'] : ['--disable-gpu', '--disable-3d-apis']),
       // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',

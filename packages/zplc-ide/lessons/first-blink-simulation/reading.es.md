@@ -58,7 +58,7 @@ Léalo desde arriba. La primera instrucción hace contar al temporizador `Clock`
 - Dar el tiempo de un parpadeo completo en lugar de la mitad. `HalfPeriod` es cuánto tiempo la lámpara se queda en un estado, así que un parpadeo que dura dos segundos necesita `T#1s`.
 - Escribir un número sin su unidad. `T#750` no es un tiempo; escriba `T#750ms`.
 - Confundir las unidades: `T#750s` son doce minutos y medio, no tres cuartos de segundo.
-- Buscar {{ui:learn.check}} antes de guardar. Comprobar califica el archivo guardado, así que no está disponible mientras el archivo tiene cambios sin guardar, y Learn le pide que los guarde primero.
+- Esperar que {{ui:learn.check}} califique el texto tal como quedó en la pantalla. Comprobar califica el archivo guardado: si hay cambios sin guardar, guarda el proyecto primero, o se lo pregunta cuando la preferencia {{ui:studio.flow.saveBeforeRun}} es {{ui:studio.flow.saveBeforeRun.ask}}.
 
 > [!NOTE]
 > Un parpadeo a la velocidad equivocada sigue siendo un parpadeo. El escenario de la lección mira la lámpara en momentos dados, así que distingue una lámpara que parpadea a la velocidad correcta de una que solo parpadea.
@@ -74,11 +74,11 @@ options:
 ```
 
 ```quiz
-question: Usted cambia el valor de HalfPeriod y todavía no guardó el archivo. ¿Qué puede hacer con Comprobar?
+question: Usted cambia el valor de HalfPeriod y todavía no guardó el archivo. ¿Qué hace Comprobar cuando lo pulsa?
 options:
-  - { text: 'Nada todavía: Comprobar no está disponible hasta que guarde el archivo', correct: true, feedback: 'Correcto. Comprobar califica el archivo guardado, así que Learn le pide que guarde primero sus cambios.' }
-  - { text: 'Pulsarlo, y califica el programa tal como se ve en el editor', feedback: 'Comprobar nunca califica texto sin guardar: espera a que el archivo esté guardado.' }
-  - { text: 'Pulsarlo, y califica la última versión guardada', feedback: 'Comprobar no califica una versión anterior a escondidas: sigue sin estar disponible hasta que usted guarde.' }
+  - { text: 'Guarda el proyecto y califica el archivo guardado', correct: true, feedback: 'Correcto. Comprobar califica el archivo guardado, así que su cambio se guarda antes de ejecutar el programa.' }
+  - { text: 'Califica el programa de la pantalla y deja el archivo sin guardar', feedback: 'Comprobar nunca califica texto sin guardar: el archivo se guarda antes de ejecutarlo.' }
+  - { text: 'Califica la última versión guardada, sin su cambio', feedback: 'Comprobar no califica una versión anterior a escondidas: su cambio se guarda primero.' }
 ```
 
 ## Qué hará en la práctica
