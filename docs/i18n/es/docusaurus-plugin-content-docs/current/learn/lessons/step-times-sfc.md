@@ -19,13 +19,13 @@ Use el tiempo que un paso lleva activo en una transición, de modo que una bocin
 - Tiempo estimado: 20 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objetivos
 
-- Use el tiempo transcurrido de un paso, escrito step.T, como condición de una transición.
+- Haga que una transición espere a que un paso lleve activo un tiempo fijo.
 - Compruebe que el tiempo de un paso vuelve a cero cada vez que el paso se activa, de modo que dos ciclos duren lo mismo.
 
 ## Etapas

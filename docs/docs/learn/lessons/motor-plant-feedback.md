@@ -19,14 +19,14 @@ Separate a motor command from the run confirmation using the Motor Plant.
 - Estimated time: 20 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`motor-v1`](../plants.md)
 - Prerequisites: [pedestrian-crossing-states](./pedestrian-crossing-states.md)
 
 ## Objectives
 
 - Separate the command to the motor from the confirmation that it runs.
-- Keep the request until Stop and let Running follow the request only once AtSpeed arrives.
+- Keep the motor commanded after Start is released, until Stop, and report Running only while the motor is commanded and AtSpeed has arrived.
 
 ## Stages
 

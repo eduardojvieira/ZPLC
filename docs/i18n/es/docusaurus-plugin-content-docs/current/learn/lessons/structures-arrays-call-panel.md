@@ -19,7 +19,7 @@ Guarde tres pulsadores de llamada en un arreglo de estructuras y escriba un solo
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
 - Rutas: Simulación, Hardware
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md)
 

@@ -19,14 +19,14 @@ Describa un transportador clasificador como un diagrama de pasos de detenido, en
 - Tiempo estimado: 30 minutos
 - Lenguajes: SFC
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [`conveyor-v1`](../plants.md)
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objetivos
 
 - Describa un transportador con tres pasos, con la memoria de clasificación en una variable local que actualiza la acción de marcha.
-- Pase de RUNNING a FAULT con el sensor de atasco, y salga de FAULT solo cuando se pulse Reset y el atasco haya desaparecido.
+- Detenga la cinta y encienda la lámpara de falla cuando la planta informe un atasco, y salga de la falla solo cuando se pulse Reset y el atasco haya desaparecido.
 
 ## Etapas
 

@@ -26,7 +26,7 @@ Add the transition from the mix step to the drain step in a Ladder sequence, so 
 ## Objectives
 
 - Explain a sequence as step bits, where exactly one bit is on at a time and a transition moves the sequence to the next one.
-- Write a transition in Ladder as two actions in the same scan: set the next step bit and reset the current one.
+- Write a transition in Ladder so that the sequence moves from one step to the next in a single scan.
 
 ## Stages
 

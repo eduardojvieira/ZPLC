@@ -19,14 +19,14 @@ Start two branches at once, let each finish in its own time, and join them so th
 - Estimated time: 30 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: none
 - Prerequisites: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objectives
 
 - Read a simultaneous divergence as one transition that activates several steps at once, so that they run side by side.
-- Write a convergence as one transition that leaves every step it waits for and fires only when all of them are active.
+- Make the sequence wait for every branch to finish before it goes on.
 
 ## Stages
 

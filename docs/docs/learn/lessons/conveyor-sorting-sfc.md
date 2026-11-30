@@ -19,14 +19,14 @@ Describe a sorting conveyor as a chart of stopped, running and fault steps: sort
 - Estimated time: 30 minutes
 - Languages: SFC
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [`conveyor-v1`](../plants.md)
 - Prerequisites: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)
 
 ## Objectives
 
 - Describe a conveyor as three steps, with the sorting memory kept in a local variable that the running action updates.
-- Move from RUNNING to FAULT on the jam sensor, and leave FAULT only when Reset is pressed and the jam is gone.
+- Stop the belt and light the fault lamp when the plant reports a jam, and leave the fault only when Reset is pressed and the jam is gone.
 
 ## Stages
 

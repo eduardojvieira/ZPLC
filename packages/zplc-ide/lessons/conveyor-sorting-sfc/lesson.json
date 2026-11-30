@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "conveyor-sorting-sfc",
-  "version": 2,
+  "version": 3,
   "order": 85,
   "module": 5,
   "level": "intermediate",
