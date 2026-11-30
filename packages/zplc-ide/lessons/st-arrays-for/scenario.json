@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "id": "TankLevels",
+  "tickMs": 10,
+  "durationMs": 900,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "TankLevels.Bench1": true,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": true,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": true,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": true,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": true,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": true
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "TankLevels.Bench1": false,
+        "TankLevels.Bench2": false,
+        "TankLevels.Bench3": false,
+        "TankLevels.Bench4": false,
+        "TankLevels.Bench5": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "TankLevels.AnyHigh": true,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": true,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "TankLevels.AnyHigh": true,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": true,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "TankLevels.AnyHigh": true,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 100,
+      "forMs": 90,
+      "condition": {
+        "TankLevels.AnyHigh": true,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 300,
+      "forMs": 90,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": false,
+        "TankLevels.TotalHigh": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 200,
+      "forMs": 90,
+      "condition": {
+        "TankLevels.AnyHigh": false,
+        "TankLevels.AllLow": true,
+        "TankLevels.TotalHigh": false
+      }
+    }
+  ]
+}

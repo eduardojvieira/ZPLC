@@ -326,9 +326,10 @@ export function chromiumFlags(options: { gl?: 'software'; stable?: boolean }): s
         ]
       : [
           '--disable-gpu',
-          // no WebGL 2 on any system: without it a Windows runner draws the 3D view in software, which the journeys of the plant without
-          // WebGL do not expect and which makes the others several times slower (the WebGL journeys start their own window)
-          '--disable-3d-apis',
+          // no WebGL 2 on any system (`gl: 'software'` for a journey that watches the 3D view): without it a Windows runner draws the 3D
+          // view in software, which the journeys of the plant without WebGL do not expect and which makes the others several times
+          // slower. Electron ignores `--disable-3d-apis`.
+          '--disable-software-rasterizer',
         ]),
     // pictures that two runs can compare: one raster thread, no tile painted over its old content (it moves antialiased corners by a
     // level), no sub-pixel text, one colour profile (opt-in)

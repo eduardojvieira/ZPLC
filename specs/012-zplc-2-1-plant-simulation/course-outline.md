@@ -257,7 +257,7 @@ Id `st`, focus language ST (LRN-043, CRS-022). It takes a learner who never prog
 | 32 | `mqtt-publish-subscribe` | 10 | | Publish a message and keep it when it comes back. Ends (open: its starter holds four statements, see A12). |
 | 33 | `capstone-packing-station` | 11 | | A small machine written from its description and proved by a scenario. |
 
-The path changes no 2.0 lesson: 22 of its lessons exist and keep their starters. The order of the full course follows the path's order inside each module (the `order` field, S-13), so that each explanation comes first.
+The path changes no 2.0 lesson: 22 of its lessons exist and keep their starters. The 11 lessons marked new are written (five of T3, six of T5), so the path of 2.1.0 lists all 33 rows. The order of the full course follows the path's order inside each module (the `order` field, S-13), so that each explanation comes first.
 
 ### 6.3 Proposed new lessons for the gaps of L7
 
@@ -290,7 +290,7 @@ Compiler gaps the matrix reports, with no lesson until the compiler closes them 
 
 The matrix also finds that `docs/docs/reference/language-ld.md` and `language-il.md` claim "Works" for two of these, and that the project skill still calls source `RETAIN` unsupported; neither is a lesson matter.
 
-Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. The counters, the tests that pin them and the generated pages change with them.
+Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. Written: the 11 lessons of the path are in, 122 packages; the two Ladder siblings are not. The counters, the tests that pin them and the generated pages change with them.
 
 ### 6.4 Assumptions of the amendment
 

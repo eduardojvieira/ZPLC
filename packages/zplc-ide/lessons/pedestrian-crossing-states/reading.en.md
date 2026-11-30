@@ -17,6 +17,20 @@ Each branch does two jobs. It writes the outputs of its state, and it tests whet
 
 The change takes effect on the next scan. The scan has already chosen its branch, so the outputs of the new state appear one scan later.
 
+Structured Text has a statement made for this choice, `CASE`. It reads one integer and runs the branch that has its number:
+
+```st
+CASE State OF
+    0: (* the outputs of state 0 *)
+        IF Event THEN State := 1; END_IF;
+    1: (* the outputs of state 1 *)
+ELSE
+    (* any other number *)
+END_CASE;
+```
+
+Each branch begins with its number and a colon, and it ends where the next branch begins. `ELSE` runs for a number that no branch has. As with `IF` and `ELSIF`, at most one branch runs on each scan, and a new number counts from the next scan. You may write a state machine in either form.
+
 ## Worked example
 
 A car-park barrier has four inputs: `Ticket` is TRUE while a driver takes a ticket, `ArmUp` and `ArmDown` are the limit switches of the arm, and `CarPast` is TRUE while the car drives through. It has three outputs: `Raise` and `Lower` drive the motor, and `Beacon` is a lamp that is on while the arm moves. The motor must never be told to raise and lower at once.

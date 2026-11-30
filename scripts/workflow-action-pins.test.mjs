@@ -176,7 +176,53 @@ test('keeps nightly quality read-only: extended fuzzing, repeated native simulat
   assert.match(workflow, /^  native-sim-twister:\n[\s\S]*?timeout-minutes: 45/m);
   assert.match(workflow, /west twister -T zplc\/firmware\/tests -p native_sim\/native\/64[\s\S]*?zplc-twister-1/);
   assert.match(workflow, /west twister -T zplc\/firmware\/tests -p native_sim\/native\/64[\s\S]*?zplc-twister-2/);
-  assert.doesNotMatch(workflow, /\b(hil|serial|flash|deploy|secrets|environment|upload-artifact)\b/i);
+  assert.doesNotMatch(workflow, /\b(hil|serial|flash|deploy|secrets|environment)\b/i);
+  validateNightlyArtifact(workflow);
+});
+
+/** Owner, 2026-11-30: the nightly uploads one thing, the pictures of the journeys that failed, for 7 days, with no new permission. */
+function validateNightlyArtifact(workflow) {
+  assert.equal((workflow.match(/upload-artifact/g) ?? []).length, 1, 'the nightly may upload one artifact');
+  assert.match(
+    workflow,
+    new RegExp(
+      [
+        String.raw`          ZPLC_JOURNEY_SHOTS: \$\{\{ runner\.temp \}\}/journey-shots\n[\s\S]*?smoke:journeys\n\n`,
+        String.raw`      - name: Upload the pictures of the journeys that failed\n`,
+        String.raw`        if: failure\(\)\n`,
+        String.raw`        uses: actions/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+\n`,
+        String.raw`        with:\n`,
+        String.raw`          name: journey-shots-\$\{\{ matrix\.runner \}\}-\$\{\{ matrix\.shard \}\}\n`,
+        String.raw`          path: \$\{\{ runner\.temp \}\}/journey-shots/\*\.png\n`,
+        String.raw`          retention-days: 7\n`,
+        String.raw`          if-no-files-found: ignore\n\n`,
+      ].join(''),
+    ),
+    'the nightly may upload only the pictures of failed journeys, for 7 days',
+  );
+  assert.deepEqual(
+    [...workflow.matchAll(/^( *)permissions:\n((?:\1 {2}\S.*\n)+)/gm)].map(([, indent, body]) => [indent.length, body.trim()]),
+    [
+      [0, 'contents: read'],
+      [4, 'issues: write'],
+    ],
+    'the nightly may not gain a permission',
+  );
+}
+
+test('refuses any other artifact, retention or permission in the nightly', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/nightly-quality.yml', import.meta.url), 'utf8');
+  for (const changed of [
+    workflow.replace('retention-days: 7', 'retention-days: 30'),
+    workflow.replace('/journey-shots/*.png\n', '\n'),
+    workflow.replace('        if: failure()\n        uses: actions/upload-artifact', '        uses: actions/upload-artifact'),
+    workflow.replace('  contents: read', '  contents: write'),
+    workflow.replace('      issues: write', '      issues: write\n      actions: write'),
+    `${workflow}\n      - uses: actions/upload-artifact@${'0'.repeat(40)} # v4.6.2\n`,
+  ]) {
+    assert.notEqual(changed, workflow);
+    assert.throws(() => validateNightlyArtifact(changed));
+  }
 });
 
 test('keeps ESP32 blob admission explicit and all Twister targets 64-bit native', async () => {

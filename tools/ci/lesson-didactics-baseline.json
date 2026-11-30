@@ -1,18 +1,14 @@
 {
   "offences": [
-    "and-or-xor-not-on-byte-word-dword:explainer",
-    "array:explainer",
     "blinky-ladder-timer-feedback:grows",
-    "ctd:explainer",
-    "ctud:explainer",
     "edge-counter-pulses-ladder:grows",
-    "for:explainer",
     "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",
     "ld-function-blocks:grows",
     "ld-sequence-step-bits:grows",
     "ld-sequence-step-bits:reading-parts",
+    "mqtt-publish-subscribe:grows",
     "plant-change-scene-ladder:grows",
     "plant-change-scene:grows",
     "plant-fault-actions:grows",
@@ -22,18 +18,9 @@
     "plant-tank-pid-fbd:reading",
     "plant-tank-pid:reading",
     "plant-timed-tank-ladder:reading",
-    "real:explainer",
-    "repeat:explainer",
-    "retain:explainer",
     "set-reset-alarm-latch-ladder:grows",
-    "shl-shr-rol-ror-on-byte-word-dword:explainer",
     "step-times-sfc:scope",
-    "string:explainer",
-    "struct:explainer",
-    "tank-level-fault-reset-ladder:grows",
-    "tp:explainer",
-    "user-function:explainer",
-    "var-global:explainer",
-    "while:explainer"
+    "structures-arrays-call-panel:grows",
+    "tank-level-fault-reset-ladder:grows"
   ]
 }

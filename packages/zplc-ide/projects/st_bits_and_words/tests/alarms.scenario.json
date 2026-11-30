@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "id": "Alarms",
+  "tickMs": 10,
+  "durationMs": 1300,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": true,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 150,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 250,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": true
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": true,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 460,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 550,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": true
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "Alarms.Overheat": true,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": true,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 750,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 850,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": true,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": true,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 1050,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    },
+    {
+      "atMs": 1100,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": true
+      }
+    },
+    {
+      "atMs": 1150,
+      "set": {
+        "Alarms.Overheat": false,
+        "Alarms.LowOil": false,
+        "Alarms.DoorOpen": false,
+        "Alarms.Jam": false,
+        "Alarms.Reset": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "Alarms.Siren": false,
+        "Alarms.Trip": false,
+        "Alarms.Warn": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 200,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": false,
+        "Alarms.Warn": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "Alarms.Siren": false,
+        "Alarms.Trip": false,
+        "Alarms.Warn": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 500,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": false,
+        "Alarms.Warn": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "Alarms.Siren": false,
+        "Alarms.Trip": false,
+        "Alarms.Warn": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 800,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": false,
+        "Alarms.Warn": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 950,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": true,
+        "Alarms.Warn": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1080,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": true,
+        "Alarms.Warn": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1200,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Trip": true,
+        "Alarms.Warn": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 160,
+      "forMs": 80,
+      "condition": {
+        "Alarms.Siren": true,
+        "Alarms.Warn": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "id": "Rack",
+  "tickMs": 10,
+  "durationMs": 1000,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "Rack.Occ1": false,
+        "Rack.Occ2": false,
+        "Rack.Occ3": false,
+        "Rack.Occ4": false,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": false,
+        "Rack.Occ3": false,
+        "Rack.Occ4": false,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": true,
+        "Rack.Occ3": false,
+        "Rack.Occ4": false,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": true,
+        "Rack.Occ3": true,
+        "Rack.Occ4": true,
+        "Rack.Occ5": true
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": true,
+        "Rack.Occ3": true,
+        "Rack.Occ4": true,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "Rack.Occ1": false,
+        "Rack.Occ2": true,
+        "Rack.Occ3": true,
+        "Rack.Occ4": true,
+        "Rack.Occ5": true
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": false,
+        "Rack.Occ3": true,
+        "Rack.Occ4": true,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": true,
+        "Rack.Occ3": false,
+        "Rack.Occ4": true,
+        "Rack.Occ5": true
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "Rack.Occ1": false,
+        "Rack.Occ2": true,
+        "Rack.Occ3": false,
+        "Rack.Occ4": true,
+        "Rack.Occ5": false
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "Rack.Occ1": true,
+        "Rack.Occ2": true,
+        "Rack.Occ3": true,
+        "Rack.Occ4": false,
+        "Rack.Occ5": true
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "Rack.Target1": true,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": true,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": true,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": true,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "Rack.Target1": true,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": true,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": true,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "Rack.Target1": true,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 950,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": true,
+        "Rack.Target5": false,
+        "Rack.RackFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 300,
+      "forMs": 90,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": false,
+        "Rack.RackFull": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 400,
+      "forMs": 90,
+      "condition": {
+        "Rack.Target1": false,
+        "Rack.Target2": false,
+        "Rack.Target3": false,
+        "Rack.Target4": false,
+        "Rack.Target5": true,
+        "Rack.RackFull": false
+      }
+    }
+  ]
+}

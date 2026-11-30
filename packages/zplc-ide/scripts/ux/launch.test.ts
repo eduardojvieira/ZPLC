@@ -13,8 +13,8 @@ describe('the launch of the pictures two runs can compare (UXV-003)', () => {
     const software = ['--use-angle=swiftshader-webgl', '--use-gl=angle', '--enable-unsafe-swiftshader'];
     const raster = ['--disable-gpu-compositing', '--disable-gpu-rasterization'];
     const stable = ['--num-raster-threads=1', '--disable-partial-raster', '--disable-lcd-text', '--force-color-profile=srgb'];
-    expect(chromiumFlags({})).toEqual(['--disable-gpu', '--disable-3d-apis']);
-    expect(chromiumFlags({ stable: true })).toEqual(['--disable-gpu', '--disable-3d-apis', ...stable]);
+    expect(chromiumFlags({})).toEqual(['--disable-gpu', '--disable-software-rasterizer']);
+    expect(chromiumFlags({ stable: true })).toEqual(['--disable-gpu', '--disable-software-rasterizer', ...stable]);
     expect(chromiumFlags({ gl: 'software' })).toEqual([...software, ...raster]);
     expect(chromiumFlags({ gl: 'software', stable: true })).toEqual([...software, ...raster, ...stable]);
   });
