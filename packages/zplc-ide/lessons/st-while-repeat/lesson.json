@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "Rack",
     "path": "tests/rack.scenario.json",
-    "sha256": "b966e357489e6d5459656a32a2f483bc153ce7c4a6c3275958941dae868afe4f"
+    "sha256": "0b913007885430a55b0085a64d8e684c88334fd3573ecf1847fab8abc7c21662"
   },
   "regressionScenarios": []
 }

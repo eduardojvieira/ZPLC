@@ -29,7 +29,7 @@
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera es la de los {{t:50}} ms.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera es la de los {{t:50}} ms. El escenario ve solo las seis lámparas: no ve si usted escribió un bucle.",
       "checkpoint": "El escenario se llama Rack y contiene {{assertions}} aserciones."
     },
     {
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Escriba estas líneas antes de la línea Target1 := Free = 1; Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free se pone en 0 en cada ciclo de escaneo, así que significa que no se encontró ningún hueco libre hasta que el bucle encuentra uno, y Slot vuelve a empezar en 1, porque una variable conserva el valor del ciclo de escaneo anterior. El bucle se detiene en cuanto Free deja de ser 0 y también cuando Slot pasa de 5, así que nunca lee un elemento posterior a Occupied[5]: una condición que leyera Occupied[Slot] con Slot en 6 detendría la ejecución en el ciclo de escaneo en que la estantería está llena."
+      "text": "Antes de la línea Target1 := Free = 1; escriba estas líneas: Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free se pone en 0 en cada ciclo de escaneo, así que significa que no se encontró ningún hueco libre hasta que el bucle encuentra uno, y Slot vuelve a empezar en 1, porque una variable conserva el valor del ciclo de escaneo anterior. El bucle se detiene en cuanto Free deja de ser 0 y también cuando Slot pasa de 5, así que nunca lee un elemento posterior a Occupied[5]: una condición que leyera Occupied[Slot] con Slot en 6 detendría la ejecución en el ciclo de escaneo en que la estantería está llena."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial deja Free en 0, así que RackFull está en ON a los {{t:50}} ms, mientras la estantería está vacía."
-  ]
+  "faultCases": ["El proyecto inicial deja Free en 0, así que RackFull está en ON a los {{t:50}} ms, mientras la estantería está vacía."]
 }

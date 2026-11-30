@@ -228,8 +228,8 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 310,
-      "forMs": 80,
+      "fromMs": 300,
+      "forMs": 90,
       "condition": {
         "Rack.Target1": false,
         "Rack.Target2": false,
@@ -241,8 +241,8 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 410,
-      "forMs": 80,
+      "fromMs": 400,
+      "forMs": 90,
       "condition": {
         "Rack.Target1": false,
         "Rack.Target2": false,

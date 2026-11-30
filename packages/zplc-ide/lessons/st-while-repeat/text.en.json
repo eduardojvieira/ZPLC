@@ -29,7 +29,7 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting project the first one is at {{t:50}} ms.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting project the first one is at {{t:50}} ms. The scenario sees only the six lamps: it does not see whether you wrote a loop.",
       "checkpoint": "The scenario is named Rack and contains {{assertions}} assertions."
     },
     {
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Write these lines before the line Target1 := Free = 1; Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free is set to 0 on every scan, so it means that no free slot was found until the loop finds one, and Slot starts again at 1, because a variable keeps the value of the scan before. The loop stops as soon as Free is not 0 and also when Slot passes 5, so it never reads an element after Occupied[5]: a condition that read Occupied[Slot] with Slot at 6 would stop the run on the scan on which the rack is full."
+      "text": "Before the line Target1 := Free = 1; write these lines: Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free is set to 0 on every scan, so it means that no free slot was found until the loop finds one, and Slot starts again at 1, because a variable keeps the value of the scan before. The loop stops as soon as Free is not 0 and also when Slot passes 5, so it never reads an element after Occupied[5]: a condition that read Occupied[Slot] with Slot at 6 would stop the run on the scan on which the rack is full."
     }
   ],
-  "faultCases": [
-    "The starting project leaves Free at 0, so RackFull is ON at {{t:50}} ms, while the rack is empty."
-  ]
+  "faultCases": ["The starting project leaves Free at 0, so RackFull is ON at {{t:50}} ms, while the rack is empty."]
 }

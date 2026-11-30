@@ -10,7 +10,7 @@ END_WHILE;
 
 Because the test comes first, the block may run no turn at all. ZPLC ran a `WHILE` whose condition was FALSE from the start, and its block ran 0 times.
 
-The loop changes nothing by itself. Something in the block has to make the condition FALSE in the end, usually a counter that goes up by one on each turn. ZPLC ran `WHILE I <= 5 DO I := I + 1; END_WHILE;` with `I` at 1, and `I` was 6 after the loop: the loop leaves with the counter one step past the bound it tested.
+The loop changes nothing by itself. Something in the block has to end it, usually a counter that goes up by one on each turn until the condition is FALSE. ZPLC ran `WHILE I <= 5 DO I := I + 1; END_WHILE;` with `I` at 1, and `I` was 6 after the loop: the loop leaves with the counter one step past the bound it tested.
 
 ## A block that runs first and tests afterwards
 
@@ -33,11 +33,11 @@ The test comes last, so the block always runs at least once. ZPLC ran a `REPEAT`
 
 The program runs a loop whole, in the scan that reached it. Nothing else happens in between: the inputs are not read again. A statement after the loop sees the result of every turn, and an output written after the loop shows that result on the same scan.
 
-So a loop that never ends is not a loop that waits. It is a scan that never finishes. ZPLC counts the steps that the program takes in one scan and stops the run when a scan takes too many. ZPLC ran a loop with a body of one addition: 10,000 turns ended and the run went on, and 14,000 turns stopped the run with `RUNTIME_FAILED`, with the runtime's own message `zplc_core_run_cycle failed`. A loop that cannot end gives the same result, whatever its number of turns.
+So a loop that never ends is not a loop that waits. It is a scan that never finishes. ZPLC counts the steps that the program takes in one scan and stops the run when a scan takes too many. ZPLC ran `WHILE I < 8000 DO I := I + 1; END_WHILE;` with an `INT` that starts at 0, and the run went on. With 10000 in place of 8000 the run stopped with `RUNTIME_FAILED`, with the runtime's own message `zplc_core_run_cycle failed`. With one more addition in the block, 8000 turns stopped it too: the limit counts steps, not turns. A loop that cannot end is stopped in the same way.
 
 There are two usual ways to write a loop that cannot end:
 
-- The block never changes what the condition looks at. ZPLC ran `WHILE I > 0 DO I := I + 0; END_WHILE;` and the run stopped with `RUNTIME_FAILED`.
+- The block never changes what the condition looks at, and no `EXIT` leaves it. ZPLC ran `WHILE I > 0 DO I := I + 0; END_WHILE;` and the run stopped with `RUNTIME_FAILED`.
 - The block waits for an input. The inputs are read once at the start of a scan, so no input can change inside a loop. ZPLC ran `WHILE NOT Sel DO ... END_WHILE;` with a scenario that turns `Sel` ON at {{t:50}} ms. `Sel` was OFF on the first scan, the loop never ended, and the run stopped with `RUNTIME_FAILED`. To wait for an input, let the program end the scan and look at the input in the next one.
 
 A loop that ends must also end in a number of turns that a scan can afford. A loop over the elements of an array ends after as many turns as the array has elements, if its counter goes up by one on each turn.
@@ -108,7 +108,7 @@ The block runs before anything is tested, so this lorry loads the crate that goe
 
 ## Common mistakes
 
-- Writing a loop whose block does not change what its condition looks at. The scan never ends and the run stops.
+- Writing a loop whose block neither changes what its condition looks at nor leaves with `EXIT`. The scan never ends and the run stops.
 - Waiting for an input inside a loop. The inputs do not change until the next scan.
 - Expecting `REPEAT` to test before its block. It tests after, so its block runs at least once, also when it should not run at all.
 - Reading an element of an array in the condition of the loop with an index that can be outside the array. Both sides of `AND` are evaluated.
@@ -143,4 +143,4 @@ options:
 
 ## What you will do in the practice
 
-A rack has five slots, and a presence switch tells whether a pallet lies in each. Six lamps show where the next pallet goes: one lamp for each slot, and one that says that the rack is full. The starting project copies the five switches into an array and writes the lamps from a variable called `Free`. You will write the loop that gives `Free` its value on every scan, then press {{ui:learn.check}}. The scenario lasts {{t:1000}} ms and the rack changes ten times.
+A rack has five slots, and a presence switch tells whether a pallet lies in each. Six lamps show where the next pallet goes: one lamp for each slot, and one that says that the rack is full. The starting project copies the five switches into an array and writes the lamps from a variable called `Free`. You will write the loop that gives `Free` its value on every scan, then press {{ui:learn.check}}. The scenario lasts {{t:1000}} ms and the rack changes nine times.

@@ -10,7 +10,7 @@ END_WHILE;
 
 Como la prueba va primero, el bloque puede no ejecutarse ninguna vez. ZPLC ejecutó un `WHILE` cuya condición era FALSE desde el principio, y su bloque se ejecutó 0 veces.
 
-El bucle no cambia nada por sí solo. Algo del bloque tiene que hacer que la condición termine siendo FALSE, normalmente un contador que sube de uno en uno en cada vuelta. ZPLC ejecutó `WHILE I <= 5 DO I := I + 1; END_WHILE;` con `I` en 1, y `I` valía 6 después del bucle: el bucle sale con el contador un paso más allá del límite que probó.
+El bucle no cambia nada por sí solo. Algo del bloque tiene que terminarlo, normalmente un contador que sube de uno en uno en cada vuelta hasta que la condición es FALSE. ZPLC ejecutó `WHILE I <= 5 DO I := I + 1; END_WHILE;` con `I` en 1, y `I` valía 6 después del bucle: el bucle sale con el contador un paso más allá del límite que probó.
 
 ## Un bloque que se ejecuta primero y se prueba después
 
@@ -31,13 +31,13 @@ La prueba va al final, así que el bloque se ejecuta siempre al menos una vez. Z
 
 ## Todo bucle debe terminar dentro de un ciclo de escaneo
 
-El programa ejecuta un bucle entero, en el ciclo de escaneo que llegó a él. Entre una vuelta y otra no pasa nada más: las entradas no se vuelven a leer.
+El programa ejecuta un bucle entero, en el ciclo de escaneo que llegó a él. Entre una vuelta y otra no pasa nada más: las entradas no se vuelven a leer. Una instrucción después del bucle ve el resultado de todas las vueltas, y una salida escrita después del bucle muestra ese resultado en el mismo ciclo de escaneo.
 
-Por eso un bucle que no termina no es un bucle que espera. Es un ciclo de escaneo que no acaba. ZPLC cuenta los pasos que el programa da en un ciclo de escaneo y detiene la ejecución cuando un ciclo da demasiados. ZPLC ejecutó un bucle con un bloque de una suma: 10.000 vueltas terminaron y la ejecución siguió, y 14.000 vueltas detuvieron la ejecución con `RUNTIME_FAILED`, con el mensaje propio del runtime `zplc_core_run_cycle failed`. Un bucle que no puede terminar da el mismo resultado, sea cual sea su número de vueltas.
+Por eso un bucle que no termina no es un bucle que espera. Es un ciclo de escaneo que no acaba. ZPLC cuenta los pasos que el programa da en un ciclo de escaneo y detiene la ejecución cuando un ciclo da demasiados. ZPLC ejecutó `WHILE I < 8000 DO I := I + 1; END_WHILE;` con un `INT` que empieza en 0, y la ejecución siguió. Con 10000 en lugar de 8000 la ejecución se detuvo con `RUNTIME_FAILED`, con el mensaje propio del runtime `zplc_core_run_cycle failed`. Con una suma más en el bloque, 8000 vueltas también la detuvieron: el límite cuenta pasos, no vueltas. Un bucle que no puede terminar se detiene del mismo modo.
 
 Hay dos formas habituales de escribir un bucle que no puede terminar:
 
-- El bloque nunca cambia lo que mira la condición. ZPLC ejecutó `WHILE I > 0 DO I := I + 0; END_WHILE;` y la ejecución se detuvo con `RUNTIME_FAILED`.
+- El bloque nunca cambia lo que mira la condición y ningún `EXIT` sale de él. ZPLC ejecutó `WHILE I > 0 DO I := I + 0; END_WHILE;` y la ejecución se detuvo con `RUNTIME_FAILED`.
 - El bloque espera una entrada. Las entradas se leen una vez al empezar un ciclo de escaneo, así que ninguna entrada puede cambiar dentro de un bucle. ZPLC ejecutó `WHILE NOT Sel DO ... END_WHILE;` con un escenario que pone `Sel` en ON a los {{t:50}} ms. `Sel` estaba en OFF en el primer ciclo de escaneo, el bucle nunca terminó y la ejecución se detuvo con `RUNTIME_FAILED`. Para esperar una entrada, deje que el programa termine el ciclo de escaneo y mire la entrada en el siguiente.
 
 Un bucle que termina también debe hacerlo en un número de vueltas que un ciclo de escaneo pueda permitirse. Un bucle sobre los elementos de un arreglo termina después de tantas vueltas como elementos tiene el arreglo, si su contador sube de uno en uno en cada vuelta.
@@ -108,7 +108,7 @@ El bloque se ejecuta antes de probar nada, así que este camión carga la caja q
 
 ## Errores comunes
 
-- Escribir un bucle cuyo bloque no cambia lo que mira su condición. El ciclo de escaneo no termina nunca y la ejecución se detiene.
+- Escribir un bucle cuyo bloque ni cambia lo que mira su condición ni sale con `EXIT`. El ciclo de escaneo no termina nunca y la ejecución se detiene.
 - Esperar una entrada dentro de un bucle. Las entradas no cambian hasta el ciclo de escaneo siguiente.
 - Esperar que `REPEAT` pruebe antes que su bloque. Prueba después, así que su bloque se ejecuta al menos una vez, también cuando no debería ejecutarse.
 - Leer un elemento de un arreglo en la condición del bucle con un índice que puede quedar fuera del arreglo. Se evalúan los dos lados de `AND`.
@@ -143,4 +143,4 @@ options:
 
 ## Lo que hará en la práctica
 
-Una estantería tiene cinco huecos, y un interruptor de presencia dice si hay un palé en cada uno. Seis lámparas muestran dónde va el próximo palé: una lámpara por hueco y una que dice que la estantería está llena. El proyecto inicial copia los cinco interruptores en un arreglo y escribe las lámparas a partir de una variable llamada `Free`. Usted escribirá el bucle que le da su valor a `Free` en cada ciclo de escaneo y después pulsará {{ui:learn.check}}. El escenario dura {{t:1000}} ms y la estantería cambia diez veces.
+Una estantería tiene cinco huecos, y un interruptor de presencia dice si hay un palé en cada uno. Seis lámparas muestran dónde va el próximo palé: una lámpara por hueco y una que dice que la estantería está llena. El proyecto inicial copia los cinco interruptores en un arreglo y escribe las lámparas a partir de una variable llamada `Free`. Usted escribirá el bucle que le da su valor a `Free` en cada ciclo de escaneo y después pulsará {{ui:learn.check}}. El escenario dura {{t:1000}} ms y la estantería cambia nueve veces.
