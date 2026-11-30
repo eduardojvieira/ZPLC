@@ -856,7 +856,10 @@ export const NE_STRING_FN: FunctionDef = {
  * generator checks every call against it (the argument count and the type of each argument); reference.test.ts holds it
  * equal to the reference page of the function.
  */
-export const STRING_SIGNATURES: Record<string, { params: ReadonlyArray<readonly [name: string, type: 'STRING' | 'INT']>; returns: string }> = {
+export const STRING_SIGNATURES: Record<
+    string,
+    { params: ReadonlyArray<readonly [name: string, type: 'STRING' | 'INT']>; returns: string }
+> = {
     LEN: { params: [['S', 'STRING']], returns: 'INT' },
     CONCAT: {
         params: [

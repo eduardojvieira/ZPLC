@@ -59,7 +59,9 @@ describe('a string function takes the arguments of its signature', () => {
             expect(error.phase).toBe('codegen');
             expect([error.line, error.column]).toEqual([5, column(body, argument)]);
             expect(error.detail).toContain(`argument ${position} ('${argument}')`);
-            expect(error.detail).toContain(type === 'STRING' ? 'is a STRING, not an INT' : `is ${type === 'INT' ? 'an' : 'a'} ${type}, not a STRING`);
+            expect(error.detail).toContain(
+                type === 'STRING' ? 'is a STRING, not an INT' : `is ${type === 'INT' ? 'an' : 'a'} ${type}, not a STRING`,
+            );
         });
     }
 
@@ -87,8 +89,13 @@ describe('a string function takes the arguments of its signature', () => {
     });
 
     it('still builds every form that is right', () => {
-        compiles("  s := CONCAT(s, t);\n  s := CONCAT(CONCAT(s, t), u);\n  s := CONCAT('A', 'B');\n  s := CONCAT(LEFT(s, 2), RIGHT(t, 2));");
-        compiles("  n := LEN(s) + FIND(s, 'x') + STRCMP(s, t);\n  s := LEFT(s, n);\n  s := MID(s, n, 2);\n  b := EQ_STRING(s, u) OR NE_STRING(s, t);");
+        compiles(
+            "  s := CONCAT(s, t);\n  s := CONCAT(CONCAT(s, t), u);\n  s := CONCAT('A', 'B');\n  s := CONCAT(LEFT(s, 2), RIGHT(t, 2));",
+        );
+        compiles(
+            "  n := LEN(s) + FIND(s, 'x') + STRCMP(s, t);\n  s := LEFT(s, n);\n  s := MID(s, n, 2);\n  b := EQ_STRING(s, u) OR " +
+                'NE_STRING(s, t);',
+        );
         compiles("  s := INSERT(s, 'x', 1);\n  s := DELETE(s, 1, 1);\n  s := REPLACE(s, 'x', 1, 1);\n  s := COPY(t, s);\n  s := CLEAR(s);");
         compiles('  s := CONCAT(a[1], t);', '\n  a : ARRAY[1..2] OF STRING;');
     });
@@ -123,12 +130,16 @@ describe('an order comparison of two STRING values is refused and points to STRC
             const error = failure(body);
             expect(error.code === 'UNSUPPORTED_CONSTRUCT' || error.code === 'TYPE_MISMATCH').toBe(true);
             expect([error.line, error.column]).toEqual([5, body.indexOf(':=') + 4]);
-            if (error.code === 'UNSUPPORTED_CONSTRUCT') expect(error.detail).toContain(`The operator ${operator} is not defined on STRING values`);
+            if (error.code === 'UNSUPPORTED_CONSTRUCT')
+                expect(error.detail).toContain(`The operator ${operator} is not defined on STRING values`);
         }
     });
 
     it('still builds the comparisons that are defined, and STRCMP in their place', () => {
-        compiles("  b := s = t;\n  b := s <> t;\n  b := s = 'x';\n  b := LEFT(s, 1) <> 'x';\n  b := STRCMP(s, t) < 0;\n  b := STRCMP(s, t) >= 0;");
+        compiles(
+            "  b := s = t;\n  b := s <> t;\n  b := s = 'x';\n  b := LEFT(s, 1) <> 'x';\n  b := STRCMP(s, t) < 0;\n  b := STRCMP(s, t) >= " +
+                '0;',
+        );
     });
 });
 
@@ -157,7 +168,9 @@ describe('an integer result of a standard function goes to a REAL as an INT vari
     });
 
     it('passes the conversion on to a REAL parameter of a function', () => {
-        const source = `FUNCTION Half : REAL\nVAR_INPUT x : REAL; END_VAR\n  Half := x / 2.0;\nEND_FUNCTION\n${inProgram('  r := Half(LEN(s));')}`;
+        const source =
+            `FUNCTION Half : REAL\nVAR_INPUT x : REAL; END_VAR\n  Half := x / ` +
+            `2.0;\nEND_FUNCTION\n${inProgram('  r := Half(LEN(s));')}`;
         expect(compileST(source)).toMatch(/STRLEN\n\s+I2F\n/);
     });
 
@@ -170,7 +183,12 @@ describe('an integer result of a standard function goes to a REAL as an INT vari
 
 describe('a call of a function that does not exist says so and lists the nearest valid names', () => {
     it('INT_TO_STRING does not exist, in a STRING assignment and in any other place', () => {
-        for (const body of ['  s := INT_TO_STRING(n);', '  n := INT_TO_STRING(n);', '  b := LEN(INT_TO_STRING(n)) > 1;', '  s := CONCAT(s, INT_TO_STRING(n));']) {
+        for (const body of [
+            '  s := INT_TO_STRING(n);',
+            '  n := INT_TO_STRING(n);',
+            '  b := LEN(INT_TO_STRING(n)) > 1;',
+            '  s := CONCAT(s, INT_TO_STRING(n));',
+        ]) {
             const error = failure(body);
             expect(error.code).toBe('UNKNOWN_FUNCTION');
             expect([error.line, error.column]).toEqual([5, body.indexOf('INT_TO_STRING') + 1]);
@@ -186,7 +204,8 @@ describe('a call of a function that does not exist says so and lists the nearest
         expect(names.length).toBeLessThanOrEqual(3);
         expect(names[0]).toBe('MAX');
 
-        const source = 'FUNCTION Twice : INT\nVAR_INPUT v : INT; END_VAR\n  Twice := v * 2;\nEND_FUNCTION\n' + inProgram('  n := Twise(n);');
+        const source =
+            'FUNCTION Twice : INT\nVAR_INPUT v : INT; END_VAR\n  Twice := v * 2;\nEND_FUNCTION\n' + inProgram('  n := Twise(n);');
         try {
             compileToBinary(source);
             throw new Error('built');
@@ -243,7 +262,9 @@ describe('a VAR_EXTERNAL of a function block is checked as the one of a program 
 
     it('a right declaration still builds, before or after the global, and a global used without it is not refused', () => {
         expect(() => compileToBinary(block('VAR_EXTERNAL G : INT; END_VAR\n  G := G + 1;'))).not.toThrow();
-        const after = `FUNCTION_BLOCK F\nVAR_EXTERNAL G : INT; END_VAR\n  G := 1;\nEND_FUNCTION_BLOCK\nVAR_GLOBAL G : INT; END_VAR\nPROGRAM P\nVAR f : F; END_VAR\n  f();\nEND_PROGRAM\n`;
+        const after =
+            `FUNCTION_BLOCK F\nVAR_EXTERNAL G : INT; END_VAR\n  G := 1;\nEND_FUNCTION_BLOCK\nVAR_GLOBAL G : INT; ` +
+            `END_VAR\nPROGRAM P\nVAR f : F; END_VAR\n  f();\nEND_PROGRAM\n`;
         expect(() => compileToBinary(after)).not.toThrow();
         expect(() => compileToBinary(block('  G := G + 1;'))).not.toThrow();
         expect(() => compileToBinary(program('  G := G + 1;'))).not.toThrow();

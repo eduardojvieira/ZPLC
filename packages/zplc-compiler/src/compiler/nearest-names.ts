@@ -31,7 +31,8 @@ export function nearestNames(name: string, candidates: Iterable<string>, limit =
     const near = new Map<string, { name: string; distance: number }>();
     for (const candidate of candidates) {
         const distance = editDistance(name, candidate);
-        if (distance <= reach && distance > 0 && !near.has(candidate.toUpperCase())) near.set(candidate.toUpperCase(), { name: candidate, distance });
+        if (distance <= reach && distance > 0 && !near.has(candidate.toUpperCase()))
+            near.set(candidate.toUpperCase(), { name: candidate, distance });
     }
     return [...near.values()]
         .sort((a, b) => a.distance - b.distance || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))

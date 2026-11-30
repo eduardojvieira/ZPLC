@@ -36,9 +36,15 @@ describe('the signatures the compiler checks a string call against are the ones 
     test('every string function has the parameters and the result of its page', () => {
         for (const [name, signature] of Object.entries(STRING_SIGNATURES)) {
             const doc = FUNCTION_DOCS[name]!;
-            expect({ name, params: signature.params, returns: signature.returns }).toEqual({ name, params: doc.params, returns: doc.returns });
+            expect({ name, params: signature.params, returns: signature.returns }).toEqual({
+                name,
+                params: doc.params,
+                returns: doc.returns,
+            });
         }
-        expect(sorted(Object.keys(STRING_SIGNATURES))).toEqual(sorted(documentedFunctions.filter((name) => FUNCTION_DOCS[name]!.category === 'strings')));
+        expect(sorted(Object.keys(STRING_SIGNATURES))).toEqual(
+            sorted(documentedFunctions.filter((name) => FUNCTION_DOCS[name]!.category === 'strings')),
+        );
     });
 });
 

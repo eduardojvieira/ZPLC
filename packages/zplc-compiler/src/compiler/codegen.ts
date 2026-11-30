@@ -4605,7 +4605,9 @@ function emitBinaryExpr(state: CodeGenState, expr: BinaryExpr, contextType?: str
             'UNSUPPORTED_CONSTRUCT',
             expr,
             sign === undefined
-                ? `The operator ${({ SUB: '-', MUL: '*', DIV: '/' } as Record<string, string>)[expr.operator] ?? expr.operator} is not defined on STRING values`
+                ? `The operator ${
+                      ({ SUB: '-', MUL: '*', DIV: '/' } as Record<string, string>)[expr.operator] ?? expr.operator
+                  } is not defined on STRING values`
                 : `The operator ${sign} is not defined on STRING values: compare their order with STRCMP, which gives -1, 0 or 1, ` +
                       `as in STRCMP(a, b) ${sign} 0`,
         );
@@ -4935,11 +4937,7 @@ const WIDE_FUNCTIONS = new Set([
 /** The call of a name that is no function: it says so, and lists the nearest valid names (the standard ones and the project's own). */
 function failUnknownFunction(state: CodeGenState, at: { line: number; column: number }, name: string, what: string): never {
     const near = nearestNames(name, [...getAllFnNames(), ...state.functionTable.keys()]);
-    fail(
-        'UNKNOWN_FUNCTION',
-        at,
-        `There is no ${what} '${name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''),
-    );
+    fail('UNKNOWN_FUNCTION', at, `There is no ${what} '${name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''));
 }
 
 /** Whether `call` names something that can be called: a function of the project, a standard one or a method of the block. */
@@ -4960,7 +4958,9 @@ function checkStringSignature(state: CodeGenState, call: FunctionCall): void {
     const values = call.args.map(argumentValue);
     if (values.length !== params.length) {
         const nest =
-            name === 'CONCAT' && values.length > params.length ? ': to join more than two strings, nest the calls, CONCAT(CONCAT(a, b), c)' : '';
+            name === 'CONCAT' && values.length > params.length
+                ? ': to join more than two strings, nest the calls, CONCAT(CONCAT(a, b), c)'
+                : '';
         fail(
             'INVALID_ARGUMENTS',
             call,

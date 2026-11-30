@@ -1,9 +1,7 @@
 {
   "requirement": "CMP-005",
   "title": "= and <> on STRING give the value of the comparison for equal, different, prefix, empty and different-size strings",
-  "matrix": [
-    "functions.string-functions"
-  ],
+  "matrix": ["functions.string-functions"],
   "note": "= is TRUE when both texts have the same characters, whatever the declared size of each; <> is its negation. An order comparison is not defined (see the cases that refuse it) and goes through STRCMP.",
   "scans": 1,
   "scanMs": 10,

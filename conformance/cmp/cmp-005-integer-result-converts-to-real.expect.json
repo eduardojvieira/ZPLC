@@ -1,9 +1,7 @@
 {
   "requirement": "CMP-005",
   "title": "an integer result of a standard function stored in a REAL or LREAL is converted, as an INT variable is",
-  "matrix": [
-    "functions.string-functions"
-  ],
+  "matrix": ["functions.string-functions"],
   "note": "CMP-005: LEN, FIND and STRCMP give an INT, and an INT given to a REAL or LREAL converts (IEC 61131-3 widening); the bits of the integer are never read as a REAL",
   "scans": 1,
   "scanMs": 10,

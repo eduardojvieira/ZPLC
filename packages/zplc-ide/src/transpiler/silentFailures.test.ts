@@ -73,7 +73,9 @@ describe('FBD refuses the forms the compiler refuses in Structured Text', () => 
 
   it('CONCAT of an integer constant: the editor names the block and the pin', () => {
     const failure = refusal(fbd('CONCAT', { S1: 'V:A', S2: 'C:5' }, 'STRING'), 'FBD');
-    expect(failure.detail).toContain("FBD block 'fn' (CONCAT): input 'S2': an integer constant is a number and STRING takes only its own type");
+    expect(failure.detail).toContain(
+      "FBD block 'fn' (CONCAT): input 'S2': an integer constant is a number and STRING takes only its own type",
+    );
   });
 
   it('CONCAT with a third pin: the editor says CONCAT has no such parameter', () => {
@@ -87,7 +89,12 @@ describe('FBD refuses the forms the compiler refuses in Structured Text', () => 
   });
 
   it('an order comparison of two STRING values: the compiler, at the block, pointing to STRCMP', () => {
-    for (const [type, sign] of [['LT', '<'], ['LE', '<='], ['GT', '>'], ['GE', '>=']] as const) {
+    for (const [type, sign] of [
+      ['LT', '<'],
+      ['LE', '<='],
+      ['GT', '>'],
+      ['GE', '>='],
+    ] as const) {
       const failure = refusal(fbd(type, { IN1: 'V:A', IN2: 'V:B' }, 'BOOL'), 'FBD');
       expect(failure.code).toBe('UNSUPPORTED_CONSTRUCT');
       expect(failure.element).toBe('block:fn');
@@ -120,7 +127,14 @@ describe('FBD refuses the forms the compiler refuses in Structured Text', () => 
 // ---- Ladder ---------------------------------------------------------------------------------------------------------
 
 const declared = {
-  local: [variable('A', 'STRING'), variable('B', 'STRING'), variable('N', 'INT'), variable('S', 'STRING'), variable('Rl', 'REAL'), variable('Q', 'BOOL')],
+  local: [
+    variable('A', 'STRING'),
+    variable('B', 'STRING'),
+    variable('N', 'INT'),
+    variable('S', 'STRING'),
+    variable('Rl', 'REAL'),
+    variable('Q', 'BOOL'),
+  ],
   inputs: [variable('Go', 'BOOL', '%I0.0')],
 };
 const ladder = (...series: Array<Record<string, unknown>>) => ldFile(declared, ...series);
@@ -139,7 +153,12 @@ describe('Ladder refuses the forms the compiler refuses in Structured Text', () 
   });
 
   it('an order comparison of two STRING values: the compiler, at the cell, pointing to STRCMP', () => {
-    for (const [name, sign] of [['LT', '<'], ['LE', '<='], ['GT', '>'], ['GE', '>=']] as const) {
+    for (const [name, sign] of [
+      ['LT', '<'],
+      ['LE', '<='],
+      ['GT', '>'],
+      ['GE', '>='],
+    ] as const) {
       const failure = refusal(ladder(box('f', name, ['A', 'B']), coil('o', 'Q')), 'LD');
       expect(failure.code).toBe('UNSUPPORTED_CONSTRUCT');
       expect(failure.element).toBe('rung:r1/cell:0,0');
@@ -229,7 +248,12 @@ const il = (body: string): string =>
 
 describe('IL refuses the forms the compiler refuses in Structured Text', () => {
   it('an order comparison of two STRING values is refused at the IL line, pointing to STRCMP', () => {
-    for (const [mnemonic, sign] of [['LT', '<'], ['LE', '<='], ['GT', '>'], ['GE', '>=']] as const) {
+    for (const [mnemonic, sign] of [
+      ['LT', '<'],
+      ['LE', '<='],
+      ['GT', '>'],
+      ['GE', '>='],
+    ] as const) {
       const failure = refusal(il(`  LD A\n  ${mnemonic} B\n  ST Q`), 'IL');
       expect(failure.code).toBe('UNSUPPORTED_CONSTRUCT');
       expect(failure.element).toBe('line:10');
@@ -243,7 +267,9 @@ describe('IL refuses the forms the compiler refuses in Structured Text', () => {
   });
 
   it('an arithmetic operator on a STRING accumulator is refused at its line', () => {
-    expect(refusal(il('  LD A\n  SUB B\n  ST A'), 'IL').detail).toContain("IL line 10: SUB cannot combine a STRING accumulator with 'B' of type STRING");
+    expect(refusal(il('  LD A\n  SUB B\n  ST A'), 'IL').detail).toContain(
+      "IL line 10: SUB cannot combine a STRING accumulator with 'B' of type STRING",
+    );
   });
 
   it('still builds the equality of two STRING values and an INT in a REAL', () => {
