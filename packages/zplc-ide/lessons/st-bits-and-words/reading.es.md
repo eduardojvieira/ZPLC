@@ -47,7 +47,7 @@ Para probar un bit, compare con 0 el resultado del `AND`. `(W AND 16#0020) <> 0`
 
 Para escribir un bit, no asigne una máscara a la palabra. `W := 16#0020;` es una palabra nueva: con `W` en `16#0085` dio `16#0020`, y se perdieron todos los demás bits. `W := W OR 16#0020;` dio `16#00A5`.
 
-## SHL y SHR mueven los bits
+## SHL, SHR, ROL y ROR mueven los bits
 
 `SHL(W, N)` mueve cada bit `N` lugares a la izquierda, hacia el bit 15, y rellena con 0 los lugares de la derecha. `SHR(W, N)` los mueve a la derecha y rellena con 0 los lugares de la izquierda. Un bit que sale de los 16 se pierde. ZPLC ejecutó esto:
 
@@ -61,6 +61,18 @@ Para escribir un bit, no asigne una máscara a la palabra. `W := 16#0020;` es un
 | `SHL(16#8001, 16)` | `16#0000` |
 
 En la tercera fila la `F` del extremo izquierdo salió de la palabra y entraron cuatro bits en 0 por la derecha. En la quinta fila el bit superior se rellenó con 0, no con una copia del bit que salió, y el 1 del bit 0 se perdió. Un desplazamiento nunca devuelve un bit perdido.
+
+`ROL(W, N)` y `ROR(W, N)` rotan: los bits que salen por un extremo entran por el otro, así que no se pierde ninguno. `ROL` mueve los bits hacia la izquierda y `ROR` hacia la derecha. Admiten los mismos tipos que los desplazamientos, `BYTE`, `WORD` y `DWORD`, y el ancho del tipo decide por dónde dan la vuelta los bits. ZPLC ejecutó estas líneas:
+
+| Línea                  | Resultado     |
+| ---------------------- | ------------- |
+| `ROL(WORD#16#8001, 1)` | `16#0003`     |
+| `ROR(WORD#16#8001, 1)` | `16#C000`     |
+| `ROL(WORD#16#F00F, 4)` | `16#00FF`     |
+| `ROL(BYTE#16#81, 1)`   | `16#03`       |
+| `ROR(DWORD#16#1, 1)`   | `16#80000000` |
+
+En la primera fila el bit superior volvió a entrar por el bit 0, mientras que `SHL(WORD#16#8001, 1)` dio `16#0002` y lo perdió. Una rotación del ancho completo, `ROL(WORD#16#12AB, 16)`, devolvió la misma palabra, y `ROL` después de `ROR` por el mismo número de lugares devolvió la palabra de partida.
 
 Desplazar un 1 da la máscara de cualquier bit: `SHL(WORD#1, 3)` dio `16#0008`.
 

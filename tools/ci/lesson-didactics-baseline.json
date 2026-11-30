@@ -22,7 +22,6 @@
     "plant-tank-pid:reading",
     "plant-timed-tank-ladder:reading",
     "set-reset-alarm-latch-ladder:grows",
-    "shl-shr-rol-ror-on-byte-word-dword:explainer",
     "step-times-sfc:scope",
     "structures-arrays-call-panel:grows",
     "tank-level-fault-reset-ladder:grows"

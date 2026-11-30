@@ -47,7 +47,7 @@ To test a bit, compare the result of the `AND` with 0. `(W AND 16#0020) <> 0` wa
 
 To write a bit, do not assign a mask to the word. `W := 16#0020;` is a new word: with `W` at `16#0085` it gave `16#0020`, and every other bit was lost. `W := W OR 16#0020;` gave `16#00A5`.
 
-## SHL and SHR move the bits
+## SHL, SHR, ROL and ROR move the bits
 
 `SHL(W, N)` moves every bit `N` places to the left, toward bit 15, and fills the places on the right with 0. `SHR(W, N)` moves them to the right and fills the places on the left with 0. A bit that moves out of the 16 is lost. ZPLC ran these:
 
@@ -61,6 +61,18 @@ To write a bit, do not assign a mask to the word. `W := 16#0020;` is a new word:
 | `SHL(16#8001, 16)` | `16#0000` |
 
 In the third row the `F` of the left end left the word and four 0 bits came in on the right. In the fifth row the top bit was filled with 0, not with a copy of the bit that left, and the 1 of bit 0 was lost. A shift never brings a lost bit back.
+
+`ROL(W, N)` and `ROR(W, N)` rotate: the bits that leave one end come in at the other end, so no bit is lost. `ROL` moves the bits to the left and `ROR` to the right. They take the same types as the shifts, `BYTE`, `WORD` and `DWORD`, and the width of the type decides where the bits wrap. ZPLC ran these:
+
+| Line                   | Result        |
+| ---------------------- | ------------- |
+| `ROL(WORD#16#8001, 1)` | `16#0003`     |
+| `ROR(WORD#16#8001, 1)` | `16#C000`     |
+| `ROL(WORD#16#F00F, 4)` | `16#00FF`     |
+| `ROL(BYTE#16#81, 1)`   | `16#03`       |
+| `ROR(DWORD#16#1, 1)`   | `16#80000000` |
+
+In the first row the top bit came back in at bit 0, where `SHL(WORD#16#8001, 1)` gave `16#0002` and lost it. A rotation by the whole width, `ROL(WORD#16#12AB, 16)`, gave the same word back, and `ROL` after `ROR` by the same number of places gave back the word it started with.
 
 Shifting a 1 gives the mask of any bit: `SHL(WORD#1, 3)` gave `16#0008`.
 

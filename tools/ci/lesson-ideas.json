@@ -30,7 +30,8 @@
     "struct": { "explainedBy": "st-structures" },
     "string": { "explainedBy": "st-strings" },
     "case": { "explainedBy": "pedestrian-crossing-states" },
-    "r-trig": { "explainedBy": "edge-counter-pulses" }
+    "r-trig": { "explainedBy": "edge-counter-pulses" },
+    "shl-shr-rol-ror-on-byte-word-dword": { "explainedBy": "st-bits-and-words" }
   },
   "practises": {
     "st-structures": ["function-blocks", "edges", "r-trig"],
