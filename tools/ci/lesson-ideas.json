@@ -23,14 +23,13 @@
     "real-numbers": { "explainedBy": "st-real-numbers" },
     "arrays-for": { "explainedBy": "st-arrays-for" },
     "while-repeat": { "explainedBy": "st-while-repeat" },
-    "structures": { "explainedBy": "st-structures" }
-  },
-  "practises": {
-    "st-structures": ["function-blocks", "edges"],
+    "structures": { "explainedBy": "st-structures" },
     "string": { "explainedBy": "st-strings" }
   },
   "practises": {
+    "st-structures": ["function-blocks", "edges"],
     "st-strings": ["variables-types", "comparison", "if-elsif-else"],
+    "mqtt-publish-subscribe": ["string"],
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
     "blinky-ladder-timer-feedback": ["plc-basics", "scan-cycle"],
     "blink-structured-text": ["plc-basics", "scan-cycle", "if-elsif-else"],
@@ -83,7 +82,7 @@
     "function-block-pump-pair": ["function-blocks"],
     "st-user-function": ["if-elsif-else"],
     "st-arrays-for": ["variables-types", "comparison", "if-elsif-else"],
-    "st-while-repeat": ["variables-types", "comparison", "if-elsif-else"],
+    "st-while-repeat": ["variables-types", "comparison", "if-elsif-else", "arrays-for"],
     "st-global-variables": ["function-blocks", "edges"],
     "structures-arrays-call-panel": ["function-blocks"],
     "function-block-valves-fbd": ["function-blocks"],

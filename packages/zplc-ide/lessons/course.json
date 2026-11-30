@@ -381,8 +381,8 @@
         "es": "Un curso para quien nunca programó un PLC: desde qué es un PLC hasta una máquina pequeña escrita a partir de su descripción, en texto estructurado y solo con una computadora."
       },
       "rationale": {
-        "en": "Structured Text reads like a short program: you write the statements and the PLC runs them from top to bottom on every scan. This path takes the Structured Text lessons in the order that lets each one use only what the ones before it taught: logic, memory, timers and counters, numbers, states, interlocks, function blocks, structures and arrays, and the protocols. It ends with a small machine you write from its description. It covers the lessons that exist today; the rest of the outline, such as user functions, loops, global variables and strings, joins it as those lessons are written.",
-        "es": "El texto estructurado se lee como un programa corto: usted escribe las sentencias y el PLC las ejecuta de arriba hacia abajo en cada escaneo. Este camino toma las lecciones de texto estructurado en el orden que permite a cada una usar solo lo que enseñaron las anteriores: lógica, memoria, temporizadores y contadores, números, estados, enclavamientos, bloques de función, estructuras y arreglos, y los protocolos. Termina con una máquina pequeña que usted escribe a partir de su descripción. Cubre las lecciones que existen hoy; el resto del esquema, como las funciones de usuario, los bucles, las variables globales y las cadenas, se suma a medida que se escriban esas lecciones."
+        "en": "Structured Text reads like a short program: you write the statements and the PLC runs them from top to bottom on every scan. This path takes the Structured Text lessons in the order that lets each one use only what the ones before it taught: logic, memory, timers and counters, numbers, states, interlocks, function blocks, structures and arrays, and the protocols. It ends with a small machine you write from its description. It reaches the parts a longer program needs: user functions, loops over arrays, structures, global variables and strings.",
+        "es": "El texto estructurado se lee como un programa corto: usted escribe las sentencias y el PLC las ejecuta de arriba hacia abajo en cada escaneo. Este camino toma las lecciones de texto estructurado en el orden que permite a cada una usar solo lo que enseñaron las anteriores: lógica, memoria, temporizadores y contadores, números, estados, enclavamientos, bloques de función, estructuras y arreglos, y los protocolos. Termina con una máquina pequeña que usted escribe a partir de su descripción. Llega hasta lo que necesita un programa más largo: funciones de usuario, bucles sobre arreglos, estructuras, variables globales y cadenas de texto."
       },
       "language": "ST",
       "lessons": [
@@ -405,12 +405,18 @@
         "motor-plant-feedback",
         "interlock-guard-permissive",
         "tank-level-fault-reset",
+        "st-user-function",
         "function-block-pump-pair",
+        "st-arrays-for",
+        "st-while-repeat",
+        "st-structures",
+        "st-global-variables",
         "structures-arrays-call-panel",
         "conveyor-classification-jam",
         "temporal-assertions-jam-fault",
         "conveyor-two-parts-diagnosis",
         "modbus-register-round-trip",
+        "st-strings",
         "mqtt-publish-subscribe",
         "capstone-packing-station"
       ]

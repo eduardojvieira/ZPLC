@@ -246,7 +246,7 @@ describe('the plant paths plant-st and plant-ld (CRS-002)', () => {
 });
 
 // The path "Structured Text from zero" (CRS-022): the lessons of section 6.2 of the course outline that exist in 2.1.0, in the
-// outline's order. The six lessons marked new that are not written yet stay out until they are.
+// outline's order (all 33 of them are written).
 const ST_TOPICS: Array<[topic: string, lesson: string]> = [
   ['what a PLC is and a first program', 'first-blink-simulation'],
   ['the scan cycle', 'scan-cycle-one-scan-memory'],
@@ -267,12 +267,18 @@ const ST_TOPICS: Array<[topic: string, lesson: string]> = [
   ['command and feedback', 'motor-plant-feedback'],
   ['interlock and permissive', 'interlock-guard-permissive'],
   ['level control with faults', 'tank-level-fault-reset'],
+  ['a user FUNCTION', 'st-user-function'],
   ['function blocks and two instances', 'function-block-pump-pair'],
+  ['ARRAY and FOR', 'st-arrays-for'],
+  ['WHILE and REPEAT', 'st-while-repeat'],
+  ['STRUCT', 'st-structures'],
+  ['VAR_GLOBAL and VAR_EXTERNAL', 'st-global-variables'],
   ['arrays of structures', 'structures-arrays-call-panel'],
   ['classification and jam', 'conveyor-classification-jam'],
   ['temporal assertions', 'temporal-assertions-jam-fault'],
   ['diagnosis from the trace', 'conveyor-two-parts-diagnosis'],
   ['Modbus register', 'modbus-register-round-trip'],
+  ['STRING', 'st-strings'],
   ['MQTT publish and subscribe', 'mqtt-publish-subscribe'],
   ['a small machine from its description', 'capstone-packing-station'],
 ];
@@ -280,11 +286,11 @@ const ST_TOPICS: Array<[topic: string, lesson: string]> = [
 describe('the path "Structured Text from zero" (CRS-022)', () => {
   const st = LESSON_INDEX.course.paths?.find((entry) => entry.id === 'st');
 
-  it('CRS-022 exists, in Structured Text, with the 27 lessons of the outline that exist, in the outline order', () => {
+  it('CRS-022 exists, in Structured Text, with the 33 lessons of the outline, in the outline order', () => {
     expect(st?.language).toBe('ST');
     expect(st?.title).toEqual({ en: 'Structured Text from zero', es: 'Texto estructurado desde cero' });
     expect(st?.lessons).toEqual(ST_TOPICS.map(([, lesson]) => lesson));
-    expect(st?.lessons).toHaveLength(27);
+    expect(st?.lessons).toHaveLength(33);
   });
 
   it('CRS-022 every lesson of it exists, is in Structured Text and offers the Simulation track', () => {
@@ -304,9 +310,24 @@ describe('the path "Structured Text from zero" (CRS-022)', () => {
     }
   });
 
+  it('CRS-022 the whole course gives each lesson an order of its own inside its module, and the path lists them by it', () => {
+    const seen = new Map<string, string>();
+    for (const lesson of LESSON_INDEX.lessons) {
+      const key = `${lesson.module}:${lesson.order}`;
+      expect(seen.get(key), `${lesson.id} shares order ${lesson.order} of module ${lesson.module}`).toBeUndefined();
+      seen.set(key, lesson.id);
+    }
+    const place = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!;
+    const lessons = st?.lessons ?? [];
+    for (let at = 1; at < lessons.length; at += 1) {
+      const [before, after] = [place(lessons[at - 1]!), place(lessons[at]!)];
+      if (before.module === after.module) expect(after.order, `${after.id} after ${before.id}`).toBeGreaterThan(before.order);
+    }
+  });
+
   it('CRS-022 passes the rules order, reading and grows, except what the committed baseline records', () => {
     const rows = evaluate(loadInput().input).filter((row) => st?.lessons.includes(row.lesson.id));
-    expect(rows).toHaveLength(27);
+    expect(rows).toHaveLength(33);
     const baseline = new Set((JSON.parse(readFileSync(BASELINE, 'utf8')) as { offences: string[] }).offences);
     for (const row of rows) {
       expect(row.offences.order, `${row.lesson.id} order`).toBeUndefined();

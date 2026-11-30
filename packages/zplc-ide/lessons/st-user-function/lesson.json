@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "st-user-function",
   "version": 1,
-  "order": 92,
+  "order": 20,
   "module": 7,
   "level": "intermediate",
   "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],

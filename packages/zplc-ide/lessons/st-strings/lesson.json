@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "st-strings",
   "version": 1,
-  "order": 96,
+  "order": 28,
   "module": 10,
   "level": "advanced",
   "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],

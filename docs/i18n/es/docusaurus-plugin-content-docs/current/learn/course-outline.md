@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 102 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 27, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 108 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 27, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
@@ -26,7 +26,7 @@ Primero se ve un resultado: el recorrido del módulo 0 termina con una salida qu
 
 Cada módulo indica a continuación por qué está donde está. La página de inicio de Aprender muestra las mismas palabras, porque ambas leen el mismo archivo del curso.
 
-Disponibles hoy: **102**. Planeadas: **0**. En total: **102**.
+Disponibles hoy: **108**. Planeadas: **0**. En total: **108**.
 
 ## Lenguajes
 
@@ -123,16 +123,16 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | Lección                                                                                                                                                      | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------- | -------------------- | ------ | ------- | --------------------------------------------------------------- |
 | `timers-on-delay-off-delay` Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión                                       | Disponible | ST        | Simulación, Hardware | -      | 15      | `motor-start-stop-safe`                                         |
+| `timer-pulse-tp` Un pulso de duración fija con TP                                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `timers-on-delay-off-delay`                                     |
 | `ld-edges` Flancos en escalera: contactos P y N y pulsos de un escaneo                                                                                       | Disponible | LD        | Simulación           | -      | 15      | `set-reset-alarm-latch-ladder`                                  |
 | `edge-counter-pulses` Flancos y contador de pulsos                                                                                                           | Disponible | ST        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`                                     |
+| `counter-down-up-down` Contar hacia arriba y hacia abajo con CTUD                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Contadores en diagrama de bloques de función: contar piezas hasta completar un lote                                                      | Disponible | FBD       | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                           |
 | `timers-on-delay-off-delay-ladder` Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño                           | Disponible | LD        | Simulación, Hardware | -      | 20      | `timers-on-delay-off-delay`, `blinky-ladder-timer-feedback`     |
 | `edge-counter-pulses-ladder` Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo                                                               | Disponible | LD        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`, `blinky-ladder-timer-feedback`           |
 | `timers-on-delay-off-delay-fbd` Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión | Disponible | FBD       | Simulación, Hardware | -      | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión                                  | Disponible | IL        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Lista de instrucciones: contar pulsos con un CTU                                                                                    | Disponible | IL        | Simulación, Hardware | -      | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
-| `timer-pulse-tp` Un pulso de duración fija con TP                                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `timers-on-delay-off-delay`                                     |
-| `counter-down-up-down` Contar hacia arriba y hacia abajo con CTUD                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `edge-counter-pulses`                                           |
 
 Objetivos de las lecciones disponibles:
 
@@ -242,12 +242,17 @@ Intermedio. Requiere el módulo: 4. Rutas: Simulación, Hardware.
 
 Los programas crecen. Cuando ya se trabaja con datos, las funciones, los bloques de función, las estructuras, los arreglos y las tareas mantienen un programa legible y reutilizable.
 
-Las lecciones siguientes cubren bloques de función, también llamados desde un diagrama de bloques de función, estructuras y arreglos; todavía ninguna lección calificada cubre las tareas, porque un escenario ejecuta una sola tarea.
+Las lecciones siguientes cubren funciones de usuario, bloques de función, también llamados desde un diagrama de bloques de función, estructuras, arreglos, bucles y variables globales; todavía ninguna lección calificada cubre las tareas, porque un escenario ejecuta una sola tarea.
 
 | Lección                                                                                                            | Estado     | Lenguajes | Rutas                | Planta | Minutos | Requiere                                                      |
 | ------------------------------------------------------------------------------------------------------------------ | ---------- | --------- | -------------------- | ------ | ------- | ------------------------------------------------------------- |
+| `st-user-function` Escriba una función que mantiene una consigna dentro de su rango                                | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `ld-function-blocks` Su propio bloque de función en escalera: dos bombas, un bloque                                | Disponible | LD        | Simulación           | -      | 25      | `tank-level-fault-reset-ladder`                               |
 | `function-block-pump-pair` Bloques de función: un biestable, dos bombas                                            | Disponible | ST        | Simulación, Hardware | -      | 25      | `types-arithmetic-comparison`                                 |
+| `st-arrays-for` Encontrar el mayor y la suma de cinco niveles con FOR                                              | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
+| `st-while-repeat` Encontrar el primer hueco libre con WHILE y REPEAT                                               | Disponible | ST        | Simulación           | -      | 25      | `st-if-then-else`, `st-arrays-for`                            |
+| `st-structures` Conserve la lectura que tenía un motor cuando se disparó                                           | Disponible | ST        | Simulación           | -      | 25      | `function-block-pump-pair`                                    |
+| `st-global-variables` Compartir una cuenta entre un programa y su bloque de función                                | Disponible | ST        | Simulación           | -      | 25      | `function-block-pump-pair`                                    |
 | `structures-arrays-call-panel` Estructuras y arreglos: un panel de tres llamadas                                   | Disponible | ST        | Simulación, Hardware | -      | 25      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque | Disponible | FBD       | Simulación, Hardware | -      | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
 | `function-block-call-il` Lista de instrucciones: llamar a un bloque de función y leer sus salidas                  | Disponible | IL        | Simulación, Hardware | -      | 25      | `function-block-pump-pair`, `boolean-logic-two-hand-guard-il` |
@@ -259,6 +264,11 @@ Objetivos de las lecciones disponibles:
 - **Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque**: Coloque en un diagrama de bloques de función un bloque de función que el proyecto declara en texto estructurado, y lea sus puertos en la declaración. Conecte una segunda instancia del mismo bloque de función, y vea que cada instancia conserva una memoria propia.
 - **Lista de instrucciones: llamar a un bloque de función y leer sus salidas**: Llame a una instancia de bloque de función con CAL, pasando sus entradas por nombre, y lea su salida con LD Instancia.Salida. Vea que dos instancias del mismo bloque de función guardan memorias separadas.
 - **Su propio bloque de función en escalera: dos bombas, un bloque**: Coloque en un peldaño de escalera un bloque de función que el proyecto declara en texto estructurado, y conecte sus entradas y su salida. Explique que cada instancia de un bloque de función guarda su propia memoria, por lo que dos bombas necesitan dos instancias de un mismo bloque.
+- **Escriba una función que mantiene una consigna dentro de su rango**: Declare una FUNCTION con entradas, dele un valor de retorno y llámela dentro de una expresión. Explique por qué una función no conserva nada de una llamada a la siguiente, y cuándo hace falta en su lugar un bloque de función.
+- **Encontrar el mayor y la suma de cinco niveles con FOR**: Declare un ARRAY y lea cada uno de sus elementos por su índice. Recorra todos los elementos con un solo bucle FOR y conserve un resultado de una vuelta del bucle a la siguiente.
+- **Encontrar el primer hueco libre con WHILE y REPEAT**: Escriba un bucle WHILE o REPEAT que mire los huecos de una estantería uno tras otro. Haga que el bucle termine en cada ciclo de escaneo, sea cual sea el contenido de la estantería, también cuando no queda ningún hueco libre.
+- **Conserve la lectura que tenía un motor cuando se disparó**: Declare un tipo STRUCT, lea y escriba sus miembros, y asigne una estructura completa a otra del mismo tipo. Entregue una estructura a un bloque de función como un solo valor, y explique qué recibe el bloque.
+- **Compartir una cuenta entre un programa y su bloque de función**: Declare un valor en un bloque VAR_GLOBAL en su propio archivo y úselo en un programa y en un bloque de función. Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN.
 
 ## Módulo 8: Pruebas y diagnóstico: pruebas de escenario, aserciones temporales, traza y puntos de interrupción
 
@@ -305,6 +315,7 @@ Las comunicaciones llegan al final porque necesitan todo lo anterior. En simulac
 | Lección                                                                                           | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                                          |
 | ------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | ------------------------------------------------- |
 | `modbus-register-round-trip` Modbus TCP: escribir un registro y volver a leerlo                   | Disponible | ST        | Simulación | -      | 25      | `structures-arrays-call-panel`                    |
+| `st-strings` Arme un texto de alarma y compruebe que cabe                                         | Disponible | ST        | Simulación | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`  |
 | `mqtt-publish-subscribe` MQTT: publicar un mensaje y recibirlo                                    | Disponible | ST        | Simulación | -      | 25      | `modbus-register-round-trip`                      |
 | `modbus-coil-fbd` Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla | Disponible | FBD       | Simulación | -      | 25      | `modbus-register-round-trip`, `counter-batch-fbd` |
 
@@ -315,6 +326,7 @@ Objetivos de las lecciones disponibles:
 - **Modbus TCP: escribir un registro y volver a leerlo**: Escriba un registro de retención con MB_WRITE_HREG y vuelva a leerlo con MB_READ_HREG, en ese orden, usando la salida DONE del primer bloque como disparo del segundo. Compare el valor leído con el valor escrito, e informe un ERROR de cualquiera de los dos bloques. Indique qué muestra un doble de loopback y qué no muestra.
 - **MQTT: publicar un mensaje y recibirlo**: Distinga un bloque de servicio (MQTT_CONNECT, MQTT_SUBSCRIBE), que informa su estado en cada ciclo, de un bloque de solicitud (MQTT_PUBLISH), que envía una vez por cada flanco ascendente de EN. Publique solo cuando la suscripción ya esté activa, porque un mensaje enviado antes no se le entrega. Conserve un mensaje que VALID indica durante un solo ciclo, y compare su PAYLOAD. Indique qué muestra un broker de loopback y qué no muestra.
 - **Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla**: Llame a un bloque cliente Modbus en un diagrama de bloques de función, con sus entradas alimentadas desde constantes que comparten los dos bloques, para que la escritura y la lectura nombren el mismo servidor y la misma bobina. Encadene dos solicitudes con un cable desde la salida DONE del primer bloque hasta la entrada EN del segundo.
+- **Arme un texto de alarma y compruebe que cabe**: Arme un STRING con CONCAT a partir de un nombre, un guion y un número escrito con dos dígitos. Diga si un texto cabe en un STRING de un tamaño dado, sabiendo qué hace un STRING con un texto que no cabe.
 
 ## Módulo 11: Proyecto final: una máquina pequeña, de la descripción al programa probado
 

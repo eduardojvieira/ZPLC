@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "timer-pulse-tp",
-  "version": 5,
-  "order": 84,
+  "version": 6,
+  "order": 8,
   "module": 3,
   "level": "foundation",
   "prerequisites": ["timers-on-delay-off-delay"],

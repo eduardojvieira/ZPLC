@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "counter-down-up-down",
-  "version": 1,
-  "order": 91,
+  "version": 2,
+  "order": 18,
   "module": 3,
   "level": "foundation",
   "prerequisites": ["edge-counter-pulses"],

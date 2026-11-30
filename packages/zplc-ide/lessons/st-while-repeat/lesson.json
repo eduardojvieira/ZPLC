@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "st-while-repeat",
   "version": 1,
-  "order": 93,
+  "order": 24,
   "module": 7,
   "level": "intermediate",
-  "prerequisites": ["st-if-then-else"],
+  "prerequisites": ["st-if-then-else", "st-arrays-for"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {

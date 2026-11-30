@@ -63,7 +63,7 @@ Why this split:
 - Modules 5 to 11 keep working as they do in 2.0 meanwhile: every lesson passes, has its wrong-program set (step 1) and leads to Check.
   What they lack is the reading page and the Edit text of the standard.
 - The new lessons add packages, never rename or remove one, so the path grows in 2.1.x without touching saved progress. In 2.1.0 the
-  path lists 27 lessons: the 22 that exist and the five new ones of T3.
+  path lists 33 lessons: the 22 that exist and the eleven new ones of T3 and T5.
 - The definition of done (spec section 7, item 9) then holds for the modules the release carries; the baseline of the didactics check
   keeps the entries of modules 5 to 11 until 2.1.x removes them.
 

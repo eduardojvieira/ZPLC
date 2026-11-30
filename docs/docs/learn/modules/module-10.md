@@ -21,6 +21,7 @@ Communications come last because they need everything before them. In simulation
 | Lesson | Id | Languages | minutes |
 | --- | --- | --- | --- |
 | [Modbus TCP: write a register and read it back](../lessons/modbus-register-round-trip.md) | `modbus-register-round-trip` | ST | 25 |
+| [Build an alarm text and check that it fits](../lessons/st-strings.md) | `st-strings` | ST | 25 |
 | [MQTT: publish a message and receive it](../lessons/mqtt-publish-subscribe.md) | `mqtt-publish-subscribe` | ST | 25 |
 | [Modbus in Function Block Diagram: write a coil and read it back](../lessons/modbus-coil-fbd.md) | `modbus-coil-fbd` | FBD | 25 |
 

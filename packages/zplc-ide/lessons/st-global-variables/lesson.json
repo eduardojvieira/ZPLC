@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "st-global-variables",
   "version": 1,
-  "order": 95,
+  "order": 26,
   "module": 7,
   "level": "intermediate",
   "prerequisites": ["function-block-pump-pair"],

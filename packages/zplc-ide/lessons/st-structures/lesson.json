@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "st-structures",
   "version": 1,
-  "order": 94,
+  "order": 25,
   "module": 7,
   "level": "intermediate",
   "prerequisites": ["function-block-pump-pair"],

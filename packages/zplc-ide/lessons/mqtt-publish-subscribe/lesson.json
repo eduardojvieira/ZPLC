@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "mqtt-publish-subscribe",
-  "version": 5,
-  "order": 28,
+  "version": 6,
+  "order": 29,
   "module": 10,
   "level": "advanced",
   "prerequisites": ["modbus-register-round-trip"],
