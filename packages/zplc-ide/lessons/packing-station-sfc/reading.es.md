@@ -9,7 +9,7 @@ La descripción de una máquina no llega como una secuencia. Dice qué hace la m
 
 Así que no toda frase de una descripción se convierte en un paso. Una frase que empieza con "cuando" o "si" suele ser una transición, y las situaciones de antes y de después son los pasos. Una frase sobre lo que hace una salida es la acción de un paso. Todo paso necesita un camino de salida, y cada camino es una transición con una condición que puede pasar a TRUE.
 
-Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE en el mismo ciclo de escaneo. El diagrama revisa las transiciones de un paso en un orden, y gana la primera que es TRUE. En el archivo del diagrama, cada transición puede llevar un número en su campo `priority`, y se revisa primero el número más bajo. Sin prioridad, decide el orden de las transiciones en el archivo. El editor del diagrama dibuja los pasos, las acciones y las condiciones, pero no dibuja la prioridad, así que se fija en el archivo.
+Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE en el mismo ciclo de escaneo. El diagrama revisa las transiciones de un paso en un orden, y gana la primera que es TRUE. En el archivo del diagrama, cada transición puede llevar un número en su campo `priority`, y se revisa primero el número más bajo. Sin prioridad, decide el orden de las transiciones en el archivo. El editor del diagrama agrega pasos, transiciones y condiciones. Dibuja las acciones de un paso pero no las agrega ni las cambia, no declara variables y no dibuja la prioridad: eso se escribe en el archivo con un editor de texto.
 
 ## Cada cuánto corre una acción
 
@@ -58,7 +58,7 @@ signals:
 caption: "Una fotocélula bloqueada mantiene el acceso en OPEN y lo devuelve de CLOSING a OPENING"
 ```
 
-La prioridad importa solo cuando las dos condiciones llegan juntas. En otra ejecución, Blocked se activó a los {{t:340}} ms, en el ciclo de escaneo en que `CLOSING.T` llegó a {{t:100}} ms. Con las prioridades de la tabla, el diagrama estaba en OPENING a los {{t:350}} ms. Con las dos prioridades intercambiadas, estaba en CLOSED a los {{t:350}} ms, con la barrera bajada sobre la fotocélula. Sin ninguna prioridad, el orden de las dos transiciones en el archivo dio los mismos dos resultados.
+La prioridad importa solo cuando las dos condiciones llegan juntas. En otra ejecución, Blocked se activó otra vez a los {{t:340}} ms en lugar de los {{t:270}} ms, en el ciclo de escaneo en que `CLOSING.T` llegó a {{t:100}} ms. Con las prioridades de la tabla, el diagrama estaba en OPENING a los {{t:350}} ms. Con las dos prioridades intercambiadas, estaba en CLOSED a los {{t:350}} ms, con la barrera bajada sobre la fotocélula. Sin ninguna prioridad, el orden de las dos transiciones en el archivo dio los mismos dos resultados.
 
 ## Errores comunes
 
