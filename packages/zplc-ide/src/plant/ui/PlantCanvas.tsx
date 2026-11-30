@@ -73,7 +73,11 @@ export function PlantCanvas(props: PlantCanvasProps) {
     let renderer: PlantRenderer | undefined;
     const cleanups: Array<() => void> = [];
     void engine.loadRenderer(element, scene, { ...(quality ? { quality } : {}), restoreTimeoutMs: timing.lostMs }).then((result) => {
-      if (disposed) return;
+      if (disposed) {
+        // It draws and holds its frame loop on a canvas that another renderer may already own.
+        if (!('unavailable' in result)) result.dispose();
+        return;
+      }
       if ('unavailable' in result) {
         callbacks.current.onFailure({ kind: 'unavailable', reason: result.unavailable });
         return;
