@@ -8,7 +8,6 @@ import data from './lessonIndex.json';
 export const LESSON_IDS = [
   "ld-no-nc-contacts",
   "ld-sequence-step-bits",
-  "tank-level-fault-reset",
   "ld-diagnosis-debugger",
   "ld-what-is-a-plc",
   "motor-plant-feedback",
@@ -27,6 +26,7 @@ export const LESSON_IDS = [
   "counter-down-up-down",
   "interlock-guard-permissive",
   "ld-variables-and-types",
+  "tank-level-fault-reset",
   "ld-compare-math",
   "st-user-function",
   "ld-function-blocks",

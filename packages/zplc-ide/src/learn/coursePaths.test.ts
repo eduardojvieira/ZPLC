@@ -304,11 +304,9 @@ describe('the path "Structured Text from zero" (CRS-022)', () => {
   });
 
   it('CRS-022 follows course order inside each module, so each explanation comes first', () => {
-    const moduleOf = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!.module;
+    const course = courseOrder(LESSON_INDEX).map((lesson) => lesson.id);
     const lessons = st?.lessons ?? [];
-    for (let at = 1; at < lessons.length; at += 1) {
-      expect(moduleOf(lessons[at]!), `${lessons[at]} after ${lessons[at - 1]}`).toBeGreaterThanOrEqual(moduleOf(lessons[at - 1]!));
-    }
+    expect([...lessons].sort((left, right) => course.indexOf(left) - course.indexOf(right))).toEqual([...lessons]);
   });
 
   it('CRS-022 the whole course gives each lesson an order of its own inside its module', () => {

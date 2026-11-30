@@ -28,7 +28,8 @@
     "while": { "explainedBy": "st-while-repeat" },
     "repeat": { "explainedBy": "st-while-repeat" },
     "struct": { "explainedBy": "st-structures" },
-    "string": { "explainedBy": "st-strings" }
+    "string": { "explainedBy": "st-strings" },
+    "case": { "explainedBy": "pedestrian-crossing-states" }
   },
   "practises": {
     "st-structures": ["function-blocks", "edges"],
@@ -107,15 +108,17 @@
     "plant-tank-pid": ["scaling", "real"],
     "plant-tank-pid-fbd": ["scaling", "real"],
     "plant-buffer-release": ["sequence-steps", "sfc"],
-    "plant-belt-transfer": ["sequence-steps"],
+    "plant-belt-transfer": ["sequence-steps", "case"],
     "plant-belt-transfer-ladder": ["sequence-steps"],
     "plant-assembler": ["sequence-steps", "sfc"],
     "plant-assembler-numeric": ["variables-types", "comparison", "real"],
-    "plant-layer-palletizer": ["array", "for"],
-    "plant-xyz-palletizing": ["comparison"],
+    "plant-layer-palletizer": ["array", "for", "case"],
+    "plant-xyz-palletizing": ["comparison", "case"],
+    "plant-colour-separation": ["case"],
+    "plant-height-chain": ["case"],
     "plant-weight-sorting": ["comparison", "real"],
     "plant-weight-sorting-ladder": ["comparison", "real"],
-    "plant-height-turntable": ["comparison", "real"],
+    "plant-height-turntable": ["comparison", "real", "case"],
     "plant-three-level-lifts": ["sequence-steps", "sfc"],
     "plant-lift-stacking": ["sequence-steps"],
     "plant-warehouse": ["sequence-steps", "sfc"],
@@ -124,6 +127,6 @@
     "plant-estop-interlocks-ladder": ["no-nc-contacts"],
     "plant-manual-auto": ["edges"],
     "plant-manual-auto-ladder": ["edges"],
-    "plant-fault-actions": ["diagnosis"]
+    "plant-fault-actions": ["diagnosis", "case"]
   }
 }

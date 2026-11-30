@@ -364,195 +364,6 @@
       }
     },
     {
-      "id": "tank-level-fault-reset",
-      "version": 5,
-      "order": 3,
-      "module": 6,
-      "level": "intermediate",
-      "prerequisites": [
-        "motor-plant-feedback"
-      ],
-      "languages": [
-        "ST"
-      ],
-      "tracks": [
-        "simulation"
-      ],
-      "unsupported": {
-        "hardware": {
-          "reason": {
-            "en": "The tank plant's level dynamics and its faults exist only in simulation, and the lesson reads six inputs where the learner boards have four.",
-            "es": "La dinámica del nivel de la planta del tanque y sus fallas existen solo en simulación, y la lección lee seis entradas cuando las placas del estudiante tienen cuatro."
-          },
-          "instead": {
-            "en": "Complete it in Simulation, where a fault costs nothing and can be repeated.",
-            "es": "Complétela en Simulación, donde una falla no cuesta nada y se puede repetir."
-          }
-        }
-      },
-      "plant": "tank-v1",
-      "plantMap": {
-        "schemaVersion": 1,
-        "plant": "tank-v1",
-        "reads": {
-          "pump": "TankLevel.Pump"
-        },
-        "drives": {
-          "levelLow": "TankLevel.LevelLow",
-          "levelHigh": "TankLevel.LevelHigh",
-          "pumpFault": "TankLevel.PumpFault"
-        }
-      },
-      "estimatedMinutes": 25,
-      "starter": {
-        "project": "tank_level_starter",
-        "program": "src/TankLevel.st"
-      },
-      "solution": {
-        "project": "tank_level",
-        "program": "src/TankLevel.st"
-      },
-      "scenario": {
-        "id": "TankLevel",
-        "path": "tests/tank-level.scenario.json",
-        "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
-        "tickMs": 10,
-        "durationMs": 150,
-        "assertions": 13,
-        "canonical": "{\"durationMs\":150,\"events\":[{\"atMs\":0,\"set\":{\"TankLevel.AutoEnable\":false,\"TankLevel.EStop\":false,\"TankLevel.PumpFault\":false,\"TankLevel.Reset\":false}},{\"atMs\":10,\"set\":{\"TankLevel.AutoEnable\":true}},{\"atMs\":80,\"set\":{\"TankLevel.PumpFault\":true}},{\"atMs\":90,\"set\":{\"TankLevel.PumpFault\":false,\"TankLevel.Reset\":false}},{\"atMs\":100,\"set\":{\"TankLevel.Reset\":true}},{\"atMs\":110,\"set\":{\"TankLevel.Reset\":false}},{\"atMs\":120,\"set\":{\"TankLevel.EStop\":true}},{\"atMs\":130,\"set\":{\"TankLevel.EStop\":false,\"TankLevel.Reset\":false}},{\"atMs\":140,\"set\":{\"TankLevel.Reset\":true}},{\"atMs\":150,\"set\":{\"TankLevel.Reset\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":100,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":140,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"condition\":{\"TankLevel.Pump\":true},\"fromMs\":0,\"kind\":\"EVENTUALLY\",\"withinMs\":10},{\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"forMs\":10,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"TankLevel.Alarm\":true},\"fromMs\":80,\"kind\":\"UNTIL\",\"until\":{\"TankLevel.Reset\":true}},{\"condition\":{\"TankLevel.Pump\":true},\"fromMs\":10,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"TankLevel.Pump\":false},\"fromMs\":70,\"kind\":\"FALLING\",\"withinMs\":0},{\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":true},\"kind\":\"NEVER\"}],\"id\":\"TankLevel\",\"plant\":\"tank-v1\",\"schemaVersion\":1,\"tickMs\":10}"
-      },
-      "regressionScenarios": [],
-      "hardware": null,
-      "text": {
-        "en": {
-          "title": "Tank level, faults, and reset",
-          "summary": "Walk through level control and the fault and reset latches in the Tank Level example.",
-          "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
-          "objectives": [
-            "Keep the pump running from LevelLow until LevelHigh, although LevelLow goes FALSE as soon as the level rises.",
-            "Keep Alarm ON after PumpFault or EStop has gone, and release it only with a Reset pressed after the fault input has cleared."
-          ],
-          "stages": [
-            {
-              "key": "objective",
-              "title": "Objective",
-              "body": "In src/TankLevel.st, the plant drives LevelLow and LevelHigh. While AutoEnable is ON, Pump must run from LevelLow until LevelHigh. Alarm must come ON with PumpFault or EStop, stay ON after the input goes away, and go OFF only with a Reset pressed after the fault input has cleared. Pump must stay OFF while Alarm is ON.",
-              "checkpoint": "Pump and Alarm change at the times listed in the Predict stage."
-            },
-            {
-              "key": "predict",
-              "title": "Predict",
-              "body": "Before running, predict the pump and alarm through the level and fault changes.",
-              "checkpoint": "Pump ON/Alarm NORMAL 10–60 ms; Pump OFF/Alarm NORMAL 70 ms; OFF/ALARM 80–90; OFF/NORMAL 100–110; OFF/ALARM 120–130; OFF/NORMAL 140–150."
-            },
-            {
-              "key": "edit",
-              "title": "Edit",
-              "body": "Correct this starter omission, save it, then press Check: The starter stops Pump at 20 ms, as soon as LevelLow goes FALSE and long before LevelHigh, and Alarm is never ON; Pump must run from LevelLow until LevelHigh, Alarm must come ON with PumpFault or EStop and stay ON after the input goes away, and only a Reset pressed after the fault input has cleared may turn it OFF.",
-              "checkpoint": "Check reports the scenario of this lesson as passed."
-            },
-            {
-              "key": "run",
-              "title": "Run",
-              "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-              "checkpoint": "The required scenario is named TankLevel and contains 13 assertions."
-            },
-            {
-              "key": "observe",
-              "title": "Observe",
-              "body": "Relate 80/100/120/140 ms to fault, reset, EStop, and recovery; Pump+Alarm must never coexist.",
-              "checkpoint": "The recorded matrix in Tests shows every pump and alarm transition."
-            },
-            {
-              "key": "reflect",
-              "title": "Reflect",
-              "body": "The NEVER assertion covers Pump+Alarm only in this recorded scenario.",
-              "checkpoint": "What the assertions check is tested; nothing else is."
-            }
-          ],
-          "hints": [
-            {
-              "level": 1,
-              "text": "Compare Pump with LevelLow and LevelHigh in the starter: Pump follows LevelLow, which is FALSE at 20 ms, while the pump that keeps running sees LevelHigh only at 70 ms. Then look at 90 ms: PumpFault has gone and Alarm must not. What has to remember each of these?"
-            },
-            {
-              "level": 2,
-              "text": "Because LevelLow goes FALSE as soon as the level rises, the pump needs its own memory, PumpLatched, that LevelLow sets (while AutoEnable is ON) and LevelHigh clears. Add FaultLatched, set by PumpFault or EStop and kept after the input goes away, and ResetArmed, cleared while a fault input is present and set only when Reset is seen released while the fault is latched and no fault input is present; clear FaultLatched, and ResetArmed with it, on a Reset press while armed and with no fault input present. Then write Alarm := FaultLatched; and Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
-            }
-          ],
-          "faultCases": [
-            "The starter stops Pump at 20 ms, as soon as LevelLow goes FALSE and long before LevelHigh, and Alarm is never ON; Pump must run from LevelLow until LevelHigh, Alarm must come ON with PumpFault or EStop and stay ON after the input goes away, and only a Reset pressed after the fault input has cleared may turn it OFF."
-          ]
-        },
-        "es": {
-          "title": "Nivel de tanque, fallas y reset",
-          "summary": "Recorra el control de nivel y las memorias de falla y de reset del ejemplo Tank Level.",
-          "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
-          "objectives": [
-            "Mantenga la bomba funcionando desde LevelLow hasta LevelHigh, aunque LevelLow pasa a FALSE en cuanto sube el nivel.",
-            "Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se haya normalizado."
-          ],
-          "stages": [
-            {
-              "key": "objective",
-              "title": "Objetivo",
-              "body": "En src/TankLevel.st, la planta controla LevelLow y LevelHigh. Mientras AutoEnable está en ON, Pump debe funcionar desde LevelLow hasta LevelHigh. Alarm debe pasar a ON con PumpFault o EStop, seguir en ON después de que la entrada se haya ido y pasar a OFF solo con un Reset pulsado después de que la entrada de falla se haya normalizado. Pump debe seguir en OFF mientras Alarm esté en ON.",
-              "checkpoint": "Pump y Alarm cambian en los instantes que indica la etapa Prediga."
-            },
-            {
-              "key": "predict",
-              "title": "Prediga",
-              "body": "Antes de ejecutar, prediga la bomba y la alarma durante los cambios de nivel y de falla.",
-              "checkpoint": "Pump ON/Alarm NORMAL 10–60 ms; Pump OFF/Alarm NORMAL 70 ms; OFF/ALARM 80–90; OFF/NORMAL 100–110; OFF/ALARM 120–130; OFF/NORMAL 140–150."
-            },
-            {
-              "key": "edit",
-              "title": "Edite",
-              "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El proyecto inicial detiene Pump a los 20 ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF.",
-              "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
-            },
-            {
-              "key": "run",
-              "title": "Ejecute",
-              "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-              "checkpoint": "El escenario requerido se llama TankLevel y contiene 13 aserciones."
-            },
-            {
-              "key": "observe",
-              "title": "Observe",
-              "body": "Relacione 80/100/120/140 ms con la falla, el reset, EStop y la recuperación; Pump+Alarm nunca deben coexistir.",
-              "checkpoint": "La matriz registrada en Pruebas muestra cada transición de la bomba y de la alarma."
-            },
-            {
-              "key": "reflect",
-              "title": "Reflexione",
-              "body": "La aserción NEVER cubre Pump+Alarm solo en este escenario registrado.",
-              "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
-            }
-          ],
-          "hints": [
-            {
-              "level": 1,
-              "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los 20 ms, mientras que la bomba que sigue funcionando no ve LevelHigh hasta los 70 ms. Luego mire los 90 ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
-            },
-            {
-              "level": 2,
-              "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se borra mientras haya una entrada de falla y se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
-            }
-          ],
-          "faultCases": [
-            "El proyecto inicial detiene Pump a los 20 ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF."
-          ]
-        }
-      },
-      "reading": {
-        "en": "## Two level marks and a memory\n\nA tank or a sump has a pump and two level switches. One switch tells the program that the level is low, the other that it is high. The pump starts at one mark and stops at the other.\n\nBetween the two marks the switches alone do not say what the pump should do. The reading \"not low and not high\" appears on the way up, when the pump must be running, and it appears again after the pump has stopped, when the pump must stay off. The program has to remember which of the two cases it is in.\n\nA level switch also changes as soon as the level moves. The low-level signal goes FALSE just after the pump starts, because the level has risen past the mark. A pump that follows that signal alone stops almost at once, long before the high mark.\n\nA fault is a second thing to remember. A fault input such as a pump fault or an emergency stop is TRUE only while the fault lasts, but the alarm that reports it must stay ON after the input has gone, until a person has seen it and pressed Reset. The pump must stay off while the alarm is ON.\n\nThe timing diagram below is from a run of the worked example, on a sump that drains instead of filling. Time runs to the right; a line is up while its signal is ON.\n\n```timing\nspan: 100\nsignals:\n  - { name: SumpWet, edges: [20, 90] }\n  - { name: SumpHigh, edges: [40, 50] }\n  - { name: DrainPump, edges: [40, 90] }\ncaption: The drain pump starts at the high mark and runs until the water is gone, although the high mark is lost at 50 ms\n```\n\n## Worked example\n\nA sump collects water that a drain pump, `DrainPump`, must remove. A float switch `SumpHigh` is TRUE while the water is at or above the high float. A second float switch, `SumpWet`, is TRUE while the water is above the low float. The pump starts when the water reaches the high float and runs until the water is below the low float.\n\n```st\nPROGRAM Sump\nVAR_INPUT SumpHigh AT %I0.0 : BOOL; SumpWet AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT DrainPump AT %Q0.0 : BOOL; END_VAR\nVAR Draining : SR; END_VAR\nDraining(S1 := SumpHigh, R := NOT SumpWet);\nDrainPump := Draining.Q1;\nEND_PROGRAM\n```\n\nZPLC ran this program against a scenario in which the water passes the low float going up at 20 ms, reaches the high float at 40 ms, drops below the high float at 50 ms, and drops below the low float at 90 ms.\n\n- `DrainPump` came ON at 40 ms, when `SumpHigh` became TRUE.\n- `DrainPump` stayed ON when `SumpHigh` went FALSE at 50 ms.\n- `DrainPump` went OFF at 90 ms, when `SumpWet` went FALSE.\n\nAt 30 ms and at 70 ms the sump gives the same two readings: `SumpWet` TRUE and `SumpHigh` FALSE. The pump is OFF at 30 ms and ON at 70 ms, because the program remembers that it started at 40 ms. The same run with `DrainPump := SumpHigh;` switched the pump OFF at 50 ms, 40 ms before the water was down.\n\n## Common mistakes\n\n- Following the low-level switch alone. It goes FALSE as soon as the level has risen, so the pump stops long before the high mark.\n- Using the start mark as the run condition. In the worked example `SumpHigh` is lost at 50 ms, while the water is still above the low float, so a pump that follows it alone stops too early.\n- Letting an alarm follow its fault input. The alarm goes OFF when the fault does, and nobody sees it.\n- Accepting a Reset that comes too early. The alarm may be released only by a Reset pressed after the fault input has cleared.\n- Running the pump while the alarm is ON. A pump with a fault must stay off until the fault is reset.\n\n## Check yourself\n\n```quiz\nquestion: In the sump run, SumpWet is TRUE and SumpHigh is FALSE both at 30 ms and at 70 ms. What is DrainPump at 70 ms?\noptions:\n  - { text: 'ON', correct: true, feedback: 'Yes. The pump started at 40 ms and the program remembers it, so the same readings give ON at 70 ms and OFF at 30 ms.' }\n  - { text: 'OFF, because SumpHigh is FALSE', feedback: 'That would be the program that copies SumpHigh. This one remembers that the pump started at 40 ms.' }\n  - { text: 'OFF, because the readings are the same as at 30 ms', feedback: 'The readings are the same, but the pump is not: it was started at 40 ms and nothing has stopped it yet.' }\n```\n\n```quiz\nquestion: In the practice scenario PumpFault goes FALSE at 90 ms and Reset is pressed at 100 ms. What is Alarm at 90 ms?\noptions:\n  - { text: 'ON, until Reset is pressed', correct: true, feedback: 'Right. The fault input has gone but the alarm is still reported, and it turns OFF at 100 ms with Reset.' }\n  - { text: 'OFF, because the fault has gone', feedback: 'Then nobody would see it. The alarm has to outlast the input and wait for Reset.' }\n  - { text: 'OFF, because Reset was not pressed yet', feedback: 'Reset not pressed is the reason the alarm stays ON. It turns OFF only when Reset is pressed.' }\n```\n\n## What you will do in the practice\n\nThe practice has a tank whose level rises while `Pump` is ON and falls slowly while it is OFF. The starter drives `Pump` from `AutoEnable AND LevelLow` and never raises `Alarm`. `AutoEnable` comes ON at 10 ms and `Pump` comes ON with it, but the level has already risen past the low mark at 20 ms, so `LevelLow` is FALSE and the starter's `Pump` goes OFF at 20 ms. It comes ON again for one scan at 40 ms and at 100 ms, when the level has fallen. When the pump keeps running, `LevelHigh` arrives only at 70 ms.\n\nYou will make `Pump` run from 10 ms to 60 ms and stop at 70 ms, when `LevelHigh` arrives. `PumpFault` comes ON at 80 ms and `Alarm` must come ON with it. `PumpFault` goes away at 90 ms and `Alarm` must stay ON. `Reset` is pressed at 100 ms and `Alarm` goes OFF. `EStop` at 120 ms behaves the same way: `Alarm` ON at 120 ms, still ON at 130 ms when `EStop` is released, and OFF at 140 ms when `Reset` is pressed. In this scenario the level stays above `LevelLow` after 70 ms, so `Pump` stays OFF, and `Pump` and `Alarm` are never ON together. Then press Check.\n",
-        "es": "## Dos marcas de nivel y una memoria\n\nUn tanque o un pozo tiene una bomba y dos interruptores de nivel. Un interruptor avisa al programa que el nivel está bajo, el otro que está alto. La bomba arranca en una marca y se detiene en la otra.\n\nEntre las dos marcas los interruptores solos no dicen qué debe hacer la bomba. La lectura «ni bajo ni alto» aparece mientras el nivel sube, cuando la bomba debe estar funcionando, y vuelve a aparecer después de que la bomba se detuvo, cuando debe seguir apagada. El programa tiene que recordar en cuál de los dos casos está.\n\nAdemás, un interruptor de nivel cambia en cuanto el nivel se mueve. La señal de nivel bajo pasa a FALSE justo después de que arranca la bomba, porque el nivel ya superó la marca. Una bomba que sigue solo esa señal se detiene casi de inmediato, mucho antes de la marca alta.\n\nUna falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o una parada de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se haya ido, hasta que una persona la haya visto y haya pulsado Reset. La bomba debe seguir apagada mientras la alarma esté en ON.\n\nEl diagrama de tiempos de abajo es de una ejecución del ejemplo resuelto, con un pozo que se vacía en lugar de llenarse. El tiempo avanza hacia la derecha; una línea está arriba mientras su señal está en ON.\n\n```timing\nspan: 100\nsignals:\n  - { name: SumpWet, edges: [20, 90] }\n  - { name: SumpHigh, edges: [40, 50] }\n  - { name: DrainPump, edges: [40, 90] }\ncaption: La bomba de drenaje arranca en la marca alta y funciona hasta que no queda agua, aunque la marca alta se pierde a los 50 ms\n```\n\n## Ejemplo resuelto\n\nUn pozo recoge agua que una bomba de drenaje, `DrainPump`, debe sacar. Un flotador `SumpHigh` está en TRUE mientras el agua está en el flotador alto o por encima. Un segundo flotador, `SumpWet`, está en TRUE mientras el agua está por encima del flotador bajo. La bomba arranca cuando el agua llega al flotador alto y funciona hasta que el agua queda por debajo del flotador bajo.\n\n```st\nPROGRAM Sump\nVAR_INPUT SumpHigh AT %I0.0 : BOOL; SumpWet AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT DrainPump AT %Q0.0 : BOOL; END_VAR\nVAR Draining : SR; END_VAR\nDraining(S1 := SumpHigh, R := NOT SumpWet);\nDrainPump := Draining.Q1;\nEND_PROGRAM\n```\n\nZPLC ejecutó este programa con un escenario en el que el agua pasa el flotador bajo subiendo a los 20 ms, llega al flotador alto a los 40 ms, queda por debajo del flotador alto a los 50 ms y por debajo del flotador bajo a los 90 ms.\n\n- `DrainPump` pasó a ON a los 40 ms, cuando `SumpHigh` pasó a TRUE.\n- `DrainPump` siguió en ON cuando `SumpHigh` pasó a FALSE a los 50 ms.\n- `DrainPump` pasó a OFF a los 90 ms, cuando `SumpWet` pasó a FALSE.\n\nA los 30 ms y a los 70 ms el pozo da las mismas dos lecturas: `SumpWet` en TRUE y `SumpHigh` en FALSE. La bomba está en OFF a los 30 ms y en ON a los 70 ms, porque el programa recuerda que arrancó a los 40 ms. La misma ejecución con `DrainPump := SumpHigh;` apagó la bomba a los 50 ms, 40 ms antes de que el agua bajara.\n\n## Errores comunes\n\n- Seguir solo el interruptor de nivel bajo. Pasa a FALSE en cuanto el nivel subió, así que la bomba se detiene mucho antes de la marca alta.\n- Usar la marca de arranque como condición de marcha. En el ejemplo resuelto `SumpHigh` se pierde a los 50 ms, con el agua todavía por encima del flotador bajo, así que una bomba que solo la sigue se detiene demasiado pronto.\n- Dejar que una alarma siga a su entrada de falla. La alarma pasa a OFF cuando lo hace la falla, y nadie la ve.\n- Aceptar un Reset que llega demasiado pronto. La alarma solo puede liberarse con un Reset pulsado después de que la entrada de falla se haya normalizado.\n- Hacer funcionar la bomba con la alarma en ON. Una bomba con una falla debe seguir apagada hasta que la falla se reponga.\n\n## Compruébelo usted\n\n```quiz\nquestion: En la ejecución del pozo, SumpWet está en TRUE y SumpHigh en FALSE tanto a los 30 ms como a los 70 ms. ¿Cuánto vale DrainPump a los 70 ms?\noptions:\n  - { text: 'ON', correct: true, feedback: 'Sí. La bomba arrancó a los 40 ms y el programa lo recuerda, así que las mismas lecturas dan ON a los 70 ms y OFF a los 30 ms.' }\n  - { text: 'OFF, porque SumpHigh está en FALSE', feedback: 'Eso sería el programa que copia SumpHigh. Este recuerda que la bomba arrancó a los 40 ms.' }\n  - { text: 'OFF, porque las lecturas son las mismas que a los 30 ms', feedback: 'Las lecturas son las mismas, pero la bomba no: arrancó a los 40 ms y nada la ha detenido todavía.' }\n```\n\n```quiz\nquestion: En el escenario de la práctica PumpFault pasa a FALSE a los 90 ms y Reset se pulsa a los 100 ms. ¿Cuánto vale Alarm a los 90 ms?\noptions:\n  - { text: 'ON, hasta que se pulse Reset', correct: true, feedback: 'Correcto. La entrada de falla se fue pero la alarma sigue informada, y pasa a OFF a los 100 ms con Reset.' }\n  - { text: 'OFF, porque la falla se fue', feedback: 'Entonces nadie la vería. La alarma tiene que durar más que la entrada y esperar a Reset.' }\n  - { text: 'OFF, porque Reset todavía no se pulsó', feedback: 'Que Reset no se haya pulsado es la razón por la que la alarma sigue en ON. Pasa a OFF solo cuando se pulsa Reset.' }\n```\n\n## Qué hará en la práctica\n\nLa práctica tiene un tanque cuyo nivel sube mientras `Pump` está en ON y baja despacio mientras está en OFF. El proyecto inicial calcula `Pump` con `AutoEnable AND LevelLow` y nunca enciende `Alarm`. `AutoEnable` pasa a ON a los 10 ms y `Pump` pasa a ON con ella, pero a los 20 ms el nivel ya superó la marca baja, así que `LevelLow` está en FALSE y el `Pump` del proyecto inicial pasa a OFF a los 20 ms; vuelve a pasar a ON un ciclo de escaneo a los 40 ms y otro a los 100 ms, cuando el nivel bajó. Cuando la bomba sigue funcionando, `LevelHigh` no llega hasta los 70 ms.\n\nUsted hará que `Pump` funcione desde los 10 ms hasta los 60 ms y se detenga a los 70 ms, cuando llega `LevelHigh`. `PumpFault` pasa a ON a los 80 ms y `Alarm` debe pasar a ON con ella. `PumpFault` se va a los 90 ms y `Alarm` debe seguir en ON. `Reset` se pulsa a los 100 ms y `Alarm` pasa a OFF. `EStop` a los 120 ms se comporta igual: `Alarm` en ON a los 120 ms, todavía en ON a los 130 ms cuando se suelta `EStop`, y en OFF a los 140 ms cuando se pulsa `Reset`. En este escenario el nivel se mantiene por encima de `LevelLow` después de los 70 ms, así que `Pump` sigue en OFF, y `Pump` y `Alarm` nunca están en ON a la vez. Después pulse Comprobar.\n",
-        "files": {},
-        "images": []
-      }
-    },
-    {
       "id": "ld-diagnosis-debugger",
       "version": 6,
       "order": 4,
@@ -4023,6 +3834,195 @@
       }
     },
     {
+      "id": "tank-level-fault-reset",
+      "version": 6,
+      "order": 19,
+      "module": 6,
+      "level": "intermediate",
+      "prerequisites": [
+        "motor-plant-feedback"
+      ],
+      "languages": [
+        "ST"
+      ],
+      "tracks": [
+        "simulation"
+      ],
+      "unsupported": {
+        "hardware": {
+          "reason": {
+            "en": "The tank plant's level dynamics and its faults exist only in simulation, and the lesson reads six inputs where the learner boards have four.",
+            "es": "La dinámica del nivel de la planta del tanque y sus fallas existen solo en simulación, y la lección lee seis entradas cuando las placas del estudiante tienen cuatro."
+          },
+          "instead": {
+            "en": "Complete it in Simulation, where a fault costs nothing and can be repeated.",
+            "es": "Complétela en Simulación, donde una falla no cuesta nada y se puede repetir."
+          }
+        }
+      },
+      "plant": "tank-v1",
+      "plantMap": {
+        "schemaVersion": 1,
+        "plant": "tank-v1",
+        "reads": {
+          "pump": "TankLevel.Pump"
+        },
+        "drives": {
+          "levelLow": "TankLevel.LevelLow",
+          "levelHigh": "TankLevel.LevelHigh",
+          "pumpFault": "TankLevel.PumpFault"
+        }
+      },
+      "estimatedMinutes": 25,
+      "starter": {
+        "project": "tank_level_starter",
+        "program": "src/TankLevel.st"
+      },
+      "solution": {
+        "project": "tank_level",
+        "program": "src/TankLevel.st"
+      },
+      "scenario": {
+        "id": "TankLevel",
+        "path": "tests/tank-level.scenario.json",
+        "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
+        "tickMs": 10,
+        "durationMs": 150,
+        "assertions": 13,
+        "canonical": "{\"durationMs\":150,\"events\":[{\"atMs\":0,\"set\":{\"TankLevel.AutoEnable\":false,\"TankLevel.EStop\":false,\"TankLevel.PumpFault\":false,\"TankLevel.Reset\":false}},{\"atMs\":10,\"set\":{\"TankLevel.AutoEnable\":true}},{\"atMs\":80,\"set\":{\"TankLevel.PumpFault\":true}},{\"atMs\":90,\"set\":{\"TankLevel.PumpFault\":false,\"TankLevel.Reset\":false}},{\"atMs\":100,\"set\":{\"TankLevel.Reset\":true}},{\"atMs\":110,\"set\":{\"TankLevel.Reset\":false}},{\"atMs\":120,\"set\":{\"TankLevel.EStop\":true}},{\"atMs\":130,\"set\":{\"TankLevel.EStop\":false,\"TankLevel.Reset\":false}},{\"atMs\":140,\"set\":{\"TankLevel.Reset\":true}},{\"atMs\":150,\"set\":{\"TankLevel.Reset\":false}}],\"expectations\":[{\"atMs\":0,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":10,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":true},\"kind\":\"AT\"},{\"atMs\":70,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":80,\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":100,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":120,\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"atMs\":140,\"condition\":{\"TankLevel.Alarm\":false,\"TankLevel.Pump\":false},\"kind\":\"AT\"},{\"condition\":{\"TankLevel.Pump\":true},\"fromMs\":0,\"kind\":\"EVENTUALLY\",\"withinMs\":10},{\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":false},\"forMs\":10,\"fromMs\":80,\"kind\":\"FOR\"},{\"condition\":{\"TankLevel.Alarm\":true},\"fromMs\":80,\"kind\":\"UNTIL\",\"until\":{\"TankLevel.Reset\":true}},{\"condition\":{\"TankLevel.Pump\":true},\"fromMs\":10,\"kind\":\"RISING\",\"withinMs\":0},{\"condition\":{\"TankLevel.Pump\":false},\"fromMs\":70,\"kind\":\"FALLING\",\"withinMs\":0},{\"condition\":{\"TankLevel.Alarm\":true,\"TankLevel.Pump\":true},\"kind\":\"NEVER\"}],\"id\":\"TankLevel\",\"plant\":\"tank-v1\",\"schemaVersion\":1,\"tickMs\":10}"
+      },
+      "regressionScenarios": [],
+      "hardware": null,
+      "text": {
+        "en": {
+          "title": "Tank level, faults, and reset",
+          "summary": "Walk through level control and the fault and reset latches in the Tank Level example.",
+          "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+          "objectives": [
+            "Keep the pump running from LevelLow until LevelHigh, although LevelLow goes FALSE as soon as the level rises.",
+            "Keep Alarm ON after PumpFault or EStop has gone, and release it only with a Reset pressed after the fault input has cleared."
+          ],
+          "stages": [
+            {
+              "key": "objective",
+              "title": "Objective",
+              "body": "In src/TankLevel.st, the plant drives LevelLow and LevelHigh. While AutoEnable is ON, Pump must run from LevelLow until LevelHigh. Alarm must come ON with PumpFault or EStop, stay ON after the input goes away, and go OFF only with a Reset pressed after the fault input has cleared. Pump must stay OFF while Alarm is ON.",
+              "checkpoint": "Pump and Alarm change at the times listed in the Predict stage."
+            },
+            {
+              "key": "predict",
+              "title": "Predict",
+              "body": "Before running, predict the pump and alarm through the level and fault changes.",
+              "checkpoint": "Pump ON/Alarm NORMAL 10–60 ms; Pump OFF/Alarm NORMAL 70 ms; OFF/ALARM 80–90; OFF/NORMAL 100–110; OFF/ALARM 120–130; OFF/NORMAL 140–150."
+            },
+            {
+              "key": "edit",
+              "title": "Edit",
+              "body": "Correct this starter omission, save it, then press Check: The starter stops Pump at 20 ms, as soon as LevelLow goes FALSE and long before LevelHigh, and Alarm is never ON; Pump must run from LevelLow until LevelHigh, Alarm must come ON with PumpFault or EStop and stay ON after the input goes away, and only a Reset pressed after the fault input has cleared may turn it OFF.",
+              "checkpoint": "Check reports the scenario of this lesson as passed."
+            },
+            {
+              "key": "run",
+              "title": "Run",
+              "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+              "checkpoint": "The required scenario is named TankLevel and contains 13 assertions."
+            },
+            {
+              "key": "observe",
+              "title": "Observe",
+              "body": "Relate 80/100/120/140 ms to fault, reset, EStop, and recovery; Pump+Alarm must never coexist.",
+              "checkpoint": "The recorded matrix in Tests shows every pump and alarm transition."
+            },
+            {
+              "key": "reflect",
+              "title": "Reflect",
+              "body": "The NEVER assertion covers Pump+Alarm only in this recorded scenario.",
+              "checkpoint": "What the assertions check is tested; nothing else is."
+            }
+          ],
+          "hints": [
+            {
+              "level": 1,
+              "text": "Compare Pump with LevelLow and LevelHigh in the starter: Pump follows LevelLow, which is FALSE at 20 ms, while the pump that keeps running sees LevelHigh only at 70 ms. Then look at 90 ms: PumpFault has gone and Alarm must not. What has to remember each of these?"
+            },
+            {
+              "level": 2,
+              "text": "Because LevelLow goes FALSE as soon as the level rises, the pump needs its own memory, PumpLatched, that LevelLow sets (while AutoEnable is ON) and LevelHigh clears. Add FaultLatched, set by PumpFault or EStop and kept after the input goes away, and ResetArmed, cleared while a fault input is present and set only when Reset is seen released while the fault is latched and no fault input is present; clear FaultLatched, and ResetArmed with it, on a Reset press while armed and with no fault input present. Then write Alarm := FaultLatched; and Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+            }
+          ],
+          "faultCases": [
+            "The starter stops Pump at 20 ms, as soon as LevelLow goes FALSE and long before LevelHigh, and Alarm is never ON; Pump must run from LevelLow until LevelHigh, Alarm must come ON with PumpFault or EStop and stay ON after the input goes away, and only a Reset pressed after the fault input has cleared may turn it OFF."
+          ]
+        },
+        "es": {
+          "title": "Nivel de tanque, fallas y reset",
+          "summary": "Recorra el control de nivel y las memorias de falla y de reset del ejemplo Tank Level.",
+          "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
+          "objectives": [
+            "Mantenga la bomba funcionando desde LevelLow hasta LevelHigh, aunque LevelLow pasa a FALSE en cuanto sube el nivel.",
+            "Mantenga Alarm en ON después de que PumpFault o EStop se hayan ido, y libérela solo con un Reset pulsado después de que la entrada de falla se haya normalizado."
+          ],
+          "stages": [
+            {
+              "key": "objective",
+              "title": "Objetivo",
+              "body": "En src/TankLevel.st, la planta controla LevelLow y LevelHigh. Mientras AutoEnable está en ON, Pump debe funcionar desde LevelLow hasta LevelHigh. Alarm debe pasar a ON con PumpFault o EStop, seguir en ON después de que la entrada se haya ido y pasar a OFF solo con un Reset pulsado después de que la entrada de falla se haya normalizado. Pump debe seguir en OFF mientras Alarm esté en ON.",
+              "checkpoint": "Pump y Alarm cambian en los instantes que indica la etapa Prediga."
+            },
+            {
+              "key": "predict",
+              "title": "Prediga",
+              "body": "Antes de ejecutar, prediga la bomba y la alarma durante los cambios de nivel y de falla.",
+              "checkpoint": "Pump ON/Alarm NORMAL 10–60 ms; Pump OFF/Alarm NORMAL 70 ms; OFF/ALARM 80–90; OFF/NORMAL 100–110; OFF/ALARM 120–130; OFF/NORMAL 140–150."
+            },
+            {
+              "key": "edit",
+              "title": "Edite",
+              "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El proyecto inicial detiene Pump a los 20 ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF.",
+              "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+            },
+            {
+              "key": "run",
+              "title": "Ejecute",
+              "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+              "checkpoint": "El escenario requerido se llama TankLevel y contiene 13 aserciones."
+            },
+            {
+              "key": "observe",
+              "title": "Observe",
+              "body": "Relacione 80/100/120/140 ms con la falla, el reset, EStop y la recuperación; Pump+Alarm nunca deben coexistir.",
+              "checkpoint": "La matriz registrada en Pruebas muestra cada transición de la bomba y de la alarma."
+            },
+            {
+              "key": "reflect",
+              "title": "Reflexione",
+              "body": "La aserción NEVER cubre Pump+Alarm solo en este escenario registrado.",
+              "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
+            }
+          ],
+          "hints": [
+            {
+              "level": 1,
+              "text": "Compare Pump con LevelLow y LevelHigh en el proyecto inicial: Pump sigue a LevelLow, que está en FALSE a los 20 ms, mientras que la bomba que sigue funcionando no ve LevelHigh hasta los 70 ms. Luego mire los 90 ms: PumpFault se fue y Alarm no debe irse. ¿Qué tiene que recordar cada una de ellas?"
+            },
+            {
+              "level": 2,
+              "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se borra mientras haya una entrada de falla y se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+            }
+          ],
+          "faultCases": [
+            "El proyecto inicial detiene Pump a los 20 ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF."
+          ]
+        }
+      },
+      "reading": {
+        "en": "## Two level marks and a memory\n\nA tank or a sump has a pump and two level switches. One switch tells the program that the level is low, the other that it is high. The pump starts at one mark and stops at the other.\n\nBetween the two marks the switches alone do not say what the pump should do. The reading \"not low and not high\" appears on the way up, when the pump must be running, and it appears again after the pump has stopped, when the pump must stay off. The program has to remember which of the two cases it is in.\n\nA level switch also changes as soon as the level moves. The low-level signal goes FALSE just after the pump starts, because the level has risen past the mark. A pump that follows that signal alone stops almost at once, long before the high mark.\n\nA fault is a second thing to remember. A fault input such as a pump fault or an emergency stop is TRUE only while the fault lasts, but the alarm that reports it must stay ON after the input has gone, until a person has seen it and pressed Reset. The pump must stay off while the alarm is ON.\n\nThe timing diagram below is from a run of the worked example, on a sump that drains instead of filling. Time runs to the right; a line is up while its signal is ON.\n\n```timing\nspan: 100\nsignals:\n  - { name: SumpWet, edges: [20, 90] }\n  - { name: SumpHigh, edges: [40, 50] }\n  - { name: DrainPump, edges: [40, 90] }\ncaption: The drain pump starts at the high mark and runs until the water is gone, although the high mark is lost at 50 ms\n```\n\n## Worked example\n\nA sump collects water that a drain pump, `DrainPump`, must remove. A float switch `SumpHigh` is TRUE while the water is at or above the high float. A second float switch, `SumpWet`, is TRUE while the water is above the low float. The pump starts when the water reaches the high float and runs until the water is below the low float.\n\n```st\nPROGRAM Sump\nVAR_INPUT SumpHigh AT %I0.0 : BOOL; SumpWet AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT DrainPump AT %Q0.0 : BOOL; END_VAR\nVAR Draining : SR; END_VAR\nDraining(S1 := SumpHigh, R := NOT SumpWet);\nDrainPump := Draining.Q1;\nEND_PROGRAM\n```\n\nZPLC ran this program against a scenario in which the water passes the low float going up at 20 ms, reaches the high float at 40 ms, drops below the high float at 50 ms, and drops below the low float at 90 ms.\n\n- `DrainPump` came ON at 40 ms, when `SumpHigh` became TRUE.\n- `DrainPump` stayed ON when `SumpHigh` went FALSE at 50 ms.\n- `DrainPump` went OFF at 90 ms, when `SumpWet` went FALSE.\n\nAt 30 ms and at 70 ms the sump gives the same two readings: `SumpWet` TRUE and `SumpHigh` FALSE. The pump is OFF at 30 ms and ON at 70 ms, because the program remembers that it started at 40 ms. The same run with `DrainPump := SumpHigh;` switched the pump OFF at 50 ms, 40 ms before the water was down.\n\n## Common mistakes\n\n- Following the low-level switch alone. It goes FALSE as soon as the level has risen, so the pump stops long before the high mark.\n- Using the start mark as the run condition. In the worked example `SumpHigh` is lost at 50 ms, while the water is still above the low float, so a pump that follows it alone stops too early.\n- Letting an alarm follow its fault input. The alarm goes OFF when the fault does, and nobody sees it.\n- Accepting a Reset that comes too early. The alarm may be released only by a Reset pressed after the fault input has cleared.\n- Running the pump while the alarm is ON. A pump with a fault must stay off until the fault is reset.\n\n## Check yourself\n\n```quiz\nquestion: In the sump run, SumpWet is TRUE and SumpHigh is FALSE both at 30 ms and at 70 ms. What is DrainPump at 70 ms?\noptions:\n  - { text: 'ON', correct: true, feedback: 'Yes. The pump started at 40 ms and the program remembers it, so the same readings give ON at 70 ms and OFF at 30 ms.' }\n  - { text: 'OFF, because SumpHigh is FALSE', feedback: 'That would be the program that copies SumpHigh. This one remembers that the pump started at 40 ms.' }\n  - { text: 'OFF, because the readings are the same as at 30 ms', feedback: 'The readings are the same, but the pump is not: it was started at 40 ms and nothing has stopped it yet.' }\n```\n\n```quiz\nquestion: In the practice scenario PumpFault goes FALSE at 90 ms and Reset is pressed at 100 ms. What is Alarm at 90 ms?\noptions:\n  - { text: 'ON, until Reset is pressed', correct: true, feedback: 'Right. The fault input has gone but the alarm is still reported, and it turns OFF at 100 ms with Reset.' }\n  - { text: 'OFF, because the fault has gone', feedback: 'Then nobody would see it. The alarm has to outlast the input and wait for Reset.' }\n  - { text: 'OFF, because Reset was not pressed yet', feedback: 'Reset not pressed is the reason the alarm stays ON. It turns OFF only when Reset is pressed.' }\n```\n\n## What you will do in the practice\n\nThe practice has a tank whose level rises while `Pump` is ON and falls slowly while it is OFF. The starter drives `Pump` from `AutoEnable AND LevelLow` and never raises `Alarm`. `AutoEnable` comes ON at 10 ms and `Pump` comes ON with it, but the level has already risen past the low mark at 20 ms, so `LevelLow` is FALSE and the starter's `Pump` goes OFF at 20 ms. It comes ON again for one scan at 40 ms and at 100 ms, when the level has fallen. When the pump keeps running, `LevelHigh` arrives only at 70 ms.\n\nYou will make `Pump` run from 10 ms to 60 ms and stop at 70 ms, when `LevelHigh` arrives. `PumpFault` comes ON at 80 ms and `Alarm` must come ON with it. `PumpFault` goes away at 90 ms and `Alarm` must stay ON. `Reset` is pressed at 100 ms and `Alarm` goes OFF. `EStop` at 120 ms behaves the same way: `Alarm` ON at 120 ms, still ON at 130 ms when `EStop` is released, and OFF at 140 ms when `Reset` is pressed. In this scenario the level stays above `LevelLow` after 70 ms, so `Pump` stays OFF, and `Pump` and `Alarm` are never ON together. Then press Check.\n",
+        "es": "## Dos marcas de nivel y una memoria\n\nUn tanque o un pozo tiene una bomba y dos interruptores de nivel. Un interruptor avisa al programa que el nivel está bajo, el otro que está alto. La bomba arranca en una marca y se detiene en la otra.\n\nEntre las dos marcas los interruptores solos no dicen qué debe hacer la bomba. La lectura «ni bajo ni alto» aparece mientras el nivel sube, cuando la bomba debe estar funcionando, y vuelve a aparecer después de que la bomba se detuvo, cuando debe seguir apagada. El programa tiene que recordar en cuál de los dos casos está.\n\nAdemás, un interruptor de nivel cambia en cuanto el nivel se mueve. La señal de nivel bajo pasa a FALSE justo después de que arranca la bomba, porque el nivel ya superó la marca. Una bomba que sigue solo esa señal se detiene casi de inmediato, mucho antes de la marca alta.\n\nUna falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o una parada de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se haya ido, hasta que una persona la haya visto y haya pulsado Reset. La bomba debe seguir apagada mientras la alarma esté en ON.\n\nEl diagrama de tiempos de abajo es de una ejecución del ejemplo resuelto, con un pozo que se vacía en lugar de llenarse. El tiempo avanza hacia la derecha; una línea está arriba mientras su señal está en ON.\n\n```timing\nspan: 100\nsignals:\n  - { name: SumpWet, edges: [20, 90] }\n  - { name: SumpHigh, edges: [40, 50] }\n  - { name: DrainPump, edges: [40, 90] }\ncaption: La bomba de drenaje arranca en la marca alta y funciona hasta que no queda agua, aunque la marca alta se pierde a los 50 ms\n```\n\n## Ejemplo resuelto\n\nUn pozo recoge agua que una bomba de drenaje, `DrainPump`, debe sacar. Un flotador `SumpHigh` está en TRUE mientras el agua está en el flotador alto o por encima. Un segundo flotador, `SumpWet`, está en TRUE mientras el agua está por encima del flotador bajo. La bomba arranca cuando el agua llega al flotador alto y funciona hasta que el agua queda por debajo del flotador bajo.\n\n```st\nPROGRAM Sump\nVAR_INPUT SumpHigh AT %I0.0 : BOOL; SumpWet AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT DrainPump AT %Q0.0 : BOOL; END_VAR\nVAR Draining : SR; END_VAR\nDraining(S1 := SumpHigh, R := NOT SumpWet);\nDrainPump := Draining.Q1;\nEND_PROGRAM\n```\n\nZPLC ejecutó este programa con un escenario en el que el agua pasa el flotador bajo subiendo a los 20 ms, llega al flotador alto a los 40 ms, queda por debajo del flotador alto a los 50 ms y por debajo del flotador bajo a los 90 ms.\n\n- `DrainPump` pasó a ON a los 40 ms, cuando `SumpHigh` pasó a TRUE.\n- `DrainPump` siguió en ON cuando `SumpHigh` pasó a FALSE a los 50 ms.\n- `DrainPump` pasó a OFF a los 90 ms, cuando `SumpWet` pasó a FALSE.\n\nA los 30 ms y a los 70 ms el pozo da las mismas dos lecturas: `SumpWet` en TRUE y `SumpHigh` en FALSE. La bomba está en OFF a los 30 ms y en ON a los 70 ms, porque el programa recuerda que arrancó a los 40 ms. La misma ejecución con `DrainPump := SumpHigh;` apagó la bomba a los 50 ms, 40 ms antes de que el agua bajara.\n\n## Errores comunes\n\n- Seguir solo el interruptor de nivel bajo. Pasa a FALSE en cuanto el nivel subió, así que la bomba se detiene mucho antes de la marca alta.\n- Usar la marca de arranque como condición de marcha. En el ejemplo resuelto `SumpHigh` se pierde a los 50 ms, con el agua todavía por encima del flotador bajo, así que una bomba que solo la sigue se detiene demasiado pronto.\n- Dejar que una alarma siga a su entrada de falla. La alarma pasa a OFF cuando lo hace la falla, y nadie la ve.\n- Aceptar un Reset que llega demasiado pronto. La alarma solo puede liberarse con un Reset pulsado después de que la entrada de falla se haya normalizado.\n- Hacer funcionar la bomba con la alarma en ON. Una bomba con una falla debe seguir apagada hasta que la falla se reponga.\n\n## Compruébelo usted\n\n```quiz\nquestion: En la ejecución del pozo, SumpWet está en TRUE y SumpHigh en FALSE tanto a los 30 ms como a los 70 ms. ¿Cuánto vale DrainPump a los 70 ms?\noptions:\n  - { text: 'ON', correct: true, feedback: 'Sí. La bomba arrancó a los 40 ms y el programa lo recuerda, así que las mismas lecturas dan ON a los 70 ms y OFF a los 30 ms.' }\n  - { text: 'OFF, porque SumpHigh está en FALSE', feedback: 'Eso sería el programa que copia SumpHigh. Este recuerda que la bomba arrancó a los 40 ms.' }\n  - { text: 'OFF, porque las lecturas son las mismas que a los 30 ms', feedback: 'Las lecturas son las mismas, pero la bomba no: arrancó a los 40 ms y nada la ha detenido todavía.' }\n```\n\n```quiz\nquestion: En el escenario de la práctica PumpFault pasa a FALSE a los 90 ms y Reset se pulsa a los 100 ms. ¿Cuánto vale Alarm a los 90 ms?\noptions:\n  - { text: 'ON, hasta que se pulse Reset', correct: true, feedback: 'Correcto. La entrada de falla se fue pero la alarma sigue informada, y pasa a OFF a los 100 ms con Reset.' }\n  - { text: 'OFF, porque la falla se fue', feedback: 'Entonces nadie la vería. La alarma tiene que durar más que la entrada y esperar a Reset.' }\n  - { text: 'OFF, porque Reset todavía no se pulsó', feedback: 'Que Reset no se haya pulsado es la razón por la que la alarma sigue en ON. Pasa a OFF solo cuando se pulsa Reset.' }\n```\n\n## Qué hará en la práctica\n\nLa práctica tiene un tanque cuyo nivel sube mientras `Pump` está en ON y baja despacio mientras está en OFF. El proyecto inicial calcula `Pump` con `AutoEnable AND LevelLow` y nunca enciende `Alarm`. `AutoEnable` pasa a ON a los 10 ms y `Pump` pasa a ON con ella, pero a los 20 ms el nivel ya superó la marca baja, así que `LevelLow` está en FALSE y el `Pump` del proyecto inicial pasa a OFF a los 20 ms; vuelve a pasar a ON un ciclo de escaneo a los 40 ms y otro a los 100 ms, cuando el nivel bajó. Cuando la bomba sigue funcionando, `LevelHigh` no llega hasta los 70 ms.\n\nUsted hará que `Pump` funcione desde los 10 ms hasta los 60 ms y se detenga a los 70 ms, cuando llega `LevelHigh`. `PumpFault` pasa a ON a los 80 ms y `Alarm` debe pasar a ON con ella. `PumpFault` se va a los 90 ms y `Alarm` debe seguir en ON. `Reset` se pulsa a los 100 ms y `Alarm` pasa a OFF. `EStop` a los 120 ms se comporta igual: `Alarm` en ON a los 120 ms, todavía en ON a los 130 ms cuando se suelta `EStop`, y en OFF a los 140 ms cuando se pulsa `Reset`. En este escenario el nivel se mantiene por encima de `LevelLow` después de los 70 ms, así que `Pump` sigue en OFF, y `Pump` y `Alarm` nunca están en ON a la vez. Después pulse Comprobar.\n",
+        "files": {},
+        "images": []
+      }
+    },
+    {
       "id": "ld-compare-math",
       "version": 5,
       "order": 20,
@@ -4800,7 +4800,7 @@
     },
     {
       "id": "pedestrian-crossing-states",
-      "version": 5,
+      "version": 6,
       "order": 23,
       "module": 5,
       "level": "intermediate",
@@ -4983,8 +4983,8 @@
         }
       },
       "reading": {
-        "en": "## A machine that is in one state at a time\n\nMany machines do not react to their inputs alone. What a car-park barrier does when a driver takes a ticket depends on where the arm is: waiting, rising, open or lowering. Each of these situations is a **state**. At any moment the machine is in exactly one state, the state decides what the outputs do, and an event, such as a switch closing, moves the machine to the next state.\n\nA program can keep the state in an integer and give each state a number. A variable declared in `VAR` keeps its value from one scan to the next, so the number is the memory of where the machine is. One `IF` with `ELSIF` branches, as in the lesson on `IF`, then picks the branch of the current state on every scan:\n\n```st\nIF State = 0 THEN\n    (* the outputs of state 0 *)\n    IF Event THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    (* the outputs of state 1 *)\nEND_IF;\n```\n\nEach branch does two jobs. It writes the outputs of its state, and it tests whether the machine must leave: to leave, it assigns another number to `State`. Only the branch of the current state runs, so an event that the branch does not test is ignored in that state.\n\nThe change takes effect on the next scan. The scan has already chosen its branch, so the outputs of the new state appear one scan later.\n\n## Worked example\n\nA car-park barrier has four inputs: `Ticket` is TRUE while a driver takes a ticket, `ArmUp` and `ArmDown` are the limit switches of the arm, and `CarPast` is TRUE while the car drives through. It has three outputs: `Raise` and `Lower` drive the motor, and `Beacon` is a lamp that is on while the arm moves. The motor must never be told to raise and lower at once.\n\n```st\nPROGRAM Barrier\nVAR_INPUT Ticket AT %I0.0 : BOOL; ArmUp AT %I0.1 : BOOL; ArmDown AT %I0.2 : BOOL; CarPast AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Raise AT %QX0.0 : BOOL; Lower AT %QX0.1 : BOOL; Beacon AT %QX0.2 : BOOL; END_VAR\nVAR State : INT := 0; END_VAR\n(* 0 waiting, 1 rising, 2 open, 3 lowering *)\nIF State = 0 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF Ticket THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    Raise := TRUE; Lower := FALSE; Beacon := TRUE;\n    IF ArmUp THEN State := 2; END_IF;\nELSIF State = 2 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF CarPast THEN State := 3; END_IF;\nELSE\n    Raise := FALSE; Lower := TRUE; Beacon := TRUE;\n    IF ArmDown THEN State := 0; END_IF;\nEND_IF;\nEND_PROGRAM\n```\n\nEvery branch writes all three outputs, so no state depends on what the state before it left on.\n\nZPLC ran this program against a scenario with a scan of 0.1 s. The arm is down at the start. A driver takes a ticket at 5 s and holds the button for 1 s, and a second driver presses the ticket button at 8 s while the arm is rising. The top switch closes at 15 s and opens again at 23 s, the car drives through from 22 s to 23 s, and the bottom switch closes at 33 s.\n\n`Raise` and `Beacon` came ON at 5.1 s, one scan after the ticket. The second ticket at 8 s changed nothing. `Raise` went OFF at 15.1 s, one scan after `ArmUp`, and `Beacon` went OFF with it. At 22.1 s, one scan after the car began to drive through, `Lower` and `Beacon` came ON, and at 33.1 s, one scan after `ArmDown`, both went OFF. `Raise` and `Lower` were never ON together.\n\n```timing\nspan: 40000\nsignals:\n  - { name: Ticket, edges: [5000, 6000, 8000, 9000] }\n  - { name: ArmUp, edges: [15000, 23000] }\n  - { name: CarPast, edges: [22000, 23000] }\n  - { name: ArmDown, edges: [0, 6000, 33000] }\n  - { name: Raise, edges: [5100, 15100] }\n  - { name: Lower, edges: [22100, 33100] }\n  - { name: Beacon, edges: [5100, 15100, 22100, 33100] }\ncaption: Each event moves the barrier to its next state one scan later\n```\n\nIn a second run the top switch never closed. `Raise` came ON at 5.1 s and stayed ON until the end of the run, and the car that drove through at 22 s changed nothing.\n\n## Common mistakes\n\n- Expecting the outputs of the new state on the same scan as the event. They appear on the next scan.\n- Forgetting that a state is left only by what its own branch tests. If that event never comes, the machine stays in the state for ever, and its outputs stay as they were.\n- Expecting an event to count in a state whose branch does not test it. The second ticket of the example was ignored.\n- Leaving an output out of a branch. A branch that does not write an output leaves it as the previous state set it.\n- Expecting a state to last by itself. A state number does not measure time: a state that has to last a while must be left by a condition that depends on time, and the program has to provide it.\n\n> [!NOTE]\n> Writing the outputs of every state makes the sequence easy to read, but it does not make the machine safe. A scenario checks only the situations it runs.\n\n## Check yourself\n\n```quiz\nquestion: In the barrier, the arm is rising and the ticket button is pressed again. What does the program do?\noptions:\n  - { text: 'Nothing: the branch of the rising state does not look at Ticket', correct: true, feedback: 'Yes. In the run, the second ticket at 8 s changed nothing: Raise stayed ON until 15.1 s.' }\n  - { text: 'It starts a second rise of the arm', feedback: 'There is only one State variable, and it already holds the rising state. A second ticket cannot start another rise.' }\n  - { text: 'It lowers the arm', feedback: 'Only the branch of the lowering state writes Lower, and the program reaches it only after the car has driven through.' }\n```\n\n```quiz\nquestion: In the barrier, the top switch ArmUp never closes. What does Raise do?\noptions:\n  - { text: 'It stays ON, because the machine waits in the rising state', correct: true, feedback: 'Right. In the run without the top switch, Raise came ON at 5.1 s and stayed ON to the end, and the car that drove through at 22 s changed nothing.' }\n  - { text: 'It goes OFF after a while', feedback: 'Nothing in the program measures time, so nothing ends the state by itself.' }\n  - { text: 'It goes OFF when the car drives through', feedback: 'The rising state tests ArmUp only. A car driving through is ignored until the machine reaches the state that tests CarPast.' }\n```\n\n## What you will do in the practice\n\nA pedestrian crossing has five lamps: red, yellow and green for the vehicles, and WALK and STOP for the pedestrians. The starter keeps the vehicles on green and ignores the pedestrians. You will make the crossing run its whole sequence once the plant raises PedRequest at 10 ms, then press Check. The scenario checks the lamps at 0, 20, 40, 60, 90 and 110 ms, and that WALK never shows with a green lamp.\n",
-        "es": "## Una máquina que está en un estado a la vez\n\nMuchas máquinas no reaccionan solo a sus entradas. Lo que hace la barrera de un estacionamiento cuando un conductor retira un boleto depende de dónde está el brazo: esperando, subiendo, abierto o bajando. Cada una de estas situaciones es un **estado**. En cada momento la máquina está en un solo estado, el estado decide qué hacen las salidas, y un evento, como el cierre de un interruptor, lleva a la máquina al estado siguiente.\n\nUn programa puede guardar el estado en un entero y dar un número a cada estado. Una variable declarada en `VAR` conserva su valor de un ciclo de escaneo al siguiente, así que el número es la memoria de dónde está la máquina. Un `IF` con ramas `ELSIF`, como en la lección sobre `IF`, elige entonces en cada ciclo de escaneo la rama del estado actual:\n\n```st\nIF State = 0 THEN\n    (* las salidas del estado 0 *)\n    IF Event THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    (* las salidas del estado 1 *)\nEND_IF;\n```\n\nCada rama hace dos trabajos. Escribe las salidas de su estado y comprueba si la máquina debe salir: para salir, asigna otro número a `State`. Solo se ejecuta la rama del estado actual, así que un evento que la rama no comprueba se ignora en ese estado.\n\nEl cambio surte efecto en el ciclo de escaneo siguiente. El ciclo de escaneo ya eligió su rama, de modo que las salidas del estado nuevo aparecen un ciclo de escaneo después.\n\n## Ejemplo resuelto\n\nLa barrera de un estacionamiento tiene cuatro entradas: `Ticket` es TRUE mientras un conductor retira un boleto, `ArmUp` y `ArmDown` son los finales de carrera del brazo, y `CarPast` es TRUE mientras el auto pasa. Tiene tres salidas: `Raise` y `Lower` accionan el motor, y `Beacon` es una luz que está encendida mientras el brazo se mueve. Nunca se debe ordenar al motor subir y bajar a la vez.\n\n```st\nPROGRAM Barrier\nVAR_INPUT Ticket AT %I0.0 : BOOL; ArmUp AT %I0.1 : BOOL; ArmDown AT %I0.2 : BOOL; CarPast AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Raise AT %QX0.0 : BOOL; Lower AT %QX0.1 : BOOL; Beacon AT %QX0.2 : BOOL; END_VAR\nVAR State : INT := 0; END_VAR\n(* 0 esperando, 1 subiendo, 2 abierta, 3 bajando *)\nIF State = 0 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF Ticket THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    Raise := TRUE; Lower := FALSE; Beacon := TRUE;\n    IF ArmUp THEN State := 2; END_IF;\nELSIF State = 2 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF CarPast THEN State := 3; END_IF;\nELSE\n    Raise := FALSE; Lower := TRUE; Beacon := TRUE;\n    IF ArmDown THEN State := 0; END_IF;\nEND_IF;\nEND_PROGRAM\n```\n\nCada rama escribe las tres salidas, así que ningún estado depende de lo que dejó encendido el estado anterior.\n\nZPLC ejecutó este programa con un escenario con un ciclo de escaneo de 0,1 s. El brazo está abajo al comienzo. Un conductor retira un boleto a los 5 s y mantiene el pulsador 1 s, y un segundo conductor pulsa el pulsador del boleto a los 8 s, mientras el brazo sube. El final de carrera superior se cierra a los 15 s y se abre de nuevo a los 23 s, el auto pasa de los 22 s a los 23 s, y el final de carrera inferior se cierra a los 33 s.\n\n`Raise` y `Beacon` pasaron a ON a los 5,1 s, un ciclo de escaneo después del boleto. El segundo boleto de los 8 s no cambió nada. `Raise` pasó a OFF a los 15,1 s, un ciclo de escaneo después de `ArmUp`, y `Beacon` pasó a OFF con ella. A los 22,1 s, un ciclo de escaneo después de que el auto empezó a pasar, `Lower` y `Beacon` pasaron a ON, y a los 33,1 s, un ciclo de escaneo después de `ArmDown`, las dos pasaron a OFF. `Raise` y `Lower` nunca estuvieron en ON a la vez.\n\n```timing\nspan: 40000\nsignals:\n  - { name: Ticket, edges: [5000, 6000, 8000, 9000] }\n  - { name: ArmUp, edges: [15000, 23000] }\n  - { name: CarPast, edges: [22000, 23000] }\n  - { name: ArmDown, edges: [0, 6000, 33000] }\n  - { name: Raise, edges: [5100, 15100] }\n  - { name: Lower, edges: [22100, 33100] }\n  - { name: Beacon, edges: [5100, 15100, 22100, 33100] }\ncaption: Cada evento lleva a la barrera a su estado siguiente un ciclo de escaneo después\n```\n\nEn una segunda ejecución el final de carrera superior nunca se cerró. `Raise` pasó a ON a los 5,1 s y siguió en ON hasta el final de la ejecución, y el auto que pasó a los 22 s no cambió nada.\n\n## Errores comunes\n\n- Esperar las salidas del estado nuevo en el mismo ciclo de escaneo que el evento. Aparecen en el ciclo de escaneo siguiente.\n- Olvidar que un estado solo se abandona con lo que comprueba su propia rama. Si ese evento no llega nunca, la máquina se queda en el estado para siempre y sus salidas siguen como estaban.\n- Esperar que un evento cuente en un estado cuya rama no lo comprueba. El segundo boleto del ejemplo se ignoró.\n- Dejar una salida fuera de una rama. Una rama que no escribe una salida la deja como la dejó el estado anterior.\n- Esperar que un estado dure por sí solo. Un número de estado no mide tiempo: un estado que debe durar un rato tiene que abandonarse con una condición que dependa del tiempo, y el programa debe proporcionarla.\n\n> [!NOTE]\n> Escribir las salidas de cada estado hace fácil leer la secuencia, pero no hace segura la máquina. Un escenario comprueba solo las situaciones que ejecuta.\n\n## Compruébelo usted\n\n```quiz\nquestion: En la barrera, el brazo está subiendo y se pulsa otra vez el pulsador del boleto. ¿Qué hace el programa?\noptions:\n  - { text: 'Nada: la rama del estado de subida no mira Ticket', correct: true, feedback: 'Sí. En la ejecución, el segundo boleto de los 8 s no cambió nada: Raise siguió en ON hasta los 15,1 s.' }\n  - { text: 'Inicia una segunda subida del brazo', feedback: 'Hay una sola variable State, y ya contiene el estado de subida. Un segundo boleto no puede iniciar otra subida.' }\n  - { text: 'Baja el brazo', feedback: 'Solo la rama del estado de bajada escribe Lower, y el programa llega a ella únicamente después de que el auto pasó.' }\n```\n\n```quiz\nquestion: En la barrera, el final de carrera superior ArmUp nunca se cierra. ¿Qué hace Raise?\noptions:\n  - { text: 'Sigue en ON, porque la máquina espera en el estado de subida', correct: true, feedback: 'Correcto. En la ejecución sin el final de carrera superior, Raise pasó a ON a los 5,1 s y siguió en ON hasta el final, y el auto que pasó a los 22 s no cambió nada.' }\n  - { text: 'Pasa a OFF después de un rato', feedback: 'Nada en el programa mide tiempo, así que nada termina el estado por sí solo.' }\n  - { text: 'Pasa a OFF cuando el auto pasa', feedback: 'El estado de subida comprueba solo ArmUp. Un auto que pasa se ignora hasta que la máquina llega al estado que comprueba CarPast.' }\n```\n\n## Qué hará en la práctica\n\nUn cruce peatonal tiene cinco lámparas: roja, amarilla y verde para los vehículos, y WALK y STOP para los peatones. El proyecto inicial mantiene los vehículos en verde e ignora a los peatones. Usted hará que el cruce recorra su secuencia completa cuando la planta active PedRequest a los 10 ms, y después pulsará Comprobar. El escenario comprueba las lámparas a los 0, 20, 40, 60, 90 y 110 ms, y que WALK nunca se muestre con una lámpara verde.\n",
+        "en": "## A machine that is in one state at a time\n\nMany machines do not react to their inputs alone. What a car-park barrier does when a driver takes a ticket depends on where the arm is: waiting, rising, open or lowering. Each of these situations is a **state**. At any moment the machine is in exactly one state, the state decides what the outputs do, and an event, such as a switch closing, moves the machine to the next state.\n\nA program can keep the state in an integer and give each state a number. A variable declared in `VAR` keeps its value from one scan to the next, so the number is the memory of where the machine is. One `IF` with `ELSIF` branches, as in the lesson on `IF`, then picks the branch of the current state on every scan:\n\n```st\nIF State = 0 THEN\n    (* the outputs of state 0 *)\n    IF Event THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    (* the outputs of state 1 *)\nEND_IF;\n```\n\nEach branch does two jobs. It writes the outputs of its state, and it tests whether the machine must leave: to leave, it assigns another number to `State`. Only the branch of the current state runs, so an event that the branch does not test is ignored in that state.\n\nThe change takes effect on the next scan. The scan has already chosen its branch, so the outputs of the new state appear one scan later.\n\nStructured Text has a statement made for this choice, `CASE`. It reads one integer and runs the branch that has its number:\n\n```st\nCASE State OF\n    0: (* the outputs of state 0 *)\n        IF Event THEN State := 1; END_IF;\n    1: (* the outputs of state 1 *)\nELSE\n    (* any other number *)\nEND_CASE;\n```\n\nEach branch begins with its number and a colon, and it ends where the next branch begins. `ELSE` runs for a number that no branch has. As with `IF` and `ELSIF`, at most one branch runs on each scan, and a new number counts from the next scan. You may write a state machine in either form.\n\n## Worked example\n\nA car-park barrier has four inputs: `Ticket` is TRUE while a driver takes a ticket, `ArmUp` and `ArmDown` are the limit switches of the arm, and `CarPast` is TRUE while the car drives through. It has three outputs: `Raise` and `Lower` drive the motor, and `Beacon` is a lamp that is on while the arm moves. The motor must never be told to raise and lower at once.\n\n```st\nPROGRAM Barrier\nVAR_INPUT Ticket AT %I0.0 : BOOL; ArmUp AT %I0.1 : BOOL; ArmDown AT %I0.2 : BOOL; CarPast AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Raise AT %QX0.0 : BOOL; Lower AT %QX0.1 : BOOL; Beacon AT %QX0.2 : BOOL; END_VAR\nVAR State : INT := 0; END_VAR\n(* 0 waiting, 1 rising, 2 open, 3 lowering *)\nIF State = 0 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF Ticket THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    Raise := TRUE; Lower := FALSE; Beacon := TRUE;\n    IF ArmUp THEN State := 2; END_IF;\nELSIF State = 2 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF CarPast THEN State := 3; END_IF;\nELSE\n    Raise := FALSE; Lower := TRUE; Beacon := TRUE;\n    IF ArmDown THEN State := 0; END_IF;\nEND_IF;\nEND_PROGRAM\n```\n\nEvery branch writes all three outputs, so no state depends on what the state before it left on.\n\nZPLC ran this program against a scenario with a scan of 0.1 s. The arm is down at the start. A driver takes a ticket at 5 s and holds the button for 1 s, and a second driver presses the ticket button at 8 s while the arm is rising. The top switch closes at 15 s and opens again at 23 s, the car drives through from 22 s to 23 s, and the bottom switch closes at 33 s.\n\n`Raise` and `Beacon` came ON at 5.1 s, one scan after the ticket. The second ticket at 8 s changed nothing. `Raise` went OFF at 15.1 s, one scan after `ArmUp`, and `Beacon` went OFF with it. At 22.1 s, one scan after the car began to drive through, `Lower` and `Beacon` came ON, and at 33.1 s, one scan after `ArmDown`, both went OFF. `Raise` and `Lower` were never ON together.\n\n```timing\nspan: 40000\nsignals:\n  - { name: Ticket, edges: [5000, 6000, 8000, 9000] }\n  - { name: ArmUp, edges: [15000, 23000] }\n  - { name: CarPast, edges: [22000, 23000] }\n  - { name: ArmDown, edges: [0, 6000, 33000] }\n  - { name: Raise, edges: [5100, 15100] }\n  - { name: Lower, edges: [22100, 33100] }\n  - { name: Beacon, edges: [5100, 15100, 22100, 33100] }\ncaption: Each event moves the barrier to its next state one scan later\n```\n\nIn a second run the top switch never closed. `Raise` came ON at 5.1 s and stayed ON until the end of the run, and the car that drove through at 22 s changed nothing.\n\n## Common mistakes\n\n- Expecting the outputs of the new state on the same scan as the event. They appear on the next scan.\n- Forgetting that a state is left only by what its own branch tests. If that event never comes, the machine stays in the state for ever, and its outputs stay as they were.\n- Expecting an event to count in a state whose branch does not test it. The second ticket of the example was ignored.\n- Leaving an output out of a branch. A branch that does not write an output leaves it as the previous state set it.\n- Expecting a state to last by itself. A state number does not measure time: a state that has to last a while must be left by a condition that depends on time, and the program has to provide it.\n\n> [!NOTE]\n> Writing the outputs of every state makes the sequence easy to read, but it does not make the machine safe. A scenario checks only the situations it runs.\n\n## Check yourself\n\n```quiz\nquestion: In the barrier, the arm is rising and the ticket button is pressed again. What does the program do?\noptions:\n  - { text: 'Nothing: the branch of the rising state does not look at Ticket', correct: true, feedback: 'Yes. In the run, the second ticket at 8 s changed nothing: Raise stayed ON until 15.1 s.' }\n  - { text: 'It starts a second rise of the arm', feedback: 'There is only one State variable, and it already holds the rising state. A second ticket cannot start another rise.' }\n  - { text: 'It lowers the arm', feedback: 'Only the branch of the lowering state writes Lower, and the program reaches it only after the car has driven through.' }\n```\n\n```quiz\nquestion: In the barrier, the top switch ArmUp never closes. What does Raise do?\noptions:\n  - { text: 'It stays ON, because the machine waits in the rising state', correct: true, feedback: 'Right. In the run without the top switch, Raise came ON at 5.1 s and stayed ON to the end, and the car that drove through at 22 s changed nothing.' }\n  - { text: 'It goes OFF after a while', feedback: 'Nothing in the program measures time, so nothing ends the state by itself.' }\n  - { text: 'It goes OFF when the car drives through', feedback: 'The rising state tests ArmUp only. A car driving through is ignored until the machine reaches the state that tests CarPast.' }\n```\n\n## What you will do in the practice\n\nA pedestrian crossing has five lamps: red, yellow and green for the vehicles, and WALK and STOP for the pedestrians. The starter keeps the vehicles on green and ignores the pedestrians. You will make the crossing run its whole sequence once the plant raises PedRequest at 10 ms, then press Check. The scenario checks the lamps at 0, 20, 40, 60, 90 and 110 ms, and that WALK never shows with a green lamp.\n",
+        "es": "## Una máquina que está en un estado a la vez\n\nMuchas máquinas no reaccionan solo a sus entradas. Lo que hace la barrera de un estacionamiento cuando un conductor retira un boleto depende de dónde está el brazo: esperando, subiendo, abierto o bajando. Cada una de estas situaciones es un **estado**. En cada momento la máquina está en un solo estado, el estado decide qué hacen las salidas, y un evento, como el cierre de un interruptor, lleva a la máquina al estado siguiente.\n\nUn programa puede guardar el estado en un entero y dar un número a cada estado. Una variable declarada en `VAR` conserva su valor de un ciclo de escaneo al siguiente, así que el número es la memoria de dónde está la máquina. Un `IF` con ramas `ELSIF`, como en la lección sobre `IF`, elige entonces en cada ciclo de escaneo la rama del estado actual:\n\n```st\nIF State = 0 THEN\n    (* las salidas del estado 0 *)\n    IF Event THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    (* las salidas del estado 1 *)\nEND_IF;\n```\n\nCada rama hace dos trabajos. Escribe las salidas de su estado y comprueba si la máquina debe salir: para salir, asigna otro número a `State`. Solo se ejecuta la rama del estado actual, así que un evento que la rama no comprueba se ignora en ese estado.\n\nEl cambio surte efecto en el ciclo de escaneo siguiente. El ciclo de escaneo ya eligió su rama, de modo que las salidas del estado nuevo aparecen un ciclo de escaneo después.\n\nEl texto estructurado tiene una sentencia hecha para esta elección, `CASE`. Lee un entero y ejecuta la rama que lleva su número:\n\n```st\nCASE State OF\n    0: (* las salidas del estado 0 *)\n        IF Event THEN State := 1; END_IF;\n    1: (* las salidas del estado 1 *)\nELSE\n    (* cualquier otro número *)\nEND_CASE;\n```\n\nCada rama empieza con su número y dos puntos, y termina donde empieza la rama siguiente. `ELSE` se ejecuta para un número que ninguna rama tiene. Como con `IF` y `ELSIF`, en cada ciclo de escaneo se ejecuta una rama como máximo, y un número nuevo cuenta desde el ciclo siguiente. Usted puede escribir una máquina de estados de cualquiera de las dos formas.\n\n## Ejemplo resuelto\n\nLa barrera de un estacionamiento tiene cuatro entradas: `Ticket` es TRUE mientras un conductor retira un boleto, `ArmUp` y `ArmDown` son los finales de carrera del brazo, y `CarPast` es TRUE mientras el auto pasa. Tiene tres salidas: `Raise` y `Lower` accionan el motor, y `Beacon` es una luz que está encendida mientras el brazo se mueve. Nunca se debe ordenar al motor subir y bajar a la vez.\n\n```st\nPROGRAM Barrier\nVAR_INPUT Ticket AT %I0.0 : BOOL; ArmUp AT %I0.1 : BOOL; ArmDown AT %I0.2 : BOOL; CarPast AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Raise AT %QX0.0 : BOOL; Lower AT %QX0.1 : BOOL; Beacon AT %QX0.2 : BOOL; END_VAR\nVAR State : INT := 0; END_VAR\n(* 0 esperando, 1 subiendo, 2 abierta, 3 bajando *)\nIF State = 0 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF Ticket THEN State := 1; END_IF;\nELSIF State = 1 THEN\n    Raise := TRUE; Lower := FALSE; Beacon := TRUE;\n    IF ArmUp THEN State := 2; END_IF;\nELSIF State = 2 THEN\n    Raise := FALSE; Lower := FALSE; Beacon := FALSE;\n    IF CarPast THEN State := 3; END_IF;\nELSE\n    Raise := FALSE; Lower := TRUE; Beacon := TRUE;\n    IF ArmDown THEN State := 0; END_IF;\nEND_IF;\nEND_PROGRAM\n```\n\nCada rama escribe las tres salidas, así que ningún estado depende de lo que dejó encendido el estado anterior.\n\nZPLC ejecutó este programa con un escenario con un ciclo de escaneo de 0,1 s. El brazo está abajo al comienzo. Un conductor retira un boleto a los 5 s y mantiene el pulsador 1 s, y un segundo conductor pulsa el pulsador del boleto a los 8 s, mientras el brazo sube. El final de carrera superior se cierra a los 15 s y se abre de nuevo a los 23 s, el auto pasa de los 22 s a los 23 s, y el final de carrera inferior se cierra a los 33 s.\n\n`Raise` y `Beacon` pasaron a ON a los 5,1 s, un ciclo de escaneo después del boleto. El segundo boleto de los 8 s no cambió nada. `Raise` pasó a OFF a los 15,1 s, un ciclo de escaneo después de `ArmUp`, y `Beacon` pasó a OFF con ella. A los 22,1 s, un ciclo de escaneo después de que el auto empezó a pasar, `Lower` y `Beacon` pasaron a ON, y a los 33,1 s, un ciclo de escaneo después de `ArmDown`, las dos pasaron a OFF. `Raise` y `Lower` nunca estuvieron en ON a la vez.\n\n```timing\nspan: 40000\nsignals:\n  - { name: Ticket, edges: [5000, 6000, 8000, 9000] }\n  - { name: ArmUp, edges: [15000, 23000] }\n  - { name: CarPast, edges: [22000, 23000] }\n  - { name: ArmDown, edges: [0, 6000, 33000] }\n  - { name: Raise, edges: [5100, 15100] }\n  - { name: Lower, edges: [22100, 33100] }\n  - { name: Beacon, edges: [5100, 15100, 22100, 33100] }\ncaption: Cada evento lleva a la barrera a su estado siguiente un ciclo de escaneo después\n```\n\nEn una segunda ejecución el final de carrera superior nunca se cerró. `Raise` pasó a ON a los 5,1 s y siguió en ON hasta el final de la ejecución, y el auto que pasó a los 22 s no cambió nada.\n\n## Errores comunes\n\n- Esperar las salidas del estado nuevo en el mismo ciclo de escaneo que el evento. Aparecen en el ciclo de escaneo siguiente.\n- Olvidar que un estado solo se abandona con lo que comprueba su propia rama. Si ese evento no llega nunca, la máquina se queda en el estado para siempre y sus salidas siguen como estaban.\n- Esperar que un evento cuente en un estado cuya rama no lo comprueba. El segundo boleto del ejemplo se ignoró.\n- Dejar una salida fuera de una rama. Una rama que no escribe una salida la deja como la dejó el estado anterior.\n- Esperar que un estado dure por sí solo. Un número de estado no mide tiempo: un estado que debe durar un rato tiene que abandonarse con una condición que dependa del tiempo, y el programa debe proporcionarla.\n\n> [!NOTE]\n> Escribir las salidas de cada estado hace fácil leer la secuencia, pero no hace segura la máquina. Un escenario comprueba solo las situaciones que ejecuta.\n\n## Compruébelo usted\n\n```quiz\nquestion: En la barrera, el brazo está subiendo y se pulsa otra vez el pulsador del boleto. ¿Qué hace el programa?\noptions:\n  - { text: 'Nada: la rama del estado de subida no mira Ticket', correct: true, feedback: 'Sí. En la ejecución, el segundo boleto de los 8 s no cambió nada: Raise siguió en ON hasta los 15,1 s.' }\n  - { text: 'Inicia una segunda subida del brazo', feedback: 'Hay una sola variable State, y ya contiene el estado de subida. Un segundo boleto no puede iniciar otra subida.' }\n  - { text: 'Baja el brazo', feedback: 'Solo la rama del estado de bajada escribe Lower, y el programa llega a ella únicamente después de que el auto pasó.' }\n```\n\n```quiz\nquestion: En la barrera, el final de carrera superior ArmUp nunca se cierra. ¿Qué hace Raise?\noptions:\n  - { text: 'Sigue en ON, porque la máquina espera en el estado de subida', correct: true, feedback: 'Correcto. En la ejecución sin el final de carrera superior, Raise pasó a ON a los 5,1 s y siguió en ON hasta el final, y el auto que pasó a los 22 s no cambió nada.' }\n  - { text: 'Pasa a OFF después de un rato', feedback: 'Nada en el programa mide tiempo, así que nada termina el estado por sí solo.' }\n  - { text: 'Pasa a OFF cuando el auto pasa', feedback: 'El estado de subida comprueba solo ArmUp. Un auto que pasa se ignora hasta que la máquina llega al estado que comprueba CarPast.' }\n```\n\n## Qué hará en la práctica\n\nUn cruce peatonal tiene cinco lámparas: roja, amarilla y verde para los vehículos, y WALK y STOP para los peatones. El proyecto inicial mantiene los vehículos en verde e ignora a los peatones. Usted hará que el cruce recorra su secuencia completa cuando la planta active PedRequest a los 10 ms, y después pulsará Comprobar. El escenario comprueba las lámparas a los 0, 20, 40, 60, 90 y 110 ms, y que WALK nunca se muestre con una lámpara verde.\n",
         "files": {},
         "images": []
       }

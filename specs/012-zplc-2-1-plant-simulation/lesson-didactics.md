@@ -67,8 +67,8 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 47 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | safety (en), seguridad (es) | ok |
 | 48 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 49 | `motor-plant-feedback` | 6 | ST | 20 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 50 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 51 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 50 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 51 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 52 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 53 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 6 in ladder | ok | ok |
 | 54 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

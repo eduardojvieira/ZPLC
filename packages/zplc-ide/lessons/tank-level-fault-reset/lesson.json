@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "tank-level-fault-reset",
-  "version": 5,
-  "order": 3,
+  "version": 6,
+  "order": 19,
   "module": 6,
   "level": "intermediate",
   "prerequisites": ["motor-plant-feedback"],
