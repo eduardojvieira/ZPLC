@@ -674,6 +674,10 @@ async function captureCondition(
           `window.innerWidth === ${condition.width} && document.documentElement.lang.startsWith(${JSON.stringify(condition.locale)})`,
         )) || undefined,
     );
+    // A click leaves the pointer over whatever opens under it, and the X display starts with it over the Welcome screen; Chromium's hover
+    // then changes a control between two runs: park it in an empty corner before the first picture and after every click.
+    const parkPointer = () => app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: condition.height - 1 });
+    await parkPointer();
     await still();
     await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
     const welcome = plans.find(
@@ -682,9 +686,6 @@ async function captureCondition(
     );
     if (welcome) await takeIfShowing(welcome);
 
-    // A click leaves the pointer over whatever opens under it, and Chromium's hover then changes a control between two runs:
-    // park it in an empty corner after every click.
-    const parkPointer = () => app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: condition.height - 1 });
     app.answer(project);
     await app.click(button(ui('welcome.open.title'), 'contains'), 'the Open project button');
     await parkPointer();
