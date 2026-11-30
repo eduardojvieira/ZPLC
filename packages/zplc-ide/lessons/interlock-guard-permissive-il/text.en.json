@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "title": "Instruction List: a guard as a permissive on the whole condition",
+  "title": "Instruction List: a guard that stops the motor",
   "summary": "Add a permissive to a motor start and stop in Instruction List so that the motor runs only while a guard is closed, and check it against the motor plant and its speed feedback.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a safety function, guard wiring or stopping time.",
   "objectives": [
     "Tell a permissive, a condition that must be true for the output to be on, from a command, and write it in Instruction List.",
-    "Place the permissive so that it drops the motor and also stops Start from restarting it."
+    "Make an open guard drop a running motor and keep Start from starting it while the guard stays open."
   ],
   "stages": [
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starting program ignores the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it. Command must be ON only while the guard is closed, whatever Start and Stop do.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starting program ignores the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it. Command must be ON only while the guard is closed, whatever Start and Stop do, and closing the guard must not bring it back while Start is released.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named MotorInterlock and contains {{assertions}} assertions."
     },
     {
@@ -41,18 +41,18 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Once it passes, ask what an open guard must do to a motor that is already running, and to a press of Start. Where in the list of lines must the guard sit to do both?",
-      "checkpoint": "A permissive that gates only Start lets a running motor ignore an open guard. In IL the position of the line is its scope: everything above it is in the condition. The scenario shows the logic only; it is not a safety function and does not replace a safety-rated guard interlock."
+      "body": "Once it passes, say what an open guard has to do to a motor that is already running, and what it has to do to a press of Start. Then say why the guard reaches both.",
+      "checkpoint": "A guard that only blocks Start lets a running motor ignore an open guard: Command stays ON at {{t:50}} ms. The scenario shows the logic only."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Look at the line just before ST Command: that is where the condition of Command ends. Each line combines with everything above it."
+      "text": "Follow the result from LD Start down to ST Command, and ask which signal of the scenario never enters it."
     },
     {
       "level": 2,
-      "text": "LD Start, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. Do not put AND GuardClosed before OR Command."
+      "text": "The condition of Command ends at the line just before ST Command, and each line combines with everything above it. LD Start, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. Do not put AND GuardClosed before OR Command."
     }
   ],
   "faultCases": [
