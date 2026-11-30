@@ -5,13 +5,13 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de alarmas, tiempos de sirena ni el comportamiento de una máquina real.",
   "objectives": [
     "Lea un programa en lista de instrucciones como un resultado actual que cada instrucción combina con un operando, de arriba hacia abajo.",
-    "Use LD, AND, OR, ANDN y ST, y vea que mover una instrucción cambia la lógica."
+    "Combine cada operando con el resultado actual, línea por línea, y vea que mover una instrucción cambia la lógica."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/DoorAlarm.il cada línea es una instrucción: LD carga un operando en el resultado actual, AND lo combina y ST guarda el resultado en Siren. Siren debe mantenerse encendida una vez que empezó, y Silence debe apagarla.",
+      "body": "En src/DoorAlarm.il cada línea es una instrucción: LD carga un operando en el resultado actual, AND lo combina y ST guarda el resultado en Siren. Siren debe seguir encendida después de que la puerta se cierra, y Silence debe apagarla.",
       "checkpoint": "La sirena suena cuando la alarma está armada y la puerta se abre, sigue sonando al cerrarse la puerta y se apaga al pulsar Silence."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra. Siren debe seguir encendida después de que la puerta se cierra, hasta que se pulse Silence.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra. Siren debe seguir encendida después de que la puerta se cierra, hasta que se pulse Silence.",
       "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
     },
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "¿Qué pasa si la línea de Silence va antes de la línea que mantiene Siren encendida? Intercambie las dos líneas y vea qué aserción falla.",
-      "checkpoint": "Cada instrucción trabaja sobre el resultado de las líneas anteriores, así que una retención aplicada después de Silence devuelve el valor retenido. El escenario muestra solo la lógica; no es un sistema de alarma."
+      "body": "Cuando apruebe, mueva una línea de su programa hacia arriba o hacia abajo y pulse {{ui:learn.check}} otra vez. ¿Qué aserción falla y por qué?",
+      "checkpoint": "Cada instrucción trabaja sobre el resultado de las líneas anteriores, así que mover una línea cambia lo que reciben las líneas de abajo. El escenario muestra solo la lógica; no es un sistema de alarma."
     }
   ],
   "hints": [
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra."
+    "El proyecto inicial hace que Siren siga a la puerta, así que Siren se apaga a los {{t:30}} ms cuando la puerta se cierra."
   ]
 }
