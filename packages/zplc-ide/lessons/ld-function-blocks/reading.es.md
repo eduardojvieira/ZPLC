@@ -61,9 +61,9 @@ END_FUNCTION_BLOCK
 
 Léalo como un plano. `Out` es una salida, y como el bloque se llama en cada ciclo de escaneo y `Out` no se reinicia al principio, **conserva su último valor** mientras no se cruce ningún límite. Esa es la memoria. Cada instancia tiene su propio `Out`.
 
-ZPLC ejecutó un programa que llama a este bloque con un límite alto de 80 y un límite bajo de 20. El nivel era 50 al empezar, subió a 90 a los {{t:10}} ms, volvió a 50 a los {{t:20}} ms, bajó a 10 a los {{t:30}} ms y volvió a 50 a los {{t:40}} ms. `Out` pasó a ON a los {{t:10}} ms, cuando el nivel superó 80, y siguió en ON cuando el nivel volvió a 50. Pasó a OFF a los {{t:30}} ms, cuando el nivel bajó de 20, y siguió en OFF cuando el nivel volvió a 50.
+ZPLC ejecutó un programa en texto estructurado que llama a este bloque con un límite alto de 80 y un límite bajo de 20. El nivel era 50 al empezar, subió a 90 a los {{t:10}} ms, volvió a 50 a los {{t:20}} ms, bajó a 10 a los {{t:30}} ms y volvió a 50 a los {{t:40}} ms. `Out` pasó a ON a los {{t:10}} ms, cuando el nivel superó 80, y siguió en ON cuando el nivel volvió a 50. Pasó a OFF a los {{t:30}} ms, cuando el nivel bajó de 20, y siguió en OFF cuando el nivel volvió a 50.
 
-Cuando el proyecto tiene este archivo, el editor de escalera muestra `Hysteresis` en la sección **Bloques de función** de su caja de herramientas, junto a `TON` y `CTU`. Usted declara una instancia, coloca el bloque en un peldaño y completa sus entradas.
+Cuando el proyecto tiene este archivo, el editor de escalera muestra `Hysteresis` en la sección **{{ui:editors.ld.functionBlocks}}** de su caja de herramientas, junto a `TON` y `CTU`. Usted declara una instancia, coloca el bloque en un peldaño y completa sus entradas.
 
 ## Cómo se coloca un bloque en un peldaño
 

@@ -77,4 +77,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una estación de bombeo tiene dos bombas, cada una con su propio pulsador de arranque y de parada. El proyecto inicial ya declara dos instancias de un bloque llamado `Latch` y las llama, una por bomba, pero el cuerpo de `Latch` está vacío, así que ninguna bomba arranca nunca. Usted escribirá el cuerpo una sola vez y decidirá qué hace una bomba cuando el arranque y la parada llegan juntos, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms.
+Una estación de bombeo tiene dos bombas, cada una con su propio pulsador de arranque y de parada. El proyecto inicial ya declara dos instancias de un bloque llamado `Latch` y las llama, una por bomba, pero el cuerpo de `Latch` está vacío, así que ninguna bomba arranca nunca. Usted escribirá el cuerpo una sola vez y hará que una bomba que recibe ambos siga apagada, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms.

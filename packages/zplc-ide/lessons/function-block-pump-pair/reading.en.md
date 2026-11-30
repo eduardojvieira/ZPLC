@@ -77,4 +77,4 @@ options:
 
 ## What you will do in the practice
 
-A pump station has two pumps, each with its own Start and Stop button. The starting project already declares two instances of a block named `Latch` and calls them, one for each pump, but the body of `Latch` is empty, so neither pump ever runs. You will write the body once and decide what a pump does when Start and Stop arrive together, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms.
+A pump station has two pumps, each with its own Start and Stop button. The starting project already declares two instances of a block named `Latch` and calls them, one for each pump, but the body of `Latch` is empty, so neither pump ever runs. You will write the body once and make a pump that gets both stay off, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms.

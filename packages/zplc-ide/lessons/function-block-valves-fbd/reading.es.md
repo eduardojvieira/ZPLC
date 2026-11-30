@@ -1,10 +1,10 @@
 ## Su propio bloque en un diagrama
 
-En la primera lección sobre bloques de función usted escribió un bloque en texto estructurado y lo llamó por su nombre. Un diagrama de bloques de función usa los mismos bloques, pero dibuja la llamada: el bloque es una caja con sus puertos de entrada a la izquierda y sus puertos de salida a la derecha, y los cables entre cajas llevan los valores.
+En la primera lección sobre bloques de función usted conoció los bloques en texto estructurado, donde una llamada se escribe por su nombre. Un diagrama de bloques de función usa los mismos bloques, pero dibuja la llamada: el bloque es una caja con sus puertos de entrada a la izquierda y sus puertos de salida a la derecha, y los cables entre cajas llevan los valores.
 
-Un bloque que el proyecto declara aparece en la paleta del editor de diagramas, en la categoría **Proyecto**. Sus puertos vienen de su declaración: la sección `VAR_INPUT` da los puertos de entrada y la sección `VAR_OUTPUT` da los de salida, cada uno con su nombre y su tipo. Para usar un bloque se lo coloca, se le da un **nombre de instancia** y se conectan sus puertos.
+Un bloque que el proyecto declara aparece en la paleta del editor de diagramas, en la categoría **{{ui:fbd.group.project}}**. Sus puertos vienen de su declaración: la sección `VAR_INPUT` da los puertos de entrada y la sección `VAR_OUTPUT` da los de salida, cada uno con su nombre y su tipo. Para usar un bloque se lo coloca, se le da un **nombre de instancia** y se conectan sus puertos.
 
-- El nombre de instancia se escribe sobre la caja. Cada instancia tiene su propia memoria, como en el texto: dos cajas del mismo bloque con dos nombres de instancia son dos máquinas separadas.
+- La parte superior de la caja muestra el tipo del bloque, y el nombre de instancia se guarda con la caja en el archivo del diagrama. Cada instancia tiene su propia memoria, como en el texto: dos cajas del mismo bloque con dos nombres de instancia son dos máquinas separadas.
 - Un puerto de salida puede alimentar varios puertos de entrada. Un pulsador que debe actuar sobre dos instancias se conecta una vez a cada una.
 - Una salida del programa la escribe un bloque de salida, cuya entrada `IN` recibe el cable.
 
@@ -12,7 +12,7 @@ Qué cable va a qué puerto es cuestión de significado, no de posición. La dec
 
 ## Ejemplo resuelto
 
-Dos tanques tienen cada uno un interruptor de nivel alto y una lámpara de alarma. Una lámpara debe pasar a ON cuando su tanque está alto y seguir en ON después de que el nivel haya bajado, hasta que alguien pulse un único pulsador de confirmación, `Ack`, que debe borrar una lámpara solo cuando su nivel ya no esté alto. El proyecto declara el bloque `AlarmCtl` una sola vez:
+Dos tanques tienen cada uno un interruptor de nivel alto y una lámpara de alarma. Una lámpara debe pasar a ON cuando su tanque está alto y seguir en ON después de que el nivel haya bajado, hasta que alguien pulse un único pulsador de reconocimiento, `Ack`, que debe borrar una lámpara solo cuando su nivel ya no esté alto. El proyecto declara el bloque `AlarmCtl` una sola vez:
 
 ```st
 FUNCTION_BLOCK AlarmCtl
@@ -27,10 +27,10 @@ El diagrama tiene dos instancias, `TankA` y `TankB`, tres variables de entrada y
 | Desde         | Hacia          | Qué lleva                           |
 | ------------- | -------------- | ----------------------------------- |
 | `LevelA`, OUT | `TankA`, Fault | TRUE mientras el tanque A está alto |
-| `Ack`, OUT    | `TankA`, Ack   | el pulsador de confirmación         |
+| `Ack`, OUT    | `TankA`, Ack   | el pulsador de reconocimiento       |
 | `TankA`, Lamp | `LampA`, IN    | la lámpara de alarma del tanque A   |
 | `LevelB`, OUT | `TankB`, Fault | TRUE mientras el tanque B está alto |
-| `Ack`, OUT    | `TankB`, Ack   | el mismo pulsador de confirmación   |
+| `Ack`, OUT    | `TankB`, Ack   | el mismo pulsador de reconocimiento |
 | `TankB`, Lamp | `LampB`, IN    | la lámpara de alarma del tanque B   |
 
 ZPLC ejecutó este diagrama con un escenario. El tanque A estuvo alto de los {{t:10}} ms a los {{t:30}} ms: `LampA` pasó a ON a los {{t:10}} ms y siguió en ON después de que el nivel bajó. El tanque B subió a los {{t:40}} ms y `LampB` pasó a ON. `Ack` se pulsó a los {{t:60}} ms: `LampA` pasó a OFF, pero `LampB` siguió en ON, porque el tanque B seguía alto. El tanque B bajó a los {{t:80}} ms y `LampB` siguió en ON hasta que se pulsó `Ack` otra vez a los {{t:90}} ms.
@@ -63,7 +63,7 @@ options:
 ```
 
 ```quiz
-question: Un solo pulsador de confirmación debe actuar sobre los dos tanques. ¿Cómo se conecta?
+question: Un solo pulsador de reconocimiento debe actuar sobre los dos tanques. ¿Cómo se conecta?
 options:
   - { text: 'Un puerto de salida de Ack va a la entrada Ack de cada instancia', correct: true, feedback: 'Correcto. Un puerto de salida puede alimentar varios puertos de entrada, y cada instancia conserva su propia memoria.' }
   - { text: 'El diagrama necesita una segunda variable Ack para el segundo tanque', feedback: 'No la necesita. En el ejemplo resuelto la misma variable alimenta a TankA y a TankB.' }

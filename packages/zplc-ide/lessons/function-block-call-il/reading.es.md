@@ -85,4 +85,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una estación de bombeo tiene dos bombas. El programa inicial ya llama a una instancia de un bloque llamado `Latch` para la bomba A y copia su salida a `RunA`, y declara una segunda instancia, `PumpB`, a la que nadie llama. Usted hará que la bomba B siga sus propios pulsadores de arranque y de parada y muestre su estado en `RunB`, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms.
+Una estación de bombeo tiene dos bombas. El proyecto inicial ya llama a una instancia de un bloque llamado `Latch` para la bomba A y copia su salida a `RunA`, y declara una segunda instancia, `PumpB`, a la que nadie llama. Usted hará que la bomba B siga sus propios pulsadores de arranque y de parada y muestre su estado en `RunB`, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms.

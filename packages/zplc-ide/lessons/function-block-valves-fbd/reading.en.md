@@ -1,10 +1,10 @@
 ## Your own block in a diagram
 
-In the first lesson on function blocks you wrote a block in Structured Text and called it by name. A Function Block Diagram uses the same blocks, but it draws the call: the block is a box with its input ports on the left and its output ports on the right, and the wires between boxes carry the values.
+In the first lesson on function blocks you met blocks in Structured Text, where a call is written by name. A Function Block Diagram uses the same blocks, but it draws the call: the block is a box with its input ports on the left and its output ports on the right, and the wires between boxes carry the values.
 
-A block that the project declares appears in the palette of the diagram editor, in the category **Project**. Its ports come from its declaration: the `VAR_INPUT` section gives the input ports and the `VAR_OUTPUT` section gives the output ports, each with its name and type. To use a block you place it, give it an **instance name**, and wire its ports.
+A block that the project declares appears in the palette of the diagram editor, in the category **{{ui:fbd.group.project}}**. Its ports come from its declaration: the `VAR_INPUT` section gives the input ports and the `VAR_OUTPUT` section gives the output ports, each with its name and type. To use a block you place it, give it an **instance name**, and wire its ports.
 
-- The instance name is written above the box. Each instance has its own memory, as in text: two boxes of the same block with two instance names are two separate machines.
+- The top of the box shows the type of the block, and the instance name is stored with the box in the diagram file. Each instance has its own memory, as in text: two boxes of the same block with two instance names are two separate machines.
 - An output port can feed several input ports. A button that must act on two instances is wired once to each of them.
 - An output of the program is written by an output block, whose input `IN` takes the wire.
 

@@ -74,4 +74,4 @@ options:
 
 ## What you will do in the practice
 
-A ward has three call buttons and one acknowledge button. The starting project keeps the three buttons in an array of structures named `Calls`, and it has no loop. You will write one loop that handles the three calls with the same statements. You will decide how a call is kept after its button is released and how the two outputs are worked out from the three calls, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms, with three calls and one acknowledgement.
+A ward has three call buttons and one acknowledge button. The starting project keeps the three buttons in an array of structures named `Calls`, and it has no loop. You will write one loop that handles the three calls with the same statements. You will decide how a call is kept after its button is released and how the two outputs are worked out from the three calls, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms, with four calls and one acknowledgement.

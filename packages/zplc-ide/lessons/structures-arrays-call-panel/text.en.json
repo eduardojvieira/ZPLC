@@ -24,7 +24,7 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter copies the three buttons into the array Calls but has no loop, so Pending and AllCalling stay OFF; make a pressed call stay held until Ack and set the two outputs from the three calls, with one FOR loop.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",

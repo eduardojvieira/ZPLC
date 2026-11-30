@@ -61,9 +61,9 @@ END_FUNCTION_BLOCK
 
 Read it as a plan. `Out` is an output, and because the block is called every scan and `Out` is not reset at the top, it **keeps its last value** whenever neither limit is crossed. That is the memory. Each instance has its own `Out`.
 
-ZPLC ran a program that calls this block with a high limit of 80 and a low limit of 20. The level was 50 at the start, went up to 90 at {{t:10}} ms, came back to 50 at {{t:20}} ms, fell to 10 at {{t:30}} ms and came back to 50 at {{t:40}} ms. `Out` came ON at {{t:10}} ms, when the level went above 80, and stayed ON when the level came back to 50. It went OFF at {{t:30}} ms, when the level fell below 20, and stayed OFF when the level came back to 50.
+ZPLC ran a Structured Text program that calls this block with a high limit of 80 and a low limit of 20. The level was 50 at the start, went up to 90 at {{t:10}} ms, came back to 50 at {{t:20}} ms, fell to 10 at {{t:30}} ms and came back to 50 at {{t:40}} ms. `Out` came ON at {{t:10}} ms, when the level went above 80, and stayed ON when the level came back to 50. It went OFF at {{t:30}} ms, when the level fell below 20, and stayed OFF when the level came back to 50.
 
-Once the project has this file, the Ladder editor lists `Hysteresis` in the **Function blocks** section of its toolbox, next to `TON` and `CTU`. You declare an instance, place the block in a rung, and fill in its inputs.
+Once the project has this file, the Ladder editor lists `Hysteresis` in the **{{ui:editors.ld.functionBlocks}}** section of its toolbox, next to `TON` and `CTU`. You declare an instance, place the block in a rung, and fill in its inputs.
 
 ## How a block sits in a Ladder rung
 

@@ -74,4 +74,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una sala de hospital tiene tres pulsadores de llamada y un pulsador de confirmación. El proyecto inicial guarda los tres pulsadores en un arreglo de estructuras llamado `Calls` y no tiene ningún bucle. Usted escribirá un bucle que trate las tres llamadas con las mismas instrucciones. Decidirá cómo se conserva una llamada después de soltar su pulsador y cómo se calculan las dos salidas a partir de las tres llamadas, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms, con tres llamadas y una confirmación.
+Una sala de hospital tiene tres pulsadores de llamada y un pulsador de reconocimiento. El proyecto inicial guarda los tres pulsadores en un arreglo de estructuras llamado `Calls` y no tiene ningún bucle. Usted escribirá un bucle que trate las tres llamadas con las mismas instrucciones. Decidirá cómo se conserva una llamada después de soltar su pulsador y cómo se calculan las dos salidas a partir de las tres llamadas, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms, con cuatro llamadas y un reconocimiento.

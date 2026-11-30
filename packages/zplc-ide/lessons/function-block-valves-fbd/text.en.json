@@ -24,7 +24,7 @@
       "key": "edit",
       "title": "Edit",
       "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter wires only the instance Fill, so the drain valve never opens and DrainValve stays OFF at {{t:30}} ms; the drain valve must open on DrainPB, close on StopPB, be open only while AirOk is TRUE, and DrainValve must show it.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "ValveCtl is in the Project category of the palette, and the instance Drain is already placed, so only the wires and the output block are missing. Draw DrainPB.OUT to Drain.Open, StopPB.OUT to Drain.Close and AirOk.OUT to Drain.Permit, then add an output block DrainValve and draw Drain.Cmd to its IN. Leave the instance Fill as it is."
+      "text": "ValveCtl is in the {{ui:fbd.group.project}} category of the palette, and the instance Drain is already placed, so only the wires and the output block are missing. Draw DrainPB.OUT to Drain.Open, StopPB.OUT to Drain.Close and AirOk.OUT to Drain.Permit, then add an output block DrainValve and draw Drain.Cmd to its IN. Leave the instance Fill as it is."
     }
   ],
   "faultCases": [
