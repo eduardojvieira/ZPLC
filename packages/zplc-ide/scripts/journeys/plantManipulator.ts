@@ -150,7 +150,8 @@ export const journeysManipulator: Journey[] = [
       // that started it has been heard (`grace`); a stretch in which it spoke is not counted.
       const grace = scaleWait(300);
       await app.eval(
-        `(() => { const q = (window.__q4 = { facts: '', since: 0, positions: [], spoken: 0, said: [], poisoned: '', stretch: null, bad: '', ` +
+        `(() => { const q = (window.__q4 = { facts: '', since: 0, positions: [], spoken: 0, said: [], poisoned: '',` +
+          ` stretch: null, bad: '', ` +
           `samples: 0, longest: 0, last: 0, gap: 0 }); ` +
           `const region = document.querySelector('[data-live-region="polite"]'); ` +
           `new MutationObserver(() => { const text = region.textContent.trim(); if (text) q.said.push(text); })` +
@@ -161,11 +162,13 @@ export const journeysManipulator: Journey[] = [
           `const now = el.textContent.trim(); const facts = text.textContent.replace(/ Item .*? z [-\\d.]+ m\\./g, ''); ` +
           `q.samples += 1; if (q.last) q.gap = Math.max(q.gap, t - q.last); q.last = t; ` +
           `if (!shape.test(now)) q.bad = q.bad || 'The readout is not a position text: ' + now; ` +
-          `if (q.said.some((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m))) q.bad = q.bad || 'An announcement carries an axis position: ' + q.said.find((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m)); ` +
+          `if (q.said.some((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m))) q.bad = q.bad || 'An announcement carries an` +
+          ` axis position: ' + q.said.find((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m)); ` +
           `if (facts !== q.facts) { q.facts = facts; q.since = t; q.positions = []; q.spoken = -1; q.poisoned = ''; return; } ` +
           `if (t - q.since < ${grace}) return; ` +
           `if (q.spoken < 0) q.spoken = q.said.length; ` +
-          `if (q.said.length !== q.spoken && !q.poisoned) q.poisoned = 'The live region spoke ' + (q.said.length - q.spoken) + ' times while only the gantry moved: ' + now; ` +
+          `if (q.said.length !== q.spoken && !q.poisoned) q.poisoned = 'The live region spoke ' + (q.said.length -` +
+          ` q.spoken) + ' times while only the gantry moved: ' + now; ` +
           `const position = now.replace(/, (empty|holding)$/, ''); if (!q.positions.includes(position)) q.positions.push(position); ` +
           `q.longest = Math.max(q.longest, q.poisoned ? 0 : q.positions.length); ` +
           `if (!q.poisoned && q.positions.length >= 6 && !q.stretch) q.stretch = [...q.positions]; }, 30); })()`,
@@ -188,7 +191,8 @@ export const journeysManipulator: Journey[] = [
         const q = await state();
         throw new Error(
           `${(error as Error).message}; the page sampled ${q.samples} times (longest gap ${Math.round(q.gap)} ms), the longest stretch ` +
-            `of unchanged facts held ${q.longest} positions, the last stretch held ${q.positions.length}${q.poisoned ? ` (${q.poisoned})` : ''}`,
+            `of unchanged facts held ${q.longest} positions, the last stretch held ${q.positions.length}` +
+            (q.poisoned ? ` (${q.poisoned})` : ''),
         );
       }
       app.note(`quiet while the gantry showed ${stretch.length} positions, for example ${stretch.slice(0, 2).join(' | ')}`);

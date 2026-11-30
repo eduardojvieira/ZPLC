@@ -3907,7 +3907,8 @@ export const JOURNEYS: Journey[] = [
         .catch(async (error: Error) => {
           // Open on the hosted macOS runner (nightly 46475995243): where the key went and what the editor said about it.
           const screen = await app.eval<string>(
-            `JSON.stringify({ nodes: document.querySelectorAll('.react-flow__node').length, selected: [...document.querySelectorAll('.react-flow__node.selected')]` +
+            `JSON.stringify({ nodes: document.querySelectorAll('.react-flow__node').length, selected:` +
+              ` [...document.querySelectorAll('.react-flow__node.selected')]` +
               `.map((el) => el.getAttribute('data-id')), status: document.querySelector('[data-visual-status]')?.textContent, focus: ` +
               `document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 60), pickers: ` +
               `document.querySelectorAll('[data-keyboard-picker]').length, hasFocus: document.hasFocus() })`,
@@ -4955,7 +4956,8 @@ export const JOURNEYS: Journey[] = [
           // Open on the hosted macOS runner (nightly 46475995243): which file the editor holds and where its cursor is.
           const where = await monacoEval<string>(
             app,
-            `return JSON.stringify({ model: editor.getModel()?.uri.path, head: editor.getValue().slice(0, 60), cursor: editor.getPosition(), ` +
+            `return JSON.stringify({ model: editor.getModel()?.uri.path, head: editor.getValue().slice(0, 60), cursor:` +
+              ` editor.getPosition(), ` +
               `tab: document.querySelector('[role="tab"][aria-selected="true"][id^="editor-tab-"]')?.textContent ?? null });`,
           ).catch((e: Error) => `(unreadable: ${e.message})`);
           throw new Error(`${error.message}; the editor holds ${where}`);

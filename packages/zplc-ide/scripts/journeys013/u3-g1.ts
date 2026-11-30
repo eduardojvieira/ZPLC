@@ -97,8 +97,10 @@ export const journeysU3G1: Journey[] = [
         .catch(async (error: Error) => {
           // Open on the hosted macOS runner (nightly 46475995243): what the Guide says when it does not grade a pass.
           const screen = await app.eval<string>(
-            `JSON.stringify({ grades: [...document.querySelectorAll('${GUIDE} [data-learn-grade]')].map((el) => el.getAttribute('data-learn-grade')), ` +
-              `check: document.querySelector('${GUIDE} [data-learn-check]')?.disabled, guide: (document.querySelector('${GUIDE}')?.innerText ?? '')` +
+            `JSON.stringify({ grades: [...document.querySelectorAll('${GUIDE} [data-learn-grade]')].map((el) =>` +
+              ` el.getAttribute('data-learn-grade')), ` +
+              `check: document.querySelector('${GUIDE} [data-learn-check]')?.disabled, guide:` +
+              ` (document.querySelector('${GUIDE}')?.innerText ?? '')` +
               `.replace(/\\s+/g, ' ').slice(0, 300) })`,
           );
           throw new Error(`${error.message}; the Guide says ${screen}`);

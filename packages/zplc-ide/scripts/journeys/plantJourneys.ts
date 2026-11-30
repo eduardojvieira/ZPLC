@@ -35,11 +35,15 @@ async function openScene(app: App, root: string, id: string) {
  */
 const plantScreen = (app: App) =>
   app.eval<string>(
-    `(() => { let webgl2; try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (error) { webgl2 = String(error); } ` +
+    `(() => { let webgl2; try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (error) {` +
+      ` webgl2 = String(error); } ` +
       `const panel = document.querySelector('[data-plant-panel]'); ` +
-      `return JSON.stringify({ webgl2, failure: document.querySelector('[data-plant-failure]')?.getAttribute('data-plant-failure') ?? null, ` +
+      `return JSON.stringify({ webgl2, failure:` +
+      ` document.querySelector('[data-plant-failure]')?.getAttribute('data-plant-failure') ?? null, ` +
       `canvases: document.querySelectorAll('canvas').length, schematic: !!document.querySelector('[data-plant-schematic]'), ` +
-      `button: !!document.querySelector('[data-plant-show-schematic]'), alerts: [...(panel?.querySelectorAll('[role="alert"], [role="status"], [data-plant-slowdown]') ?? [])].map((el) => el.textContent.trim().slice(0, 160)), ` +
+      `button: !!document.querySelector('[data-plant-show-schematic]'), alerts:` +
+      ` [...(panel?.querySelectorAll('[role="alert"], [role="status"], [data-plant-slowdown]') ?? [])].map((el) =>` +
+      ` el.textContent.trim().slice(0, 160)), ` +
       `panel: (panel?.textContent ?? 'no plant panel').replace(/\\s+/g, ' ').slice(0, 100) }); })()`,
   );
 

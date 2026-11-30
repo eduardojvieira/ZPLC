@@ -152,8 +152,10 @@ export const journeysW6: Journey[] = [
           `const store = (await import('/src/store/useIDEStore.ts')).useIDEStore.getState(); ` +
             `const file = [...store.loadedFiles.values()].find((f) => f.path === 'src/Extra.st'); ` +
             `return JSON.stringify({ model: editor.getModel()?.uri.path, editorHead: editor.getValue().slice(0, 40), ` +
-            `editorHasIt: editor.getValue().includes('third edit'), storeHead: file?.content.slice(0, 40), storeModified: file?.isModified, ` +
-            `focus: document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 40), hasFocus: document.hasFocus() });`,
+            `editorHasIt: editor.getValue().includes('third edit'), storeHead: file?.content.slice(0, 40),` +
+            ` storeModified: file?.isModified, ` +
+            `focus: document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 40),` +
+            ` hasFocus: document.hasFocus() });`,
         ).catch((e: Error) => `(unreadable: ${e.message})`);
         throw new Error(`${(error as Error).message}; after the third edit: ${where}`);
       }
