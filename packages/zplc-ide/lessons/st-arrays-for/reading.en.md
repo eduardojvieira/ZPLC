@@ -44,7 +44,7 @@ A `FOR` like these ends only after its last turn, and only then does the program
 
 ## Worked example
 
-A rack has four shelves, and each has a presence switch: `Sw1` to `Sw4` are TRUE while a parcel lies on that shelf. The lamp `Busy` must be ON while two or more shelves are taken,.
+A rack has four shelves, and each has a presence switch: `Sw1` to `Sw4` are TRUE while a parcel lies on that shelf. The lamp `Busy` must be ON while two or more shelves are taken.
 
 ```st
 PROGRAM Rack
