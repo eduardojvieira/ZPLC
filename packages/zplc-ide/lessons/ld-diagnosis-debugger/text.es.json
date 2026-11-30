@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta falla del programa inicial, guárdelo y luego pulse {{ui:learn.check}}: Pulsar el paro a los {{t:60}} ms deja Motor en ON a los {{t:80}} ms: el motor no se detiene. Antes de editar, diagnostique. Ejecute el programa inicial en Simulación y abra la tabla de observación. Agregue Motor, StartPB, StopOK y OverloadOK. En Simulación todas las entradas empiezan en FALSE, así que ponga primero StopOK y OverloadOK en TRUE, los valores que tienen en reposo. Ponga StartPB en TRUE y otra vez en FALSE, luego ponga StopOK en FALSE, y vea que Motor sigue en ON. Vuelva a poner StopOK en TRUE. Seleccione el peldaño 1 y pulse F9 para poner un punto de interrupción, ejecute de nuevo y lea los valores en la parada. Fuerce StopOK a FALSE desde la tabla de observación y vea que nada cambia. Abra la traza y busque dónde Motor debió caer. Después corrija el peldaño para que el paro y la sobrecarga detengan el motor.",
+      "body": "Corrija esta falla del programa inicial, guárdelo y luego pulse {{ui:learn.check}}: Pulsar el paro a los {{t:60}} ms deja Motor en ON a los {{t:80}} ms: el motor no se detiene. Antes de editar, diagnostique. Ejecute el programa inicial en Simulación y abra la tabla de observación. Agregue Motor, StartPB, StopOK y OverloadOK. En Simulación todas las entradas empiezan en FALSE, así que ponga primero StopOK y OverloadOK en TRUE, los valores que tienen en reposo. Ponga StartPB en TRUE y otra vez en FALSE, luego ponga StopOK en FALSE, y vea que Motor sigue en ON. Vuelva a poner StopOK en TRUE. Seleccione el peldaño 1 y pulse F9 para poner un punto de interrupción, ejecute de nuevo, ponga las entradas del mismo modo y lea los valores en la parada. Fuerce StopOK a FALSE desde la tabla de observación y vea que nada cambia. Abra la traza y busque dónde Motor debió caer. Después corrija el peldaño para que el paro y la sobrecarga detengan el motor.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado, y la tabla de observación no muestra ningún forzado activo."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección. Libere antes todos los forzados: un valor forzado permanece en el simulador hasta que se libera, y Comprobar juzga el programa, no sus forzados. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección. Libere antes todos los forzados: un valor forzado permanece en el simulador hasta que se libera, y {{ui:learn.check}} juzga el programa, no sus forzados. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
       "checkpoint": "El escenario se llama MotorDiag y contiene {{assertions}} aserciones."
     },
     {
