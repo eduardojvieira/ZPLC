@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "title": "Proyecto final: una estación de empaque, de la descripción al programa probado",
-  "summary": "Convierta la descripción escrita de una pequeña estación de empaque en un programa en texto estructurado, con una autorretención, una parada de emergencia, un contador, un temporizador y una falla retenida, y demuestre que funciona con un escenario que también comprueba lo que no debe ocurrir.",
+  "summary": "Convierta la descripción escrita de una pequeña estación de empaque en un programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado, y demuestre que funciona con un escenario que también comprueba lo que no debe ocurrir.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de funciones de seguridad, tiempos de sensores ni el comportamiento de una máquina real.",
   "objectives": [
-    "Convierta cinco requisitos escritos en un solo programa en texto estructurado que combine una autorretención, una parada de emergencia, un contador, un temporizador y una falla retenida.",
+    "Convierta cinco requisitos escritos en un solo programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado.",
     "Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto."
   ],
   "stages": [
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial solo mantiene la cinta con una autorretención y deja que Stop la apague. Agregue el contador con Reset en su entrada R, el temporizador sobre Part para detectar el atasco, la retención de Fault que Reset libera solo cuando Part está libre, y después NOT EStop, NOT Fault y NOT BatchFull en la condición de Belt.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo mantiene la cinta encendida y deja que Stop la apague, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden. Haga que Belt, BatchFull y Fault sigan los cinco requisitos del objetivo en cada instante del escenario. Las entradas y las salidas están declaradas; usted escribe el resto.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
       "checkpoint": "El escenario se llama PackingStation y contiene {{assertions}} aserciones."
     },
     {
@@ -42,20 +42,20 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿A cuál de los cinco requisitos apuntó la primera aserción fallida, y cuáles encontró solo al leer el escenario? Piense en otra cosa que la estación nunca debería hacer, y en si el escenario la detectaría.",
-      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que vuelve a arrancar sola, una falla borrada demasiado pronto, una lámpara de lote que sigue encendida. Un programa que solo hace lo que se pide pasa el caso normal y aun así no supera estas comprobaciones. El escenario muestra solo la lógica; no es una línea de empaque ni una función de seguridad."
+      "checkpoint": "La mayoría de las aserciones comprueban lo que no debe ocurrir: una cinta que vuelve a arrancar sola, una falla borrada demasiado pronto, una lámpara de lote que sigue encendida. Un programa que solo hace lo que se pide pasa el caso normal y aun así no supera estas comprobaciones. El escenario comprueba la lógica de su programa y nada más."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Escriba un requisito a la vez: primero el contador y BatchFull, luego el temporizador y la falla, y después ponga cada motivo para detenerse en la condición de Belt. ¿Cuáles son esos motivos?"
+      "text": "Tome un requisito a la vez y lea la primera aserción fallida antes de seguir. Para cada salida de la estación, Belt, BatchFull y Fault, anote qué la enciende, qué la apaga y qué tiene que recordar entre una cosa y otra."
     },
     {
       "level": 2,
-      "text": "Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
+      "text": "Constrúyalo en este orden: primero el contador y BatchFull, luego el temporizador y la falla, y al final la condición de Belt, que tiene que contener todos los motivos para detenerse: Stop, EStop, Fault y BatchFull. Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
     }
   ],
   "faultCases": [
-    "El programa inicial solo mantiene la cinta con una autorretención y deja que Stop la apague. Agregue el contador con Reset en su entrada R, el temporizador sobre Part para detectar el atasco, la retención de Fault que Reset libera solo cuando Part está libre, y después NOT EStop, NOT Fault y NOT BatchFull en la condición de Belt."
+    "El proyecto inicial solo mantiene la cinta encendida y deja que Stop la apague, así que nunca se cuentan las piezas, EStop no detiene la cinta, y BatchFull y Fault nunca se encienden."
   ]
 }
