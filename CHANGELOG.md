@@ -24,12 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
-<<<<<<< HEAD
-- With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
-=======
 - On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
-- With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell took the old size for a sidebar the person had closed.
->>>>>>> origin/feat/plant-simulation
+- With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
 - Drop-downs now take exactly the control height of the chosen density (UX-008: on macOS and Windows the Density drop-down measured its comfortable height in Compact).
 - A new lesson in module 3, `timer-pulse-tp`, teaches the TP pulse timer in Structured Text with a lubrication pump: each press switches the pump ON for half a second however long the button is held, a press with the guard open does nothing, and a pulse that has started runs to its end. It brings the course to 99 lessons.
 - A new lesson in module 1, `st-if-then-else`, teaches IF, ELSIF and ELSE in Structured Text with a tank of three lamps: exactly one lamp must be ON, whatever the level did before.
