@@ -4,13 +4,17 @@ En un proyecto real nadie le entrega un programa en escalera. Le entregan unos p
 
 Piense en una estación de empaque en una planta. Una cinta lleva piezas frente a un sensor. Cuando una caja tiene suficientes piezas, la cinta debe detenerse para que alguien cierre la caja. Un operario puede detener la cinta, un paro de emergencia puede detenerla, y si una pieza bloquea el sensor la cinta debe detenerse e informar una falla. Es una máquina pequeña, pero toda máquina real se construye con el mismo tipo de frases.
 
-Esta lección no le da ninguna instrucción nueva. Le da un método para usar las que ya conoce: autorretención, paros normalmente cerrados, un contador, un temporizador y una retención.
+Esta lección no le da ninguna instrucción nueva. Le da un método para usar las que ya conoce, en tres pasos.
 
-## Paso 1: léala y haga la lista de entradas y salidas
+## Ejemplo resuelto
+
+Los tres pasos se aplican a un pequeño contador de cajas. No es la estación de empaque: un sensor ve las piezas que caen en una caja, una lámpara se enciende cuando han caído cuatro, y un pulsador Reset vacía la cuenta.
+
+### Paso 1: léala y haga la lista de entradas y salidas
 
 Lea la descripción despacio y subraye todo lo que se puede detectar o pulsar (una **entrada**) y todo lo que el programa conmuta (una **salida**). Luego escríbalo en una tabla. Esa tabla es el mapa del programa.
 
-Esta es la tabla de un contador de cajas que cuenta piezas y enciende una lámpara cuando la caja está llena.
+Esta es la tabla del contador de cajas.
 
 | Nombre  | Tipo    | Significado                                      |
 | ------- | ------- | ------------------------------------------------ |
@@ -20,7 +24,7 @@ Esta es la tabla de un contador de cajas que cuenta piezas y enciende una lámpa
 
 Observe cómo se describen los pulsadores. Un pulsador de paro suele cablearse **normalmente cerrado**: conduce en reposo, de modo que un cable roto detiene la máquina en lugar de dejarla funcionando. Entonces el programa lee TRUE en reposo y FALSE mientras se acciona el pulsador. Nombre esas entradas de modo que lo recuerde, por ejemplo `StopOK`.
 
-## Paso 2: planifique los pasos
+### Paso 2: planifique los pasos
 
 Antes de dibujar un contacto, escriba el comportamiento en frases cortas con una causa y un efecto. Cada frase se convierte en un peldaño, o en parte de uno.
 
@@ -35,9 +39,9 @@ src: reading/parts-counter.ld.json
 caption: "Un CTU cuenta las piezas; BoxFull sigue a su salida"
 ```
 
-## Pruébelo
+### Pruébelo
 
-Pulse Ejecutar y luego pulse y suelte `Sensor` cuatro veces. Observe la lámpara. Después pulse `Reset`.
+Pulse {{ui:learnReading.try.run}} y luego pulse y suelte la entrada `Sensor` cuatro veces. Observe la lámpara. Después pulse la entrada `Reset`.
 
 ```ld-try
 src: reading/parts-counter.ld.json
@@ -58,13 +62,13 @@ signals:
 caption: "BoxFull se enciende en el cuarto flanco ascendente de Sensor"
 ```
 
-## Paso 3: planifique las pruebas
+### Paso 3: planifique las pruebas
 
 Un programa está terminado cuando puede demostrar que funciona, no cuando parece correcto. Escriba las pruebas como una lista, en el mismo orden que la descripción, y agregue los casos que la descripción no menciona.
 
-- Lo que debe ocurrir: la cinta arranca, una caja se llena, la lámpara se enciende.
-- Lo que no debe ocurrir: la cinta no debe volver a arrancar sola tras un paro, y una falla no debe borrarse mientras el sensor sigue bloqueado.
-- El orden de los eventos: reiniciar antes de que el lote esté lleno, y parar mientras la caja se llena.
+- Lo que debe ocurrir: la lámpara se enciende con la cuarta pieza, y Reset la apaga.
+- Lo que no debe ocurrir: la lámpara no debe encenderse con la tercera pieza, y una pieza que permanece frente al sensor no debe contarse más de una vez.
+- El orden de los eventos: un Reset antes de que la caja esté llena. En una ejecución, a dos piezas y un Reset les siguieron cuatro piezas, y la lámpara se encendió con la cuarta de ellas, no con la segunda.
 
 El escenario de la práctica sigue esta idea. La mayoría de sus comprobaciones tratan de lo que **no** debe ocurrir, porque un programa que solo hace lo que se pide pasa el caso fácil y aun así falla en la máquina.
 
@@ -73,12 +77,12 @@ El escenario de la práctica sigue esta idea. La mayoría de sus comprobaciones 
 
 ## Errores comunes
 
-- Empezar a dibujar antes de enumerar las entradas y salidas. Termina con una variable que escriben dos peldaños.
+- Empezar a dibujar antes de enumerar las entradas y salidas. Se pierde la cuenta de qué peldaño maneja cada salida, y ZPLC rechaza un programa con dos bobinas simples sobre una misma salida: `Multiple writers target`.
 - Leer un paro normalmente cerrado como si fuera TRUE al pulsarlo. Compare cada entrada con el cableado.
 - Probar solo el caso normal. Agregue al menos una prueba por cada "no debe".
 - Cambiar tres peldaños a la vez tras una aserción fallida. Cambie uno, compruebe y lea la siguiente falla.
 
-## Compruébese
+## Compruébelo usted
 
 ```quiz
 question: "El pulsador de paro está cableado normalmente cerrado. ¿Qué lee el programa mientras nadie lo pulsa?"
@@ -97,4 +101,4 @@ options:
 
 ## Qué hará en la práctica
 
-Recibe una estación de empaque con cinco entradas y tres salidas, y un programa inicial que solo mantiene la cinta con una autorretención. Lea los cinco requisitos del objetivo, haga la lista de entradas y salidas, y luego cúmplalos de uno en uno. Pulse Comprobar y use cada aserción fallida para encontrar el requisito que omitió. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación como en la lección anterior.
+Recibe una estación de empaque con cinco entradas y tres salidas, y un proyecto inicial que solo mantiene la cinta con una autorretención. Lea los cinco requisitos del objetivo, haga la lista de entradas y salidas, y luego cúmplalos de uno en uno. Pulse {{ui:learn.check}} y use cada aserción fallida para encontrar el requisito que omitió. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación como en la lección anterior.
