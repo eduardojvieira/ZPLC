@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "The NEVER assertion covers Pump and Alarm only in this recorded scenario. Try pressing Reset before the fault input has gone away: which rung stops it?",
-      "checkpoint": "The scenario never holds Reset through a fault, so this behaviour is explained here but not proved by it."
+      "checkpoint": "The scenario never holds Reset through a fault and does not look at Alarm between {{t:120}} and {{t:140}} ms, so a pass proves neither that a held Reset leaves the fault alone nor that Alarm stays ON after EStop."
     }
   ],
   "hints": [

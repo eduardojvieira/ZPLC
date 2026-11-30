@@ -4,7 +4,7 @@
   "summary": "Edit two Ladder rungs so that a reversing motor never closes its Forward and Reverse contactors together, and a lost lubrication permissive drops either direction.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a safety function, mechanically interlocked contactors or wiring.",
   "objectives": [
-    "Tell an interlock, a contact that keeps one output off while another is on, from a permissive, a contact that must be closed for an output to run at all.",
+    "Tell an interlock, a rule that keeps one output off while another is on, from a permissive, a condition that must be TRUE for an output to run at all.",
     "Lock two coils out of each other, so that one can never run while the other is on, together with Stop and the permissive."
   ],
   "stages": [
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Once it passes, follow the power through the Reverse rung while Forward runs and RevPB is pressed: what does the contact you added read, and what would change if it read something else? And why must LubeOk sit in series before the coil and not only in the start path? Move LubeOk into the start branch and see which assertion fails.",
-      "checkpoint": "You can say what the contact you added reads in each rung, and what would differ if it read something else. A permissive in the start path only lets a running motor ignore it. The scenario shows the logic only; real reversing starters also lock their contactors mechanically."
+      "body": "Once it passes, follow the power through the Reverse rung while Forward runs and RevPB is pressed: what does the condition you added read, and what would change if it read something else? And why must LubeOk sit in series before the coil and not only in the start path? Move LubeOk into the start branch and see which assertions fail.",
+      "checkpoint": "You can say what the condition you added reads in each rung, and what would differ if it read something else. A permissive in the start path only lets a running motor ignore it. The scenario shows the logic only; real reversing starters also lock their contactors mechanically."
     }
   ],
   "hints": [

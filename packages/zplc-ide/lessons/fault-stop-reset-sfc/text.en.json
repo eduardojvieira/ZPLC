@@ -4,14 +4,14 @@
   "summary": "Stop a feed and press cycle the moment a fault appears, keep the alarm on until the fault is gone and somebody resets it, and then allow a new cycle.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a safe stop, a safety function or press behaviour.",
   "objectives": [
-    "Tell how a chart stops from every working step when a fault appears, and why the fault transitions are drawn ahead of the timers.",
+    "Tell how a chart stops from every working step when a fault appears, and why the fault transitions come ahead of the timers.",
     "Return the chart to its initial step with a Reset that cannot hide a fault that is still present."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PressCell.sfc.json the steps IDLE, FEEDING, PRESSING and FAULTED, their actions and the transitions that run the cycle and enter FAULTED on Fault are drawn. Once in FAULTED the chart stays there. A Reset pressed after the fault is gone must return it to IDLE, and a Reset pressed while the fault is present must change nothing.",
+      "body": "In src/PressCell.sfc.json the steps IDLE, FEEDING, PRESSING and FAULTED, their actions and the transitions that run the cycle and enter FAULTED on Fault are drawn. Once in FAULTED the chart stays there. Once the fault is gone, Reset must return it to IDLE; while the fault is present, Reset must change nothing.",
       "checkpoint": "A fault stops the cycle at once and lights Alarm, a Reset while the fault is present changes nothing, and a Reset after it returns the chart to IDLE and allows a new cycle."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter enters FAULTED on Fault and stays there for ever, so Alarm stays ON and no new cycle can start. After the fault is gone, a Reset must return the chart to IDLE and allow a new cycle; a Reset pressed while the fault is still present must change nothing.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter enters FAULTED on Fault and stays there for ever, so Alarm stays ON and no new cycle can start. Once the fault is gone, Reset must return the chart to IDLE and allow a new cycle; while the fault is present, Reset must change nothing.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Once it passes, say what would happen if a Reset pressed while the fault is present sent the chart back to IDLE: which assertion would fail, and what would the operator never learn?",
-      "checkpoint": "A reset that worked while the fault is present would hide it: the cycle could restart with the cause still there. The fault transitions have priority 1, ahead of the timers (priority 2), so a fault that arrives in the same scan as a timer wins. The scenario shows the logic only."
+      "body": "Once it passes, say what would happen if a Reset pressed while the fault is present sent the chart back to IDLE: which assertions would fail, and what would the operator never learn?",
+      "checkpoint": "A reset that worked while the fault is present would hide it: Alarm would go OFF with the cause still there. The fault transitions have priority 1, ahead of the timers (priority 2), so a fault that arrives in the same scan as a timer wins. The scenario shows the logic only."
     }
   ],
   "hints": [

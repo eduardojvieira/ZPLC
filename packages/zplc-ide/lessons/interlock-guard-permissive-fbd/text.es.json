@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop, y Running debe seguir esperando el AtSpeed de la planta.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop, cerrar la protección no debe volver a encenderlo mientras Start esté suelto, y Running debe seguir esperando el AtSpeed de la planta.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Una vez que pase, diga qué debe hacer una protección abierta con un motor que ya está en marcha, y qué debe hacer con una pulsación de Start. Después busque la aserción que falla si la protección solo bloquea la pulsación de Start.",
+      "body": "Una vez que pase, diga qué debe hacer una protección abierta con un motor que ya está en marcha, y qué debe hacer con una pulsación de Start. Después busque qué aserciones fallan si la protección solo bloquea la pulsación de Start.",
       "checkpoint": "Una protección que solo bloquea Start deja que un motor en marcha ignore una protección abierta: Command sigue en ON a los {{t:50}} ms. El escenario muestra solo la lógica."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Command puede estar en ON solo si la protección está cerrada, Stop no está pulsado, y Start se pulsó o Command ya estaba en ON. El bloque RS recuerda el arranque, y su reinicio gana sobre su activación. Coloque un bloque NOT sobre GuardClosed, un bloque OR con Stop y la salida del NOT, y conecte la salida del OR a Hold.R1. Deje Start en Hold.S."
+      "text": "Command puede estar en ON solo si la protección está cerrada, Stop no está pulsado, y Start se pulsó o Command ya estaba en ON. El bloque RS recuerda el arranque, y su reinicio gana sobre su activación. Coloque un bloque NOT sobre GuardClosed, un bloque OR con Stop y la salida del NOT, y conecte la salida del OR a Hold.R1 en lugar de la conexión que viene de Stop. Deje Start en Hold.S."
     }
   ],
   "faultCases": [

@@ -24,7 +24,7 @@ src: reading/oven-latch.ld.json
 caption: Un biestable de sobrecalentamiento. El peldaño 1 lo activa, el peldaño 2 lo desactiva y el peldaño 3 lo muestra en una lámpara.
 ```
 
-Mire el peldaño 2. Desactiva `Locked` solo cuando se cumplen tres cosas: el biestable está en ON, el sobrecalentamiento terminó y el pulsador de reset está pulsado. La condición del medio es la importante. Sin ella, un reset pulsado mientras el sobrecalentamiento sigue presente borraría el biestable, y la alarma pasaría a OFF mientras el pulsador siga pulsado aunque la falla todavía esté ocurriendo.
+Mire el peldaño 2. Desactiva `Locked` solo cuando se cumplen tres cosas: el biestable está en ON, el sobrecalentamiento terminó y el pulsador de reset está pulsado. La condición del medio es la importante. Sin ella, un reset pulsado mientras el sobrecalentamiento sigue presente borraría el biestable, y la alarma pasaría a OFF mientras el pulsador siguiera pulsado, aunque la falla todavía estuviera ocurriendo.
 
 Una buena regla: **un reset nunca debe borrar una falla que sigue ocurriendo**, y un reset debe ser una **acción** de una persona, no un estado. La práctica usa la misma idea para una bomba.
 
@@ -96,4 +96,4 @@ options:
 
 El proyecto inicial tiene un peldaño de la bomba y uno de la alarma. El peldaño de la alarma enciende `Alarm` mientras `EStop` o `PumpFault` están en ON, así que `Alarm` cae en cuanto la entrada de falla desaparece. En el escenario la bomba arranca a los {{t:10}} ms y se detiene a los {{t:70}} ms. `PumpFault` pasa a ON a los {{t:80}} ms y desaparece a los {{t:90}} ms. `Reset` se pulsa a los {{t:100}} ms, cuando la falla ya desapareció. `EStop` pasa a ON a los {{t:120}} ms y desaparece a los {{t:130}} ms, y `Reset` se pulsa otra vez a los {{t:140}} ms.
 
-Usted hará que `Alarm` siga en ON desde la falla hasta la pulsación de `Reset` que la sigue: ON a los {{t:80}} ms, OFF a los {{t:100}} ms, ON otra vez a los {{t:120}} ms y OFF a los {{t:140}} ms. `Pump` y `Alarm` nunca están en ON a la vez. Un `Reset` mantenido pulsado mientras hay una falla presente no debe borrarla. Después pulse {{ui:learn.check}}.
+Usted hará que `Alarm` siga en ON desde la falla hasta la pulsación de `Reset` que la sigue: ON a los {{t:80}} ms, OFF a los {{t:100}} ms, ON otra vez a los {{t:120}} ms y OFF a los {{t:140}} ms. `Pump` y `Alarm` nunca están en ON a la vez. Un `Reset` mantenido pulsado mientras hay una falla presente no debe borrarla. El programa del horno con los nombres de esta práctica no basta, aunque {{ui:learn.check}} lo dé por aprobado: conserva solo una de las dos fallas, y un `Reset` mantenido la borra en cuanto la falla desaparece. El escenario no mira `Alarm` entre los {{t:120}} y los {{t:140}} ms ni mantiene `Reset` pulsado durante una falla, así que pruebe ambas cosas usted. Después pulse {{ui:learn.check}}.

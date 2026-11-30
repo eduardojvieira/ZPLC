@@ -2,7 +2,7 @@
 
 A machine that meets a fault must do three things: stop what it is doing, tell somebody, and stay stopped. In a chart, a **fault step** does the first two. Its action turns the outputs off and the alarm on. Two questions decide how the whole chart behaves. How does it get into the fault step, and how does it get out?
 
-**Getting in.** Every working step has its own transition to the fault step, and the condition of that transition is the fault signal. A working step often has a second transition too, for example one that waits for a timer. When both conditions are TRUE on the same scan, the chart takes only one of them: the one with the lower **priority** number. Priority 1 is looked at before priority 2, so a fault transition that must win is given the lower number.
+**Getting in.** Every working step has its own transition to the fault step, and the condition of that transition is the fault signal. A working step often has a second transition too, for example one that waits for a timer. When both conditions are TRUE on the same scan, the chart takes only one of them: the one with the lower **priority** number. Priority 1 is looked at before priority 2, so a fault transition that must win is given the lower number. The priority is a number stored with the transition in the chart file; Studio neither shows it nor edits it.
 
 **Getting out.** A step stays active until a transition that leaves it fires. A fault step that no transition leaves keeps the chart in the fault for ever, and its action keeps running.
 

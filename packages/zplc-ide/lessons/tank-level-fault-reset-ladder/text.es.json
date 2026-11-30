@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset. La alarma debe seguir en ON después de EStop o PumpFault hasta que se pulse Reset una vez desaparecida la falla; un Reset mantenido durante la falla no debe borrarla.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset. La alarma debe seguir en ON después de EStop o PumpFault hasta que se pulse Reset una vez desaparecida la falla; un Reset mantenido durante la falla no debe borrarla.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "La aserción NEVER cubre Pump y Alarm solo en este escenario registrado. Pruebe a pulsar Reset antes de que desaparezca la entrada de falla: ¿qué peldaño lo impide?",
-      "checkpoint": "El escenario nunca mantiene Reset pulsado durante una falla, así que este comportamiento se explica aquí pero no lo demuestra."
+      "checkpoint": "El escenario nunca mantiene Reset pulsado durante una falla ni mira Alarm entre los {{t:120}} y los {{t:140}} ms, así que aprobar no demuestra que un Reset mantenido deje la falla como está ni que Alarm siga en ON después de EStop."
     }
   ],
   "hints": [
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset."
+    "El proyecto inicial olvida la falla: Alarm cae en cuanto PumpFault desaparece a los {{t:90}} ms en lugar de seguir en ON hasta un Reset."
   ]
 }

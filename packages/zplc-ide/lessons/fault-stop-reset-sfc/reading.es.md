@@ -2,7 +2,7 @@
 
 Una máquina que encuentra una falla debe hacer tres cosas: detener lo que hace, avisar a alguien y quedarse detenida. En un diagrama, un **paso de falla** hace las dos primeras. Su acción apaga las salidas y enciende la alarma. Dos preguntas deciden cómo se comporta todo el diagrama. ¿Cómo entra en el paso de falla y cómo sale de él?
 
-**Entrar.** Cada paso de trabajo tiene su propia transición al paso de falla, y la condición de esa transición es la señal de falla. Un paso de trabajo suele tener también una segunda transición, por ejemplo una que espera un temporizador. Cuando las dos condiciones están en TRUE en el mismo ciclo de escaneo, el diagrama toma solo una: la que tiene el número de **prioridad** más bajo. La prioridad 1 se mira antes que la prioridad 2, así que a una transición de falla que debe ganar se le da el número más bajo.
+**Entrar.** Cada paso de trabajo tiene su propia transición al paso de falla, y la condición de esa transición es la señal de falla. Un paso de trabajo suele tener también una segunda transición, por ejemplo una que espera un temporizador. Cuando las dos condiciones están en TRUE en el mismo ciclo de escaneo, el diagrama toma solo una: la que tiene el número de **prioridad** más bajo. La prioridad 1 se mira antes que la prioridad 2, así que a una transición de falla que debe ganar se le da el número más bajo. La prioridad es un número guardado con la transición en el archivo del diagrama; Studio no lo muestra ni lo edita.
 
 **Salir.** Un paso sigue activo hasta que se dispara una transición que sale de él. Un paso de falla del que no sale ninguna transición mantiene el diagrama en la falla para siempre, y su acción sigue ejecutándose.
 

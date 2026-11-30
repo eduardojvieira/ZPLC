@@ -4,14 +4,14 @@
   "summary": "Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, mantenga la alarma en ON hasta que la falla haya desaparecido y alguien la reinicie, y entonces permita un nuevo ciclo.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una parada segura, una función de seguridad ni el comportamiento de una prensa.",
   "objectives": [
-    "Diga cómo se detiene un diagrama desde cada paso de trabajo cuando aparece una falla, y por qué las transiciones de falla se dibujan por delante de los temporizadores.",
+    "Diga cómo se detiene un diagrama desde cada paso de trabajo cuando aparece una falla, y por qué las transiciones de falla van por delante de las temporizadas.",
     "Devuelva el diagrama a su paso inicial con un Reset que no pueda ocultar una falla que sigue presente."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/PressCell.sfc.json están dibujados los pasos IDLE, FEEDING, PRESSING y FAULTED, sus acciones y las transiciones que recorren el ciclo y entran en FAULTED con Fault. Una vez en FAULTED el diagrama se queda allí. Un Reset pulsado cuando la falla ya desapareció debe devolverlo a IDLE, y un Reset pulsado con la falla presente no debe cambiar nada.",
+      "body": "En src/PressCell.sfc.json están dibujados los pasos IDLE, FEEDING, PRESSING y FAULTED, sus acciones y las transiciones que recorren el ciclo y entran en FAULTED con Fault. Una vez en FAULTED el diagrama se queda allí. Cuando la falla ya desapareció, Reset debe devolverlo a IDLE; mientras la falla está presente, Reset no debe cambiar nada.",
       "checkpoint": "Una falla detiene el ciclo de inmediato y enciende Alarm, un Reset con la falla presente no cambia nada, y un Reset posterior devuelve el diagrama a IDLE y permite un nuevo ciclo."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial entra en FAULTED con Fault y se queda allí para siempre, así que Alarm queda en ON y no puede iniciarse un nuevo ciclo. Cuando la falla ya desapareció, un Reset debe devolver el diagrama a IDLE y permitir un nuevo ciclo; un Reset pulsado con la falla todavía presente no debe cambiar nada.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial entra en FAULTED con Fault y se queda allí para siempre, así que Alarm queda en ON y no puede iniciarse un nuevo ciclo. Cuando la falla ya desapareció, Reset debe devolver el diagrama a IDLE y permitir un nuevo ciclo; mientras la falla está presente, Reset no debe cambiar nada.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Una vez que pase, diga qué ocurriría si un Reset pulsado con la falla presente devolviera el diagrama a IDLE: qué aserción fallaría y qué no llegaría a saber nunca el operador.",
-      "checkpoint": "Un reinicio que funcionara con la falla presente la ocultaría: el ciclo podría reiniciarse con la causa todavía allí. Las transiciones de falla tienen prioridad 1, por delante de las temporizadas (prioridad 2), así que una falla que llega en el mismo ciclo de escaneo que un temporizador gana. El escenario muestra solo la lógica."
+      "body": "Una vez que pase, diga qué ocurriría si un Reset pulsado con la falla presente devolviera el diagrama a IDLE: qué aserciones fallarían y qué no llegaría a saber nunca el operador.",
+      "checkpoint": "Un reinicio que funcionara con la falla presente la ocultaría: Alarm pasaría a OFF con la causa todavía allí. Las transiciones de falla tienen prioridad 1, por delante de las temporizadas (prioridad 2), así que una falla que llega en el mismo ciclo de escaneo que un temporizador gana. El escenario muestra solo la lógica."
     }
   ],
   "hints": [

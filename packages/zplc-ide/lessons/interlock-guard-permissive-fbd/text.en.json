@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it. Command must be ON only while the guard is closed, whatever Start and Stop do, and Running must still wait for the plant's AtSpeed.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no permissive on the guard, so when the guard opens at {{t:50}} ms the motor keeps running and Start can restart it. Command must be ON only while the guard is closed, whatever Start and Stop do, closing the guard must not bring it back while Start is released, and Running must still wait for the plant's AtSpeed.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Once it passes, say what an open guard has to do to a motor that is already running, and what it has to do to a press of Start. Then find the assertion that fails if the guard only blocks the press of Start.",
+      "body": "Once it passes, say what an open guard has to do to a motor that is already running, and what it has to do to a press of Start. Then find which assertions fail if the guard only blocks the press of Start.",
       "checkpoint": "A guard that only blocks Start lets a running motor ignore an open guard: Command stays ON at {{t:50}} ms. The scenario shows the logic only."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Command may be ON only if the guard is closed, Stop is not pressed, and either Start was pressed or Command was already ON. The RS block remembers the start, and its reset wins over its set. Place a NOT block on GuardClosed, an OR block with Stop and the NOT output, and wire the OR output to Hold.R1. Leave Start on Hold.S."
+      "text": "Command may be ON only if the guard is closed, Stop is not pressed, and either Start was pressed or Command was already ON. The RS block remembers the start, and its reset wins over its set. Place a NOT block on GuardClosed, an OR block with Stop and the NOT output, and wire the OR output to Hold.R1 in place of the wire from Stop. Leave Start on Hold.S."
     }
   ],
   "faultCases": [

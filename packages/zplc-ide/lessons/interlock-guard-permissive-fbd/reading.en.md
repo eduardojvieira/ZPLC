@@ -2,7 +2,7 @@
 
 Some outputs may be ON only while another condition is TRUE. A garage door may close only while nothing blocks its path. A filling valve may open only while the tank is not full. A motor may start only while the air pressure is present. Such a condition is a **permissive**: it allows the output, and it never turns it on by itself. When the permissive is FALSE, the output must be OFF, whatever the command says.
 
-The command and the permissive are different signals with different jobs. The command says "I want it on". The permissive says "it may be on". An output needs both. The wiring that forbids a dangerous combination of signals is called an **interlock**.
+The command and the permissive are different signals with different jobs. The command says "I want it on". The permissive says "it may be on". An output needs both. A rule of the program that keeps one thing from happening unless another is true is called an **interlock**.
 
 In a Function Block Diagram the command and the permissive meet in an AND block, whose `OUT` is TRUE only while both of its inputs are TRUE. Some permissives arrive the other way round: a sensor that is TRUE when something is wrong, such as a light beam that is broken. A NOT block turns it into a signal that is TRUE when all is well.
 
@@ -69,4 +69,4 @@ options:
 
 The starting diagram holds `Command` with an RS block called `Hold`: `Start` sets it and `Stop` resets it. An AND block gives `Running` when `Command` and the plant's `AtSpeed` are both TRUE. The diagram never reads `GuardClosed`. When the guard opens at {{t:50}} ms the motor keeps running, and it stops only with `Stop` at {{t:120}} ms.
 
-You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody has pressed `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF. Then press {{ui:learn.check}}.
+You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody is pressing `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF. Then press {{ui:learn.check}}.
