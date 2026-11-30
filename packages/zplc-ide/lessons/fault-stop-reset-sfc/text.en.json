@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "title": "Faults, stop and reset in a chart",
-  "summary": "Stop a feed and press cycle the moment a fault appears, and return it to IDLE only after the fault is gone and Reset is pressed.",
+  "summary": "Stop a feed and press cycle the moment a fault appears, keep the alarm on until the fault is gone and somebody resets it, and then allow a new cycle.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show a safe stop, a safety function or press behaviour.",
   "objectives": [
-    "Add a fault step that every working step can reach, with a transition of higher priority than the timers.",
-    "Return the chart to its initial step with a Reset that works only once the fault is gone."
+    "Tell how a chart stops from every working step when a fault appears, and why the fault transitions are drawn ahead of the timers.",
+    "Return the chart to its initial step with a Reset that cannot hide a fault that is still present."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PressCell.sfc.json the steps IDLE, FEEDING, PRESSING and FAULTED, their actions and the transitions that run the cycle and enter FAULTED on Fault are drawn. Add the missing transition from FAULTED to IDLE with the condition Reset AND NOT Fault.",
+      "body": "In src/PressCell.sfc.json the steps IDLE, FEEDING, PRESSING and FAULTED, their actions and the transitions that run the cycle and enter FAULTED on Fault are drawn. Once in FAULTED the chart stays there. A Reset pressed after the fault is gone must return it to IDLE, and a Reset pressed while the fault is present must change nothing.",
       "checkpoint": "A fault stops the cycle at once and lights Alarm, a Reset while the fault is present changes nothing, and a Reset after it returns the chart to IDLE and allows a new cycle."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter enters FAULTED on Fault but has no way out, so Alarm stays on forever and no new cycle can start; add a transition from FAULTED to IDLE whose condition is Reset AND NOT Fault.",
-      "checkpoint": "Check reports the scenario of this lesson as passed."
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter enters FAULTED on Fault and stays there for ever, so Alarm stays ON and no new cycle can start. After the fault is gone, a Reset must return the chart to IDLE and allow a new cycle; a Reset pressed while the fault is still present must change nothing.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
       "checkpoint": "The scenario is named PressCell and contains {{assertions}} assertions."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Why is the condition Reset AND NOT Fault and not only Reset? Use only Reset and see which assertion fails.",
-      "checkpoint": "A reset that works while the fault is present would hide it: the cycle could restart with the cause still there. The fault transitions have priority 1, ahead of the timers (priority 2), so a fault that arrives in the same scan as a timer wins. The scenario shows the logic only; it is not a safe-stop design."
+      "body": "Once it passes, say what would happen if a Reset pressed while the fault is present sent the chart back to IDLE: which assertion would fail, and what would the operator never learn?",
+      "checkpoint": "A reset that worked while the fault is present would hide it: the cycle could restart with the cause still there. The fault transitions have priority 1, ahead of the timers (priority 2), so a fault that arrives in the same scan as a timer wins. The scenario shows the logic only."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "The way out of a fault step is a transition like any other: a source step, a target step and a condition. The transition from IDLE to FEEDING shows the shape."
+      "text": "Follow the active step after the fault appears, and ask which transition leaves it."
     },
     {
       "level": 2,
-      "text": "Add a transition with fromStep step_fault, toStep step_idle and the condition Reset AND NOT Fault."
+      "text": "The way out of a fault step is a transition like any other: a source step, a target step and a condition. The transition from IDLE to FEEDING shows the shape. Add a transition with fromStep step_fault, toStep step_idle and the condition Reset AND NOT Fault."
     }
   ],
   "faultCases": [
-    "The starter enters FAULTED on Fault but has no way out, so Alarm stays on forever and no new cycle can start; add a transition from FAULTED to IDLE whose condition is Reset AND NOT Fault."
+    "The starter enters FAULTED on Fault and stays there for ever, so Alarm stays ON and no new cycle can start."
   ]
 }
