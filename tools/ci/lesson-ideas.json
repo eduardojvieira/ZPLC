@@ -21,9 +21,11 @@
     "if-elsif-else": { "explainedBy": "st-if-then-else" },
     "real-numbers": { "explainedBy": "st-real-numbers" },
     "arrays-for": { "explainedBy": "st-arrays-for" },
-    "while-repeat": { "explainedBy": "st-while-repeat" }
+    "while-repeat": { "explainedBy": "st-while-repeat" },
+    "structures": { "explainedBy": "st-structures" }
   },
   "practises": {
+    "st-structures": ["function-blocks", "edges"],
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
     "blinky-ladder-timer-feedback": ["plc-basics", "scan-cycle"],
     "blink-structured-text": ["plc-basics", "scan-cycle", "if-elsif-else"],

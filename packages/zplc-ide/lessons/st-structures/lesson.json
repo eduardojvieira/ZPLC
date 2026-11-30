@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-structures",
+  "version": 1,
+  "order": 94,
+  "module": 7,
+  "level": "intermediate",
+  "prerequisites": ["function-block-pump-pair"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson records the reading of a motor at the moment it trips; a learner board has no motor, and a block of the program stands for the field while the scenario presses the switches that choose the readings.",
+        "es": "La lección registra la lectura de un motor en el instante en que dispara; una placa del estudiante no tiene motor, y un bloque del programa representa el campo mientras el escenario acciona los interruptores que eligen las lecturas."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the switches and the readings they choose are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores y las lecturas que eligen forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_structures_starter",
+    "program": "src/Motor.st"
+  },
+  "solution": {
+    "project": "st_structures",
+    "program": "src/Motor.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "Motor",
+    "path": "tests/motor.scenario.json",
+    "sha256": "31ad64397728e3c7b63ae1ccb65e09758f87709b9314294c2c4583f2ce10fdd5"
+  },
+  "regressionScenarios": []
+}

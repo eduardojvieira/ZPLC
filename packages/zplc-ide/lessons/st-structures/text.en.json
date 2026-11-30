@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Keep the reading a motor had when it tripped",
+  "summary": "Group the readings of one motor in a structure, give it to a function block as one value, and keep a record of the reading the motor had when it tripped.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Declare a STRUCT type, read and write its members, and assign a whole structure to another of the same type.",
+    "Give a structure to a function block as one value, and say what the block receives."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/Motor.st the readings of one motor are grouped in a structure of type Reading: Amps, the current in amperes, and Run, the run feedback. The structure Live holds the readings of the motor now. A block at the top of the program stands for the field: Running gives Live.Run, and each switch Case1 to Case4 gives one current, 12, 35, 8 and 41 amperes; with no switch on, Live.Amps is 0. The function block Overload is written already: it trips when the current it is given goes above 30 amperes, and its input Reset clears the trip and, while it is ON, keeps the block from tripping. Tripped must be ON while the motor is tripped. The structure AtTrip is the record of the motor: it must hold the reading that Live had at the moment the motor tripped, and keep it, whatever Live does afterwards, until the motor trips again. Five lamps show the result: Tripped; RecHigh while AtTrip.Amps is above 30; RecOver40 while it is above 40; RecRun while AtTrip.Run is TRUE; LiveLow while Live.Amps is below 10. The lines of the lamps are written already; you write the lines that make Tripped and AtTrip behave.",
+      "checkpoint": "You can say which lamps must be ON when the motor trips at 35 amperes, and which of them must still be ON when Live reaches 41 amperes."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "With no switch on, Live.Amps is 0. At {{t:200}} ms Running is ON and Case2 gives 35 amperes. At {{t:300}} ms Case4 gives 41 amperes. At {{t:400}} ms Running goes OFF and Case3 gives 8 amperes. Before running, predict RecHigh, RecOver40 and RecRun at {{t:350}} ms, and RecRun and LiveLow at {{t:450}} ms.",
+      "checkpoint": "{{v:Motor.RecHigh=true,Motor.RecRun=true,Motor.RecOver40=false@350|RecHigh and RecRun ON, RecOver40 OFF}} at {{t:350}} ms, and {{v:Motor.RecRun=true,Motor.LiveLow=true@450|both ON}} at {{t:450}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. With the starting program Tripped is OFF at {{t:250}} ms, although Live.Amps is 35, above the limit of the block Overload. Make Tripped and AtTrip follow the objective in every case of the scenario. The block that stands for the field, the block Overload and the lines that switch the lamps are written already.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:250}} ms. The scenario sees only the five lamps: it does not see whether you called the block or copied the whole structure.",
+      "checkpoint": "The scenario is named Motor and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "At {{t:350}} ms Live holds 41 amperes and the motor is tripped, yet RecHigh is ON and RecOver40 is OFF: the record still holds the 35 amperes of {{t:250}} ms. At {{t:450}} ms Running is OFF and Live holds 8 amperes, LiveLow is ON, and RecRun is still ON. At {{t:580}} ms Reset has cleared Tripped, and the record is still there. At {{t:650}} ms the motor has tripped again, with Running OFF and 41 amperes: RecOver40 is ON and RecRun is OFF. At {{t:850}} ms Live holds 35 amperes while the motor is still tripped, and the lamps of the record have not changed. At {{t:950}} ms Reset is ON and Live still holds 35 amperes: Tripped is OFF and the record is the same. At {{t:1000}} ms Reset goes OFF and the motor trips a third time, and at {{t:1010}} ms Live falls to 8 amperes: at {{t:1050}} ms LiveLow, RecHigh and RecRun are ON and RecOver40 is OFF.",
+      "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the lamps of the record after Live has moved on."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "At {{t:350}} ms Live holds 41 amperes and AtTrip holds 35. What made the two differ? Is the input Sig of the block Overload the same memory as Live, or a copy of it, and how would you find out with a run?",
+      "checkpoint": "You can say that assigning a whole structure copies every member as it is when the statement runs, and that a structure given to the input of a block is a copy too, so the block cannot change Live."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:250}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
+    },
+    {
+      "level": 2,
+      "text": "Add TripEdge : R_TRIG; to the VAR block of the program, before END_VAR, and replace the line Tripped := FALSE; with these lines: Guard(Sig := Live, Reset := Reset); Tripped := Guard.Tripped; TripEdge(CLK := Guard.Tripped); IF TripEdge.Q THEN AtTrip := Live; END_IF; The whole structure Live goes into the input Sig of the block as one value. TripEdge.Q is TRUE for one scan only, the scan in which the motor trips, so AtTrip := Live copies every member of Live once, at that moment, and AtTrip keeps what it received while Live changes. The same assignment outside the IF would run on every scan, and the record would follow Live."
+    }
+  ],
+  "faultCases": [
+    "With the starting program Tripped is OFF at {{t:250}} ms, although Live.Amps is 35, above the limit of the block Overload."
+  ]
+}
