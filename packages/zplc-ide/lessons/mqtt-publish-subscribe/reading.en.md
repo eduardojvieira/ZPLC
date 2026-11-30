@@ -14,7 +14,7 @@ All three also have `ERROR`. In this course `QOS` is 0 and `RETAIN` is FALSE. Th
 
 A `TOPIC` and a `PAYLOAD` are texts, and a text has its own type, `STRING`. A text written in the program, a literal, goes between single quotes, such as `'OPEN'`. A pin of type `STRING`, such as the `PAYLOAD` of `MQTT_SUBSCRIBE`, holds a text, and a variable `Msg : STRING;` can keep a copy of it: ZPLC compiled and ran a program with `Msg := Watch.PAYLOAD;`.
 
-`=` is TRUE when two texts have the same characters in the same order, and `<>` is TRUE when they differ. The case counts: in a run, `'open' = 'OPEN'` was FALSE, and `'OPEN' <> 'SHUT'` was TRUE. The lesson `st-strings`, which closes this module, goes further with texts.
+`=` is TRUE when two texts have the same characters in the same order, and `<>` is TRUE when they differ. The case counts: in a run, `'open' = 'OPEN'` was FALSE, and `'OPEN' <> 'SHUT'` was TRUE. The lesson on the text of an alarm, later in this module, goes further with texts.
 
 ## Worked example
 

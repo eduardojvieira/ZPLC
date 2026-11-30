@@ -14,7 +14,7 @@ Los tres tienen además `ERROR`. En este curso `QOS` vale 0 y `RETAIN` vale FALS
 
 Un `TOPIC` y un `PAYLOAD` son textos, y un texto tiene su propio tipo, `STRING`. Un texto escrito en el programa, un literal, va entre comillas simples, como `'OPEN'`. Un pin de tipo `STRING`, como el `PAYLOAD` de `MQTT_SUBSCRIBE`, guarda un texto, y una variable `Msg : STRING;` puede conservar una copia: ZPLC compiló y ejecutó un programa con `Msg := Watch.PAYLOAD;`.
 
-`=` es TRUE cuando dos textos tienen los mismos caracteres en el mismo orden, y `<>` es TRUE cuando difieren. Las mayúsculas cuentan: en una ejecución, `'open' = 'OPEN'` fue FALSE, y `'OPEN' <> 'SHUT'` fue TRUE. La lección `st-strings`, que cierra este módulo, sigue con los textos.
+`=` es TRUE cuando dos textos tienen los mismos caracteres en el mismo orden, y `<>` es TRUE cuando difieren. Las mayúsculas cuentan: en una ejecución, `'open' = 'OPEN'` fue FALSE, y `'OPEN' <> 'SHUT'` fue TRUE. La lección sobre el texto de una alarma, más adelante en este módulo, sigue con los textos.
 
 ## Ejemplo resuelto
 

@@ -19,7 +19,7 @@ END_FUNCTION_BLOCK
 (* The panel check of the lesson: it compares Line with the text of each alarm, and Ok is ON while they are equal. *)
 FUNCTION_BLOCK PanelCheck
 VAR_INPUT
-    Line : STRING[8]; Case1 : BOOL; Case2 : BOOL; Case3 : BOOL; Case4 : BOOL; Case5 : BOOL; Case6 : BOOL; Standby : BOOL;
+    Line : STRING; Case1 : BOOL; Case2 : BOOL; Case3 : BOOL; Case4 : BOOL; Case5 : BOOL; Case6 : BOOL; Standby : BOOL;
 END_VAR
 VAR_OUTPUT Ok : BOOL; END_VAR
 IF Case1 AND Standby THEN Ok := Line = 'PUMP-06';

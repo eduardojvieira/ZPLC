@@ -5,14 +5,14 @@
   "order": 29,
   "module": 10,
   "level": "advanced",
-  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
+  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else", "function-block-pump-pair"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The lesson builds the alarm text of a machine for a panel line; a learner board has no panel, and a block of the program stands for the machine while the scenario presses the switches that choose the alarms.",
-        "es": "La lección arma el texto de alarma de una máquina para la línea de un panel; una placa del estudiante no tiene panel, y un bloque del programa representa la máquina mientras el escenario acciona los interruptores que eligen las alarmas."
+        "en": "The lesson builds the alarm text of a machine for a panel line; a learner board has no panel, and a block of the project stands for the machine while the scenario presses the switches that choose the alarms.",
+        "es": "La lección arma el texto de alarma de una máquina para la línea de un panel; una placa del estudiante no tiene panel, y un bloque del proyecto representa la máquina mientras el escenario acciona los interruptores que eligen las alarmas."
       },
       "instead": {
         "en": "Complete it in Simulation, where the switches and the alarms they choose are part of the scenario.",

@@ -68,7 +68,7 @@ La etiqueta se arma de nuevo en cada ciclo de escaneo, porque la instrucción se
 ## Errores comunes
 
 - Esperar un error cuando un texto no cabe. No hay ninguno: el final del texto se corta y el programa sigue.
-- Dar un número a `CONCAT`. ZPLC lo rechaza, y no agrega los dígitos del número.
+- Dar un número a `CONCAT`. ZPLC lo rechaza: no convierte el número en sus dígitos.
 - Dar tres textos a `CONCAT`. ZPLC también lo rechaza: ponga un `CONCAT` dentro del otro.
 - Ordenar textos con `<`, `>`, `<=` o `>=`. ZPLC lo rechaza. Use `STRCMP`, y use `=` y `<>` para preguntar si dos textos son iguales.
 - Olvidar que las posiciones empiezan en 1. Una búsqueda una posición antes da el dígito anterior, sin ningún error. `MID('0123456789', 0, 1)` dio `'0'`, igual que la posición 1.
@@ -102,4 +102,4 @@ options:
 
 ## Lo que hará en la práctica
 
-La línea de un panel guarda 8 caracteres. Seis interruptores eligen seis alarmas, y uno más, `Standby`, la misma alarma de una segunda máquina. El proyecto inicial llama a un banco de pruebas, que da el nombre y el número de la máquina de la alarma, y a una comprobación del panel, que pone la lámpara `LineOk`. Declara la línea y la lámpara `Fits`, y deja la línea vacía y `Fits` en OFF. Usted escribirá las líneas que dan a la línea el texto de cada alarma y hará que `Fits` diga si el texto completo cabe en ella, y luego pulsará {{ui:learn.check}}. La alarma cambia nueve veces en {{t:1000}} ms.
+La línea de un panel guarda 8 caracteres. Seis interruptores eligen seis alarmas, y uno más, `Standby`, la misma alarma de una segunda máquina. El proyecto inicial trae dos bloques de función: un banco de pruebas, que da el nombre y el número de la máquina de la alarma, y una comprobación del panel, cuya salida dice si la línea es correcta. El programa declara la línea, las dos lámparas `Fits` y `LineOk` y una instancia de cada bloque, y no tiene ninguna instrucción. Usted escribirá el programa: las llamadas a los dos bloques, el texto de cada alarma en la línea, `Fits`, que dice si el texto completo cabe en ella, y `LineOk`, que muestra la salida de la comprobación del panel. Después pulsará {{ui:learn.check}}. La alarma cambia nueve veces en {{t:1000}} ms.

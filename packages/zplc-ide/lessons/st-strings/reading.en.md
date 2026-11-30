@@ -68,7 +68,7 @@ The label is built again on every scan, because the statement runs on every scan
 ## Common mistakes
 
 - Expecting an error when a text does not fit. There is none: the end of the text is cut off, and the program goes on.
-- Giving a number to `CONCAT`. ZPLC refuses it, and it does not add the digits of the number.
+- Giving a number to `CONCAT`. ZPLC refuses it: it does not turn the number into its digits.
 - Giving `CONCAT` three texts. ZPLC refuses it too: nest one `CONCAT` inside the other.
 - Ordering texts with `<`, `>`, `<=` or `>=`. ZPLC refuses it. Use `STRCMP`, and use `=` and `<>` to ask whether two texts are the same.
 - Forgetting that positions start at 1. A lookup one place early gives the digit before, with no error. `MID('0123456789', 0, 1)` gave `'0'`, the same as position 1.
@@ -102,4 +102,4 @@ options:
 
 ## What you will do in the practice
 
-A panel line holds 8 characters. Six switches choose six alarms, and one more, `Standby`, the same alarm of a second machine. The starting program calls a bench, which gives the name and the number of the machine of the alarm, and a panel check, which sets the lamp `LineOk`. It declares the line and the lamp `Fits`, and leaves the line empty and `Fits` OFF. You will write the lines that give the text of each alarm to the line and make `Fits` say whether the whole text fits in it, then press {{ui:learn.check}}. The alarm changes nine times in {{t:1000}} ms.
+A panel line holds 8 characters. Six switches choose six alarms, and one more, `Standby`, the same alarm of a second machine. Two function blocks come with the project: a bench, which gives the name and the number of the machine of the alarm, and a panel check, whose output says whether the line is right. The starting program declares the line, the two lamps `Fits` and `LineOk` and one instance of each block, and has no statement. You will write the program: the calls of the two blocks, the text of each alarm in the line, `Fits`, which says whether the whole text fits in it, and `LineOk`, which shows the output of the panel check. Then press {{ui:learn.check}}. The alarm changes nine times in {{t:1000}} ms.

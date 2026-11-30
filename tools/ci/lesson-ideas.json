@@ -36,7 +36,7 @@
   },
   "practises": {
     "st-structures": ["function-blocks", "edges", "r-trig"],
-    "st-strings": ["variables-types", "comparison", "if-elsif-else", "text-value"],
+    "st-strings": ["variables-types", "comparison", "if-elsif-else", "function-blocks", "text-value"],
     "mqtt-publish-subscribe": ["text-value"],
     "scan-cycle-one-scan-memory": ["plc-basics", "scan-cycle"],
     "blinky-ladder-timer-feedback": ["plc-basics", "scan-cycle"],
