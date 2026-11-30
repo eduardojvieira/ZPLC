@@ -376,4 +376,9 @@ async function main(): Promise<void> {
   );
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+  // On Windows the event loop keeps a handle of the stopped harness and the process never ended by itself: every shard whose journeys
+  // all passed was cut by the limit of its job. A failure has already left with its own code.
+  process.exit(0);
+}

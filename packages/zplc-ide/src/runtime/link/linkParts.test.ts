@@ -141,7 +141,9 @@ describe('one router for what the device reports (COM-025)', () => {
       return `poll ${polls}`;
     });
     expect(router.status().label).toBe('state polled every 5 ms: this firmware does not push events');
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    // A Windows timer fires every 15.6 ms at best, so the polls are waited for and not counted in a fixed time.
+    for (const deadline = Date.now() + 5_000; seen.length < 3 && Date.now() < deadline;)
+      await new Promise((resolve) => setTimeout(resolve, 5));
     router.stop();
     const count = seen.length;
     expect(count).toBeGreaterThan(2);

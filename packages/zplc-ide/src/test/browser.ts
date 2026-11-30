@@ -17,6 +17,9 @@ import { Cdp, freePort, HOST, killTree, openPage, stop, waitFor, type OwnedProce
 
 const PACKAGE = join(import.meta.dir, '..', '..');
 const DEFAULT_WAIT_MS = 120_000;
+
+/** The role Monaco gives a row of its suggestion list: `listitem` on Windows (suggestWidget.js, `getRole`), `option` elsewhere. */
+export const SUGGESTION_ROLE = process.platform === 'win32' ? 'listitem' : 'option';
 /** True once the page has loaded and its scripts have drawn a button. */
 const PAGE_DRAWN = `location.protocol === 'http:' && document.readyState === 'complete' && document.querySelectorAll('button').length > 0`;
 
@@ -127,7 +130,8 @@ export class BrowserApp {
     return await this.eval<string>(
       `JSON.stringify({ widgets: [...document.querySelectorAll('.suggest-widget')].map((el) => ({ class: el.className, ` +
         `visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display, text: el.innerText.slice(0, 120), ` +
-        `message: el.querySelector('.message')?.textContent ?? null, options: el.querySelectorAll('[role="option"]').length })), ` +
+        `message: el.querySelector('.message')?.textContent ?? null, ` +
+        `options: el.querySelectorAll('[role="${SUGGESTION_ROLE}"]').length })), ` +
         `activeElement: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className) : null, ` +
         `keysSeen: window.__zplcKeys ?? 'not watched', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })`,
     );
