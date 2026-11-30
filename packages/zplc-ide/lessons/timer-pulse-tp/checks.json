@@ -46,7 +46,7 @@
       }
     },
     {
-      "intent": "the call of the timer is skipped while the guard is open, so the clock stops in the middle of a pulse",
+      "intent": "the call of the timer is skipped while the guard is open, so a pulse stays ON past its end",
       "files": {
         "src/LubePulse.st": "PROGRAM LubePulse\nVAR_INPUT Press AT %I0.0 : BOOL; GuardClosed AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT Pump AT %QX0.0 : BOOL; END_VAR\nVAR Shot : TP; END_VAR\nIF GuardClosed THEN\n    Shot(IN := Press, PT := T#500ms);\nEND_IF;\nPump := Shot.Q;\nEND_PROGRAM\n"
       }

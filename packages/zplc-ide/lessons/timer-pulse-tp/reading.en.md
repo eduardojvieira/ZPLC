@@ -49,7 +49,7 @@ The third touch, from {{t:1500}} ms to {{t:1520}} ms, came while that pulse was 
 
 - Expecting `Q` to follow `IN`. `Q` follows the preset: it stays ON for `PT` even when `IN` falls, and it goes OFF after `PT` even when `IN` is still ON.
 - Expecting a held button to repeat the pulse. The next pulse needs `IN` to fall and rise again.
-- Not calling the TP on every scan. A call that is skipped leaves the clock where it was.
+- Not calling the TP on every scan. Without the call `Q` keeps its last value, so a pulse stays ON past its end until the next call.
 - Expecting a new press during a pulse to extend it. It is ignored.
 
 ## Check yourself

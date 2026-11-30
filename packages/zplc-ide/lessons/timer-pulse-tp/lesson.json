@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "timer-pulse-tp",
-  "version": 3,
+  "version": 4,
   "order": 84,
   "module": 3,
   "level": "foundation",
-  "prerequisites": ["timers-on-delay-off-delay"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "timers-on-delay-off-delay"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

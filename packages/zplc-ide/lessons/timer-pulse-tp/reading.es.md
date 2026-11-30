@@ -49,7 +49,7 @@ El tercer contacto, de {{t:1500}} ms a {{t:1520}} ms, llegó mientras ese pulso 
 
 - Esperar que `Q` siga a `IN`. `Q` sigue al valor preestablecido: permanece en ON durante `PT` aunque `IN` caiga, y pasa a OFF después de `PT` aunque `IN` siga en ON.
 - Esperar que un pulsador mantenido repita el pulso. El pulso siguiente necesita que `IN` caiga y vuelva a subir.
-- No llamar al TP en cada ciclo de escaneo. Una llamada omitida deja el reloj donde estaba.
+- No llamar al TP en cada ciclo de escaneo. Sin la llamada, `Q` conserva su último valor, así que un pulso sigue en ON después de su final hasta la llamada siguiente.
 - Esperar que una pulsación nueva durante un pulso lo alargue. Se ignora.
 
 ## Compruébelo usted
