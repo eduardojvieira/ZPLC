@@ -1,6 +1,6 @@
 ## Un valor que pertenece al proyecto
 
-Una variable que se declara con `VAR` dentro de un programa pertenece a ese programa. Una variable declarada dentro de un bloque de función pertenece a una instancia del bloque. Ninguna de las dos puede verse por su nombre desde fuera.
+Una variable que se declara con `VAR` dentro de un programa pertenece a ese programa. Una variable declarada dentro de un bloque de función pertenece a una instancia del bloque. Una instrucción de fuera no puede usar ninguna de las dos solo por su nombre.
 
 A veces un valor debe verse desde varios lugares: una cuenta que el programa cambia y un bloque lee, o al revés. Para eso ST tiene la **variable global**. Se declara en un bloque `VAR_GLOBAL`, fuera de todo programa o bloque, y existe una sola vez en todo el proyecto:
 
@@ -26,7 +26,7 @@ END_FUNCTION_BLOCK
 
 `VAR_EXTERNAL` no crea ninguna variable. Dice: este nombre no es mío, es la global de ese nombre. El bloque puede leerla y también escribirla; una escritura del bloque es una escritura en la única variable que todos ven.
 
-En un programa, ZPLC comprueba la línea. Un `VAR_EXTERNAL` con un nombre que ningún `VAR_GLOBAL` tiene se rechazó con `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, y uno con otro tipo con `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. En un bloque no: los dos errores se compilaron sin ningún mensaje. Por eso compare usted mismo el nombre y el tipo de la línea con la global. En las ejecuciones de esta lección, un programa y un bloque que usaron la global sin ninguna línea `VAR_EXTERNAL` también se compilaron; la línea sigue siendo la forma de decirle al lector que el nombre no es local.
+En un programa, ZPLC comprueba la línea. Un `VAR_EXTERNAL` con un nombre que ningún `VAR_GLOBAL` tiene se rechazó con `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, y uno con otro tipo con `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. En un bloque, ZPLC no comprueba la línea. Un nombre que ningún `VAR_GLOBAL` tiene se rechaza solo donde una instrucción del bloque lo usa, con `Unknown identifier 'Count'`; una línea que ninguna instrucción usa se compiló sin ningún mensaje. El tipo de la línea no tiene efecto: el nombre representa la global con el tipo de la global. En una ejecución, un bloque cuya línea decía `DINT` para la cuenta `Starts`, de tipo `INT`, se compiló sin ningún mensaje, y la cuenta pasó de 32767 a -32768, como hace un `INT`. Por eso compare usted mismo el nombre y el tipo de la línea con la global. En las ejecuciones de esta lección, un programa y un bloque que usaron la global sin ninguna línea `VAR_EXTERNAL` también se compilaron; la línea sigue siendo la forma de decirle al lector que el nombre no es local.
 
 ## Un valor, varios escritores
 
@@ -34,9 +34,9 @@ Una global puede escribirse desde cada lugar que la usa. Ese es su uso, y su rie
 
 ## Qué declara RETAIN
 
-`RETAIN` es una palabra que se añade a una declaración: `VAR RETAIN` para una variable de un programa, o `VAR_GLOBAL RETAIN` para una global. No cambia lo que la variable contiene durante una ejecución. Cambia dónde la pone ZPLC: en la memoria retentiva, una región que el entorno de ejecución guarda y restaura cuando se carga de nuevo el mismo programa. El compilador da el valor inicial declarado a una variable retentiva solo cuando la región no tiene ningún estado guardado. Una recompilación del programa, aunque solo mueva código, descarta los valores guardados, porque el programa pasa a tener otra identidad.
+`RETAIN` es una palabra que se añade a una declaración: `VAR RETAIN` para una variable de un programa, o `VAR_GLOBAL RETAIN` para una global. No cambia lo que la variable contiene durante una ejecución. Cambia dónde la pone ZPLC: en la memoria retentiva. Ninguna ejecución de esta página muestra más que eso.
 
-Para qué sirve `RETAIN`, conservar un valor tras un reinicio, no puede comprobarse aquí. Un escenario no tiene ningún evento de reinicio, así que {{ui:learn.check}} no puede calificarlo, y un aprobado no dice nada sobre lo que haría un reinicio. La página de la documentación sobre variables retentivas explica lo que se ha verificado y lo que no se ha medido en una placa.
+Para qué sirve `RETAIN`, conservar un valor tras un reinicio, no puede comprobarse aquí. Un escenario no tiene ningún evento de reinicio, así que {{ui:learn.check}} no puede calificarlo, y un aprobado no dice nada sobre lo que haría un reinicio. La página de la documentación sobre variables retentivas explica cuándo se guarda esa memoria, cuándo se restaura, qué la descarta, lo que se ha verificado y lo que no se ha medido en una placa.
 
 ## Ejemplo resuelto
 
@@ -105,7 +105,7 @@ options:
 ```quiz
 question: 'Un proyecto declara VAR_GLOBAL RETAIN Total : INT; y el escenario de una lección se aprueba. ¿Qué muestra el aprobado sobre un reinicio?'
 options:
-  - { text: 'Nada: un escenario no tiene ningún evento de reinicio', correct: true, feedback: 'Correcto. Dentro de una ejecución una variable retentiva se comporta como cualquier otra, y Comprobar no puede reiniciar el programa.' }
+  - { text: 'Nada: un escenario no tiene ningún evento de reinicio', correct: true, feedback: 'Correcto. Dentro de una ejecución una variable retentiva se comporta como cualquier otra, y {{ui:learn.check}} no puede reiniciar el programa.' }
   - { text: 'Que Total conserva su valor tras un reinicio', feedback: 'El escenario nunca reinicia el programa, así que no puede mostrar eso.' }
   - { text: 'Que Total se pierde tras un reinicio', feedback: 'El escenario nunca reinicia el programa, así que tampoco puede mostrar eso.' }
 ```

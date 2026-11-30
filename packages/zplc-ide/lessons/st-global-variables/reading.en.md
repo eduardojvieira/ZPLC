@@ -1,6 +1,6 @@
 ## A value that belongs to the project
 
-A variable you declare with `VAR` inside a program belongs to that program. A variable you declare inside a function block belongs to one instance of the block. Neither can be seen by name from outside.
+A variable you declare with `VAR` inside a program belongs to that program. A variable you declare inside a function block belongs to one instance of the block. A statement outside cannot use either of them by its name alone.
 
 Sometimes one value must be seen from several places: a count that the program changes and a block reads, or the other way round. For that, ST has the **global variable**. You declare it in a `VAR_GLOBAL` block, outside any program or block, and it exists once for the whole project:
 
@@ -26,7 +26,7 @@ END_FUNCTION_BLOCK
 
 `VAR_EXTERNAL` creates no variable. It says: this name is not mine, it is the global of that name. The block can read it, and it can also write it; a write by the block is a write to the one variable that everyone sees.
 
-In a program, ZPLC checks the line. A `VAR_EXTERNAL` for a name that no `VAR_GLOBAL` has was refused with `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, and one with another type with `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. In a block it did not: both mistakes were built without a message. So read the name and the type of the line against the global yourself. In the runs of this lesson, a program and a block that used the global without any `VAR_EXTERNAL` line also built; the line is still the way to tell the reader that the name is not local.
+In a program, ZPLC checks the line. A `VAR_EXTERNAL` for a name that no `VAR_GLOBAL` has was refused with `VAR_EXTERNAL 'Count' has no VAR_GLOBAL declaration`, and one with another type with `VAR_EXTERNAL 'Starts' is declared with another type than its VAR_GLOBAL`. In a block ZPLC does not check the line. A name that no `VAR_GLOBAL` has is refused only where a statement of the block uses it, with `Unknown identifier 'Count'`; a line that no statement uses was built without a message. The type of the line has no effect: the name stands for the global with the type of the global. In a run, a block whose line said `DINT` for the `INT` count `Starts` built without a message, and the count went from 32767 to -32768, as an `INT` does. So read the name and the type of the line against the global yourself. In the runs of this lesson, a program and a block that used the global without any `VAR_EXTERNAL` line also built; the line is still the way to tell the reader that the name is not local.
 
 ## One value, several writers
 
@@ -34,9 +34,9 @@ A global can be written from every place that uses it. That is its use, and its 
 
 ## What RETAIN declares
 
-`RETAIN` is a word you add to a declaration: `VAR RETAIN` for a variable of a program, or `VAR_GLOBAL RETAIN` for a global. It does not change what the variable holds during a run. It changes where ZPLC puts the variable: in the retentive memory, a region that the runtime saves and restores when the same program is loaded again. The compiler gives the declared initial value to a retained variable only when the region holds no saved state. A rebuild of the program, even one that only moves code, discards the saved values, because the program then has another identity.
+`RETAIN` is a word you add to a declaration: `VAR RETAIN` for a variable of a program, or `VAR_GLOBAL RETAIN` for a global. It does not change what the variable holds during a run. It changes where ZPLC puts the variable: in the retentive memory. No run on this page shows more than that.
 
-What `RETAIN` is for, keeping a value across a restart, cannot be tested here. A scenario has no restart event, so {{ui:learn.check}} cannot grade it, and a pass says nothing about what a restart would do. The documentation page on retained variables says what has been verified and what has not been measured on a board.
+What `RETAIN` is for, keeping a value across a restart, cannot be tested here. A scenario has no restart event, so {{ui:learn.check}} cannot grade it, and a pass says nothing about what a restart would do. The documentation page on retained variables says when that memory is saved, when it is restored, what discards it, what has been verified and what has not been measured on a board.
 
 ## Worked example
 
@@ -105,7 +105,7 @@ options:
 ```quiz
 question: 'A project declares VAR_GLOBAL RETAIN Total : INT; and the scenario of a lesson passes. What does the pass show about a restart?'
 options:
-  - { text: 'Nothing: a scenario has no restart event', correct: true, feedback: 'Right. Inside one run a retained variable behaves like any other variable, and Check cannot restart the program.' }
+  - { text: 'Nothing: a scenario has no restart event', correct: true, feedback: 'Right. Inside one run a retained variable behaves like any other variable, and {{ui:learn.check}} cannot restart the program.' }
   - { text: 'That Total keeps its value after a restart', feedback: 'The scenario never restarts the program, so it cannot show this.' }
   - { text: 'That Total is lost after a restart', feedback: 'The scenario never restarts the program, so it cannot show this either.' }
 ```

@@ -240,12 +240,22 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 960,
-      "forMs": 30,
+      "fromMs": 900,
+      "forMs": 90,
       "condition": {
         "PackLine.AnyBottle": false,
         "PackLine.HalfFull": false,
         "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 700,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": true
       }
     }
   ]

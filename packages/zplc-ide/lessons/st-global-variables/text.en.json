@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms. Make Packed follow the objective in every case of the scenario. The lamp lines and the call of the block BottleCounter are written already; you decide which lines to change and where to write the line for the clear.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms. Make Packed follow the objective in every case of the scenario. The lamp lines and the call of the block BottleCounter are written already; you decide which lines to change and which to add.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:150}} ms.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:150}} ms. The scenario sees only the three lamps: it does not see where the count lives.",
       "checkpoint": "The scenario is named PackLine and contains {{assertions}} assertions."
     },
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "At {{t:900}} ms a bottle and the clear arrive on the same scan. Which statement of your program wrote Packed last on that scan, and what did it leave in Packed?",
-      "checkpoint": "You can name the statement that wrote Packed last on that scan and say why a statement written lower in the program has the last word on a variable."
+      "checkpoint": "You can name the statement that wrote Packed last on that scan and the value that it left."
     }
   ],
   "hints": [
@@ -55,5 +55,7 @@
       "text": "In BottleCounter, remove Count from the VAR line, add a line VAR_EXTERNAL Packed : INT; END_VAR, and write Packed := Packed + 1; in place of Count := Count + 1;. In PackLine, write IF Clear THEN Packed := 0; END_IF; on the line after Counter(Pulse := Bottle); and before the lamp lines. The block then counts in the variable that src/Globals.st declares, and the line for the clear runs after the call, so that a clear on the scan of a bottle has the last word."
     }
   ],
-  "faultCases": ["At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms."]
+  "faultCases": [
+    "At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of the sensor at {{t:100}} ms."
+  ]
 }

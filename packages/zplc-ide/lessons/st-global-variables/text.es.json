@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms. Haga que Packed siga el objetivo en cada caso del escenario. Las líneas de las lámparas y la llamada al bloque BottleCounter ya están escritas; usted decide qué líneas cambiar y dónde escribir la línea del borrado.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms. Haga que Packed siga el objetivo en cada caso del escenario. Las líneas de las lámparas y la llamada al bloque BottleCounter ya están escritas; usted decide qué líneas cambiar y cuáles añadir.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera de la lista está a los {{t:150}} ms.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera de la lista está a los {{t:150}} ms. El escenario ve solo las tres lámparas: no ve dónde vive la cuenta.",
       "checkpoint": "El escenario se llama PackLine y contiene {{assertions}} aserciones."
     },
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella y el borrado. ¿Qué instrucción de su programa escribió Packed en último lugar en ese ciclo, y qué valor dejó en Packed?",
-      "checkpoint": "Usted puede nombrar la instrucción que escribió Packed en último lugar en ese ciclo y explicar por qué una instrucción escrita más abajo en el programa tiene la última palabra sobre una variable."
+      "checkpoint": "Usted puede nombrar la instrucción que escribió Packed en último lugar en ese ciclo y el valor que dejó."
     }
   ],
   "hints": [
@@ -55,5 +55,7 @@
       "text": "En BottleCounter, quite Count de la línea VAR, añada una línea VAR_EXTERNAL Packed : INT; END_VAR y escriba Packed := Packed + 1; en lugar de Count := Count + 1;. En PackLine, escriba IF Clear THEN Packed := 0; END_IF; en la línea siguiente a Counter(Pulse := Bottle); y antes de las líneas de las lámparas. Así el bloque cuenta en la variable que declara src/Globals.st, y la línea del borrado se ejecuta después de la llamada, de modo que un borrado en el ciclo de escaneo de una botella tiene la última palabra."
     }
   ],
-  "faultCases": ["A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms."]
+  "faultCases": [
+    "A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms."
+  ]
 }

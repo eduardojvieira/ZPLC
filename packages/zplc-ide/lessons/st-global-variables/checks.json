@@ -116,6 +116,24 @@
       "files": {
         "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; Packed : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "the clear is written after the lamps, so on the scan of a clear they still show the count before it",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the count is cleared when the push button is released, not while it is held",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; Released : F_TRIG; END_VAR\nCounter(Pulse := Bottle);\nReleased(CLK := Clear);\nIF Released.Q THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the block is called after the lamps, so they show the count of the scan before",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nCounter(Pulse := Bottle);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+      }
     }
   ]
 }
