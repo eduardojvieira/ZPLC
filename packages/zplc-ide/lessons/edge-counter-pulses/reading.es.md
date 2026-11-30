@@ -23,6 +23,33 @@ marks:
 caption: Una llegada corta y una larga; cada una empieza con un flanco ascendente
 ```
 
+## R_TRIG entrega el flanco como una señal
+
+La biblioteca estándar tiene un bloque de función que hace solo la comparación y le entrega el resultado: **R_TRIG**, el disparador ascendente. Tiene una entrada, **CLK**, un BOOL, y una salida, **Q**, un BOOL. Usted declara una instancia, la llama con la señal que quiere vigilar y lee Q:
+
+```st
+VAR
+  PressEdge : R_TRIG;
+END_VAR
+
+PressEdge(CLK := Pressed);
+Arrived := PressEdge.Q;
+```
+
+`PressEdge.Q` está en TRUE solo en el ciclo de escaneo en que CLK está en TRUE y estaba en FALSE en el ciclo anterior. ZPLC ejecutó este programa con `Pressed` subiendo a los {{t:10}} ms, bajando a los {{t:40}} ms y subiendo otra vez a los {{t:60}} ms, con un ciclo de escaneo cada {{t:10}} ms. `Arrived` estuvo en TRUE en los ciclos de {{t:10}} ms y {{t:60}} ms y en FALSE en todos los demás. A los {{t:20}} ms `Pressed` seguía en TRUE y Q ya estaba en FALSE: Q dura un ciclo de escaneo, por mucho que CLK siga en TRUE.
+
+```timing
+span: 80
+signals:
+  - { name: Pressed, edges: [10, 40, 60] }
+  - { name: Arrived, edges: [10, 20, 60, 70] }
+caption: Arrived está en TRUE durante un ciclo de escaneo en cada flanco ascendente de Pressed
+```
+
+La instancia solo puede comparar con el ciclo anterior si fue llamada en ese ciclo, así que llámela en cada ciclo de escaneo, nunca dentro de un IF. ZPLC ejecutó una segunda instancia llamada solo mientras una entrada `Gate` estaba en TRUE. Un pulso de la entrada de {{t:10}} ms a {{t:20}} ms, con `Gate` en FALSE, nunca puso su Q en TRUE: la instancia no fue llamada y no vio nada. Cuando la entrada subió a los {{t:50}} ms y `Gate` pasó a ON a los {{t:60}} ms, Q estuvo en TRUE a los {{t:60}} ms: la primera llamada tras un silencio compara con el último valor que la instancia vio, FALSE, así que una entrada que ya está en TRUE cuenta como un flanco, tarde.
+
+Lo mismo ocurre al arrancar. Una instancia nueva recuerda FALSE. ZPLC ejecutó el primer programa con `Pressed` en TRUE desde el primer ciclo de escaneo: Q estuvo en TRUE en ese primer ciclo, a los {{t:0}} ms, y en FALSE en los siguientes. Una entrada que ya está en TRUE cuando arranca el programa da, por tanto, un flanco, en el primer ciclo de escaneo.
+
 ## Un contador es una instancia que se llama
 
 Usted no tiene que comparar los ciclos. El **CTU**, el contador ascendente, es un bloque de función que lo hace: guarda el valor de su entrada del ciclo anterior y suma uno solo en un flanco ascendente. Como con todo bloque de función, se declara una instancia en `VAR`, con un nombre propio:

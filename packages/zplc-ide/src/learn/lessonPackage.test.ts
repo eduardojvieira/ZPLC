@@ -14,6 +14,7 @@ import {
   validateText,
   type ScenarioFile,
 } from './lessonPackage';
+import { loadLessonPackages, validateCourse } from './lessonPackageFiles';
 
 const scenario: ScenarioFile = {
   schemaVersion: 1,
@@ -104,6 +105,15 @@ describe('lesson package validators (LRN-009, LRN-010, LRN-027)', () => {
     scenario: { file: 'scenario.json', id: 'S', path: 'tests/a.scenario.json', sha256: 'a'.repeat(64) },
     regressionScenarios: [],
   };
+
+  it('CRS-022 an order is a place inside its module: two modules may use one number, two lessons of a module may not', () => {
+    const lesson = (id: string, module: number, order: number) => {
+      const real = loadLessonPackages().packages[0]!;
+      return { ...real, id, manifest: { ...real.manifest, id, module, order, prerequisites: [] } };
+    };
+    expect(validateCourse([lesson('a', 3, 8), lesson('b', 7, 8)])).toEqual([]);
+    expect(validateCourse([lesson('a', 3, 8), lesson('b', 3, 8)])).toEqual(['b: order 8 of module 3 is also used by a']);
+  });
 
   it('CRS-002 accepts the modules of the 2.1 course, 12 to 19, and refuses a module past them', () => {
     expect(validateManifest({ ...manifest, module: 19 })).toEqual([]);

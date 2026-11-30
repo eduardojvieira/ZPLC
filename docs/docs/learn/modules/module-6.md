@@ -21,8 +21,8 @@ A command is not a fact: the plant must confirm it. Once a program can run a seq
 | Lesson | Id | Languages | minutes |
 | --- | --- | --- | --- |
 | [Command, feedback, and speed](../lessons/motor-plant-feedback.md) | `motor-plant-feedback` | ST | 20 |
-| [Tank level, faults, and reset](../lessons/tank-level-fault-reset.md) | `tank-level-fault-reset` | ST | 25 |
 | [Interlocks and permissives: a guard that stops the motor](../lessons/interlock-guard-permissive.md) | `interlock-guard-permissive` | ST | 20 |
+| [Tank level, faults, and reset](../lessons/tank-level-fault-reset.md) | `tank-level-fault-reset` | ST | 25 |
 | [Interlocks in Ladder: a reversing motor](../lessons/interlock-reversing-ladder.md) | `interlock-reversing-ladder` | LD | 20 |
 | [Tank level, faults and reset in Ladder: latches and the order of the rungs](../lessons/tank-level-fault-reset-ladder.md) | `tank-level-fault-reset-ladder` | LD | 30 |
 | [Interlocks and permissives in Function Block Diagram: a guard that stops the motor](../lessons/interlock-guard-permissive-fbd.md) | `interlock-guard-permissive-fbd` | FBD | 25 |

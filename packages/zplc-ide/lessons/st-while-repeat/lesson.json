@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-while-repeat",
+  "version": 1,
+  "order": 24,
+  "module": 7,
+  "level": "intermediate",
+  "prerequisites": ["st-if-then-else", "st-arrays-for"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson reads the presence switches of a five-slot rack and drives six lamps; a learner board has no rack, and the scenario supplies the switches.",
+        "es": "La lección lee los interruptores de presencia de una estantería de cinco huecos y maneja seis lámparas; una placa del estudiante no tiene estantería, y el escenario aporta los interruptores."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the switches are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_while_repeat_starter",
+    "program": "src/Rack.st"
+  },
+  "solution": {
+    "project": "st_while_repeat",
+    "program": "src/Rack.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "Rack",
+    "path": "tests/rack.scenario.json",
+    "sha256": "0b913007885430a55b0085a64d8e684c88334fd3573ecf1847fab8abc7c21662"
+  },
+  "regressionScenarios": []
+}

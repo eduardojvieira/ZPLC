@@ -313,11 +313,37 @@ async function connectApp(
   return app;
 }
 
+/** The Chromium switches that depend on the options of a launch: software GL or none, and the pictures two runs can compare. */
+export function chromiumFlags(options: { gl?: 'software'; stable?: boolean }): string[] {
+  return [
+    ...(options.gl === 'software'
+      ? [
+          '--use-angle=swiftshader-webgl',
+          '--use-gl=angle',
+          '--enable-unsafe-swiftshader',
+          '--disable-gpu-compositing',
+          '--disable-gpu-rasterization',
+        ]
+      : [
+          '--disable-gpu',
+          // no WebGL 2 on any system (`gl: 'software'` for a journey that watches the 3D view): without it a Windows runner draws the 3D
+          // view in software, which the journeys of the plant without WebGL do not expect and which makes the others several times
+          // slower. Electron ignores `--disable-3d-apis`.
+          '--disable-software-rasterizer',
+        ]),
+    // pictures that two runs can compare: one raster thread, no tile painted over its old content (it moves antialiased corners by a
+    // level), no sub-pixel text, one colour profile (opt-in)
+    ...(options.stable ? ['--num-raster-threads=1', '--disable-partial-raster', '--disable-lcd-text', '--force-color-profile=srgb'] : []),
+  ];
+}
+
 /** `environment` is added to the environment of the app: a journey that needs the app started in a particular way names it. */
 export async function launchApp(
   harness: Harness,
   root: string,
   environment: Record<string, string> = {},
+  /** `gl: 'software'` gives the window SwiftShader (WebGL 2 on a machine with no GPU); the default launch has none (`--disable-gpu`). */
+  options: { gl?: 'software'; stable?: boolean } = {},
 ): Promise<{ app: App; notes: string[]; stop(): Promise<void>; crash(): Promise<void> }> {
   const notes: string[] = [];
   const answerFile = join(root, 'folder-answer.txt');
@@ -329,10 +355,7 @@ export async function launchApp(
     [
       electronPath,
       '--headless',
-      '--disable-gpu',
-      // no WebGL 2 on any system: without it a Windows runner draws the 3D view in software, which the journeys of the plant without
-      // WebGL do not expect and which makes the others several times slower (the WebGL journeys start their own window)
-      '--disable-3d-apis',
+      ...chromiumFlags(options),
       // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background
       '--disable-backgrounding-occluded-windows',
       '--disable-renderer-backgrounding',

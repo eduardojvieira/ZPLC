@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Build an alarm text and check that it fits",
+  "summary": "Build the text of an alarm from a name and a number with CONCAT, and say with LEN whether the text fits the line of a panel.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
+  "objectives": [
+    "Build a STRING with CONCAT from a name, a hyphen and a number written with two digits.",
+    "Say whether a text fits in a STRING of a given size, knowing what a STRING does with a text that does not fit."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/AlarmText.st each switch Case1 to Case6 stands for one alarm of a machine. A block at the top of the program gives the name and the number of the machine: PUMP 5, PUMP 42, MOTOR 10, COMPRESSOR 5, BOILER 0 and FAN 0. While the switch Standby is ON the alarm is the one of the standby machine, whose number is one higher: MOTOR 11 for MOTOR 10. The line of the panel, Line, holds 8 characters. The text of an alarm is the name, a hyphen and the number written with two digits, as in PUMP-05. When the text is longer than 8 characters, the panel shows its first 8, as in COMPRESS. Fits must be ON while the whole text fits in the line and OFF while it does not. The check of the panel, LineOk, is written already: it is ON while Line holds the text of the alarm, or its first 8 characters when the text is longer.",
+      "checkpoint": "You can say the text that each of the six alarms must give, and which of them are longer than 8 characters."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "At {{t:200}} ms the switch Case3 gives MOTOR 10, at {{t:300}} ms Case4 gives COMPRESSOR 5 and at {{t:400}} ms Case5 gives BOILER 0. Before running, predict Fits at {{t:250}}, {{t:350}} and {{t:450}} ms.",
+      "checkpoint": "{{v:AlarmText.Fits=true@250|ON}} at {{t:250}} ms, {{v:AlarmText.Fits=false@350|OFF}} at {{t:350}} ms and {{v:AlarmText.Fits=false@450|OFF}} at {{t:450}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line. Make Line and Fits follow the objective for every alarm of the scenario, also on the scan on which the alarm changes. The block that gives the names and the numbers and the statements that check the panel are written already.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:50}} ms. The scenario sees only the two lamps: it does not see how you built the text.",
+      "checkpoint": "The scenario is named AlarmText and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Each alarm lasts {{t:100}} ms. At {{t:250}} ms the text MOTOR-10 has exactly 8 characters and Fits is ON. At {{t:350}} ms the text COMPRESSOR-05 has 13 characters, the panel shows only COMPRESS, LineOk is ON and Fits is OFF. At {{t:450}} ms the text BOILER-00 has 9 characters, one more than the line holds: the panel shows BOILER-0, LineOk is ON and Fits is OFF. At {{t:550}} ms the text FAN-00 fits. At {{t:650}} ms the block goes back to COMPRESSOR 5, and Line and Fits follow it. At {{t:750}} ms Standby is ON with PUMP 5: the text is PUMP-06. At {{t:850}} ms Standby is ON with MOTOR 10: the text is MOTOR-11, it has 8 characters and Fits is ON.",
+      "checkpoint": "LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "At {{t:450}} ms the line shows BOILER-0 and LineOk is ON, yet Fits is OFF. How many characters does the text of the alarm have, how many does Line keep, and what is the difference between the two lamps?",
+      "checkpoint": "You can say that the text has 9 characters and Line keeps 8, that LineOk looks at what the line shows, and that Fits answers for the whole text."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+    },
+    {
+      "level": 2,
+      "text": "Add Full : STRING; to the VAR block that holds Line, before END_VAR, and replace the lines Line := ''; and Fits := FALSE; with these lines: Full := CONCAT(CONCAT(Name, '-'), CONCAT(MID('0123456789', Number / 10 + 1, 1), MID('0123456789', Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; That is the whole change. Full has no size, so it holds 80 characters and keeps the whole text. Number / 10 is the tens digit and Number MOD 10 is the units digit. MID('0123456789', P, 1) is the character at position P of the ten digits, and positions start at 1, so a digit D is at position D + 1. Assigning Full to Line cuts the text to the 8 characters that Line holds. LEN(Full) is the length of the whole text, and a text of 8 characters fits."
+    }
+  ],
+  "faultCases": ["With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line."]
+}

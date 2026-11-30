@@ -371,6 +371,57 @@
       ]
     },
     {
+      "id": "st",
+      "title": {
+        "en": "Structured Text from zero",
+        "es": "Texto estructurado desde cero"
+      },
+      "summary": {
+        "en": "A course for someone who has never programmed a PLC: from what a PLC is to a small machine written from its description, in Structured Text, with only a computer.",
+        "es": "Un curso para quien nunca programó un PLC: desde qué es un PLC hasta una máquina pequeña escrita a partir de su descripción, en texto estructurado y solo con una computadora."
+      },
+      "rationale": {
+        "en": "Structured Text reads like a short program: you write the statements and the PLC runs them from top to bottom on every scan. This path takes the Structured Text lessons in the order that lets each one use only what the ones before it taught: logic, memory, timers and counters, numbers, states, interlocks, function blocks, structures and arrays, and the protocols. It ends with a small machine you write from its description. It reaches the parts a longer program needs: user functions, loops over arrays, structures, global variables and strings.",
+        "es": "El texto estructurado se lee como un programa corto: usted escribe las instrucciones y el PLC las ejecuta de arriba hacia abajo en cada ciclo de escaneo. Este camino toma las lecciones de texto estructurado en el orden que permite a cada una usar solo lo que enseñaron las anteriores: lógica, memoria, temporizadores y contadores, números, estados, enclavamientos, bloques de función, estructuras y arreglos, y los protocolos. Termina con una máquina pequeña que usted escribe a partir de su descripción. Llega hasta lo que necesita un programa más largo: funciones de usuario, bucles sobre arreglos, estructuras, variables globales y cadenas de texto."
+      },
+      "language": "ST",
+      "lessons": [
+        "first-blink-simulation",
+        "scan-cycle-one-scan-memory",
+        "st-if-then-else",
+        "blink-structured-text",
+        "boolean-logic-two-hand-guard",
+        "set-reset-alarm-latch",
+        "motor-start-stop-safe",
+        "timers-on-delay-off-delay",
+        "timer-pulse-tp",
+        "edge-counter-pulses",
+        "counter-down-up-down",
+        "types-arithmetic-comparison",
+        "st-real-numbers",
+        "analog-scaling-integer",
+        "st-bits-and-words",
+        "pedestrian-crossing-states",
+        "motor-plant-feedback",
+        "interlock-guard-permissive",
+        "tank-level-fault-reset",
+        "st-user-function",
+        "function-block-pump-pair",
+        "st-arrays-for",
+        "st-while-repeat",
+        "st-structures",
+        "st-global-variables",
+        "structures-arrays-call-panel",
+        "conveyor-classification-jam",
+        "temporal-assertions-jam-fault",
+        "conveyor-two-parts-diagnosis",
+        "modbus-register-round-trip",
+        "st-strings",
+        "mqtt-publish-subscribe",
+        "capstone-packing-station"
+      ]
+    },
+    {
       "id": "plant-st",
       "language": "ST",
       "title": {

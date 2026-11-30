@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja avanza por la cinta y se detiene delante del sensor; compárelo con la salida Run en la traza.",
+      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja avanza por la cinta y se detiene delante del sensor. Luego compárelo con la traza: abra {{ui:shell.activity.tests}} en el borde izquierdo de la ventana, pulse {{ui:u2Tests.runAll}} y, en la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}; su tabla da Run y el sensor según el tiempo.",
       "checkpoint": "Run baja cuando el sensor se activa, no antes, y la caja nunca cae."
     },
     {

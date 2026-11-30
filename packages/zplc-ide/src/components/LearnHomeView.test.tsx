@@ -192,7 +192,7 @@ function tabStops(out: string): string[] {
     .map((tag) => /data-learn-[a-z-]+/.exec(tag)?.[0] ?? tag.slice(0, 12));
 }
 const LADDER_FIRST = LESSON_INDEX.course.paths![0]!.lessons[0]!;
-const PLANT_FIRST = LESSON_INDEX.course.paths![1]!.lessons[0]!;
+const PLANT_FIRST = LESSON_INDEX.course.paths!.find((path) => path.id === 'plant-st')!.lessons[0]!;
 const inLadder = withNote(emptyProgress(), { lessonId: LADDER_FIRST, started: true, last: true }, AT);
 
 describe('the Tab order of the Learn home (GDE-011)', () => {
@@ -213,7 +213,14 @@ describe('the Tab order of the Learn home (GDE-011)', () => {
     expect(stops.filter((stop) => stop === 'data-learn-path-start').length).toBeLessThanOrEqual(ladderStarts);
     // the plant path is closed: none of its first lesson's controls is a tab stop
     expect(render(inLadder)).toContain(`data-learn-path-start="${PLANT_FIRST}"`);
-    expect(tabStops(render(emptyProgress())).filter((stop) => stop === 'data-learn-path-start')).toEqual([]);
+    // with nothing started, Continue is the first lesson of the course, which the Structured Text path holds: that path alone is open
+    const fresh = render(emptyProgress());
+    expect(fresh).toMatch(/<details[^>]*data-learn-path="st"[^>]*\sopen|<details[^>]*\sopen[^>]*data-learn-path="st"/);
+    for (const closed of ['ladder', 'plant-st', 'plant-ld']) {
+      expect(fresh).not.toMatch(new RegExp(`<details[^>]*data-learn-path="${closed}"[^>]*\\sopen`));
+    }
+    // only its first lesson is open: the Start buttons of the other lessons are disabled, so one is a tab stop
+    expect(tabStops(fresh).filter((stop) => stop === 'data-learn-path-start')).toEqual(['data-learn-path-start']);
   });
 
   it('GDE-011 a learner reaches the switches within 4 Tab presses', () => {
