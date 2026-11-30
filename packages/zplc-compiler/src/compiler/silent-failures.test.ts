@@ -167,3 +167,45 @@ describe('an integer result of a standard function goes to a REAL as an INT vari
         expect(assembly('  b := LEN(s) > 2;')).not.toContain('I2F');
     });
 });
+
+describe('a call of a function that does not exist says so and lists the nearest valid names', () => {
+    it('INT_TO_STRING does not exist, in a STRING assignment and in any other place', () => {
+        for (const body of ['  s := INT_TO_STRING(n);', '  n := INT_TO_STRING(n);', '  b := LEN(INT_TO_STRING(n)) > 1;', '  s := CONCAT(s, INT_TO_STRING(n));']) {
+            const error = failure(body);
+            expect(error.code).toBe('UNKNOWN_FUNCTION');
+            expect([error.line, error.column]).toEqual([5, body.indexOf('INT_TO_STRING') + 1]);
+            expect(error.detail).toContain("There is no function 'INT_TO_STRING'");
+            expect(error.detail).toMatch(/Nearest valid names: [A-Z_0-9]+(, [A-Z_0-9]+){0,2}$/);
+        }
+    });
+
+    it('lists at most three names, the closest first, standard functions and the functions of the project alike', () => {
+        const error = failure('  n := MAXX(n, 1);', '');
+        expect(error.code).toBe('UNKNOWN_FUNCTION');
+        const names = error.detail.split('Nearest valid names: ')[1]!.split(', ');
+        expect(names.length).toBeLessThanOrEqual(3);
+        expect(names[0]).toBe('MAX');
+
+        const source = 'FUNCTION Twice : INT\nVAR_INPUT v : INT; END_VAR\n  Twice := v * 2;\nEND_FUNCTION\n' + inProgram('  n := Twise(n);');
+        try {
+            compileToBinary(source);
+            throw new Error('built');
+        } catch (e) {
+            expect((e as CompilerError).detail).toContain('Nearest valid names: Twice');
+        }
+    });
+
+    it('lists no name when nothing is near, and still says the function does not exist', () => {
+        const error = failure('  n := QQQQQQQQQQ(n);');
+        expect(error.code).toBe('UNKNOWN_FUNCTION');
+        expect(error.detail).toContain("There is no function 'QQQQQQQQQQ'");
+        expect(error.detail).not.toContain('Nearest');
+    });
+
+    it('a call statement of a name that is neither a function nor an instance says the same', () => {
+        const error = failure('  Twise(1);');
+        expect(error.code).toBe('UNKNOWN_FUNCTION');
+        expect([error.line, error.column]).toEqual([5, 3]);
+        expect(error.detail).toContain("There is no function or function block instance 'Twise'");
+    });
+});
