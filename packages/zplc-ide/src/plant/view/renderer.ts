@@ -68,6 +68,8 @@ export interface PlantRenderer {
 }
 
 export interface RendererOptions {
+  /** Aborted when the view closed while the renderer loaded: its canvas may belong to another renderer by then. */
+  signal?: AbortSignal;
   quality?: QualityLevel;
   /** How long a lost context may stay lost before `unavailable` is reported. */
   restoreTimeoutMs?: number;
@@ -1214,6 +1216,8 @@ export async function loadRenderer(
       import('three/examples/jsm/environments/RoomEnvironment.js'),
       import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     ]);
+    // Two renderers on one canvas share one GL context: making the late one leaves that context in a state the other does not know of.
+    if (options.signal?.aborted) return { unavailable: 'The 3D view was closed before it loaded' };
     return createRenderer(canvas, scene, options, THREE, { RoomEnvironment, RoundedBoxGeometry });
   } catch (error) {
     return { unavailable: `The 3D view could not be loaded: ${error instanceof Error ? error.message : String(error)}` };

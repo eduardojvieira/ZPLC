@@ -72,6 +72,16 @@ describe('renderer', () => {
     }
   });
 
+  it('VIS-006 a view that closed while its renderer loaded never takes the GL context of the canvas', async () => {
+    let contexts = 0;
+    const canvas = { getContext: () => (contexts++, null) } as unknown as HTMLCanvasElement;
+    const closed = new AbortController();
+    const loading = loadRenderer(canvas, scene, { quality: 'low', signal: closed.signal });
+    closed.abort();
+    expect('unavailable' in (await loading)).toBe(true);
+    expect(contexts).toBe(0);
+  });
+
   it('VIS-006 a lost context emits lost and a restored one emits restored', () => {
     const { canvas, handlers } = fakeCanvas();
     const events: string[] = [];
