@@ -58,9 +58,10 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     const app = await browserApp();
     await app.open({ name: 'main.st', language: 'ST', content: ST });
     await caretOnBlankLine(app);
+    await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    const option = await app.axNode('option', /^x\b/);
+    const option = await app.axNodeOrSuggestState('option', /^x\b/);
     expect(option.name).toContain('x');
     await app.type('x');
     await app.press('Enter');
@@ -69,6 +70,20 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
       `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); return ` +
         `s.loadedFiles.get(s.activeFileId)?.content.includes('\\nx\\n'); })`,
     );
+  });
+
+  test('the state a failed Ctrl+Space wait reports names the widget, the focus, the mode and the keys seen', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.st', language: 'ST', content: ST });
+    await caretOnBlankLine(app);
+    await app.watchKeys();
+    await app.press('Ctrl+ ');
+    await app.axNode('option', /^x\b/);
+    const state = JSON.parse(await app.suggestState()) as { widgets: Array<{ options: number }>; keysSeen: string[]; modes: string[] };
+    expect(state.keysSeen.some((key) => key.startsWith(' /Space+ctrl'))).toBe(true);
+    expect(state.modes.length).toBeGreaterThan(0);
+    expect(state.widgets[0]!.options).toBeGreaterThan(0);
+    await expect(app.axNodeOrSuggestState('option', 'no such option', 500)).rejects.toThrow(/suggest state: \{"widgets":\[/);
   });
 
   test('a statement that does not parse is reported with its position and the report clears when it is fixed', async () => {
@@ -201,8 +216,9 @@ describe('Instruction List editor in a browser (VF-007, LNG-015)', () => {
     await app.open({ name: 'main.il', language: 'IL', content: IL });
     await caretOnBlankLine(app);
     await app.type('LD ');
+    await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    await app.axNode('option', /^x\b/);
+    await app.axNodeOrSuggestState('option', /^x\b/);
   });
 });

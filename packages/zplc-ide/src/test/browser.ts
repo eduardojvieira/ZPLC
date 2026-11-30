@@ -111,6 +111,38 @@ export class BrowserApp {
     await this.cdp.command('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
   }
 
+  /** Starts recording the keydown events that reach the window (capture phase), for `suggestState`. */
+  async watchKeys(): Promise<void> {
+    await this.eval(
+      `(() => { const w = window; w.__zplcKeys = []; window.addEventListener('keydown', (e) => w.__zplcKeys.push(` +
+        `e.key + '/' + e.code + (e.ctrlKey ? '+ctrl' : '') + (e.defaultPrevented ? '+prevented' : '')), true); return true; })()`,
+    );
+  }
+
+  /**
+   * What decides why a suggestion list is not there: the suggest widget (visible, class, its text and message), the element that
+   * holds the focus, the language mode of the editor, and the keydown events `watchKeys` saw. Diagnostic text for a failed wait.
+   */
+  async suggestState(): Promise<string> {
+    return await this.eval<string>(
+      `JSON.stringify({ widgets: [...document.querySelectorAll('.suggest-widget')].map((el) => ({ class: el.className, ` +
+        `visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display, text: el.innerText.slice(0, 120), ` +
+        `message: el.querySelector('.message')?.textContent ?? null, options: el.querySelectorAll('[role="option"]').length })), ` +
+        `activeElement: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className) : null, ` +
+        `modes: [...document.querySelectorAll('.monaco-editor')].map((el) => el.getAttribute('data-mode-id')), ` +
+        `keysSeen: window.__zplcKeys ?? 'not watched', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })`,
+    );
+  }
+
+  /** `axNode`, and when it times out, the message also says what `suggestState` found. */
+  async axNodeOrSuggestState(role: string, name: string | RegExp, timeoutMs = DEFAULT_WAIT_MS): Promise<AxNode> {
+    try {
+      return await this.axNode(role, name, timeoutMs);
+    } catch (error) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; suggest state: ${await this.suggestState()}`);
+    }
+  }
+
   /** Types printable text the way the keyboard does, one key at a time. */
   async type(text: string): Promise<void> {
     for (const char of text) await this.press(char);
