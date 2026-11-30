@@ -4,7 +4,7 @@
   "summary": "Write one holding register through a Modbus TCP block, read it back once the write is done, and report whether the value that came back is the one you sent.",
   "scope": "The Modbus server in this lesson is a loopback double that ZPLC starts inside the simulation session, on this computer. The scenario shows how the blocks and their handshake behave against that double; it does not show that a real controller, drive or gateway accepts the same request, and it says nothing about wiring, network timing or a real device.",
   "objectives": [
-    "Write a holding register with MB_WRITE_HREG and read it back with MB_READ_HREG, in that order, using the DONE output of the first block as the trigger of the second.",
+    "Write a holding register with MB_WRITE_HREG, then read it back with MB_READ_HREG once the write has finished.",
     "Compare the value read with the value written, and report an ERROR from either block.",
     "Say what a loopback double shows and what it does not show."
   ],
@@ -24,7 +24,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter writes register 8 but never reads it back, so Match stays OFF; call MB_READ_HREG on the same register when Wr.DONE is TRUE, turn Match ON when Rd.DONE is TRUE and Rd.VALUE equals 1234, and turn Failed ON when Wr.ERROR or Rd.ERROR is TRUE.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter writes register 8 but never reads it back, so Match stays OFF. Read register 8 once the write is done: Match must be ON when the value that came back is 1234, and Failed must be ON when either block reports an error.",
       "checkpoint": "Check reports the scenario of this lesson as passed."
     },
     {
@@ -49,14 +49,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "MB_READ_HREG has the same pins as MB_WRITE_HREG, and its EN can be the DONE output of the writer, so the read starts on the rising edge of Wr.DONE."
+      "text": "Compare the pins of MB_READ_HREG with those of MB_WRITE_HREG, and look at which output of the writer says that its request has finished."
     },
     {
       "level": 2,
-      "text": "Rd(EN := Wr.DONE, PROTO := 1, SLAVE_ID := 1, ADDR := 8, COUNT := 1, HOST := '127.0.0.1', PORT := 502); Match := Rd.DONE AND (Rd.VALUE = 1234); Failed := Wr.ERROR OR Rd.ERROR;"
+      "text": "MB_READ_HREG has the same pins as MB_WRITE_HREG, and its EN can be the DONE output of the writer, so the read starts on the rising edge of Wr.DONE. Rd(EN := Wr.DONE, PROTO := 1, SLAVE_ID := 1, ADDR := 8, COUNT := 1, HOST := '127.0.0.1', PORT := 502); Match := Rd.DONE AND (Rd.VALUE = 1234); Failed := Wr.ERROR OR Rd.ERROR;"
     }
   ],
   "faultCases": [
-    "The starter writes register 8 but never reads it back, so Match stays OFF; call MB_READ_HREG on the same register when Wr.DONE is TRUE, turn Match ON when Rd.DONE is TRUE and Rd.VALUE equals 1234, and turn Failed ON when Wr.ERROR or Rd.ERROR is TRUE."
+    "The starter writes register 8 but never reads it back, so Match stays OFF. Read register 8 once the write is done: Match must be ON when the value that came back is 1234, and Failed must be ON when either block reports an error."
   ]
 }
