@@ -48,6 +48,7 @@ export const PLATFORM_NOT_POSSIBLE: Partial<Record<NodeJS.Platform, Record<strin
     '53 Ctrl+R in the development host asks before it discards unsaved work, through a real key press': XDOTOOL,
   },
   darwin: {
+    'CRS-025 the first plant lesson is followed word for word until Learn shows it passed': NO_WEBGL,
     '35 A long test run can be cancelled and leaves no process behind': PROC,
     '53 Ctrl+R in the development host asks before it discards unsaved work, through a real key press': XDOTOOL,
     'VIS-002 the first view fits the 21 scenes at four panel sizes and no box is drawn twice (real window, software GL)': NO_WEBGL,
@@ -172,18 +173,18 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   if (journey.example !== 'none') cpSync(join(packageRoot, 'projects', journey.example), project, { recursive: true });
   let launched: Awaited<ReturnType<typeof launchApp>> | undefined;
   try {
-    launched = await launchApp(harness, root, journey.environment);
+    launched = await launchApp(harness, root, journey.environment, journey.gl);
     const notes: string[] = [];
     const relaunch = async () => {
       notes.push(...launched!.notes);
       await launched!.stop();
-      launched = await launchApp(harness, root, journey.environment);
+      launched = await launchApp(harness, root, journey.environment, journey.gl);
       return launched.app;
     };
     const crash = async () => {
       notes.push(...launched!.notes);
       await launched!.crash();
-      launched = await launchApp(harness, root, journey.environment);
+      launched = await launchApp(harness, root, journey.environment, journey.gl);
       return launched.app;
     };
     const capMs = (journeyCapSeconds() ?? 0) * 1000;

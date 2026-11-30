@@ -41,6 +41,7 @@ import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
 import { journeysCourse } from './journeys/plantCourse';
+import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
@@ -71,6 +72,8 @@ export interface Journey {
   partly: string[];
   /** Added to the environment of the app: a journey that needs it started in a particular way (ZPLC_RUNTIME=wasm, for one). */
   environment?: Record<string, string>;
+  /** Started with WebGL 2 in software: a journey that watches the 3D view. */
+  gl?: true;
   run(app: App, context: JourneyContext): Promise<void>;
 }
 
@@ -8558,4 +8561,20 @@ export const JOURNEYS: Journey[] = [
   ...journeysSorting,
   ...journeysStations,
   ...journeysCourse,
+  {
+    // CRS-025: the first lesson of the course, followed sentence by sentence from the text Learn shows (journeys/courseText.ts).
+    name: 'CRS-025 the first lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    run: followFirstLesson,
+  },
+  {
+    name: 'CRS-025 the first plant lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    gl: true,
+    run: followFirstPlantLesson,
+  },
 ];
