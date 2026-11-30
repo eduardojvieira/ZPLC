@@ -189,7 +189,8 @@ describe('Learn lesson catalog', () => {
     expect(en[3]?.stages[1]?.checkpoint).toBe(
       'Belt ON 10–40; Diverter ON only 30; FaultLamp ON and Belt OFF 50–80. Reset at 60 does not release while JamDetected remains active.',
     );
-    for (const name of ['Requested', 'Faulted', 'MetalLatched']) expect(es[3]?.stages[0]?.body).toContain(name);
+    for (const name of ['Requested', 'MetalLatched']) expect(es[3]?.stages[0]?.body).toContain(name);
+    for (const lesson of [es[3], en[3]]) expect(lesson?.hints.at(-1)).toContain('Faulted');
     expect(es[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 a 30, jam 50');
     expect(en[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 at 30, jam 50');
     expect(es[3]?.stages[5]?.body).toBe('La aserción NEVER cubre DiverterCommand ON con BeltCommand OFF solo en este escenario.');
