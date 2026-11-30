@@ -25,8 +25,13 @@ const itNative = (process.platform === 'win32' ? () => undefined : itNativeRunti
 // Registered only on Windows, not skipped elsewhere: a skip on Linux would read as a missing binary to the VF-023 guard.
 if (process.platform === 'win32') {
   itNativeRuntime(`on Windows the runtime says "${LINK_UNAVAILABLE}" and exits 1`, () => {
-    const result = spawnSync(nativeRuntimeBinary, ['--device-link'], { encoding: 'utf8', input: '', timeout: 10_000 });
-    expect(result.status).toBe(1);
+    // No stdin pipe: the runtime exits without reading it, and the write side of a pipe nobody reads is an error on Windows.
+    const result = spawnSync(nativeRuntimeBinary, ['--device-link'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 10_000,
+    });
+    expect([result.status, result.signal, String(result.error)]).toEqual([1, null, 'undefined']);
     expect(result.stderr).toContain(LINK_UNAVAILABLE);
   });
 }
