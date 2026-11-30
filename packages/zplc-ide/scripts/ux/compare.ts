@@ -126,25 +126,37 @@ export function diffPictures(a: Png, b: Png, canvases: Rect[]): PictureDiff {
 export const withinRule = (diff: PictureDiff): boolean =>
   diff.sameSize && diff.outside === 0 && diff.insideMax <= 2 && diff.inside <= diff.canvasArea * 0.001;
 
-if (import.meta.main) {
-  const [a, b] = Bun.argv.slice(2).filter((arg) => !arg.startsWith('--'));
-  if (!a || !b) throw new Error('usage: bun scripts/ux/compare.ts <folder of run A> <folder of run B>');
-  const manifest = JSON.parse(readFileSync(join(a, 'manifest.json'), 'utf8')) as {
-    captures: Array<{ file: string; canvases?: Rect[] }>;
-  };
+type Listed = { captures: Array<{ file: string; canvases?: Rect[] }> };
+const listed = (folder: string) => JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as Listed;
+
+/** Compares every picture of either run: one that only one run has is reported, never skipped. */
+export function compareRuns(a: string, b: string): { lines: string[]; compared: number; broken: number } {
+  const lines: string[] = [];
+  const first = listed(a).captures;
+  const inA = new Set(first.map((capture) => capture.file));
   let broken = 0;
-  for (const capture of manifest.captures) {
+  for (const capture of first) {
     const other = join(b, capture.file);
     if (!existsSync(other)) {
-      console.log(`missing in B: ${capture.file}`);
+      lines.push(`missing in B: ${capture.file}`);
       broken++;
       continue;
     }
     const diff = diffPictures(decodePng(readFileSync(join(a, capture.file))), decodePng(readFileSync(other)), capture.canvases ?? []);
     if (withinRule(diff)) continue;
     broken++;
-    console.log(`DIFF ${capture.file}: ${JSON.stringify(diff)}`);
+    lines.push(`DIFF ${capture.file}: ${JSON.stringify(diff)}`);
   }
-  console.log(`${manifest.captures.length} pictures compared, ${broken} outside the rule`);
+  const onlyInB = listed(b).captures.filter((capture) => !inA.has(capture.file));
+  for (const capture of onlyInB) lines.push(`missing in A: ${capture.file}`);
+  return { lines, compared: first.length + onlyInB.length, broken: broken + onlyInB.length };
+}
+
+if (import.meta.main) {
+  const [a, b] = Bun.argv.slice(2);
+  if (!a || !b) throw new Error('usage: bun scripts/ux/compare.ts <folder of run A> <folder of run B>');
+  const { lines, compared, broken } = compareRuns(a, b);
+  for (const line of lines) console.log(line);
+  console.log(`${compared} pictures compared, ${broken} outside the rule`);
   process.exit(broken === 0 ? 0 : 1);
 }

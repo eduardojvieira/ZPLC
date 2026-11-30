@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-import { decodePng, diffPictures, withinRule } from './compare';
+import { compareRuns, decodePng, diffPictures, withinRule } from './compare';
 
 /** A PNG of RGBA pixels (8 bits, filter 0): enough to test the comparison without a library. */
 function png(width: number, height: number, pixel: (x: number, y: number) => [number, number, number, number]): Buffer {
@@ -64,5 +67,40 @@ describe('the tolerance of two pictures of one build (UXV-003)', () => {
 
   test('UXV-003 pictures of different sizes are never within the rule', () => {
     expect(withinRule(diffPictures(decodePng(base), decodePng(png(90, 100, grey)), [canvas]))).toBe(false);
+  });
+});
+
+describe('the pictures of two runs (UXV-003)', () => {
+  const folder = (files: Record<string, Buffer>, listed: string[]) => {
+    const dir = mkdtempSync(join(tmpdir(), 'uxv-compare-'));
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ captures: listed.map((file) => ({ file })) }));
+    for (const [file, bytes] of Object.entries(files)) writeFileSync(join(dir, file), bytes);
+    return dir;
+  };
+  const picture = png(10, 10, grey);
+
+  test('UXV-003 a picture that exists only in run B is reported, and the runs are not the same', () => {
+    const a = folder({ 'one.png': picture }, ['one.png']);
+    const b = folder({ 'one.png': picture, 'two.png': picture }, ['one.png', 'two.png']);
+    try {
+      const result = compareRuns(a, b);
+      expect(result.broken).toBe(1);
+      expect(result.lines).toContain('missing in A: two.png');
+    } finally {
+      rmSync(a, { recursive: true });
+      rmSync(b, { recursive: true });
+    }
+  });
+
+  test('UXV-003 a picture only in run A is still reported, and two equal runs have nothing broken', () => {
+    const a = folder({ 'one.png': picture, 'two.png': picture }, ['one.png', 'two.png']);
+    const b = folder({ 'one.png': picture }, ['one.png']);
+    const same = folder({ 'one.png': picture, 'two.png': picture }, ['one.png', 'two.png']);
+    try {
+      expect(compareRuns(a, b).lines).toContain('missing in B: two.png');
+      expect(compareRuns(a, same).broken).toBe(0);
+    } finally {
+      for (const dir of [a, b, same]) rmSync(dir, { recursive: true });
+    }
   });
 });
