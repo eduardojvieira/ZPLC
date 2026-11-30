@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "title": "Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor",
-  "summary": "Conecte un permisivo al reinicio de un biestable RS para que el motor funcione solo mientras la protección esté cerrada, y compruébelo con la planta del motor y su realimentación de velocidad.",
+  "summary": "Haga que un motor funcione solo mientras su protección esté cerrada, de modo que una protección abierta lo detenga y Start no pueda volver a ponerlo en marcha, y compruébelo con la planta del motor y su realimentación de velocidad.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra una función de seguridad, el cableado de la protección ni el tiempo de parada.",
   "objectives": [
     "Distinga un permisivo, una condición que debe ser TRUE para que la salida esté en ON, de una orden.",
-    "Conecte el permisivo al reinicio de un biestable RS, que es dominante al reinicio, para que una protección abierta suelte el motor y además impida que Start lo rearranque."
+    "Haga que una protección abierta suelte un motor en marcha e impida que Start lo arranque mientras la protección siga abierta."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MotorPlant.fbd.json un bloque RS llamado Hold activa Command con Start y lo reinicia con Stop, y un bloque AND activa Running cuando la planta informa AtSpeed. Agregue GuardClosed como permisivo: cuando la protección está abierta el reinicio debe ser TRUE, de modo que Command caiga y Start no pueda rearrancarlo.",
+      "body": "En src/MotorPlant.fbd.json un bloque RS llamado Hold activa Command con Start y lo reinicia con Stop, y un bloque AND activa Running cuando la planta informa AtSpeed. Nada lee todavía GuardClosed. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop.",
       "checkpoint": "Command está en ON solo mientras la protección está cerrada, y Running sigue necesitando el AtSpeed de la planta."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del diagrama inicial, guárdelo y pulse Comprobar: El diagrama inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo; reinicie el bloque RS siempre que la protección esté abierta. Coloque un bloque NOT sobre GuardClosed y un bloque OR con Stop y la salida del bloque NOT, y luego conecte la salida del OR a Hold.R1 en lugar del cable que viene de Stop.",
-      "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo. Command debe estar en ON solo mientras la protección está cerrada, hagan lo que hagan Start y Stop, y Running debe seguir esperando el AtSpeed de la planta.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección, con la planta del motor respondiendo a sus salidas.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con la planta del motor respondiendo a sus salidas.",
       "checkpoint": "El escenario se llama MotorInterlock y contiene {{assertions}} aserciones."
     },
     {
@@ -41,21 +41,21 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "¿Por qué la protección llega al reinicio del bloque RS y no solo a Start? Ponga un bloque AND de Start y GuardClosed en S y deje R1 conectado solo a Stop, y vea qué aserción falla.",
-      "checkpoint": "Un permisivo que condiciona solo a Start deja que un motor en marcha ignore una protección abierta. El escenario muestra solo la lógica; no es una función de seguridad ni reemplaza un enclavamiento de protección diseñado para seguridad."
+      "body": "Una vez que pase, diga qué debe hacer una protección abierta con un motor que ya está en marcha, y qué debe hacer con una pulsación de Start. Después busque la aserción que falla si la protección solo bloquea la pulsación de Start.",
+      "checkpoint": "Una protección que solo bloquea Start deja que un motor en marcha ignore una protección abierta: Command sigue en ON a los {{t:50}} ms. El escenario muestra solo la lógica."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Command puede estar en ON solo si la protección está cerrada, Stop no está pulsado, y Start se pulsó o Command ya estaba en ON. El bloque RS recuerda el arranque, y su reinicio gana sobre su activación."
+      "text": "Siga, conexión por conexión, qué le pasa a Command cuando GuardClosed pasa a FALSE a los {{t:50}} ms. ¿Qué bloque lee GuardClosed?"
     },
     {
       "level": 2,
-      "text": "Coloque un bloque NOT sobre GuardClosed, un bloque OR con Stop y la salida del NOT, y conecte la salida del OR a Hold.R1. Deje Start en Hold.S."
+      "text": "Command puede estar en ON solo si la protección está cerrada, Stop no está pulsado, y Start se pulsó o Command ya estaba en ON. El bloque RS recuerda el arranque, y su reinicio gana sobre su activación. Coloque un bloque NOT sobre GuardClosed, un bloque OR con Stop y la salida del NOT, y conecte la salida del OR a Hold.R1. Deje Start en Hold.S."
     }
   ],
   "faultCases": [
-    "El diagrama inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo; reinicie el bloque RS siempre que la protección esté abierta."
+    "El proyecto inicial no tiene un permisivo en la protección, así que cuando la protección se abre a los {{t:50}} ms el motor sigue en marcha y Start puede rearrancarlo."
   ]
 }
