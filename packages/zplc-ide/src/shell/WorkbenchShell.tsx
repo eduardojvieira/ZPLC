@@ -134,11 +134,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
 
   const follow =
     (visible: boolean, set: (visible: boolean) => void) =>
-    (size: PanelSize, _id: string | number | undefined, previous: PanelSize | undefined): void => {
+    (size: PanelSize): void => {
       const shown = size.inPixels > 0;
-      // Only a panel that crosses zero was opened or closed by its separator. The panel reports its size again when it is registered
-      // anew (with no previous size), and while a sidebar opens or closes it is still at the size it had: neither is the person's.
-      if (previous === undefined || shown === previous.inPixels > 0) return;
       if (shown !== visible) set(shown);
     };
 

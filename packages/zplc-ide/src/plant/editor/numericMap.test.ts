@@ -93,6 +93,7 @@ describe('numeric map editor', () => {
     const table = dom.screen.getByRole('table', { name: 'Signals of the scene' });
     const direction = (signal: string) => table.querySelector(`tr[data-signal="${signal}"]`)!.querySelectorAll('td')[1]!.textContent;
     expect(tank.map((s) => direction(s.name))).toEqual(['Sensor', 'Command', 'Sensor']);
+    expect(table.querySelector('tr[data-signal="Tank1.alarm"] td')!.textContent).toBe('BOOL');
   });
 
   it('SCN-013 a tank scene generates REAL and INT declarations with their unit', () => {

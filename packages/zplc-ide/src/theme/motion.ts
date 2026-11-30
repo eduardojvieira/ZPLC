@@ -1,5 +1,5 @@
 /**
- * Reduced motion (UX-027). The stylesheet shortens every CSS transition and animation under `prefers-reduced-motion`
+ * Reduced motion (UX-027). The stylesheet removes every CSS transition and shortens every animation under `prefers-reduced-motion`
  * (src/index.css); an animation that script starts, such as the camera of a diagram, asks here for its length.
  */
 export function prefersReducedMotion(): boolean {

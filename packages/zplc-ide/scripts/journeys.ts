@@ -1153,8 +1153,6 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
   await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
 
   // 4. deploy by a human action to the emulated device, run it there, and watch the same value change
-  if (process.platform === 'win32')
-    notPossible('the emulated device is the native runtime with --device-link, which the Windows build does not serve');
   const device = await attachEmulatedDevice(app, runtime, CHAIN_BOARD);
   try {
     await chooseTarget(app, CHAIN_BOARD);
@@ -1213,6 +1211,8 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
             `; the shell saw ${JSON.stringify(device.transcript.slice(-40).map((line) => line.slice(0, 40)))}`,
         );
       });
+    if (process.platform === 'win32')
+      notPossible('the emulated device is the native runtime with --device-link, which the Windows build does not serve');
     if ((await watchValue(app, CHAIN_WATCHED)) === null) await watch(app, CHAIN_WATCHED);
     const onDevice = new Set<string | null>();
     // The program blinks every half second, and the bound has to end before the cap of the journey (300 s on Windows), which says
@@ -6291,7 +6291,7 @@ export const JOURNEYS: Journey[] = [
       /**
        * Start a lesson from the Learn home, build, connect and run it, then stop, put the reference solution in its program and check it.
        */
-      const doLesson = async (id: string, start: Target, running: () => Promise<void>) => {
+      const doLesson = async (id: string, start: Target, running: () => Promise<void>, graded = true) => {
         const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!;
         await app.click(start, `Start for ${id}`);
         await practiceFromReading(app, Boolean(entry.reading));
@@ -6310,6 +6310,7 @@ export const JOURNEYS: Journey[] = [
         await running();
         await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
         await app.until('the program to stop', async () => (await app.visible(button('Run (F5)', 'prefix'))) || undefined);
+        if (!graded) return;
         writeFileSync(
           join(root, 'profile', 'learn-workspaces', id, entry.starter.program),
           disk(join(packageRoot, 'projects', entry.solution.project, entry.solution.program)),
@@ -6349,16 +6350,19 @@ export const JOURNEYS: Journey[] = [
       );
 
       // A Communications lesson (module 10): its blocks talk to the Modbus server and MQTT broker of the simulation, on this computer.
-      // The Windows simulator has no loopback endpoints: there the first lesson is measured, and the journey ends as not possible.
+      // The Windows simulator has no loopback endpoints: there the lesson opens, says so, builds and runs, and only its grade is not
+      // possible.
       const loopback = process.platform !== 'win32';
       const communications = courseOrder(LESSON_INDEX).find((lesson) => lesson.module === 10 && lesson.tracks.includes('simulation'))!;
-      if (loopback) {
-        await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
-        await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
-        await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
-        const startCommunications = css(`[data-learn-start="${communications.id}"]`);
-        await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
-        await doLesson(communications.id, startCommunications, async () => {
+      await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
+      await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
+      await app.click(css('[data-learn-unlock-all]'), 'the Unlock all lessons switch');
+      const startCommunications = css(`[data-learn-start="${communications.id}"]`);
+      await app.until(`${communications.id} to be available`, async () => (await app.clickable(startCommunications)) || undefined);
+      await doLesson(
+        communications.id,
+        startCommunications,
+        async () => {
           // The program runs against the loopback endpoints: it keeps scanning and no communication block reports that its peer is
           // unavailable.
           await app.until('the scans to be counted', async () => (await cycles(app)) >= 50 || undefined, 45_000);
@@ -6366,8 +6370,11 @@ export const JOURNEYS: Journey[] = [
             !/unavailable in simulation/i.test(await app.text()),
             'A communication block reports that its endpoint is unavailable in simulation.',
           );
-        });
-      }
+          if (!loopback)
+            assert(await app.visible(css('[data-guide-comm-limit]')), 'The Guide does not say the lesson is not available on Windows.');
+        },
+        loopback,
+      );
 
       // Both grades are recorded as passes in the progress of this fresh profile.
       const progressFile = join(root, 'profile', 'zplc-learn-progress.v2.json');
