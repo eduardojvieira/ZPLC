@@ -156,6 +156,7 @@ const SHOWN: Record<string, string> = {
   'activity.tests': 'normal',
   'editor.config.tasks': 'normal',
   'editor.config.io': 'normal',
+  'editor.config.plantMap': 'normal',
   'secondary.inspector': 'no element',
   'results.watch': 'offline',
   'results.output': 'normal',
@@ -195,8 +196,6 @@ const REASONS: Record<string, string> = {
     'the live plant shows when the lesson plant map binds to the compiled program (the I/O map of a debug map), which needs a build; ' +
     'a capture runs no build',
   'plant.faceplate': 'shown only while a program runs, which a capture never starts',
-  'editor.config.plantMap':
-    'on this branch the plant-map item of the navigator opens the plant document (editor.plant); it becomes a config editor with U3-P4',
   'learn.result': 'shown only after learn.check grades a lesson, which runs the program',
   'dialog.modal': 'a generic modal with no command of its own: each dialog above is one of them',
 };
