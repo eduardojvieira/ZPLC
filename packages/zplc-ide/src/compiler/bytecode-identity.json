@@ -312,5 +312,7 @@
   "conformance/lng/lng-028-ld-parallel-comparisons-are-an-or.ld.json": "8e8ca5cda3f9d52227ff184dc1168d1310512f956b14921a168d648ace3d62ab",
   "conformance/lng/lng-028-ld-real-operands.ld.json": "e70d270ae7bd124372535863de7a1b7c3e2e741e7c049ca669789ff09722cb91",
   "conformance/lng/lng-028-ld-type-error-names-the-box.ld.json": "error:TYPE_MISMATCH",
-  "conformance/lng/lng-028-ld-undeclared-operand-names-the-box.ld.json": "error:TRANSLATION_FAILED"
+  "conformance/lng/lng-028-ld-undeclared-operand-names-the-box.ld.json": "error:TRANSLATION_FAILED",
+  "projects/timer_pulse_tp": "28882a6553970ec4d771dca9ed4a954150e85c41b329b18a26e653c01010d1b9",
+  "projects/timer_pulse_tp_starter": "4835207744b847d850763be25fcf3e230fb0306560a3bcd15f04e4d18c45ffd3"
 }

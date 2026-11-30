@@ -854,19 +854,32 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
 
   it('PLS-005 two views of the session show the same selection after a select in one of them', async () => {
     const { usePlantEdit } = await import('../editSession');
-    const { EditorPanel } = await import('../editor/EditorPanel');
+    const { PartList } = await import('../editor/PartList');
     function SecondView() {
       const editor = usePlantEdit((state) => state.editor);
-      const mapEditor = usePlantEdit((state) => state.mapEditor);
       usePlantEdit((state) => state.version);
-      return editor && mapEditor ? <EditorPanel editor={editor} mapEditor={mapEditor} stopped catalogue={catalogue} /> : null;
+      const state = editor?.state();
+      return editor && state ? (
+        <PartList
+          parts={state.scene.parts}
+          catalogue={catalogue.list()}
+          locale="en"
+          selection={state.selection}
+          problems={state.problems}
+          disabled={false}
+          onSelect={(id) => editor.select(id)}
+          onAdd={() => {}}
+          onDuplicate={() => {}}
+          onRemove={() => {}}
+        />
+      ) : null;
     }
     const r = rig();
     dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
     await ready();
     await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
     const second = dom.render(<SecondView />).container;
-    // the first view is the Plant activity, the second the part list of an editor panel
+    // the first view is the Plant activity, the second a second part list
     const first = dom.render(<PlantActivityView />).container;
     const id = (r.scenes[0]!.parts[1] as { id: string }).id;
     const pressed = (root: HTMLElement) => root.querySelector(`[data-part="${id}"] [aria-pressed="true"]`);

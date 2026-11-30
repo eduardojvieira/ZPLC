@@ -88,6 +88,13 @@ describe('numeric map editor', () => {
     }
   });
 
+  it('SCN-011 the table is named and each row says whether its signal is a command or a sensor', () => {
+    dom.render(createElement(SignalTable, { signals: tank, bindings: {}, problems: [], disabled: false, onBind() {}, onUnbind() {} }));
+    const table = dom.screen.getByRole('table', { name: 'Signals of the scene' });
+    const direction = (signal: string) => table.querySelector(`tr[data-signal="${signal}"]`)!.querySelectorAll('td')[1]!.textContent;
+    expect(tank.map((s) => direction(s.name))).toEqual(['Sensor', 'Command', 'Sensor']);
+  });
+
   it('SCN-013 a tank scene generates REAL and INT declarations with their unit', () => {
     const text = generateDeclarations(
       [...tank, { name: 'Tank1.count', direction: 'sensor', type: 'INT', unit: 'pcs', range: { min: 0, max: 9 } }],
