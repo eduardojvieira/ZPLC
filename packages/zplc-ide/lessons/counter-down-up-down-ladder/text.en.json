@@ -55,7 +55,5 @@
       "text": "Draw two rungs. In rung 1 put the contact CarOut, a normally closed contact of Empty and the coil ExitFlag. In rung 2 put the contact CarIn, a normally closed contact of Full and a CTUD block bound to the declared instance Cars: leave CU connected to the contacts, set CD to ExitFlag, R to Clear, LD to FALSE and PV to 3, and bind its output QU to Full and its output QD to Empty. PV is the capacity of the car park. QU is TRUE while the count is at PV or above, and QD is TRUE while it is at zero or below, so each lamp copies one of them. Each gate reads the lamp as the counter left it in the scan before, so CarIn cannot reach CU while Full is ON, and CarOut cannot reach CD while Empty is ON: the signals at {{t:700}} and {{t:1500}} ms do not reach the counter."
     }
   ],
-  "faultCases": [
-    "The starting program has no rung, so it never writes the lamps and Empty is OFF at {{t:50}} ms, when no car is inside."
-  ]
+  "faultCases": ["The starting program has no rung, so it never writes the lamps and Empty is OFF at {{t:50}} ms, when no car is inside."]
 }

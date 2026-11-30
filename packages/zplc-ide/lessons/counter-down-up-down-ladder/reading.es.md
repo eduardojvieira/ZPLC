@@ -75,16 +75,16 @@ caption: BoxIn alimenta CU y BoxOut alimenta CD del bloque CTUD Level; QU encien
 
 ZPLC ejecutó este programa y esto es lo que hicieron la cuenta y sus salidas:
 
-| Lo que llegó          | CV  | QU  | QD  |
-| --------------------- | --- | --- | --- |
-| Todavía nada          | 0   | OFF | ON  |
-| Dos flancos en CU     | 2   | OFF | OFF |
-| Tres flancos en CU    | 3   | ON  | OFF |
-| Cinco flancos en CU   | 5   | ON  | OFF |
-| Luego dos flancos CD  | 3   | ON  | OFF |
-| Luego uno más         | 2   | OFF | OFF |
-| Luego dos más         | 0   | OFF | ON  |
-| Luego dos más         | -2  | OFF | ON  |
+| Lo que llegó         | CV  | QU  | QD  |
+| -------------------- | --- | --- | --- |
+| Todavía nada         | 0   | OFF | ON  |
+| Dos flancos en CU    | 2   | OFF | OFF |
+| Tres flancos en CU   | 3   | ON  | OFF |
+| Cinco flancos en CU  | 5   | ON  | OFF |
+| Luego dos flancos CD | 3   | ON  | OFF |
+| Luego uno más        | 2   | OFF | OFF |
+| Luego dos más        | 0   | OFF | ON  |
+| Luego dos más        | -2  | OFF | ON  |
 
 La cuenta pasó de PV, hasta cinco, y bajó de cero, hasta menos dos. `QU` y `QD` siguen a la cuenta: ninguna de las dos la detiene. Pruébelo en el laboratorio.
 
