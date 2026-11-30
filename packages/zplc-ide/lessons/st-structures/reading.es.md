@@ -1,6 +1,6 @@
 ## Una estructura agrupa las señales de una máquina
 
-Una máquina llenadora tiene varios valores que van juntos: el nivel hasta el que llena y si tapa la botella. Guardados como variables sueltas, viajan por separado. Un `STRUCT` es un tipo que los agrupa bajo un solo nombre. Un tipo se declara una vez, antes de usarlo, y después cualquier cantidad de variables puede tenerlo:
+Una máquina llenadora tiene varios valores que van juntos: el nivel hasta el que llena y si tapa la botella. Guardados como variables sueltas, viajan por separado. Un `STRUCT` es un tipo que los agrupa bajo un solo nombre. Un tipo se declara una vez, y después cualquier cantidad de variables puede tenerlo:
 
 ```st
 TYPE Product : STRUCT Level : INT; Cap : BOOL; END_STRUCT END_TYPE
@@ -15,7 +15,7 @@ Una variable del tipo guarda un valor por cada miembro. Los miembros se leen y s
 
 ## Asignar una estructura completa
 
-Una estructura completa puede estar a ambos lados de `:=`. `Active := Small;` copia cada miembro de `Small` en `Active`, tal como están cuando se ejecuta la sentencia. La copia es un valor aparte: cuando `Small.Level` cambia más tarde, `Active.Level` se queda donde estaba. En el programa de abajo, ZPLC mantuvo `Active.Level` en 90 mientras `Large.Level` valía 10.
+Una estructura completa puede estar a ambos lados de `:=`. `Active := Small;` copia cada miembro de `Small` en `Active`, tal como están cuando se ejecuta la instrucción. La copia es un valor aparte: cuando `Small.Level` cambia más tarde, `Active.Level` se queda donde estaba. En el programa de abajo, ZPLC mantuvo `Active.Level` en 90 mientras `Large.Level` valía 10.
 
 Ambos lados deben tener el mismo tipo. `B := A;` con `A` de tipo `Reading` y `B` de otro tipo STRUCT con los mismos miembros se rechazó con "Cannot assign Reading to 'B' of type Other". Una estructura no se puede comparar ni usar como número: `X := A = B;` con `A` y `B` del mismo tipo STRUCT se rechazó con "'A' is Reading: use one of its members or elements, or assign the whole value to a variable of the same type". Compare los miembros uno por uno.
 
@@ -27,7 +27,7 @@ Un bloque que debe cambiar la estructura de quien lo llama declara el parámetro
 
 ## Ejemplo resuelto
 
-Una máquina llenadora tiene dos productos. Un panel con dos interruptores elige el producto que ejecuta la máquina, y un tercer interruptor reajusta el grande. `Small` y `Large` guardan los ajustes de cada producto, `Active` guarda los ajustes que la máquina está usando, y el bloque `Check` dispara cuando un nivel es mayor que 80:
+Una máquina llenadora tiene dos productos. Un panel con dos interruptores elige el producto que ejecuta la máquina, y un tercer interruptor reajusta el grande. `Small` y `Large` guardan los ajustes de cada producto, `Active` guarda los ajustes que la máquina está usando, y la salida `Over` del bloque `Check` está en ON mientras un nivel es mayor que 80:
 
 ```st
 TYPE Product : STRUCT Level : INT; Cap : BOOL; END_STRUCT END_TYPE
@@ -79,11 +79,11 @@ signals:
 caption: Active conserva la copia que tomó, mientras Large se reajusta
 ```
 
-La sentencia `Active := Large;` está dentro de un `IF` y se ejecuta en cada ciclo de escaneo en que `PickLarge` está en ON. Cada vez copia los miembros que `Large` guarda en ese momento.
+La instrucción `Active := Large;` está dentro de un `IF` y se ejecuta en cada ciclo de escaneo en que `PickLarge` está en ON. Cada vez copia los miembros que `Large` guarda en ese momento.
 
 ## Errores comunes
 
-- Esperar que una copia siga a su origen. La copia guarda los valores que tenía el origen cuando se ejecutó la asignación, y solo cambia cuando una sentencia escribe en ella.
+- Esperar que una copia siga a su origen. La copia guarda los valores que tenía el origen cuando se ejecutó la asignación, y solo cambia cuando una instrucción escribe en ella.
 - Asignar entre dos tipos de estructura, aunque tengan los mismos miembros. ZPLC lo rechaza con "Cannot assign Reading to 'B' of type Other".
 - Comparar dos estructuras con `=`. Compare los miembros uno por uno.
 - Leer un miembro que el tipo no tiene. `A.Current := 3;` se rechazó con "Unknown member 'Current' on struct 'Reading'".
@@ -97,7 +97,7 @@ question: 'A y B son variables del mismo tipo STRUCT. Un programa ejecuta B := A
 options:
   - { text: 'El valor que tenía A.X cuando se ejecutó B := A;', correct: true, feedback: 'Sí. La asignación copió cada miembro. En la ejecución, Active conservó el 90 de Large mientras Large.Level valía 10.' }
   - { text: '99', feedback: 'Eso exigiría que B fuera la misma memoria que A. Una asignación de estructura completa copia; no enlaza las dos.' }
-  - { text: '0', feedback: 'La copia guarda los valores que tenía A cuando se ejecutó la sentencia, no el valor inicial del tipo.' }
+  - { text: '0', feedback: 'La copia guarda los valores que tenía A cuando se ejecutó la instrucción, no el valor inicial del tipo.' }
 ```
 
 ```quiz
@@ -118,4 +118,4 @@ options:
 
 ## Qué hará en la práctica
 
-Un motor tiene un bloque de protección que dispara por exceso de corriente, y una estructura que guarda sus lecturas. El proyecto inicial no muestra ningún disparo y no guarda ningún registro. Usted hará que la lámpara `Tripped` siga al motor, y conservará un registro de la lectura que tenía el motor cuando disparó, y luego pulsará {{ui:learn.check}}. El escenario recorre dos disparos en {{t:800}} ms.
+Un motor tiene un bloque de protección que dispara por exceso de corriente, y una estructura que guarda sus lecturas. El proyecto inicial no muestra ningún disparo y no guarda ningún registro. Usted hará que la lámpara `Tripped` siga al motor, y conservará un registro de la lectura que tenía el motor cuando se disparó, y luego pulsará {{ui:learn.check}}. El escenario recorre tres disparos en {{t:1100}} ms.

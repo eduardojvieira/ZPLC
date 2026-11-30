@@ -1,6 +1,6 @@
 ## A structure groups the signals of one machine
 
-A filling machine has several values that belong together: the level it fills to, and whether it caps the bottle. Kept as separate variables, they travel separately. A `STRUCT` is a type that groups them under one name. A type is declared once, before it is used, and then any number of variables can have it:
+A filling machine has several values that belong together: the level it fills to, and whether it caps the bottle. Kept as separate variables, they travel separately. A `STRUCT` is a type that groups them under one name. A type is declared once, and then any number of variables can have it:
 
 ```st
 TYPE Product : STRUCT Level : INT; Cap : BOOL; END_STRUCT END_TYPE
@@ -27,7 +27,7 @@ A block that must change the structure of its caller declares the parameter in `
 
 ## Worked example
 
-A filling machine has two products. A panel with two switches chooses which product the machine runs, and a third switch retunes the large one. `Small` and `Large` hold the settings of each product, `Active` holds the settings the machine is using, and the block `Check` trips when a level is above 80:
+A filling machine has two products. A panel with two switches chooses which product the machine runs, and a third switch retunes the large one. `Small` and `Large` hold the settings of each product, `Active` holds the settings the machine is using, and the output `Over` of the block `Check` is ON while a level is above 80:
 
 ```st
 TYPE Product : STRUCT Level : INT; Cap : BOOL; END_STRUCT END_TYPE
@@ -118,4 +118,4 @@ options:
 
 ## What you will do in the practice
 
-A motor has a guard block that trips on too much current, and a structure that holds its readings. The starting program shows no trip and keeps no record. You will make the lamp `Tripped` follow the motor, and keep a record of the reading the motor had when it tripped, then press {{ui:learn.check}}. The scenario goes through two trips in {{t:800}} ms.
+A motor has a guard block that trips on too much current, and a structure that holds its readings. The starting program shows no trip and keeps no record. You will make the lamp `Tripped` follow the motor, and keep a record of the reading the motor had when it tripped, then press {{ui:learn.check}}. The scenario goes through three trips in {{t:1100}} ms.

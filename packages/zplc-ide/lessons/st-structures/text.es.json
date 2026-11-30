@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "title": "Conserve la lectura que tenía un motor cuando disparó",
-  "summary": "Agrupe las lecturas de un motor en una estructura, entréguela a un bloque de función como un solo valor y conserve un registro de la lectura que tenía el motor cuando disparó.",
+  "title": "Conserve la lectura que tenía un motor cuando se disparó",
+  "summary": "Agrupe las lecturas de un motor en una estructura, entréguela a un bloque de función como un solo valor y conserve un registro de la lectura que tenía el motor cuando se disparó.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Declare un tipo STRUCT, lea y escriba sus miembros, y asigne una estructura completa a otra del mismo tipo.",
@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Motor.st las lecturas de un motor están agrupadas en una estructura de tipo Reading: Amps, la corriente en amperios, y Run, la confirmación de marcha. La estructura Live guarda las lecturas actuales del motor. Un bloque al principio del programa representa el campo: Running da Live.Run, y cada interruptor Case1 a Case4 da una corriente, 12, 35, 8 y 41 amperios; con ningún interruptor en ON, Live.Amps vale 0. El bloque de función Overload ya está escrito: dispara cuando la corriente que recibe pasa de 30 amperios, y su entrada Reset borra el disparo. Tripped debe estar en ON mientras el motor está disparado. La estructura AtTrip es el registro del motor: debe guardar la lectura que tenía Live en el instante en que el motor disparó, y conservarla, haga lo que haga Live después, hasta que el motor dispare otra vez. Cinco lámparas muestran el resultado: Tripped; RecHigh mientras AtTrip.Amps es mayor que 30; RecOver40 mientras es mayor que 40; RecRun mientras AtTrip.Run es TRUE; LiveLow mientras Live.Amps es menor que 10. Las líneas de las lámparas ya están escritas; usted escribe las líneas que hacen que Tripped y AtTrip se comporten así.",
+      "body": "En src/Motor.st las lecturas de un motor están agrupadas en una estructura de tipo Reading: Amps, la corriente en amperios, y Run, la confirmación de marcha. La estructura Live guarda las lecturas actuales del motor. Un bloque al principio del programa representa el campo: Running da Live.Run, y cada interruptor Case1 a Case4 da una corriente, 12, 35, 8 y 41 amperios; con ningún interruptor en ON, Live.Amps vale 0. El bloque de función Overload ya está escrito: dispara cuando la corriente que recibe pasa de 30 amperios, y su entrada Reset borra el disparo y, mientras está en ON, impide que el bloque dispare. Tripped debe estar en ON mientras el motor está disparado. La estructura AtTrip es el registro del motor: debe guardar la lectura que tenía Live en el instante en que el motor se disparó, y conservarla, haga lo que haga Live después, hasta que el motor se dispare otra vez. Cinco lámparas muestran el resultado: Tripped; RecHigh mientras AtTrip.Amps es mayor que 30; RecOver40 mientras es mayor que 40; RecRun mientras AtTrip.Run es TRUE; LiveLow mientras Live.Amps es menor que 10. Las líneas de las lámparas ya están escritas; usted escribe las líneas que hacen que Tripped y AtTrip se comporten así.",
       "checkpoint": "Usted puede decir qué lámparas deben estar en ON cuando el motor dispara con 35 amperios, y cuáles de ellas deben seguir en ON cuando Live llega a 41 amperios."
     },
     {
@@ -29,20 +29,20 @@
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms. El escenario ve solo las cinco lámparas: no ve si usted llamó al bloque o copió la estructura completa.",
       "checkpoint": "El escenario se llama Motor y contiene {{assertions}} aserciones."
     },
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Cada fase dura {{t:100}} ms. A los {{t:350}} ms Live guarda 41 amperios y el motor está disparado, y aun así RecHigh está en ON y RecOver40 en OFF: el registro todavía guarda los 35 amperios de los {{t:250}} ms. A los {{t:450}} ms Running está en OFF y Live guarda 8 amperios, LiveLow está en ON, y RecRun sigue en ON. A los {{t:580}} ms Reset ya borró Tripped, y el registro sigue ahí. A los {{t:650}} ms el motor disparó otra vez, con Running en OFF y 41 amperios: RecOver40 está en ON y RecRun en OFF.",
+      "body": "A los {{t:350}} ms Live guarda 41 amperios y el motor está disparado, y aun así RecHigh está en ON y RecOver40 en OFF: el registro todavía guarda los 35 amperios de los {{t:250}} ms. A los {{t:450}} ms Running está en OFF y Live guarda 8 amperios, LiveLow está en ON, y RecRun sigue en ON. A los {{t:580}} ms Reset ya borró Tripped, y el registro sigue ahí. A los {{t:650}} ms el motor se disparó otra vez, con Running en OFF y 41 amperios: RecOver40 está en ON y RecRun en OFF. A los {{t:850}} ms Live guarda 35 amperios mientras el motor sigue disparado, y las lámparas del registro no han cambiado. A los {{t:950}} ms Reset está en ON y Live sigue guardando 35 amperios: Tripped está en OFF y el registro es el mismo. A los {{t:1000}} ms Reset pasa a OFF y el motor dispara por tercera vez, y a los {{t:1010}} ms Live baja a 8 amperios: a los {{t:1050}} ms LiveLow, RecHigh y RecRun están en ON y RecOver40 en OFF.",
       "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluidas las lámparas del registro después de que Live siguió su camino."
     },
     {
       "key": "reflect",
       "title": "Reflexionar",
       "body": "A los {{t:350}} ms Live guarda 41 amperios y AtTrip guarda 35. ¿Qué hizo que los dos difirieran? ¿La entrada Sig del bloque Overload es la misma memoria que Live, o una copia de ella, y cómo lo averiguaría con una ejecución?",
-      "checkpoint": "Usted puede decir que asignar una estructura completa copia cada miembro tal como está cuando se ejecuta la sentencia, y que una estructura entregada a la entrada de un bloque también es una copia, de modo que el bloque no puede cambiar Live."
+      "checkpoint": "Usted puede decir que asignar una estructura completa copia cada miembro tal como está cuando se ejecuta la instrucción, y que una estructura entregada a la entrada de un bloque también es una copia, de modo que el bloque no puede cambiar Live."
     }
   ],
   "hints": [
@@ -55,5 +55,7 @@
       "text": "Agregue TripEdge : R_TRIG; al bloque VAR del programa, antes de END_VAR, y reemplace la línea Tripped := FALSE; por estas líneas: Guard(Sig := Live, Reset := Reset); Tripped := Guard.Tripped; TripEdge(CLK := Guard.Tripped); IF TripEdge.Q THEN AtTrip := Live; END_IF; La estructura Live completa entra en la entrada Sig del bloque como un solo valor. TripEdge.Q es TRUE durante un solo ciclo de escaneo, el ciclo en que el motor dispara, así que AtTrip := Live copia cada miembro de Live una vez, en ese instante, y AtTrip conserva lo que recibió mientras Live cambia. La misma asignación fuera del IF se ejecutaría en cada ciclo de escaneo, y el registro seguiría a Live."
     }
   ],
-  "faultCases": ["Con el proyecto inicial Tripped está en OFF a los {{t:250}} ms, aunque Live.Amps vale 35, por encima del límite del bloque Overload."]
+  "faultCases": [
+    "Con el proyecto inicial Tripped está en OFF a los {{t:250}} ms, aunque Live.Amps vale 35, por encima del límite del bloque Overload."
+  ]
 }

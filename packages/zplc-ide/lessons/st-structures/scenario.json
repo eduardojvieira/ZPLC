@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "Motor",
   "tickMs": 10,
-  "durationMs": 800,
+  "durationMs": 1100,
   "events": [
     {
       "atMs": 0,
@@ -102,6 +102,50 @@
         "Motor.Case4": false,
         "Motor.Reset": false
       }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": false,
+        "Motor.Case2": true,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": false,
+        "Motor.Case2": true,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": true
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "Motor.Running": true,
+        "Motor.Case1": false,
+        "Motor.Case2": true,
+        "Motor.Case3": false,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
+    },
+    {
+      "atMs": 1010,
+      "set": {
+        "Motor.Running": false,
+        "Motor.Case1": false,
+        "Motor.Case2": false,
+        "Motor.Case3": true,
+        "Motor.Case4": false,
+        "Motor.Reset": false
+      }
     }
   ],
   "expectations": [
@@ -190,6 +234,39 @@
         "Motor.RecHigh": true,
         "Motor.RecOver40": true,
         "Motor.RecRun": false,
+        "Motor.LiveLow": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": true,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 950,
+      "condition": {
+        "Motor.Tripped": false,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": true,
+        "Motor.RecRun": false,
+        "Motor.LiveLow": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1050,
+      "condition": {
+        "Motor.Tripped": true,
+        "Motor.RecHigh": true,
+        "Motor.RecOver40": false,
+        "Motor.RecRun": true,
         "Motor.LiveLow": true
       }
     }

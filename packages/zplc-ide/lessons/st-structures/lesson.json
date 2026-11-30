@@ -5,15 +5,9 @@
   "order": 94,
   "module": 7,
   "level": "intermediate",
-  "prerequisites": [
-    "function-block-pump-pair"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["function-block-pump-pair"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -40,7 +34,7 @@
     "file": "scenario.json",
     "id": "Motor",
     "path": "tests/motor.scenario.json",
-    "sha256": "e6fa2897dc5e0265c56b2b1ebb2bdd699d9b91b6632526635e86a4bcf056091c"
+    "sha256": "31ad64397728e3c7b63ae1ccb65e09758f87709b9314294c2c4583f2ce10fdd5"
   },
   "regressionScenarios": []
 }
