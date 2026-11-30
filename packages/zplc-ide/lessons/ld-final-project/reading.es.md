@@ -77,7 +77,7 @@ El escenario de la práctica sigue esta idea. La mayoría de sus comprobaciones 
 
 ## Errores comunes
 
-- Empezar a dibujar antes de enumerar las entradas y salidas. Se pierde la cuenta de qué peldaño maneja cada salida, y dos bobinas simples sobre una misma salida dejan al mando a la última.
+- Empezar a dibujar antes de enumerar las entradas y salidas. Se pierde la cuenta de qué peldaño maneja cada salida, y ZPLC rechaza un programa con dos bobinas simples sobre una misma salida: `Multiple writers target`.
 - Leer un paro normalmente cerrado como si fuera TRUE al pulsarlo. Compare cada entrada con el cableado.
 - Probar solo el caso normal. Agregue al menos una prueba por cada "no debe".
 - Cambiar tres peldaños a la vez tras una aserción fallida. Cambie uno, compruebe y lea la siguiente falla.

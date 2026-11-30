@@ -77,7 +77,7 @@ The scenario of the practice follows this idea. Most of its checks are about wha
 
 ## Common mistakes
 
-- Starting to draw before listing the inputs and outputs. You lose track of which rung drives which output, and two plain coils on one output leave the last one in charge.
+- Starting to draw before listing the inputs and outputs. You lose track of which rung drives which output, and ZPLC refuses a program with two plain coils on one output: `Multiple writers target`.
 - Reading a normally closed stop as if it were TRUE when pressed. Check each input against the wiring.
 - Testing only the happy path. Add at least one test per "must not".
 - Changing three rungs at once after a failed assertion. Change one, check, and read the next failure.
