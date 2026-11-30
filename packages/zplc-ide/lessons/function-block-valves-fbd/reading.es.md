@@ -24,14 +24,14 @@ END_FUNCTION_BLOCK
 
 El diagrama tiene dos instancias, `TankA` y `TankB`, tres variables de entrada y dos bloques de salida. Sus conexiones son estas:
 
-| Desde               | Hacia            | Qué lleva                                  |
-| ------------------- | ---------------- | ------------------------------------------ |
-| `LevelA`, OUT       | `TankA`, Fault   | TRUE mientras el tanque A está alto        |
-| `Ack`, OUT          | `TankA`, Ack     | el pulsador de confirmación                |
-| `TankA`, Lamp       | `LampA`, IN      | la lámpara de alarma del tanque A          |
-| `LevelB`, OUT       | `TankB`, Fault   | TRUE mientras el tanque B está alto        |
-| `Ack`, OUT          | `TankB`, Ack     | el mismo pulsador de confirmación          |
-| `TankB`, Lamp       | `LampB`, IN      | la lámpara de alarma del tanque B          |
+| Desde         | Hacia          | Qué lleva                           |
+| ------------- | -------------- | ----------------------------------- |
+| `LevelA`, OUT | `TankA`, Fault | TRUE mientras el tanque A está alto |
+| `Ack`, OUT    | `TankA`, Ack   | el pulsador de confirmación         |
+| `TankA`, Lamp | `LampA`, IN    | la lámpara de alarma del tanque A   |
+| `LevelB`, OUT | `TankB`, Fault | TRUE mientras el tanque B está alto |
+| `Ack`, OUT    | `TankB`, Ack   | el mismo pulsador de confirmación   |
+| `TankB`, Lamp | `LampB`, IN    | la lámpara de alarma del tanque B   |
 
 ZPLC ejecutó este diagrama con un escenario. El tanque A estuvo alto de los {{t:10}} ms a los {{t:30}} ms: `LampA` pasó a ON a los {{t:10}} ms y siguió en ON después de que el nivel bajó. El tanque B subió a los {{t:40}} ms y `LampB` pasó a ON. `Ack` se pulsó a los {{t:60}} ms: `LampA` pasó a OFF, pero `LampB` siguió en ON, porque el tanque B seguía alto. El tanque B bajó a los {{t:80}} ms y `LampB` siguió en ON hasta que se pulsó `Ack` otra vez a los {{t:90}} ms.
 

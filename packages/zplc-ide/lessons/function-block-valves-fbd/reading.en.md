@@ -24,14 +24,14 @@ END_FUNCTION_BLOCK
 
 The diagram holds two instances, `TankA` and `TankB`, three input variables and two output blocks. Its connections are these:
 
-| From                | To               | What it carries                           |
-| ------------------- | ---------------- | ----------------------------------------- |
-| `LevelA`, OUT       | `TankA`, Fault   | TRUE while tank A is high                 |
-| `Ack`, OUT          | `TankA`, Ack     | the acknowledge button                    |
-| `TankA`, Lamp       | `LampA`, IN      | the alarm lamp of tank A                  |
-| `LevelB`, OUT       | `TankB`, Fault   | TRUE while tank B is high                 |
-| `Ack`, OUT          | `TankB`, Ack     | the same acknowledge button               |
-| `TankB`, Lamp       | `LampB`, IN      | the alarm lamp of tank B                  |
+| From          | To             | What it carries             |
+| ------------- | -------------- | --------------------------- |
+| `LevelA`, OUT | `TankA`, Fault | TRUE while tank A is high   |
+| `Ack`, OUT    | `TankA`, Ack   | the acknowledge button      |
+| `TankA`, Lamp | `LampA`, IN    | the alarm lamp of tank A    |
+| `LevelB`, OUT | `TankB`, Fault | TRUE while tank B is high   |
+| `Ack`, OUT    | `TankB`, Ack   | the same acknowledge button |
+| `TankB`, Lamp | `LampB`, IN    | the alarm lamp of tank B    |
 
 ZPLC ran this diagram against a scenario. Tank A was high from {{t:10}} ms to {{t:30}} ms: `LampA` came ON at {{t:10}} ms and stayed ON after the level fell. Tank B went high at {{t:40}} ms and `LampB` came ON. `Ack` was pressed at {{t:60}} ms: `LampA` went OFF, but `LampB` stayed ON, because tank B was still high. Tank B fell at {{t:80}} ms and `LampB` stayed ON until `Ack` was pressed again at {{t:90}} ms.
 
