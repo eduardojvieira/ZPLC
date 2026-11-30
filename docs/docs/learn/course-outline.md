@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 108 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 110 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **108**. Planned: **0**. In all: **108**.
+Available today: **110**. Planned: **0**. In all: **110**.
 
 ## Languages
 
@@ -129,7 +129,9 @@ Time and events come after logic: timers delay or hold a signal, edges turn a le
 | `counter-down-up-down` Counting up and down with CTUD                                                       | Available | ST        | Simulation           | -     | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Counters in Function Block Diagram: count parts to a batch                              | Available | FBD       | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                           |
 | `timers-on-delay-off-delay-ladder` On-delay and off-delay in Ladder: timers as blocks in a rung             | Available | LD        | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `blinky-ladder-timer-feedback`     |
+| `timer-pulse-tp-ladder` A pulse of fixed length with TP in Ladder                                           | Available | LD        | Simulation           | -     | 20      | `timer-pulse-tp`, `timers-on-delay-off-delay-ladder`            |
 | `edge-counter-pulses-ladder` Counting pulses in Ladder: a CTU counts the edges itself                       | Available | LD        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`, `blinky-ladder-timer-feedback`           |
+| `counter-down-up-down-ladder` Counting up and down with CTUD in Ladder                                      | Available | LD        | Simulation           | -     | 20      | `counter-down-up-down`, `edge-counter-pulses-ladder`            |
 | `timers-on-delay-off-delay-fbd` Timers in Function Block Diagram: an off-delay light and an on-delay filter | Available | FBD       | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Instruction List: calling an off-delay and an on-delay timer                 | Available | IL        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Instruction List: counting pulses with a CTU                                       | Available | IL        | Simulation, Hardware | -     | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |

@@ -43,7 +43,7 @@ text and reading page in both languages), 1 unit.
 | T5 | The six new lessons of modules 7 and 10: `st-user-function`, `st-arrays-for`, `st-while-repeat`, `st-structures`, `st-global-variables`, `st-strings`. | CRS-022, CRS-023 | 6 |
 | T6 | Modules 12 to 19 to the standard: a machine page for each of the 21 scenes in its first lesson, with the generated image and signal table, and the other 22 plant lessons (14 of them Ladder siblings); the review's other L8 items (the palletizer's "timed jog found by trial"). Starts after the plant catalogue is approved. **Owner's stop 4.** | CRS-014, CRS-016, CRS-017 to CRS-021 | 19 |
 | T7 | The two journeys of CRS-025: the first lesson and the first plant lesson followed word for word in a real Studio window until passed. | CRS-025 | 1 |
-| T8 | Optional: the Ladder siblings `timer-pulse-tp-ladder` and `counter-down-up-down-ladder` for the `ladder` path. | CRS-023 | 1 |
+| T8 | The Ladder siblings `timer-pulse-tp-ladder` and `counter-down-up-down-ladder` for the `ladder` path (written; their diagrams are in the golden of LNG-029 by the owner's decision for T8). | CRS-023 | 1 |
 | V | One independent verifier at each of the three stops. | CRS-014 to CRS-025 | 3 |
 | — | Corrections the owner asks for at the stops (one round per stop expected). | | 3 to 6 |
 
