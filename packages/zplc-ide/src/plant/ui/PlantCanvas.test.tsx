@@ -3,6 +3,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
+const { StrictMode } = await import('react');
 const { PlantCanvas } = await import('./PlantCanvas');
 const { createSceneEditor } = await import('../editor/model');
 const { createCatalogue } = await import('../core/catalogue');
@@ -73,6 +74,75 @@ function rig() {
 }
 // Pointer position as a canvas pixel; (50, 50) is the centre.
 const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1 });
+
+describe('the renderer of the 3D canvas', () => {
+  it('VIS-006 a renderer that arrives after the view was closed is disposed, and nobody is told of it', async () => {
+    const told: unknown[] = [];
+    let disposals = 0;
+    const late = { dispose: () => void disposals++ } as unknown as PlantRenderer;
+    let arrive: (renderer: PlantRenderer) => void = () => undefined;
+    const engine = { loadRenderer: () => new Promise((resolve) => (arrive = resolve)) } as unknown as PlantEngine;
+    const feed: SnapshotFeed = { latest: () => undefined, subscribe: () => () => undefined, count: () => 0 };
+    const view = dom.render(
+      <PlantCanvas
+        engine={engine}
+        scene={scene}
+        feed={feed}
+        visible
+        quality={undefined}
+        display={{ mode: 'light', reducedMotion: false }}
+        label="canvas"
+        onRenderer={(renderer) => void (renderer && told.push(renderer))}
+        onFailure={() => undefined}
+      />,
+    );
+    view.unmount();
+    arrive(late);
+    await dom.settle();
+    expect({ disposals, told }).toEqual({ disposals: 1, told: [] });
+  });
+
+  it('VIS-006 in StrictMode the late first renderer is told to stop and is the only one disposed, whichever arrives first', async () => {
+    for (const order of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const disposed: number[] = [];
+      const told: unknown[] = [];
+      const calls: Array<{ signal: AbortSignal | undefined; arrive(renderer: PlantRenderer): void }> = [];
+      const made = [0, 1].map(
+        (n) => ({ dispose: () => void disposed.push(n), setSnapshot() {}, onContext: () => () => undefined }) as unknown as PlantRenderer,
+      );
+      const engine = {
+        loadRenderer: (_canvas: unknown, _scene: unknown, options: { signal?: AbortSignal }) =>
+          new Promise((resolve) => calls.push({ signal: options.signal, arrive: resolve })),
+      } as unknown as PlantEngine;
+      const feed: SnapshotFeed = { latest: () => undefined, subscribe: () => () => undefined, count: () => 0 };
+      const view = dom.render(
+        <StrictMode>
+          <PlantCanvas
+            engine={engine}
+            scene={scene}
+            feed={feed}
+            visible
+            quality={undefined}
+            display={{ mode: 'light', reducedMotion: false }}
+            label="canvas"
+            onRenderer={(renderer) => void (renderer && told.push(renderer))}
+            onFailure={() => undefined}
+          />
+        </StrictMode>,
+      );
+      expect(calls.map((call) => call.signal?.aborted)).toEqual([true, false]);
+      for (const n of order) {
+        calls[n]!.arrive(made[n]!);
+        await dom.settle();
+      }
+      expect({ order, disposed, told: told.map((r) => made.indexOf(r as PlantRenderer)) }).toEqual({ order, disposed: [0], told: [1] });
+      view.unmount();
+    }
+  });
+});
 
 describe('pointer placement on the 3D canvas (SCN-008, SCN-010, SCN-014)', () => {
   it('SCN-008 a drag that starts on a part moves it with one editor.move to the snapped position, and one undo step', async () => {
