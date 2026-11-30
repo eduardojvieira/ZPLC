@@ -3677,6 +3677,11 @@ function functionResultType(state: CodeGenState, expr: FunctionCall): string {
         case 'NAND':
         case 'NOR':
             return 'BOOL';
+        // the integer results: a value that is stored in a REAL is converted, as an INT variable is
+        case 'LEN':
+        case 'FIND':
+        case 'STRCMP':
+            return 'INT';
         case 'AND_WORD':
         case 'OR_WORD':
         case 'XOR_WORD':
@@ -3991,7 +3996,12 @@ function emitAsDouble(state: CodeGenState, expr: Expression, type: string): void
  * loses its high word).
  */
 function emitConverted(state: CodeGenState, expr: Expression, target: string): void {
-    const type = staticType(state, expr);
+    let type = staticType(state, expr);
+    // UPTIME and CYCLE_TIME give a DINT. They are not typed in general: programs that build today store them in a TIME.
+    // Into a REAL or an LREAL the integer converts, as the integer in a variable does.
+    if (type === UNKNOWN_TYPE && (target === 'REAL' || target === 'LREAL') && expr.kind === 'FunctionCall') {
+        if (['UPTIME', 'CYCLE_TIME'].includes(expr.name.toUpperCase()) && !state.functionTable.get(expr.name)) type = 'DINT';
+    }
     const info = numericInfo(type);
     const sourceBits = info?.bits ?? 32;
 
