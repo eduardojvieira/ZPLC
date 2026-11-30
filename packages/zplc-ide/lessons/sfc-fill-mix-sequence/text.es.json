@@ -5,7 +5,7 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cuánto contiene un tanque real, qué tan bien mezcla ni con qué rapidez se mueve una válvula real.",
   "objectives": [
     "Lea un diagrama funcional secuencial como pasos que se activan de uno en uno, acciones que se ejecutan mientras su paso está activo y transiciones que trasladan la actividad.",
-    "Agregue una transición temporizada que use el tiempo transcurrido de un paso."
+    "Haga que un paso termine cuando lleve activo un tiempo fijo."
   ],
   "stages": [
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿Qué paso está activo mientras la válvula está abierta, y por qué solo uno puede estarlo a la vez? Un tanque real sale de FILL cuando un interruptor de nivel indica que está lleno, no tras un tiempo: ¿qué cambiaría en el diagrama?",
-      "checkpoint": "Cada acción escribe las dos salidas, así que un paso define todo el estado de salida y la secuencia no puede dejar una salida encendida por descuido. Con un interruptor de nivel solo cambia la condición de la transición que sale de FILL: lee el interruptor en lugar del reloj del paso."
+      "checkpoint": "Cada acción escribe las dos salidas, así que un paso define todo el estado de salida y la secuencia no puede dejar una salida encendida por descuido. Con un interruptor de nivel solo cambia la condición de la transición que sale de FILL: lee el interruptor."
     }
   ],
   "hints": [
