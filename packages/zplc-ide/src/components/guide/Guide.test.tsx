@@ -65,7 +65,9 @@ describe('The Guide and an unsaved plant scene (FLW-005)', () => {
       return dom.screen.getByRole('alertdialog').textContent!;
     };
     const lost = dom.t('learn.reset.scenes', { names: 'Probe floor' });
-    expect(await ask()).not.toContain('Probe floor');
+    const clean = await ask();
+    expect(clean).toContain(dom.t('learn.reset.description'));
+    expect(clean).not.toContain(dom.t('learn.reset.scenes', { names: '' }).slice(0, 20));
     await user.click(dom.screen.getByRole('button', { name: dom.t('learn.reset.cancel') }));
     const leave = registerUnsavedSource({ has: () => true, names: () => ['Probe floor'], discard: () => undefined });
     try {

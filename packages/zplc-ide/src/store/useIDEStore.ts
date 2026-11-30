@@ -575,6 +575,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     set({
       sessionLayout: null,
       isProjectOpen: false,
+      projectOpenError: null,
       projectName: null,
       projectConfig: null,
       projectMigrationPreview: null,

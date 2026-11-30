@@ -72,7 +72,14 @@ afterEach(() => {
   written.length = 0;
   closedNow = 0;
   dirtyCalls.length = 0;
-  useIDEStore.setState({ isProjectOpen: false, directoryHandle: null, loadedFiles: new Map(), projectConfigDirty: false });
+  useIDEStore.setState({
+    consoleEntries: [],
+    projectOpenError: null,
+    isProjectOpen: false,
+    directoryHandle: null,
+    loadedFiles: new Map(),
+    projectConfigDirty: false,
+  });
 });
 
 describe('an unsaved scene and the project close (FLW-005)', () => {
@@ -262,6 +269,15 @@ describe('a new project with unsaved work (FLW-005)', () => {
     expect(dom.screen.queryByRole('alert')).toBeNull();
   });
 
+  it('FLW-005 the refusal is gone once its project is closed, as it asked', async () => {
+    openProject();
+    editScene();
+    useIDEStore.getState().reportProjectOpenProblem('warning', reason);
+    expect(useIDEStore.getState().projectOpenError).toBe(reason);
+    expect(useIDEStore.getState().closeProject({ discardUnsaved: true })).toBe(true);
+    expect(useIDEStore.getState().projectOpenError).toBeNull();
+  });
+
   it('FLW-005 a scene that becomes unsaved after the folder was chosen still refuses Create', async () => {
     openProject();
     pickerGives('B');
@@ -341,6 +357,9 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
     expect(document.querySelector('[data-unsaved-changes-dialog]')?.textContent).toContain('Probe floor');
     expect(dom.screen.getByRole('alert').textContent).toContain('disk full');
     expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('disk full'))).toBe(true);
+    dom.act(() => onClose?.('reload')); // asked again while the question is open
+    await dom.settle();
+    expect(dom.screen.queryByRole('alert')).toBeNull();
     await view.user.click(button(dom.t('common.cancel')));
     expect(document.querySelector('[data-unsaved-changes-dialog]')).toBeNull();
     dom.act(() => onClose?.('close'));

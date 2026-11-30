@@ -30,7 +30,14 @@ export function CloseGuard() {
     void guard?.setDirty(dirty).catch(() => undefined);
   }, [guard, dirty]);
 
-  useEffect(() => guard?.onCloseRequested(setAction), [guard]);
+  useEffect(
+    () =>
+      guard?.onCloseRequested((next) => {
+        setProblem(null); // the question is asked again: what an earlier save said is not about it
+        setAction(next);
+      }),
+    [guard],
+  );
 
   const answer = useCallback(
     async (choice: UnsavedChoice) => {
