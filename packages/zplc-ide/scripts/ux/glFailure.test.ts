@@ -4,7 +4,8 @@ import { glFailure } from './capture';
 
 describe('a 3D surface is never captured without its 3D view (UXV-003)', () => {
   test('UXV-003 a planned GL surface with no canvas fails, and names the surface and what the screen says', () => {
-    const message = glFailure('editor.plant', { hasCanvas: false, alerts: [], text: 'Failed to fetch dynamically imported module: http://x/PlantCanvas.tsx' });
+    const text = 'Failed to fetch dynamically imported module: http://x/PlantCanvas.tsx';
+    const message = glFailure('editor.plant', { hasCanvas: false, alerts: [], text });
     expect(message).toStartWith('the 3D canvas');
     expect(message).toContain('editor.plant');
     expect(message).toContain('Failed to fetch dynamically imported module');

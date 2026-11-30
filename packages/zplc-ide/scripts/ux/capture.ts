@@ -170,7 +170,7 @@ const SCROLL_TO: Record<string, string> = {
 };
 /** The surfaces with a 3D canvas: they are captured in a launch with software GL (WebGL 2 without a GPU), the others without it. */
 const GL_SURFACES = new Set(['editor.plant', 'plant.operate', 'plant.chooser', 'plant.editor']);
-/** What the screen says when a 3D surface has no 3D view: the message of a failed capture, or null when the view is there and no error shows. */
+/** The message of a failed capture when a 3D surface has no 3D view or shows an error; null when the view is there and no error shows. */
 export function glFailure(surface: string, screen: { hasCanvas: boolean; alerts: string[]; text: string }): string | null {
   if (!GL_SURFACES.has(surface)) return null;
   const failed = screen.text.match(/.*(?:failed to fetch|failed to load|could not (?:start|load)).*/i)?.[0] ?? screen.alerts.join(' | ');
@@ -178,6 +178,8 @@ export function glFailure(surface: string, screen: { hasCanvas: boolean; alerts:
   const says = failed || screen.text.replace(/\s+/g, ' ').trim().slice(0, 200) || 'nothing';
   return `the 3D canvas of ${surface} is ${screen.hasCanvas ? 'next to an error' : 'missing'}; the screen says: ${says.slice(0, 300)}`;
 }
+/** The mouse event that leaves the pointer in an empty corner of the window. */
+export const parkedPointer = (height: number) => ({ type: 'mouseMoved', x: 1, y: height - 1 });
 /** Surfaces that are shown in a dialog of their own, so that a dialog on screen is expected. */
 const IN_DIALOG = new Set(['shell.statusDetails']);
 /** Why a surface has no way in yet; what a fixture cannot show without a real failure or a hook in the product code. */
@@ -694,7 +696,7 @@ async function captureCondition(
     );
     // A click leaves the pointer over whatever opens under it, and the X display starts with it over the Welcome screen; Chromium's hover
     // then changes a control between two runs: park it in an empty corner before the first picture and after every click.
-    const parkPointer = () => app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: condition.height - 1 });
+    const parkPointer = () => app.cdp.command('Input.dispatchMouseEvent', parkedPointer(condition.height));
     await parkPointer();
     await still();
     await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
