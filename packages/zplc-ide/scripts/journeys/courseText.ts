@@ -178,6 +178,7 @@ const gradeText = (app: App) => app.eval<string>(`${inGuide}?.querySelector('[da
 
 /** Presses Check (the button the text names) in the Guide and waits for its verdict. */
 async function pressCheck(app: App, label: string): Promise<{ kind: string; text: string }> {
+  const refusal = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
   const before = await app.eval<number>(`Date.now()`);
   await app.until(
     `${label} to be enabled`,
@@ -190,13 +191,13 @@ async function pressCheck(app: App, label: string): Promise<{ kind: string; text
     async () => {
       const kind = await grade(app);
       const running = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      return !running && (kind === 'passed' || kind === 'failed') && (await app.eval<number>(`Date.now()`)) - before > 1500
-        ? kind
-        : undefined;
+      const waited = (await app.eval<number>(`Date.now()`)) - before > 1500;
+      // a program that does not build is refused with a sentence in the status line, and no grade follows
+      return !running && waited && (kind === 'passed' || kind === 'failed' || (await refusal()) !== '') ? kind : undefined;
     },
     120_000,
   );
-  return { kind: await grade(app), text: await gradeText(app) };
+  return { kind: await grade(app), text: `${await gradeText(app)} ${await refusal()}`.trim() };
 }
 
 /** The lesson text of a hint, revealed as a person does: its button in the Guide, then read on the screen. */
