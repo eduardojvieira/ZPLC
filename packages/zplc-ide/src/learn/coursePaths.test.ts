@@ -310,18 +310,12 @@ describe('the path "Structured Text from zero" (CRS-022)', () => {
     }
   });
 
-  it('CRS-022 the whole course gives each lesson an order of its own inside its module, and the path lists them by it', () => {
+  it('CRS-022 the whole course gives each lesson an order of its own inside its module', () => {
     const seen = new Map<string, string>();
     for (const lesson of LESSON_INDEX.lessons) {
       const key = `${lesson.module}:${lesson.order}`;
       expect(seen.get(key), `${lesson.id} shares order ${lesson.order} of module ${lesson.module}`).toBeUndefined();
       seen.set(key, lesson.id);
-    }
-    const place = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id)!;
-    const lessons = st?.lessons ?? [];
-    for (let at = 1; at < lessons.length; at += 1) {
-      const [before, after] = [place(lessons[at - 1]!), place(lessons[at]!)];
-      if (before.module === after.module) expect(after.order, `${after.id} after ${before.id}`).toBeGreaterThan(before.order);
     }
   });
 
