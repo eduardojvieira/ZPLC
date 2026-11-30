@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "timer-pulse-tp-ladder",
+  "version": 1,
+  "order": 44,
+  "module": 3,
+  "level": "foundation",
+  "prerequisites": [
+    "timer-pulse-tp",
+    "timers-on-delay-off-delay-ladder"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson draws a rung that starts a pulse of a lubrication pump from a button and a guard switch; a learner board has no pump, and the scenario supplies the button and the guard.",
+        "es": "La lección dibuja un peldaño que inicia el pulso de una bomba de lubricación desde un pulsador y un interruptor de la protección; una placa del estudiante no tiene bomba, y el escenario aporta el pulsador y la protección."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the button and the guard are part of the scenario.",
+        "es": "Complétela en Simulación, donde el pulsador y la protección forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 20,
+  "starter": {
+    "project": "ld_lube_pulse_starter",
+    "program": "src/LubePulseLd.ld.json"
+  },
+  "solution": {
+    "project": "ld_lube_pulse",
+    "program": "src/LubePulseLd.ld.json"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "LubePulseLd",
+    "path": "tests/lube-pulse-ld.scenario.json",
+    "sha256": "a14648cc4eb6d26ab6adbfd909bb381649395f34c90e4e93fee1b82a5e71d1c2"
+  },
+  "regressionScenarios": []
+}

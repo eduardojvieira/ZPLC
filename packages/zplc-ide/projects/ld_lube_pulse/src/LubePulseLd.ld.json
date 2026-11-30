@@ -1,0 +1,121 @@
+{
+  "name": "LubePulseLd",
+  "description": "A press starts a pump pulse of fixed length, and only while the guard is closed.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Shot",
+        "type": "TP",
+        "comment": "Pulse timer of the pump"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Press",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Button of the pump, normally open: TRUE while pressed"
+      },
+      {
+        "name": "GuardClosed",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Guard switch: TRUE while the guard of the machine is closed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Pump",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Lubrication pump"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Press"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_2",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "GuardClosed"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_tp_1",
+              "type": "function_block",
+              "fbType": "TP",
+              "instance": "Shot",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#500ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_1",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Pump"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "A press with the guard closed starts a pulse of 500 ms; the coil follows the pulse, not the button."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

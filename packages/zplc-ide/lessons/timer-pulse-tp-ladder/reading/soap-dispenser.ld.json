@@ -1,0 +1,109 @@
+{
+  "name": "Dispenser",
+  "description": "A soap dispenser: a hand under the sensor opens the valve for a fixed time.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Dose",
+        "type": "TP",
+        "comment": "Pulse timer: the valve opens for its preset"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Hand",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Sensor: TRUE while a hand is under it"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Valve",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Soap valve"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Hand"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_tp_1",
+              "type": "function_block",
+              "fbType": "TP",
+              "instance": "Dose",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#400ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_1",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Valve"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Each hand starts a pulse of 400 ms; the valve follows the pulse, not the hand."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}
