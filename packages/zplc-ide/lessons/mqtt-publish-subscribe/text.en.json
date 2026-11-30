@@ -5,7 +5,7 @@
   "scope": "The MQTT broker in this lesson is a loopback double that ZPLC starts inside the simulation session, on this computer. The scenario shows how the blocks and their handshake behave against that double; it does not show that a real broker, cloud service or device accepts the same session, topics or quality of service, and it says nothing about network timing.",
   "objectives": [
     "Tell a service block (MQTT_CONNECT, MQTT_SUBSCRIBE), which reports its state on every scan, from a request block (MQTT_PUBLISH), which sends once for each rising edge of EN.",
-    "Publish only after the subscription holds, because a message sent earlier is not delivered to it.",
+    "Publish only once the subscription holds.",
     "Keep a message that VALID reports for one scan only, and compare its PAYLOAD.",
     "Say what a loopback broker shows and what it does not show."
   ],
@@ -20,12 +20,12 @@
       "key": "predict",
       "title": "Predict",
       "body": "Send turns ON at {{t:500}} ms. Predict Heard at {{t:0}} ms and at {{t:39990}} ms. Then predict what you would see at {{t:39990}} ms if Heard were only the VALID pin of the subscription.",
-      "checkpoint": "{{v:MqttLoop.Heard=false@0|Heard is OFF}} at {{t:0}} ms and {{v:MqttLoop.Heard=true@39990|ON}} at {{t:39990}} ms. VALID is ON for a single scan, so without a latch Heard would be OFF again long before {{t:39990}} ms."
+      "checkpoint": "{{v:MqttLoop.Heard=false@0|Heard is OFF}} at {{t:0}} ms and {{v:MqttLoop.Heard=true@39990|ON}} at {{t:39990}} ms. VALID is ON for a single scan, so a Heard that only copied it would be OFF again long before {{t:39990}} ms."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press Check: The starter joins the broker and subscribes, but it never publishes and never records what it receives, so Published and Heard stay OFF; call MQTT_PUBLISH with EN := Send AND Sub.DONE, and keep Heard ON once Sub.VALID is TRUE with the payload 'START'.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter joins the broker and subscribes, but it never publishes and never records what it receives, so Published and Heard stay OFF. When Send is ON and the subscription holds, START must be published to plant/cmd, and Heard must stay ON from the moment START comes back.",
       "checkpoint": "Check reports the scenario of this lesson as passed."
     },
     {
@@ -50,14 +50,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "MQTT_PUBLISH sends one message for each rising edge of its EN, so Send AND Sub.DONE publishes once, when both are TRUE. Sub.VALID is TRUE for a single scan, so Heard needs an IF that sets it and nothing that clears it."
+      "text": "Look at when the subscription holds, and at how long Sub.VALID stays TRUE compared with how long Heard has to stay ON."
     },
     {
       "level": 2,
-      "text": "Pub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START'); Published := Pub.DONE; IF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF; Failed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;"
+      "text": "MQTT_PUBLISH sends one message for each rising edge of its EN, so Send AND Sub.DONE publishes once, when both are TRUE. Sub.VALID is TRUE for a single scan, so Heard needs an IF that sets it and nothing that clears it. Pub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START'); Published := Pub.DONE; IF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF; Failed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;"
     }
   ],
   "faultCases": [
-    "The starter joins the broker and subscribes, but it never publishes and never records what it receives, so Published and Heard stay OFF; call MQTT_PUBLISH with EN := Send AND Sub.DONE, and keep Heard ON once Sub.VALID is TRUE with the payload 'START'."
+    "The starter joins the broker and subscribes, but it never publishes and never records what it receives, so Published and Heard stay OFF. When Send is ON and the subscription holds, START must be published to plant/cmd, and Heard must stay ON from the moment START comes back."
   ]
 }
