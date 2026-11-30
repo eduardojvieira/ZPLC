@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "src/ValveCtl.st declara el bloque de función ValveCtl: Open abre la válvula y la mantiene abierta, Close la cierra, y Permit debe ser TRUE para que pueda estar abierta. En src/Valves.fbd.json la instancia Fill está conectada a FillPB, StopPB, AirOk y FillValve. La instancia Drain está colocada pero sin conectar: conecte DrainPB a Open, StopPB a Close y AirOk a Permit, y agregue un bloque de salida DrainValve alimentado desde Drain.Cmd.",
+      "body": "src/ValveCtl.st declara el bloque de función ValveCtl: Open abre la válvula y la mantiene abierta, Close la cierra, y Permit debe ser TRUE para que pueda estar abierta. En src/Valves.fbd.json la instancia Fill está conectada a FillPB, StopPB, AirOk y FillValve. La instancia Drain está colocada pero sin conectar. La válvula de vaciado debe abrirse con DrainPB y seguir abierta, StopPB debe cerrarla, solo debe estar abierta mientras AirOk sea TRUE, y DrainValve debe mostrar si está abierta.",
       "checkpoint": "Cada válvula se abre con su propio pulsador, las dos se cierran con StopPB, y la pérdida de AirOk cierra cualquiera de las dos."
     },
     {
@@ -23,13 +23,13 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse Comprobar: El programa inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; conecte DrainPB a Drain.Open, StopPB a Drain.Close y AirOk a Drain.Permit, y escriba Drain.Cmd en DrainValve con un bloque de salida. ValveCtl está en la categoría Proyecto de la paleta, pero la instancia Drain ya está colocada, así que solo faltan los cables y el bloque de salida.",
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; la válvula de vaciado debe abrirse con DrainPB, cerrarse con StopPB, estar abierta solo mientras AirOk sea TRUE, y DrainValve debe mostrarlo.",
       "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
-      "body": "Pulse Comprobar. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
       "checkpoint": "El escenario se llama Valves y contiene {{assertions}} aserciones."
     },
     {
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Trace un cable de DrainPB.OUT a Drain.Open, de StopPB.OUT a Drain.Close y de AirOk.OUT a Drain.Permit; luego agregue un bloque de salida DrainValve y trace un cable de Drain.Cmd a su IN. Deje la instancia Fill como está."
+      "text": "ValveCtl está en la categoría Proyecto de la paleta, y la instancia Drain ya está colocada, así que solo faltan los cables y el bloque de salida. Trace un cable de DrainPB.OUT a Drain.Open, de StopPB.OUT a Drain.Close y de AirOk.OUT a Drain.Permit; luego agregue un bloque de salida DrainValve y trace un cable de Drain.Cmd a su IN. Deje la instancia Fill como está."
     }
   ],
   "faultCases": [
-    "El programa inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; conecte DrainPB a Drain.Open, StopPB a Drain.Close y AirOk a Drain.Permit, y escriba Drain.Cmd en DrainValve con un bloque de salida."
+    "El proyecto inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; la válvula de vaciado debe abrirse con DrainPB, cerrarse con StopPB, estar abierta solo mientras AirOk sea TRUE, y DrainValve debe mostrarlo."
   ]
 }
