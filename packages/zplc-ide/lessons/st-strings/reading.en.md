@@ -77,7 +77,7 @@ question: "A variable is declared Tag : STRING[5] and the program runs Tag := CO
 options:
   - { text: "'FAN-1'", correct: true, feedback: "Yes. The variable keeps its first 5 characters and the rest is cut off. In the run, LEN(Tag) was 5." }
   - { text: "'FAN-12', because ZPLC makes the variable longer", feedback: "A variable keeps its declared size. The run showed LEN(Tag) = 5." }
-  - { text: "Nothing: ZPLC refuses to build the program", feedback: "It builds. Only a literal longer than the variable is refused, and here the long text is made when the program runs." }
+  - { text: "Nothing: ZPLC refuses to build the program", feedback: "It builds. A literal longer than the variable is refused, but here the long text is made when the program runs." }
 ```
 
 ```quiz

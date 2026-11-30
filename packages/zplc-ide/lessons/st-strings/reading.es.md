@@ -77,7 +77,7 @@ question: "Una variable se declara Tag : STRING[5] y el programa ejecuta Tag := 
 options:
   - { text: "'FAN-1'", correct: true, feedback: "Sí. La variable conserva sus primeros 5 caracteres y el resto se corta. En la ejecución, LEN(Tag) fue 5." }
   - { text: "'FAN-12', porque ZPLC alarga la variable", feedback: "Una variable conserva su tamaño declarado. La ejecución mostró LEN(Tag) = 5." }
-  - { text: "Nada: ZPLC se niega a construir el programa", feedback: "Se construye. Solo se rechaza un literal más largo que la variable, y aquí el texto largo se forma cuando el programa se ejecuta." }
+  - { text: "Nada: ZPLC se niega a construir el programa", feedback: "Se construye. Un literal más largo que la variable se rechaza, pero aquí el texto largo se forma cuando el programa se ejecuta." }
 ```
 
 ```quiz
