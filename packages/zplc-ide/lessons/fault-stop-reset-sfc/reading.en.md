@@ -12,18 +12,18 @@ A bottle filler has a valve, `Valve`, and a siren, `Siren`. A press of `Start` o
 
 Three phases give three steps: WAIT, the initial step, FILL and STOPPED. Each action writes both outputs, so each step says the whole state of the machine.
 
-| Step | Its action writes |
-| ---- | ----------------- |
-| WAIT | `Valve := FALSE; Siren := FALSE;` |
-| FILL | `Valve := TRUE; Siren := FALSE;` |
-| STOPPED | `Valve := FALSE; Siren := TRUE;` |
+| Step    | Its action writes                 |
+| ------- | --------------------------------- |
+| WAIT    | `Valve := FALSE; Siren := FALSE;` |
+| FILL    | `Valve := TRUE; Siren := FALSE;`  |
+| STOPPED | `Valve := FALSE; Siren := TRUE;`  |
 
-| From | To | Condition | Priority |
-| ---- | -- | --------- | -------- |
-| WAIT | FILL | `Start AND NOT Overflow` | |
-| FILL | STOPPED | `Overflow` | 1 |
-| FILL | WAIT | `FILL.T >= T#3s` | 2 |
-| STOPPED | WAIT | `Key` | |
+| From    | To      | Condition                | Priority |
+| ------- | ------- | ------------------------ | -------- |
+| WAIT    | FILL    | `Start AND NOT Overflow` |          |
+| FILL    | STOPPED | `Overflow`               | 1        |
+| FILL    | WAIT    | `FILL.T >= T#3s`         | 2        |
+| STOPPED | WAIT    | `Key`                    |          |
 
 ZPLC ran this chart against a scenario in which the operator presses `Start` at 1 s, a bottle overflows at 2 s, the overflow is gone at 3 s, the supervisor turns the key at 4 s, and the operator presses `Start` again at 5 s.
 

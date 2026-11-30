@@ -12,18 +12,18 @@ Una llenadora de botellas tiene una válvula, `Valve`, y una sirena, `Siren`. Un
 
 Tres fases dan tres pasos: WAIT, el paso inicial, FILL y STOPPED. Cada acción escribe las dos salidas, así que cada paso dice el estado completo de la máquina.
 
-| Paso | Lo que escribe su acción |
-| ---- | ------------------------ |
-| WAIT | `Valve := FALSE; Siren := FALSE;` |
-| FILL | `Valve := TRUE; Siren := FALSE;` |
-| STOPPED | `Valve := FALSE; Siren := TRUE;` |
+| Paso    | Lo que escribe su acción          |
+| ------- | --------------------------------- |
+| WAIT    | `Valve := FALSE; Siren := FALSE;` |
+| FILL    | `Valve := TRUE; Siren := FALSE;`  |
+| STOPPED | `Valve := FALSE; Siren := TRUE;`  |
 
-| Desde | Hasta | Condición | Prioridad |
-| ----- | ----- | --------- | --------- |
-| WAIT | FILL | `Start AND NOT Overflow` | |
-| FILL | STOPPED | `Overflow` | 1 |
-| FILL | WAIT | `FILL.T >= T#3s` | 2 |
-| STOPPED | WAIT | `Key` | |
+| Desde   | Hasta   | Condición                | Prioridad |
+| ------- | ------- | ------------------------ | --------- |
+| WAIT    | FILL    | `Start AND NOT Overflow` |           |
+| FILL    | STOPPED | `Overflow`               | 1         |
+| FILL    | WAIT    | `FILL.T >= T#3s`         | 2         |
+| STOPPED | WAIT    | `Key`                    |           |
 
 ZPLC ejecutó este diagrama con un escenario en el que el operador pulsa `Start` a 1 s, una botella se desborda a 2 s, el desborde termina a 3 s, el supervisor gira la llave a 4 s y el operador pulsa `Start` otra vez a 5 s.
 
