@@ -4,15 +4,15 @@
   "summary": "Recorra los estados de un cruce peatonal con salidas para vehículos y peatones coherentes entre sí.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Modele el cruce como estados numerados, cada uno con una combinación de salidas explícita.",
+    "Dé a cada fase del cruce una combinación explícita y coherente de lámparas para vehículos y peatones.",
     "Muestre WALK solo mientras los vehículos están en rojo."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/PedestrianCrossing.st, agregue los estados que coordinan vehículos y peatones; la planta activa PedRequest a partir de los {{t:10}} ms.",
-      "checkpoint": "Cada estado debe dejar una combinación de salidas explícita."
+      "body": "En src/PedestrianCrossing.st, haga que el cruce atienda la solicitud peatonal, que la planta activa a partir de los {{t:10}} ms.",
+      "checkpoint": "Cada fase del cruce debe dejar una combinación explícita de lámparas."
     },
     {
       "key": "predict",
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial ignora la solicitud peatonal; tras PedRequest, recorra amarillo, despeje en rojo, WALK y rojo de recuperación antes de volver a verde, y muestre WALK solo con los vehículos en rojo.",
+      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo.",
       "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
     },
     {
@@ -48,14 +48,14 @@
   "hints": [
     {
       "level": 1,
-      "text": "Use una variable State y un contador de ciclos; al comienzo de cada ciclo, ponga todas las salidas en el valor seguro (vehículos detenidos, peatones en espera) y deje que cada estado encienda solo lo que necesita."
+      "text": "Observe qué muestra el cruce en cada instante de la etapa Prediga. ¿Qué debe recordar el programa de un ciclo de escaneo al siguiente para saber qué combinación mostrar?"
     },
     {
       "level": 2,
-      "text": "La secuencia es verde, amarillo, despeje en rojo, WALK, rojo de recuperación y de nuevo verde; salga de verde solo con PedRequest y pase al estado siguiente cuando el contador de ciclos alcance la duración de esa fase."
+      "text": "Use una variable State y un contador de ciclos; al comienzo de cada ciclo, ponga todas las salidas en el valor seguro (vehículos detenidos, peatones en espera) y deje que cada estado encienda solo lo que necesita. La secuencia es verde, amarillo, despeje en rojo, WALK, rojo de recuperación y de nuevo verde; salga de verde solo con PedRequest y pase al estado siguiente cuando el contador de ciclos alcance la duración de esa fase."
     }
   ],
   "faultCases": [
-    "El programa inicial ignora la solicitud peatonal; tras PedRequest, recorra amarillo, despeje en rojo, WALK y rojo de recuperación antes de volver a verde, y muestre WALK solo con los vehículos en rojo."
+    "El programa inicial ignora la solicitud peatonal, así que los vehículos siguen en verde; tras PedRequest el cruce debe mostrar la secuencia de la etapa Prediga, volver a verde y mostrar WALK solo con los vehículos en rojo."
   ]
 }
