@@ -63,6 +63,8 @@ describe('the tolerance of two pictures of one build (UXV-003)', () => {
     expect(withinRule(diffPictures(decodePng(base), decodePng(near(2)), [canvas]))).toBe(false); // 2 px of 1600 is over 0.1 %
     const far = png(100, 100, (x, y) => (x === 20 && y === 20 ? bump(x, y, 6) : grey(x, y)));
     expect(withinRule(diffPictures(decodePng(base), decodePng(far), [canvas]))).toBe(false); // 6 levels is over 2
+    const three = png(100, 100, (x, y) => (x === 20 && y === 20 ? bump(x, y, 3) : grey(x, y)));
+    expect(withinRule(diffPictures(decodePng(base), decodePng(three), [canvas]))).toBe(false); // so is 3
   });
 
   test('UXV-003 pictures of different sizes are never within the rule', () => {
@@ -98,9 +100,26 @@ describe('the pictures of two runs (UXV-003)', () => {
     const same = folder({ 'one.png': picture, 'two.png': picture }, ['one.png', 'two.png']);
     try {
       expect(compareRuns(a, b).lines).toContain('missing in B: two.png');
+      expect(compareRuns(a, b)).toMatchObject({ compared: 2, broken: 1 });
       expect(compareRuns(a, same).broken).toBe(0);
     } finally {
       for (const dir of [a, b, same]) rmSync(dir, { recursive: true });
+    }
+  });
+
+  test('UXV-003 a picture that differs is counted and named, one that differs by a level inside a canvas of its record is not', () => {
+    const off = png(40, 40, (x, y) => (x === 5 && y === 5 ? bump(x, y, 1) : grey(x, y)));
+    const a = folder({ 'one.png': png(40, 40, grey) }, ['one.png']);
+    const b = folder({ 'one.png': off }, ['one.png']);
+    try {
+      const outside = compareRuns(a, b);
+      expect(outside.broken).toBe(1);
+      expect(outside.lines[0]).toStartWith('DIFF one.png');
+      const canvases = [{ x: 0, y: 0, width: 40, height: 40 }];
+      writeFileSync(join(a, 'manifest.json'), JSON.stringify({ captures: [{ file: 'one.png', canvases }] }));
+      expect(compareRuns(a, b).broken).toBe(0);
+    } finally {
+      for (const dir of [a, b]) rmSync(dir, { recursive: true });
     }
   });
 });
