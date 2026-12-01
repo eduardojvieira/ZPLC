@@ -26,6 +26,7 @@ import { SCENE_INDEX } from '../../generated/sceneIndex';
 import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '../contracts';
 import type { PlantRenderer } from '../view/renderer';
 import type { PlantEngine } from './loadPlantEngine';
+import type { PlantPanelDeps } from './usePlantSession';
 import type { PlantSessionHandle } from '../session/plantSession';
 import { scaleTime } from '../../test/platformTime';
 

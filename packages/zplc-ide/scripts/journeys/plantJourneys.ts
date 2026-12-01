@@ -190,6 +190,7 @@ export const journeysPlant: Journey[] = [
       const emitted = async (n: number) =>
         app.until(`the plant to have emitted ${n}`, async () => (await plantFacts(app)).includes(`Emitted: ${n}`) || undefined, 30_000);
       await runInSimulation(app);
+      assert(!(await app.visible(css('[data-notification="plant"]'))), 'The first Run must not show the plant-continues notice.');
       await holdPushButton(app, 'StartButton', 'pointer');
       await emitted(1);
       await stop();
@@ -198,13 +199,33 @@ export const journeysPlant: Journey[] = [
       await runInSimulation(app);
       assert(!/Fault/.test(await rail()), `The rail says Fault after Run, Stop, Run: ${await rail()}`);
       assert((await plantFacts(app)).includes('Emitted: 1'), 'The second Run did not keep the plant where it stood.');
+      await app.until(
+        'the plant-continues notice',
+        async () => (await app.visible(css('[data-notification="plant"]'))) || undefined,
+        10_000,
+      );
+      const recoverLabel = await app.eval<string>(
+        `document.querySelector('[data-notification="plant"] [data-recover]')?.textContent?.trim() ?? ''`,
+      );
+      assert(recoverLabel === 'Reset plant', `Expected notice action "Reset plant", got ${JSON.stringify(recoverLabel)}`);
+      assert(
+        await app.eval<boolean>(`Boolean(document.querySelector('[data-notification="plant"] [data-recover]')?.disabled)`),
+        'Reset plant in the notice must be disabled while running.',
+      );
       // the emitter gives one item: the new run's program answers the press by moving the item that stood to the sensor
       await holdPushButton(app, 'StartButton', 'pointer');
       await app.until('the sensor to see the item', async () => /EyeFar: 1 pulses/.test(await plantFacts(app)) || undefined, 60_000);
       await stop();
-      await app.click(css('[data-plant-reset]'), 'Reset plant');
+      await app.until(
+        'Reset plant in the notice to become available',
+        async () => (await app.clickable(css('[data-notification="plant"] [data-recover]'))) || undefined,
+        10_000,
+      );
+      await app.click(css('[data-notification="plant"] [data-recover]'), 'Reset plant (notice)');
       await emitted(0);
+      assert(!(await app.visible(css('[data-notification="plant"]'))), 'Resetting the plant must dismiss the notice.');
       await runInSimulation(app);
+      assert(!(await app.visible(css('[data-notification="plant"]'))), 'Run after Reset plant must not show the notice.');
       await holdPushButton(app, 'StartButton', 'pointer');
       await emitted(1);
     },

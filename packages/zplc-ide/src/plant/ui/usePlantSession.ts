@@ -359,8 +359,7 @@ export function usePlantSession(
     [core, map, adapter, ioMap, createSession],
   );
   const transport = useMemo(() => (session ? plantTransport(session) : undefined), [session]);
-  const isPlantInitial = (target: PlantCore): boolean =>
-    target.snapshot().timeMs === 0 && (target.isInitial ? target.isInitial() : true);
+  const isPlantInitial = (target: PlantCore): boolean => target.snapshot().timeMs === 0 && (target.isInitial ? target.isInitial() : true);
 
   const [slow, setSlow] = useState<{ of: object; message: string | undefined } | undefined>();
   useEffect(() => {
@@ -379,8 +378,7 @@ export function usePlantSession(
         prevState = event.state;
         const canResetPlant = event.state === 'stopped' || event.state === 'faulted';
         const startingNewRun =
-          (prev === 'idle' || prev === 'stopped' || prev === 'faulted') &&
-          (event.state === 'running' || event.state === 'paused');
+          (prev === 'idle' || prev === 'stopped' || prev === 'faulted') && (event.state === 'running' || event.state === 'paused');
         if (startingNewRun && !isPlantInitial(core)) {
           useNotifications.getState().report({
             kind: 'plant',
