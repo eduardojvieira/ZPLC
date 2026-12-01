@@ -37,6 +37,7 @@ import { findTextOutOfBox } from './textFit';
 import { JOURNEYS_013 } from './journeys013';
 import { practiceFromReading } from './journeys/learnReading';
 import { JOURNEYS_014 } from './journeys014';
+import { journeysLdBlockPanel } from './journeys/ldBlockPanel';
 import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
@@ -85,7 +86,7 @@ export interface Journey {
 const inEither = (key: keyof typeof en, make: (label: string) => string): string =>
   (['en', 'es'] as const).map((locale) => make(translate(locale, key))).join(', ');
 // the toolbar of the project, named in either language of the interface (the tutorial journey runs in Spanish too)
-const toolbar = css(
+export const toolbar = css(
   (['en', 'es'] as const).map((locale) => `[role="toolbar"][aria-label=${JSON.stringify(translate(locale, 'toolbar.label'))}]`).join(', '),
 );
 /** The title of the Welcome screen: the product name of decision D-03, with no version (UX-016). */
@@ -273,7 +274,7 @@ async function cursorAtEndOfLine(app: App, line: number): Promise<void> {
   await app.press('End');
 }
 
-const saveButton = button('Save active file', 'prefix');
+export const saveButton = button('Save active file', 'prefix');
 const editorTab = (id: string): Target => `document.getElementById(${JSON.stringify(`editor-tab-${id}`)})`;
 /** The text of an open file's Monaco model, which an undo history belongs to, whether or not its tab is the one shown. */
 const modelText = (app: App, name: string) =>
@@ -320,7 +321,7 @@ async function outputText(app: App): Promise<string> {
 }
 
 /** Build > Compile through the toolbar menu, then read what the Output panel reports. */
-async function compile(app: App): Promise<{ kind: BuildKind; message: string }> {
+export async function compile(app: App): Promise<{ kind: BuildKind; message: string }> {
   const before = (await outputText(app)).match(BUILD_RESULT)?.length ?? 0;
   await app.click(button(ui('toolbar.build.label')));
   await app.click(menuItem(ui('toolbar.compile.text')));
@@ -333,7 +334,7 @@ async function compile(app: App): Promise<{ kind: BuildKind; message: string }> 
 }
 
 /** Open a diagram file from the Explorer, and wait for its canvas (`ready` is a selector that exists once the editor has drawn it). */
-async function openDiagram(app: App, path: string, ready: string): Promise<void> {
+export async function openDiagram(app: App, path: string, ready: string): Promise<void> {
   await clickTreeFile(app, path);
   await app.until(`${path.split('/').at(-1)} on its canvas`, async () => (await app.visible(css(ready))) || undefined);
 }
@@ -343,7 +344,7 @@ const searchList = css('[data-keyboard-picker]');
  * Answers the search list that a key of a visual editor opened: the text is typed into its search box, a choice that is
  * named is waited for, and the best match is taken with Enter, as a user does.
  */
-async function answerSearchList(app: App, text: string, choice?: string): Promise<void> {
+export async function answerSearchList(app: App, text: string, choice?: string): Promise<void> {
   await app
     .until('the search list to open', async () => (await app.visible(searchList)) || undefined)
     .catch(async (error: Error) => {
@@ -368,7 +369,7 @@ async function answerSearchList(app: App, text: string, choice?: string): Promis
 }
 
 /** What the Problems panel lists after a failed build. */
-async function problemsText(app: App): Promise<string> {
+export async function problemsText(app: App): Promise<string> {
   await app.click(tab('Problems'));
   return await app.eval<string>(
     `(document.querySelector('[aria-label="Latest build diagnostics"]')?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 700)`,
@@ -424,7 +425,7 @@ async function chooseTarget(app: App, item: string): Promise<void> {
 
 const cycles = cyclesFromDetails;
 
-async function watch(app: App, variable: string): Promise<void> {
+export async function watch(app: App, variable: string): Promise<void> {
   const path = css(`input[placeholder^=${JSON.stringify(ui('workbench.watch.pathPlaceholder').split(' (')[0])}]`);
   await app.click(tab(ui('panel.watch'), 'prefix'));
   if (!(await app.visible(path))) await app.click(button(ui('workbench.watch.addVariable')));
@@ -437,9 +438,9 @@ async function watch(app: App, variable: string): Promise<void> {
     return (value !== null && value !== '...') || undefined;
   });
 }
-const watchRow = (name: string) =>
+export const watchRow = (name: string) =>
   `[...document.querySelectorAll('tbody tr')].find((row) => row.firstElementChild?.textContent === ${JSON.stringify(name)})`;
-const watchValue = (app: App, name: string) => app.eval<string | null>(`${watchRow(name)}?.children[1]?.innerText.trim() ?? null`);
+export const watchValue = (app: App, name: string) => app.eval<string | null>(`${watchRow(name)}?.children[1]?.innerText.trim() ?? null`);
 
 /** The first output of `program` on the Live I/O faceplate of the Watch tab, seen both TRUE and FALSE while the program runs. */
 async function outputTurnsOnAndOff(app: App, program: string): Promise<void> {
@@ -8581,6 +8582,7 @@ export const JOURNEYS: Journey[] = [
   },
   ...JOURNEYS_013,
   ...JOURNEYS_014,
+  ...journeysLdBlockPanel,
   ...journeysOperator,
   ...journeysManipulator,
   ...journeysSorting,

@@ -356,7 +356,10 @@ export function ElementProperties({ element, symbols = [], variables, projectBlo
             {validationErrors.length > 0 && (
               <div
                 role="alert"
-                className="text-xs text-[var(--color-accent-red)] bg-[color-mix(in_srgb,var(--color-accent-red)_12%,transparent)] border border-[var(--color-accent-red)] rounded px-2 py-1.5 space-y-1"
+                className={
+                  'text-xs text-[var(--color-accent-red)] bg-[color-mix(in_srgb,var(--color-accent-red)_12%,transparent)] ' +
+                  'border border-[var(--color-accent-red)] rounded px-2 py-1.5 space-y-1'
+                }
               >
                 {validationErrors.map((err, idx) => (
                   <div key={idx}>{err}</div>

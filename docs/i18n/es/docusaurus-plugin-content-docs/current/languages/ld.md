@@ -39,6 +39,16 @@ Los bloques de comunicación `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` y 
 
 Lea un peldaño desde el riel izquierdo hacia el derecho. Los contactos en serie son un AND, los contactos en ramas paralelas son un OR, y una bobina toma la energía que llega a su propia posición. Lo que se coloque después de un bloque de función sigue la salida de ese bloque.
 
+## Pines y alimentación de los bloques de función
+
+Un bloque de función colocado en un peldaño recibe la energía del peldaño por su entrada predeterminada (`IN` en `TON`, `TOF` y `TP`; `CLK` en `R_TRIG` y `F_TRIG`; `CU` en `CTU` y `CTUD`; `CD` en `CTD`; `S1` en `SR`; `S` en `RS`; `EN` en los bloques de comunicación) siempre que esa entrada no tenga un valor asignado y ninguna otra entrada sea `CONNECTED`.
+
+En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto):
+
+- En cada pin de entrada, puede dejarlo vacío (la entrada predeterminada toma la energía del peldaño), escribir `CONNECTED` en una entrada `BOOL` para alimentarla desde el peldaño, o escribir un literal o una variable declarada. Al vaciar un campo, el valor se elimina.
+- En cada pin de salida, puede escribir una variable declarada para guardar esa salida (`Q`, `ET`, `QU`, `QD`, `CV`, etc.).
+- Un contacto puede leer cualquier salida `BOOL` de una instancia de bloque de función (como `T1.Q`, `C1.QU`, `C1.QD` o una salida `BOOL` de un bloque del proyecto).
+
 El peldaño siguiente tiene un contacto, una caja de comparación, una caja de suma y una bobina. La compilación lo traduce al texto estructurado de abajo, que esta página completa con declaraciones para que la integración continua pueda ejecutarlo con `Start` activo y `Level` en 110:
 
 ```st runnable expect="Lamp=TRUE Sum=113" scans=1 scan_ms=10

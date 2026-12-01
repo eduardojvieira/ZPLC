@@ -39,6 +39,16 @@ The communication blocks `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` and `C
 
 Read a rung from the left rail to the right. Contacts in series are an AND, contacts on parallel branches are an OR, and a coil takes the power that reaches its own position. Whatever you place after a function block follows that block's output.
 
+## Function block pins and power
+
+A function block placed on a rung receives the rung's power through its default input (`IN` on `TON`, `TOF` and `TP`; `CLK` on `R_TRIG` and `F_TRIG`; `CU` on `CTU` and `CTUD`; `CD` on `CTD`; `S1` on `SR`; `S` on `RS`; `EN` on communication blocks) whenever that input is not set and no other input is `CONNECTED`.
+
+In the **Element properties** panel, every input and output pin of the selected function block is editable (including project function blocks):
+
+- For any input pin, leave it empty (the default power input takes the rung's power), enter `CONNECTED` on a `BOOL` input to drive it from the rung, or enter a literal or declared variable. Clearing a field removes it.
+- For any output pin, enter a declared variable to store that output (`Q`, `ET`, `QU`, `QD`, `CV`, and so on).
+- A contact can read any `BOOL` output of a function block instance (such as `T1.Q`, `C1.QU`, `C1.QD`, or a `BOOL` output of a project block).
+
 The rung below has one contact, a comparison box, an addition box and a coil. The build translates it to the Structured Text under it, which this page completes with declarations so that CI can run it with `Start` on and `Level` at 110:
 
 ```st runnable expect="Lamp=TRUE Sum=113" scans=1 scan_ms=10

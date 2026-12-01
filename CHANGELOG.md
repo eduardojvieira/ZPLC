@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- A function block on a Ladder rung now keeps its rung power when you save its parameters (such as a timer preset): in 2.0.1 and earlier, saving any parameter without an explicit `CONNECTED` input left the block's default power input (`IN` on timers, `CLK` on edge triggers, `CU`/`CD` on counters, `S1`/`S` on bistables, `EN` on communication blocks) disconnected. The element properties panel now lets you edit every input and output pin of any function block (including counters' `CU`, `CD`, `R`, `LD`, `PV`, `QU`, `QD`, `CV` and project blocks) without adding unset defaults, and contacts can read any `BOOL` output of a block instance (such as `C1.QU` or `C1.QD`), not only `.Q`.
+
 - The 3D plant draws every surface with all its texture maps, whichever of them loads last (a belt or a metal part could be drawn without its roughness until the view was reopened), and a view closed while it is loading leaves no renderer behind.
 - On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
 - With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
@@ -115,6 +117,8 @@ ZPLC 2.0.1 fixes the simulation for anyone who used an earlier ZPLC on the same 
 
 ### What changed for you
 
+- A function block on a Ladder rung now keeps its rung power when you save its parameters (such as a timer preset): in 2.0.1 and earlier, saving any parameter without an explicit `CONNECTED` input left the block's default power input (`IN` on timers, `CLK` on edge triggers, `CU`/`CD` on counters, `S1`/`S` on bistables, `EN` on communication blocks) disconnected. The element properties panel now lets you edit every input and output pin of any function block (including counters' `CU`, `CD`, `R`, `LD`, `PV`, `QU`, `QD`, `CV` and project blocks) without adding unset defaults, and contacts can read any `BOOL` output of a block instance (such as `C1.QU` or `C1.QD`), not only `.Q`.
+
 - The simulation loads your program again when an earlier ZPLC left programs in `~/.zplc`. ZPLC 2.0.0 refused every
   load there with "Request denied"; the runtime now stores the new program beside the old one. A store whose programs
   are all damaged, or a disk error, still stops the load.
@@ -164,6 +168,8 @@ None.
 ZPLC 2.0.0 is the first stable release. It follows the release candidates 2.0.0-rc.1 to 2.0.0-rc.3.
 
 ### What changed for you
+
+- A function block on a Ladder rung now keeps its rung power when you save its parameters (such as a timer preset): in 2.0.1 and earlier, saving any parameter without an explicit `CONNECTED` input left the block's default power input (`IN` on timers, `CLK` on edge triggers, `CU`/`CD` on counters, `S1`/`S` on bistables, `EN` on communication blocks) disconnected. The element properties panel now lets you edit every input and output pin of any function block (including counters' `CU`, `CD`, `R`, `LD`, `PV`, `QU`, `QD`, `CV` and project blocks) without adding unset defaults, and contacts can read any `BOOL` output of a block instance (such as `C1.QU` or `C1.QD`), not only `.Q`.
 
 - **ZPLC saves your work and tells you what happened.** It keeps a copy of every
   modified file and offers it back after a crash, shows each build, save, deploy

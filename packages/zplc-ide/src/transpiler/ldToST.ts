@@ -223,8 +223,7 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
     const connected = Object.values(paramsObj).includes('CONNECTED');
     const candidate = connected ? undefined : defaultPowerInput(fb.fbType);
     const hasExplicitPowerInput =
-      candidate !== undefined &&
-      Object.entries(paramsObj).some(([k, v]) => k.toUpperCase() === candidate.toUpperCase() && v !== undefined);
+      candidate !== undefined && Object.entries(paramsObj).some(([k, v]) => k.toUpperCase() === candidate.toUpperCase() && v !== undefined);
     const powerInput = candidate !== undefined && !hasExplicitPowerInput ? candidate : undefined;
     const flow = connected || powerInput ? stage(power) : undefined;
     const params: string[] = [];

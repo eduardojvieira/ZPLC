@@ -178,6 +178,7 @@ describe('LD function block default power input', () => {
     const userBlock: ProjectBlock = {
       name: 'Hold',
       kind: 'FUNCTION_BLOCK',
+      source: 'src/Hold.st',
       inputs: [
         { name: 'Set', type: 'BOOL' },
         { name: 'Clear', type: 'BOOL' },

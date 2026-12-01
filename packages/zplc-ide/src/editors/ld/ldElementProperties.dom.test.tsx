@@ -39,6 +39,7 @@ const variables: LDVariables = {
 const userBlock: ProjectBlock = {
   name: 'Hold',
   kind: 'FUNCTION_BLOCK',
+  source: 'src/Hold.st',
   inputs: [
     { name: 'Set', type: 'BOOL' },
     { name: 'Clear', type: 'BOOL' },
@@ -128,12 +129,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     };
     let saved: LDElement | undefined;
     const { user } = dom.render(
-      <ElementProperties
-        element={initial}
-        variables={variables}
-        onChange={(updated) => (saved = updated)}
-        onClose={() => undefined}
-      />,
+      <ElementProperties element={initial} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
     );
 
     const ptInput = dom.screen.getByLabelText(/Input PT/i) as HTMLInputElement;

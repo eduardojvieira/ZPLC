@@ -14,6 +14,7 @@ const lines = (source: string): string[] => source.split('\n').map((line) => lin
 const userBlock: ProjectBlock = {
   name: 'Hold',
   kind: 'FUNCTION_BLOCK',
+  source: 'src/Hold.st',
   inputs: [
     { name: 'Set', type: 'BOOL' },
     { name: 'Clear', type: 'BOOL' },
@@ -29,12 +30,7 @@ describe('LD contacts reading BOOL outputs of function blocks', () => {
     const file = rungsFile(
       {
         inputs: [variable('Start', 'BOOL', '%IX0.0')],
-        local: [
-          variable('T1', 'TON'),
-          variable('C1', 'CTUD'),
-          variable('Latch', 'SR'),
-          variable('H1', 'Hold'),
-        ],
+        local: [variable('T1', 'TON'), variable('C1', 'CTUD'), variable('Latch', 'SR'), variable('H1', 'Hold')],
         outputs: [
           variable('OutQ', 'BOOL', '%QX0.0'),
           variable('OutQU', 'BOOL', '%QX0.1'),
@@ -82,12 +78,7 @@ describe('LD contacts reading BOOL outputs of function blocks', () => {
   it('bindingChoices offers all BOOL outputs of CTUD, SR, and projectBlocks for contacts', () => {
     const model = ldFile(
       {
-        local: [
-          variable('T1', 'TON'),
-          variable('C1', 'CTUD'),
-          variable('Latch', 'SR'),
-          variable('H1', 'Hold'),
-        ],
+        local: [variable('T1', 'TON'), variable('C1', 'CTUD'), variable('Latch', 'SR'), variable('H1', 'Hold')],
         outputs: [variable('Lamp', 'BOOL', '%QX0.0')],
       },
       contact('c1', '???'),

@@ -24,11 +24,11 @@ describe('LD function-block port names in debug', () => {
     const sampleInt = { value: 4, type: 'INT', address: 0, region: null, size: 2, loading: false, exists: true, error: null };
 
     const ctud = { id: 'f_ctud', type: 'function_block', fbType: 'CTUD', instance: 'C1', row: 0, col: 0 } as LDElementModel;
-    const ctudDebug = new Map([
+    const ctudDebug: DebugValuesMap = new Map<string, DebugValuesMap extends Map<string, infer V> ? V : never>([
       ['C1.QU', sampleBool],
       ['C1.QD', { ...sampleBool, value: false }],
       ['C1.CV', sampleInt],
-    ]) as DebugValuesMap;
+    ]);
     const ctudMarkup = renderToStaticMarkup(
       <svg>
         <LDElement element={ctud} x={0} y={0} debugValues={ctudDebug} />
@@ -50,6 +50,7 @@ describe('LD function-block port names in debug', () => {
     const userBlock = {
       name: 'Hold',
       kind: 'FUNCTION_BLOCK' as const,
+      source: 'src/Hold.st',
       inputs: [{ name: 'Set', type: 'BOOL' }],
       outputs: [{ name: 'Out', type: 'BOOL' }],
     };
