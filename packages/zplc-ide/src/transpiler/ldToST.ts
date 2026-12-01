@@ -218,12 +218,17 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
     }
 
     // Power reaches the block through the input the model marks CONNECTED, or by default through the
-    // input that starts it (IN of timers and triggers, CU of counters, EN of the communication blocks)
-    const powerInput = fb.parameters !== undefined ? undefined : defaultPowerInput(fb.fbType);
-    const connected = fb.parameters !== undefined && Object.values(fb.parameters).includes('CONNECTED');
+    // input that starts it (IN of timers and triggers, CU of counters, S1/S of bistables, EN of communication blocks)
+    const paramsObj = fb.parameters ?? {};
+    const connected = Object.values(paramsObj).includes('CONNECTED');
+    const candidate = connected ? undefined : defaultPowerInput(fb.fbType);
+    const hasExplicitPowerInput =
+      candidate !== undefined &&
+      Object.entries(paramsObj).some(([k, v]) => k.toUpperCase() === candidate.toUpperCase() && v !== undefined);
+    const powerInput = candidate !== undefined && !hasExplicitPowerInput ? candidate : undefined;
     const flow = connected || powerInput ? stage(power) : undefined;
     const params: string[] = [];
-    for (const [name, value] of Object.entries(fb.parameters ?? {})) {
+    for (const [name, value] of Object.entries(paramsObj)) {
       params.push(`${name} := ${value === 'CONNECTED' ? flow : value}`);
     }
     if (powerInput) params.push(`${powerInput} := ${flow}`);
@@ -352,10 +357,13 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
 }
 
 function defaultPowerInput(fbType: string): string | undefined {
-  if (['TON', 'TOF', 'TP'].includes(fbType)) return 'IN';
-  if (fbType === 'R_TRIG' || fbType === 'F_TRIG') return 'CLK';
-  if (fbType === 'CTU' || fbType === 'CTUD') return 'CU';
-  if (fbType === 'CTD') return 'CD';
+  const upper = fbType.toUpperCase();
+  if (['TON', 'TOF', 'TP'].includes(upper)) return 'IN';
+  if (upper === 'R_TRIG' || upper === 'F_TRIG') return 'CLK';
+  if (upper === 'CTU' || upper === 'CTUD') return 'CU';
+  if (upper === 'CTD') return 'CD';
+  if (upper === 'SR') return 'S1';
+  if (upper === 'RS') return 'S';
   if (
     [
       'COMM_PUBLISH',
@@ -374,7 +382,7 @@ function defaultPowerInput(fbType: string): string | undefined {
       'AZURE_EG_PUB',
       'AWS_FLEET_PROV',
       'SPB_REBIRTH',
-    ].includes(fbType)
+    ].includes(upper)
   )
     return 'EN';
   return undefined;
