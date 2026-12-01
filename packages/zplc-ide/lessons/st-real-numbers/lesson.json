@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-real-numbers",
+  "version": 1,
+  "order": 54,
+  "module": 4,
+  "level": "intermediate",
+  "prerequisites": ["types-arithmetic-comparison"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson averages three temperature probes of a cold store; a learner board has no probes, and a block of the program stands for them while the scenario presses the switches that choose their readings.",
+        "es": "La lección promedia tres sondas de temperatura de una cámara frigorífica; una placa del estudiante no tiene sondas, y un bloque del programa las representa mientras el escenario acciona los interruptores que eligen sus lecturas."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the switches and the readings they choose are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores y las lecturas que eligen forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 20,
+  "starter": {
+    "project": "st_real_numbers_starter",
+    "program": "src/ColdStore.st"
+  },
+  "solution": {
+    "project": "st_real_numbers",
+    "program": "src/ColdStore.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "ColdStore",
+    "path": "tests/cold-store.scenario.json",
+    "sha256": "174b162c02681cd4562d6a1f7d74845c360006109c823670158937aa6dc0e970"
+  },
+  "regressionScenarios": []
+}

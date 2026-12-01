@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Compartir una cuenta entre un programa y su bloque de función",
+  "summary": "Guarde el número de botellas de una caja en una variable declarada en su propio archivo, para que un bloque de función y el programa que enciende las lámparas trabajen con la misma cuenta.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
+  "objectives": [
+    "Declare un valor en un bloque VAR_GLOBAL en su propio archivo y úselo en un programa y en un bloque de función.",
+    "Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/PackLine.st una estación de empaque cuenta las botellas que entran en una caja. La entrada Bottle es TRUE mientras una botella está frente al sensor, y Clear es TRUE mientras el operador mantiene pulsado el pulsador de borrado. Packed, declarada en src/Globals.st, debe ser el número de botellas contadas desde el último borrado. Tres lámparas la siguen: AnyBottle está en ON mientras Packed vale 1 o más, HalfFull mientras vale 3 o más y CartonFull mientras vale 6 o más. Esas líneas ya están escritas. Una botella cuenta una sola vez, por mucho tiempo que permanezca frente al sensor. Cuando una botella llega en el mismo ciclo de escaneo que un borrado, Packed vale 0 al terminar ese ciclo.",
+      "checkpoint": "Usted puede decir cuánto debe valer Packed después de cada evento del escenario y qué lámparas están en ON."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario empieza sin ninguna botella. A los {{t:100}} ms llega una botella y permanece frente al sensor hasta los {{t:200}} ms. Llegan cinco botellas más, cada una durante {{t:50}} ms, a los {{t:300}}, {{t:400}}, {{t:500}}, {{t:600}} y {{t:700}} ms. Antes de ejecutar, prediga las tres lámparas a los {{t:250}}, {{t:450}} y {{t:760}} ms.",
+      "checkpoint": "{{v:PackLine.AnyBottle=true,PackLine.HalfFull=false,PackLine.CartonFull=false@250|solo AnyBottle}} a los {{t:250}} ms, {{v:PackLine.AnyBottle=true,PackLine.HalfFull=true,PackLine.CartonFull=false@450|AnyBottle y HalfFull}} a los {{t:450}} ms, {{v:PackLine.AnyBottle=true,PackLine.HalfFull=true,PackLine.CartonFull=true@760|las tres}} a los {{t:760}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms. Haga que Packed siga el objetivo en cada caso del escenario. Las líneas de las lámparas y la llamada al bloque BottleCounter ya están escritas; usted decide qué líneas cambiar y cuáles añadir.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera de la lista está a los {{t:150}} ms. El escenario ve solo las tres lámparas: no ve dónde vive la cuenta.",
+      "checkpoint": "El escenario se llama PackLine y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Siga las tres lámparas en la traza. La primera botella permanece frente al sensor durante {{t:100}} ms, y las lámparas siguen mostrando una botella a los {{t:250}} ms. La sexta botella pone CartonFull en ON a los {{t:700}} ms. El borrado de los {{t:800}} ms pone las tres lámparas en OFF. A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella y el borrado: a los {{t:960}} ms las tres lámparas están en OFF. La botella siguiente, a los {{t:1000}} ms, enciende solo AnyBottle.",
+      "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluido el ciclo de escaneo en que llegan juntos una botella y el borrado."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella y el borrado. ¿Qué instrucción de su programa escribió Packed en último lugar en ese ciclo, y qué valor dejó en Packed?",
+      "checkpoint": "Usted puede nombrar la instrucción que escribió Packed en último lugar en ese ciclo y el valor que dejó."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Abra la traza a los {{t:150}} ms y a los {{t:960}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
+    },
+    {
+      "level": 2,
+      "text": "En BottleCounter, quite Count de la línea VAR, añada una línea VAR_EXTERNAL Packed : INT; END_VAR y escriba Packed := Packed + 1; en lugar de Count := Count + 1;. En PackLine, escriba IF Clear THEN Packed := 0; END_IF; en la línea siguiente a Counter(Pulse := Bottle); y antes de las líneas de las lámparas. Así el bloque cuenta en la variable que declara src/Globals.st, y la línea del borrado se ejecuta después de la llamada, de modo que un borrado en el ciclo de escaneo de una botella tiene la última palabra."
+    }
+  ],
+  "faultCases": [
+    "A los {{t:150}} ms AnyBottle está en OFF con el proyecto inicial, aunque una botella llegó frente al sensor a los {{t:100}} ms."
+  ]
+}

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
 import { chooseByKeys } from '../journeyKeys';
+import { scaleWait } from '../journeyTiming';
 import type { Journey } from '../journeys';
 import { holdPushButton, openPlantDocument, plantFacts, runInSimulation, shippedSceneProject, writeSceneProject } from './plantSupport';
 
@@ -58,6 +59,17 @@ async function untilFacts<T>(app: App, what: string, check: () => Promise<T | un
   } catch (error) {
     throw new Error(`${(error as Error).message}; facts: ${await plantFacts(app)}; readout: ${await readout(app)}`);
   }
+}
+
+/** What the page-side sampler of the gantry journey keeps in `window.__q4`. */
+interface Q4State {
+  bad: string;
+  poisoned: string;
+  stretch: string[] | null;
+  positions: string[];
+  samples: number;
+  gap: number;
+  longest: number;
 }
 
 const readout = (app: App) => app.eval<string>(`document.querySelector('[data-plant-manipulator]')?.textContent.trim() ?? ''`);
@@ -130,44 +142,62 @@ export const journeysManipulator: Journey[] = [
       const shape = /^Gantry1: X \d+\.\d\d m, Y \d+\.\d\d m, Z \d+\.\d\d m, (empty|holding)$/;
       const first = await untilFacts(app, 'the gantry readout', async () => shape.test(await readout(app)) && (await readout(app)));
       app.note(`Gantry readout: ${first}`);
-      // record every message of the polite live region from here on
+      // The page itself samples the readout, the facts and the polite live region every 30 ms and keeps the account, so that the
+      // journey does not depend on how long a round trip to the page takes (on the hosted Windows runner a poll of three round
+      // trips took longer than the 1 to 3 s in which the facts of this scene stay the same, and no stretch was ever seen).
+      // A stretch is a run of samples whose facts do not change (item positions apart: they are text, never part of the announced
+      // key) while the gantry moves. The live region must stay silent for the whole stretch, once the announcement of the change
+      // that started it has been heard (`grace`); a stretch in which it spoke is not counted.
+      const grace = scaleWait(300);
       await app.eval(
-        `(() => { window.__live = []; const region = document.querySelector('[data-live-region="polite"]'); ` +
-          `new MutationObserver(() => { const text = region.textContent.trim(); if (text) window.__live.push(text); })` +
-          `.observe(region, { childList: true, characterData: true, subtree: true }); })()`,
+        `(() => { const q = (window.__q4 = { facts: '', since: 0, positions: [], spoken: 0, said: [], poisoned: '',` +
+          ` stretch: null, bad: '', ` +
+          `samples: 0, longest: 0, last: 0, gap: 0 }); ` +
+          `const region = document.querySelector('[data-live-region="polite"]'); ` +
+          `new MutationObserver(() => { const text = region.textContent.trim(); if (text) q.said.push(text); })` +
+          `.observe(region, { childList: true, characterData: true, subtree: true }); ` +
+          `const shape = ${shape}; ` +
+          `setInterval(() => { const t = performance.now(); const el = document.querySelector('[data-plant-manipulator]'); ` +
+          `const text = document.querySelector('[data-plant-text]'); if (!el || !text) return; ` +
+          `const now = el.textContent.trim(); const facts = text.textContent.replace(/ Item .*? z [-\\d.]+ m\\./g, ''); ` +
+          `q.samples += 1; if (q.last) q.gap = Math.max(q.gap, t - q.last); q.last = t; ` +
+          `if (!shape.test(now)) q.bad = q.bad || 'The readout is not a position text: ' + now; ` +
+          `if (q.said.some((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m))) q.bad = q.bad || 'An announcement carries an` +
+          ` axis position: ' + q.said.find((m) => /\\bX \\d+\\.\\d\\d m\\b/.test(m)); ` +
+          `if (facts !== q.facts) { q.facts = facts; q.since = t; q.positions = []; q.spoken = -1; q.poisoned = ''; return; } ` +
+          `if (t - q.since < ${grace}) return; ` +
+          `if (q.spoken < 0) q.spoken = q.said.length; ` +
+          `if (q.said.length !== q.spoken && !q.poisoned) q.poisoned = 'The live region spoke ' + (q.said.length -` +
+          ` q.spoken) + ' times while only the gantry moved: ' + now; ` +
+          `const position = now.replace(/, (empty|holding)$/, ''); if (!q.positions.includes(position)) q.positions.push(position); ` +
+          `q.longest = Math.max(q.longest, q.poisoned ? 0 : q.positions.length); ` +
+          `if (!q.poisoned && q.positions.length >= 6 && !q.stretch) q.stretch = [...q.positions]; }, 30); })()`,
       );
       await holdPushButton(app, 'StartButton', 'keyboard');
-      // A stretch is a run of samples whose facts do not change (item positions apart: they are text, never part of the announced key)
-      // while the gantry moves. The live region must stay silent for the whole stretch.
-      let facts = '';
-      let positions = new Set<string>();
-      let spoken = 0;
-      let sample = 0;
-      const stretch = await untilFacts(
-        app,
-        'the gantry to move through six positions with the situation unchanged',
-        async () => {
-          const now = await readout(app);
-          assert(shape.test(now), `The readout is not a position text: ${now}`);
-          const said = await app.eval<string[]>('window.__live');
-          for (const message of said) assert(!/\bX \d+\.\d\d m\b/.test(message), `An announcement carries an axis position: ${message}`);
-          const situation = (await plantFacts(app)).replace(/ Item [^.]*\./g, '');
-          if (situation !== facts) {
-            facts = situation;
-            positions = new Set();
-            sample = 0;
-          }
-          sample += 1;
-          if (sample === 2) spoken = said.length; // the announcement of the change itself has been heard by now
-          if (sample > 2) positions.add(now.replace(/, (empty|holding)$/, ''));
-          assert(
-            sample <= 2 || said.length === spoken,
-            `The live region spoke ${said.length - spoken} times while only the gantry moved: ${now}`,
-          );
-          return positions.size >= 6 && [...positions];
-        },
-        90_000,
-      );
+      const state = () => app.eval<Q4State>('window.__q4');
+      let ended: Q4State;
+      try {
+        // 45 s on Linux, 180 s on Windows: the wait ends, with its account, before the cap (the gantry stops after its 8 boxes, about 48 s)
+        ended = await untilFacts(
+          app,
+          'the gantry to move through six positions with the situation unchanged',
+          async () => {
+            const q = await state();
+            return (q.bad !== '' || q.stretch !== null) && q;
+          },
+          15_000,
+        );
+      } catch (error) {
+        const q = await state().catch((): undefined => undefined);
+        if (!q) throw error;
+        throw new Error(
+          `${(error as Error).message}; the page sampled ${q.samples} times (longest gap ${Math.round(q.gap)} ms), the longest stretch ` +
+            `of unchanged facts held ${q.longest} positions, the last stretch held ${q.positions.length}` +
+            (q.poisoned ? ` (${q.poisoned})` : ''),
+        );
+      }
+      assert(ended.bad === '', ended.bad);
+      const stretch = ended.stretch ?? [];
       app.note(`quiet while the gantry showed ${stretch.length} positions, for example ${stretch.slice(0, 2).join(' | ')}`);
     },
   },

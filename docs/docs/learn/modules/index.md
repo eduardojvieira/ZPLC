@@ -15,14 +15,14 @@ unlisted: true
 | [0: Getting ready: a tour of ZPLC, the simulation and, for hardware, checking your board](./module-0.md) | Foundation | 2 |
 | [1: How a PLC thinks: the scan cycle, then a first blink](./module-1.md) | Foundation | 6 |
 | [2: Boolean logic and latching: contacts, coils, seal-in, set and reset, safe stop](./module-2.md) | Foundation | 11 |
-| [3: Timers, edges and counters](./module-3.md) | Foundation | 10 |
-| [4: Data: types, arithmetic, comparison, analog scaling](./module-4.md) | Intermediate | 8 |
+| [3: Timers, edges and counters](./module-3.md) | Foundation | 11 |
+| [4: Data: types, arithmetic, comparison, analog scaling](./module-4.md) | Intermediate | 10 |
 | [5: State machines and sequences](./module-5.md) | Intermediate | 8 |
 | [6: Feedback, faults and interlocks](./module-6.md) | Intermediate | 8 |
-| [7: Structuring programs: functions, function blocks, structures, arrays, tasks](./module-7.md) | Intermediate | 5 |
+| [7: Structuring programs: functions, function blocks, structures, arrays, tasks](./module-7.md) | Intermediate | 10 |
 | [8: Testing and diagnosis: scenario tests, temporal assertions, trace, breakpoints](./module-8.md) | Advanced | 4 |
 | [9: Instruction List, and one logic in five languages](./module-9.md) | Advanced | 2 |
-| [10: Communications: Modbus and MQTT basics](./module-10.md) | Advanced | 3 |
+| [10: Communications: Modbus and MQTT basics](./module-10.md) | Advanced | 4 |
 | [11: Capstone: a small machine from description to tested program](./module-11.md) | Advanced | 3 |
 | [12: First plants: move a box with a sensor, a latch and a counter](./module-12.md) | Advanced | 6 |
 | [13: Timers and process control: delays, level scaling and a PID loop](./module-13.md) | Advanced | 6 |

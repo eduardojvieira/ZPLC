@@ -17,6 +17,20 @@ Cada rama hace dos trabajos. Escribe las salidas de su estado y comprueba si la 
 
 El cambio surte efecto en el ciclo de escaneo siguiente. El ciclo de escaneo ya eligió su rama, de modo que las salidas del estado nuevo aparecen un ciclo de escaneo después.
 
+Structured Text tiene una instrucción hecha para esta elección, `CASE`. Lee un entero y ejecuta la rama que lleva su número:
+
+```st
+CASE State OF
+    0: (* las salidas del estado 0 *)
+        IF Event THEN State := 1; END_IF;
+    1: (* las salidas del estado 1 *)
+ELSE
+    (* cualquier otro número *)
+END_CASE;
+```
+
+Cada rama empieza con su número y dos puntos, y termina donde empieza la rama siguiente. `ELSE` se ejecuta para un número que ninguna rama tiene. Como con `IF` y `ELSIF`, en cada ciclo de escaneo se ejecuta una rama como máximo, y un número nuevo cuenta desde el ciclo siguiente. Usted puede escribir una máquina de estados de cualquiera de las dos formas.
+
 ## Ejemplo resuelto
 
 La barrera de un estacionamiento tiene cuatro entradas: `Ticket` es TRUE mientras un conductor retira un boleto, `ArmUp` y `ArmDown` son los finales de carrera del brazo, y `CarPast` es TRUE mientras el auto pasa. Tiene tres salidas: `Raise` y `Lower` accionan el motor, y `Beacon` es una luz que está encendida mientras el brazo se mueve. Nunca se debe ordenar al motor subir y bajar a la vez.

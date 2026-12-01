@@ -13,9 +13,9 @@ const en = (key: Parameters<typeof translate>[1]) => translate('en', key);
 const GUIDE = '[data-sidebar-kind="secondary"]';
 const lessonOf = learnLessonCatalog.en.find(({ title }) => title === 'Safe motor start-stop')!;
 const LESSON = lessonOf.id;
-// the lesson that follows it in its module, as the Guide computes it
+// the lesson that follows it in the first path that holds it, else in its module, as the Guide computes it
 const course = buildCourseView(LESSON_INDEX, null, { locale: 'en', unlockAll: true });
-const siblings = course.modules.find((module) => module.lessons.some(({ id }) => id === LESSON))!.lessons;
+const siblings = [...course.paths, ...course.modules].find(({ lessons }) => lessons.some(({ id }) => id === LESSON))!.lessons;
 const NEXT = siblings[siblings.findIndex(({ id }) => id === LESSON) + 1]!;
 
 const inGuide = (app: App, expression: string) =>
@@ -89,12 +89,26 @@ export const journeysU3G1: Journey[] = [
         async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
       );
       await app.click(css(`${GUIDE} [data-learn-check]`), 'Check in the Guide');
-      await app.until(
-        'the Guide to grade the program as passed',
-        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
-      );
+      await app
+        .until(
+          'the Guide to grade the program as passed',
+          async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
+        )
+        .catch(async (error: Error) => {
+          // Open on the hosted macOS runner (nightly 46475995243): what the Guide says when it does not grade a pass.
+          const screen = await app
+            .eval<string>(
+              `JSON.stringify({ grades: [...document.querySelectorAll('${GUIDE} [data-learn-grade]')].map((el) =>` +
+                ` el.getAttribute('data-learn-grade')), ` +
+                `check: document.querySelector('${GUIDE} [data-learn-check]')?.disabled, guide:` +
+                ` (document.querySelector('${GUIDE}')?.innerText ?? '')` +
+                `.replace(/\\s+/g, ' ').slice(0, 300) })`,
+            )
+            .catch((e: Error) => `(unreadable: ${e.message})`);
+          throw new Error(`${error.message}; the Guide says ${screen}`);
+        });
 
-      // Next lesson: the lesson after this one in the module opens in the Guide
+      // Next lesson: the lesson after this one in its path opens in the Guide
       const next = NEXT;
       await app.until('Next lesson', async () => (await app.visible(css(`${GUIDE} [data-guide-next-lesson]`))) || undefined);
       assert(

@@ -28,6 +28,38 @@ async function openScene(app: App, root: string, id: string) {
   await openPlantDocument(app, scene);
 }
 
+/**
+ * What the screen says about the 3D view, for the failure message of a wait for the plant to give up its 3D view: whether this
+ * process can make a WebGL 2 context at all (the journeys start Electron with `--disable-3d-apis`), what the panel shows and
+ * how long the document has been open. On the hosted Windows runner these waits ran 240 s and more with the page answering, which
+ * is the plant not saying "unavailable" for that long; this names what it was doing instead.
+ */
+const plantScreen = (app: App) =>
+  app.eval<string>(
+    `(() => { let webgl2; try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (error) {` +
+      ` webgl2 = String(error); } ` +
+      `const panel = document.querySelector('[data-plant-panel]'); ` +
+      `return JSON.stringify({ webgl2, failure:` +
+      ` document.querySelector('[data-plant-failure]')?.getAttribute('data-plant-failure') ?? null, ` +
+      `canvases: document.querySelectorAll('canvas').length, schematic: !!document.querySelector('[data-plant-schematic]'), ` +
+      `button: !!document.querySelector('[data-plant-show-schematic]'), alerts:` +
+      ` [...(panel?.querySelectorAll('[role="alert"], [role="status"], [data-plant-slowdown]') ?? [])].map((el) =>` +
+      ` el.textContent.trim().slice(0, 160)), ` +
+      `panel: (panel?.textContent ?? 'no plant panel').replace(/\\s+/g, ' ').slice(0, 100) }); })()`,
+  );
+
+/** A wait of a plant journey whose failure names the screen and the seconds since the plant document was open. */
+async function withScreen<T>(app: App, openedAt: number, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    throw new Error(
+      `${(error as Error).message}; after ${Math.round((Date.now() - openedAt) / 1000)} s on the plant document the screen says ` +
+        `${await plantScreen(app).catch((e: Error) => `(unreadable: ${e.message})`)}`,
+    );
+  }
+}
+
 const theme = (app: App, value: 'light' | 'dark' | 'high-contrast') =>
   app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.getState().setTheme(${JSON.stringify(value)}))`);
 const panelColours = (app: App) =>
@@ -45,17 +77,22 @@ export const journeysPlant: Journey[] = [
     partly: ['VIS-006'],
     run: async (app, { root }) => {
       await openScene(app, root, SHIPPED.smallest);
-      const failure = await app.until(
-        'the plant to say the 3D view is unavailable',
-        async () =>
-          (await app.eval<string | null>(`document.querySelector('[data-plant-failure]')?.getAttribute('data-plant-failure') ?? null`)) ||
-          undefined,
-        30_000,
+      const openedAt = Date.now();
+      // 10 s on Linux is 120 s on Windows (3 patience x 4): the wait ends, with the screen in its message, before the cap of 300 s
+      const failure = await withScreen(app, openedAt, () =>
+        app.until(
+          'the plant to say the 3D view is unavailable',
+          async () =>
+            (await app.eval<string | null>(`document.querySelector('[data-plant-failure]')?.getAttribute('data-plant-failure') ?? null`)) ||
+            undefined,
+          10_000,
+        ),
       );
+      app.note(`The plant said the 3D view is ${failure} ${((Date.now() - openedAt) / 1000).toFixed(1)} s after the document opened`);
       assert(failure === 'unavailable', `The plant reports "${failure}" instead of "unavailable".`);
       assert((await app.text()).includes('WebGL 2 is not available'), 'The message does not say that WebGL 2 is not available.');
       assert((await app.text()).includes('keep running'), 'The message does not say that the program, plant and grading keep running.');
-      await app.click(css('[data-plant-show-schematic]'), 'Show the schematic');
+      await withScreen(app, openedAt, () => app.click(css('[data-plant-show-schematic]'), 'Show the schematic'));
       await app.until('the schematic', async () => (await app.visible(css('[data-plant-schematic]'))) || undefined);
       // the program and the plant run: a press of the push button puts an item on the belt
       await runInSimulation(app);
@@ -90,7 +127,8 @@ export const journeysPlant: Journey[] = [
     partly: ['VIS-009'],
     run: async (app, { root }) => {
       await openScene(app, root, SHIPPED.smallest);
-      await app.click(css('[data-plant-show-schematic]'), 'Show the schematic');
+      const openedAt = Date.now();
+      await withScreen(app, openedAt, () => app.click(css('[data-plant-show-schematic]'), 'Show the schematic'));
       await app.until('the schematic', async () => (await app.visible(css('[data-plant-schematic]'))) || undefined);
       const seen = new Map<string, string>();
       for (const mode of ['light', 'dark', 'high-contrast'] as const) {

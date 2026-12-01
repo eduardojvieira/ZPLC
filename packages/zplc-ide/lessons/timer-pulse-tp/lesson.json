@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "timer-pulse-tp",
-  "version": 4,
-  "order": 84,
+  "version": 6,
+  "order": 8,
   "module": 3,
   "level": "foundation",
   "prerequisites": ["timers-on-delay-off-delay"],
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "LubePulse",
     "path": "tests/lube-pulse.scenario.json",
-    "sha256": "ef07e2c35fcba0a81a6f88431dc282dcf69a6a9cd3421eae62858b38df828d64"
+    "sha256": "e4caa3350aad3c7b5b666ce55dd2cc96c8cbcdc8a0d5139c9aa48445df44e0f6"
   },
   "regressionScenarios": []
 }

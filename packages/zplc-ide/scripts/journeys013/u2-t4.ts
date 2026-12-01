@@ -80,9 +80,11 @@ export const journeysU2T4: Journey[] = [
       assert(!existsSync(join(project, 'tests')), 'The example should start with no tests folder');
       await app.click(button('New test'), 'New test');
       const file = join(project, 'tests', 'FastBlink.scenario.json');
-      await app.until('the test file in the project', async () => (existsSync(file) ? true : undefined));
       type Scenario = { id: string; expectations: Array<{ condition: Record<string, boolean> }> };
-      const scenario = JSON.parse(readFileSync(file, 'utf8')) as Scenario;
+      // The file is created empty and written a moment later (a tight poll of the file saw 0 bytes first in 4 runs of 4 on Linux, +65 to
+      // +170 ms before the content), so the fact to wait for is a file that reads as the scenario, not a file that exists.
+      // `until` tries again on an error, and its failure names the last one.
+      const scenario = await app.until('the test file written in the project', () => JSON.parse(readFileSync(file, 'utf8')) as Scenario);
       assert(scenario.id === 'FastBlink', `The test should be named after the program, it is: ${scenario.id}`);
       const signal = Object.keys(scenario.expectations[0]?.condition ?? {})[0] ?? '';
       assert(signal.startsWith('FastBlink.'), `The expectation should name an output of the program, it names: ${signal}`);

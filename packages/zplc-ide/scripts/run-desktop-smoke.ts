@@ -3,6 +3,7 @@ import { accessSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, read
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { killTree } from './cdpHarness';
 import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
 import {
   DEFAULT_DEVELOPMENT_RENDERER_PORT,
@@ -101,10 +102,11 @@ async function waitFor<T>(description: string, check: () => Promise<T | undefine
 }
 async function stop(process: OwnedProcess | undefined): Promise<void> {
   if (!process || process.exitCode !== null) return;
-  process.kill('SIGTERM');
+  // the whole tree on Windows: `bun run vite` alone leaves node and esbuild, which hold the pipes that `drain` reads
+  killTree(process);
   await Promise.race([process.exited, Bun.sleep(3_000)]);
   if (process.exitCode === null) {
-    process.kill('SIGKILL');
+    killTree(process, 'SIGKILL');
     await process.exited;
   }
 }

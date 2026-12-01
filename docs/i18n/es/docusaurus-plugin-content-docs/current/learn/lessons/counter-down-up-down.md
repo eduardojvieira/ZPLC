@@ -1,0 +1,50 @@
+---
+title: "Contar hacia arriba y hacia abajo con CTUD"
+sidebar_label: "counter-down-up-down"
+description: "La lección counter-down-up-down: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
+tags: [learn, generated]
+unlisted: true
+---
+
+# Contar hacia arriba y hacia abajo con CTUD
+
+{/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/counter-down-up-down. Do not edit. >>> */}
+
+Muestre Full y Empty de un estacionamiento de tres plazas a partir de las señales de sus sensores de entrada y de salida, y ponga la cuenta a cero con un pulsador.
+
+## Datos
+
+- Módulo: [3](../modules/module-3.md)
+- Nivel: Fundamentos
+- Tiempo estimado: 15 minutos
+- Lenguajes: ST
+- Rutas: Simulación
+- Página de lectura: sí
+- Planta: ninguna
+- Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)
+
+## Objetivos
+
+- Cuente los autos que entran y los autos que salen con un solo contador que cuenta hacia arriba y hacia abajo, de modo que una señal que dura varios ciclos de escaneo cuente una vez.
+- Muestre cuándo la cuenta está en su tope y cuándo está en cero, y mantenga correcta la cuenta cuando un sensor da una señal sin que pueda contarse ningún auto.
+
+## Etapas
+
+1. **Objetivo**
+2. **Prediga**
+3. **Edite**
+4. **Ejecute**
+5. **Observe**
+6. **Reflexione**
+
+## Qué cubre la evidencia
+
+Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo se comporta un sensor real con dos autos muy juntos.
+
+## En una placa
+
+La lección cuenta autos en la entrada y la salida de un estacionamiento y maneja dos lámparas; una placa del estudiante no tiene estacionamiento, y el escenario aporta los sensores y el pulsador. Complétela en Simulación, donde los sensores y el pulsador forman parte del escenario.
+
+{/* <<< END GENERATED: learn/lessons/counter-down-up-down <<< */}
+
+Esta página se genera: para cambiarla, se cambia su fuente y se ejecuta `bun run docs:generate`.

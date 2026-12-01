@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "Press está en ON de {{t:100}} ms a {{t:1000}} ms, y el pulso termina a los {{t:600}} ms. ¿Por qué Pump no vuelve a pasar a ON a los {{t:600}} ms, mientras Press sigue en ON?",
-      "checkpoint": "Usted puede decir qué tiene que pasar con Press antes de que su programa pueda iniciar otro pulso."
+      "checkpoint": "Usted puede decir qué tiene que pasar a OFF y luego a ON otra vez antes de que su programa pueda iniciar otro pulso."
     }
   ],
   "hints": [
