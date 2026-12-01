@@ -1268,11 +1268,20 @@ export function buildSymbolTable(unit: CompilationUnit | Program, workMemoryBase
                 }
             }
 
-            // A VAR_EXTERNAL of a function block names a global: it is checked as the one of a program is (CMP-030). The block
-            // takes no storage for it, and reads and writes the global.
+            // A VAR_EXTERNAL of a function block or method names a global: it is checked as the one of a program is (CMP-030).
+            // Neither takes storage for it, and reads and writes the global.
             for (const block of unit.functionBlocks) {
                 currentFile = block.sourceRef;
                 for (const external of block.externals ?? []) table.linkExternal(external);
+                for (const method of block.methods) {
+                    for (const external of method.externals ?? []) table.linkExternal(external);
+                }
+            }
+            for (const iface of unit.interfaces ?? []) {
+                currentFile = iface.sourceRef;
+                for (const method of iface.methods) {
+                    for (const external of method.externals ?? []) table.linkExternal(external);
+                }
             }
 
             // 4. Process functions (inputs and locals). Each function is a scope of its own (CMP-034): its variables

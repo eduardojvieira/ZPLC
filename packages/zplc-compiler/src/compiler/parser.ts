@@ -708,6 +708,7 @@ class Parser {
         const inputs: VarDecl[] = [];
         const outputs: VarDecl[] = [];
         const locals: VarDecl[] = [];
+        const externals: VarDecl[] = [];
 
         // Parse variable blocks
         while (
@@ -729,6 +730,9 @@ class Parser {
                 case VarSection.VAR_TEMP:
                 case VarSection.CONSTANT:
                     locals.push(...block.variables);
+                    break;
+                case VarSection.VAR_EXTERNAL:
+                    externals.push(...block.variables);
                     break;
             }
         }
@@ -755,6 +759,7 @@ class Parser {
             inputs,
             outputs,
             locals,
+            ...(externals.length > 0 ? { externals } : {}),
             body,
             line: start.line,
             column: start.column,

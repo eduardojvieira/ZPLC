@@ -1150,6 +1150,8 @@ export interface MethodDecl extends ASTNode {
     inputs: VarDecl[]; // VAR_INPUT parameters
     outputs: VarDecl[]; // VAR_OUTPUT parameters
     locals: VarDecl[]; // VAR variables
+    /** VAR_EXTERNAL: names of VAR_GLOBAL variables. They take no storage in the method; each is checked against its global. */
+    externals?: VarDecl[];
     body: Statement[]; // Empty if isAbstract
     /** Where the return type name was written (CMP-003). */
     returnTypeAt?: SourceSpan;
