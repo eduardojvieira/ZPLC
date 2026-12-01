@@ -4,7 +4,11 @@
  * a program that did something else.
  */
 import { describe, it, expect } from 'bun:test';
+import { assemble } from '../assembler/index.ts';
+import { Opcode } from '../assembler/opcodes.ts';
 import { CompilerError, compileST, compileToBinary } from './index.ts';
+import { parse } from './parser.ts';
+import { buildSymbolTable } from './symbol-table.ts';
 
 const DECLARATIONS = '  s : STRING; t : STRING; u : STRING[10]; n : INT; d : DINT; r : REAL; l : LREAL; b : BOOL; tm : TIME;';
 
@@ -268,5 +272,172 @@ describe('a VAR_EXTERNAL of a function block is checked as the one of a program 
         expect(() => compileToBinary(after)).not.toThrow();
         expect(() => compileToBinary(block('  G := G + 1;'))).not.toThrow();
         expect(() => compileToBinary(program('  G := G + 1;'))).not.toThrow();
+    });
+});
+
+function runOnVM(assembly: string, memory: Uint8Array = new Uint8Array(0x10000)): void {
+    const { bytecode } = assemble(assembly);
+    const ram = new DataView(memory.buffer, memory.byteOffset, memory.byteLength);
+    const code = new DataView(bytecode.buffer, bytecode.byteOffset, bytecode.byteLength);
+    const stack: number[] = [];
+    const pop = (): number => {
+        const value = stack.pop();
+        if (value === undefined) throw new Error('stack underflow');
+        return value >>> 0;
+    };
+    const s16 = (v: number): number => (v << 16) >> 16;
+    const s8 = (v: number): number => (v << 24) >> 24;
+    let pc = 0;
+    for (let steps = 0; steps < 10_000; steps += 1) {
+        const op = bytecode[pc]!;
+        switch (op) {
+            case Opcode.HALT:
+                return;
+            case Opcode.ADD: {
+                const b = pop() | 0;
+                const a = pop() | 0;
+                stack.push((a + b) >>> 0);
+                pc += 1;
+                break;
+            }
+            case Opcode.PUSH8:
+                stack.push(s8(bytecode[pc + 1]!) >>> 0);
+                pc += 2;
+                break;
+            case Opcode.PUSH16:
+                stack.push(s16(code.getInt16(pc + 1, true)) >>> 0);
+                pc += 3;
+                break;
+            case Opcode.PUSH32:
+                stack.push(code.getUint32(pc + 1, true));
+                pc += 5;
+                break;
+            case Opcode.LOAD8:
+                stack.push(ram.getUint8(code.getUint16(pc + 1, true)));
+                pc += 3;
+                break;
+            case Opcode.LOAD16:
+                stack.push(s16(ram.getInt16(code.getUint16(pc + 1, true), true)) >>> 0);
+                pc += 3;
+                break;
+            case Opcode.STORE8:
+                ram.setUint8(code.getUint16(pc + 1, true), pop() & 0xff);
+                pc += 3;
+                break;
+            case Opcode.STORE16:
+                ram.setInt16(code.getUint16(pc + 1, true), s16(pop()), true);
+                pc += 3;
+                break;
+            case Opcode.STORE32:
+                ram.setUint32(code.getUint16(pc + 1, true), pop(), true);
+                pc += 3;
+                break;
+            case Opcode.EXT16:
+                stack.push(s16(pop()) >>> 0);
+                pc += 1;
+                break;
+            case Opcode.JMP:
+                pc = code.getUint16(pc + 1, true);
+                break;
+            case Opcode.JZ: {
+                const target = code.getUint16(pc + 1, true);
+                pc = pop() === 0 ? target : pc + 3;
+                break;
+            }
+            case Opcode.JNZ: {
+                const target = code.getUint16(pc + 1, true);
+                pc = pop() !== 0 ? target : pc + 3;
+                break;
+            }
+            default:
+                throw new Error(`unhandled opcode 0x${op.toString(16)} at ${pc}`);
+        }
+    }
+    throw new Error('VM step limit exceeded');
+}
+
+describe('a VAR_EXTERNAL of a method is checked as the one of a program is', () => {
+    const detail = (source: string): CompilerError => {
+        try {
+            compileToBinary(source);
+        } catch (e) {
+            return e as CompilerError;
+        }
+        throw new Error('the build succeeded and produced an artifact');
+    };
+    const method = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') =>
+        `${global}FUNCTION_BLOCK F\nMETHOD PUBLIC M : INT\n${declaration}\nEND_METHOD\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR f : F; r : INT; END_VAR\n  r := f.M();\nEND_PROGRAM\n`;
+    const ifaceMethod = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') =>
+        `${global}INTERFACE I\nMETHOD M : INT\n${declaration}\nEND_METHOD\nEND_INTERFACE\nPROGRAM P\nEND_PROGRAM\n`;
+    const program = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') => `${global}PROGRAM P\n${declaration}\nEND_PROGRAM\n`;
+
+    it('a name that is no VAR_GLOBAL gives the diagnostic of the program, at the name', () => {
+        const inMethod = detail(method('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        const inIface = detail(ifaceMethod('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        const inProgram = detail(program('VAR_EXTERNAL Missing : INT; END_VAR', ''));
+        expect(inMethod.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inMethod.detail).toBe(inProgram.detail);
+        expect(inMethod.detail).toBe("VAR_EXTERNAL 'Missing' has no VAR_GLOBAL declaration");
+        expect([inMethod.line, inMethod.column]).toEqual([3, 14]);
+        expect(inIface.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inIface.detail).toBe(inProgram.detail);
+        expect([inIface.line, inIface.column]).toEqual([3, 14]);
+    });
+
+    it('another type than its VAR_GLOBAL gives the diagnostic of the program, at the name', () => {
+        const inMethod = detail(method('VAR_EXTERNAL G : REAL; END_VAR'));
+        const inIface = detail(ifaceMethod('VAR_EXTERNAL G : REAL; END_VAR'));
+        const inProgram = detail(program('VAR_EXTERNAL G : REAL; END_VAR'));
+        expect(inMethod.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inMethod.detail).toBe(inProgram.detail);
+        expect(inMethod.detail).toBe("VAR_EXTERNAL 'G' is declared with another type than its VAR_GLOBAL");
+        expect([inMethod.line, inMethod.column]).toEqual([4, 14]);
+        expect(inIface.code).toBe('INVALID_EXTERNAL_DECLARATION');
+        expect(inIface.detail).toBe(inProgram.detail);
+        expect([inIface.line, inIface.column]).toEqual([4, 14]);
+    });
+
+    it('a right declaration builds, takes no instance storage, reads and writes the global, and keeps its value between calls', () => {
+        const source = [
+            'VAR_GLOBAL G : INT := 10; END_VAR',
+            'FUNCTION_BLOCK F',
+            'VAR x : INT; END_VAR',
+            'METHOD PUBLIC Bump : INT',
+            'VAR_EXTERNAL G : INT; END_VAR',
+            '  G := G + 1;',
+            '  Bump := G;',
+            'END_METHOD',
+            'END_FUNCTION_BLOCK',
+            'PROGRAM P',
+            'VAR',
+            '  f : F;',
+            '  r1 AT %QW0 : INT;',
+            '  r2 AT %QW1 : INT;',
+            'END_VAR',
+            '  r1 := f.Bump();',
+            '  r2 := f.Bump();',
+            'END_PROGRAM',
+        ].join('\n');
+
+        const compiled = compileToBinary(source, { generateDebugMap: true });
+        expect(buildSymbolTable(parse(source)).getFBDefinition('F')?.size).toBe(2);
+        expect(compiled.debugMap?.pou['P']?.vars['__M_F_Bump_G']).toBeUndefined();
+
+        const memory = new Uint8Array(0x10000);
+        runOnVM(compiled.assembly, memory);
+        const view = new DataView(memory.buffer);
+        expect(view.getInt16(0x1000, true)).toBe(11);
+        expect(view.getInt16(0x1002, true)).toBe(12);
+
+        // Second scan keeps the global value rather than re-initialising it
+        runOnVM(compiled.assembly, memory);
+        expect(view.getInt16(0x1000, true)).toBe(13);
+        expect(view.getInt16(0x1002, true)).toBe(14);
+
+        const after =
+            'FUNCTION_BLOCK F\nMETHOD PUBLIC M\nVAR_EXTERNAL G : INT; END_VAR\n  G := 1;\nEND_METHOD\nEND_FUNCTION_BLOCK\n' +
+            'VAR_GLOBAL G : INT; END_VAR\nPROGRAM P\nVAR f : F; END_VAR\n  f.M();\nEND_PROGRAM\n';
+        expect(() => compileToBinary(after)).not.toThrow();
+        expect(() => compileToBinary(ifaceMethod('VAR_EXTERNAL G : INT; END_VAR'))).not.toThrow();
     });
 });
