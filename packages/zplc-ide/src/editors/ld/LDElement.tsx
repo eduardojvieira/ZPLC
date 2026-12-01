@@ -16,6 +16,8 @@
 
 import { t } from '../../i18n';
 import { type LDElement as LDElementType, isContact, isCoil, isFunctionBlock } from '../../models/ld';
+import { getDefaultPorts } from '../../models/fbd';
+import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { splitFBIdentifier } from './fbLabel';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
@@ -71,6 +73,7 @@ interface LDElementProps {
   energized?: boolean; // True when power flows through this element (debug mode)
   /** Debug values map for rich value display */
   debugValues?: DebugValuesMap;
+  projectBlocks?: readonly ProjectBlock[];
   onClick?: () => void;
   onDragStart?: (element: LDElementType) => void;
   draggable?: boolean;
@@ -314,97 +317,10 @@ interface FBSymbolProps {
   energized?: boolean;
   /** Debug values map for port value display */
   debugValues?: DebugValuesMap;
+  projectBlocks?: readonly ProjectBlock[];
 }
 
-/**
- * Get the ports for a function block type (mirrors FBD model)
- */
-function getFBPorts(fbType: string): { inputs: string[]; outputs: Array<{ name: string; type: string }> } {
-  switch (fbType) {
-    case 'TON':
-    case 'TOF':
-    case 'TP':
-      return {
-        inputs: ['IN', 'PT'],
-        outputs: [
-          { name: 'Q', type: 'BOOL' },
-          { name: 'ET', type: 'TIME' },
-        ],
-      };
-    case 'CTU':
-      return {
-        inputs: ['CU', 'R', 'PV'],
-        outputs: [
-          { name: 'Q', type: 'BOOL' },
-          { name: 'CV', type: 'INT' },
-        ],
-      };
-    case 'CTD':
-      return {
-        inputs: ['CD', 'LD', 'PV'],
-        outputs: [
-          { name: 'Q', type: 'BOOL' },
-          { name: 'CV', type: 'INT' },
-        ],
-      };
-    case 'R_TRIG':
-    case 'F_TRIG':
-      return {
-        inputs: ['CLK'],
-        outputs: [{ name: 'Q', type: 'BOOL' }],
-      };
-    case 'COMM_PUBLISH':
-      return {
-        inputs: ['EN', 'IN'],
-        outputs: [
-          { name: 'OUT', type: 'ANY' },
-          { name: 'DONE', type: 'BOOL' },
-        ],
-      };
-    case 'COMM_SUBSCRIBE':
-      return {
-        inputs: ['EN'],
-        outputs: [
-          { name: 'OUT', type: 'ANY' },
-          { name: 'VALID', type: 'BOOL' },
-        ],
-      };
-    case 'COMM_MODBUS':
-      return {
-        inputs: ['EN', 'IN'],
-        outputs: [
-          { name: 'OUT', type: 'ANY' },
-          { name: 'STATUS', type: 'BOOL' },
-        ],
-      };
-    case 'COMM_CONNECT':
-      return {
-        inputs: ['EN'],
-        outputs: [
-          { name: 'CONNECTED', type: 'BOOL' },
-          { name: 'ERROR', type: 'BOOL' },
-        ],
-      };
-    case 'MB_COIL':
-    case 'MB_DISCRETE_INPUT':
-    case 'MB_INPUT_REGISTER':
-    case 'MB_HOLDING_REGISTER':
-      return {
-        inputs: ['EN', 'IN', 'ADDR'],
-        outputs: [
-          { name: 'OUT', type: 'ANY' },
-          { name: 'STATUS', type: 'BOOL' },
-        ],
-      };
-    default:
-      return {
-        inputs: ['IN'],
-        outputs: [{ name: 'Q', type: 'BOOL' }],
-      };
-  }
-}
-
-function FBSymbol({ fbType, instance, selected, energized, debugValues }: FBSymbolProps) {
+function FBSymbol({ fbType, instance, selected, energized, debugValues, projectBlocks }: FBSymbolProps) {
   const boxWidth = 70; // Wider to accommodate values
   const boxHeight = 44;
   const boxX = (CELL_WIDTH - boxWidth) / 2;
@@ -412,8 +328,8 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues }: FBSymb
   const strokeColor = selected ? COLORS.selected : COLORS.fb;
   const wire = wireOf(energized);
 
-  // Get ports for this FB type
-  const ports = fbType ? getFBPorts(fbType) : { inputs: [], outputs: [] };
+  // Get ports for this FB type from the shared FBD/LD block spec
+  const ports = fbType ? getDefaultPorts(fbType, projectBlocks) : { inputs: [], outputs: [] };
   const showsOutputValues = Boolean(debugValues && instance && ports.outputs.length > 0);
   const typeLines = splitFBIdentifier(fbType || 'FB');
   const instanceLines = splitFBIdentifier(instance || '').slice(0, showsOutputValues ? 1 : 2);
@@ -547,6 +463,7 @@ export default function LDElement({
   selected,
   energized,
   debugValues,
+  projectBlocks,
   onClick,
   onDragStart,
   draggable = false,
@@ -632,7 +549,14 @@ export default function LDElement({
 
     if (isFunctionBlock(element.type)) {
       return (
-        <FBSymbol fbType={element.fbType} instance={element.instance} selected={selected} energized={energized} debugValues={debugValues} />
+        <FBSymbol
+          fbType={element.fbType}
+          instance={element.instance}
+          selected={selected}
+          energized={energized}
+          debugValues={debugValues}
+          projectBlocks={projectBlocks}
+        />
       );
     }
 

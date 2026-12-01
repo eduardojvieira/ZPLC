@@ -255,17 +255,14 @@ function resolveBoolReference(value: unknown, subject: string, symbols: Map<stri
   const member = value.match(MEMBER_REFERENCE);
   if (member) {
     const variable = symbols.get(key(member[1]));
-    const fb = variable && typeof variable.variable.type === 'string' ? getFB(variable.variable.type) : undefined;
-    const output = fb?.members.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase() && entry.isOutput);
-    const isBoolOutput = output?.dataType === 'BOOL' || (output?.name.toUpperCase() === 'Q' && output.size === 1);
-    // an output of a function block the project declares
-    const declared = variable ? projectBlock(variable.variable.type) : undefined;
-    const declaredOutput = declared?.outputs.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase());
-    if (declaredOutput) {
-      if (declaredOutput.type.toUpperCase() !== 'BOOL') errors.push(`${subject} '${value}' must reference a BOOL FB output`);
-      return;
+    const fbType = variable && typeof variable.variable.type === 'string' ? variable.variable.type : undefined;
+    const declared = fbType ? projectBlock(fbType) : undefined;
+    const fb = fbType ? getFB(fbType) : undefined;
+    const ports = fbType && (fb || declared) ? getDefaultPorts(fbType, declared ? [declared] : undefined) : undefined;
+    const output = ports?.outputs.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase());
+    if (!variable || !ports || !output || output.type.toUpperCase() !== 'BOOL') {
+      errors.push(`${subject} '${value}' must reference a BOOL FB output`);
     }
-    if (!variable || !fb || !output || !isBoolOutput) errors.push(`${subject} '${value}' must reference a BOOL FB output`);
     return;
   }
   const variable = symbols.get(key(value));

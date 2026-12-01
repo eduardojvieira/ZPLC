@@ -55,11 +55,11 @@ describe('LD contacts reading BOOL outputs of function blocks', () => {
     expect(result.errors).toEqual([]);
     expect(lines(result.source)).toEqual(
       expect.arrayContaining([
-        'OutQ := T1.Q;',
-        'OutQU := C1.QU;',
-        'OutQD := C1.QD;',
-        'OutQ1 := Latch.Q1;',
-        'OutUser := H1.Out;',
+        '_rung1_result := T1.Q;',
+        '_rung2_result := C1.QU;',
+        '_rung3_result := C1.QD;',
+        '_rung4_result := Latch.Q1;',
+        '_rung5_result := H1.Out;',
       ]),
     );
   });

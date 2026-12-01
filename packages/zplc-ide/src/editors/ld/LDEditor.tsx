@@ -996,6 +996,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                         readOnly={readOnly}
                         elementStates={monitor.active ? monitor.states : undefined}
                         debugValues={debugValues}
+                        projectBlocks={projectBlocks}
                       />
                     </LDRungMenu>
 
