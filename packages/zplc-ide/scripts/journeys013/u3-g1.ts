@@ -220,4 +220,96 @@ export const journeysU3G1: Journey[] = [
       assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
     },
   },
+  {
+    name: 'JRN-008 Check from the Guide publishes its run to Test results for failed and passed runs',
+    example: 'none',
+    proves: ['GDE-004', 'LRN-026'],
+    partly: [],
+    run: async (app, { root }) => {
+      const lesson = lessonOf;
+      const solution = readFileSync(join(packageRoot, 'projects', lesson.referenceExampleId, lesson.solutionProgram), 'utf8');
+      const folder = join(root, 'guide-lesson-jrn-008');
+      mkdirSync(folder);
+      await app.eval(
+        `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+          `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+      );
+      await app.cdp.command('Page.reload');
+      await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
+      await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
+      await app.cdp.command('Page.bringToFront');
+      await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
+      await app.until('the Learn home', async () => (await app.visible(css(`[data-learn-start="${LESSON}"]`))) || undefined);
+      app.answer(folder);
+      await app.click(css(`[data-learn-start="${LESSON}"]`), 'the start of the lesson');
+      await practiceFromReadingPage(app);
+      await app.until(
+        'the Guide of the lesson',
+        async () => (await app.visible(css(`${GUIDE} [data-guide-actions]`))) || undefined,
+        30_000,
+      );
+
+      // 1. Failing Check from the Guide: never switches the Tests surface, names the real tab and evidence section
+      await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the failing starter');
+      await app.until(
+        'the Guide to grade the starter as failed',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="failed"]') !== null`)) || undefined,
+        60_000,
+      );
+      const gradeText = await app.eval<string>(`document.querySelector('${GUIDE} [data-learn-grade]')?.textContent ?? ''`);
+      assert(gradeText.includes('Test results'), `Failed Check text does not name Test results: ${gradeText}`);
+      assert(
+        gradeText.includes('Scenario evidence (recorded test result)'),
+        `Failed Check text does not name Scenario evidence: ${gradeText}`,
+      );
+      const testsSelected = await app.eval<string>(`document.getElementById('console-tab-tests')?.getAttribute('aria-selected') ?? ''`);
+      assert(testsSelected !== 'true', 'Check switched to Test results on its own.');
+
+      // 2. Follow the text literally: open Test results, find the failed assertion and the recorded table of signals
+      await app.click(css('#console-tab-tests'), 'the Test results tab');
+      await app.until(
+        'Test results to show the failed scenario and evidence table',
+        async () =>
+          (await app.eval<boolean>(
+            `(() => { const panel = document.querySelector('[data-test-results]'); ` +
+              `return Boolean(panel && panel.querySelector('[data-test-details]') && panel.querySelector('table')); })()`,
+          )) || undefined,
+      );
+      await app.eval(`document.querySelector('[data-test-details]')?.setAttribute('open', '')`);
+      const hasSignalsTable = await app.eval<boolean>(
+        `(() => { const panel = document.querySelector('[data-test-results]'); ` +
+          `const text = panel?.textContent ?? ''; ` +
+          `return text.includes(${JSON.stringify(lesson.requiredScenario)}) && text.includes('Scenario evidence (recorded test result)'); })()`,
+      );
+      assert(hasSignalsTable, 'Test results does not show the scenario evidence table after a failed Check.');
+
+      // 3. Fix the program, Check again, and the passed run replaces the failed one
+      await app.until(
+        'the editor with the program',
+        async () =>
+          (await app.eval<boolean>(
+            `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
+          )) || undefined,
+        30_000,
+      );
+      await app.eval(
+        `(async () => { const monaco = await ${MONACO_MODULE}; ` +
+          `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
+      );
+      await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the fixed program');
+      await app.until(
+        'the Guide to grade the program as passed',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
+        60_000,
+      );
+      await app.until(
+        'Test results to replace the failed run with the passed run',
+        async () =>
+          (await app.eval<boolean>(
+            `document.querySelector('[data-test-results] [data-test-verdict]')?.getAttribute('data-test-verdict') === 'passed'`,
+          )) || undefined,
+      );
+      assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
+    },
+  },
 ];
