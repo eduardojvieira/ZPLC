@@ -17,6 +17,10 @@ const { Guide } = await import('./Guide');
 const { GuideStages } = await import('./GuideStages');
 const { useAssistantEntry } = await import('../../store/useAssistantEntry');
 const { useAssistantProvider } = await import('../../shell/useSelection');
+const { useWorkspaceTestResult } = await import('../../shell/workspaceTestResult');
+const { useProjectTests } = await import('../../projectTests/useProjectTests');
+const { TestResultsTab } = await import('../TestResultsTab');
+const { bindCommands } = await import('../../commands/bus');
 
 const lessonEntry = LESSON_INDEX.lessons.find((entry) => entry.reading) ?? LESSON_INDEX.lessons[0]!;
 const lesson = learnLessonCatalog.en.find((candidate) => candidate.id === lessonEntry.id)!;
@@ -554,5 +558,197 @@ describe('Reflect is found by its stage key (CRS-017)', () => {
     dom.render(<GuideStages stages={['objective', 'run'].map(stage)} reflectOpen={false} />);
     expect(document.querySelector('[data-guide-stage-locked]')).toBeNull();
     expect(jump(2).getAttribute('aria-disabled')).toBeNull();
+  });
+});
+
+describe('JRN-008 Check from the Guide publishes its run to Test results', () => {
+  const HASH = 'a'.repeat(64);
+  const record = (failed: boolean) => ({
+    schemaVersion: 1,
+    lessonId: lesson.id,
+    lessonVersion: lessonEntry.version,
+    track: 'simulation',
+    scenarioId: lesson.requiredScenario,
+    scenarioSha256: HASH,
+    programSha256: HASH,
+    runtimeVersion: '1.0.0',
+    time: '2026-10-10T12:00:00.000Z',
+    result: failed ? 'failed' : 'passed',
+    assertions: { total: 1, passed: failed ? 0 : 1 },
+    failedAssertions: failed
+      ? [{ index: 0, kind: 'AT', atMs: 500, expected: { 'FirstBlink.Lamp': true }, observed: { 'FirstBlink.Lamp': false } }]
+      : [],
+  });
+
+  function sampleTestResult(failed: boolean) {
+    const trace = [
+      { atMs: 0, outputs: { 'FirstBlink.Lamp': false } },
+      { atMs: 500, outputs: { 'FirstBlink.Lamp': !failed } },
+    ];
+    const traceSha256 = HASH;
+    const zplcSha256 = 'b'.repeat(64);
+    const artifacts = [
+      { kind: 'zplc', sha256: zplcSha256, byteLength: 64 },
+      { kind: 'trace', sha256: traceSha256, byteLength: 128 },
+    ];
+    const preview = {
+      schemaVersion: 1,
+      backend: 'native-posix',
+      mode: 'logical-cyclic-task-set-scan',
+      traceEvidenceSha256: traceSha256,
+      totalScenarioCount: 1,
+      scenarios: [
+        {
+          id: lesson.requiredScenario,
+          path: lesson.scenarioPath,
+          passed: !failed,
+          totalSamples: trace.length,
+          totalSignals: 1,
+          totalAssertions: 1,
+          truncated: false,
+          assertions: failed
+            ? [{ kind: 'AT', passed: false, atMs: 500, index: 0, checks: [{ signal: 'FirstBlink.Lamp', expected: true, observed: false }] }]
+            : [{ kind: 'AT', passed: true, atMs: 500 }],
+          samples: trace,
+        },
+      ],
+    };
+    return failed
+      ? {
+          ok: false,
+          evidence: {
+            schemaVersion: 1,
+            operation: 'scenario-run',
+            outcome: 'failed',
+            diagnostics: [{ code: 'SCENARIO_ASSERTION_FAILED', message: 'A scenario assertion failed', path: lesson.scenarioPath }],
+            artifacts,
+          },
+          preview,
+        }
+      : {
+          ok: true,
+          summary: {
+            backend: 'native-posix',
+            mode: 'logical-cyclic-task-set-scan',
+            scenarios: [{ id: lesson.requiredScenario, path: lesson.scenarioPath, passed: true, traceSha256, traceByteLength: 128 }],
+          },
+          evidence: {
+            schemaVersion: 1,
+            operation: 'scenario-run',
+            outcome: 'passed',
+            diagnostics: [],
+            artifacts,
+          },
+          preview,
+        };
+  }
+
+  function setupCheck(answers: Array<() => unknown>) {
+    let index = 0;
+    const tabSpy: string[] = [];
+    host.electronAPI = {
+      ...before,
+      workspaceTests: {
+        cancel: async () => undefined,
+        lessonCheck: async () => answers[Math.min(index++, answers.length - 1)]!(),
+      },
+    };
+    dom.patchStore(useAppSettings, {
+      settings: { ...useAppSettings.getState().settings, unlockAllLessons: true, hideSolutions: false, saveBeforeRun: 'always' },
+    } as never);
+    dom.patchStore(useLearnProgress, { document: null, loaded: true, failed: false, recordGrade: async () => true } as never);
+    dom.patchStore(useLearnUi, {
+      selected: lesson.id,
+      starting: false,
+      workspace: { lessonId: lesson.id, session: useIDEStore.getState().projectSession },
+    } as never);
+    dom.patchStore(useWorkspaceTestResult, { presentation: undefined } as never);
+    dom.patchStore(useProjectTests, { records: {} } as never);
+    dom.patchStore(useIDEStore, {
+      isProjectOpen: true,
+      workspaceScenarioLink: { workspaceId: 'w', projectSession: useIDEStore.getState().projectSession },
+      loadedFiles: new Map(),
+      activeConsoleTab: 'output',
+      setActiveConsoleTab: (tab: string) => tabSpy.push(tab),
+    } as never);
+    return tabSpy;
+  }
+
+  it('publishes failed and passed Check runs to the store and TestResultsTab without switching surface', async () => {
+    const tabSpy = setupCheck([
+      () => ({ ok: true, record: record(true), testResult: sampleTestResult(true) }),
+      () => ({ ok: true, record: record(false), testResult: sampleTestResult(false) }),
+    ]);
+    const view = dom.render(<Guide />);
+
+    // 1. Failed Check publishes to store & TestResultsTab, keeps surface unchanged
+    await view.user.click(document.querySelector('[data-learn-check]')!);
+    await dom.waitFor(() => expect(document.querySelector('[data-learn-grade]')!.getAttribute('data-learn-grade')).toBe('failed'));
+    expect(tabSpy).toEqual([]);
+    expect(useIDEStore.getState().activeConsoleTab).toBe('output');
+    expect(useWorkspaceTestResult.getState().presentation?.kind).toBe('assertion-failed');
+    expect(useProjectTests.getState().records[lesson.scenarioPath]?.status).toBe('failed');
+
+    // Render TestResultsTab and verify failed verdict + Scenario evidence table
+    const resultsView = dom.render(
+      <TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />,
+    );
+    expect(resultsView.container.textContent).toContain(lesson.requiredScenario);
+    expect(resultsView.container.textContent).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
+    expect(resultsView.container.textContent).toContain('FirstBlink.Lamp');
+    resultsView.unmount();
+
+    // 2. Passed Check replaces the previous failed run
+    await view.user.click(document.querySelector('[data-learn-check]')!);
+    await dom.waitFor(() => expect(document.querySelector('[data-learn-grade]')!.getAttribute('data-learn-grade')).toBe('passed'));
+    expect(tabSpy).toEqual([]);
+    expect(useWorkspaceTestResult.getState().presentation?.kind).toBe('passed');
+    expect(useProjectTests.getState().records[lesson.scenarioPath]?.status).toBe('passed');
+
+    // 3. Changing sources marks the published run older than sources
+    dom.act(() => {
+      useIDEStore.setState({ compilerRunId: useIDEStore.getState().compilerRunId + 1 });
+    });
+    expect(useWorkspaceTestResult.getState().presentation).toBeUndefined();
+    const staleView = dom.render(<TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />);
+    expect(staleView.container.querySelector('[data-test-older]')).not.toBeNull();
+    staleView.unmount();
+
+    // 4. Changing projectSession (closing project / leaving lesson) clears it
+    dom.act(() => {
+      useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    });
+    const clearedView = dom.render(<TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />);
+    expect(clearedView.container.querySelector('[data-test-results]')).toBeNull();
+    clearedView.unmount();
+  });
+
+  it('names the Test results tab and evidence section in English and Spanish, and offers a button to open Test results', async () => {
+    const tabSpy = setupCheck([() => ({ ok: true, record: record(true), testResult: sampleTestResult(true) })]);
+    const unbind = bindCommands({ 'view.testResults': () => useIDEStore.getState().setActiveConsoleTab('tests') });
+    try {
+      const view = dom.render(<Guide />);
+      await view.user.click(document.querySelector('[data-learn-check]')!);
+      await dom.waitFor(() => expect(document.querySelector('[data-learn-grade]')!.getAttribute('data-learn-grade')).toBe('failed'));
+
+      const enText = document.querySelector('[data-learn-grade]')!.textContent ?? '';
+      expect(enText).toContain(dom.t('u2Panel.testResults'));
+      expect(enText).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
+
+      dom.setLocale('es');
+      await dom.waitFor(() => {
+        const esText = document.querySelector('[data-learn-grade]')!.textContent ?? '';
+        expect(esText).toContain(dom.t('u2Panel.testResults'));
+        expect(esText).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
+      });
+      dom.setLocale('en');
+
+      const openBtn = document.querySelector<HTMLButtonElement>('[data-learn-open-test-results]');
+      expect(openBtn).not.toBeNull();
+      await view.user.click(openBtn!);
+      expect(tabSpy).toEqual(['tests']);
+    } finally {
+      unbind();
+    }
   });
 });
