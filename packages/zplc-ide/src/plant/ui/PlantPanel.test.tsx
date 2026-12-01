@@ -104,7 +104,7 @@ function fakeSession(initial: PlantSession['state'] = 'idle'): FakeSession {
     start: async () => set('running'),
     pause: () => set('paused'),
     resume: () => set('running'),
-    step: async () => undefined,
+    step: async () => set('paused'),
     stop: async () => {
       session.stops += 1;
       set('stopped');

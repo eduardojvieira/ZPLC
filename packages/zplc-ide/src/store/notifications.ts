@@ -18,12 +18,13 @@ import { create } from 'zustand';
 import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
-export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run';
+export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant';
 export type NotificationStatus = 'running' | 'success' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */
 export interface NotificationRecovery {
   label: string;
+  disabled?: boolean;
   run: () => void;
 }
 
@@ -147,6 +148,8 @@ interface NotificationState {
   /** A result that had no running phase (a save, a refused deploy). */
   report(result: NotificationResult): void;
   dismiss(id: string): void;
+  dismissKind(kind: NotificationKind): void;
+  setRecoveryDisabled(kind: NotificationKind, disabled: boolean): void;
   expire(): void;
   clear(): void;
 }
@@ -184,6 +187,21 @@ export const useNotifications = create<NotificationState>((set) => ({
     set((state) => ({ items: finishNotification(state.items, crypto.randomUUID(), result, Date.now()) }));
   },
   dismiss: (id) => set((state) => ({ items: dismissNotification(state.items, id) })),
+  dismissKind: (kind) =>
+    set((state) => {
+      const items = state.items.filter((entry) => entry.kind !== kind);
+      return items.length === state.items.length ? state : { items };
+    }),
+  setRecoveryDisabled: (kind, disabled) =>
+    set((state) => {
+      let changed = false;
+      const items = state.items.map((entry) => {
+        if (entry.kind !== kind || !entry.recover || Boolean(entry.recover.disabled) === disabled) return entry;
+        changed = true;
+        return { ...entry, recover: { ...entry.recover, disabled } };
+      });
+      return changed ? { items } : state;
+    }),
   expire: () =>
     set((state) => {
       const items = expireNotifications(state.items, Date.now());

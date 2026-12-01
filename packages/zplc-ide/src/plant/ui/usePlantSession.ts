@@ -6,13 +6,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
+import { t } from '../../i18n';
 import { validatePlantMap, type PlantMapV2 } from '../../plants/plantMap';
 import { listIoMap } from '../../runtime/ioMap';
 import { plantTransport, type TransportState } from '../../runtime/transport';
+import { useNotifications } from '../../store/notifications';
 import { useIDEStore } from '../../store/useIDEStore';
 import { registerPlantTransport } from '../../store/useTransport';
 import { announce } from '../../utils/announce';
-import type { PlantCore, PlantSceneFile, PlantSnapshot } from '../contracts';
+import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
 import { listScenes, readProjectSceneTexts, readSceneTexts } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
@@ -357,25 +359,60 @@ export function usePlantSession(
     [core, map, adapter, ioMap, createSession],
   );
   const transport = useMemo(() => (session ? plantTransport(session) : undefined), [session]);
+  const isPlantInitial = (target: PlantCore): boolean =>
+    target.snapshot().timeMs === 0 && (target.isInitial ? target.isInitial() : true);
+
   const [slow, setSlow] = useState<{ of: object; message: string | undefined } | undefined>();
   useEffect(() => {
-    if (!session || !transport) return;
+    if (!session || !transport || !core) return;
     const unregister = registerPlantTransport(transport);
     const unbind = bindPlantMap(map!);
+    let prevState: PlantSessionState = session.state;
     const off = session.onChange((event) => {
       if (event.kind === 'scan') push(event.snapshot);
       if (event.kind === 'slowdown') {
         setSlow({ of: session, message: event.factor < 1 ? event.message : undefined });
         announce(event.message);
       }
+      if (event.kind === 'state') {
+        const prev = prevState;
+        prevState = event.state;
+        const canResetPlant = event.state === 'stopped' || event.state === 'faulted';
+        const startingNewRun =
+          (prev === 'idle' || prev === 'stopped' || prev === 'faulted') &&
+          (event.state === 'running' || event.state === 'paused');
+        if (startingNewRun && !isPlantInitial(core)) {
+          useNotifications.getState().report({
+            kind: 'plant',
+            status: 'warning',
+            title: t('plant.session.continues'),
+            detail: t('plant.session.continuesDetail'),
+            details: 'output',
+            recover: {
+              label: t('plant.panel.resetPlant'),
+              disabled: !canResetPlant,
+              run: () => {
+                core.reset();
+                push(core.snapshot());
+                useNotifications.getState().dismissKind('plant');
+              },
+            },
+          });
+        } else if (event.state === 'idle') {
+          useNotifications.getState().dismissKind('plant');
+        } else {
+          useNotifications.getState().setRecoveryDisabled('plant', !canResetPlant);
+        }
+      }
     });
     return () => {
       off();
       unbind();
       unregister();
+      useNotifications.getState().dismissKind('plant');
       if (session.state !== 'idle' && session.state !== 'stopped') void session.stop().catch(() => undefined);
     };
-  }, [session, transport, push, map]);
+  }, [session, transport, core, push, map]);
   const state = useSyncExternalStore(
     useCallback((notify: () => void) => (transport ? transport.onChange(notify) : NEVER()), [transport]),
     () => transport?.state ?? 'stopped',
@@ -389,7 +426,9 @@ export function usePlantSession(
   );
 
   const publish = useCallback(() => {
-    if (core) push(core.snapshot());
+    if (!core) return;
+    push(core.snapshot());
+    if (isPlantInitial(core)) useNotifications.getState().dismissKind('plant');
   }, [core, push]);
   const slowdownMessage = state === 'stopped' || slow?.of !== session ? undefined : slow?.message;
   return { load, feed, snapshot, state, slowdownMessage, bound: session !== undefined, publish };
