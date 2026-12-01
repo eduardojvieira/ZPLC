@@ -33,8 +33,9 @@ async function createNewLadderProject(app: App, root: string, folderName: string
   await app.until(
     'the chosen folder in the dialog',
     async () =>
-      (await app.eval<boolean>(`document.querySelector('[data-testid="new-project-folder"]')?.textContent === ${JSON.stringify(folderName)}`)) ||
-      undefined,
+      (await app.eval<boolean>(
+        `document.querySelector('[data-testid="new-project-folder"]')?.textContent === ${JSON.stringify(folderName)}`,
+      )) || undefined,
   );
   await selectOption(app, '[data-new-project="language"]', 'Ladder Diagram');
   await app.click(button('Create project'), 'the Create project button');
@@ -52,8 +53,7 @@ async function placeBlockOnRung1(app: App, fbType: string, col: number): Promise
   await app.until(
     `the cursor at rung 1 column ${col}`,
     async () =>
-      (await app.eval<boolean>(`document.querySelector('[data-ld-rung-id="rung_1"] [data-ld-cursor="0,${col}"]') !== null`)) ||
-      undefined,
+      (await app.eval<boolean>(`document.querySelector('[data-ld-rung-id="rung_1"] [data-ld-cursor="0,${col}"]') !== null`)) || undefined,
   );
   await app.click(css(`[data-ld-toolbox-item="function_block:${fbType}"]`), `the ${fbType} palette button`);
   await app.until(
@@ -78,9 +78,7 @@ async function openElementProperties(app: App): Promise<void> {
 async function setPanelField(app: App, ariaLabel: string, value: string): Promise<void> {
   const selector = `input[aria-label=${JSON.stringify(ariaLabel)}]`;
   await app.until(`panel field ${ariaLabel}`, async () => (await app.visible(css(selector))) || undefined);
-  await app.eval(
-    `(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select?.(); })()`,
-  );
+  await app.eval(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select?.(); })()`);
   await app.type(value);
 }
 
@@ -103,7 +101,8 @@ async function addRungAtEnd(app: App): Promise<string> {
   const last = await app.eval<string>(`[...document.querySelectorAll('[data-ld-rung-id]')].at(-1).getAttribute('data-ld-rung-id')`);
   await app.until(
     `cursor on the first cell of ${last}`,
-    async () => (await app.eval<boolean>(`document.querySelector('[data-ld-rung-id="${last}"] [data-ld-cursor="0,0"]') !== null`)) || undefined,
+    async () =>
+      (await app.eval<boolean>(`document.querySelector('[data-ld-rung-id="${last}"] [data-ld-cursor="0,0"]') !== null`)) || undefined,
   );
   return last;
 }
@@ -123,14 +122,12 @@ async function setWatchBool(app: App, variable: string, value: 'TRUE' | 'FALSE')
   await app.press('Enter');
   await app.until(
     `inline editor for ${variable} in Watch`,
-    async () => (await app.eval<boolean>(`document.activeElement === ${watchRow(variable)}?.querySelector('input[type="text"]')`)) || undefined,
+    async () =>
+      (await app.eval<boolean>(`document.activeElement === ${watchRow(variable)}?.querySelector('input[type="text"]')`)) || undefined,
   );
   await app.type(value);
   await app.press('Enter');
-  await app.until(
-    `${variable} to show ${value} in Watch`,
-    async () => (await watchValue(app, variable)) === value || undefined,
-  );
+  await app.until(`${variable} to show ${value} in Watch`, async () => (await watchValue(app, variable)) === value || undefined);
 }
 
 export const journeysLdBlockPanel: Journey[] = [
@@ -162,11 +159,7 @@ export const journeysLdBlockPanel: Journey[] = [
         },
         15_000,
       );
-      await app.until(
-        'TON_1.Q to become TRUE after PT',
-        async () => (await watchValue(app, 'TON_1.Q')) === 'TRUE' || undefined,
-        15_000,
-      );
+      await app.until('TON_1.Q to become TRUE after PT', async () => (await watchValue(app, 'TON_1.Q')) === 'TRUE' || undefined, 15_000);
     },
   },
   {
