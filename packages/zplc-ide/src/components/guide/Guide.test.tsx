@@ -21,6 +21,7 @@ const { useWorkspaceTestResult } = await import('../../shell/workspaceTestResult
 const { useProjectTests } = await import('../../projectTests/useProjectTests');
 const { TestResultsTab } = await import('../TestResultsTab');
 const { bindCommands } = await import('../../commands/bus');
+const { translate } = await import('../../i18n/translate');
 
 const lessonEntry = LESSON_INDEX.lessons.find((entry) => entry.reading) ?? LESSON_INDEX.lessons[0]!;
 const lesson = learnLessonCatalog.en.find((candidate) => candidate.id === lessonEntry.id)!;
@@ -576,7 +577,7 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
     result: failed ? 'failed' : 'passed',
     assertions: { total: 1, passed: failed ? 0 : 1 },
     failedAssertions: failed
-      ? [{ index: 0, kind: 'AT', atMs: 500, expected: { 'FirstBlink.Lamp': true }, observed: { 'FirstBlink.Lamp': false } }]
+      ? [{ index: 0, kind: 'AT', atMs: 500, expected: { 'FirstBlink.Lamp': true }, observed: { 'FirstBlink.Lamp': false }, trace: null }]
       : [],
   });
 
@@ -732,16 +733,16 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
       await dom.waitFor(() => expect(document.querySelector('[data-learn-grade]')!.getAttribute('data-learn-grade')).toBe('failed'));
 
       const enText = document.querySelector('[data-learn-grade]')!.textContent ?? '';
-      expect(enText).toContain(dom.t('u2Panel.testResults'));
-      expect(enText).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
+      expect(enText).toContain(translate('en', 'u2Panel.testResults'));
+      expect(enText).toContain(translate('en', 'console.scenarioEvidenceRecordedTest'));
 
-      dom.setLocale('es');
+      dom.act(() => useAppSettings.getState().update({ language: 'es' }));
       await dom.waitFor(() => {
         const esText = document.querySelector('[data-learn-grade]')!.textContent ?? '';
-        expect(esText).toContain(dom.t('u2Panel.testResults'));
-        expect(esText).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
+        expect(esText).toContain(translate('es', 'u2Panel.testResults'));
+        expect(esText).toContain(translate('es', 'console.scenarioEvidenceRecordedTest'));
       });
-      dom.setLocale('en');
+      dom.act(() => useAppSettings.getState().update({ language: 'en' }));
 
       const openBtn = document.querySelector<HTMLButtonElement>('[data-learn-open-test-results]');
       expect(openBtn).not.toBeNull();
