@@ -18,4 +18,48 @@ describe('LD function-block port names in debug', () => {
     expect(sizeOf('Q')).toBeGreaterThanOrEqual(9);
     expect(sizeOf('ET')).toBeGreaterThanOrEqual(9);
   });
+
+  it('draws output port names and debug values for CTUD, SR, and projectBlocks', () => {
+    const sampleBool = { value: true, type: 'BOOL', address: 0, region: null, size: 1, loading: false, exists: true, error: null };
+    const sampleInt = { value: 4, type: 'INT', address: 0, region: null, size: 2, loading: false, exists: true, error: null };
+
+    const ctud = { id: 'f_ctud', type: 'function_block', fbType: 'CTUD', instance: 'C1', row: 0, col: 0 } as LDElementModel;
+    const ctudDebug = new Map([
+      ['C1.QU', sampleBool],
+      ['C1.QD', { ...sampleBool, value: false }],
+      ['C1.CV', sampleInt],
+    ]) as DebugValuesMap;
+    const ctudMarkup = renderToStaticMarkup(
+      <svg>
+        <LDElement element={ctud} x={0} y={0} debugValues={ctudDebug} />
+      </svg>,
+    );
+    expect(ctudMarkup).toContain('>QU</text>');
+    expect(ctudMarkup).toContain('>QD</text>');
+    expect(ctudMarkup).toContain('>CV</text>');
+
+    const sr = { id: 'f_sr', type: 'function_block', fbType: 'SR', instance: 'Latch', row: 0, col: 0 } as LDElementModel;
+    const srDebug = new Map([['Latch.Q1', sampleBool]]) as DebugValuesMap;
+    const srMarkup = renderToStaticMarkup(
+      <svg>
+        <LDElement element={sr} x={0} y={0} debugValues={srDebug} />
+      </svg>,
+    );
+    expect(srMarkup).toContain('>Q1</text>');
+
+    const userBlock = {
+      name: 'Hold',
+      kind: 'FUNCTION_BLOCK' as const,
+      inputs: [{ name: 'Set', type: 'BOOL' }],
+      outputs: [{ name: 'Out', type: 'BOOL' }],
+    };
+    const custom = { id: 'f_hold', type: 'function_block', fbType: 'Hold', instance: 'H1', row: 0, col: 0 } as LDElementModel;
+    const customDebug = new Map([['H1.Out', sampleBool]]) as DebugValuesMap;
+    const customMarkup = renderToStaticMarkup(
+      <svg>
+        <LDElement element={custom} x={0} y={0} debugValues={customDebug} projectBlocks={[userBlock]} />
+      </svg>,
+    );
+    expect(customMarkup).toContain('>Out</text>');
+  });
 });
