@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Deje como están los peldaños de GuardLamp y OneHandWarning.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Deje como están los peldaños de GuardLamp y OneHandWarning.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE."
+    "El proyecto inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE."
   ]
 }

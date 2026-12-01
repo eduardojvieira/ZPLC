@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto. Cámbielo para que, con Start pulsado, Motor funcione mientras StopButton es TRUE y se detenga a los {{t:50}} ms cuando pasa a FALSE, y StopLamp esté en ON justo mientras StopButton es FALSE. Deje StartButton, Motor y StopLamp como están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto. Cámbielo para que, con Start pulsado, Motor funcione mientras StopButton es TRUE y se detenga a los {{t:50}} ms cuando pasa a FALSE, y StopLamp esté en ON justo mientras StopButton es FALSE. Deje StartButton, Motor y StopLamp como están.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto."
+    "El proyecto inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto."
   ]
 }

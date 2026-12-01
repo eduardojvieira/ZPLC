@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre. Cámbielo para que LED_Output parpadee por sí solo: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez. Deje como están los dos peldaños de los temporizadores.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre. Cámbielo para que LED_Output parpadee por sí solo: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez. Deje como están los dos peldaños de los temporizadores.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre."
+    "El proyecto inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre."
   ]
 }

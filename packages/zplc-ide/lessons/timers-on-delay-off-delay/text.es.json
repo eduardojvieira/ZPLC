@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial copia las entradas a las salidas, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms. Cámbielo para que Light siga en ON hasta {{t:300}} ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve {{t:200}} ms en ON sin interrupción. Escriba usted las instrucciones: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia las entradas a las salidas, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms. Cámbielo para que Light siga en ON hasta {{t:300}} ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve {{t:200}} ms en ON sin interrupción. Escriba usted las instrucciones: las declaraciones ya están.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial copia las entradas a las salidas, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms."
+    "El proyecto inicial copia las entradas a las salidas, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms."
   ]
 }

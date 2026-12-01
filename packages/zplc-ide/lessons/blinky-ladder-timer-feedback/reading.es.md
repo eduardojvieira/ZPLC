@@ -94,4 +94,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial tiene ya dibujados los dos temporizadores de un parpadeador: OffTimer cuenta mientras LED_Output está en OFF y OnTimer mientras está en ON, pero nada cambia el LED, así que queda en OFF para siempre. Usted hará que el LED quede en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, y que se repita; después pulsará {{ui:learn.check}} y comparará los tiempos de encendido y apagado con el plan de la lección.
+El proyecto inicial tiene ya dibujados los dos temporizadores de un parpadeador: OffTimer cuenta mientras LED_Output está en OFF y OnTimer mientras está en ON, pero nada cambia el LED, así que queda en OFF para siempre. Usted hará que el LED quede en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, y que se repita; después pulsará {{ui:learn.check}} y comparará los tiempos de encendido y apagado con el plan de la lección.

@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial guarda FALSE en CountReached y nunca llama al contador, así que CountReached sigue en OFF después del tercer pulso. Cámbielo para que CountReached pase a ON en el tercer flanco ascendente de PulseInput y Reset la vuelva a OFF. Escriba usted las instrucciones: la declaración ya está.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial guarda FALSE en CountReached y nunca llama al contador, así que CountReached sigue en OFF después del tercer pulso. Cámbielo para que CountReached pase a ON en el tercer flanco ascendente de PulseInput y Reset la vuelva a OFF. Escriba usted las instrucciones: la declaración ya está.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial guarda FALSE en CountReached y nunca llama al contador, así que CountReached sigue en OFF después del tercer pulso."
+    "El proyecto inicial guarda FALSE en CountReached y nunca llama al contador, así que CountReached sigue en OFF después del tercer pulso."
   ]
 }

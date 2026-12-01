@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial copia Start a Command, así que Command cae en cuanto se suelta Start y AtSpeed nunca llega; Command debe seguir en ON hasta Stop, y Running debe estar en ON solo mientras Command está en ON y AtSpeed ya llegó.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial copia Start a Command, así que Command cae en cuanto se suelta Start y AtSpeed nunca llega; Command debe seguir en ON hasta Stop, y Running debe estar en ON solo mientras Command está en ON y AtSpeed ya llegó.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

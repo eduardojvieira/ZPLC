@@ -89,4 +89,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial tiene dos peldaños que hacen cada uno lo correcto, pero en el orden equivocado: uno copia StartButton en el bit de memoria ButtonSeen, el otro muestra ButtonSeen en Lamp, y la lámpara se enciende un ciclo tarde. Usted hará que la lámpara cambie en el mismo ciclo que el pulsador, sin cambiar ningún contacto ni bobina, y después pulsará {{ui:learn.check}}.
+El proyecto inicial tiene dos peldaños que hacen cada uno lo correcto, pero en el orden equivocado: uno copia StartButton en el bit de memoria ButtonSeen, el otro muestra ButtonSeen en Lamp, y la lámpara se enciende un ciclo tarde. Usted hará que la lámpara cambie en el mismo ciclo que el pulsador, sin cambiar ningún contacto ni bobina, y después pulsará {{ui:learn.check}}.

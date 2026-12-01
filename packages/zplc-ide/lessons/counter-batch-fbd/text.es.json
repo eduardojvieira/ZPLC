@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el diagrama inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial tiene el contador y el valor preestablecido, pero PartSensor y Reset no están conectados a él, así que Count nunca cuenta y BatchFull queda en OFF. Cambie el diagrama para que cada pieza frente a PartSensor cuente una vez, BatchFull se encienda con la tercera y Reset ponga la cuenta a cero. No cambie la constante 3 ni la conexión hacia BatchFull.",
+      "body": "Corrija el diagrama inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial tiene el contador y el valor preestablecido, pero PartSensor y Reset no están conectados a él, así que Count nunca cuenta y BatchFull queda en OFF. Cambie el diagrama para que cada pieza frente a PartSensor cuente una vez, BatchFull se encienda con la tercera y Reset ponga la cuenta a cero. No cambie la constante 3 ni la conexión hacia BatchFull.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial tiene el contador y el valor preestablecido, pero PartSensor y Reset no están conectados a él, así que Count nunca cuenta y BatchFull queda en OFF."
+    "El proyecto inicial tiene el contador y el valor preestablecido, pero PartSensor y Reset no están conectados a él, así que Count nunca cuenta y BatchFull queda en OFF."
   ]
 }

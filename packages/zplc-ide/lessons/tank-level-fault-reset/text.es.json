@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial detiene Pump a los {{t:20}} ms, en cuanto LevelLow pasa a FALSE y mucho antes de LevelHigh, y Alarm nunca está en ON; Pump debe funcionar desde LevelLow hasta LevelHigh, Alarm debe pasar a ON con PumpFault o EStop y seguir en ON después de que la entrada se haya ido, y solo un Reset pulsado después de que la entrada de falla se haya normalizado puede pasarla a OFF.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

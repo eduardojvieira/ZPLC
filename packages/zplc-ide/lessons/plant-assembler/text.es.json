@@ -18,12 +18,12 @@
       "key": "predict",
       "title": "Predecir",
       "body": "Antes de ejecutar, recorra el diagrama para una tapa: el brazo espera en la cinta de tapas, baja, toma la tapa con la ventosa, eleva, cruza a la cinta de bases, baja, suelta y regresa mientras la base ensamblada sale.",
-      "checkpoint": "El brazo nunca cruza las cintas mientras está abajo; la cuchilla de la base se abre solo después de soltar la tapa; Green se enciende tras el tercer ensamble."
+      "checkpoint": "El brazo nunca cruza las cintas mientras está abajo; el tope retráctil de la base se abre solo después de soltar la tapa; Green se enciende tras el tercer ensamble."
     },
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial solo lleva el brazo a su posición de partida: agregue los pasos y transiciones que alimentan una tapa y una base, toman la tapa, la colocan sobre la base, dejan salir el ensamble, repiten tres veces y terminan con Green.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo lleva el brazo a su posición de partida: agregue los pasos y transiciones que alimentan una tapa y una base, toman la tapa, la colocan sobre la base, dejan salir el ensamble, repiten tres veces y terminan con Green.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Después de RETURNING dé dos transiciones: una a FINISHED cuando la cuenta llegó a 3 y otra a CLEARING en caso contrario. Mantenga cerrada la cuchilla de la base hasta que la tapa se suelte, ábrala en RAISING y ciérrela de nuevo en FEEDBASE cuando la base ensamblada ya salió."
+      "text": "Después de RETURNING dé dos transiciones: una a FINISHED cuando la cuenta llegó a 3 y otra a CLEARING en caso contrario. Mantenga cerrado el tope retráctil de la base hasta que la tapa se suelte, ábralo en RAISING y ciérrelo de nuevo en FEEDBASE cuando la base ensamblada ya salió."
     }
   ],
   "faultCases": [
-    "El programa inicial solo lleva el brazo a su posición de partida: agregue los pasos y transiciones que alimentan una tapa y una base, toman la tapa, la colocan sobre la base, dejan salir el ensamble, repiten tres veces y terminan con Green."
+    "El proyecto inicial solo lleva el brazo a su posición de partida: agregue los pasos y transiciones que alimentan una tapa y una base, toman la tapa, la colocan sobre la base, dejan salir el ensamble, repiten tres veces y terminan con Green."
   ]
 }

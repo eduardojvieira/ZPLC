@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Dibuje los peldaños, guarde el programa y pulse {{ui:learn.check}}. El programa inicial no tiene peldaños, así que la cinta nunca se mueve y no llega ninguna caja. Una pulsación de Start debe poner la caja en la cinta y arrancar la cinta; la cinta debe seguir en marcha después de soltar el pulsador y detenerse en cuanto EyeFar ve la caja, para que la caja nunca caiga por el extremo.",
+      "body": "Dibuje los peldaños, guarde el programa y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaños, así que la cinta nunca se mueve y no llega ninguna caja. Una pulsación de Start debe poner la caja en la cinta y arrancar la cinta; la cinta debe seguir en marcha después de soltar el pulsador y detenerse en cuanto EyeFar ve la caja, para que la caja nunca caiga por el extremo.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Dibuje un peldaño de un contacto Start a una bobina SET sobre Running, luego un peldaño debajo de un contacto EyeFar a una bobina RESET sobre Running para que EyeFar gane cuando ambos sean TRUE; luego agregue un peldaño de un contacto Running a la bobina Run y otro de un contacto Start a la bobina Emit."
     }
   ],
-  "faultCases": ["El programa inicial no tiene peldaños, así que la cinta nunca se mueve y no llega ninguna caja."]
+  "faultCases": ["El proyecto inicial no tiene peldaños, así que la cinta nunca se mueve y no llega ninguna caja."]
 }

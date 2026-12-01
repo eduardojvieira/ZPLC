@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial solo hace funcionar la bomba A, así que RunB nunca sube y queda en OFF a los {{t:30}} ms. RunB debe seguir a StartB y StopB igual que RunA sigue a StartA y StopA.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo hace funcionar la bomba A, así que RunB nunca sube y queda en OFF a los {{t:30}} ms. RunB debe seguir a StartB y StopB igual que RunA sigue a StartA y StopA.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Cada bomba usa tres líneas: una ejecuta la instancia con sus entradas entre paréntesis, otra carga su salida y otra la guarda. CAL no devuelve la salida; usted la lee después de la llamada. Agregue CAL PumpB(Set := StartB, Reset := StopB), LD PumpB.Q, ST RunB, después de las tres líneas de PumpA."
     }
   ],
-  "faultCases": ["El programa inicial solo hace funcionar la bomba A, así que RunB nunca sube y queda en OFF a los {{t:30}} ms."]
+  "faultCases": ["El proyecto inicial solo hace funcionar la bomba A, así que RunB nunca sube y queda en OFF a los {{t:30}} ms."]
 }

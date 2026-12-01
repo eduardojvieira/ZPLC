@@ -24,7 +24,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Abra src/VerifyBoard.st. El programa inicial ignora el pulsador: mientras está presionado, el LED sigue parpadeando. Cambie la línea de Led para que el LED también se encienda mientras Button está presionado, deje OnBoardLed := Led como está y guarde el archivo.",
+      "body": "Abra src/VerifyBoard.st. El proyecto inicial ignora el pulsador: mientras está presionado, el LED sigue parpadeando. Cambie la línea de Led para que el LED también se encienda mientras Button está presionado, deje OnBoardLed := Led como está y guarde el archivo.",
       "checkpoint": "El programa se compila sin errores."
     },
     {
@@ -49,12 +49,12 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire la línea que asigna Led en el programa inicial: usa Blink e ignora Button. Diga con palabras cuándo debe estar encendido el LED y compare sus palabras con esa línea."
+      "text": "Mire la línea que asigna Led en el proyecto inicial: usa Blink e ignora Button. Diga con palabras cuándo debe estar encendido el LED y compare sus palabras con esa línea."
     },
     {
       "level": 2,
       "text": "Escriba Led := Blink OR Button; y conserve OnBoardLed := Led;"
     }
   ],
-  "faultCases": ["El programa inicial ignora el pulsador: mientras está presionado, el LED sigue parpadeando."]
+  "faultCases": ["El proyecto inicial ignora el pulsador: mientras está presionado, el LED sigue parpadeando."]
 }

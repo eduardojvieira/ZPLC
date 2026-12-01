@@ -87,4 +87,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara el temporizador Clock y la memoria LampOn y mantiene Lamp en OFF. Usted escribirá las instrucciones que hacen que Lamp cambie de estado cada {{t:300}} ms mientras Enable está en ON y que mantienen Lamp en OFF mientras Enable está en OFF. Enable pasa a ON a los {{t:100}} ms y a OFF a los {{t:1150}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara el temporizador Clock y la memoria LampOn y mantiene Lamp en OFF. Usted escribirá las instrucciones que hacen que Lamp cambie de estado cada {{t:300}} ms mientras Enable está en ON y que mantienen Lamp en OFF mientras Enable está en OFF. Enable pasa a ON a los {{t:100}} ms y a OFF a los {{t:1150}} ms. Después pulse {{ui:learn.check}}.

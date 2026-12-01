@@ -84,4 +84,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara las entradas Start, Stop, EStop y Overload y las salidas Forward y Reverse, y copia Start a Forward. Usted hará que Forward siga en ON después de una pulsación de Start, pase a OFF con EStop a los {{t:40}} ms, con Overload a los {{t:90}} ms y con Stop a los {{t:140}} ms, y vuelva solo después de una pulsación nueva, nunca mientras Start siga pulsado, ni siquiera a los {{t:0}} ms, cuando el programa empieza con Start pulsado. Reverse sigue en FALSE. Declare en `VAR` las memorias que necesite y después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas Start, Stop, EStop y Overload y las salidas Forward y Reverse, y copia Start a Forward. Usted hará que Forward siga en ON después de una pulsación de Start, pase a OFF con EStop a los {{t:40}} ms, con Overload a los {{t:90}} ms y con Stop a los {{t:140}} ms, y vuelva solo después de una pulsación nueva, nunca mientras Start siga pulsado, ni siquiera a los {{t:0}} ms, cuando el programa empieza con Start pulsado. Reverse sigue en FALSE. Declare en `VAR` las memorias que necesite y después pulse {{ui:learn.check}}.

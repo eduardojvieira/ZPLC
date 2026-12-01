@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial declara Total y escribe los tres rangos pero nunca cambia Total, así que Low queda en ON para siempre. Cámbielo para que cada pulsación de Step sume 5 a Total una sola vez, dure lo que dure la pulsación, y Total vuelva a 0 mientras Reset esté en TRUE. Escriba usted las instrucciones: las declaraciones y las tres comparaciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial declara Total y escribe los tres rangos pero nunca cambia Total, así que Low queda en ON para siempre. Cámbielo para que cada pulsación de Step sume 5 a Total una sola vez, dure lo que dure la pulsación, y Total vuelva a 0 mientras Reset esté en TRUE. Escriba usted las instrucciones: las declaraciones y las tres comparaciones ya están.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial declara Total y escribe los tres rangos pero nunca cambia Total, así que Low queda en ON para siempre."
+    "El proyecto inicial declara Total y escribe los tres rangos pero nunca cambia Total, así que Low queda en ON para siempre."
   ]
 }

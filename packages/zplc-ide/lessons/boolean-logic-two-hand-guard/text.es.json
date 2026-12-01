@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial habilita la prensa con cualquiera de las dos manos, así que PressEnable ya está en ON a los {{t:10}} ms con una sola mano. Dé a cada salida su propia condición: PressEnable en ON solo con las dos manos en sus pulsadores y la protección cerrada, GuardLamp en ON mientras la protección está abierta y OneHandWarning en ON mientras exactamente una mano está en su pulsador. Escriba usted las instrucciones: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial habilita la prensa con cualquiera de las dos manos, así que PressEnable ya está en ON a los {{t:10}} ms con una sola mano. Dé a cada salida su propia condición: PressEnable en ON solo con las dos manos en sus pulsadores y la protección cerrada, GuardLamp en ON mientras la protección está abierta y OneHandWarning en ON mientras exactamente una mano está en su pulsador. Escriba usted las instrucciones: las declaraciones ya están.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Lea las tres frases de la etapa Edit una por vez: cada una es la condición completa de una salida. Luego mire el operador que usa el programa inicial para PressEnable."
+      "text": "Lea las tres frases de la etapa Edit una por vez: cada una es la condición completa de una salida. Luego mire el operador que usa el proyecto inicial para PressEnable."
     },
     {
       "level": 2,
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial habilita la prensa con cualquiera de las dos manos, así que PressEnable ya está en ON a los {{t:10}} ms con una sola mano."
+    "El proyecto inicial habilita la prensa con cualquiera de las dos manos, así que PressEnable ya está en ON a los {{t:10}} ms con una sola mano."
   ]
 }
