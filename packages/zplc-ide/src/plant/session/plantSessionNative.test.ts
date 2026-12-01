@@ -366,24 +366,28 @@ END_PROGRAM`;
 
       // Run 3 scans, then Stop
       await runScans(session, 3);
+      expect(await readI16(adapter, 0x1004)).toBe(3);
+      expect(await readI16(adapter, 0x1008)).toBe(3);
       await session.stop();
 
       // Run again after Stop: RETAIN keeps its value (3 -> 5), matching board STOP/RUN
       await runScans(session, 2);
-      expect(await readI16(adapter, 0x1002)).toBe(5);
+      expect(await readI16(adapter, 0x1004)).toBe(5);
       await session.stop();
 
-      // A new native session loading the same program restores RETAIN = 5
+      // A new native session loading the same program restores RETAIN = 5, while non-retained starts at 0
       await adapter.disconnect();
       const restarted = await startNative();
       const session2 = createPlantSession({ core, runtime: restarted, map: retainMap, ioMap: retainIoMap });
       await runScans(session2, 1);
-      expect(await readI16(restarted, 0x1002)).toBe(6);
+      expect(await readI16(restarted, 0x1004)).toBe(6);
+      expect(await readI16(restarted, 0x1008)).toBe(1);
 
       // Reset is a cold restart: RETAIN is discarded (back to 0 -> 1 on next scan)
       await session2.reset();
       await runScans(session2, 1);
-      expect(await readI16(restarted, 0x1002)).toBe(1);
+      expect(await readI16(restarted, 0x1004)).toBe(1);
+      expect(await readI16(restarted, 0x1008)).toBe(1);
     },
     REAL_CORE_TIMEOUT_MS,
   );
@@ -399,14 +403,15 @@ END_PROGRAM`;
       const session = createPlantSession({ core, runtime: wasm, map: retainMap, ioMap: retainIoMap });
 
       await runScans(session, 3);
+      expect(await readI16(wasm, 0x1004)).toBe(3);
       await session.stop();
 
       await runScans(session, 2);
-      expect(await readI16(wasm, 0x1002)).toBe(5);
+      expect(await readI16(wasm, 0x1004)).toBe(5);
 
       await session.reset();
       await runScans(session, 1);
-      expect(await readI16(wasm, 0x1002)).toBe(1);
+      expect(await readI16(wasm, 0x1004)).toBe(1);
     },
     REAL_CORE_TIMEOUT_MS,
   );

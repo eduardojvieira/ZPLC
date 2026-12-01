@@ -22,7 +22,9 @@ export const PLANT_WASM_GAPS: readonly string[] = [];
 export interface PlantSessionPorts {
   core: PlantCore;
   runtime: PlantRuntimePort & {
-    /** Returns the runtime to idle (a native session leaves `scenario.step` paused); the session needs it to hand the clock back. */
+    /** Returns the runtime to idle without discarding RETAIN (matching board STOP). */
+    stop?(): Promise<void>;
+    /** Cold restart: returns the runtime to idle and discards RETAIN. */
     reset(): Promise<void>;
   };
   map: PlantMapV2;
@@ -179,26 +181,30 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
     }
   }
 
-  async function closeOnce(fromStep: boolean): Promise<void> {
+  async function closeOnce(fromStep: boolean, coldReset: boolean): Promise<void> {
     await settle();
     if (!fromStep) await stepChain; // a step that prepares the session is itself the head of that chain
     exchanged = false;
-    if (!clockVirtual) return;
+    if (!clockVirtual) {
+      if (coldReset) await runtime.reset();
+      return;
+    }
     clockVirtual = false;
-    await runtime.reset();
+    if (coldReset || !runtime.stop) await runtime.reset();
+    else await runtime.stop();
     await runtime.setClockMode('free');
   }
   /** Closes queue: a second close (a press of Stop twice, a Run right after Stop) waits for the first to give the clock back. */
   let closing: Promise<void> = Promise.resolve();
-  const close = (fromStep = false) => (closing = closing.then(() => closeOnce(fromStep)));
+  const close = (fromStep = false, coldReset = false) => (closing = closing.then(() => closeOnce(fromStep, coldReset)));
 
   /**
-   * Prepares the session as Run does: a session that is stopped or faulted is closed (the runtime reset, the clock handed back),
-   * then opened again, so the program's run is new (its variables initial, its clock and `scans` at 0) while the plant core is
-   * untouched and continues where it stood. Only Reset returns the scene to its initial state.
+   * Prepares the session as Run does: a session that is stopped or faulted is closed (stopped or reset, the clock handed back),
+   * then opened again, so the program's run is new (its clock and `scans` at 0) while the plant core is untouched and continues
+   * where it stood. On Stop then Run, RETAIN variables keep their values as on a board; only Reset cold-restarts.
    */
   async function prepare(fromStep = false): Promise<void> {
-    if (state === 'stopped' || state === 'faulted') await close(fromStep);
+    if (state === 'stopped' || state === 'faulted') await close(fromStep, state === 'faulted');
     await open();
   }
 
@@ -244,14 +250,15 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
     },
     async stop() {
       if (state === 'idle' || state === 'stopped') return;
+      const wasFaulted = state === 'faulted';
       stops += 1;
       setState('stopped');
-      await close();
+      await close(false, wasFaulted);
     },
     async reset() {
       if (state !== 'idle') {
         if (state !== 'stopped') setState('stopped');
-        await close();
+        await close(false, true);
       }
       core.reset();
       pacer.reset();
