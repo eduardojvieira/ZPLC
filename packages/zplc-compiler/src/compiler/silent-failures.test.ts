@@ -366,7 +366,8 @@ describe('a VAR_EXTERNAL of a method is checked as the one of a program is', () 
         throw new Error('the build succeeded and produced an artifact');
     };
     const method = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') =>
-        `${global}FUNCTION_BLOCK F\nMETHOD PUBLIC M : INT\n${declaration}\nEND_METHOD\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR f : F; r : INT; END_VAR\n  r := f.M();\nEND_PROGRAM\n`;
+        `${global}FUNCTION_BLOCK F\nMETHOD PUBLIC M : INT\n${declaration}\nEND_METHOD\nEND_FUNCTION_BLOCK\n` +
+        `PROGRAM P\nVAR f : F; r : INT; END_VAR\n  r := f.M();\nEND_PROGRAM\n`;
     const ifaceMethod = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') =>
         `${global}INTERFACE I\nMETHOD M : INT\n${declaration}\nEND_METHOD\nEND_INTERFACE\nPROGRAM P\nEND_PROGRAM\n`;
     const program = (declaration: string, global = 'VAR_GLOBAL G : INT; END_VAR\n') => `${global}PROGRAM P\n${declaration}\nEND_PROGRAM\n`;

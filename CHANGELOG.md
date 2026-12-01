@@ -80,8 +80,8 @@ the bytecode of every one is unchanged.
 - A call of a function that does not exist, such as `INT_TO_STRING(n)` in a string assignment, was reported as "it is not a
   string". It is now reported as a function that does not exist, with at most three of the nearest valid names, the
   standard ones and your own.
-- A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` was ignored whatever it named. It is now checked as in a program: a name with no
-  `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block that uses a
+- A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` was ignored whatever it named. It is now checked as in a program: a name with no
+  `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block or method that uses a
   global without declaring it is still accepted, as in a program.
 
 Not breaking, but different: `LEN`, `FIND`, `STRCMP`, `UPTIME` and `CYCLE_TIME` stored in a `REAL` or an `LREAL` now
@@ -119,11 +119,11 @@ zero. A program that relied on that value was already wrong.
   on `STRING` fails where it emitted a comment; `LEN`, `FIND` and `STRCMP` have the result type `INT` and `UPTIME` and
   `CYCLE_TIME` convert as `DINT` into a `REAL` or `LREAL` (they stay untyped elsewhere, because programs store them in a
   `TIME`); an unknown function is reported before the assignment check and lists the nearest names (`nearest-names.ts`); the
-  parser keeps the `VAR_EXTERNAL` of a function block (`externals`) and the symbol table checks it. Tests:
+  parser keeps the `VAR_EXTERNAL` of a function block and of a method (`externals`) and the symbol table checks it. Tests:
   `packages/zplc-compiler/src/compiler/silent-failures.test.ts`, `packages/zplc-ide/src/transpiler/silentFailures.test.ts`
   (FBD, Ladder, SFC and IL), and the native cases `cmp-005-string-equality-values`, `cmp-005-string-order-through-strcmp`,
-  `cmp-005-integer-result-converts-to-real` and `cmp-021-concat-nested-three-strings`. A `VAR_EXTERNAL` in a method is still
-  not read. The two `wrong` programs of the lesson `st-strings` that use these forms are removed with the lesson merge.
+  `cmp-005-integer-result-converts-to-real` and `cmp-021-concat-nested-three-strings`. The two `wrong` programs of the
+  lesson `st-strings` that use these forms are removed with the lesson merge.
 - OSS-002: added `docs/docs/reference/licences.md` (and its Spanish copy), `NOTICE.md`, `README.md` licence links,
   `docs/static/img/generated/provenance.json`, and `tools/ci/oss-licences.ts` (with `tools/ci/oss-licences.test.ts`),
   wired into CI.
