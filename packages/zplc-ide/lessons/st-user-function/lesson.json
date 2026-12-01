@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "st-user-function",
+  "version": 1,
+  "order": 20,
+  "module": 7,
+  "level": "intermediate",
+  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson limits the setpoints of a two-zone oven; a learner board has no oven, and a block of the program stands for the operator panel while the scenario presses the switches that choose the requests.",
+        "es": "La lección limita las consignas de un horno de dos zonas; una placa del estudiante no tiene horno, y un bloque del programa representa el panel del operador mientras el escenario acciona los interruptores que eligen las peticiones."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the switches and the requests they choose are part of the scenario.",
+        "es": "Complétela en Simulación, donde los interruptores y las peticiones que eligen forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "st_user_function_starter",
+    "program": "src/Oven.st"
+  },
+  "solution": {
+    "project": "st_user_function",
+    "program": "src/Oven.st"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "Oven",
+    "path": "tests/oven.scenario.json",
+    "sha256": "06ff77337d9a51c82240080715e7f895b545b15be1adab439619db79050155c9"
+  },
+  "regressionScenarios": []
+}

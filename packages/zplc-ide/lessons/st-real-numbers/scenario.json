@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "id": "ColdStore",
+  "tickMs": 10,
+  "durationMs": 800,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "ColdStore.Case1": true,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": true,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": true
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": true,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": true
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": true,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": true,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": true
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": true,
+        "ColdStore.ProbeCBad": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "ColdStore.Case1": false,
+        "ColdStore.Case2": false,
+        "ColdStore.Case3": false,
+        "ColdStore.Case4": false,
+        "ColdStore.Case5": false,
+        "ColdStore.Case6": false,
+        "ColdStore.ProbeCBad": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "ColdStore.TooWarm": true,
+        "ColdStore.TooCold": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "ColdStore.TooWarm": true,
+        "ColdStore.TooCold": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "ColdStore.TooWarm": false,
+        "ColdStore.TooCold": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "ColdStore.TooWarm": false,
+        "ColdStore.TooCold": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "ColdStore.TooWarm": false,
+        "ColdStore.TooCold": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "ColdStore.TooWarm": false,
+        "ColdStore.TooCold": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 750,
+      "condition": {
+        "ColdStore.TooWarm": false,
+        "ColdStore.TooCold": false
+      }
+    }
+  ]
+}

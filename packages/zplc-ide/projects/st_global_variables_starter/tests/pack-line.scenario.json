@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "id": "PackLine",
+  "tickMs": 10,
+  "durationMs": 1200,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 350,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 400,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 450,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 550,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 600,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 650,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 700,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 750,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 800,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": true
+      }
+    },
+    {
+      "atMs": 850,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 900,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": true
+      }
+    },
+    {
+      "atMs": 910,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "PackLine.Bottle": true,
+        "PackLine.Clear": false
+      }
+    },
+    {
+      "atMs": 1050,
+      "set": {
+        "PackLine.Bottle": false,
+        "PackLine.Clear": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 250,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 350,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 450,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 760,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 850,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 960,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1100,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 900,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": false,
+        "PackLine.HalfFull": false,
+        "PackLine.CartonFull": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 700,
+      "forMs": 90,
+      "condition": {
+        "PackLine.AnyBottle": true,
+        "PackLine.HalfFull": true,
+        "PackLine.CartonFull": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Encontrar el primer hueco libre con WHILE y REPEAT",
+  "summary": "Encuentre el primer hueco libre de una estantería con un bucle que siempre termina dentro de un ciclo de escaneo, también cuando todos los huecos están ocupados, y muéstrelo en seis lámparas.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
+  "objectives": [
+    "Escriba un bucle WHILE o REPEAT que mire los huecos de una estantería uno tras otro.",
+    "Haga que el bucle termine en cada ciclo de escaneo, sea cual sea el contenido de la estantería, también cuando no queda ningún hueco libre."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/Rack.st, las entradas Occ1 a Occ5 son los interruptores de presencia de una estantería de cinco huecos: cada una es TRUE mientras hay un palé en ese hueco. El programa las copia en el arreglo Occupied. Free es una variable del programa, y las seis salidas ya se escriben a partir de ella: Target1 a Target5 son lámparas que muestran dónde va el próximo palé, y RackFull está en ON cuando todos los huecos están ocupados. En cada ciclo de escaneo, Free debe contener el número del primer hueco que no tiene palé, contando desde el hueco 1, o 0 cuando los cinco huecos están ocupados. Usted escribe las instrucciones que le dan ese valor.",
+      "checkpoint": "Usted puede decir qué debe contener Free con palés en los huecos 1, 2 y 4 y con la estantería llena, y cuál de las seis salidas está en ON en cada caso."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario empieza con la estantería vacía. A los {{t:100}} ms se ocupa el hueco 1. A los {{t:200}} ms están ocupados los huecos 1 y 2, a los {{t:300}} ms están ocupados los cinco huecos y a los {{t:400}} ms están ocupados los huecos 1 a 4 y el hueco 5 está libre. Antes de ejecutar, prediga las seis salidas a los {{t:150}}, {{t:350}} y {{t:450}} ms.",
+      "checkpoint": "{{v:Rack.Target1=false,Rack.Target2=true,Rack.Target3=false,Rack.Target4=false,Rack.Target5=false,Rack.RackFull=false@150|solo Target2}} a los {{t:150}} ms, {{v:Rack.Target1=false,Rack.Target2=false,Rack.Target3=false,Rack.Target4=false,Rack.Target5=false,Rack.RackFull=true@350|solo RackFull}} a los {{t:350}} ms, {{v:Rack.Target1=false,Rack.Target2=false,Rack.Target3=false,Rack.Target4=false,Rack.Target5=true,Rack.RackFull=false@450|solo Target5}} a los {{t:450}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Amplíe el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial deja Free en 0, así que RackFull está en ON a los {{t:50}} ms, mientras la estantería está vacía. Haga que las seis salidas sigan la estantería en cada caso del escenario, también en el ciclo de escaneo en que se mete o se saca un palé, y también cuando la estantería está llena. Escriba sus instrucciones antes de las seis salidas; las declaraciones y las salidas ya están escritas.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera es la de los {{t:50}} ms. El escenario ve solo las seis lámparas: no ve si usted escribió un bucle.",
+      "checkpoint": "El escenario se llama Rack y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Siga las seis salidas en la traza: una lámpara a la vez, y RackFull solo mientras todos los huecos están ocupados. A los {{t:300}} ms la estantería se llena, y a los {{t:400}} ms el hueco 5 vuelve a estar libre mientras los huecos 1 a 4 siguen ocupados.",
+      "checkpoint": "En cada muestra de la traza hay exactamente una de las seis salidas en ON, también en el ciclo de escaneo en que cambia la estantería."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "En el ciclo de escaneo de los {{t:300}} ms los cinco huecos están ocupados, y en el de los {{t:400}} ms solo el hueco 5 está libre. ¿Cuántas vueltas da su bucle en cada uno de los dos ciclos de escaneo y qué lo termina cada vez?",
+      "checkpoint": "Usted puede decir cuántas vueltas dio su bucle en cada uno de los dos ciclos de escaneo y qué lo terminó."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Abra la traza a los {{t:50}} ms y a los {{t:350}} ms. A los {{t:50}} ms la estantería está vacía y a los {{t:350}} ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los {{t:300}} ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
+    },
+    {
+      "level": 2,
+      "text": "Antes de la línea Target1 := Free = 1; escriba estas líneas: Slot := 1; Free := 0; WHILE Free = 0 AND Slot <= 5 DO IF NOT Occupied[Slot] THEN Free := Slot; END_IF; Slot := Slot + 1; END_WHILE; Free se pone en 0 en cada ciclo de escaneo, así que significa que no se encontró ningún hueco libre hasta que el bucle encuentra uno, y Slot vuelve a empezar en 1, porque una variable conserva el valor del ciclo de escaneo anterior. El bucle se detiene en cuanto Free deja de ser 0 y también cuando Slot pasa de 5, así que nunca lee un elemento posterior a Occupied[5]: una condición que leyera Occupied[Slot] con Slot en 6 detendría la ejecución en el ciclo de escaneo en que la estantería está llena."
+    }
+  ],
+  "faultCases": ["El proyecto inicial deja Free en 0, así que RackFull está en ON a los {{t:50}} ms, mientras la estantería está vacía."]
+}

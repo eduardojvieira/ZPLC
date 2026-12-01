@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { translatorFor } from '../i18n';
-import { browserApp, closeBrowserApp, type BrowserApp } from '../test/browser';
+import { browserApp, closeBrowserApp, SUGGESTION_ROLE, type BrowserApp } from '../test/browser';
 import { contrastRatio, parseColor, toHex } from '../theme/color';
 import { resolveTokens, type ThemeId } from '../theme/tokens';
 
@@ -61,7 +61,7 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    const option = await app.axNodeOrSuggestState('option', /^x\b/);
+    const option = await app.axNodeOrSuggestState(SUGGESTION_ROLE, /^x\b/);
     expect(option.name).toContain('x');
     await app.type('x');
     await app.press('Enter');
@@ -78,7 +78,7 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     await caretOnBlankLine(app);
     await app.watchKeys();
     await app.press('Ctrl+ ');
-    await app.axNode('option', /^x\b/);
+    await app.axNode(SUGGESTION_ROLE, /^x\b/);
     const state = JSON.parse(await app.suggestState()) as {
       widgets: Array<{ options: number }>;
       keysSeen: string[];
@@ -88,7 +88,7 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
     // the wait itself is stubbed: a real timeout on one core hangs the page for minutes
     const axNode = app.axNode;
     app.axNode = () => Promise.reject(new Error('Timed out waiting for option'));
-    const failure = await app.axNodeOrSuggestState('option', /^x\b/).catch((error: Error) => error);
+    const failure = await app.axNodeOrSuggestState(SUGGESTION_ROLE, /^x\b/).catch((error: Error) => error);
     app.axNode = axNode; // the app is shared by the tests of the file
     expect(String((failure as Error).message)).toMatch(/Timed out waiting for option; suggest state: \{"widgets":\[/);
   });
@@ -226,6 +226,6 @@ describe('Instruction List editor in a browser (VF-007, LNG-015)', () => {
     await app.watchKeys();
     await app.press('Ctrl+ ');
     await app.axNode('listbox', 'Suggest');
-    await app.axNodeOrSuggestState('option', /^x\b/);
+    await app.axNodeOrSuggestState(SUGGESTION_ROLE, /^x\b/);
   });
 });

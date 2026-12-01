@@ -364,7 +364,10 @@ export function loadLessonPackages(
   return { packages, problems };
 }
 
-/** Cross-package rules: unique ids and order, existing and acyclic prerequisites, the same text structure in every language. */
+/**
+ * Cross-package rules: unique ids, one lesson per order of a module (the course sorts by module, then order), existing and acyclic
+ * prerequisites, the same text structure in every language.
+ */
 export function validateCourse(packages: readonly LessonPackage[], course?: CourseDefinition): string[] {
   const problems: string[] = course
     ? validateCoursePlacement(
@@ -373,11 +376,12 @@ export function validateCourse(packages: readonly LessonPackage[], course?: Cour
       )
     : [];
   const ids = new Set(packages.map((item) => item.id));
-  const orders = new Map<number, string>();
+  const places = new Map<string, string>();
   for (const { id, manifest } of packages) {
-    const other = orders.get(manifest.order);
-    if (other) problems.push(`${id}: order ${manifest.order} is also used by ${other}`);
-    orders.set(manifest.order, id);
+    const place = `order ${manifest.order} of module ${manifest.module}`;
+    const other = places.get(place);
+    if (other) problems.push(`${id}: ${place} is also used by ${other}`);
+    places.set(place, id);
     for (const prerequisite of manifest.prerequisites)
       if (!ids.has(prerequisite)) problems.push(`${id}: prerequisite "${prerequisite}" is not a lesson`);
   }
@@ -407,7 +411,7 @@ export function validateCourse(packages: readonly LessonPackage[], course?: Cour
 export function buildIndex(packages: readonly LessonPackage[], course: CourseDefinition): { index: LessonIndex; problems: string[] } {
   const problems: string[] = [];
   const lessons: LessonIndexEntry[] = [...packages]
-    .sort((left, right) => left.manifest.order - right.manifest.order)
+    .sort((left, right) => left.manifest.order - right.manifest.order || left.manifest.module - right.manifest.module)
     .map(({ id, manifest, scenario, scenarioBytes, texts, plantMap, wiring, reading }) => {
       const expanded = Object.fromEntries(
         LOCALES.map((locale) => {

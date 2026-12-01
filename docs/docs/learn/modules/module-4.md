@@ -24,8 +24,10 @@ Real signals are numbers, not only on and off. Types, arithmetic, comparison and
 | [Comparison and math boxes in Ladder: a tank alarm and a safe division](../lessons/ld-compare-math.md) | `ld-compare-math` | LD | 25 |
 | [Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT](../lessons/ld-analog-scaling.md) | `ld-analog-scaling` | LD | 25 |
 | [Types, arithmetic and comparison: a total and three bands](../lessons/types-arithmetic-comparison.md) | `types-arithmetic-comparison` | ST | 20 |
+| [Average readings in REAL and round the result to INT](../lessons/st-real-numbers.md) | `st-real-numbers` | ST | 20 |
 | [Analog scaling: from raw counts to a percentage](../lessons/analog-scaling-integer.md) | `analog-scaling-integer` | ST | 20 |
 | [Analog scaling in Function Block Diagram: a high level alarm](../lessons/analog-scaling-fbd.md) | `analog-scaling-fbd` | FBD | 20 |
+| [Keep alarms in the bits of a WORD](../lessons/st-bits-and-words.md) | `st-bits-and-words` | ST | 25 |
 | [Types, arithmetic and comparison in Function Block Diagram: a total and three bands](../lessons/types-arithmetic-comparison-fbd.md) | `types-arithmetic-comparison-fbd` | FBD | 25 |
 | [Instruction List: arithmetic, comparison and a jump on a rising edge](../lessons/types-arithmetic-comparison-il.md) | `types-arithmetic-comparison-il` | IL | 20 |
 

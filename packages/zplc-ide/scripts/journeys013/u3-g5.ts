@@ -4,7 +4,7 @@ import { button, css, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import { practiceFromReading } from '../journeys/learnReading';
 
-const [LADDER, PLANT] = LESSON_INDEX.course.paths!;
+const [LADDER, ST, PLANT] = ['ladder', 'st', 'plant-st'].map((id) => LESSON_INDEX.course.paths!.find((path) => path.id === id)!);
 const LADDER_FIRST = LADDER!.lessons[0]!;
 const marker = (app: App) =>
   app.eval<string>(
@@ -47,10 +47,11 @@ export const journeysU3G5: Journey[] = [
       assert((await marker(app)).includes('data-learn-unlock-all'), `The skip link does not reach the switches: ${await marker(app)}.`);
       assert(presses <= 4, `The switches took ${presses} key presses.`);
 
-      // No path is open for a learner whose next lesson is outside the paths: no Start of a path is on the page for the keyboard.
+      // With nothing started, Continue is the first lesson of the course, which the Structured Text path holds: that path alone is open.
+      assert((await pathOpen(app, ST!.id)) === true, 'The path of the lesson to continue is closed.');
       assert(
         (await pathOpen(app, LADDER!.id)) === false && (await pathOpen(app, PLANT!.id)) === false,
-        'A path is open though the lesson to continue is in none.',
+        'A path is open though it does not hold the lesson to continue.',
       );
 
       // Start a lesson of the Ladder path, come back: the path that holds it is the open one.
@@ -66,7 +67,7 @@ export const journeysU3G5: Journey[] = [
       await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
       await app.until('the Learn home again', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
       assert((await pathOpen(app, LADDER!.id)) === true, 'The path of the lesson started is closed.');
-      assert((await pathOpen(app, PLANT!.id)) === false, 'The other path is open.');
+      assert((await pathOpen(app, ST!.id)) === false && (await pathOpen(app, PLANT!.id)) === false, 'Another path is open.');
       assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
     },
   },

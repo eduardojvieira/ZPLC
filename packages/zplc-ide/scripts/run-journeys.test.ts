@@ -48,7 +48,7 @@ describe('journey verdict', () => {
     const names = new Set(allJourneys().map((journey) => journey.name));
     const short = (platform: NodeJS.Platform) => Object.keys(PLATFORM_NOT_POSSIBLE[platform] ?? {}).map((name) => name.split(' ')[0]);
     expect(short('win32')).toEqual(['58', '64a', '64b', '64c', '64d', '64e', '35', '53']);
-    expect(short('darwin')).toEqual(['35', '53', 'VIS-002', 'VIS-016']);
+    expect(short('darwin')).toEqual(['CRS-025', '35', '53', 'VIS-002', 'VIS-016']);
     expect(PLATFORM_NOT_POSSIBLE.linux).toBeUndefined();
     for (const limits of Object.values(PLATFORM_NOT_POSSIBLE))
       for (const [name, reason] of Object.entries(limits ?? {})) {

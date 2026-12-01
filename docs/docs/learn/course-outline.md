@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 99 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 108 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **99**. Planned: **0**. In all: **99**.
+Available today: **108**. Planned: **0**. In all: **108**.
 
 ## Languages
 
@@ -123,15 +123,16 @@ Time and events come after logic: timers delay or hold a signal, edges turn a le
 | Lesson                                                                                                      | Status    | Languages | Tracks               | Plant | Minutes | Requires                                                        |
 | ----------------------------------------------------------------------------------------------------------- | --------- | --------- | -------------------- | ----- | ------- | --------------------------------------------------------------- |
 | `timers-on-delay-off-delay` Timers: an off-delay light and an on-delay filter                               | Available | ST        | Simulation, Hardware | -     | 15      | `motor-start-stop-safe`                                         |
+| `timer-pulse-tp` A pulse of fixed length with TP                                                            | Available | ST        | Simulation           | -     | 15      | `timers-on-delay-off-delay`                                     |
 | `ld-edges` Edges in Ladder: P and N contacts and one-scan pulses                                            | Available | LD        | Simulation           | -     | 15      | `set-reset-alarm-latch-ladder`                                  |
 | `edge-counter-pulses` Edges and pulse counter                                                               | Available | ST        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`                                     |
+| `counter-down-up-down` Counting up and down with CTUD                                                       | Available | ST        | Simulation           | -     | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Counters in Function Block Diagram: count parts to a batch                              | Available | FBD       | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                           |
 | `timers-on-delay-off-delay-ladder` On-delay and off-delay in Ladder: timers as blocks in a rung             | Available | LD        | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `blinky-ladder-timer-feedback`     |
 | `edge-counter-pulses-ladder` Counting pulses in Ladder: a CTU counts the edges itself                       | Available | LD        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`, `blinky-ladder-timer-feedback`           |
 | `timers-on-delay-off-delay-fbd` Timers in Function Block Diagram: an off-delay light and an on-delay filter | Available | FBD       | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Instruction List: calling an off-delay and an on-delay timer                 | Available | IL        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Instruction List: counting pulses with a CTU                                       | Available | IL        | Simulation, Hardware | -     | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
-| `timer-pulse-tp` A pulse of fixed length with TP                                                            | Available | ST        | Simulation           | -     | 15      | `timers-on-delay-off-delay`                                     |
 
 Objectives of the available lessons:
 
@@ -145,6 +146,7 @@ Objectives of the available lessons:
 - **Instruction List: counting pulses with a CTU**: Call a CTU counter with CAL and read its output with LD Count.Q. Count the rising edges of PulseInput up to a preset of 3, and clear the count with Reset.
 - **A pulse of fixed length with TP**: Switch an output ON for a fixed time with one press, however long the button stays pressed. Let a press start a pulse only when a second condition holds, and let a pulse that has started run to its end.
 - **Edges in Ladder: P and N contacts and one-scan pulses**: Use a positive transition contact (P) and a negative transition contact (N) to turn a level into a pulse of one scan. Explain why a held input must be counted once, and which scan sees the pulse.
+- **Counting up and down with CTUD**: Count the cars that enter and the cars that leave with one counter that counts up and down, so that a signal that lasts several scans counts once. Show when the count is at its top and when it is at zero, and keep the count right when a sensor signals while no car can be counted.
 
 ## Module 4: Data: types, arithmetic, comparison, analog scaling
 
@@ -158,8 +160,10 @@ Real signals are numbers, not only on and off. Types, arithmetic, comparison and
 | `ld-compare-math` Comparison and math boxes in Ladder: a tank alarm and a safe division                               | Available | LD        | Simulation           | -     | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT                               | Available | LD        | Simulation           | -     | 25      | `ld-compare-math`                                                 |
 | `types-arithmetic-comparison` Types, arithmetic and comparison: a total and three bands                               | Available | ST        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                             |
+| `st-real-numbers` Average readings in REAL and round the result to INT                                                | Available | ST        | Simulation           | -     | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Analog scaling: from raw counts to a percentage                                              | Available | ST        | Simulation, Hardware | -     | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-fbd` Analog scaling in Function Block Diagram: a high level alarm                                     | Available | FBD       | Simulation, Hardware | -     | 20      | `analog-scaling-integer`, `counter-batch-fbd`                     |
+| `st-bits-and-words` Keep alarms in the bits of a WORD                                                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`                  |
 | `types-arithmetic-comparison-fbd` Types, arithmetic and comparison in Function Block Diagram: a total and three bands | Available | FBD       | Simulation, Hardware | -     | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
 | `types-arithmetic-comparison-il` Instruction List: arithmetic, comparison and a jump on a rising edge                 | Available | IL        | Simulation, Hardware | -     | 20      | `types-arithmetic-comparison`, `edge-counter-pulses-il`           |
 
@@ -173,6 +177,8 @@ Objectives of the available lessons:
 - **Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map**: Tell a memory bit from a variable that is wired to a physical input or output through its address. Choose the type that fits a value (BOOL, INT, REAL, TIME) and set the value of a TIME variable.
 - **Comparison and math boxes in Ladder: a tank alarm and a safe division**: Use a comparison box as a condition in series, and choose between GT and GE for a limit. Calculate with math boxes that run only while their rung has power, and guard a division with an NE comparison so that the divisor is never zero.
 - **Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT**: Scale raw analog counts to engineering units by multiplying by the span of the units and then dividing by the span of the counts, in a type that the product fits. Keep a value inside its range with a LIMIT box, and compare the scaled value, not the raw counts, with the thresholds of the alarms.
+- **Average readings in REAL and round the result to INT**: Divide a sum of INT readings without losing the fraction, and round the result back to an INT. Average only the probes that work.
+- **Keep alarms in the bits of a WORD**: Keep several alarms in the bits of one WORD, each in a bit of its own. Read and change some bits of a WORD without disturbing the others.
 
 ## Module 5: State machines and sequences
 
@@ -211,8 +217,8 @@ A command is not a fact: the plant must confirm it. Once a program can run a seq
 | Lesson                                                                                                              | Status    | Languages | Tracks               | Plant    | Minutes | Requires                                                         |
 | ------------------------------------------------------------------------------------------------------------------- | --------- | --------- | -------------------- | -------- | ------- | ---------------------------------------------------------------- |
 | `motor-plant-feedback` Command, feedback, and speed                                                                 | Available | ST        | Simulation           | motor-v1 | 20      | `pedestrian-crossing-states`                                     |
-| `tank-level-fault-reset` Tank level, faults, and reset                                                              | Available | ST        | Simulation           | tank-v1  | 25      | `motor-plant-feedback`                                           |
 | `interlock-guard-permissive` Interlocks and permissives: a guard that stops the motor                               | Available | ST        | Simulation           | motor-v1 | 20      | `pedestrian-crossing-states`                                     |
+| `tank-level-fault-reset` Tank level, faults, and reset                                                              | Available | ST        | Simulation           | tank-v1  | 25      | `motor-plant-feedback`                                           |
 | `interlock-reversing-ladder` Interlocks in Ladder: a reversing motor                                                | Available | LD        | Simulation, Hardware | -        | 20      | `interlock-guard-permissive`, `seal-in-ladder`                   |
 | `tank-level-fault-reset-ladder` Tank level, faults and reset in Ladder: latches and the order of the rungs          | Available | LD        | Simulation           | tank-v1  | 30      | `tank-level-fault-reset`, `blinky-ladder-timer-feedback`         |
 | `interlock-guard-permissive-fbd` Interlocks and permissives in Function Block Diagram: a guard that stops the motor | Available | FBD       | Simulation           | motor-v1 | 25      | `interlock-guard-permissive`, `boolean-logic-two-hand-guard-fbd` |
@@ -222,8 +228,8 @@ A command is not a fact: the plant must confirm it. Once a program can run a seq
 Objectives of the available lessons:
 
 - **Command, feedback, and speed**: Separate the command to the motor from the confirmation that it runs. Keep the request until Stop and let Running follow the request only once AtSpeed arrives.
-- **Tank level, faults, and reset**: Keep the pump on from LevelLow until LevelHigh with a latch. Latch the alarm on PumpFault or EStop and release it only with a fresh Reset after the fault has cleared.
 - **Interlocks and permissives: a guard that stops the motor**: Tell a permissive, a condition that must be true for the output to be on, from a command. Put a permissive in the same condition that holds the motor, so that it drops the motor and also stops Start from restarting it.
+- **Tank level, faults, and reset**: Keep the pump on from LevelLow until LevelHigh with a latch. Latch the alarm on PumpFault or EStop and release it only with a fresh Reset after the fault has cleared.
 - **Interlocks in Ladder: a reversing motor**: Tell an interlock, a contact that keeps one output off while another is on, from a permissive, a contact that must be closed for an output to run at all. Lock two coils out of each other with a normally closed contact of each one in the rung of the other, in series with Stop and the permissive.
 - **Tank level, faults and reset in Ladder: latches and the order of the rungs**: Keep the pump on from LevelLow until LevelHigh with a seal-in, with every stop condition in series. Latch the alarm on PumpFault or EStop with a SET coil, and release it with a RESET coil that only a fresh Reset press can reach.
 - **Interlocks and permissives in Function Block Diagram: a guard that stops the motor**: Tell a permissive, a condition that must be TRUE for the output to be ON, from a command. Wire the permissive into the reset of an RS bistable, which is reset dominant, so that an open guard drops the motor and also stops Start from restarting it.
@@ -236,12 +242,17 @@ Intermediate. Requires module: 4. Tracks: Simulation, Hardware.
 
 Programs grow. Once you work with data, functions, function blocks, structures, arrays and tasks keep a program readable and reusable.
 
-The lessons below cover function blocks, also called from Function Block Diagram, structures and arrays; no graded lesson covers tasks yet, because a scenario runs one task.
+The lessons below cover user functions, function blocks, also called from Function Block Diagram, structures, arrays, loops and global variables; no graded lesson covers tasks yet, because a scenario runs one task.
 
 | Lesson                                                                                               | Status    | Languages | Tracks               | Plant | Minutes | Requires                                                      |
 | ---------------------------------------------------------------------------------------------------- | --------- | --------- | -------------------- | ----- | ------- | ------------------------------------------------------------- |
+| `st-user-function` Write a function that keeps a setpoint in range                                   | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `ld-function-blocks` Your own function block in Ladder: two pumps, one block                         | Available | LD        | Simulation           | -     | 25      | `tank-level-fault-reset-ladder`                               |
 | `function-block-pump-pair` Function blocks: one latch, two pumps                                     | Available | ST        | Simulation, Hardware | -     | 25      | `types-arithmetic-comparison`                                 |
+| `st-arrays-for` Find the largest and the sum of five levels with FOR                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
+| `st-while-repeat` Find the first free slot with WHILE and REPEAT                                     | Available | ST        | Simulation           | -     | 25      | `st-if-then-else`, `st-arrays-for`                            |
+| `st-structures` Keep the reading a motor had when it tripped                                         | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
+| `st-global-variables` Share one count between a program and its function block                       | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
 | `structures-arrays-call-panel` Structures and arrays: a panel of three calls                         | Available | ST        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Your own function block in Function Block Diagram: two valves, one block | Available | FBD       | Simulation, Hardware | -     | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
 | `function-block-call-il` Instruction List: calling a function block and reading its outputs          | Available | IL        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`, `boolean-logic-two-hand-guard-il` |
@@ -253,6 +264,11 @@ Objectives of the available lessons:
 - **Your own function block in Function Block Diagram: two valves, one block**: Place a function block that the project declares in Structured Text in a Function Block Diagram, and read its ports from the declaration. Wire a second instance of the same function block, and see that each instance keeps a memory of its own.
 - **Instruction List: calling a function block and reading its outputs**: Call a function block instance with CAL, passing its inputs by name, and read its output with LD Instance.Output. See that two instances of the same function block keep separate memories.
 - **Your own function block in Ladder: two pumps, one block**: Place a function block that the project declares in Structured Text in a Ladder rung, and wire its inputs and its output. Explain that each instance of a function block keeps a memory of its own, so two pumps need two instances of one block.
+- **Write a function that keeps a setpoint in range**: Declare a FUNCTION with inputs, give it a return value and call it inside an expression. Say why a function keeps nothing from one call to the next, and when a function block is needed instead.
+- **Find the largest and the sum of five levels with FOR**: Declare an ARRAY and read each of its elements by its index. Visit every element with one FOR loop and keep a result from one turn of the loop to the next.
+- **Find the first free slot with WHILE and REPEAT**: Write a WHILE or a REPEAT loop that looks at the slots of a rack one after the other. Make the loop end on every scan, whatever the rack holds, also when no slot is free.
+- **Keep the reading a motor had when it tripped**: Declare a STRUCT type, read and write its members, and assign a whole structure to another of the same type. Give a structure to a function block as one value, and say what the block receives.
+- **Share one count between a program and its function block**: Declare a value in a VAR_GLOBAL block in its own file and use it in a program and in a function block. Say what VAR_EXTERNAL declares and what a RETAIN variable declares.
 
 ## Module 8: Testing and diagnosis: scenario tests, temporal assertions, trace, breakpoints
 
@@ -299,6 +315,7 @@ Communications come last because they need everything before them. In simulation
 | Lesson                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                          |
 | --------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ------------------------------------------------- |
 | `modbus-register-round-trip` Modbus TCP: write a register and read it back        | Available | ST        | Simulation | -     | 25      | `structures-arrays-call-panel`                    |
+| `st-strings` Build an alarm text and check that it fits                           | Available | ST        | Simulation | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`  |
 | `mqtt-publish-subscribe` MQTT: publish a message and receive it                   | Available | ST        | Simulation | -     | 25      | `modbus-register-round-trip`                      |
 | `modbus-coil-fbd` Modbus in Function Block Diagram: write a coil and read it back | Available | FBD       | Simulation | -     | 25      | `modbus-register-round-trip`, `counter-batch-fbd` |
 
@@ -309,6 +326,7 @@ Objectives of the available lessons:
 - **Modbus TCP: write a register and read it back**: Write a holding register with MB_WRITE_HREG and read it back with MB_READ_HREG, in that order, using the DONE output of the first block as the trigger of the second. Compare the value read with the value written, and report an ERROR from either block. Say what a loopback double shows and what it does not show.
 - **MQTT: publish a message and receive it**: Tell a service block (MQTT_CONNECT, MQTT_SUBSCRIBE), which reports its state on every scan, from a request block (MQTT_PUBLISH), which sends once for each rising edge of EN. Publish only after the subscription holds, because a message sent earlier is not delivered to it. Keep a message that VALID reports for one scan only, and compare its PAYLOAD. Say what a loopback broker shows and what it does not show.
 - **Modbus in Function Block Diagram: write a coil and read it back**: Call a Modbus client block in a Function Block Diagram, with its inputs fed from constants that both blocks share, so that the write and the read name the same server and coil. Chain two requests with a wire from the DONE output of the first block to the EN input of the second.
+- **Build an alarm text and check that it fits**: Build a STRING with CONCAT from a name, a hyphen and a number written with two digits. Say whether a text fits in a STRING of a given size, knowing what a STRING does with a text that does not fit.
 
 ## Module 11: Capstone: a small machine from description to tested program
 

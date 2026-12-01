@@ -58,7 +58,7 @@ Read it from the top. The first statement runs the timer `Clock` with `HalfPerio
 - Giving the time of a full blink instead of half of it. `HalfPeriod` is how long the lamp stays in one state, so a blink that lasts two seconds needs `T#1s`.
 - Writing a number without its unit. `T#750` is not a time; write `T#750ms`.
 - Mixing up units: `T#750s` is twelve and a half minutes, not three quarters of a second.
-- Looking for {{ui:learn.check}} before saving. Check grades the saved file, so it is unavailable while the file has unsaved changes, and Learn asks you to save them first.
+- Expecting {{ui:learn.check}} to grade the text as you left it on the screen. Check grades the saved file: with unsaved changes it saves the project first, or asks you when the preference {{ui:studio.flow.saveBeforeRun}} is {{ui:studio.flow.saveBeforeRun.ask}}.
 
 > [!NOTE]
 > A blink at the wrong speed is still a blink. The scenario of the lesson looks at the lamp at given moments, so it can tell a lamp that blinks at the right speed from one that only blinks.
@@ -74,11 +74,11 @@ options:
 ```
 
 ```quiz
-question: You change the value of HalfPeriod and have not saved the file yet. What can you do with Check?
+question: You change the value of HalfPeriod and have not saved the file yet. What does Check do when you press it?
 options:
-  - { text: 'Nothing yet: Check is unavailable until you save the file', correct: true, feedback: 'Right. Check grades the saved file, so Learn asks you to save your changes first.' }
-  - { text: 'Press it, and it grades the program as you see it in the editor', feedback: 'Check never grades unsaved text: it waits until the file is saved.' }
-  - { text: 'Press it, and it grades the last saved version', feedback: 'Check does not grade an old version behind your back: it stays unavailable until you save.' }
+  - { text: 'It saves the project, and grades the saved file', correct: true, feedback: 'Right. Check grades the saved file, so your change is saved before the program runs.' }
+  - { text: 'It grades the program on the screen and leaves the file unsaved', feedback: 'Check never grades unsaved text: the file is saved before it runs.' }
+  - { text: 'It grades the last saved version, without your change', feedback: 'Check does not grade an old version behind your back: your change is saved first.' }
 ```
 
 ## What you will do in the practice
