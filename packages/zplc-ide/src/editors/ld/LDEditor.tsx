@@ -16,11 +16,16 @@ import {
   type LDModel,
   type LDRung,
   type LDElement as LDElementType,
+  type LDVariables,
   addRow,
   removeElementAt,
   isGridBasedRung,
   convertToGridRung,
 } from '../../models/ld';
+import { getDefaultPorts } from '../../models/fbd';
+import type { ProjectBlock } from '../../models/projectBlocks';
+import { defaultPowerInput } from '../../transpiler/ldToST';
+import { validateLDBlockPins } from '../../transpiler/ldToSTValidation';
 import LDToolbox from './LDToolbox';
 import LDRungGrid from './LDRungGrid';
 import LDPrompts, { type LDAsk } from './LDPrompts';
@@ -81,17 +86,23 @@ interface ElementPropertiesProps {
   element: LDElementType;
   /** The names the variable can be bound to: the declared symbols of the document (LNG-012). */
   symbols?: string[];
+  /** Declared variables of the LD document for validating function block pin types and bindings. */
+  variables?: LDVariables;
+  /** User-defined function blocks declared in the project. */
+  projectBlocks?: readonly ProjectBlock[];
   onChange: (updated: LDElementType) => void;
   onClose: () => void;
 }
 
 /** The slot editor of an element: its variable, instance or comment, and for a function box its function, operands and output. */
-export function ElementProperties({ element, symbols = [], onChange, onClose }: ElementPropertiesProps) {
+export function ElementProperties({ element, symbols = [], variables, projectBlocks = [], onChange, onClose }: ElementPropertiesProps) {
   const { t } = useT();
   const [variable, setVariable] = useState(element.variable || '');
   const [fbInstance, setFbInstance] = useState(element.instance || '');
   const [comment, setComment] = useState(element.comment || '');
-  const [presetTime, setPresetTime] = useState(element.parameters?.PT ?? 'T#1s');
+  const [paramValues, setParamValues] = useState<Record<string, string>>(() => ({ ...(element.parameters ?? {}) }));
+  const [outputValues, setOutputValues] = useState<Record<string, string>>(() => ({ ...(element.outputs ?? {}) }));
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
   // a function box is edited as a whole: its function, its operands in pin order and its output (LNG-028)
   const [fn, setFn] = useState(element);
   const isFunction = element.type === 'function';
@@ -99,21 +110,55 @@ export function ElementProperties({ element, symbols = [], onChange, onClose }: 
   const removable = withOperandRemoved(fn);
   const addable = withOperandAdded(fn);
   const isFB = element.type === 'function_block';
-  const isTimer = element.fbType === 'TON' || element.fbType === 'TOF' || element.fbType === 'TP';
+  const fbPorts = useMemo(
+    () => (isFB && element.fbType ? getDefaultPorts(element.fbType, projectBlocks) : { inputs: [], outputs: [] }),
+    [isFB, element.fbType, projectBlocks],
+  );
+  const defaultPower = isFB && element.fbType ? defaultPowerInput(element.fbType) : undefined;
 
   const handleSave = () => {
-    onChange({
-      ...(isFunction ? fn : element),
-      variable: variable || undefined,
-      instance: fbInstance || undefined,
-      comment: comment.trim() || undefined,
-      ...(isTimer ? { parameters: { ...element.parameters, PT: presetTime } } : {}),
-    });
+    const updated: LDElementType = { ...(isFunction ? fn : element) };
+    if (variable) updated.variable = variable;
+    else delete updated.variable;
+    if (fbInstance) updated.instance = fbInstance;
+    else delete updated.instance;
+    const trimmedComment = comment.trim();
+    if (trimmedComment) updated.comment = trimmedComment;
+    else delete updated.comment;
+
+    if (isFB) {
+      const nextParams: Record<string, string> = { ...(element.parameters ?? {}) };
+      for (const pin of fbPorts.inputs) {
+        const trimmed = (paramValues[pin.name] ?? '').trim();
+        if (trimmed === '') delete nextParams[pin.name];
+        else nextParams[pin.name] = trimmed;
+      }
+      if (Object.keys(nextParams).length > 0) updated.parameters = nextParams;
+      else delete updated.parameters;
+
+      const nextOutputs: Record<string, string> = { ...(element.outputs ?? {}) };
+      for (const pin of fbPorts.outputs) {
+        const trimmed = (outputValues[pin.name] ?? '').trim();
+        if (trimmed === '') delete nextOutputs[pin.name];
+        else nextOutputs[pin.name] = trimmed;
+      }
+      if (Object.keys(nextOutputs).length > 0) updated.outputs = nextOutputs;
+      else delete updated.outputs;
+
+      const errors = validateLDBlockPins(updated, variables, projectBlocks);
+      if (errors.length > 0) {
+        setValidationErrors(errors);
+        return;
+      }
+    }
+
+    setValidationErrors([]);
+    onChange(updated);
     onClose();
   };
 
   return (
-    <div className="zplc-visual-node absolute top-0 right-0 w-64 border rounded-lg z-50 p-3">
+    <div className="zplc-visual-node absolute top-0 right-0 w-64 max-h-[85vh] overflow-y-auto border rounded-lg z-50 p-3">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-bold text-[var(--text-primary)]">{t('ld.elementProperties')}</h3>
         <Button variant="bare" onClick={onClose} className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] text-lg">
@@ -229,23 +274,95 @@ export function ElementProperties({ element, symbols = [], onChange, onClose }: 
               />
             </div>
 
-            {isTimer ? (
-              <div>
-                <label className="block text-xs text-[var(--text-tertiary)] mb-1">{t('ld.presetTimePt')}</label>
-                <TextField
-                  bare
-                  type="text"
-                  value={presetTime}
-                  onChange={(e) => setPresetTime(e.target.value)}
-                  aria-label={t('ld.presetTimePt')}
-                  className={
-                    'w-full bg-[var(--color-surface-700)] border border-[var(--border-color)] rounded px-2 py-1 text-sm ' +
-                    'text-[var(--text-secondary)] font-mono'
-                  }
-                  placeholder={t('ld.t1s')}
-                />
+            {fbPorts.inputs.map((pin) => {
+              const label = t('ld.fbInputPin', { pin: pin.name, type: pin.type });
+              const isBool = pin.type.toUpperCase() === 'BOOL';
+              const isDefaultPower = defaultPower !== undefined && pin.name.toUpperCase() === defaultPower.toUpperCase();
+              const placeholder = isDefaultPower
+                ? t('ld.rungPowerDefault')
+                : pin.name === 'PT'
+                  ? t('ld.t1s')
+                  : isBool
+                    ? t('ld.fbPinPlaceholder')
+                    : undefined;
+              const fieldId = `ld-fb-in-${element.id}-${pin.name}`;
+              return (
+                <div key={`in-${pin.name}`}>
+                  <label htmlFor={fieldId} className="block text-xs text-[var(--text-tertiary)] mb-1">
+                    {label}
+                  </label>
+                  <TextField
+                    bare
+                    id={fieldId}
+                    type="text"
+                    value={paramValues[pin.name] ?? ''}
+                    onChange={(e) => {
+                      setParamValues((prev) => ({ ...prev, [pin.name]: e.target.value }));
+                      setValidationErrors([]);
+                    }}
+                    aria-label={label}
+                    className={
+                      'w-full bg-[var(--color-surface-700)] border border-[var(--border-color)] rounded px-2 py-1 text-sm ' +
+                      'text-[var(--text-secondary)] font-mono'
+                    }
+                    placeholder={placeholder}
+                    list={isBool ? 'ld-declared-symbols-bool' : 'ld-declared-symbols'}
+                  />
+                </div>
+              );
+            })}
+
+            {fbPorts.outputs.map((pin) => {
+              const label = t('ld.fbOutputPin', { pin: pin.name, type: pin.type });
+              const fieldId = `ld-fb-out-${element.id}-${pin.name}`;
+              return (
+                <div key={`out-${pin.name}`}>
+                  <label htmlFor={fieldId} className="block text-xs text-[var(--text-tertiary)] mb-1">
+                    {label}
+                  </label>
+                  <TextField
+                    bare
+                    id={fieldId}
+                    type="text"
+                    value={outputValues[pin.name] ?? ''}
+                    onChange={(e) => {
+                      setOutputValues((prev) => ({ ...prev, [pin.name]: e.target.value }));
+                      setValidationErrors([]);
+                    }}
+                    aria-label={label}
+                    className={
+                      'w-full bg-[var(--color-surface-700)] border border-[var(--border-color)] rounded px-2 py-1 text-sm ' +
+                      'text-[var(--text-secondary)] font-mono'
+                    }
+                    placeholder={t('ld.fbOutputVariable')}
+                    list="ld-declared-symbols"
+                  />
+                </div>
+              );
+            })}
+
+            <datalist id="ld-declared-symbols">
+              {symbols.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            <datalist id="ld-declared-symbols-bool">
+              <option value="CONNECTED" />
+              {symbols.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+
+            {validationErrors.length > 0 && (
+              <div
+                role="alert"
+                className="text-xs text-[var(--color-accent-red)] bg-[color-mix(in_srgb,var(--color-accent-red)_12%,transparent)] border border-[var(--color-accent-red)] rounded px-2 py-1.5 space-y-1"
+              >
+                {validationErrors.map((err, idx) => (
+                  <div key={idx}>{err}</div>
+                ))}
               </div>
-            ) : null}
+            )}
           </>
         )}
 
@@ -976,6 +1093,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
             key={selectedElement.id}
             element={selectedElement}
             symbols={symbolNames}
+            variables={normalizedModel.variables}
+            projectBlocks={projectBlocks}
             onChange={handleElementUpdate}
             onClose={() => {
               select({ rungId: selectedRungId, elementId: null });

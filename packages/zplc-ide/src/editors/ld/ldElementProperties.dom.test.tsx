@@ -100,7 +100,10 @@ describe('LD ElementProperties panel for function blocks', () => {
       />,
     );
 
-    await user.clear(dom.screen.getByLabelText(/Input CU/i));
+    const cuInput = dom.screen.getByLabelText(/Input CU/i) as HTMLInputElement;
+    await user.click(cuInput);
+    cuInput.setSelectionRange(0, cuInput.value.length);
+    await user.keyboard('{Backspace}');
     await user.type(dom.screen.getByLabelText(/Input CD/i), 'Down');
     await user.type(dom.screen.getByLabelText(/Input R/i), 'Reset');
     await user.type(dom.screen.getByLabelText(/Input LD/i), 'Load');
@@ -133,8 +136,14 @@ describe('LD ElementProperties panel for function blocks', () => {
       />,
     );
 
-    await user.clear(dom.screen.getByLabelText(/Input PT/i));
-    await user.clear(dom.screen.getByLabelText(/Output Q/i));
+    const ptInput = dom.screen.getByLabelText(/Input PT/i) as HTMLInputElement;
+    await user.click(ptInput);
+    ptInput.setSelectionRange(0, ptInput.value.length);
+    await user.keyboard('{Backspace}');
+    const qInput = dom.screen.getByLabelText(/Output Q/i) as HTMLInputElement;
+    await user.click(qInput);
+    qInput.setSelectionRange(0, qInput.value.length);
+    await user.keyboard('{Backspace}');
     await user.click(dom.screen.getByRole('button', { name: 'Save' }));
 
     expect(saved).toBeDefined();
@@ -199,5 +208,26 @@ describe('LD ElementProperties panel for function blocks', () => {
     expect(saved).toBeUndefined();
     expect(closed).toBe(false);
     expect(dom.screen.getByRole('alert').textContent).toContain('TIME');
+  });
+
+  it('preserves extra fields on the element that the panel does not show', async () => {
+    const initial = {
+      id: 'fb1',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      rowSpan: 2,
+      parameters: { PT: 'T#3s', ExtraPin: 'Val' },
+      outputs: { ExtraOut: 'OutVar' },
+      row: 0,
+      col: 1,
+    } as LDElement;
+    let saved: LDElement | undefined;
+    const { user } = dom.render(
+      <ElementProperties element={initial} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
+    );
+
+    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
+    expect(saved).toEqual(initial);
   });
 });

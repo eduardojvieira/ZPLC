@@ -356,7 +356,7 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
   return { lines, stages, edges, monitor };
 }
 
-function defaultPowerInput(fbType: string): string | undefined {
+export function defaultPowerInput(fbType: string): string | undefined {
   const upper = fbType.toUpperCase();
   if (['TON', 'TOF', 'TP'].includes(upper)) return 'IN';
   if (upper === 'R_TRIG' || upper === 'F_TRIG') return 'CLK';
