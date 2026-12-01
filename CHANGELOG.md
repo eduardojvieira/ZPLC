@@ -84,6 +84,15 @@ the bytecode of every one is unchanged.
   `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block or method that uses a
   global without declaring it is still accepted, as in a program.
 
+- `LEN`, `FIND` and `STRCMP` have the type `INT` in every place, so each is refused where an `INT` variable is: as a
+  condition or a `BOOL` (`IF FIND(a, b) THEN`, `b := FIND(a, b)`: write `FIND(a, b) <> 0`), and as a `TIME` (`t := LEN(a)`:
+  write `INT_TO_TIME(LEN(a))`). Stored in a narrower integer it gives the `IMPLICIT_NARROWING` warning, which is an error under
+  `compiler.strictTypes`.
+- A string function refuses a `REAL`, a `BOOL`, a `TIME` or a 64-bit value where it takes a count: write the conversion, such
+  as `REAL_TO_INT(r)`. `-s`, `NOT s` and `s ** 2` with a `STRING` are refused as the other operators are.
+- A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
+  `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
+
 Not breaking, but different: `LEN`, `FIND`, `STRCMP`, `UPTIME` and `CYCLE_TIME` stored in a `REAL` or an `LREAL` now
 convert as an `INT` variable does. In 2.0 the integer was stored as the bits of a `REAL`, so `r := LEN(s)` gave a value near
 zero. A program that relied on that value was already wrong.

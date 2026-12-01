@@ -202,11 +202,13 @@ export function resolveTypeNames(unit: CompilationUnit): AliasIssue[] {
     };
 
     const rewriteMethod = (method: MethodDecl): void => {
-        for (const variable of [...method.inputs, ...method.outputs, ...method.locals]) rewrite(variable);
+        for (const variable of [...method.inputs, ...method.outputs, ...method.locals, ...(method.externals ?? [])]) rewrite(variable);
         if (method.returnType !== null) method.returnType = resolveType(method.returnType, method);
     };
     const rewriteBlock = (block: FunctionBlockDecl): void => {
-        for (const variable of [...block.inputs, ...block.outputs, ...block.inouts, ...block.locals]) rewrite(variable);
+        for (const variable of [...block.inputs, ...block.outputs, ...block.inouts, ...block.locals, ...(block.externals ?? [])]) {
+            rewrite(variable);
+        }
         for (const method of block.methods) rewriteMethod(method);
     };
 

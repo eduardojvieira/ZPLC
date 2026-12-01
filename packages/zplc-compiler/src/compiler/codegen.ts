@@ -3409,6 +3409,13 @@ function emitUnaryExpr(state: CodeGenState, expr: UnaryExpr): void {
         }
     }
 
+    if (isStringExpression(state, expr.operand)) {
+        fail(
+            'UNSUPPORTED_CONSTRUCT',
+            expr,
+            `The operator ${expr.operator === 'NEG' ? '-' : expr.operator} is not defined on STRING values`,
+        );
+    }
     const operandKind = typeKind(staticType(state, expr.operand));
     if (expr.operator === 'NOT' && operandKind === 'real') {
         fail(
@@ -3527,8 +3534,20 @@ function inferExpressionType(state: CodeGenState, expr: Expression): string {
             if (stringFunctions.includes(expr.name.toUpperCase())) {
                 return 'STRING';
             }
+            const method = implicitMethodCall(state, expr);
+            if (method) return inferExpressionType(state, method);
+            // SEL and MUX of texts give a text
+            const chosen = ['SEL', 'MUX'].includes(expr.name.toUpperCase()) ? expr.args[1] : undefined;
+            if (chosen) {
+                const type = inferExpressionType(state, argumentValue(chosen));
+                if (parseStringType(type) !== null) return type;
+            }
             // Most other functions return numeric types
             return 'UNKNOWN';
+        }
+        case 'MethodCall': {
+            const returned = methodReturnType(state, expr);
+            return typeof returned === 'string' ? returned : 'UNKNOWN';
         }
         case 'BinaryExpr':
             // For comparison operators, return BOOL
@@ -3649,9 +3668,9 @@ function functionResultType(state: CodeGenState, expr: FunctionCall): string {
         case 'LIMIT':
             return args.length > 0 ? common(args) : UNKNOWN_TYPE;
         case 'SEL':
-            return args.length === 3 ? common(args.slice(1)) : UNKNOWN_TYPE;
+            return args.length === 3 && !isStringExpression(state, expr) ? common(args.slice(1)) : UNKNOWN_TYPE;
         case 'MUX':
-            return args.length > 1 ? common(args.slice(1)) : UNKNOWN_TYPE;
+            return args.length > 1 && !isStringExpression(state, expr) ? common(args.slice(1)) : UNKNOWN_TYPE;
         case 'SHL':
         case 'SHR':
         case 'ROL':
@@ -3751,11 +3770,11 @@ function staticType(state: CodeGenState, expr: Expression): string {
 }
 
 /**
- * Numeric type a method call returns, or UNKNOWN_TYPE when it is not a number. It names the same method the call
+ * Type a method call returns, or undefined when it is not known. It names the same method the call
  * runs (emitMethodCall): the method of a THIS, of an instance, of a variable of an interface type (the signature
  * of the interface) or of SUPER^, so that a 64-bit result is counted as the two cells the call leaves.
  */
-function methodResultType(state: CodeGenState, expr: MethodCall): string {
+function methodReturnType(state: CodeGenState, expr: MethodCall): STDataType | undefined {
     try {
         let returned: unknown;
         if (isSuperReference(expr.object)) {
@@ -3773,11 +3792,16 @@ function methodResultType(state: CodeGenState, expr: MethodCall): string {
                 returned = state.symbols.getFBDefinition(type)?.methods.get(expr.methodName)?.returnType;
             }
         }
-        return returned === undefined || returned === null ? UNKNOWN_TYPE : numericTypeName(storedType(state, returned as STDataType));
+        return returned === undefined || returned === null ? undefined : (storedType(state, returned as STDataType) as STDataType);
     } catch (error) {
-        if (error instanceof CodegenError) return UNKNOWN_TYPE;
+        if (error instanceof CodegenError) return undefined;
         throw error;
     }
+}
+
+/** Numeric type a method call returns, or UNKNOWN_TYPE when it is not a number. */
+function methodResultType(state: CodeGenState, expr: MethodCall): string {
+    return numericTypeName(methodReturnType(state, expr));
 }
 
 /** The instruction that restores the sign of an 8- or 16-bit signed value the VM zero-extended on load. */
@@ -3990,6 +4014,34 @@ function emitAsDouble(state: CodeGenState, expr: Expression, type: string): void
     emitConvertTop(state, type, 'LREAL');
 }
 
+/** UPTIME() or CYCLE_TIME(), or integer arithmetic on them and literals only: a DINT that staticType leaves untyped. */
+function isClockInteger(state: CodeGenState, expr: Expression): boolean {
+    switch (expr.kind) {
+        case 'FunctionCall': {
+            if (state.functionTable.has(expr.name) || implicitMethodCall(state, expr)) return false;
+            const name = expr.name.toUpperCase();
+            if (name === 'UPTIME' || name === 'CYCLE_TIME') return true;
+            return (
+                ['SHL', 'SHR', 'ROL', 'ROR'].includes(name) && expr.args.length > 0 && isClockInteger(state, argumentValue(expr.args[0]!))
+            );
+        }
+        case 'UnaryExpr':
+            return expr.operator === 'NEG' && isClockInteger(state, expr.operand);
+        case 'BinaryExpr': {
+            if (!['ADD', 'SUB', 'MUL', 'DIV', 'MOD'].includes(expr.operator)) return false;
+            const left = isClockInteger(state, expr.left);
+            const right = isClockInteger(state, expr.right);
+            return (
+                (left || right) &&
+                (left || constantInteger(expr.left) !== undefined) &&
+                (right || constantInteger(expr.right) !== undefined)
+            );
+        }
+        default:
+            return false;
+    }
+}
+
 /**
  * Emit `expr` and convert its value to `target`: REAL (an integer of 32 bits or less is
  * converted, the implicit conversion of IEC 61131-3 arithmetic) or a 64-bit integer type (a
@@ -4000,8 +4052,8 @@ function emitConverted(state: CodeGenState, expr: Expression, target: string): v
     let type = staticType(state, expr);
     // UPTIME and CYCLE_TIME give a DINT. They are not typed in general: programs that build today store them in a TIME.
     // Into a REAL or an LREAL the integer converts, as the integer in a variable does.
-    if (type === UNKNOWN_TYPE && (target === 'REAL' || target === 'LREAL') && expr.kind === 'FunctionCall') {
-        if (['UPTIME', 'CYCLE_TIME'].includes(expr.name.toUpperCase()) && !state.functionTable.get(expr.name)) type = 'DINT';
+    if ((type === UNKNOWN_TYPE || type === LITERAL_INT) && (target === 'REAL' || target === 'LREAL') && isClockInteger(state, expr)) {
+        type = 'DINT';
     }
     const info = numericInfo(type);
     const sourceBits = info?.bits ?? 32;
@@ -4556,6 +4608,9 @@ function makeCodeGenContext(
  */
 function emitBinaryExpr(state: CodeGenState, expr: BinaryExpr, contextType?: string): void {
     if (expr.operator === 'POW') {
+        if (isStringExpression(state, expr.left) || isStringExpression(state, expr.right)) {
+            fail('UNSUPPORTED_CONSTRUCT', expr, `The operator ** is not defined on STRING values`);
+        }
         emitPower(state, expr);
         return;
     }
@@ -4568,8 +4623,8 @@ function emitBinaryExpr(state: CodeGenState, expr: BinaryExpr, contextType?: str
         // a text meets a number, a BOOL or a time: they do not convert to each other (CMP-005)
         const [text, other] = leftIsString ? [expr.left, expr.right] : [expr.right, expr.left];
         const otherType = meaningType(state, other);
-        if (otherType === LITERAL_INT || typeKind(otherType) !== undefined) {
-            const named = otherType === LITERAL_INT ? 'INT' : otherType;
+        if (otherType === LITERAL_INT || typeKind(otherType) !== undefined || !isUnresolved(state, other)) {
+            const named = otherType === LITERAL_INT ? 'INT' : otherType === UNKNOWN_TYPE ? 'value that is not a STRING' : otherType;
             fail(
                 'TYPE_MISMATCH',
                 other,
@@ -4945,6 +5000,31 @@ function isKnownCall(state: CodeGenState, call: FunctionCall): boolean {
     return state.functionTable.has(call.name) || getFn(call.name) !== undefined || implicitMethodCall(state, call) !== null;
 }
 
+/** Whether `value` is a name or a call that does not exist, or no single value: its own diagnostic is given where it is emitted. */
+function isUnresolved(state: CodeGenState, value: Expression): boolean {
+    switch (value.kind) {
+        case 'FunctionCall':
+            return !isKnownCall(state, value);
+        case 'MethodCall':
+            return methodReturnType(state, value) === undefined;
+        case 'Identifier':
+        case 'MemberAccess':
+        case 'ArrayAccess':
+        case 'DereferenceExpr':
+            if (isNullLiteral(state, value)) return false;
+            try {
+                // an array or a structure as a whole has its own diagnostic as well
+                const type = storedType(state, resolvePlace(state, value).type);
+                return isArrayType(type) || (typeof type === 'string' && state.symbols.getStructDefinition(type) !== undefined);
+            } catch (error) {
+                if (error instanceof CodegenError) return true;
+                throw error;
+            }
+        default:
+            return false;
+    }
+}
+
 /**
  * A call of a string function gives as many arguments as the function takes, and each is of the type the parameter has:
  * a text where the function takes a text, an integer where it takes a count. A number is not a text, and a text is not
@@ -4972,15 +5052,23 @@ function checkStringSignature(state: CodeGenState, call: FunctionCall): void {
         const [parameter, expected] = params[index]!;
         const type = conversionType(state, value);
         const isText = parseStringType(type) !== null;
-        // an argument whose type the generator cannot name is not refused: only the one that is known to be another type
-        if (expected === 'STRING' ? isText || type === UNKNOWN_TYPE : !isText) return;
+        // a name or a call that does not exist is reported where it is emitted
+        if (expected === 'STRING') {
+            if (isText || (type === UNKNOWN_TYPE && isUnresolved(state, value))) return;
+        } else if (!isText && !isWide(type) && convertsImplicitly(type, 'INT')) return;
         const named = type === LITERAL_INT ? 'INT' : type;
+        const is =
+            type === UNKNOWN_TYPE
+                ? 'is not a STRING'
+                : `is ${/^[AEIOU]/.test(named) ? 'an' : 'a'} ${named}, not ${expected === 'STRING' ? 'a STRING' : 'an INT'}`;
         fail(
             'TYPE_MISMATCH',
             value,
-            `${name} argument ${index + 1} ('${stringifyExpression(value)}') is ${
-                expected === 'STRING' ? `${/^[AEIOU]/.test(named) ? 'an' : 'a'} ${named}, not a STRING` : `a ${named}, not an INT`
-            } (parameter ${parameter}). IEC 61131-3 converts a text to a number, a BOOL or a time, and back, only through a function`,
+            `${name} argument ${index + 1} ('${stringifyExpression(value)}') ${is} (parameter ${parameter}). ${
+                expected === 'STRING' || isText
+                    ? 'IEC 61131-3 converts a text to a number, a BOOL or a time, and back, only through a function'
+                    : `Convert it explicitly, for example with ${named}_TO_INT`
+            }`,
         );
     });
 }
