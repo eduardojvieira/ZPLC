@@ -1133,4 +1133,73 @@ describe('a scene picked in the Plant activity (plan-u3 P2)', () => {
       dom.patchStore(useIDEStore, { directoryHandle: null });
     }
   });
+
+  it('shows a non-error notice with Reset plant when Run starts on a non-initial plant, and hides or disables appropriately', async () => {
+    const { useNotifications } = await import('../../store/notifications');
+    useNotifications.getState().clear();
+    const files = sceneFiles('belt-to-sensor');
+    dom.patchStore(useIDEStore, {
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: files.scene }],
+        ['map', { id: 'map', name: 'plant-map.json', path: 'plant-map.json', content: files.map }],
+      ]) as never,
+    });
+    let timeMs = 0;
+    const r = rig('ok', 'idle');
+    const deps: PlantPanelDeps = {
+      ...r.deps,
+      loadEngine: async () => {
+        const engine = await r.deps.loadEngine!();
+        return {
+          ...engine,
+          createPlantCore: async (s) => {
+            const c = await engine.createPlantCore(s);
+            return {
+              ...c,
+              snapshot: () => ({ ...c.snapshot(), timeMs }),
+              reset: () => {
+                timeMs = 0;
+                c.reset();
+              },
+            };
+          },
+        };
+      },
+    };
+    const view = dom.render(<PlantPanel controller={r.controller} visible deps={deps} />);
+    await ready();
+
+    // First Run at initial state: no notice
+    await dom.act(async () => r.sessions[0]!.start());
+    expect(useNotifications.getState().items).toHaveLength(0);
+
+    // Advance plant, Stop, then Run again: notice appears with Reset plant disabled while running
+    timeMs = 200;
+    await dom.act(async () => r.sessions[0]!.stop());
+    await dom.act(async () => r.sessions[0]!.start());
+    const itemsAfterSecondRun = useNotifications.getState().items;
+    expect(itemsAfterSecondRun).toHaveLength(1);
+    expect(itemsAfterSecondRun[0]?.status).toBe('warning');
+    expect(itemsAfterSecondRun[0]?.recover?.label).toBe(dom.t('plant.panel.resetPlant'));
+    expect(itemsAfterSecondRun[0]?.recover?.disabled).toBe(true);
+
+    // Pause / Resume does not add a second notice
+    await dom.act(async () => r.sessions[0]!.pause());
+    await dom.act(async () => r.sessions[0]!.resume());
+    expect(useNotifications.getState().items).toHaveLength(1);
+
+    // Stop enables Reset plant in the notice; clicking it resets the plant and dismisses the notice
+    await dom.act(async () => r.sessions[0]!.stop());
+    expect(useNotifications.getState().items[0]?.recover?.disabled).toBe(false);
+    await dom.act(async () => useNotifications.getState().items[0]!.recover!.run());
+    expect(timeMs).toBe(0);
+    expect(useNotifications.getState().items).toHaveLength(0);
+
+    // Step from stopped when plant is not initial also shows the notice, and unmounting dismisses it
+    timeMs = 150;
+    await dom.act(async () => r.sessions[0]!.step());
+    expect(useNotifications.getState().items).toHaveLength(1);
+    view.unmount();
+    expect(useNotifications.getState().items).toHaveLength(0);
+  });
 });

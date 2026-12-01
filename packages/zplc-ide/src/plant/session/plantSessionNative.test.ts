@@ -306,4 +306,108 @@ describe('the lock-step session over the real native runtime', () => {
     if (JSON.stringify(browserRun.outputs) !== JSON.stringify(nativeRun.outputs)) gaps.push('the program outputs differ from native');
     expect(gaps).toEqual([...PLANT_WASM_GAPS]);
   });
+
+  const RETAIN_SOURCE = `PROGRAM RetainCell
+VAR RETAIN
+  KeepCount : INT := 0;
+END_VAR
+VAR
+  VolatileCount : INT := 0;
+END_VAR
+VAR_OUTPUT
+  Belt AT %QX0.0 : BOOL;
+  KeepOut AT %QW2 : INT;
+  VolOut AT %QW4 : INT;
+END_VAR
+KeepCount := KeepCount + 1;
+VolatileCount := VolatileCount + 1;
+Belt := TRUE;
+KeepOut := KeepCount;
+VolOut := VolatileCount;
+END_PROGRAM`;
+  const retainBuilt = compileSingleFileWithTask(RETAIN_SOURCE, 'ST', { programName: 'RetainCell', intervalMs: 10 });
+  const retainIoMap = listIoMap(retainBuilt.debugMap);
+  const retainMap: PlantMapV2 = {
+    schemaVersion: 2,
+    target: { scene: 'cell' },
+    signals: {
+      'belt.run': { direction: 'command', type: 'BOOL', point: 'RetainCell.Belt' },
+    },
+  };
+  const readI16 = async (adapter: NativeAdapter, address: number) => {
+    const bytes = await adapter.peek(address, 2);
+    return new DataView(bytes.buffer, bytes.byteOffset, 2).getInt16(0, true);
+  };
+  const runScans = async (session: ReturnType<typeof createPlantSession>, count: number) => {
+    for (let i = 0; i < count; i += 1) await session.step();
+  };
+
+  itNative(
+    'RETAIN variables keep their values on Stop then Run on the native runtime, and Reset discards them as on a board',
+    async () => {
+      const persist = await mkdtemp(join(tmpdir(), 'zplc-plant-retain-'));
+      open.push(() => rm(persist, { recursive: true, force: true }).catch(() => undefined));
+      const startNative = async () => {
+        const supervisor = new NativeSimulationSupervisor({
+          clientName: 'zplc-plant-retain',
+          clientVersion: productManifest.version,
+          environment: { ...process.env, HOME: persist, ZPLC_NATIVE_SIM_BIN: nativeRuntimeBinary, ZPLC_PERSIST_ROOT: persist },
+        });
+        const adapter = new NativeAdapter(supervisor);
+        await adapter.connect();
+        open.push(() => adapter.disconnect().catch(() => undefined));
+        await adapter.loadProgram(retainBuilt.zplcFile);
+        return adapter;
+      };
+
+      const adapter = await startNative();
+      const core = await freshCore();
+      const session = createPlantSession({ core, runtime: adapter, map: retainMap, ioMap: retainIoMap });
+
+      // Run 3 scans, then Stop
+      await runScans(session, 3);
+      await session.stop();
+
+      // Run again after Stop: RETAIN keeps its value (3 -> 5), matching board STOP/RUN
+      await runScans(session, 2);
+      expect(await readI16(adapter, 0x1002)).toBe(5);
+      await session.stop();
+
+      // A new native session loading the same program restores RETAIN = 5
+      await adapter.disconnect();
+      const restarted = await startNative();
+      const session2 = createPlantSession({ core, runtime: restarted, map: retainMap, ioMap: retainIoMap });
+      await runScans(session2, 1);
+      expect(await readI16(restarted, 0x1002)).toBe(6);
+
+      // Reset is a cold restart: RETAIN is discarded (back to 0 -> 1 on next scan)
+      await session2.reset();
+      await runScans(session2, 1);
+      expect(await readI16(restarted, 0x1002)).toBe(1);
+    },
+    REAL_CORE_TIMEOUT_MS,
+  );
+
+  itWasm(
+    'RETAIN variables keep their values on Stop then Run on the WebAssembly runtime, and Reset discards them as on a board',
+    async () => {
+      const wasm = new WASMAdapter({ loadModule: async () => builtWasmModule().bytes });
+      await wasm.connect();
+      open.push(() => wasm.disconnect().catch(() => undefined));
+      await wasm.loadProgram(retainBuilt.zplcFile);
+      const core = await freshCore();
+      const session = createPlantSession({ core, runtime: wasm, map: retainMap, ioMap: retainIoMap });
+
+      await runScans(session, 3);
+      await session.stop();
+
+      await runScans(session, 2);
+      expect(await readI16(wasm, 0x1002)).toBe(5);
+
+      await session.reset();
+      await runScans(session, 1);
+      expect(await readI16(wasm, 0x1002)).toBe(1);
+    },
+    REAL_CORE_TIMEOUT_MS,
+  );
 });

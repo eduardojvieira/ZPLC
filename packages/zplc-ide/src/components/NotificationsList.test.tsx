@@ -130,4 +130,16 @@ describe('a refusal is an offer (FLW-004)', () => {
     expect(announcementsSnapshot().polite.seq).toBe(3);
     store.clear();
   });
+
+  it('disables the recovery action button when recover.disabled is true', () => {
+    const entry = item({
+      kind: 'run',
+      status: 'warning',
+      title: 'The plant continues from where it stood',
+      recover: { label: 'Reset plant', disabled: true, run: () => undefined },
+    });
+    const html = renderToStaticMarkup(<NotificationList items={[entry]} onOpenDetails={noop} onDismiss={noop} />);
+    expect(html).toContain('disabled=""');
+    expect(html).toContain('>Reset plant<');
+  });
 });
