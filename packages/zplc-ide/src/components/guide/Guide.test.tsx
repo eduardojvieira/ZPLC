@@ -104,6 +104,12 @@ describe('The Guide (GDE-003)', () => {
     expect(document.querySelector('[data-guide-actions]')).not.toBeNull();
   });
 
+  it('UX-028 the title block of the Guide is not an unnamed header landmark', () => {
+    open();
+    dom.render(<Guide />);
+    expect(document.querySelector('[data-guide-position]')!.closest('header')).toBeNull();
+  });
+
   it('GDE-003 the action bar is the last element and Check is the first control in it', () => {
     open();
     const { container } = dom.render(<Guide />);

@@ -226,7 +226,9 @@ async function practiceSetup(lesson: (typeof LESSON_INDEX.lessons)[number]) {
 describe('the reading frame and the lesson layout (GDE-006, GDE-007)', () => {
   it('GDE-006 the header holds Back to course, the title, the position and Practice, and the page raises the reading flag', async () => {
     const { container } = await practiceSetup(NO_PLANT);
-    const header = dialog2(NO_PLANT).querySelector('header')!;
+    const header = dialog2(NO_PLANT).querySelector('[data-reading-header]')!;
+    // UX-028: the title block is a plain element, not a second unnamed header landmark next to the Guide's.
+    expect(dialog2(NO_PLANT).querySelector('header')).toBeNull();
     expect(dom.within(header as HTMLElement).getByRole('heading', { level: 1, name: NO_PLANT.text.en.title })).toBeTruthy();
     expect(dom.within(header as HTMLElement).getByRole('button', { name: dom.t('learnReading.view.back') })).toBeTruthy();
     expect(dom.within(header as HTMLElement).getByRole('button', { name: dom.t('learnReading.view.practice') })).toBeTruthy();
