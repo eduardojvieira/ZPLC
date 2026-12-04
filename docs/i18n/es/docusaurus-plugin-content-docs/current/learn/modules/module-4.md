@@ -23,6 +23,7 @@ Las señales reales son números, no solo encendido y apagado. Los tipos, la ari
 | [Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S](../lessons/ld-variables-and-types.md) | `ld-variables-and-types` | LD | 20 |
 | [Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura](../lessons/ld-compare-math.md) | `ld-compare-math` | LD | 25 |
 | [Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT](../lessons/ld-analog-scaling.md) | `ld-analog-scaling` | LD | 25 |
+| [Escalado de un transmisor de presión en escalera: un compresor entre dos límites](../lessons/pressure-scaling-ladder.md) | `pressure-scaling-ladder` | LD | 30 |
 | [Tipos, aritmética y comparación: un total y tres rangos](../lessons/types-arithmetic-comparison.md) | `types-arithmetic-comparison` | ST | 20 |
 | [Promedie lecturas en REAL y redondee el resultado a INT](../lessons/st-real-numbers.md) | `st-real-numbers` | ST | 20 |
 | [Escalado analógico: de cuentas en bruto a un porcentaje](../lessons/analog-scaling-integer.md) | `analog-scaling-integer` | ST | 20 |
