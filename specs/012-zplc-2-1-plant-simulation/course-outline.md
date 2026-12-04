@@ -290,7 +290,7 @@ Compiler gaps the matrix reports, with no lesson until the compiler closes them 
 
 The matrix also finds that `docs/docs/reference/language-ld.md` and `language-il.md` claim "Works" for two of these, and that the project skill still calls source `RETAIN` unsupported; neither is a lesson matter.
 
-Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. Written: the 11 lessons of the path are in, 122 packages; the two Ladder siblings are not. The counters, the tests that pin them and the generated pages change with them.
+Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. Written: the 11 lessons of the path and the two Ladder siblings (`timer-pulse-tp-ladder`, order 44 after `timers-on-delay-off-delay-ladder`; `counter-down-up-down-ladder`, order 52 after `edge-counter-pulses-ladder`, which ends module 3 in the `ladder` path with a starter that holds no rung), 124 packages. The two siblings have a scenario of their own, with the windows of FOR opening on the scan of the change, so they are not alternative pairs of their ST lessons and the public count of lessons is 110. The counters, the tests that pin them and the generated pages change with them.
 
 ### 6.4 Assumptions of the amendment
 

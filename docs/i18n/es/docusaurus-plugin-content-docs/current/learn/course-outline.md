@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 108 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 110 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
@@ -26,7 +26,7 @@ Primero se ve un resultado: el recorrido del módulo 0 termina con una salida qu
 
 Cada módulo indica a continuación por qué está donde está. La página de inicio de Aprender muestra las mismas palabras, porque ambas leen el mismo archivo del curso.
 
-Disponibles hoy: **108**. Planeadas: **0**. En total: **108**.
+Disponibles hoy: **110**. Planeadas: **0**. En total: **110**.
 
 ## Lenguajes
 
@@ -129,7 +129,9 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | `counter-down-up-down` Contar hacia arriba y hacia abajo con CTUD                                                                                            | Disponible | ST        | Simulación           | -      | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Contadores en diagrama de bloques de función: contar piezas hasta completar un lote                                                      | Disponible | FBD       | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                           |
 | `timers-on-delay-off-delay-ladder` Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño                           | Disponible | LD        | Simulación, Hardware | -      | 20      | `timers-on-delay-off-delay`, `blinky-ladder-timer-feedback`     |
+| `timer-pulse-tp-ladder` Un pulso de duración fija con TP en escalera                                                                                         | Disponible | LD        | Simulación           | -      | 20      | `timer-pulse-tp`, `timers-on-delay-off-delay-ladder`            |
 | `edge-counter-pulses-ladder` Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo                                                               | Disponible | LD        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`, `blinky-ladder-timer-feedback`           |
+| `counter-down-up-down-ladder` Contar hacia arriba y hacia abajo con CTUD en escalera                                                                         | Disponible | LD        | Simulación           | -      | 20      | `counter-down-up-down`, `edge-counter-pulses-ladder`            |
 | `timers-on-delay-off-delay-fbd` Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión | Disponible | FBD       | Simulación, Hardware | -      | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión                                  | Disponible | IL        | Simulación, Hardware | -      | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Lista de instrucciones: contar pulsos con un CTU                                                                                    | Disponible | IL        | Simulación, Hardware | -      | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |

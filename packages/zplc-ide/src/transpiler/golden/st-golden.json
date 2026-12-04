@@ -1038,5 +1038,40 @@
     "sha256": "fb93dd42a099dffdfa1fc9c4c47338d1ff1b144efca5d1544b99dbeaca3f19b1",
     "success": true,
     "text": "PROGRAM TicketMachine\n\nVAR_INPUT\n    Take : BOOL; (* Push button: the driver asks for a ticket *)\n    Empty : BOOL; (* Sensor: TRUE when the ticket roll has run out *)\nEND_VAR\n\nVAR\n    Given : INT := 0; (* Tickets released so far *)\n    _rung1_result : BOOL;\n    _edge_r1_r1_0_0 : R_TRIG;\n    _rung2_result : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Release : BOOL; (* Releases one ticket *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: A press of Take releases one ticket unless the roll is empty: the edge contact conducts for one scan. *)\n_edge_r1_r1_0_0(CLK := Take);\n_rung1_result := _edge_r1_r1_0_0.Q AND NOT Empty;\nRelease := _rung1_result;\n\n(* Rung 2: Count each ticket released. *)\n_rung2_result := Release;\nIF _rung2_result THEN Given := Given + 1; END_IF;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/lessons/counter-down-up-down-ladder/reading/shelf.ld.json": {
+    "sha256": "b244f3b327a4a5b156381a52879f1b96c14a223ffff17facdf4200ddcffa1f9f",
+    "success": true,
+    "text": "PROGRAM Shelf\n\nVAR_INPUT\n    BoxIn AT %I0.0 : BOOL; (* Sensor at the loading side: TRUE while a box passes *)\n    BoxOut AT %I0.1 : BOOL; (* Sensor at the unloading side: TRUE while a box passes *)\n    ClearShelf AT %I0.2 : BOOL; (* Button that sets the count to none *)\nEND_VAR\n\nVAR\n    Level : CTUD; (* Up and down counter: Level.CV is the number of boxes *)\n    _rung1_result : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    ShelfFull AT %Q0.0 : BOOL; (* Lamp: three boxes or more *)\n    ShelfEmpty AT %Q0.1 : BOOL; (* Lamp: no box or fewer *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: Each box adds one or takes one away; the lamps follow the counter. *)\n_rung1_result := BoxIn;\nLevel(CU := _rung1_result, CD := BoxOut, R := ClearShelf, LD := FALSE, PV := 3);\nShelfFull := Level.QU;\nShelfEmpty := Level.QD;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/lessons/counter-down-up-down-ladder/reading/snack-machine.ld.json": {
+    "sha256": "6a391e8c06b510248639876211891dd35b23d4ca8c379ea8b83936bc720e6c32",
+    "success": true,
+    "text": "PROGRAM SnackMachine\n\nVAR_INPUT\n    Dropped AT %I0.0 : BOOL; (* Tray sensor: TRUE while a snack falls *)\n    Refill AT %I0.1 : BOOL; (* Key switch of the operator: TRUE while turned *)\nEND_VAR\n\nVAR\n    Stock : CTD; (* Down counter: Stock.CV is the number of snacks left *)\n    _rung1_result : BOOL;\n    _rung1_result_2 : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    SoldOut AT %Q0.0 : BOOL; (* Lamp: no snack is left *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: Each sale takes one away; a refill loads four; the lamp is ON while the count is zero or below. *)\n_rung1_result := Dropped;\nStock(CD := _rung1_result, LD := Refill, PV := 4);\n_rung1_result_2 := Stock.Q;\nSoldOut := _rung1_result_2;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/lessons/timer-pulse-tp-ladder/reading/soap-dispenser.ld.json": {
+    "sha256": "8b5d7a400c6c03c1d69eb56d6e7e9330958ae33ce284b6bbf1328c88c6d1c489",
+    "success": true,
+    "text": "PROGRAM Dispenser\n\nVAR_INPUT\n    Hand AT %I0.0 : BOOL; (* Sensor: TRUE while a hand is under it *)\nEND_VAR\n\nVAR\n    Dose : TP; (* Pulse timer: the valve opens for its preset *)\n    _rung1_result : BOOL;\n    _rung1_result_2 : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Valve AT %Q0.0 : BOOL; (* Soap valve *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: Each hand starts a pulse of 400 ms; the valve follows the pulse, not the hand. *)\n_rung1_result := Hand;\nDose(IN := _rung1_result, PT := T#400ms);\n_rung1_result_2 := Dose.Q;\nValve := _rung1_result_2;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/projects/ld_car_park/src/CarParkLd.ld.json": {
+    "sha256": "eac09d15b7baa14acca8eed9128b46c5347c6b823e3e780e8ffa30ff8860fdf7",
+    "success": true,
+    "text": "PROGRAM CarParkLd\n\nVAR_INPUT\n    CarIn AT %I0.0 : BOOL; (* Entry sensor: TRUE while a car passes it *)\n    CarOut AT %I0.1 : BOOL; (* Exit sensor: TRUE while a car passes it *)\n    Clear AT %I0.2 : BOOL; (* Attendant button, normally open: TRUE while pressed *)\nEND_VAR\n\nVAR\n    Cars : CTUD; (* Up and down counter of the cars *)\n    ExitFlag : BOOL; (* Internal flag of the program *)\n    _rung1_result : BOOL;\n    _rung2_result : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Full AT %Q0.0 : BOOL; (* Lamp: all three spaces are taken *)\n    Empty AT %Q0.1 : BOOL; (* Lamp: no space is taken *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: The exit signal counts only while Empty is OFF. *)\n_rung1_result := CarOut AND NOT Empty;\nExitFlag := _rung1_result;\n\n(* Rung 2: A car at the entry adds one unless Full is ON; the lamps follow the counter. *)\n_rung2_result := CarIn AND NOT Full;\nCars(CU := _rung2_result, CD := ExitFlag, R := Clear, LD := FALSE, PV := 3);\nFull := Cars.QU;\nEmpty := Cars.QD;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/projects/ld_car_park_starter/src/CarParkLd.ld.json": {
+    "sha256": "cbcd94820e74425bdd1f7fb67289e0f5c05bd98fcfc0c6777e4127dbde2e2160",
+    "success": true,
+    "text": "PROGRAM CarParkLd\n\nVAR_INPUT\n    CarIn AT %I0.0 : BOOL; (* Entry sensor: TRUE while a car passes it *)\n    CarOut AT %I0.1 : BOOL; (* Exit sensor: TRUE while a car passes it *)\n    Clear AT %I0.2 : BOOL; (* Attendant button, normally open: TRUE while pressed *)\nEND_VAR\n\nVAR\n    Cars : CTUD; (* Up and down counter of the cars *)\n    ExitFlag : BOOL; (* Internal flag of the program *)\nEND_VAR\n\nVAR_OUTPUT\n    Full AT %Q0.0 : BOOL; (* Lamp: all three spaces are taken *)\n    Empty AT %Q0.1 : BOOL; (* Lamp: no space is taken *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/projects/ld_lube_pulse/src/LubePulseLd.ld.json": {
+    "sha256": "ddd83123021b2cd2f209582b971dfec968cf374dc4311a2fbb441664634a8792",
+    "success": true,
+    "text": "PROGRAM LubePulseLd\n\nVAR_INPUT\n    Press AT %I0.0 : BOOL; (* Button of the pump, normally open: TRUE while pressed *)\n    GuardClosed AT %I0.1 : BOOL; (* Guard switch: TRUE while the guard of the machine is closed *)\nEND_VAR\n\nVAR\n    Shot : TP; (* Pulse timer of the pump *)\n    _rung1_result : BOOL;\n    _rung1_result_2 : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Pump AT %Q0.0 : BOOL; (* Lubrication pump *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: A press with the guard closed starts a pulse of 500 ms; the coil follows the pulse, not the button. *)\n_rung1_result := Press AND GuardClosed;\nShot(IN := _rung1_result, PT := T#500ms);\n_rung1_result_2 := Shot.Q;\nPump := _rung1_result_2;\n\nEND_PROGRAM"
+  },
+  "packages/zplc-ide/projects/ld_lube_pulse_starter/src/LubePulseLd.ld.json": {
+    "sha256": "aec73c4352a5f0c4e6fcb3e4e8152a10d3041b13d615e98a0e551724abe80e75",
+    "success": true,
+    "text": "PROGRAM LubePulseLd\n\nVAR_INPUT\n    Press AT %I0.0 : BOOL; (* Button of the pump, normally open: TRUE while pressed *)\n    GuardClosed AT %I0.1 : BOOL; (* Guard switch: TRUE while the guard of the machine is closed *)\nEND_VAR\n\nVAR\n    Shot : TP; (* Pulse timer of the pump *)\n    _rung1_result : BOOL;\nEND_VAR\n\nVAR_OUTPUT\n    Pump AT %Q0.0 : BOOL; (* Lubrication pump *)\nEND_VAR\n\n(* LD Execution - Auto-generated *)\n\n(* Rung 1: Pump follows Press. A press must give a pulse of fixed length, and only while the guard is closed. *)\n_rung1_result := Press;\nPump := _rung1_result;\n\nEND_PROGRAM"
   }
 }

@@ -1,0 +1,60 @@
+{
+  "name": "CarParkLd",
+  "description": "A car park of three spaces: a counter that counts up and down shows when it is full and when it is empty.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Cars",
+        "type": "CTUD",
+        "comment": "Up and down counter of the cars"
+      },
+      {
+        "name": "ExitFlag",
+        "type": "BOOL",
+        "comment": "Internal flag of the program"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "CarIn",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Entry sensor: TRUE while a car passes it"
+      },
+      {
+        "name": "CarOut",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Exit sensor: TRUE while a car passes it"
+      },
+      {
+        "name": "Clear",
+        "type": "BOOL",
+        "address": "%I0.2",
+        "comment": "Attendant button, normally open: TRUE while pressed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Full",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Lamp: all three spaces are taken"
+      },
+      {
+        "name": "Empty",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Lamp: no space is taken"
+      }
+    ]
+  },
+  "rungs": [],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

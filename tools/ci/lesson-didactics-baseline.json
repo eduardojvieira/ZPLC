@@ -1,7 +1,6 @@
 {
   "offences": [
     "blinky-ladder-timer-feedback:grows",
-    "edge-counter-pulses-ladder:grows",
     "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",

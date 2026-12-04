@@ -1,0 +1,128 @@
+{
+  "name": "Shelf",
+  "description": "A shelf of three boxes: a counter that counts up and down tells when it is full and when it is empty.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Level",
+        "type": "CTUD",
+        "comment": "Up and down counter: Level.CV is the number of boxes"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "BoxIn",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Sensor at the loading side: TRUE while a box passes"
+      },
+      {
+        "name": "BoxOut",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Sensor at the unloading side: TRUE while a box passes"
+      },
+      {
+        "name": "ClearShelf",
+        "type": "BOOL",
+        "address": "%I0.2",
+        "comment": "Button that sets the count to none"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "ShelfFull",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Lamp: three boxes or more"
+      },
+      {
+        "name": "ShelfEmpty",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Lamp: no box or fewer"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "BoxIn"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ctud_1",
+              "type": "function_block",
+              "fbType": "CTUD",
+              "instance": "Level",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "CU": "CONNECTED",
+                "CD": "BoxOut",
+                "R": "ClearShelf",
+                "LD": "FALSE",
+                "PV": "3"
+              },
+              "outputs": {
+                "QU": "ShelfFull",
+                "QD": "ShelfEmpty"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Each box adds one or takes one away; the lamps follow the counter."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-11-30",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}
