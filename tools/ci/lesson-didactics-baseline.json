@@ -20,7 +20,6 @@
     "plant-timed-tank-ladder:reading",
     "set-reset-alarm-latch-ladder:grows",
     "step-times-sfc:scope",
-    "structures-arrays-call-panel:grows",
     "tank-level-fault-reset-ladder:grows"
   ]
 }

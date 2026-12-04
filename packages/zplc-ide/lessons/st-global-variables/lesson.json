@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "st-global-variables",
-  "version": 2,
-  "order": 26,
+  "version": 3,
+  "order": 33,
   "module": 7,
   "level": "intermediate",
   "prerequisites": ["function-block-pump-pair"],
@@ -11,17 +11,17 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario presses the sensor and the clear push button.",
-        "es": "La lección cuenta las botellas de una empacadora de cajas; una placa del estudiante no tiene empacadora, y el escenario acciona el sensor y el pulsador de borrado."
+        "en": "The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario operates the two sensors and the clear push button.",
+        "es": "La lección cuenta las botellas de una empacadora de cajas; una placa del estudiante no tiene empacadora, y el escenario acciona los dos sensores y el pulsador de borrado."
       },
       "instead": {
-        "en": "Complete it in Simulation, where the sensor and the clear push button are part of the scenario.",
-        "es": "Complétela en Simulación, donde el sensor y el pulsador de borrado forman parte del escenario."
+        "en": "Complete it in Simulation, where the sensors and the clear push button are part of the scenario.",
+        "es": "Complétela en Simulación, donde los sensores y el pulsador de borrado forman parte del escenario."
       }
     }
   },
   "plant": null,
-  "estimatedMinutes": 25,
+  "estimatedMinutes": 30,
   "starter": {
     "project": "st_global_variables_starter",
     "program": "src/PackLine.st"
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackLine",
     "path": "tests/pack-line.scenario.json",
-    "sha256": "27ecda4e9977229ae9ac9e5d6a9525d488dff4d10a3341da0a3859b588e2ad30"
+    "sha256": "d22c2d487d59648c521f53b825357de163cab3ed2188a11f39a59004f496f00b"
   },
   "regressionScenarios": []
 }
