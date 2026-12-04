@@ -1,17 +1,21 @@
+import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Paths from './Paths';
 import styles from './LandingPage.module.css';
-import { keepStandard, useLandingPageContent } from './content';
+import { keepStandard, useLandingPageContent, versionLabel, withCode } from './content';
 
-// The hero: always on the dark material of the application (Commissioning Spine). The promise set large across the page,
-// the plain description under it, then the two ways in (build and learn, with equal weight) beside the generated image
-// (docs/static/img/generated/README.md).
+// The hero: always on the dark material of the application (Commissioning Spine). What ZPLC is (spec 014 section 2) set large
+// across the page, its four legs, then the two ways in (build and learn, with equal weight) with what the release adds and the
+// links to the install, the first lesson and the what's-new page, beside the plant. The version is the one of the release tag,
+// never written by hand. The plant is a still until its capture in motion exists (plantMotion, PUB-003).
 export default function Hero() {
   const { hero } = useLandingPageContent();
+  const { siteConfig } = useDocusaurusContext();
+  const version = versionLabel(siteConfig.customFields.releaseTag);
+  const withVersion = (text) => text.replaceAll('{version}', version);
   const logo = useBaseUrl('/img/logo.svg');
-  const art = useBaseUrl('/img/generated/hero-rung-to-terminal.avif');
-  const artSmall = useBaseUrl('/img/generated/hero-rung-to-terminal-720.avif');
-  const artMedium = useBaseUrl('/img/generated/hero-rung-to-terminal-1080.avif');
+  const still = useBaseUrl(`/img/${hero.plantStill}`);
 
   return (
     <header className={`${styles.hero} zplc-spine`}>
@@ -22,21 +26,32 @@ export default function Hero() {
         </p>
         <h1 className={styles.heroTitle}>{hero.title}</h1>
         <p className={styles.heroLead}>{keepStandard(hero.lead)}</p>
+        <dl className={styles.facts}>
+          {hero.legs.map((leg) => (
+            <div key={leg.title}>
+              <dt>{leg.title}</dt>
+              <dd>{keepStandard(leg.text)}</dd>
+            </div>
+          ))}
+        </dl>
         <div className={styles.heroGrid}>
           <div className={styles.heroBody}>
             <Paths />
+            <h2 className={styles.subTitle}>{withVersion(hero.whatsNew.title)}</h2>
+            <ul>
+              {hero.whatsNew.items.map((item) => (
+                <li key={item}>{withCode(item)}</li>
+              ))}
+            </ul>
+            <p className={styles.links}>
+              {hero.links.map((link) => (
+                <Link key={link.to} to={link.to}>
+                  {withVersion(link.label)}
+                </Link>
+              ))}
+            </p>
           </div>
-          <img
-            className={styles.heroArt}
-            src={art}
-            srcSet={`${artSmall} 720w, ${artMedium} 1080w, ${art} 1376w`}
-            sizes="(max-width: 996px) calc(100vw - 2rem), 58vw"
-            alt={hero.artAlt}
-            width="1376"
-            height="768"
-            fetchPriority="high"
-            decoding="async"
-          />
+          <img className={styles.heroArt} src={still} alt={hero.plantAlt} width="1400" height="624" fetchPriority="high" decoding="async" />
         </div>
       </div>
     </header>

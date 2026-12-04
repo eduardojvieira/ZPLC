@@ -32,8 +32,8 @@ prevented from initiating physical operations.
 
 ZPLC runs as a React web interface inside an Electron desktop application on
 Windows, Linux, and macOS. It keeps project work in a user-selected folder and
-can work without AI. Its programming surfaces include ST, LD, FBD, and
-SFC; POSIX provides simulation evidence, while Zephyr hardware workflows stay
+can work without AI. Its programming surfaces include ST, IL, LD, FBD,
+and SFC; POSIX provides simulation evidence, while Zephyr hardware workflows stay
 human-controlled.
 
 ## Capabilities and Constraints
@@ -47,6 +47,15 @@ human-controlled.
   because the session is implicit. A board keeps Connect and Deploy as separate,
   explicit steps. The target is chosen in one selector, the plant opens as a document
   next to the program, and the status line shows one line of what is true now.
+- The workbench has six regions with one job each: the command bar, the activity
+  rail with its primary sidebar (Project, Search, Tests, Plant, Learn), the editor
+  area, the secondary sidebar (Inspector, Guide, Assistant), the results panel and
+  the status rail. A lesson is the Guide beside the program, with Check in its
+  action bar; the plant has its own activity, a plant map editor and an editable
+  Inspector section for the selected part.
+- Plant I/O mode, where the plant feeds a connected board, is an action a person
+  confirms every session; the status rail shows it as a third state, apart from
+  Simulation and Board. AI and MCP cannot start it.
 - AI and MCP can inspect, validate, compile, test, simulate, and retrieve
   evidence inside a workspace. They cannot initiate physical operations,
   expose a shell, or use raw serial.

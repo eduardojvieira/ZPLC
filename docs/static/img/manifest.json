@@ -493,6 +493,24 @@
       "width": 1440,
       "height": 900,
       "commit": "1f4e025ad397aae3a8384e480bb3a9fd6b46e2eb"
+    },
+    {
+      "file": "whats-new/plant-colour-separation-en.png",
+      "step": "The labelled machine image of the colour separation scene (en)",
+      "sha256": "7377a20c8ce47c632d38734db8eb605bfb1ad4d959e69a491e42e398bd89d4fe",
+      "bytes": 165837,
+      "width": 988,
+      "height": 1246,
+      "commit": "4eb891e07eb7250c1e5731a0727594a4cba71f39"
+    },
+    {
+      "file": "whats-new/plant-colour-separation-es.png",
+      "step": "The labelled machine image of the colour separation scene (es)",
+      "sha256": "e55691b556f3cd660a2a2689980e874df4c6657ef74bcac5e542b2be11674ef5",
+      "bytes": 166284,
+      "width": 988,
+      "height": 1246,
+      "commit": "4eb891e07eb7250c1e5731a0727594a4cba71f39"
     }
   ]
 }

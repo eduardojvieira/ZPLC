@@ -3,7 +3,7 @@ slug: /learn
 id: index
 title: Learn
 sidebar_label: Learn
-description: 'The ZPLC course: 110 lessons in 20 modules, a Ladder path for readers who have never programmed a PLC, reading pages with a try-it lab, simulation only with an optional hardware track.'
+description: 'The ZPLC course: 110 lessons in 20 modules, a Ladder path for readers who have never programmed a PLC, reading pages with Try it blocks, simulation only with an optional hardware track.'
 tags: [learn, lessons, examples]
 ---
 
@@ -27,9 +27,9 @@ The [course outline](./course-outline.md) lists every module and lesson with its
 
 If you have never programmed a PLC, take the Ladder path, _Ladder diagram from zero_. It is made of 23 of the lessons, from what a PLC is to the tested program of a machine, and it ends with a final project and a look at the other four languages. Ladder reads like the relay circuits it replaced, which is why most people start with it.
 
-Each lesson of the path opens with a **reading page**. The page covers the main area of the workbench, and the side and bottom panels stay visible around it. It explains one idea in plain words, shows Ladder figures and timing diagrams, and has **Check yourself** questions that are not graded or saved. Where an idea is easier to see than to read, the page has a **try-it lab**: a small Ladder program that runs live beside its diagram. Hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. The lab runs on its own simulation in the page and never touches your project.
+Each lesson of the path opens with a **reading page**, which covers the workbench while you read. It explains one idea in plain words, shows Ladder figures and timing diagrams, and has **Check yourself** questions that are not graded or saved. Where an idea is easier to see than to read, the page has a **Try it** block: a small Ladder program that runs live beside its diagram. Hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. The block runs on its own simulation in the page and never touches your project.
 
-When you are ready, choose **Practice**: the page closes and the lesson panel opens beside the editor. **Read again** brings the page back. The path is also on the Learn home, with how many of its lessons you have passed and a button to continue where you stopped.
+When you are ready, choose **Practice**: the page closes, the starter program opens in the editor and, when the window has room for it, the lesson guide opens beside it, in the secondary sidebar. **Read again**, in the guide, brings the page back. The path is also on the Learn home, with how many of its lessons you have passed and a button to continue where you stopped. [The lesson guide](./guide.md) describes the reading page, the guide and its buttons control by control.
 
 ## Start from zero: the Structured Text path
 
@@ -42,7 +42,7 @@ Two more paths follow the plant lessons of modules 12 to 19: _Structured Text on
 ## Take the course
 
 1. On the Welcome screen choose **Learn**. The Learn home opens with no project and no network, and lists the modules in order with their level, what each requires and how long it takes.
-2. Choose **Start the course**. ZPLC makes the workspace of the first lesson in its own folder and opens it. There is no folder to choose and no copy step, and the lesson stays visible beside the editor, also when you switch to the Project view.
+2. Choose **Start the course**. ZPLC makes the workspace of the first lesson in its own folder and opens it. There is no folder to choose and no copy step. The lesson guide, in the secondary sidebar, stays beside the editor, also when you switch to the Project view, and the **Learn** activity of the rail shows the course outline when no lesson is open.
 3. Work through the six stages of the lesson: Objective, Predict, Edit, Run, Observe and Reflect. Edit the workspace, save it and press **Check**. ZPLC runs your saved program against the scenario of the lesson, lists every assertion that failed with the time, the value it expected and the value it saw, and publishes the run to the **Test results** tab (**Details** → **Scenario evidence (recorded test result)**) without leaving the Guide. The lesson is complete when every assertion passed.
 
 Every lesson offers two levels of hint, and ZPLC records each level you open. The reference solution opens only on request, and your progress records that you saw it. A teacher can hide the solutions: see [Educators](./educators.md). A lesson stays locked until the lessons it requires are passed; to take them in any order, turn on **Unlock all lessons** in the home. The full description of what Learn does and keeps is in [ZPLC workbench](../ide/features.md#learn), and the [course glossary](./glossary.md) fixes the English and Spanish terms.

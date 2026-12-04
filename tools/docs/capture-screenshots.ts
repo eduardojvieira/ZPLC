@@ -127,6 +127,8 @@ export interface RecordedImage {
   height: number;
 }
 const PAGE_DIRS = ['docs/docs', 'docs/i18n/es/docusaurus-plugin-content-docs/current'];
+/** The sources of the site's own pages, such as the landing page, which can wait for a capture too. */
+const SITE_SOURCES = 'docs/src';
 
 /** The pictures the journey takes, in the order of the steps. The journey and this list are checked against each other by a capture. */
 const ENGLISH_PICTURES = [
@@ -194,6 +196,19 @@ export function imagesOf(text: string): string[] {
     for (const match of line.replace(/`[^`]*`/g, ' ').matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) found.push(match[1]!);
   }
   return found;
+}
+
+/**
+ * Every capture a page or a site source still waits for: one `capture-pending: <file>` marker, a comment the site does not show,
+ * per picture to be taken from the candidate (PUB-003, U3-D2). Each one fails the check, and with it the release gate.
+ */
+export function pendingCaptures(pages: { page: string; text: string }[]): { where: string; message: string }[] {
+  return pages.flatMap(({ page, text }) =>
+    [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => ({
+      where: page,
+      message: `capture pending: ${match[1]} is still to be taken from the candidate`,
+    })),
+  );
 }
 
 /** The path of a page image below `docs/static`, or undefined when it is not a path of the site's static folder. */
@@ -595,6 +610,10 @@ function check(): number {
     [...listed, ...recordedFiles],
     recorded.images,
   ).filter((problem) => hasManifest || !problem.message.includes('commit must be'));
+  const siteSources = readdirSync(join(ROOT, SITE_SOURCES), { recursive: true, encoding: 'utf8' })
+    .filter((name) => /\.(js|jsx|ts|tsx)$/.test(name))
+    .map((name) => ({ page: `${SITE_SOURCES}/${name}`, text: readFileSync(join(ROOT, SITE_SOURCES, name), 'utf8') }));
+  problems.push(...pendingCaptures([...pages, ...siteSources]));
   if (hasManifest && git(['rev-parse', '--is-shallow-repository']) === 'false') {
     const known = spawnSync('git', ['cat-file', '-e', `${manifest.commit}^{commit}`], { cwd: ROOT });
     if (known.status !== 0)

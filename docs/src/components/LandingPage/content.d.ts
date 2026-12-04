@@ -12,5 +12,6 @@ export interface LandingPageContent {
 }
 
 export const releasesUrl: string;
+export function versionLabel(tag: string): string;
 export function getLandingPageContent(locale: string): LandingPageContent;
 export function useLandingPageContent(): LandingPageContent;

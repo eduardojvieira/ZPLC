@@ -19,6 +19,8 @@ El editor necesita que la planta esté detenida. Mientras la planta corre, **Edi
 
 ## Añadir una pieza
 
+Mientras usted edita, las piezas están en la actividad **Planta** de la barra de actividades ([La planta en el entorno de trabajo](./workspace.md)).
+
 1. Escriba en **Filtrar piezas** para dejar solo las piezas cuyo nombre contiene el texto.
 2. Elija la pieza en **Pieza que añadir**. La lista está agrupada por familia: elementos, fuentes, transportadores, flujo, sensores, panel, proceso, manipuladores y estaciones. Bajo la lista se lee una descripción de una línea de la pieza elegida.
 3. Pulse **Añadir pieza**. La pieza aparece en el origen del suelo, sobre la cuadrícula o unida a un punto de enganche cercano, y queda seleccionada.
@@ -27,7 +29,7 @@ Cada pieza tiene un nombre por defecto, como `Belt1`. El nombre es la primera mi
 
 ## Colocar y configurar una pieza
 
-Con una pieza seleccionada, **Ajustes de la pieza** muestra sus campos:
+Con una pieza seleccionada, el Inspector, en la barra lateral secundaria, la muestra bajo **Pieza de la planta**, y **Ajustes de la pieza** muestra sus campos:
 
 - **Nombre**, **Posición X (m)**, **Posición Z (m)** y **Rotación (grados)**.
 - Un campo por cada ajuste de la pieza, con su unidad, como el largo o la velocidad de una cinta. Un número debe quedar en el rango que da la [referencia de piezas](./parts.md) para ese ajuste.
@@ -40,13 +42,13 @@ Para arrastrar, pulse con el puntero en el suelo cerca de una pieza, muévala y 
 
 ## Leer las señales y los problemas
 
-La tabla **Señales** lista cada señal que ofrecen las piezas de la escena, con su tipo, su dirección (Sensor: de la planta al programa; Orden: del programa a la planta) y el punto del programa al que está enlazada. Consulte [señales numéricas](./numeric-signals.md) para `INT` y `REAL`.
+La actividad **Planta** enumera las señales de la escena con su vínculo, y el editor del mapa de la planta (**Abrir el mapa de la planta**) las enumera para enlazarlas. Su tabla **Señales** lista cada señal que ofrecen las piezas de la escena, con su tipo, su dirección (Sensor: de la planta al programa; Orden: del programa a la planta) y el punto del programa al que está enlazada. Consulte [señales numéricas](./numeric-signals.md) para `INT` y `REAL`.
 
 Un problema se muestra en la pieza que lo causa, en la lista de piezas o en el campo: un nombre repetido o un ajuste fuera de rango. Un valor rechazado no se aplica, así que la escena conserva su último valor correcto.
 
 ## Enlazar las señales a su programa
 
-Una señal se enlaza a una variable de su programa solo cuando usted lo indica. ZPLC nunca adivina una variable por su nombre.
+Una señal se enlaza a una variable de su programa solo cuando usted lo indica. ZPLC nunca adivina una variable por su nombre. El enlace se hace en el editor del mapa de la planta: ábralo con **Abrir el mapa de la planta** o con **Mapa de la planta** en el grupo **Planta** del navegador.
 
 1. En la fila de la señal, escriba el punto del programa en **Punto del programa para** la señal, con la forma `Programa.Variable`, como `BeltToSensor.Run`.
 2. Pulse **Enlazar** (o Enter). **Desenlazar** quita el enlace.
@@ -54,7 +56,7 @@ Una señal se enlaza a una variable de su programa solo cuando usted lo indica. 
 
 Los enlaces son el mapa de la planta de la escena. Consulte el [formato del archivo de escena](./scene-format.md) para el archivo.
 
-El editor tiene un módulo que escribe las declaraciones de variables de una escena en ST, IL, LD, FBD o SFC, y el control **Crear declaraciones** que lo llama. Ese control aún no está montado en el editor: mientras tanto, copie los nombres y los tipos de la tabla **Señales** a la tabla de variables de su programa.
+**Crear declaraciones**, en el editor del mapa de la planta, escribe las declaraciones de las señales en el programa abierto en el editor, en su lenguaje (ST, IL, LD, FBD o SFC): los nombres y los tipos, nunca una dirección. Sin ningún programa abierto, elija el lenguaje en **Lenguaje del programa**, y las declaraciones se copian para que usted las pegue.
 
 ## Deshacer, rehacer, guardar y ejecutar
 
@@ -68,9 +70,9 @@ El editor tiene un módulo que escribe las declaraciones de variables de una esc
 
 Cada control del editor es un campo con etiqueta o un botón al que se llega con Tab. Puede construir una escena completa sin la vista 3D:
 
-1. Con Tab vaya a **Filtrar piezas**, luego a **Pieza que añadir**, y pulse **Añadir pieza**.
-2. En **Ajustes de la pieza**, escriba la posición, la rotación y los ajustes.
-3. En **Señales**, escriba los puntos del programa y enlácelos.
+1. En la actividad **Planta**, con Tab vaya a **Filtrar piezas**, luego a **Pieza que añadir**, y pulse **Añadir pieza**.
+2. En **Ajustes de la pieza**, en el Inspector, escriba la posición, la rotación y los ajustes.
+3. En el editor del mapa de la planta, escriba los puntos del programa y enlácelos.
 
 La vista 3D también acepta el teclado: con la vista enfocada, las flechas orbitan, más y menos acercan y alejan, y W, A, S y D desplazan. **Encuadrar la escena** vuelve a mostrar toda la escena desde donde usted mira.
 

@@ -1,0 +1,67 @@
+---
+title: 'La planta en el entorno de trabajo'
+sidebar_label: 'La planta en el entorno de trabajo'
+description: 'Dónde vive la planta en ZPLC: la actividad Planta, Añadir una planta, el editor del mapa de la planta, el Inspector de una pieza, los comandos del menú Edición y las entradas que establece la planta.'
+tags: [plant, workbench]
+---
+
+# La planta en el entorno de trabajo
+
+La planta tiene un lugar en cada región del entorno de trabajo. La **actividad Planta** de la barra de actividades enumera la escena y sus señales, el **documento de la planta** del área del editor muestra la planta y la ejecuta con su programa, el **editor del mapa de la planta** enlaza sus señales con sus variables, y el **Inspector** contiene los ajustes de la pieza que usted selecciona mientras edita la escena. Esta página dice dónde está cada control. Qué es una planta, y qué no es, está en [La planta](./index.md); cómo construir una escena paso a paso está en [El editor de escenas](./scene-editor.md).
+
+## La actividad Planta
+
+Elija **Planta** en la barra de actividades, o ejecute **Mostrar la planta** desde la paleta de comandos.
+
+{/* capture-pending: screens/plant-activity-es.png (U3-D2) */}
+
+- **Ninguna planta abierta.** La vista dice "No hay ninguna planta abierta" y ofrece **Añadir una planta**, que abre el documento de la planta.
+- **Una planta abierta.** La vista nombra la escena ("Escena:" y su nombre) y tiene la lista **Escena**: **Suelo vacío**, las escenas que trae ZPLC y las escenas de su proyecto. Mientras usted edita una escena, elegir otra se rechaza con "Termine primero de editar la escena".
+- **Las piezas.** Mientras se edita una escena, la vista contiene el catálogo y las piezas de la escena: **Filtrar piezas**, **Pieza que añadir**, **Añadir pieza**, y una fila para cada pieza con **Duplicar** y **Eliminar**. Mientras no se edita ninguna escena, dice "Edite la escena para añadir piezas del catálogo."
+- **Señales de la escena.** Una tabla con **Señal**, **Tipo**, **Dirección** (Orden o Sensor) y **Vínculo**. Un vínculo es una marca y palabras, nunca solo un color: "○ Sin enlazar", "● Enlazada a BeltToSensor.Run", o "⚠ Tipo distinto" con el tipo de la variable y el tipo de la señal.
+
+## Añadir una planta a un proyecto
+
+En la actividad **Proyecto**, el navegador tiene un grupo **Planta**. Mientras el proyecto no tiene ninguna escena, el grupo ofrece **Añadir una planta**:
+
+1. Elija **Añadir una planta**.
+2. En **Plantilla de partida**, elija **Suelo vacío** o una de las escenas que trae ZPLC.
+3. Escriba un **Nombre de la escena** y elija **Añadir**. Un nombre que el proyecto ya usa se rechaza, y el diálogo lo dice.
+
+ZPLC guarda la escena en la carpeta `scenes` del proyecto, como `<nombre>.scene.json`, con su mapa de la planta al lado cuando la plantilla lo tiene, y la abre en el documento de la planta. Cuando el proyecto ya tiene una escena, el grupo **Planta** enumera `scene.json` y cada escena guardada, y después **Mapa de la planta**.
+
+## El editor del mapa de la planta
+
+El mapa de la planta es lo que enlaza cada señal de la escena con una variable de su programa. Ábralo con **Mapa de la planta** en el grupo **Planta**, o con **Abrir el mapa de la planta** (menú Proyecto y paleta de comandos). Se abre como una pestaña del área del editor, titulada **Mapa de la planta**.
+
+{/* capture-pending: screens/plant-map-editor-es.png (U3-D2) */}
+
+- **Aún sin planta.** La pestaña dice "Este proyecto aún no tiene planta" y ofrece **Añadir una planta**.
+- **Problemas del mapa de la planta.** Se enumera cada señal que no está enlazada, o que está enlazada a una variable de otro tipo: "BeltToSensor.Run no está enlazada a una variable del programa". Activar un problema lleva el foco a la fila de su señal. Los mismos problemas están en la pestaña **Problemas**, bajo **Planta**.
+- **Enlazar.** En la fila de una señal, escriba el punto del programa, escrito `Programa.Variable`, y pulse **Enlazar**; **Desenlazar** lo quita. ZPLC nunca enlaza una señal adivinando a partir de un nombre.
+- **Crear declaraciones.** Escribe las declaraciones de las señales en el programa abierto en el editor, en su lenguaje: los nombres y los tipos, nunca una dirección. Cuando no hay ningún programa abierto, elija el lenguaje en **Lenguaje del programa**; las declaraciones se copian entonces, y ZPLC lo dice, para que usted las pegue. Cuando todas las variables ya están, ZPLC lo dice y no añade nada.
+- **Guardar el mapa de la planta.** Escribe los vínculos junto a la escena y dice "Mapa de la planta guardado." Se ofrece para la escena del proyecto y para sus escenas guardadas mientras la escena no se está editando; mientras usted edita, el mapa de la planta se guarda con la escena.
+
+## El Inspector de una pieza
+
+Mientras usted edita una escena, seleccionar una pieza muestra **Pieza de la planta** en el Inspector, con sus **Ajustes de la pieza**: **Nombre**, **Posición X (m)**, **Posición Z (m)**, **Rotación (grados)** y un campo para cada ajuste de la pieza. Es la única sección del Inspector que usted puede editar; todo lo demás es de solo lectura. Un valor fuera de su rango se rechaza en su campo y la escena conserva su último valor válido. Mientras la planta corre, el formulario está desactivado y dice por qué: la escena solo se puede editar con la planta detenida.
+
+## El menú Edición
+
+Cuatro comandos del menú **Edición**, también en la paleta de comandos, actúan sobre la planta:
+
+- **Editar la planta** empieza a editar la escena que muestra el documento de la planta, como hace **Editar escena** de la barra **Herramientas de la planta**.
+- **Terminar de editar la planta** termina la edición y reconstruye la planta a partir de la escena editada, como hace **Terminar de editar**.
+- **Deshacer** y **Rehacer** recorren las ediciones de la escena mientras el documento de la planta es el documento activo y se está editando una escena; mientras la planta corre no cambian nada y dicen por qué. En un campo de texto, un editor de código o un diagrama son los propios de ese lugar.
+
+## Entradas que establece la planta
+
+Mientras una planta corre con su programa, las entradas que mueven sus sensores pertenecen a la planta. En el [panel de E/S en vivo](../learn/faceplate.md) y en la tabla de observación, una entrada así dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." En el panel, sus controles quedan bloqueados hasta que usted la fuerza.
+
+## Alimentar una placa desde la planta
+
+El modo E/S de planta, en el que la planta alimenta las entradas de una placa conectada, es una acción que toma una persona, en cada sesión, desde el documento de la planta o desde el menú En línea. Consulte [Modo E/S de planta](./io-mode.md).
+
+## Evidencia
+
+Nivel de evidencia: host. `PlantActivityView.test.tsx`, `PlantMapEditor.test.tsx`, `plantGroup.test.ts`, `PlantPartInspector.dom.test.tsx` y `Faceplate.test.tsx`, en `packages/zplc-ide/src`, dibujan estas vistas y comprueban sus controles y su texto. No se mide ninguna tasa de fotogramas, ninguna latencia ni el tiempo para completar una tarea en ellas.
