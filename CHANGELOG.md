@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
+  _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
+  a parts washer_ and _Three blocks for a spray booth in Ladder_.
 - The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the sidebar is now
   **Show the plant sidebar**, and **Show the plant** still opens the plant beside the program.
 - A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view said "tú"

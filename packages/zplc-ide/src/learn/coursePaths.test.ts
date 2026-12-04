@@ -176,10 +176,13 @@ const LADDER_TOPICS: Array<[topic: string, lesson: string]> = [
   ['variables and I/O addresses', 'ld-variables-and-types'],
   ['comparison and arithmetic', 'ld-compare-math'],
   ['analog scaling', 'ld-analog-scaling'],
+  ['a program written from its declarations: scaling', 'pressure-scaling-ladder'],
   ['sequences', 'ld-sequence-step-bits'],
+  ['a program written from its declarations: a whole sequence', 'step-sequence-ladder'],
   ['interlocks', 'interlock-reversing-ladder'],
   ['faults and reset', 'tank-level-fault-reset-ladder'],
   ['function blocks', 'ld-function-blocks'],
+  ['a program written from its declarations: function blocks', 'spray-booth-ladder'],
   ['diagnosis with the debugger', 'ld-diagnosis-debugger'],
   ['a final project', 'ld-final-project'],
   ['the same logic in the other languages', 'one-logic-five-languages'],
@@ -189,7 +192,7 @@ describe('the Ladder path teaches from zero (LRN-044)', () => {
   const ladder = LESSON_INDEX.course.paths?.find((entry) => entry.id === 'ladder');
   const lessonOf = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id);
 
-  it('LRN-044 holds the 23 lessons of the outline, in order, and names a lesson for each topic', () => {
+  it('LRN-044 holds the 26 lessons of the outline, in order, and names a lesson for each topic', () => {
     expect(ladder?.lessons).toEqual(LADDER_TOPICS.map(([, lesson]) => lesson));
     for (const [topic, lesson] of LADDER_TOPICS) expect(ladder?.lessons, `no lesson on ${topic}`).toContain(lesson);
   });

@@ -3,7 +3,7 @@ slug: /learn
 id: index
 title: Learn
 sidebar_label: Learn
-description: 'The ZPLC course: 110 lessons in 20 modules, a Ladder path for readers who have never programmed a PLC, reading pages with Try it blocks, simulation only with an optional hardware track.'
+description: 'The ZPLC course: 113 lessons in 20 modules, a Ladder path for readers who have never programmed a PLC, reading pages with Try it blocks, simulation only with an optional hardware track.'
 tags: [learn, lessons, examples]
 ---
 
@@ -15,17 +15,17 @@ Learn is a course in PLC programming that runs inside the ZPLC application, in E
 
 |           |                                                                                                                              |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Lessons   | 110, in 20 modules (0 to 19), about 51 hours in all; 14 of them in two languages (Structured Text or Ladder)                 |
-| Levels    | Foundation 32, intermediate 36 and advanced 42                                                                               |
+| Lessons   | 113, in 20 modules (0 to 19), about 53 hours in all; 14 of them in two languages (Structured Text or Ladder)                 |
+| Levels    | Foundation 32, intermediate 39 and advanced 42                                                                               |
 | Languages | Structured Text, Ladder, Function Block Diagram, Sequential Function Chart and Instruction List, each introduced by a lesson |
-| Tracks    | Simulation, which 109 of them offer, and Hardware, which 34 of them offer                                                    |
+| Tracks    | Simulation, which 112 of them offer, and Hardware, which 34 of them offer                                                    |
 | Practice  | Each lesson has six stages, two levels of hint, a reference solution on request and a scenario that grades your program      |
 
 The [course outline](./course-outline.md) lists every module and lesson with its languages, tracks and time. The [course modules](./modules/index.md) and the [lesson plants](./plants.md) describe the simulated machines.
 
 ## Start from zero: the Ladder path
 
-If you have never programmed a PLC, take the Ladder path, _Ladder diagram from zero_. It is made of 23 of the lessons, from what a PLC is to the tested program of a machine, and it ends with a final project and a look at the other four languages. Ladder reads like the relay circuits it replaced, which is why most people start with it.
+If you have never programmed a PLC, take the Ladder path, _Ladder diagram from zero_. It is made of 26 of the lessons, from what a PLC is to the tested program of a machine, and it ends with a final project and a look at the other four languages. Ladder reads like the relay circuits it replaced, which is why most people start with it.
 
 Each lesson of the path opens with a **reading page**, which covers the workbench while you read. It explains one idea in plain words, shows Ladder figures and timing diagrams, and has **Check yourself** questions that are not graded or saved. Where an idea is easier to see than to read, the page has a **Try it** block: a small Ladder program that runs live beside its diagram. Hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. The block runs on its own simulation in the page and never touches your project.
 
@@ -61,7 +61,7 @@ Evidence level: host. A scripted run of the application on the development host 
 
 ## Beyond the lessons
 
-- **Example projects.** The Welcome screen bundles 137 examples, grouped by topic (first steps, motors, process control, the five languages and boards) and by level, each showing its language and, for a hardware example, its board. A hardware example either ships a scenario or says why it has none. They live in `packages/zplc-ide/projects/`. Choose one under **Examples** to copy it into a folder of your own, or follow [Blink without hardware](../tutorials/blink-without-hardware.md).
+- **Example projects.** The Welcome screen bundles 140 examples, grouped by topic (first steps, motors, process control, the five languages and boards) and by level, each showing its language and, for a hardware example, its board. A hardware example either ships a scenario or says why it has none. They live in `packages/zplc-ide/projects/`. Choose one under **Examples** to copy it into a folder of your own, or follow [Blink without hardware](../tutorials/blink-without-hardware.md).
 - **Scenario tests.** A scenario is a short script that sets inputs, lets the program run for a fixed time and checks the outputs. [Write and run scenario tests](../guides/scenario-tests.md) shows how, the [scenario file format](../reference/scenario-file.md) lists every field, and the [command line](../reference/cli.md) runs them without the ZPLC application.
 - **Language reference.** The [Structured Text reference](../reference/language-st.md) says, element by element, what works today, and the [language guides](../languages/index.md) cover the five IEC 61131-3 languages.
 

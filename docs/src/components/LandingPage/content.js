@@ -80,7 +80,7 @@ const landingPageContent = {
         items: [
           'A plant in 3D: 21 scenes of conveyors, sensors, lifts, manipulators and stations that react to your outputs. A lesson ' +
             'is graded from the plant model, never from pixels.',
-          'Four paths through the course: Ladder diagram from zero (23 of the lessons), Structured Text from zero (33 of them), ' +
+          'Four paths through the course: Ladder diagram from zero (26 of the lessons), Structured Text from zero (33 of them), ' +
             'and Structured Text (23) and Ladder diagram (14) on the simulated plants.',
           'The Guide beside your program leads a lesson stage by stage, and when Check fails it offers to open the test results ' +
             'that say why.',
@@ -107,7 +107,7 @@ const landingPageContent = {
       },
       learn: {
         title: 'Learn PLC programming',
-        text: 'Take 110 lessons in 20 modules, starting from zero, in the same application. Every lesson checks the program you write.',
+        text: 'Take 113 lessons in 20 modules, starting from zero, in the same application. Every lesson checks the program you write.',
         action: 'Start learning',
         note: 'The course is in English and Spanish.',
         more: 'For educators',
@@ -279,7 +279,7 @@ const landingPageContent = {
     learn: {
       title: 'Learn PLC programming without buying a PLC',
       lead:
-        'The course has 110 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, and ' +
+        'The course has 113 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, and ' +
         'it needs no earlier knowledge. Begin with one of the two paths from zero, Ladder diagram or Structured Text; two more ' +
         'paths follow the lessons of modules 12 to 19 on the simulated plants. Each lesson of the Ladder path opens on a ' +
         'reading page over the main area of the workbench, with figures and Try it blocks that run live inside the page. When ' +
@@ -378,7 +378,7 @@ const landingPageContent = {
         { label: 'Communication', value: 'Function blocks for Modbus, MQTT with Sparkplug B, and Azure and AWS cloud services.' },
         { label: 'Debugging', value: 'Breakpoints, pause, one-cycle step, watch, force and the live I/O faceplate.' },
         { label: 'Testing', value: 'Scenario tests in the application, and in `zplc-cli` for a CI job.' },
-        { label: 'Examples', value: '137 example projects, bundled on the Welcome screen.' },
+        { label: 'Examples', value: '140 example projects, bundled on the Welcome screen.' },
         { label: 'Application', value: 'A desktop application for Windows, macOS and Linux, in English and Spanish.' },
         {
           label: 'AI assistants',
@@ -496,7 +496,7 @@ const landingPageContent = {
         items: [
           'Una planta en 3D: 21 escenas de cintas transportadoras, sensores, elevadores, manipuladores y estaciones que responden ' +
             'a sus salidas. Una lección se califica a partir del modelo de la planta, nunca a partir de los píxeles.',
-          'Cuatro rutas por el curso: diagrama de escalera desde cero (23 de las lecciones), texto estructurado desde cero (33 de ' +
+          'Cuatro rutas por el curso: diagrama de escalera desde cero (26 de las lecciones), texto estructurado desde cero (33 de ' +
             'ellas), y texto estructurado (23) y diagrama de escalera (14) con las plantas simuladas.',
           'La guía junto a su programa lo acompaña por cada etapa de una lección y, cuando Comprobar falla, ofrece abrir los resultados ' +
             'de las pruebas que explican por qué.',
@@ -525,7 +525,7 @@ const landingPageContent = {
       },
       learn: {
         title: 'Aprenda a programar PLC',
-        text: 'Siga 110 lecciones en 20 módulos, desde cero, en la misma aplicación. Cada lección comprueba el programa que usted escribe.',
+        text: 'Siga 113 lecciones en 20 módulos, desde cero, en la misma aplicación. Cada lección comprueba el programa que usted escribe.',
         action: 'Empezar a aprender',
         note: 'El curso está en inglés y en español.',
         more: 'Para docentes',
@@ -722,7 +722,7 @@ const landingPageContent = {
     learn: {
       title: 'Aprenda a programar PLC sin comprar un PLC',
       lead:
-        'El curso tiene 110 lecciones en 20 módulos, 14 de ellas en dos lenguajes (texto estructurado o escalera), en inglés y en ' +
+        'El curso tiene 113 lecciones en 20 módulos, 14 de ellas en dos lenguajes (texto estructurado o escalera), en inglés y en ' +
         'español, y no exige conocimientos previos. Empiece por una de las dos rutas desde cero, diagrama de escalera o texto ' +
         'estructurado; otras dos rutas siguen las lecciones de los módulos 12 a 19 con las plantas simuladas. Cada lección de la ' +
         'ruta de diagrama de escalera abre con una página de lectura sobre el área principal del ' +
@@ -844,7 +844,7 @@ const landingPageContent = {
           value: 'Puntos de parada, pausa, avance de un ciclo, observación, forzado y el panel de E/S en vivo.',
         },
         { label: 'Pruebas', value: 'Pruebas de escenario en la aplicación y en `zplc-cli` para un trabajo de CI.' },
-        { label: 'Ejemplos', value: '137 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
+        { label: 'Ejemplos', value: '140 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
         { label: 'Aplicación', value: 'Una aplicación de escritorio para Windows, macOS y Linux, en inglés y en español.' },
         {
           label: 'Asistentes de IA',
