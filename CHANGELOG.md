@@ -144,6 +144,13 @@ are accepted as before.
   `SHL` and `SHR`.
 - A scenario checks only the BOOL outputs of a program; a numeric output reaches it only through the plant it drives.
   Checking the texts and numbers of a program is planned for 2.2.
+- On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
+  need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
+  Linux and macOS. This is a statement of a limit, not a measurement.
+- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
+  machine has no WebGL 2 (manual evidence).
+- The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
+  from a client outside ZPLC. This is a decision of this release, not a measurement.
 
 ### Details for contributors
 

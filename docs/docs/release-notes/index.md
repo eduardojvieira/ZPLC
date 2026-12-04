@@ -3,26 +3,131 @@ slug: /release-notes
 id: index
 title: Release Notes
 sidebar_label: Release Notes
-description: What is new in ZPLC 2.0.0, what breaks when you move from 1.x, how to migrate, and what is not verified.
+description: What is new in ZPLC 2.1.0 and 2.0.0, what changes when you move from the release before, how to move, and the known limits.
 tags: [releases, changelog]
 ---
+
+# ZPLC 2.1.0 release notes
+
+This part describes ZPLC 2.1.0, the release after 2.0.1. It says what you can now do, what changed, the steps to move
+from 2.0 and the known limits. [What is new in 2.1](/docs/release-notes/whats-new) walks through the same release part
+by part, with the counts of the course and of the scenes. The full record of each change is in `CHANGELOG.md` in the
+repository.
+
+## What you can now do
+
+- **Run your program against a plant.** A plant is a model of a small machine (belts, sensors, buttons, lamps, pushers,
+  a tank, manipulators) that opens as a document beside the program, in a 3D view. Your program reads its sensors and
+  drives its outputs, and both advance on one clock. You can edit a scene, wire its signals to your variables in the
+  plant map, and undo and redo those edits from the Edit menu.
+- **Learn on more lessons and paths.** Learn has new lessons in Structured Text and in Ladder, a new path,
+  _Structured Text from zero_, and paths whose lessons drive a scene of the plant and are checked against it.
+- **Work with the Guide and the Plant activity.** An open lesson is the **Lesson** view of the right sidebar, with its
+  stages, hints and **Check**. The Plant activity of the rail lists the parts and signals of the open plant, and the
+  problems of a scene are in the **Problems** tab under Plant.
+- **Let an AI agent work through MCP.** The installer now carries `zplc-mcp`. An agent can write project files that pass a
+  check first, debug in a simulation private to it with breakpoints in any of the five languages, and read a long trace in
+  pieces. An assistant and the MCP server still never flash, deploy, force, start or stop a program, open a raw serial port
+  or run a shell.
+- **Feed a board from the plant.** With a connected board whose firmware offers plant I/O, the board runs the program and
+  the plant supplies its inputs and takes its outputs. See the known limits for the evidence it holds.
+
+## What changed
+
+### Ladder and Function Block Diagram
+
+- A function block on a Ladder rung keeps its rung power when you save its parameters. In 2.0.1, saving a parameter such
+  as a timer preset left the block disconnected, so it built and never started. `SR` and `RS` now take rung power too.
+- The properties panel edits every input and output pin of a function block, and a contact can read any `BOOL` output of
+  a block instance, such as `C1.QU`.
+- Every function of the compiler is a block, the 240 type conversions included, so a `REAL` is converted with a block
+  such as `REAL_TO_INT`. `MUX` takes up to eight inputs.
+
+### Structured Text
+
+- String forms that 2.0.1 built into a program that did something else now stop the build at their line with a message
+  that names them: `CONCAT` of a number, a string function with the wrong number of arguments, `<` or `>` between two
+  strings, among others. This fixes a fault that 2.0.1 had; see [Moving from 2.0](#moving-from-20).
+- `SEL` and `MUX` of two strings, and the `STRING` result of a method, can be stored in a `STRING`.
+- `NOT` of an untyped integer literal takes the width of its context, as `AND`, `OR` and `XOR` do: `NOT(1)` into a
+  `DWORD` gives `16#FFFFFFFE`, where 2.0 gave 0.
+- A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and
+  the 64-bit conversions.
+
+### Running and debugging
+
+- In a project with a plant, Run after Stop starts the program again instead of ending in a fault. The plant continues
+  from where it stood, and **Reset plant** returns the scene to its initial state.
+- Releasing a forced variable no longer leaves a stale force in the Watch table, and the Live I/O panel shows the same
+  forces as the Watch table.
+- With a plant open and Run pressed, the Live I/O panel no longer says the simulation is paused.
+- A scene you edited and did not save counts as unsaved work when you close the project or the window.
+
+### Learn
+
+- **Check** publishes its run to the **Test results** tab, with the recorded signals and assertions, without leaving the
+  Guide.
+- The Reflect stage stays locked until the lesson passes or you choose to see the solution.
+- With the classroom setting that hides solutions on, the last hint, which is the full answer, is hidden in the Guide too.
+
+### The workbench
+
+- The command palette keeps what you type when a file finishes opening behind it.
+- On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`; Windows and Linux keep `Alt+Left` and `Alt+Right`.
+- With reduced motion set in the system, the Inspector and the Guide open and stay open.
+- Drop-downs take the control height of the chosen density.
+
+### AI and MCP
+
+- The MCP panel writes the full path of the `zplc-mcp` the installer carries into the configuration of your client. The
+  separate download remains.
+- `workspace_write` writes programs, `zplc.json`, scenarios and plant files only after they pass the check
+  `workspace_check_write` runs; no tool deletes or renames a file.
+- Six `debug_*` tools run a private debug session: two sessions at most, each stopped after 300 s idle.
+- `trace_get` answers the changes, a window of samples or a summary per signal. A whole trace over 512 KiB is refused with
+  the modes to use instead, and a trace file over 16 MiB is refused before it is read.
+- Every reply that carries `execution` also carries `audit`, and a wrong scenario, signal or mode is answered with the
+  valid values.
+
+## Moving from 2.0
+
+A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_get`, not in the project files.
+
+1. Build the project. A string form that 2.0 built into a program that did something else now stops the build at its own
+   line, and the message says what to write instead. For example, join three strings with `CONCAT(CONCAT(a, b), c)`, and
+   order two strings with `STRCMP(a, b) < 0`.
+2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
+   the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`.
+
+The full list of breaking changes, with what to write instead of each form, is under `Breaking changes` in `CHANGELOG.md`.
+
+## Known limits
+
+Each limit says the level of evidence it holds: host (tests on a computer), QEMU, target, HIL (hardware in the loop) or
+manual.
+
+- In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
+  an `IF` in Structured Text. Evidence: host.
+- An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`
+  to rotate within 16 bits; the same holds for `ROR`, `SHL` and `SHR`. Evidence: host.
+- A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
+  Evidence: host.
+- On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
+  need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
+  Linux and macOS. This is a statement of a limit, not a measurement.
+- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
+  machine has no WebGL 2. Evidence: manual.
+- **Feed the board from the plant** is tested with a fake board, the native simulator and the board builds (host). The
+  proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
+  the `cross-build` level: it builds, and no board has a passing hardware record yet.
+- The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
+  from a client outside ZPLC. This is a decision of this release, not a measurement.
 
 # ZPLC 2.0.0 release notes
 
 ZPLC 2.0 is a new major version of the application, the compiler and the runtime. This page says what you can now do,
 what stops working, the steps to move from 1.x, and what has not been verified. The full engineering record is in
 `CHANGELOG.md` in the repository.
-
-:::note[ZPLC 2.1.0]
-
-ZPLC 2.1.0 is the release after 2.0.1. This site shows 2.1 only once that release is published: what 2.1 adds and the
-steps to move from 2.0 are written with the release. The notes below are those of 2.0.0.
-
-Known limit of 2.1.0 on Windows: the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The
-lessons that need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open,
-and run on Linux and macOS. This is a statement of a limit, not a measurement.
-
-:::
 
 ## Highlights
 
