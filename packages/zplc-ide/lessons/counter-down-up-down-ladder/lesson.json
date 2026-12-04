@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "counter-down-up-down-ladder",
+  "version": 1,
+  "order": 52,
+  "module": 3,
+  "level": "foundation",
+  "prerequisites": ["counter-down-up-down", "edge-counter-pulses-ladder"],
+  "languages": ["LD"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson draws rungs that count the cars at the entry and the exit of a car park and light two lamps; a learner board has no car park, and the scenario supplies the sensors and the button.",
+        "es": "La lección dibuja peldaños que cuentan los autos en la entrada y la salida de un estacionamiento y encienden dos lámparas; una placa del estudiante no tiene estacionamiento, y el escenario aporta los sensores y el pulsador."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the sensors and the button are part of the scenario.",
+        "es": "Complétela en Simulación, donde los sensores y el pulsador forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 20,
+  "starter": {
+    "project": "ld_car_park_starter",
+    "program": "src/CarParkLd.ld.json"
+  },
+  "solution": {
+    "project": "ld_car_park",
+    "program": "src/CarParkLd.ld.json"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "CarParkLd",
+    "path": "tests/car-park-ld.scenario.json",
+    "sha256": "7d43f637c23596c63a3e67fb09be784c74da25e6bc00ceaf2c344d14f29c84cd"
+  },
+  "regressionScenarios": []
+}

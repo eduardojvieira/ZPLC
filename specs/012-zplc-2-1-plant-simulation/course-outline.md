@@ -247,14 +247,14 @@ Id `st`, focus language ST (LRN-043, CRS-022). It takes a learner who never prog
 | 22 | `st-arrays-for` | 7 | new | ARRAY and FOR: one loop over five values. |
 | 23 | `st-while-repeat` | 7 | new | WHILE and REPEAT, and why every loop must end inside one scan. |
 | 24 | `st-structures` | 7 | new | A STRUCT type that groups the signals of one machine. |
-| 25 | `st-global-variables` | 7 | new | VAR_GLOBAL and VAR_EXTERNAL: one value shared by a program and its function blocks; what RETAIN declares. |
-| 26 | `structures-arrays-call-panel` | 7 | | An array of structures handled by one FOR loop. Ends. |
+| 25 | `structures-arrays-call-panel` | 7 | | An array of structures handled by one FOR loop. |
+| 26 | `st-global-variables` | 7 | new | VAR_GLOBAL and VAR_EXTERNAL: one value shared by a program and its function blocks; what RETAIN declares. Written from the declarations. Ends. |
 | 27 | `conveyor-classification-jam` | 8 | | Classify parts and lock out a jam safely. |
 | 28 | `temporal-assertions-jam-fault` | 8 | | Prove a timing with AT, WITHIN, FOR, UNTIL, RISING and FALLING. |
 | 29 | `conveyor-two-parts-diagnosis` | 8 | | Tell two parts apart from the trace. Ends. |
 | 30 | `modbus-register-round-trip` | 10 | | Write a holding register and read it back. |
-| 31 | `st-strings` | 10 | new | STRING: build a message with CONCAT and measure it with LEN, before MQTT uses one. |
-| 32 | `mqtt-publish-subscribe` | 10 | | Publish a message and keep it when it comes back. Ends (open: its starter holds four statements, see A12). |
+| 31 | `mqtt-publish-subscribe` | 10 | | Publish a message and keep it when it comes back. |
+| 32 | `st-strings` | 10 | new | STRING: build an alarm text with CONCAT and measure it with LEN, written from the declarations, with a test bench file that is not edited (see A12). Ends. |
 | 33 | `capstone-packing-station` | 11 | | A small machine written from its description and proved by a scenario. |
 
 The path changes no 2.0 lesson: 22 of its lessons exist and keep their starters. The 11 lessons marked new are written (five of T3, six of T5), so the path of 2.1.0 lists all 33 rows. The order of the full course follows the path's order inside each module (the `order` field, S-13), so that each explanation comes first.
@@ -290,14 +290,14 @@ Compiler gaps the matrix reports, with no lesson until the compiler closes them 
 
 The matrix also finds that `docs/docs/reference/language-ld.md` and `language-il.md` claim "Works" for two of these, and that the project skill still calls source `RETAIN` unsupported; neither is a lesson matter.
 
-Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. Written: the 11 lessons of the path are in, 122 packages; the two Ladder siblings are not. The counters, the tests that pin them and the generated pages change with them.
+Counts if every row is written: 111 packages become 122, or 124 with the two Ladder siblings. Written: the 11 lessons of the path and the two Ladder siblings (`timer-pulse-tp-ladder`, order 44 after `timers-on-delay-off-delay-ladder`; `counter-down-up-down-ladder`, order 52 after `edge-counter-pulses-ladder`, which ends module 3 in the `ladder` path with a starter that holds no rung), 124 packages. The two siblings have a scenario of their own, with the windows of FOR opening on the scan of the change, so they are not alternative pairs of their ST lessons and the public count of lessons is 110. The counters, the tests that pin them and the generated pages change with them.
 
 ### 6.4 Assumptions of the amendment
 
 | # | Assumption | If you change it |
 |---|---|---|
 | A11 | Control names expand when the index is built, not when Learn draws the lesson, because LRN-038 forbids replacing lesson text at run time. The result for the learner is the same, and CI fails on a stale name. | Display-time expansion means amending LRN-038 of spec 011. |
-| A12 | Module 10 of the path ends with `mqtt-publish-subscribe`, whose starter holds four statements. Recommended: accept it, because the module is about the protocols, not about writing a program from its declarations. | One more new lesson, a module project. |
+| A12 | Module 10 of the path ends with `st-strings`, written from its declarations; `mqtt-publish-subscribe`, whose starter holds four statements, comes before it. The starter of `st-strings` holds a second source file, `src/Bench.st`, a test bench that the lesson presents as not edited: it stands for the machines and checks the line, because a scenario drives and reads only BOOL. Its 29 statements are an exception of the rule `grows` in `tools/ci/lesson-grows-exceptions.json` (owner, 2026-12-01). Known limit of 2.1.0 (owner, 2026-12-04): the scenario reads only `Fits` and `LineOk`; `LineOk` is written by the learner's program from `Panel.Ok`, so the grade does not force the program to build the text. The 29 errors of `checks.json` stay red. `packages/zplc-ide/src/learn/lessonKnownLimits.test.ts` pins two programs that pass 16 of 16 without building the text. | A scenario that reads STRING values would let the bench go. For 2.2: a scenario condition can read a variable of the program (texts and numbers, not only STRING); `st-strings` gains text checks on `AlarmText.Line` in its scenario, without changing the starter or the solution, and the two pinned programs move to `wrong` in `checks.json`. |
 | A13 | The rule `reading` treats every lesson as one that introduces an idea, as the check of step 1 does: a sibling in another language explains the idea in its own language and may point to the first page for the rest. | Siblings could keep no page; the check would need a list of exempt lessons. |
 | A14 | The full answer stays in hint 2, the last hint: the lesson format has two hint levels and keeps them. | A third hint level changes the format. |
 

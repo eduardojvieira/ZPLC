@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "id": "LubePulseLd",
+  "tickMs": 10,
+  "durationMs": 3400,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "LubePulseLd.Press": true,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 1200,
+      "set": {
+        "LubePulseLd.Press": true,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 1300,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 2000,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": false
+      }
+    },
+    {
+      "atMs": 2100,
+      "set": {
+        "LubePulseLd.Press": true,
+        "LubePulseLd.GuardClosed": false
+      }
+    },
+    {
+      "atMs": 2200,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": false
+      }
+    },
+    {
+      "atMs": 2300,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 2700,
+      "set": {
+        "LubePulseLd.Press": true,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 2800,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": true
+      }
+    },
+    {
+      "atMs": 2900,
+      "set": {
+        "LubePulseLd.Press": false,
+        "LubePulseLd.GuardClosed": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 300,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 620,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 800,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1500,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1800,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2400,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 3000,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 3300,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 100,
+      "forMs": 490,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 600,
+      "forMs": 590,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1200,
+      "forMs": 490,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 2100,
+      "forMs": 510,
+      "condition": {
+        "LubePulseLd.Pump": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 2700,
+      "forMs": 490,
+      "condition": {
+        "LubePulseLd.Pump": true
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 108 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 110 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **108**. Planned: **0**. In all: **108**.
+Available today: **110**. Planned: **0**. In all: **110**.
 
 ## Languages
 
@@ -129,7 +129,9 @@ Time and events come after logic: timers delay or hold a signal, edges turn a le
 | `counter-down-up-down` Counting up and down with CTUD                                                       | Available | ST        | Simulation           | -     | 15      | `edge-counter-pulses`                                           |
 | `counter-batch-fbd` Counters in Function Block Diagram: count parts to a batch                              | Available | FBD       | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                           |
 | `timers-on-delay-off-delay-ladder` On-delay and off-delay in Ladder: timers as blocks in a rung             | Available | LD        | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `blinky-ladder-timer-feedback`     |
+| `timer-pulse-tp-ladder` A pulse of fixed length with TP in Ladder                                           | Available | LD        | Simulation           | -     | 20      | `timer-pulse-tp`, `timers-on-delay-off-delay-ladder`            |
 | `edge-counter-pulses-ladder` Counting pulses in Ladder: a CTU counts the edges itself                       | Available | LD        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`, `blinky-ladder-timer-feedback`           |
+| `counter-down-up-down-ladder` Counting up and down with CTUD in Ladder                                      | Available | LD        | Simulation           | -     | 20      | `counter-down-up-down`, `edge-counter-pulses-ladder`            |
 | `timers-on-delay-off-delay-fbd` Timers in Function Block Diagram: an off-delay light and an on-delay filter | Available | FBD       | Simulation, Hardware | -     | 20      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-fbd` |
 | `timers-on-delay-off-delay-il` Instruction List: calling an off-delay and an on-delay timer                 | Available | IL        | Simulation, Hardware | -     | 15      | `timers-on-delay-off-delay`, `boolean-logic-two-hand-guard-il`  |
 | `edge-counter-pulses-il` Instruction List: counting pulses with a CTU                                       | Available | IL        | Simulation, Hardware | -     | 15      | `edge-counter-pulses`, `boolean-logic-two-hand-guard-il`        |
@@ -252,8 +254,8 @@ The lessons below cover user functions, function blocks, also called from Functi
 | `st-arrays-for` Find the largest and the sum of five levels with FOR                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `st-while-repeat` Find the first free slot with WHILE and REPEAT                                     | Available | ST        | Simulation           | -     | 25      | `st-if-then-else`, `st-arrays-for`                            |
 | `st-structures` Keep the reading a motor had when it tripped                                         | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
-| `st-global-variables` Share one count between a program and its function block                       | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
 | `structures-arrays-call-panel` Structures and arrays: a panel of three calls                         | Available | ST        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`                                    |
+| `st-global-variables` Share one count between a program and its function block                       | Available | ST        | Simulation           | -     | 30      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Your own function block in Function Block Diagram: two valves, one block | Available | FBD       | Simulation, Hardware | -     | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
 | `function-block-call-il` Instruction List: calling a function block and reading its outputs          | Available | IL        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`, `boolean-logic-two-hand-guard-il` |
 
@@ -312,12 +314,12 @@ Advanced. Requires module: 7. Tracks: Simulation, Hardware.
 
 Communications come last because they need everything before them. In simulation, Modbus and MQTT run against endpoints that ZPLC starts on this computer, so no network or board is needed.
 
-| Lesson                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                          |
-| --------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ------------------------------------------------- |
-| `modbus-register-round-trip` Modbus TCP: write a register and read it back        | Available | ST        | Simulation | -     | 25      | `structures-arrays-call-panel`                    |
-| `st-strings` Build an alarm text and check that it fits                           | Available | ST        | Simulation | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`  |
-| `mqtt-publish-subscribe` MQTT: publish a message and receive it                   | Available | ST        | Simulation | -     | 25      | `modbus-register-round-trip`                      |
-| `modbus-coil-fbd` Modbus in Function Block Diagram: write a coil and read it back | Available | FBD       | Simulation | -     | 25      | `modbus-register-round-trip`, `counter-batch-fbd` |
+| Lesson                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                                                     |
+| --------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ---------------------------------------------------------------------------- |
+| `modbus-register-round-trip` Modbus TCP: write a register and read it back        | Available | ST        | Simulation | -     | 25      | `structures-arrays-call-panel`                                               |
+| `mqtt-publish-subscribe` MQTT: publish a message and receive it                   | Available | ST        | Simulation | -     | 25      | `modbus-register-round-trip`                                                 |
+| `st-strings` Build an alarm text and check that it fits                           | Available | ST        | Simulation | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`, `function-block-pump-pair` |
+| `modbus-coil-fbd` Modbus in Function Block Diagram: write a coil and read it back | Available | FBD       | Simulation | -     | 25      | `modbus-register-round-trip`, `counter-batch-fbd`                            |
 
 The lessons of this module are graded against a Modbus TCP server and an MQTT broker that ZPLC starts inside the simulation session, on this computer, so no network, installed broker or board is needed. These are protocol doubles: they show how the blocks and their handshake behave, and they do not show that a real device, broker or cloud service accepts the same exchange. No hardware track exists for them because no trace of a real device has been recorded.
 

@@ -51,6 +51,8 @@ export const plantViewEn = {
   'plant.session.slowdown':
     'The plant cannot keep up with real time: the plant and the program now run together at {percent} % speed. No scan is skipped.',
   'plant.session.realtime': 'The plant keeps up again: real time.',
+  'plant.session.continues': 'The plant continues from where it stood.',
+  'plant.session.continuesDetail': 'Stop the program first to reset the scene to its initial state.',
   'plant.panel.scene': 'Scene',
   'plant.panel.projectScene': 'Scene of this project',
   'plant.panel.groupProject': 'This project',
@@ -205,6 +207,8 @@ export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
   'plant.session.slowdown':
     'La planta no alcanza el tiempo real: la planta y el programa van ahora juntos al {percent} % de la velocidad. No se omite ningún ciclo.',
   'plant.session.realtime': 'La planta vuelve a alcanzar el tiempo real.',
+  'plant.session.continues': 'La planta continúa desde donde quedó.',
+  'plant.session.continuesDetail': 'Detenga primero la ejecución para reiniciar la escena a su estado inicial.',
   'plant.panel.scene': 'Escena',
   'plant.panel.projectScene': 'Escena de este proyecto',
   'plant.panel.groupProject': 'Este proyecto',

@@ -1,6 +1,6 @@
 ## Un STRING guarda texto
 
-Un `STRING` guarda texto. Un texto escrito en el programa, un literal, va entre comillas simples, como `'FAN-1'`. Una variable declara cuántos caracteres puede guardar: `Tag : STRING[5];` guarda hasta 5. Un `STRING` declarado sin tamaño, `Note : STRING;`, guarda 80 caracteres. ZPLC ejecutó un programa que guardó un texto de 88 caracteres en una variable así, y `LEN` dio 80.
+Un `STRING` guarda texto. Un texto escrito en el programa, un literal, va entre comillas simples, como `'FAN-1'`; la lección de MQTT, anterior a esta, lo usó para un payload. Una variable declara cuántos caracteres puede guardar: `Tag : STRING[5];` guarda hasta 5. Un `STRING` declarado sin tamaño, `Note : STRING;`, guarda 80 caracteres. ZPLC ejecutó un programa que guardó un texto de 88 caracteres en una variable así, y `LEN` dio 80.
 
 `LEN(S)` da el número de caracteres de `S`, como un `INT`. En una ejecución, `LEN('FAN-1')` fue 5 y `LEN('')` fue 0.
 
@@ -13,6 +13,10 @@ Un literal más largo que la variable en la que entra se rechaza al compilar el 
 ## Un texto que no cabe
 
 Una variable conserva solo los caracteres que puede guardar. Cuando `CONCAT` da un texto más largo, se conservan los primeros caracteres y el resto se corta. La compilación no dice nada, y el programa no avisa. ZPLC ejecutó `Tag := CONCAT('FAN-', '12');` con `Tag : STRING[5]`: `LEN(Tag)` fue 5 y `Tag` guardó `'FAN-1'`.
+
+## Un texto a través de un bloque de función
+
+El pin de un bloque de función también puede ser un `STRING`. En una ejecución, un bloque con la salida `Name : STRING` dio al programa el texto `'COMPRESSOR'`, y una entrada de bloque que recibió ese texto lo conservó entero: su `LEN` fue 10. Una variable `Line : STRING[8]` que tomó el mismo texto guardó `'COMPRESS'`, y lo mismo una entrada `Line : STRING[8]` de un bloque que lo recibió: un pin tiene un tamaño como una variable, y el final del texto se corta de la misma manera.
 
 ## Comparar textos
 
@@ -98,4 +102,4 @@ options:
 
 ## Lo que hará en la práctica
 
-La línea de un panel guarda 8 caracteres. Seis interruptores eligen seis alarmas, y uno más, `Standby`, la misma alarma de una segunda máquina. El proyecto inicial tiene la línea y la lámpara `Fits`, y deja la línea vacía y la lámpara en OFF. Usted escribirá el texto de cada alarma y hará que `Fits` diga si el texto completo cabe en la línea, y luego pulsará {{ui:learn.check}}. La alarma cambia nueve veces en {{t:1000}} ms.
+La línea de un panel guarda 8 caracteres. Seis interruptores eligen seis alarmas, y uno más, `Standby`, la misma alarma de una segunda máquina. El proyecto inicial trae dos bloques de función: un banco de pruebas, que da el nombre y el número de la máquina de la alarma, y una comprobación del panel, cuya salida dice si la línea es correcta. Los dos están en `src/Bench.st`, el banco de pruebas de la lección, que usted no edita. El programa declara la línea, las dos lámparas `Fits` y `LineOk` y una instancia de cada bloque, y no tiene ninguna instrucción. Usted escribirá el programa: las llamadas a los dos bloques, el texto de cada alarma en la línea, `Fits`, que dice si el texto completo cabe en ella, y `LineOk`, que muestra la salida de la comprobación del panel. Después pulsará {{ui:learn.check}}. El escenario lee solo las dos lámparas, `Fits` y `LineOk`: la comprobación del panel del banco de pruebas compara la línea con el texto de la alarma. La alarma cambia nueve veces en {{t:1000}} ms.

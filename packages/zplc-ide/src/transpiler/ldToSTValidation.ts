@@ -255,17 +255,14 @@ function resolveBoolReference(value: unknown, subject: string, symbols: Map<stri
   const member = value.match(MEMBER_REFERENCE);
   if (member) {
     const variable = symbols.get(key(member[1]));
-    const fb = variable && typeof variable.variable.type === 'string' ? getFB(variable.variable.type) : undefined;
-    const output = fb?.members.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase() && entry.isOutput);
-    const isBoolOutput = output?.dataType === 'BOOL' || (output?.name.toUpperCase() === 'Q' && output.size === 1);
-    // an output of a function block the project declares
-    const declared = variable ? projectBlock(variable.variable.type) : undefined;
-    const declaredOutput = declared?.outputs.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase());
-    if (declaredOutput) {
-      if (declaredOutput.type.toUpperCase() !== 'BOOL') errors.push(`${subject} '${value}' must reference a BOOL FB output`);
-      return;
+    const fbType = variable && typeof variable.variable.type === 'string' ? variable.variable.type : undefined;
+    const declared = fbType ? projectBlock(fbType) : undefined;
+    const fb = fbType ? getFB(fbType) : undefined;
+    const ports = fbType && (fb || declared) ? getDefaultPorts(fbType, declared ? [declared] : undefined) : undefined;
+    const output = ports?.outputs.find((entry) => entry.name.toUpperCase() === member[2].toUpperCase());
+    if (!variable || !ports || !output || output.type.toUpperCase() !== 'BOOL') {
+      errors.push(`${subject} '${value}' must reference a BOOL FB output`);
     }
-    if (!variable || !fb || !output || !isBoolOutput) errors.push(`${subject} '${value}' must reference a BOOL FB output`);
     return;
   }
   const variable = symbols.get(key(value));
@@ -626,16 +623,28 @@ function validateElement(
     errors.push(`Function block '${value.id}' parameters must be an object`);
   if (value.outputs !== undefined && !isRecord(value.outputs)) errors.push(`Function block '${value.id}' outputs must be an object`);
   const ports = getDefaultPorts(value.fbType, declaredBlock ? [declaredBlock] : undefined);
+  validateFunctionBlockPorts(value, value.fbType, ports, symbols, writers, Number(rung.number), errors);
+}
+
+function validateFunctionBlockPorts(
+  value: UnknownRecord,
+  fbType: string,
+  ports: { inputs: Array<{ name: string; type: string }>; outputs: Array<{ name: string; type: string }> },
+  symbols: Map<string, SymbolInfo>,
+  writers: Map<string, Writer[]>,
+  rungNumber: number,
+  errors: Problems,
+): void {
   for (const [port, expression] of Object.entries(isRecord(value.parameters) ? value.parameters : {})) {
     if (!isIdentifier(port)) errors.push(`Function block '${value.id}' has unsafe input port '${port}'`);
     const portDef = ports.inputs.find((entry) => entry.name.toUpperCase() === port.toUpperCase());
-    if (!portDef) errors.push(`Function block '${value.id}' input '${port}' is not supported by ${value.fbType}`);
+    if (!portDef) errors.push(`Function block '${value.id}' input '${port}' is not supported by ${fbType}`);
     else validatePortValue(expression, portDef.type, `Function block '${value.id}' input '${port}'`, symbols, errors);
   }
   for (const [port, destination] of Object.entries(isRecord(value.outputs) ? value.outputs : {})) {
     if (!isIdentifier(port)) errors.push(`Function block '${value.id}' has unsafe output port '${port}'`);
     const portDef = ports.outputs.find((entry) => entry.name.toUpperCase() === port.toUpperCase());
-    if (!portDef) errors.push(`Function block '${value.id}' output '${port}' is not supported by ${value.fbType}`);
+    if (!portDef) errors.push(`Function block '${value.id}' output '${port}' is not supported by ${fbType}`);
     resolveDestination(destination, `Function block '${value.id}' output '${port}'`, symbols, errors);
     const symbol = typeof destination === 'string' ? symbols.get(key(destination)) : undefined;
     if (portDef && symbol && !typesCompatible(String(symbol.variable.type), portDef.type))
@@ -643,9 +652,44 @@ function validateElement(
     if (typeof destination === 'string' && isIdentifier(destination)) {
       const output = key(destination);
       const writerTypes = writers.get(output) ?? [];
-      writerTypes.push({ type: 'function_block', rung: Number(rung.number), element: errors.element });
+      writerTypes.push({ type: 'function_block', rung: rungNumber, element: errors.element });
       writers.set(output, writerTypes);
     }
+  }
+}
+
+/**
+ * Validates the input parameters and output bindings of a single LD function block element
+ * using the same pin validation rules as transpilation.
+ */
+export function validateLDBlockPins(
+  element: { id: string; fbType?: string; parameters?: Record<string, string>; outputs?: Record<string, string> },
+  variables: { local?: unknown[]; inputs?: unknown[]; outputs?: unknown[] } | undefined,
+  blocks: readonly ProjectBlock[] = [],
+): string[] {
+  if (!element.fbType || CUSTOM_MODBUS_BLOCKS.has(element.fbType) || !variables) return [];
+  const previous = projectBlocks;
+  setTranspilationBlocks(blocks);
+  try {
+    const errors = new Problems();
+    const symbols = new Map<string, SymbolInfo>();
+    for (const section of ['local', 'inputs', 'outputs'] as const) {
+      const values = variables[section];
+      if (Array.isArray(values)) {
+        for (const entry of values) {
+          if (isRecord(entry) && typeof entry.name === 'string') {
+            symbols.set(key(entry.name), { variable: entry, section });
+          }
+        }
+      }
+    }
+    const declaredBlock = projectBlock(element.fbType);
+    const ports = getDefaultPorts(element.fbType, declaredBlock ? [declaredBlock] : undefined);
+    const writers = new Map<string, Writer[]>();
+    validateFunctionBlockPorts(element as UnknownRecord, element.fbType, ports, symbols, writers, 0, errors);
+    return [...errors.messages];
+  } finally {
+    setTranspilationBlocks(previous);
   }
 }
 

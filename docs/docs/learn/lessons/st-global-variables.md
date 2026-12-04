@@ -10,13 +10,13 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-global-variables. Do not edit. >>> */}
 
-Keep the number of bottles of a carton in a variable declared in its own file, so that a function block and the program that lights the lamps work on the same count.
+Keep the number of bottles of a carton in a variable declared in its own file, so that two instances of a function block and the program that lights the lamps work on the same count.
 
 ## Facts
 
 - Module: [7](../modules/module-7.md)
 - Level: Intermediate
-- Estimated time: 25 minutes
+- Estimated time: 30 minutes
 - Languages: ST
 - Tracks: Simulation
 - Reading page: yes
@@ -25,7 +25,7 @@ Keep the number of bottles of a carton in a variable declared in its own file, s
 
 ## Objectives
 
-- Declare a value in a VAR_GLOBAL block in its own file and use it in a program and in a function block.
+- Write a program and a function block that use a value declared in a VAR_GLOBAL block in its own file.
 - Say what VAR_EXTERNAL declares and what a RETAIN variable declares.
 
 ## Stages
@@ -43,7 +43,7 @@ Passing means your program behaved correctly in the simulator on this computer. 
 
 ## On a board
 
-The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario presses the sensor and the clear push button. Complete it in Simulation, where the sensor and the clear push button are part of the scenario.
+The lesson counts the bottles of a carton packer; a learner board has no packer, and the scenario operates the two sensors and the clear push button. Complete it in Simulation, where the sensors and the clear push button are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/st-global-variables <<< */}
 

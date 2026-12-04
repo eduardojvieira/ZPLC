@@ -27,7 +27,9 @@ El tiempo y los eventos vienen después de la lógica: los temporizadores retras
 | [Contar hacia arriba y hacia abajo con CTUD](../lessons/counter-down-up-down.md) | `counter-down-up-down` | ST | 15 |
 | [Contadores en diagrama de bloques de función: contar piezas hasta completar un lote](../lessons/counter-batch-fbd.md) | `counter-batch-fbd` | FBD | 20 |
 | [Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño](../lessons/timers-on-delay-off-delay-ladder.md) | `timers-on-delay-off-delay-ladder` | LD | 20 |
+| [Un pulso de duración fija con TP en escalera](../lessons/timer-pulse-tp-ladder.md) | `timer-pulse-tp-ladder` | LD | 20 |
 | [Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo](../lessons/edge-counter-pulses-ladder.md) | `edge-counter-pulses-ladder` | LD | 20 |
+| [Contar hacia arriba y hacia abajo con CTUD en escalera](../lessons/counter-down-up-down-ladder.md) | `counter-down-up-down-ladder` | LD | 20 |
 | [Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión](../lessons/timers-on-delay-off-delay-fbd.md) | `timers-on-delay-off-delay-fbd` | FBD | 20 |
 | [Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión](../lessons/timers-on-delay-off-delay-il.md) | `timers-on-delay-off-delay-il` | IL | 15 |
 | [Lista de instrucciones: contar pulsos con un CTU](../lessons/edge-counter-pulses-il.md) | `edge-counter-pulses-il` | IL | 15 |

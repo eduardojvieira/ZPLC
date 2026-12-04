@@ -1,6 +1,6 @@
 ## A STRING holds text
 
-A `STRING` holds text. A text written in the program, a literal, goes between single quotes, such as `'FAN-1'`. A variable declares how many characters it can hold: `Tag : STRING[5];` holds up to 5. A `STRING` declared with no size, `Note : STRING;`, holds 80 characters. ZPLC ran a program that stored a text of 88 characters in such a variable, and `LEN` gave 80.
+A `STRING` holds text. A text written in the program, a literal, goes between single quotes, such as `'FAN-1'`; the MQTT lesson before this one used it for a payload. A variable declares how many characters it can hold: `Tag : STRING[5];` holds up to 5. A `STRING` declared with no size, `Note : STRING;`, holds 80 characters. ZPLC ran a program that stored a text of 88 characters in such a variable, and `LEN` gave 80.
 
 `LEN(S)` gives the number of characters of `S`, as an `INT`. In a run, `LEN('FAN-1')` was 5 and `LEN('')` was 0.
 
@@ -13,6 +13,10 @@ A literal that is longer than the variable it goes into is refused when the prog
 ## A text that does not fit
 
 A variable keeps only the characters it can hold. When `CONCAT` gives a longer text, the first characters are kept and the rest are cut off. The build says nothing, and the program raises nothing. ZPLC ran `Tag := CONCAT('FAN-', '12');` with `Tag : STRING[5]`: `LEN(Tag)` was 5 and `Tag` held `'FAN-1'`.
+
+## A text through a function block
+
+The pin of a function block can be a `STRING` too. In a run, a block with the output `Name : STRING` gave the program the text `'COMPRESSOR'`, and a block input given that text kept all of it: its `LEN` was 10. A variable `Line : STRING[8]` that took the same text held `'COMPRESS'`, and so did an input `Line : STRING[8]` of a block that was given it: a pin has a size like a variable, and the end of the text is cut off the same way.
 
 ## Comparing texts
 
@@ -98,4 +102,4 @@ options:
 
 ## What you will do in the practice
 
-A panel line holds 8 characters. Six switches choose six alarms, and one more, `Standby`, the same alarm of a second machine. The starting program has the line and the lamp `Fits`, and leaves the line empty and the lamp OFF. You will write the text of each alarm and make `Fits` say whether the whole text fits in the line, then press {{ui:learn.check}}. The alarm changes nine times in {{t:1000}} ms.
+A panel line holds 8 characters. Six switches choose six alarms, and one more, `Standby`, the same alarm of a second machine. Two function blocks come with the project: a bench, which gives the name and the number of the machine of the alarm, and a panel check, whose output says whether the line is right. Both are in `src/Bench.st`, the test bench of the lesson, which you do not edit. The starting program declares the line, the two lamps `Fits` and `LineOk` and one instance of each block, and has no statement. You will write the program: the calls of the two blocks, the text of each alarm in the line, `Fits`, which says whether the whole text fits in it, and `LineOk`, which shows the output of the panel check. Then press {{ui:learn.check}}. The scenario reads only the two lamps, `Fits` and `LineOk`: the panel check of the bench compares the line with the text of the alarm. The alarm changes nine times in {{t:1000}} ms.

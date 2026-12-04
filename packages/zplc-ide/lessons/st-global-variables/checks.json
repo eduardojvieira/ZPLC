@@ -2,21 +2,69 @@
   "schemaVersion": 1,
   "alsoGreen": [
     {
-      "intent": "the block finds the rising edge with a memory of its own and counts in the global",
+      "intent": "the block finds the rising edge with a memory of its own",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Last : BOOL; END_VAR\nIF Pulse AND NOT Last THEN Packed := Packed + 1; END_IF;\nLast := Pulse;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Last : BOOL; END_VAR\nIF Pulse AND NOT Last THEN\n    Packed := Packed + 1;\nEND_IF;\nLast := Pulse;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
-      "intent": "the clear is an input of the block, which clears the global itself",
+      "intent": "the clear is an input of both blocks, which clear the global after they count",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; Reset : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nIF Reset THEN Packed := 0; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle, Reset := Clear);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; Reset : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nIF Reset THEN\n    Packed := 0;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA, Reset := Clear);\nCounterB(Pulse := SensorB, Reset := Clear);\n\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
       "intent": "the program lists the global in VAR_EXTERNAL as well",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the block uses the global without any VAR_EXTERNAL line",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the lamps compare with the next number up",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed > 0;\nHalfFull := Packed > 2;\nCartonFull := Packed > 5;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the block only reports the edge and the program counts it",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_OUTPUT Hit : BOOL; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nHit := Edge.Q;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF CounterA.Hit THEN\n    Packed := Packed + 1;\nEND_IF;\nIF CounterB.Hit THEN\n    Packed := Packed + 1;\nEND_IF;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the block takes the global as a VAR_IN_OUT",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_IN_OUT Total : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Total := Total + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA, Total := Packed);\nCounterB(Pulse := SensorB, Total := Packed);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "each lamp is set with an IF and an ELSE",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nIF Packed >= 1 THEN AnyBottle := TRUE; ELSE AnyBottle := FALSE; END_IF;\nIF Packed >= 3 THEN HalfFull := TRUE; ELSE HalfFull := FALSE; END_IF;\nIF Packed >= 6 THEN CartonFull := TRUE; ELSE CartonFull := FALSE; END_IF;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the second sensor is called first",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterB(Pulse := SensorB);\nCounterA(Pulse := SensorA);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the program counts with an edge memory of its own for each sensor and the block stays empty",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; END_VAR\n\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; EdgeA : R_TRIG; EdgeB : R_TRIG; END_VAR\nEdgeA(CLK := SensorA);\nEdgeB(CLK := SensorB);\nIF EdgeA.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nIF EdgeB.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the line of the block comes after its VAR block",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     }
   ],
@@ -24,115 +72,145 @@
     {
       "intent": "the block counts in a variable of its own, so the global never changes",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; Count : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Count := Count + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the block counts in a variable of its own and the program copies it into the global on every scan, so the clear is undone",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_OUTPUT Out : INT; END_VAR\nVAR Edge : R_TRIG; Count : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Count := Count + 1; END_IF;\nOut := Count;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nPacked := Counter.Out;\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "no clear: the global is never set back to 0",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the clear comes before the call, so a bottle on the scan of the clear is counted",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nIF Clear THEN Packed := 0; END_IF;\nCounter(Pulse := Bottle);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the clear is ignored while a bottle is in front of the sensor",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear AND NOT Bottle THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the block counts every scan in which the bottle is present, not its rising edge",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nIF Pulse THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the block and the program both count each bottle, so the global rises twice",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Bottle THEN Packed := Packed + 1; END_IF;\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the bottle is counted when it leaves the sensor, not when it arrives",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Fall : F_TRIG; END_VAR\nFall(CLK := Pulse);\nIF Fall.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "HalfFull needs more than three bottles",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed > 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "CartonFull needs more than six bottles",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed > 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "HalfFull is ON only while the count is exactly three",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed = 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the clear sets the global to 1",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 1; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the block is never called, so nothing counts",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "the global is cleared on every bottle as well as on the clear",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear OR Bottle THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
-      }
-    },
-    {
-      "intent": "each bottle adds two",
-      "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 2; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; Count : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Count := Count + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
       "intent": "the block declares its own Packed, which hides the global",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; Packed : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN Packed := Packed + 1; END_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nIF Clear THEN Packed := 0; END_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR Edge : R_TRIG; Packed : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "only the first instance is called, so the bottles of the second sensor are never counted",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "one call counts the two sensors joined by OR, so two bottles on one scan count once",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA OR SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the block counts every scan in which the bottle is present, not its rising edge",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nIF Pulse THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the bottle is counted when it leaves the sensor, not when it arrives",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : F_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "no clear: the global is never set back to 0",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\n\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the clear comes before the calls, so a bottle on the scan of the clear is counted",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
       "intent": "the clear is written after the lamps, so on the scan of a clear they still show the count before it",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nCounter(Pulse := Bottle);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the clear is ignored while a bottle is in front of a sensor",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear AND NOT SensorA AND NOT SensorB THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
       "intent": "the count is cleared when the push button is released, not while it is held",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; Released : F_TRIG; END_VAR\nCounter(Pulse := Bottle);\nReleased(CLK := Clear);\nIF Released.Q THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; Released : F_TRIG; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nReleased(CLK := Clear);\nIF Released.Q THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
       }
     },
     {
-      "intent": "the block is called after the lamps, so they show the count of the scan before",
+      "intent": "the calls are skipped while the clear is held, so a bottle that stays in front of its sensor counts again when it is released",
       "files": {
-        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR Counter : BottleCounter; END_VAR\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nCounter(Pulse := Bottle);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nIF Clear THEN\n    Packed := 0;\nELSE\n    CounterA(Pulse := SensorA);\n    CounterB(Pulse := SensorB);\nEND_IF;\n\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the lamps are written before the calls, so they show the count of the scan before",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "HalfFull needs more than three bottles",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed > 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "CartonFull needs more than six bottles",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed > 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "HalfFull is ON only while the count is exactly three",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed = 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "each bottle adds two",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 2;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the clear sets the global to 1",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 1;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the count goes back to 0 when it reaches 6, so the carton is never shown full",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nIF Packed >= 6 THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the clear is an input of the first block only, so the bottle of the second block on the scan of the clear is counted after it",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; Reset : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nIF Reset THEN\n    Packed := 0;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA, Reset := Clear);\nCounterB(Pulse := SensorB);\n\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "each block counts in its own variable and the program copies the sum into the global on every scan, so the clear is undone",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_OUTPUT Total : INT; END_VAR\nVAR Edge : R_TRIG; Count : INT; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Count := Count + 1;\nEND_IF;\nTotal := Count;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nPacked := CounterA.Total + CounterB.Total;\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "the program does not call the block for the first sensor and counts its bottles itself on every scan",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nIF SensorA THEN\n    Packed := Packed + 1;\nEND_IF;\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "HalfFull comes ON with two bottles",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 2;\nCartonFull := Packed >= 6;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "CartonFull is ON only while the count is exactly six",
+      "files": {
+        "src/PackLine.st": "FUNCTION_BLOCK BottleCounter\nVAR_INPUT Pulse : BOOL; END_VAR\nVAR_EXTERNAL Packed : INT; END_VAR\nVAR Edge : R_TRIG; END_VAR\nEdge(CLK := Pulse);\nIF Edge.Q THEN\n    Packed := Packed + 1;\nEND_IF;\nEND_FUNCTION_BLOCK\n\nPROGRAM PackLine\nVAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR\nVAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR\nCounterA(Pulse := SensorA);\nCounterB(Pulse := SensorB);\nIF Clear THEN\n    Packed := 0;\nEND_IF;\nAnyBottle := Packed >= 1;\nHalfFull := Packed >= 3;\nCartonFull := Packed = 6;\nEND_PROGRAM\n"
       }
     }
   ]

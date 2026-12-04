@@ -323,14 +323,18 @@
   "projects/st_real_numbers_starter": "f9b4f7bb67608c30d5c7f595d3b819eaf7e7c2c2d1c7184978ebe9ff0c2a15d5",
   "projects/st_arrays_for": "f3bc99705f0d4c0dddca29af01b060d3c2713baec123614d4bf59fc76b07d920",
   "projects/st_arrays_for_starter": "4f3c7f17c46cfb3b3012a6c771d844ee54b4f3dccdfa8cabdf87fe8b505c3f55",
-  "projects/st_global_variables": "ae5c7e4d63b92f91aff105c5f25a39cc27fe7a8bb09a87af3c7586ced015a8a3",
-  "projects/st_global_variables_starter": "c38e38615dd22fc45c658b11e21e653c57b0baec2f9fdfceced2ca4e91e42a0b",
-  "projects/st_strings": "9cd6393109d763592527b543a84d282ef87082484f8f49e287a23cb70679e588",
-  "projects/st_strings_starter": "26715e5457ac61beb46d3d6cbf352aa88aed065ad40a3877afe2e005752f2e29",
+  "projects/st_global_variables": "09ca5008d909ccd5db447340b0a4f7c70e56ab26a835899fcc03ed71c7cd8588",
+  "projects/st_global_variables_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
+  "projects/st_strings": "e19ec97650c7cd3ef6cc32a318975ebf3a354253d1cabd04443473d63ca11acf",
+  "projects/st_strings_starter": "c8510b69daf9c957f73279ba860fbee2b6a26a6e22f0f42b48a926722cd062f4",
   "projects/st_structures": "e8225edcd5977bfa9e1389d1c7930ba4cdd5c9b16f7f7510cab8593b0227f41a",
   "projects/st_structures_starter": "8d2f7fc5cd51c071a590173dd0d035a449be74dae8c2cf7b0b4dfcb3b89e07e0",
   "projects/st_user_function": "6d0c1319c388be52d8979bd3369206e62be8014acd25fe24554954f9ee4cc6c4",
   "projects/st_user_function_starter": "ffccf59a85c502330a2567eebca7336ffc8d43d57dac2adacd94c24323afed19",
   "projects/st_while_repeat": "38cbd19d962e9fa0a1dac9796c52fd6bce628e997a846f9e98bd580bc3d4b5dd",
-  "projects/st_while_repeat_starter": "0f70b24a58e213095cee60b7b7c132c97587cc51d5b426ee0b907c9e92e3c626"
+  "projects/st_while_repeat_starter": "0f70b24a58e213095cee60b7b7c132c97587cc51d5b426ee0b907c9e92e3c626",
+  "projects/ld_car_park": "5f5baf3789b134ad531cab9df31a8afe56b8003f4f05a8f61d719748dfd5e22d",
+  "projects/ld_car_park_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
+  "projects/ld_lube_pulse": "2a935028774602ba224d1e0cd8cb2103fd522da51cf44ce2d50458a3bd611d49",
+  "projects/ld_lube_pulse_starter": "d399e27d1eb0762d8a13068cf66b2a9590229aea3295f0466b86af3e8bd7794a"
 }

@@ -126,6 +126,7 @@ export interface PlantCore {
   capture(): PlantState; // PLT-012
   restore(state: PlantState): void;
   reset(): void;
+  isInitial?(): boolean;
   traceHash(): Promise<string>; // sha256 hex of the per-advance trace so far
   dispose(): void;
 }

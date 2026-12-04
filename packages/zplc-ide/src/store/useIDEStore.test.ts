@@ -2325,6 +2325,48 @@ describe('useIDEStore project folders over the project-files bridge', () => {
     expect(pickerCalls).toBe(0);
   });
 
+  /** Records the bytes of every write request, and fails the writes of content to `failing` the way a full disk would. */
+  const recordWrites = (failing?: string) => {
+    const bridge = (globalThis as unknown as { window: { electronAPI: { projectFiles: ProjectFilesBridge } } }).window.electronAPI
+      .projectFiles;
+    const write = bridge.write;
+    const writes: Array<{ path: string; text: string }> = [];
+    bridge.write = async (request) => {
+      writes.push({ path: request.path, text: new TextDecoder().decode(request.bytes) });
+      return request.path === failing && request.bytes.byteLength > 0 ? { ok: false, code: 'failed' } : write(request);
+    };
+    return writes;
+  };
+
+  it('TST-009 creates a new file with its final content in one write: no empty file is ever written', async () => {
+    seedFolder();
+    const writes = recordWrites();
+    await useIDEStore.getState().openProjectFromFolder();
+    await useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', '{ "id": "Main" }\n');
+    expect(writes).toEqual([{ path: 'src/Main.scenario.json', text: '{ "id": "Main" }\n' }]);
+    expect(readFileSync(join(folder, 'src', 'Main.scenario.json'), 'utf8')).toBe('{ "id": "Main" }\n');
+  });
+
+  it('TST-009 a new file whose write fails (a full disk) leaves nothing on disk, and the failure is reported', async () => {
+    seedFolder();
+    recordWrites('src/Main.scenario.json');
+    await useIDEStore.getState().openProjectFromFolder();
+    await expect(useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', '{ "id": "Main" }\n')).rejects.toThrow(
+      'The file may exist on disk. Refresh',
+    );
+    expect(existsSync(join(folder, 'src', 'Main.scenario.json'))).toBe(false);
+  });
+
+  it('TST-009 an existing file is still refused and keeps its content', async () => {
+    seedFolder();
+    writeFileSync(join(folder, 'src', 'Main.scenario.json'), 'kept');
+    const writes = recordWrites();
+    await useIDEStore.getState().openProjectFromFolder();
+    await expect(useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', 'new')).rejects.toThrow('already exists');
+    expect(writes).toEqual([]);
+    expect(readFileSync(join(folder, 'src', 'Main.scenario.json'), 'utf8')).toBe('kept');
+  });
+
   it('saves quietly for autosave: the file is written and no "Saved" line is added, while a manual save still reports', async () => {
     seedFolder();
     await useIDEStore.getState().openProjectFromFolder();

@@ -1,14 +1,12 @@
 {
   "offences": [
     "blinky-ladder-timer-feedback:grows",
-    "edge-counter-pulses-ladder:grows",
     "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",
     "ld-function-blocks:grows",
     "ld-sequence-step-bits:grows",
     "ld-sequence-step-bits:reading-parts",
-    "mqtt-publish-subscribe:grows",
     "plant-change-scene-ladder:grows",
     "plant-change-scene:grows",
     "plant-fault-actions:grows",
@@ -20,7 +18,6 @@
     "plant-timed-tank-ladder:reading",
     "set-reset-alarm-latch-ladder:grows",
     "step-times-sfc:scope",
-    "structures-arrays-call-panel:grows",
     "tank-level-fault-reset-ladder:grows"
   ]
 }

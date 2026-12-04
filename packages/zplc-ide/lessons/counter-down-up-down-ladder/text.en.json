@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "Counting up and down with CTUD in Ladder",
+  "summary": "Show Full and Empty for a car park of three spaces from the signals of its entry and exit sensors, and clear the count with a button.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show how a real sensor behaves with two cars close together.",
+  "objectives": [
+    "Count the cars that enter and the cars that leave with one counter that counts up and down, so that a signal that lasts several scans counts once.",
+    "Show when the count is at its top and when it is at zero, and keep the count right when a sensor signals while no car can be counted."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/CarParkLd.ld.json the inputs CarIn and CarOut are the sensors of the entry lane and of the exit lane of a car park with three spaces, each TRUE for a short time while a car passes, and Clear is the button that the attendant presses at closing time. Full is the lamp that must be ON while three cars are inside, and Empty is the lamp that must be ON while none is. Clear sets the count back to no cars. A car that is turned away at the barrier of a full car park still passes the entry sensor, and a car that was parked before the count began still passes the exit sensor of an empty one: such a signal is not a car that is inside, and the lamps must go on telling the truth after it. The counter Cars and one internal flag are declared; you draw the rungs.",
+      "checkpoint": "You can say when Full and Empty must be ON, and what a signal at the entry of a full car park or at the exit of an empty one must change."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario sends a signal at the entry at {{t:100}}, {{t:300}}, {{t:500}} and {{t:700}} ms, and then a signal at the exit at {{t:900}}, {{t:1100}}, {{t:1300}} and {{t:1500}} ms. Each signal lasts {{t:100}} ms. Before running, work out the number of cars inside after each signal and predict Full at {{t:650}} and {{t:1050}} ms and Empty at {{t:1450}} and {{t:1850}} ms. The car at {{t:1700}} ms is a car that really enters.",
+      "checkpoint": "Full is {{v:CarParkLd.Full=true@650|ON}} at {{t:650}} ms and {{v:CarParkLd.Full=false@1050|OFF}} at {{t:1050}} ms; Empty is {{v:CarParkLd.Empty=true@1450|ON}} at {{t:1450}} ms and {{v:CarParkLd.Empty=false@1850|OFF}} at {{t:1850}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has no rung, so it never writes the lamps and Empty is OFF at {{t:50}} ms, when no car is inside. Make Full and Empty show what the objective says at every moment of the scenario. The inputs, the outputs, the counter Cars and one internal flag are declared; you draw the rungs.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "checkpoint": "The scenario is named CarParkLd and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "Follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at {{t:100}} ms. Full comes ON with the third car at {{t:500}} ms and the fourth signal at the entry, at {{t:700}} ms, changes nothing. The first exit at {{t:900}} ms puts Full OFF, and Empty comes ON at {{t:1300}} ms with the third exit. The signal at the exit at {{t:1500}} ms changes nothing, so the car that enters at {{t:1700}} ms puts Empty OFF. Clear puts Empty ON at {{t:2100}} ms, and a car at the entry and a car at the exit in the same scan, at {{t:2500}} ms, leave Empty OFF.",
+      "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals at {{t:700}} and {{t:1500}} ms changed nothing."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "The entry sensor signals at {{t:700}} ms, when three cars are already inside. What would a counter that adds one at every signal of CarIn and takes one away at every signal of CarOut hold after it, and what would Full show at {{t:1050}} ms, after the first car has left, and Empty at {{t:1450}} ms, after the third?",
+      "checkpoint": "You can say what that count would be after the signal at {{t:700}} ms, and why Full would still be ON at {{t:1050}} ms and Empty still OFF at {{t:1450}} ms."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Open the trace at {{t:1050}} ms and at {{t:1450}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+    },
+    {
+      "level": 2,
+      "text": "Draw two rungs. In rung 1 put the contact CarOut, a normally closed contact of Empty and the coil ExitFlag. In rung 2 put the contact CarIn, a normally closed contact of Full and a CTUD block bound to the declared instance Cars: leave CU connected to the contacts, set CD to ExitFlag, R to Clear, LD to FALSE and PV to 3, and bind its output QU to Full and its output QD to Empty. PV is the capacity of the car park. QU is TRUE while the count is at PV or above, and QD is TRUE while it is at zero or below, so each lamp copies one of them. Each gate reads the lamp as the counter left it in the scan before, so CarIn cannot reach CU while Full is ON, and CarOut cannot reach CD while Empty is ON: the signals at {{t:700}} and {{t:1500}} ms do not reach the counter."
+    }
+  ],
+  "faultCases": ["The starting program has no rung, so it never writes the lamps and Empty is OFF at {{t:50}} ms, when no car is inside."]
+}

@@ -387,6 +387,25 @@ describe('AIX-007 server_self_check and zplc-mcp --self-check report the folder,
       else process.env.ZPLC_NATIVE_SIM_BIN = previous;
     }
   });
+
+  test('--self-check on a folder that is not a project blames only that folder, not a valid --user-data', async () => {
+    const empty = await mkdtemp(join(tmpdir(), 'zplc-mcp-read-'));
+    const userData = await mkdtemp(join(tmpdir(), 'zplc-mcp-read-'));
+    temporary.push(empty, userData);
+    const previous = process.env.ZPLC_NATIVE_SIM_BIN;
+    const fake = join(empty, 'zplc_runtime');
+    await writeFile(fake, '');
+    process.env.ZPLC_NATIVE_SIM_BIN = fake;
+    try {
+      const bad = await selfCheck(['--workspace', empty, '--user-data', userData, '--self-check']);
+      expect(bad.code).toBe(1);
+      const causes = JSON.parse(bad.out).problems.map((problem: { cause: string }) => problem.cause);
+      expect(causes).toEqual([expect.stringContaining('zplc.json')]);
+    } finally {
+      if (previous === undefined) delete process.env.ZPLC_NATIVE_SIM_BIN;
+      else process.env.ZPLC_NATIVE_SIM_BIN = previous;
+    }
+  });
 });
 
 describe('AIX-008 every tool and resource says in plain words what it returns, and the server tells an agent how to work', () => {

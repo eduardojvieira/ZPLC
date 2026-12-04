@@ -170,7 +170,9 @@ const LADDER_TOPICS: Array<[topic: string, lesson: string]> = [
   ['set and reset', 'set-reset-alarm-latch-ladder'],
   ['edges', 'ld-edges'],
   ['timers', 'timers-on-delay-off-delay-ladder'],
+  ['a pulse of fixed length', 'timer-pulse-tp-ladder'],
   ['counters', 'edge-counter-pulses-ladder'],
+  ['counting up and down', 'counter-down-up-down-ladder'],
   ['variables and I/O addresses', 'ld-variables-and-types'],
   ['comparison and arithmetic', 'ld-compare-math'],
   ['analog scaling', 'ld-analog-scaling'],
@@ -187,7 +189,7 @@ describe('the Ladder path teaches from zero (LRN-044)', () => {
   const ladder = LESSON_INDEX.course.paths?.find((entry) => entry.id === 'ladder');
   const lessonOf = (id: string) => LESSON_INDEX.lessons.find((lesson) => lesson.id === id);
 
-  it('LRN-044 holds the 21 lessons of the outline, in order, and names a lesson for each topic', () => {
+  it('LRN-044 holds the 23 lessons of the outline, in order, and names a lesson for each topic', () => {
     expect(ladder?.lessons).toEqual(LADDER_TOPICS.map(([, lesson]) => lesson));
     for (const [topic, lesson] of LADDER_TOPICS) expect(ladder?.lessons, `no lesson on ${topic}`).toContain(lesson);
   });
@@ -273,14 +275,14 @@ const ST_TOPICS: Array<[topic: string, lesson: string]> = [
   ['ARRAY and FOR', 'st-arrays-for'],
   ['WHILE and REPEAT', 'st-while-repeat'],
   ['STRUCT', 'st-structures'],
-  ['VAR_GLOBAL and VAR_EXTERNAL', 'st-global-variables'],
   ['arrays of structures', 'structures-arrays-call-panel'],
+  ['VAR_GLOBAL and VAR_EXTERNAL', 'st-global-variables'],
   ['classification and jam', 'conveyor-classification-jam'],
   ['temporal assertions', 'temporal-assertions-jam-fault'],
   ['diagnosis from the trace', 'conveyor-two-parts-diagnosis'],
   ['Modbus register', 'modbus-register-round-trip'],
-  ['STRING', 'st-strings'],
   ['MQTT publish and subscribe', 'mqtt-publish-subscribe'],
+  ['STRING', 'st-strings'],
   ['a small machine from its description', 'capstone-packing-station'],
 ];
 

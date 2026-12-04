@@ -25,6 +25,9 @@ Un bit de entrada que el mapa de la planta no maneja conserva su valor durante e
 ## Pausa, paso y detención
 
 - **Pausar** y **Detener** congelan la planta. No se emite ningún ciclo, así que la planta no avanza.
+- **Ejecutar** o **Paso** después de **Detener** (o tras una falla) inicia una nueva ejecución del programa mientras la planta continúa desde donde quedó. Cuando la planta no está en su estado inicial, ZPLC muestra un aviso con **Reiniciar planta** (disponible cuando el programa está detenido).
+- Las variables se comportan como en una placa al pasar por **Detener** y **Ejecutar**: el programa continúa con los valores que tenía, tanto las variables `RETAIN` como las demás, y su reloj continúa, así que un temporizador en marcha mide el tiempo desde donde quedó, porque los valores iniciales declarados se aplican solo cuando se carga o se reinicia un programa. **Detener** además guarda las variables `RETAIN`. **Reiniciar** (un reinicio en frío) devuelve el programa a sus valores iniciales, descarta los valores `RETAIN` y devuelve la planta a su estado inicial. **Reiniciar planta** devuelve solo la escena a su estado inicial. Consulte [Variables retenidas](../guides/retained-variables.md).
+- **Ejecutar** después de una falla comienza con un **Reiniciar** del programa, porque solo un reinicio o un programa nuevo borran una falla: las variables `RETAIN` vuelven a sus valores declarados. En una placa, el reinicio que borra una falla vuelve a cargar el programa guardado y restaura los valores `RETAIN` del último registro guardado antes de la falla.
 - **Paso** avanza el programa un ciclo y la planta un intervalo de ciclo.
 - La barra de comandos maneja todo esto. La planta no tiene controles propios.
 
