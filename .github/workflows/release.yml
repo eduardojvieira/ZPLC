@@ -87,6 +87,14 @@ jobs:
           bun scripts/release/changelog.ts --check
           bun scripts/release/sbom.ts --check
 
+      # PUB-003, U3-D2: a capture still to be taken (a `capture-pending:` marker) fails a publishing run before any build
+      # starts. A rehearsal is cut before the capture run, so it lists the pending captures in its summary and goes on; any
+      # other capture problem fails both. A shallow checkout skips only the manifest's commit check, not the markers.
+      - name: Check that no capture is pending on a publishing run
+        env:
+          PUBLISHING: ${{ steps.version.outputs.publishing }}
+        run: bun tools/docs/capture-screenshots.ts --check $([ "$PUBLISHING" = false ] && echo --allow-pending)
+
   # Run the canonical CI workflow for this caller's exact SHA before any
   # release artifact can be built. HIL remains intentionally out of CI.
   # VF-009: that run includes the end-to-end journeys on Linux (the typescript job, under xvfb), so a failing journey
