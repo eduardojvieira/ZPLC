@@ -45,7 +45,7 @@ Un bloque de función colocado en un peldaño recibe la energía del peldaño po
 
 En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto):
 
-- En cada pin de entrada, puede dejarlo vacío (la entrada predeterminada toma la energía del peldaño), escribir `CONNECTED` en una entrada `BOOL` para alimentarla desde el peldaño, o escribir un literal o una variable declarada. Al vaciar un campo, el valor se elimina.
+- En cada pin de entrada, puede dejarlo vacío (la entrada predeterminada toma la energía del peldaño), escribir `CONNECTED` en una entrada `BOOL` para alimentarla desde el peldaño, o escribir un literal o una variable declarada. Al vaciar un campo, el valor se elimina. Un temporizador con `PT` vacío funciona con `T#0s`, así que fije el tiempo antes de ejecutarlo.
 - En cada pin de salida, puede escribir una variable declarada para guardar esa salida (`Q`, `ET`, `QU`, `QD`, `CV`, etc.).
 - Un contacto puede leer cualquier salida `BOOL` de una instancia de bloque de función (como `T1.Q`, `C1.QU`, `C1.QD` o una salida `BOOL` de un bloque del proyecto).
 

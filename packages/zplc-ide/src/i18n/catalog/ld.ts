@@ -53,7 +53,7 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.presetTimePt': 'Tiempo preestablecido (PT)',
   'ld.fbInputPin': 'Entrada {pin} ({type})',
   'ld.fbOutputPin': 'Salida {pin} ({type})',
-  'ld.rungPowerDefault': 'Energía del peldaño (predeterminado)',
+  'ld.rungPowerDefault': 'Energía del peldaño (predeterminada)',
   'ld.fbOutputVariable': 'Variable',
   'ld.fbPinPlaceholder': 'CONNECTED, valor o variable',
   'ld.comment': 'Comentario',

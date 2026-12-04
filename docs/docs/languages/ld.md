@@ -45,7 +45,7 @@ A function block placed on a rung receives the rung's power through its default 
 
 In the **Element properties** panel, every input and output pin of the selected function block is editable (including project function blocks):
 
-- For any input pin, leave it empty (the default power input takes the rung's power), enter `CONNECTED` on a `BOOL` input to drive it from the rung, or enter a literal or declared variable. Clearing a field removes it.
+- For any input pin, leave it empty (the default power input takes the rung's power), enter `CONNECTED` on a `BOOL` input to drive it from the rung, or enter a literal or declared variable. Clearing a field removes it. A timer whose `PT` is left empty runs with `T#0s`, so set the preset before you run it.
 - For any output pin, enter a declared variable to store that output (`Q`, `ET`, `QU`, `QD`, `CV`, and so on).
 - A contact can read any `BOOL` output of a function block instance (such as `T1.Q`, `C1.QU`, `C1.QD`, or a `BOOL` output of a project block).
 
