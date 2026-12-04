@@ -312,12 +312,12 @@ Advanced. Requires module: 7. Tracks: Simulation, Hardware.
 
 Communications come last because they need everything before them. In simulation, Modbus and MQTT run against endpoints that ZPLC starts on this computer, so no network or board is needed.
 
-| Lesson                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                          |
-| --------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ------------------------------------------------- |
-| `modbus-register-round-trip` Modbus TCP: write a register and read it back        | Available | ST        | Simulation | -     | 25      | `structures-arrays-call-panel`                    |
-| `mqtt-publish-subscribe` MQTT: publish a message and receive it                   | Available | ST        | Simulation | -     | 25      | `modbus-register-round-trip`                      |
+| Lesson                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                                                     |
+| --------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | ---------------------------------------------------------------------------- |
+| `modbus-register-round-trip` Modbus TCP: write a register and read it back        | Available | ST        | Simulation | -     | 25      | `structures-arrays-call-panel`                                               |
+| `mqtt-publish-subscribe` MQTT: publish a message and receive it                   | Available | ST        | Simulation | -     | 25      | `modbus-register-round-trip`                                                 |
 | `st-strings` Build an alarm text and check that it fits                           | Available | ST        | Simulation | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`, `function-block-pump-pair` |
-| `modbus-coil-fbd` Modbus in Function Block Diagram: write a coil and read it back | Available | FBD       | Simulation | -     | 25      | `modbus-register-round-trip`, `counter-batch-fbd` |
+| `modbus-coil-fbd` Modbus in Function Block Diagram: write a coil and read it back | Available | FBD       | Simulation | -     | 25      | `modbus-register-round-trip`, `counter-batch-fbd`                            |
 
 The lessons of this module are graded against a Modbus TCP server and an MQTT broker that ZPLC starts inside the simulation session, on this computer, so no network, installed broker or board is needed. These are protocol doubles: they show how the blocks and their handshake behave, and they do not show that a real device, broker or cloud service accepts the same exchange. No hardware track exists for them because no trace of a real device has been recorded.
 
