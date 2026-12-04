@@ -1,0 +1,338 @@
+{
+  "name": "SprayBoothLd",
+  "description": "A paint spray booth: an RS latch runs it, a TON purges it before the gun may spray and a TOF keeps the fan running after a stop.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Booth",
+        "type": "RS",
+        "comment": "Latch of the booth: set by Start, reset by Stop"
+      },
+      {
+        "name": "Purge",
+        "type": "TON",
+        "comment": "Purge timer: how long the booth has been running"
+      },
+      {
+        "name": "RunOn",
+        "type": "TOF",
+        "comment": "Run-on timer of the fan after the booth stops"
+      },
+      {
+        "name": "BoothOn",
+        "type": "BOOL",
+        "comment": "Internal flag of the program"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Start",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Start pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "Stop",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Stop pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "DoorClosed",
+        "type": "BOOL",
+        "address": "%I0.2",
+        "comment": "Door switch: TRUE while the booth door is closed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Fan",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Extraction fan contactor"
+      },
+      {
+        "name": "GunEnable",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Paint valve of the spray gun: paint reaches the gun only while it is ON"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "comment": "Start sets the latch Booth and Stop resets it; BoothOn shows that the booth runs.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_186",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Start"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_rs_187",
+              "type": "function_block",
+              "fbType": "RS",
+              "instance": "Booth",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "S": "CONNECTED",
+                "R1": "Stop"
+              },
+              "outputs": {
+                "Q1": "BoothOn"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "comment": "The fan runs while the booth runs and for one second after it stops.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_188",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "BoothOn"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_tof_189",
+              "type": "function_block",
+              "fbType": "TOF",
+              "instance": "RunOn",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#1s"
+              },
+              "outputs": {
+                "Q": "Fan"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "comment": "The purge timer counts from the moment the booth starts.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_190",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "BoothOn"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_191",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "Purge",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#500ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_4",
+      "number": 4,
+      "comment": "Paint reaches the gun once the purge is over, and only while the door is closed.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_192",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Purge.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_193",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "DoorClosed"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_194",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "GunEnable"
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

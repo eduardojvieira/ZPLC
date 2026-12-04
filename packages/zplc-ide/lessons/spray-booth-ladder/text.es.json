@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Tres bloques para una cabina de pintura en escalera",
+  "summary": "Maneje el ventilador y la válvula de pintura de una cabina de pintura con el biestable, el temporizador de purga y el temporizador de marcha posterior que declara su programa, cableando cada bloque a partir de su declaración.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo se despejan los vapores reales ni cómo rebota un interruptor de puerta real.",
+  "objectives": [
+    "Coloque instancias declaradas de bloques de función estándar en peldaños de escalera, alimente la entrada que energiza el peldaño, ajuste sus otros pines y vincule las salidas que la máquina necesita.",
+    "Alimente la entrada de un bloque con la salida de otro, de modo que cada bloque guarde su propia memoria de la máquina."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/SprayBoothLd.ld.json, las entradas Start y Stop son los dos pulsadores de una cabina de pintura, cada uno en TRUE mientras se pulsa, y DoorClosed está en TRUE mientras la puerta de la cabina está cerrada. Start pone en marcha la cabina y Stop la detiene; cuando se pulsan los dos a la vez, la cabina debe detenerse. La salida Fan es el ventilador de extracción: funciona mientras la cabina está en marcha y sigue funcionando un segundo después de que la cabina se detiene, para despejar los vapores. La salida GunEnable deja que la pintura llegue a la pistola. Puede estar en ON solo mientras la cabina está en marcha, solo cuando la cabina ya lleva medio segundo en marcha desde su último arranque y solo mientras la puerta está cerrada. Cada arranque empieza un nuevo medio segundo, aunque el ventilador no se haya detenido nunca. El biestable Booth, el temporizador de purga Purge, el temporizador de marcha posterior RunOn y una variable interna ya están declarados; usted dibuja los peldaños.",
+      "checkpoint": "Usted puede decir cuándo deben estar en ON Fan y GunEnable, y qué debe hacer una pulsación de Start y Stop a la vez."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario pulsa Start a los {{t:100}} ms, abre la puerta a los {{t:1000}} ms y la cierra a los {{t:1200}} ms, pulsa Stop a los {{t:1500}} ms y otra vez Start a los {{t:2100}} ms. A los {{t:3000}} ms pulsa Start y Stop a la vez. Pulsa Start a los {{t:3400}} ms y Stop a los {{t:3700}} ms. Cada pulsación dura {{t:100}} ms. Antes de ejecutar, prediga GunEnable a los {{t:650}}, {{t:1050}}, {{t:2650}} y {{t:3050}} ms, y Fan a los {{t:1550}} y {{t:4800}} ms.",
+      "checkpoint": "GunEnable está en {{v:SprayBoothLd.GunEnable=true@650|ON}} a los {{t:650}} ms, en {{v:SprayBoothLd.GunEnable=false@1050|OFF}} a los {{t:1050}} ms, en {{v:SprayBoothLd.GunEnable=true@2650|ON}} a los {{t:2650}} ms y en {{v:SprayBoothLd.GunEnable=false@3050|OFF}} a los {{t:3050}} ms; Fan está en {{v:SprayBoothLd.Fan=true@1550|ON}} a los {{t:1550}} ms y en {{v:SprayBoothLd.Fan=false@4800|OFF}} a los {{t:4800}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene ningún peldaño y nunca escribe las salidas, así que Fan está en OFF a los {{t:150}} ms, después de pulsar Start. Haga que Fan y GunEnable hagan lo que dice el objetivo en cada momento del escenario. Las entradas, las salidas, los tres bloques y una variable interna ya están declarados; usted dibuja los peldaños.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "checkpoint": "El escenario se llama SprayBoothLd y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Fan y GunEnable en la traza; Start, Stop y DoorClosed siguen los eventos del escenario. Fan pasa a ON con la primera pulsación de Start a los {{t:100}} ms y sigue en ON hasta cerca de un segundo después de la última pulsación de Stop. GunEnable pasa a ON medio segundo después de cada arranque, pasa a OFF mientras la puerta está abierta y pasa a OFF enseguida a los {{t:1500}} ms, a los {{t:3000}} ms y a los {{t:3700}} ms. Al arranque de los {{t:3400}} ms le sigue una parada antes de que pase medio segundo, así que GunEnable sigue en OFF.",
+      "checkpoint": "Fan estuvo en ON desde los {{t:150}} ms hasta después de los {{t:4660}} ms sin interrupción, y GunEnable estuvo en OFF a los {{t:3050}} ms, después de pulsar Start y Stop a la vez."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "Fan nunca se detiene entre los {{t:150}} y los {{t:4660}} ms. ¿Qué mostraría GunEnable a los {{t:1550}} y a los {{t:2150}} ms si el temporizador de purga contara cuánto tiempo lleva funcionando el ventilador, en lugar de cuánto tiempo lleva en marcha la cabina desde su último arranque?",
+      "checkpoint": "Usted puede decir por qué GunEnable estaría en ON a los {{t:1550}} y a los {{t:2150}} ms, con la cabina detenida o recién arrancada, y qué significaría eso para la persona que está en la cabina."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:1550}}, {{t:2150}} y {{t:3050}} ms. Para cada uno de los tres bloques, pregúntese qué señal debe llegar a su entrada: qué debe reiniciar la purga, qué debe mantener el ventilador en marcha y qué pulsador debe ganar cuando se pulsan los dos a la vez."
+    },
+    {
+      "level": 2,
+      "text": "Dibuje cuatro peldaños. En el peldaño 1 coloque el contacto Start y un bloque RS vinculado a la instancia declarada Booth: deje S conectada al contacto, ajuste R1 a Stop y vincule su salida Q1 a BoothOn. En el peldaño 2 coloque el contacto BoothOn y un bloque TOF vinculado a RunOn, ajuste PT a T#1s y vincule su salida Q a Fan. En el peldaño 3 coloque el contacto BoothOn y un bloque TON vinculado a Purge, y ajuste PT a T#500ms. En el peldaño 4 coloque el contacto Purge.Q, el contacto DoorClosed y la bobina GunEnable. Un bloque RS tiene prioridad de reinicio: cuando S y R1 están en TRUE a la vez, gana R1, así que la pulsación de los {{t:3000}} ms detiene la cabina. Purge cuenta desde BoothOn, así que empieza de nuevo en cada arranque, mientras RunOn mantiene Fan en ON un segundo después de que BoothOn cae."
+    }
+  ],
+  "faultCases": [
+    "El proyecto inicial no tiene ningún peldaño y nunca escribe las salidas, así que Fan está en OFF a los {{t:150}} ms, después de pulsar Start."
+  ]
+}

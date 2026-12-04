@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "id": "SprayBoothLd",
+  "tickMs": 10,
+  "durationMs": 5000,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "SprayBoothLd.Start": false,
+        "SprayBoothLd.Stop": false,
+        "SprayBoothLd.DoorClosed": true
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "SprayBoothLd.Start": true
+      }
+    },
+    {
+      "atMs": 200,
+      "set": {
+        "SprayBoothLd.Start": false
+      }
+    },
+    {
+      "atMs": 1000,
+      "set": {
+        "SprayBoothLd.DoorClosed": false
+      }
+    },
+    {
+      "atMs": 1200,
+      "set": {
+        "SprayBoothLd.DoorClosed": true
+      }
+    },
+    {
+      "atMs": 1500,
+      "set": {
+        "SprayBoothLd.Stop": true
+      }
+    },
+    {
+      "atMs": 1600,
+      "set": {
+        "SprayBoothLd.Stop": false
+      }
+    },
+    {
+      "atMs": 2100,
+      "set": {
+        "SprayBoothLd.Start": true
+      }
+    },
+    {
+      "atMs": 2200,
+      "set": {
+        "SprayBoothLd.Start": false
+      }
+    },
+    {
+      "atMs": 3000,
+      "set": {
+        "SprayBoothLd.Start": true,
+        "SprayBoothLd.Stop": true
+      }
+    },
+    {
+      "atMs": 3100,
+      "set": {
+        "SprayBoothLd.Start": false,
+        "SprayBoothLd.Stop": false
+      }
+    },
+    {
+      "atMs": 3400,
+      "set": {
+        "SprayBoothLd.Start": true
+      }
+    },
+    {
+      "atMs": 3500,
+      "set": {
+        "SprayBoothLd.Start": false
+      }
+    },
+    {
+      "atMs": 3700,
+      "set": {
+        "SprayBoothLd.Stop": true
+      }
+    },
+    {
+      "atMs": 3800,
+      "set": {
+        "SprayBoothLd.Stop": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "SprayBoothLd.Fan": false,
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 150,
+      "condition": {
+        "SprayBoothLd.Fan": true,
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 120,
+      "forMs": 460,
+      "condition": {
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 650,
+      "condition": {
+        "SprayBoothLd.Fan": true,
+        "SprayBoothLd.GunEnable": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1050,
+      "condition": {
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1250,
+      "condition": {
+        "SprayBoothLd.GunEnable": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1550,
+      "condition": {
+        "SprayBoothLd.Fan": true,
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1510,
+      "forMs": 1070,
+      "condition": {
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2650,
+      "condition": {
+        "SprayBoothLd.GunEnable": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 3050,
+      "condition": {
+        "SprayBoothLd.Fan": true,
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 3010,
+      "forMs": 1650,
+      "condition": {
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 120,
+      "forMs": 4540,
+      "condition": {
+        "SprayBoothLd.Fan": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 4800,
+      "condition": {
+        "SprayBoothLd.Fan": false,
+        "SprayBoothLd.GunEnable": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 4950,
+      "condition": {
+        "SprayBoothLd.Fan": false
+      }
+    }
+  ]
+}
