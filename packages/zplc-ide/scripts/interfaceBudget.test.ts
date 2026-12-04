@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import {
   checkBudget,
+  checkLesson,
   checkMeasures,
   commandBarCounts,
   measure,
+  measureLesson,
   resultsTabCounts,
   statusRailItems,
   targetPlaces,
   type BudgetTargets,
   type InterfaceSnapshot,
+  type LessonSnapshot,
   type LocaleMeasures,
   type ProductMeasures,
 } from './interfaceBudget';
@@ -194,6 +197,54 @@ describe('interface budget check of milestone U2 (spec 013 section 8.1 rows 10 t
   it('MSG-002 the budget fails when a main-path surface holds an implementation term', () => {
     expect(checkMeasures([english], { ...product, implementationTerms: 2 }, targets)).toEqual([
       'implementation terms on the main-path surfaces: 2, over 0',
+    ]);
+  });
+});
+
+/** The lesson layout of a plant lesson at 1366 by 768, shortened: the U3 surfaces of plan-u3 Task Q1. */
+const lesson: LessonSnapshot = {
+  locale: 'en',
+  viewport: { width: 1366, height: 768 },
+  rail: ['Project', 'Search', 'Tests', 'Plant', 'Learn'],
+  guide: { controls: ['1', '2', 'Back', 'Next', 'Check', 'Restore the starter'], checkShown: true },
+  plantToolbar: { controls: ['Scene of this project', 'Edit scene', 'Fit scene', '3D view'], runControls: 0 },
+};
+
+describe('interface budget of the U3 surfaces (plan-u3 Task Q1)', () => {
+  it('counts the rail items, the controls of the Guide and of the plant toolbar, and whether Check shows', () => {
+    const sample = measureLesson(lesson);
+    expect(sample.railItems.count).toBe(5);
+    expect(sample.guideControls.count).toBe(6);
+    expect(sample.checkShown).toBe(true);
+    expect(sample.plantToolbar).toEqual({ count: 4, labels: lesson.plantToolbar!.controls, runControls: 0 });
+  });
+
+  it('judges nothing while the targets file sets no U3 target', () => {
+    const crowded = measureLesson({ ...lesson, rail: [...lesson.rail, 'Extra'], guide: { controls: [], checkShown: false } });
+    expect(checkLesson([crowded], undefined)).toEqual([]);
+    expect(checkLesson([crowded], {})).toEqual([]);
+  });
+
+  it('names each U3 count over a target that is set, with the language and the viewport', () => {
+    const crowded = measureLesson({
+      ...lesson,
+      guide: { controls: lesson.guide.controls, checkShown: false },
+      plantToolbar: { controls: [...lesson.plantToolbar!.controls, 'Run (F5)'], runControls: 1 },
+    });
+    expect(
+      checkLesson([crowded], { railItems: 5, guideControls: 6, checkShown: true, plantToolbarControls: 4, plantToolbarRunControls: 0 }),
+    ).toEqual([
+      'en lesson 1366x768: Check is not shown without scrolling',
+      'en lesson 1366x768: plant toolbar has 5, over 4 (Scene of this project, Edit scene, Fit scene, 3D view, Run (F5))',
+      'en lesson 1366x768: plant toolbar run controls has 1, over 0 (Scene of this project, Edit scene, Fit scene, 3D view, Run (F5))',
+    ]);
+  });
+
+  it('reports a missing plant toolbar only when its target is set', () => {
+    const none = measureLesson({ ...lesson, plantToolbar: null });
+    expect(checkLesson([none], { railItems: 5 })).toEqual([]);
+    expect(checkLesson([none], { plantToolbarControls: 4 })).toEqual([
+      "en lesson 1366x768: the plant document's toolbar was not on screen",
     ]);
   });
 });
