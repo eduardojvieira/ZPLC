@@ -26,6 +26,7 @@ import { SCENE_INDEX } from '../../generated/sceneIndex';
 import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '../contracts';
 import type { PlantRenderer } from '../view/renderer';
 import type { PlantEngine } from './loadPlantEngine';
+import type { PlantPanelDeps } from './usePlantSession';
 import type { PlantSessionHandle } from '../session/plantSession';
 import { scaleTime } from '../../test/platformTime';
 
@@ -104,7 +105,7 @@ function fakeSession(initial: PlantSession['state'] = 'idle'): FakeSession {
     start: async () => set('running'),
     pause: () => set('paused'),
     resume: () => set('running'),
-    step: async () => undefined,
+    step: async () => set('paused'),
     stop: async () => {
       session.stops += 1;
       set('stopped');
@@ -1132,5 +1133,84 @@ describe('a scene picked in the Plant activity (plan-u3 P2)', () => {
     } finally {
       dom.patchStore(useIDEStore, { directoryHandle: null });
     }
+  });
+
+  it('shows a non-error notice with Reset plant when Run starts on a non-initial plant, and hides or disables appropriately', async () => {
+    const { useNotifications } = await import('../../store/notifications');
+    useNotifications.getState().clear();
+    const files = sceneFiles('belt-to-sensor');
+    dom.patchStore(useIDEStore, {
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: files.scene }],
+        ['map', { id: 'map', name: 'plant-map.json', path: 'plant-map.json', content: files.map }],
+      ]) as never,
+    });
+    let timeMs = 0;
+    const r = rig('ok', 'idle');
+    const deps: PlantPanelDeps = {
+      ...r.deps,
+      loadEngine: async () => {
+        const engine = await r.deps.loadEngine!();
+        return {
+          ...engine,
+          createPlantCore: async (s) => {
+            const c = await engine.createPlantCore(s);
+            return {
+              ...c,
+              snapshot: () => ({ ...c.snapshot(), timeMs }),
+              reset: () => {
+                timeMs = 0;
+                c.reset();
+              },
+            };
+          },
+        };
+      },
+    };
+    const view = dom.render(<PlantPanel controller={r.controller} visible deps={deps} />);
+    await ready();
+
+    // First Run at initial state: no notice
+    await dom.act(async () => r.sessions[0]!.start());
+    expect(useNotifications.getState().items).toHaveLength(0);
+
+    // Advance plant, Stop, then Run again: notice appears with Reset plant disabled while running
+    timeMs = 200;
+    await dom.act(async () => r.sessions[0]!.stop());
+    await dom.act(async () => r.sessions[0]!.start());
+    const itemsAfterSecondRun = useNotifications.getState().items;
+    expect(itemsAfterSecondRun).toHaveLength(1);
+    expect(itemsAfterSecondRun[0]?.status).toBe('warning');
+    expect(itemsAfterSecondRun[0]?.recover?.label).toBe(dom.t('plant.panel.resetPlant'));
+    expect(itemsAfterSecondRun[0]?.recover?.disabled).toBe(true);
+    // the notice action follows the rule of the toolbar's Reset plant in every state
+    const toolbarReset = () => (document.querySelector('[data-plant-reset]') as HTMLButtonElement).disabled;
+    const noticeReset = () => Boolean(useNotifications.getState().items[0]?.recover?.disabled);
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
+
+    // Pause / Resume does not add a second notice
+    await dom.act(async () => r.sessions[0]!.pause());
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
+    await dom.act(async () => r.sessions[0]!.resume());
+    expect(useNotifications.getState().items).toHaveLength(1);
+
+    // a fault keeps both disabled, as the toolbar does until Stop
+    await dom.act(async () => r.sessions[0]!.emit({ kind: 'state', state: 'faulted' }));
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
+
+    // Stop enables Reset plant in the notice; clicking it resets the plant and dismisses the notice
+    await dom.act(async () => r.sessions[0]!.stop());
+    expect(useNotifications.getState().items[0]?.recover?.disabled).toBe(false);
+    expect(toolbarReset()).toBe(false);
+    await dom.act(async () => useNotifications.getState().items[0]!.recover!.run());
+    expect(timeMs).toBe(0);
+    expect(useNotifications.getState().items).toHaveLength(0);
+
+    // Step from stopped when plant is not initial also shows the notice, and unmounting dismisses it
+    timeMs = 150;
+    await dom.act(async () => r.sessions[0]!.step());
+    expect(useNotifications.getState().items).toHaveLength(1);
+    view.unmount();
+    expect(useNotifications.getState().items).toHaveLength(0);
   });
 });

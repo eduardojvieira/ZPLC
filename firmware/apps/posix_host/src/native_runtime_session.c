@@ -176,6 +176,8 @@ static void session_reset_counters(zplc_native_runtime_session_t *session) {
   memset(session->task_consecutive_misses, 0, sizeof(session->task_consecutive_misses));
   memset(session->task_next_release_ms, 0, sizeof(session->task_next_release_ms));
   zplc_sched_core_reset_counters(&session->core);
+  session->scenario_tick_base_ms = 0U;
+  session->scenario_tick_next_ms = 0U;
 }
 
 /* The writes that wait for a scan, and the scan that a breakpoint holds, belong to the run that ends: a stop, a reset, a
@@ -1917,6 +1919,12 @@ static int handle_scenario_step(zplc_native_runtime_session_t *session, const zp
   /* The first step releases every task; after it each task is released at its own interval (RT-015). A step at
      * which no task is due runs no batch: the images and the scan counts stay as they are. */
   first_release = session->scenario_timestamp_started == 0U;
+  /* The first step of a stopped session is a new run, as execution.start and zplc_sched_start() on a board: its first scan
+   * has the first-scan flag and the counts of the run start again. Memory is untouched, RETAIN and the other variables alike. */
+  if (first_release && session->state == ZPLC_NATIVE_SESSION_IDLE) {
+    zplc_sched_core_begin_run(&session->core);
+    session->scenario_tick_base_ms = session->scenario_tick_next_ms;
+  }
   /* The held scan finishes the tasks it stopped in; their release was marked when the scan began. */
   if (continuing && session->multirate != 0U && held_tasks != 0U) {
     due = held_tasks;
@@ -1925,7 +1933,7 @@ static int handle_scenario_step(zplc_native_runtime_session_t *session, const zp
   }
   session_plan_batch(session, due, request->at_ms, first_release, &batch);
   if (due != 0U) {
-    zplc_hal_posix_set_tick_override(request->at_ms);
+    zplc_hal_posix_set_tick_override(session->scenario_tick_base_ms + request->at_ms);
     run_result = session_run_batch(session, &batch, 0);
     zplc_hal_posix_clear_tick_override();
     if (run_result < 0) {
@@ -1947,6 +1955,7 @@ static int handle_scenario_step(zplc_native_runtime_session_t *session, const zp
 
   session->scenario_timestamp_started = 1U;
   session->scenario_last_timestamp_ms = request->at_ms;
+  session->scenario_tick_next_ms = session->scenario_tick_base_ms + request->at_ms + session->scan_interval_ms;
   session->last_scan_tick_ms = request->at_ms;
   session->state = ZPLC_NATIVE_SESSION_PAUSED;
   if (event != NULL && event_size > 0U) {

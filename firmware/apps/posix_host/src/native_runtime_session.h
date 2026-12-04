@@ -98,6 +98,11 @@ typedef struct {
   uint32_t scan_interval_ms;
   uint32_t last_scan_tick_ms;
   uint32_t scenario_last_timestamp_ms;
+  /* The program tick of a scenario scan is scenario_tick_base_ms + at_ms. A new run after STOP starts at_ms at 0 again and the
+   * base at scenario_tick_next_ms, one interval after the last scan, so the tick a program reads never goes backwards, as on
+   * a board. A load and a reset clear both. */
+  uint32_t scenario_tick_base_ms;
+  uint32_t scenario_tick_next_ms;
   uint32_t missed_interval_count;
   uint32_t last_dispatch_lateness_ms;
   uint32_t program_generation;

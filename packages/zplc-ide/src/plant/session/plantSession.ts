@@ -22,7 +22,9 @@ export const PLANT_WASM_GAPS: readonly string[] = [];
 export interface PlantSessionPorts {
   core: PlantCore;
   runtime: PlantRuntimePort & {
-    /** Returns the runtime to idle (a native session leaves `scenario.step` paused); the session needs it to hand the clock back. */
+    /** Returns the runtime to idle without discarding RETAIN (matching board STOP). */
+    stop?(): Promise<void>;
+    /** Cold restart: returns the runtime to idle and discards RETAIN. */
     reset(): Promise<void>;
   };
   map: PlantMapV2;
@@ -126,6 +128,7 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
   const fault = (error: unknown) => setState('faulted', message(error));
 
   let epoch = 0;
+  let starting: Promise<void> | undefined;
   function run(): void {
     const mine = ++epoch;
     const previous = loop;
@@ -158,10 +161,12 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
 
   /** Steps queue: each waits for the one before, so two calls never run a scan at once. */
   let stepChain: Promise<void> = Promise.resolve();
-  async function stepOnce(): Promise<void> {
+  let stops = 0;
+  async function stepOnce(stopsAtCall: number): Promise<void> {
     if (state === 'running') throw new Error('plant: pause the session before stepping');
-    if (state === 'idle') {
-      await open();
+    // a stop that came after this step was asked ends it; a step asked on a stopped or faulted session is a new run
+    if (state === 'idle' || ((state === 'stopped' || state === 'faulted') && stops === stopsAtCall)) {
+      await prepare(true);
       state = 'paused';
       emit({ kind: 'state', state });
     }
@@ -176,14 +181,31 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
     }
   }
 
-  async function close(): Promise<void> {
+  async function closeOnce(fromStep: boolean, coldReset: boolean): Promise<void> {
     await settle();
-    await stepChain;
+    if (!fromStep) await stepChain; // a step that prepares the session is itself the head of that chain
     exchanged = false;
-    if (!clockVirtual) return;
+    if (!clockVirtual) {
+      if (coldReset) await runtime.reset();
+      return;
+    }
     clockVirtual = false;
-    await runtime.reset();
+    if (coldReset || !runtime.stop) await runtime.reset();
+    else await runtime.stop();
     await runtime.setClockMode('free');
+  }
+  /** Closes queue: a second close (a press of Stop twice, a Run right after Stop) waits for the first to give the clock back. */
+  let closing: Promise<void> = Promise.resolve();
+  const close = (fromStep = false, coldReset = false) => (closing = closing.then(() => closeOnce(fromStep, coldReset)));
+
+  /**
+   * Prepares the session as Run does: a session that is stopped or faulted is closed (stopped or reset, the clock handed back),
+   * then opened again, so the program's run is new (its clock and `scans` at 0) while the plant core is untouched and continues
+   * where it stood. On Stop then Run, RETAIN variables keep their values as on a board; only Reset cold-restarts.
+   */
+  async function prepare(fromStep = false): Promise<void> {
+    if (state === 'stopped' || state === 'faulted') await close(fromStep, state === 'faulted');
+    await open();
   }
 
   const session: PlantSessionHandle = {
@@ -204,8 +226,11 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
     },
     settled: settle,
     async start() {
-      if (state !== 'idle') throw new Error(`plant: cannot start a session that is ${state}; reset it first`);
-      await open();
+      if (state === 'running') return;
+      if (state !== 'idle' && state !== 'stopped' && state !== 'faulted')
+        throw new Error(`plant: cannot start a session that is ${state}; resume it`);
+      await (starting ??= prepare().finally(() => (starting = undefined)));
+      if ((state as PlantSessionState) === 'running') return; // a press of Run that joined the one before
       setState('running');
       run();
     },
@@ -218,19 +243,22 @@ export function createPlantSession(ports: PlantSessionPorts): PlantSessionHandle
       run();
     },
     step() {
-      const queued = stepChain.then(stepOnce);
+      const stopsAtCall = stops;
+      const queued = stepChain.then(() => stepOnce(stopsAtCall));
       stepChain = queued.catch(() => undefined);
       return queued;
     },
     async stop() {
       if (state === 'idle' || state === 'stopped') return;
+      const wasFaulted = state === 'faulted';
+      stops += 1;
       setState('stopped');
-      await close();
+      await close(false, wasFaulted);
     },
     async reset() {
       if (state !== 'idle') {
         if (state !== 'stopped') setState('stopped');
-        await close();
+        await close(false, true);
       }
       core.reset();
       pacer.reset();

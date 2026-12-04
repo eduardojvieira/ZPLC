@@ -116,7 +116,7 @@ export function programTransport(controller: DebugController): Transport {
   );
 }
 
-function plantState(state: PlantSessionState): TransportState {
+export function plantState(state: PlantSessionState): TransportState {
   return state === 'idle' ? 'stopped' : state;
 }
 
