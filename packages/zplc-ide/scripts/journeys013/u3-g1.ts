@@ -28,6 +28,33 @@ async function practiceFromReadingPage(app: App): Promise<void> {
   await app.click(css('[data-learn-reading-practice]'), 'Practice on the reading page');
 }
 
+/**
+ * Puts the program in the editor until the project holds it. An edit made in the moment after the editor shows and before it is
+ * wired to the project is lost (nightly 47340642294, Windows): the editor's own sync puts the stored text back (CodeEditor.tsx,
+ * "A kept model can be older than the store"), or the editor keeps the text while the project never hears of it, and Check then
+ * grades the starter. The edit is made again until the tab of the program marks it as changed, the sign that the project holds it.
+ */
+async function putProgram(app: App, text: string): Promise<void> {
+  await app.until(
+    'the editor with the program',
+    async () =>
+      (await app.eval<boolean>(
+        `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
+      )) || undefined,
+    30_000,
+  );
+  await app.until('the tab to mark the edited program as changed', async () => {
+    const tab = `document.querySelector('[role="tab"][aria-selected="true"][id^="editor-tab-file:"]')`;
+    if ((await app.eval<string>(`${tab}?.textContent ?? ''`)).includes('*')) return true;
+    await app.eval(
+      `(async () => { const monaco = await ${MONACO_MODULE}; const model = monaco.editor.getEditors()[0]?.getModel(); ` +
+        `if (!model) return; const text = ${JSON.stringify(text)}; if (model.getValue() === text) model.setValue(''); ` +
+        `model.setValue(text); })()`,
+    );
+    return undefined;
+  });
+}
+
 /** Journeys of task U3-G1 (plan-u3.md): the Guide, one stage at a time, checks and offers the next lesson (GDE-003, GDE-008). */
 export const journeysU3G1: Journey[] = [
   {
@@ -69,18 +96,7 @@ export const journeysU3G1: Journey[] = [
       assert(await inGuide(app, `guide.querySelector('[data-guide-next-lesson]') === null`), 'Next lesson is offered before a pass.');
 
       // changes the program: the reference solution, in the editor, saved
-      await app.until(
-        'the editor with the program',
-        async () =>
-          (await app.eval<boolean>(
-            `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
-          )) || undefined,
-        30_000,
-      );
-      await app.eval(
-        `(async () => { const monaco = await ${MONACO_MODULE}; ` +
-          `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
-      );
+      await putProgram(app, solution);
       await pressMod(app, 'Ctrl+S');
 
       // Check from the Guide, the results panel left closed
@@ -173,18 +189,7 @@ export const journeysU3G1: Journey[] = [
       assert(await inGuide(app, `guide.querySelector('[data-guide-next-lesson]') === null`), 'Next lesson is offered before a pass.');
 
       // changes the program and does NOT save it: Check saves it by the preference "Save before build and run" (Always)
-      await app.until(
-        'the editor with the program',
-        async () =>
-          (await app.eval<boolean>(
-            `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
-          )) || undefined,
-        30_000,
-      );
-      await app.eval(
-        `(async () => { const monaco = await ${MONACO_MODULE}; ` +
-          `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
-      );
+      await putProgram(app, solution);
       await app.until(
         'Check to be enabled with the document unsaved',
         async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
@@ -303,18 +308,7 @@ export const journeysU3G1: Journey[] = [
       assert(seen.failedRows > 0, `${evidence} lists no failed assertion: ${failedRun}`);
 
       // 3. Fix the program, Check again (it saves the program), and the passed run replaces the failed one
-      await app.until(
-        'the editor with the program',
-        async () =>
-          (await app.eval<boolean>(
-            `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
-          )) || undefined,
-        30_000,
-      );
-      await app.eval(
-        `(async () => { const monaco = await ${MONACO_MODULE}; ` +
-          `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
-      );
+      await putProgram(app, solution);
       await app.until(
         'Check to be enabled on the fixed program',
         async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
