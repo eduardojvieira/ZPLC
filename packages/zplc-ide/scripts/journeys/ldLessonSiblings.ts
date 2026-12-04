@@ -50,12 +50,12 @@ async function saveAndCheck(app: App): Promise<void> {
     async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
   );
   await app.click(css(`${GUIDE} [data-learn-check]`), 'Check in the Guide');
-  // the lesson was never checked before, so the first grade the Guide shows is the grade of this Check
+  // the lesson was never checked before, so the first grade other than not-run is the grade of this Check
   const grade = await app.until(
     'the Guide to grade the program',
     async () =>
       (await app.eval<string | null>(
-        `document.querySelector('${GUIDE} [data-learn-grade="passed"], ${GUIDE} [data-learn-grade="failed"]')` +
+        `document.querySelector('${GUIDE} [data-learn-grade]:not([data-learn-grade="not-run"])')` +
           `?.getAttribute('data-learn-grade') ?? null`,
       )) ?? undefined,
     120_000,
