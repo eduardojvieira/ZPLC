@@ -325,7 +325,14 @@ describe('rules, each failing when broken', () => {
 
   test('grows: the starter counts its program and every other ST and IL file of its src folder', () => {
     const program = ['PROGRAM P', 'VAR', '    X : BOOL;', 'END_VAR', 'END_PROGRAM'].join('\n');
-    const bench = ['FUNCTION_BLOCK Bench', 'VAR_INPUT', '    A : BOOL;', 'END_VAR', ...Array(29).fill('A := NOT A;'), 'END_FUNCTION_BLOCK'].join('\n');
+    const bench = [
+      'FUNCTION_BLOCK Bench',
+      'VAR_INPUT',
+      '    A : BOOL;',
+      'END_VAR',
+      ...Array(29).fill('A := NOT A;'),
+      'END_FUNCTION_BLOCK',
+    ].join('\n');
     const il = ['FUNCTION_BLOCK Twin', 'VAR', '    B : BOOL;', 'END_VAR', 'LD B', 'ST B', 'END_FUNCTION_BLOCK'].join('\n');
     const sources = { 'src/P.st': program, 'src/Bench.st': bench, 'src/lib/Twin.il': il, 'src/notes.json': '{"a": 1}' };
     expect(starterProjectStatements('src/P.st', { 'src/P.st': program })).toEqual({ statements: 0, graphic: false });
@@ -335,7 +342,12 @@ describe('rules, each failing when broken', () => {
     expect(rows[0]!.offences.grows).toBe('29 starter statements, last of module 1 in p');
     // A graphic program keeps its own count: one rung and a second file of one statement are two.
     const ld = JSON.stringify({ rungs: [{ grid: [[{ element: { type: 'contact' } }]] }] });
-    expect(starterProjectStatements('src/main.ld.json', { 'src/main.ld.json': ld, 'src/Help.st': 'FUNCTION_BLOCK H\nVAR X : BOOL; END_VAR\nX := TRUE;\nEND_FUNCTION_BLOCK' })).toEqual({
+    expect(
+      starterProjectStatements('src/main.ld.json', {
+        'src/main.ld.json': ld,
+        'src/Help.st': 'FUNCTION_BLOCK H\nVAR X : BOOL; END_VAR\nX := TRUE;\nEND_FUNCTION_BLOCK',
+      }),
+    ).toEqual({
       statements: 2,
       graphic: true,
     });
