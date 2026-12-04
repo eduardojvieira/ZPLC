@@ -105,9 +105,12 @@ describe('arithmetic on UPTIME and CYCLE_TIME converts to REAL and LREAL', () =>
 
 describe('VAR_EXTERNAL in a FUNCTION_BLOCK and a METHOD, as in a PROGRAM', () => {
     const inBlock = (pre: string, external: string, own = '') =>
-        `${pre}FUNCTION_BLOCK B\nVAR_EXTERNAL ${external} END_VAR\n${own}\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR b : B; END_VAR\nb();\nEND_PROGRAM\n`;
+        `${pre}FUNCTION_BLOCK B\nVAR_EXTERNAL ${external} END_VAR\n${own}\nEND_FUNCTION_BLOCK\nPROGRAM P\nVAR b : B; ` +
+        `END_VAR\nb();\nEND_PROGRAM\n`;
     const inMethod = (pre: string, external: string, own = '', member = '') =>
-        `${pre}FUNCTION_BLOCK B\n${member}\nMETHOD M : INT\nVAR_EXTERNAL ${external} END_VAR\n${own}\nM := 1;\nEND_METHOD\nEND_FUNCTION_BLOCK\n` +
+        `${pre}FUNCTION_BLOCK B\n${member}\nMETHOD M : INT\nVAR_EXTERNAL ${
+            external
+        } END_VAR\n${own}\nM := 1;\nEND_METHOD\nEND_FUNCTION_BLOCK\n` +
         'PROGRAM P\nVAR b : B; n : INT; END_VAR\nn := b.M();\nEND_PROGRAM\n';
     for (const [type, base] of [
         ['AL', 'INT'],
