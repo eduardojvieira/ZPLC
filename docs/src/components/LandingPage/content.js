@@ -200,35 +200,30 @@ const landingPageContent = {
           code: 'ST',
           name: 'Structured Text',
           text: 'A text editor for the Pascal-like language. While the program runs, each variable shows its value beside its line.',
-          alt: 'The Structured Text editor of ZPLC with the Blinky example.',
           reference: 'Structured Text reference',
         },
         {
           code: 'IL',
           name: 'Instruction List',
           text: 'The assembly-like language in the same text editor, with breakpoints on a line and values to watch and force.',
-          alt: 'The Instruction List editor of ZPLC with the Blinky example.',
           reference: 'Instruction List reference',
         },
         {
           code: 'LD',
           name: 'Ladder Diagram',
           text: 'Build rungs from the toolbox or the keyboard. While the program runs, each rung shows the values that flow through it.',
-          alt: 'The Ladder Diagram editor of ZPLC with the Blinky example: four rungs and a toolbox of contacts and coils.',
           reference: 'Ladder Diagram reference',
         },
         {
           code: 'FBD',
           name: 'Function Block Diagram',
           text: 'Place blocks on a canvas and wire them, with the mouse or the keyboard. Online values appear on the wires while it runs.',
-          alt: 'The Function Block Diagram editor of ZPLC with the Blinky example: two timers and logic gates.',
           reference: 'Function Block Diagram reference',
         },
         {
           code: 'SFC',
           name: 'Sequential Function Chart',
           text: 'Draw steps, transitions and actions, and edit them from the keyboard. The chart marks the active steps while it runs.',
-          alt: 'The Sequential Function Chart editor of ZPLC with the Blinky example.',
           reference: 'Sequential Function Chart reference',
         },
       ],
@@ -238,10 +233,6 @@ const landingPageContent = {
       lead:
         'The simulator is the ZPLC runtime itself, compiled for your computer and bundled with the application. Run a program, ' +
         'stop it where you want, step through it and read every value. You need no board on the desk.',
-      shotAlt:
-        'Two details of the ZPLC application running the motor lesson in the simulator: the code with its live values, and the ' +
-        'Live I/O faceplate with a switch and a push button for each input.',
-      caption: 'The motor lesson in the simulator: live values on the code, and the Live I/O faceplate under it.',
       rungs: [
         {
           title: 'A breakpoint in any language',
@@ -639,7 +630,6 @@ const landingPageContent = {
           text:
             'Un editor de texto para el lenguaje de estilo Pascal. Mientras el programa se ejecuta, cada variable muestra su valor ' +
             'junto a su línea.',
-          alt: 'El editor de texto estructurado de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de texto estructurado',
         },
         {
@@ -648,7 +638,6 @@ const landingPageContent = {
           text:
             'El lenguaje de estilo ensamblador en el mismo editor de texto, con puntos de parada en una línea y valores para ' +
             'observar y forzar.',
-          alt: 'El editor de lista de instrucciones de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de lista de instrucciones',
         },
         {
@@ -657,9 +646,6 @@ const landingPageContent = {
           text:
             'Arme peldaños desde la caja de herramientas o el teclado. Mientras el programa se ejecuta, cada peldaño muestra los ' +
             'valores que pasan por él.',
-          alt:
-            'El editor de diagrama de escalera de ZPLC con el ejemplo Blinky: cuatro peldaños y una caja de herramientas con ' +
-            'contactos y bobinas.',
           reference: 'Referencia de diagrama de escalera',
         },
         {
@@ -668,7 +654,6 @@ const landingPageContent = {
           text:
             'Coloque bloques en un lienzo y conéctelos, con el ratón o el teclado. Los valores en línea aparecen sobre los cables ' +
             'mientras se ejecuta.',
-          alt: 'El editor de diagrama de bloques de función de ZPLC con el ejemplo Blinky: dos temporizadores y compuertas lógicas.',
           reference: 'Referencia de diagrama de bloques de función',
         },
         {
@@ -677,7 +662,6 @@ const landingPageContent = {
           text:
             'Dibuje pasos, transiciones y acciones, y edítelos desde el teclado. El diagrama marca los pasos activos mientras se ' +
             'ejecuta.',
-          alt: 'El editor de diagrama funcional secuencial de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de diagrama funcional secuencial',
         },
       ],
@@ -687,10 +671,6 @@ const landingPageContent = {
       lead:
         'El simulador es el propio runtime de ZPLC, compilado para su computadora e incluido con la aplicación. Ejecute un ' +
         'programa, deténgalo donde quiera, avance paso a paso y lea cada valor. No necesita ninguna placa sobre la mesa.',
-      shotAlt:
-        'Dos detalles de la aplicación ZPLC con la lección del motor en el simulador: el código con sus valores en vivo y el ' +
-        'panel de E/S en vivo, con un interruptor y un pulsador para cada entrada.',
-      caption: 'La lección del motor en el simulador: valores en vivo sobre el código y, debajo, el panel de E/S en vivo.',
       rungs: [
         {
           title: 'Un punto de parada en cualquier lenguaje',
@@ -980,15 +960,8 @@ export function getLandingPageContent(locale) {
       items: content.languages.items.map((item, index) => ({
         ...item,
         id: languageIds[index],
-        shot: `editors/${languageIds[index]}-${lang}.png`,
-        shotDark: `editors/${languageIds[index]}-${lang}-dark.png`,
         to: `/docs/reference/language-${languageIds[index]}`,
       })),
-    },
-    debug: {
-      ...content.debug,
-      // a recorded capture of the application (docs/static/img/screen-reader-check/2026-10-20/results.json)
-      shot: `screen-reader-check/2026-10-20/${lang}-9-plant-at-speed.png`,
     },
     learn: {
       ...content.learn,
