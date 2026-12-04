@@ -1917,6 +1917,11 @@ static int handle_scenario_step(zplc_native_runtime_session_t *session, const zp
   /* The first step releases every task; after it each task is released at its own interval (RT-015). A step at
      * which no task is due runs no batch: the images and the scan counts stay as they are. */
   first_release = session->scenario_timestamp_started == 0U;
+  /* The first step of a stopped session is a new run, as execution.start and zplc_sched_start() on a board: its first scan
+   * has the first-scan flag and the counts of the run start again. Memory is untouched, RETAIN and the other variables alike. */
+  if (first_release && session->state == ZPLC_NATIVE_SESSION_IDLE) {
+    zplc_sched_core_begin_run(&session->core);
+  }
   /* The held scan finishes the tasks it stopped in; their release was marked when the scan began. */
   if (continuing && session->multirate != 0U && held_tasks != 0U) {
     due = held_tasks;

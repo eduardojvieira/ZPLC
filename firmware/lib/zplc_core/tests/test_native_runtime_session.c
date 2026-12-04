@@ -4880,8 +4880,8 @@ static void test_clock_set_refused_while_running(void) {
 }
 
 /* STOP then a new run on the virtual clock behaves as zplc_sched_stop() then zplc_sched_start() on a board: the first
- * scan of the new run has the first-scan flag (the compiler initialises the non-retained variables there) and the
- * RETAIN region keeps its values. Output byte 4 holds the first-scan bit of the scan; RETAIN byte 0 counts scans. */
+ * scan of the new run has the first-scan flag and memory, the RETAIN region included, keeps its
+ * values. Output byte 4 holds the first-scan bit of the scan; RETAIN byte 0 counts scans. */
 static void test_scenario_run_after_stop_begins_a_new_run(void) {
   zplc_native_runtime_session_t session;
   char response[8192];
