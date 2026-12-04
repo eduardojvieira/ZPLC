@@ -24,13 +24,13 @@ export const studioDocumentsEs: Record<keyof typeof studioDocumentsEn, string> =
   'studio.document.splitRight': 'Dividir a la derecha',
   'studio.document.moveToOther': 'Mover al otro grupo',
   'studio.document.maximise': 'Maximizar el documento',
-  'studio.document.maximised': 'El documento está maximizado. Usa el mismo comando otra vez para restaurar el diseño.',
+  'studio.document.maximised': 'El documento está maximizado. Use el mismo comando otra vez para restaurar el diseño.',
   'studio.plant.views': 'Vista de la planta',
   'studio.plant.close': 'Cerrar la planta',
   'studio.plant.live': 'En vivo',
   'studio.plant.replay': 'Repetición',
   'studio.plant.empty':
-    'Todavía no hay una planta para mostrar. Abre una lección con planta, o ejecuta las pruebas del proyecto para grabar una repetición.',
+    'Todavía no hay una planta para mostrar. Abra una lección con planta, o ejecute las pruebas del proyecto para grabar una repetición.',
   'studio.plant.showTests': 'Mostrar las pruebas',
   'studio.plant.openScene': 'Abrir una escena',
 };

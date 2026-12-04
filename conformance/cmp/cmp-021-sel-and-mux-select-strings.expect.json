@@ -1,0 +1,16 @@
+{
+  "requirement": "CMP-021",
+  "title": "SEL and MUX of strings store the selected text in a STRING",
+  "matrix": ["functions.selection-limit-and-sqrt-functions", "functions.string-functions"],
+  "note": "IEC 61131-3 table 27: SEL returns IN0 when G is FALSE and IN1 when G is TRUE, MUX returns the input that K selects, for any type; the text of the selected input is copied into the STRING and the inputs keep their values",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    { "at": "%QX0.0", "type": "BOOL", "value": true },
+    { "at": "%QX0.1", "type": "BOOL", "value": true },
+    { "at": "%QX0.2", "type": "BOOL", "value": true },
+    { "at": "%QX0.3", "type": "BOOL", "value": true },
+    { "at": "%QX0.4", "type": "BOOL", "value": true }
+  ],
+  "warnings": []
+}

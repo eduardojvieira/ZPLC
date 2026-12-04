@@ -24,6 +24,10 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the sidebar is now
+  **Show the plant sidebar**, and **Show the plant** still opens the plant beside the program.
+- A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view said "tú"
+  ("Detén la planta", "Elige otro nombre"); they now say "usted" ("Detenga la planta", "Elija otro nombre").
 - The command palette keeps the typing focus: when a file you just opened finishes opening after you open the palette again, what you type stays in the palette and nothing goes into the open file.
 - In a project with a plant, Run after Stop (or after a fault) starts the program again instead of ending in Fault with "cannot start a session that is stopped; reset it first". Stop is not Reset: as on a board, the program starts a new run with the values its variables had, `RETAIN` and the others alike (`RETAIN` stored at Stop), while the plant continues from where it stood, and ZPLC shows a notice with **Reset plant** when the scene is not in its initial state; Reset plant returns the scene to its initial state and Reset performs a cold restart. Run after a fault starts with that Reset, so the `RETAIN` variables return to their declared values. The clock of the program goes on from where it stood, so a timer that was running measures one more scan instead of ending at once. Step on a stopped or faulted plant prepares a new run the same way and runs its first scan.
 - A function block on a Ladder rung now keeps its rung power when you save its parameters (such as a timer preset): in 2.0.1 and earlier, saving any parameter without an explicit `CONNECTED` input left the block's default power input (`IN` on timers, `CLK` on edge triggers, `CU`/`CD` on counters, `EN` on communication blocks) disconnected, so the block built without an error and never started. The bistables `SR` and `RS` never took rung power at all; they now take it on `S1` and `S`. The element properties panel now lets you edit every input and output pin of any function block (including counters' `CU`, `CD`, `R`, `LD`, `PV`, `QU`, `QD`, `CV` and project blocks) without adding unset defaults, and contacts can read any `BOOL` output of a block instance (such as `C1.QU` or `C1.QD`), not only `.Q`.
@@ -137,8 +141,8 @@ are accepted as before.
 
 ### Known limits
 
-- `SEL` and `MUX` do not select strings in any language. In FBD and Ladder the build refuses them with `STRING` and says
-  to use an `IF` in Structured Text.
+- In FBD and Ladder, `SEL` and `MUX` do not select strings: the build refuses them with `STRING` and says to use an `IF` in
+  Structured Text, where `s := SEL(b, s, t)` and `s := MUX(n, s, t)` work.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`.

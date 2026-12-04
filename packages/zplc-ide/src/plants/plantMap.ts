@@ -150,7 +150,8 @@ function validateV2(value: Record<string, unknown>, problems: string[]): void {
     return;
   }
   for (const [name, signal] of Object.entries(signals)) checkSignal(name, signal, problems);
-  // A scene does not exist yet (2.1): for a scene target only the shape and the signal declarations are validated above.
+  // A scene target is checked here for shape and signal declarations only: the map editor checks it against the signals of the
+  // scene and the program (plant/editor/mapEditor.ts).
   // The signals of a 2.0 plant are fixed, all BOOL, by direction.
   if (kind === undefined) return;
   const model = PLANT_MODELS[kind];
