@@ -242,6 +242,8 @@ interface FunctionInfo {
  */
 interface CodeGenState {
     symbols: SymbolTable;
+    /** Set while a REAL or an LREAL receives a value built on LEN, FIND or STRCMP: they are typed INT there (untypedIntegerType). */
+    textIntegersTyped?: boolean;
     output: AsmLine[];
     labelCounter: number;
     initFlagAddr: number;
@@ -3697,11 +3699,11 @@ function functionResultType(state: CodeGenState, expr: FunctionCall): string {
         case 'NAND':
         case 'NOR':
             return 'BOOL';
-        // the integer results: a value that is stored in a REAL is converted, as an INT variable is
+        // an INT only inside a value that a REAL or an LREAL receives; elsewhere untyped, as in 2.0 (untypedIntegerType)
         case 'LEN':
         case 'FIND':
         case 'STRCMP':
-            return 'INT';
+            return state.textIntegersTyped ? 'INT' : UNKNOWN_TYPE;
         case 'AND_WORD':
         case 'OR_WORD':
         case 'XOR_WORD':
@@ -4014,31 +4016,35 @@ function emitAsDouble(state: CodeGenState, expr: Expression, type: string): void
     emitConvertTop(state, type, 'LREAL');
 }
 
-/** UPTIME() or CYCLE_TIME(), or integer arithmetic on them and literals only: a DINT that staticType leaves untyped. */
-function isClockInteger(state: CodeGenState, expr: Expression): boolean {
+/**
+ * The integer type of a standard result that staticType leaves untyped, as it was in 2.0: the DINT of UPTIME() and
+ * CYCLE_TIME(), the INT of LEN, FIND and STRCMP, and integer arithmetic on them and on literals only. Only a REAL or an
+ * LREAL that receives the value asks for it; everywhere else these results build as they did.
+ */
+function untypedIntegerType(state: CodeGenState, expr: Expression): string | undefined {
     switch (expr.kind) {
         case 'FunctionCall': {
-            if (state.functionTable.has(expr.name) || implicitMethodCall(state, expr)) return false;
+            if (state.functionTable.has(expr.name) || implicitMethodCall(state, expr)) return undefined;
             const name = expr.name.toUpperCase();
-            if (name === 'UPTIME' || name === 'CYCLE_TIME') return true;
-            return (
-                ['SHL', 'SHR', 'ROL', 'ROR'].includes(name) && expr.args.length > 0 && isClockInteger(state, argumentValue(expr.args[0]!))
-            );
+            if (name === 'UPTIME' || name === 'CYCLE_TIME') return 'DINT';
+            if (name === 'LEN' || name === 'FIND' || name === 'STRCMP') return 'INT';
+            return ['SHL', 'SHR', 'ROL', 'ROR'].includes(name) && expr.args.length > 0
+                ? untypedIntegerType(state, argumentValue(expr.args[0]!))
+                : undefined;
         }
         case 'UnaryExpr':
-            return expr.operator === 'NEG' && isClockInteger(state, expr.operand);
+            return expr.operator === 'NEG' ? untypedIntegerType(state, expr.operand) : undefined;
         case 'BinaryExpr': {
-            if (!['ADD', 'SUB', 'MUL', 'DIV', 'MOD'].includes(expr.operator)) return false;
-            const left = isClockInteger(state, expr.left);
-            const right = isClockInteger(state, expr.right);
-            return (
-                (left || right) &&
-                (left || constantInteger(expr.left) !== undefined) &&
-                (right || constantInteger(expr.right) !== undefined)
-            );
+            if (!['ADD', 'SUB', 'MUL', 'DIV', 'MOD'].includes(expr.operator)) return undefined;
+            const left = untypedIntegerType(state, expr.left);
+            const right = untypedIntegerType(state, expr.right);
+            if (left === undefined && right === undefined) return undefined;
+            if (left === undefined && constantInteger(expr.left) === undefined) return undefined;
+            if (right === undefined && constantInteger(expr.right) === undefined) return undefined;
+            return commonType(left ?? LITERAL_INT, right ?? LITERAL_INT);
         }
         default:
-            return false;
+            return undefined;
     }
 }
 
@@ -4049,12 +4055,27 @@ function isClockInteger(state: CodeGenState, expr: Expression): boolean {
  * loses its high word).
  */
 function emitConverted(state: CodeGenState, expr: Expression, target: string): void {
-    let type = staticType(state, expr);
-    // UPTIME and CYCLE_TIME give a DINT. They are not typed in general: programs that build today store them in a TIME.
-    // Into a REAL or an LREAL the integer converts, as the integer in a variable does.
-    if ((type === UNKNOWN_TYPE || type === LITERAL_INT) && (target === 'REAL' || target === 'LREAL') && isClockInteger(state, expr)) {
-        type = 'DINT';
+    const type = staticType(state, expr);
+    // UPTIME, CYCLE_TIME, LEN, FIND and STRCMP are not typed in general: programs that build today store them in a BOOL
+    // or a TIME. Into a REAL or an LREAL the integer converts, as the integer in a variable does.
+    const integer =
+        (type === UNKNOWN_TYPE || type === LITERAL_INT) && (target === 'REAL' || target === 'LREAL') && !state.textIntegersTyped
+            ? untypedIntegerType(state, expr)
+            : undefined;
+    if (integer === undefined) {
+        emitConvertedFrom(state, expr, target, type);
+        return;
     }
+    state.textIntegersTyped = true;
+    try {
+        emitConvertedFrom(state, expr, target, integer);
+    } finally {
+        state.textIntegersTyped = false;
+    }
+}
+
+/** emitConverted for a value of static type `type`. */
+function emitConvertedFrom(state: CodeGenState, expr: Expression, target: string, type: string): void {
     const info = numericInfo(type);
     const sourceBits = info?.bits ?? 32;
 
