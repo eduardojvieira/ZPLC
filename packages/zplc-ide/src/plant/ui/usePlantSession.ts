@@ -9,7 +9,7 @@ import type { DebugController } from '../../hooks/debugControllerTypes';
 import { t } from '../../i18n';
 import { validatePlantMap, type PlantMapV2 } from '../../plants/plantMap';
 import { listIoMap } from '../../runtime/ioMap';
-import { plantTransport, type TransportState } from '../../runtime/transport';
+import { plantState, plantTransport, type TransportState } from '../../runtime/transport';
 import { useNotifications } from '../../store/notifications';
 import { useIDEStore } from '../../store/useIDEStore';
 import { registerPlantTransport } from '../../store/useTransport';
@@ -258,6 +258,10 @@ export function jsonBreakAt(text: string): { line: number; column: number } | un
   return { line: before.split('\n').length, column: i - before.lastIndexOf('\n') };
 }
 
+/** Reset plant is offered only while the program is stopped: the Plant toolbar button and the action of the plant-continues notice
+ * follow this one rule. */
+export const canResetPlant = (state: TransportState): boolean => state === 'stopped';
+
 export function usePlantSession(
   controller: DebugController | undefined,
   ref: SceneRef,
@@ -376,7 +380,7 @@ export function usePlantSession(
       if (event.kind === 'state') {
         const prev = prevState;
         prevState = event.state;
-        const canResetPlant = event.state === 'stopped' || event.state === 'faulted';
+        const resettable = canResetPlant(plantState(event.state));
         const startingNewRun =
           (prev === 'idle' || prev === 'stopped' || prev === 'faulted') && (event.state === 'running' || event.state === 'paused');
         if (startingNewRun && !isPlantInitial(core)) {
@@ -388,7 +392,7 @@ export function usePlantSession(
             details: 'output',
             recover: {
               label: t('plant.panel.resetPlant'),
-              disabled: !canResetPlant,
+              disabled: !resettable,
               run: () => {
                 core.reset();
                 push(core.snapshot());
@@ -399,7 +403,7 @@ export function usePlantSession(
         } else if (event.state === 'idle') {
           useNotifications.getState().dismissKind('plant');
         } else {
-          useNotifications.getState().setRecoveryDisabled('plant', !canResetPlant);
+          useNotifications.getState().setRecoveryDisabled('plant', !resettable);
         }
       }
     });
