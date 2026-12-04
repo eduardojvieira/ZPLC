@@ -851,6 +851,108 @@ export const NE_STRING_FN: FunctionDef = {
 // Exports
 // ============================================================================
 
+/**
+ * What each string function takes and gives: the parameter names and types in call order, and the result type. The code
+ * generator checks every call against it (the argument count and the type of each argument); reference.test.ts holds it
+ * equal to the reference page of the function.
+ */
+export const STRING_SIGNATURES: Record<
+    string,
+    { params: ReadonlyArray<readonly [name: string, type: 'STRING' | 'INT']>; returns: string }
+> = {
+    LEN: { params: [['S', 'STRING']], returns: 'INT' },
+    CONCAT: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+        ],
+        returns: 'STRING',
+    },
+    LEFT: {
+        params: [
+            ['S', 'STRING'],
+            ['N', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    RIGHT: {
+        params: [
+            ['S', 'STRING'],
+            ['N', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    MID: {
+        params: [
+            ['S', 'STRING'],
+            ['POS', 'INT'],
+            ['N', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    FIND: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+        ],
+        returns: 'INT',
+    },
+    INSERT: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+            ['POS', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    DELETE: {
+        params: [
+            ['S', 'STRING'],
+            ['POS', 'INT'],
+            ['N', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    REPLACE: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+            ['POS', 'INT'],
+            ['N', 'INT'],
+        ],
+        returns: 'STRING',
+    },
+    STRCMP: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+        ],
+        returns: 'INT',
+    },
+    COPY: {
+        params: [
+            ['SRC', 'STRING'],
+            ['DST', 'STRING'],
+        ],
+        returns: 'STRING',
+    },
+    CLEAR: { params: [['S', 'STRING']], returns: 'STRING' },
+    EQ_STRING: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+        ],
+        returns: 'BOOL',
+    },
+    NE_STRING: {
+        params: [
+            ['S1', 'STRING'],
+            ['S2', 'STRING'],
+        ],
+        returns: 'BOOL',
+    },
+};
+
 export const STRING_FUNCTIONS: FunctionDef[] = [
     // Standard IEC 61131-3
     LEN_FN,
