@@ -12,7 +12,7 @@ import {
   shardJourneys,
 } from './run-journeys';
 import { bypassingWaits } from './journeysWaitScan';
-import { JOURNEY_TIME_FACTOR, journeyFactor, scaleWait, waiting } from './journeyTiming';
+import { CAP_MARGIN_MS, JOURNEY_TIME_FACTOR, journeyFactor, scaleWait, waitBound, waitFor, waiting } from './journeyTiming';
 import type { Journey } from './journeys';
 
 const pass = { status: 'pass' } as const;
@@ -174,6 +174,52 @@ describe('the cap of one journey', () => {
       notes: [],
     });
     expect(await capJourney('a', Promise.resolve({ status: 'pass', detail: '', notes: [] }), undefined)).toMatchObject({ status: 'pass' });
+  });
+
+  test('a wait ends a margin before the cap of its journey: a 90 s bound is 360 s on Windows, past the 300 s cap', () => {
+    const now = 1_000_000;
+    const deadline = now + 300_000;
+    expect(waitBound(90_000, now, deadline, 'win32')).toEqual({ ms: 300_000 - CAP_MARGIN_MS, cut: true });
+    // a wait that fits keeps its scaled bound, and one that starts late gets what is left before the margin
+    expect(waitBound(20_000, now, deadline, 'win32')).toEqual({ ms: 80_000, cut: false });
+    expect(waitBound(60_000, now + 250_000, deadline, 'win32')).toEqual({ ms: 30_000 - CAP_MARGIN_MS, cut: true });
+    expect(waitBound(60_000, deadline, deadline, 'win32')).toEqual({ ms: 0, cut: true });
+  });
+
+  test('on Linux, which has no cap, every wait keeps the bound it was written with', () => {
+    expect(waitBound(900_000, 0, undefined, 'linux')).toEqual({ ms: 900_000, cut: false });
+  });
+
+  test('a wait cut by the cap fails with its own message, naming what it waited for, before the cap', async () => {
+    const run = async () => {
+      await waitFor('the status rail to say Running', () => undefined, 90_000);
+      return { status: 'pass' as const, detail: '', notes: [] };
+    };
+    waiting.deadline = Date.now() + CAP_MARGIN_MS + 300;
+    try {
+      const outcome = await capJourney(
+        '52 a lesson plant',
+        run().catch((error: Error) => ({ status: 'fail' as const, detail: error.message, notes: [] })),
+        CAP_MARGIN_MS + 300,
+      );
+      expect(outcome.status).toBe('fail');
+      expect(outcome.detail).toStartWith('Timed out waiting for the status rail to say Running (cut at 0.3 s');
+    } finally {
+      waiting.deadline = undefined;
+    }
+  });
+
+  test('a check that never answers does not hold its wait past the cap', async () => {
+    waiting.deadline = Date.now() + CAP_MARGIN_MS + 300;
+    try {
+      const started = Date.now();
+      await expect(waitFor('the CDP answer', () => new Promise<undefined>(() => {}), 90_000)).rejects.toThrow(
+        'Timed out waiting for the CDP answer',
+      );
+      expect(Date.now() - started).toBeLessThan(2_000);
+    } finally {
+      waiting.deadline = undefined;
+    }
   });
 
   test('a failure is written as it happens, with the first line of its error only', () => {
