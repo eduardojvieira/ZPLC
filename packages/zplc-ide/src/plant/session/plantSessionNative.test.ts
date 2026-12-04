@@ -373,11 +373,12 @@ END_PROGRAM`;
       expect(await readI16(adapter, VOL)).toBe(3);
       await session.stop();
 
-      // Run again after Stop: RETAIN keeps its value (3 -> 5) and a non-retained variable takes its initial value at the
-      // first scan of the run (0 -> 2), as zplc_sched_start does on a board
+      // Run again after Stop, as zplc stop then zplc start on a board: the program goes on from the values it had. RETAIN
+      // keeps its value (3 -> 5), and so does a non-retained variable (3 -> 5): the compiler applies initial values once,
+      // behind its _initialized flag in work memory, which only a load or a Reset clears.
       await runScans(session, 2);
       expect(await readI16(adapter, KEEP)).toBe(5);
-      expect(await readI16(adapter, VOL)).toBe(2);
+      expect(await readI16(adapter, VOL)).toBe(5);
       await session.stop();
 
       // A new native session loading the same program restores RETAIN = 5, while non-retained starts at 0
@@ -414,7 +415,7 @@ END_PROGRAM`;
 
       await runScans(session, 2);
       expect(await readI16(wasm, KEEP)).toBe(5);
-      expect(await readI16(wasm, VOL)).toBe(2);
+      expect(await readI16(wasm, VOL)).toBe(5);
 
       await session.reset();
       await runScans(session, 1);
