@@ -1183,15 +1183,25 @@ describe('a scene picked in the Plant activity (plan-u3 P2)', () => {
     expect(itemsAfterSecondRun[0]?.status).toBe('warning');
     expect(itemsAfterSecondRun[0]?.recover?.label).toBe(dom.t('plant.panel.resetPlant'));
     expect(itemsAfterSecondRun[0]?.recover?.disabled).toBe(true);
+    // the notice action follows the rule of the toolbar's Reset plant in every state
+    const toolbarReset = () => (document.querySelector('[data-plant-reset]') as HTMLButtonElement).disabled;
+    const noticeReset = () => Boolean(useNotifications.getState().items[0]?.recover?.disabled);
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
 
     // Pause / Resume does not add a second notice
     await dom.act(async () => r.sessions[0]!.pause());
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
     await dom.act(async () => r.sessions[0]!.resume());
     expect(useNotifications.getState().items).toHaveLength(1);
+
+    // a fault keeps both disabled, as the toolbar does until Stop
+    await dom.act(async () => r.sessions[0]!.emit({ kind: 'state', state: 'faulted' }));
+    expect([noticeReset(), toolbarReset()]).toEqual([true, true]);
 
     // Stop enables Reset plant in the notice; clicking it resets the plant and dismisses the notice
     await dom.act(async () => r.sessions[0]!.stop());
     expect(useNotifications.getState().items[0]?.recover?.disabled).toBe(false);
+    expect(toolbarReset()).toBe(false);
     await dom.act(async () => useNotifications.getState().items[0]!.recover!.run());
     expect(timeMs).toBe(0);
     expect(useNotifications.getState().items).toHaveLength(0);
