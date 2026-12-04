@@ -104,7 +104,7 @@ export function NotificationList({
                 {t('notifications.details')}
               </Button>
               {entry.recover && (
-                <Button variant="secondary" size="sm" data-recover onClick={entry.recover.run}>
+                <Button variant="secondary" size="sm" data-recover disabled={entry.recover.disabled} onClick={entry.recover.run}>
                   {entry.recover.label}
                 </Button>
               )}

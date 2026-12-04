@@ -6,6 +6,7 @@ import type { PlantMapV2 } from '../../plants/plantMap';
 import { compileScenario, runScenario, type ScenarioRuntimePort } from '../../test-engine';
 import type { PlantCore, PlantRuntimePort, PlantSceneFile, PlantSessionEvent, ScenePart } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
+import { plantTransport } from '../../runtime/transport';
 import { createPlantSession } from './plantSession';
 
 const layout = {
@@ -89,7 +90,15 @@ function fakeRuntime(options: { scanIntervalMs?: number; failStep?: number; hold
       calls.push(`poke@${address}+${bytes.length}`);
       ipi.set(bytes, address);
     },
-    reset: async () => void calls.push('reset'),
+    // like the C runtime: the program returns to its initial values, the images clear, the scan counter starts again
+    reset: async () => {
+      calls.push('reset');
+      latch = false;
+      cycles = 0;
+      heldAt = undefined;
+      ipi.fill(0);
+      opi.fill(0);
+    },
   };
   const graded: ScenarioRuntimePort = {
     loadProgram: async () => undefined,
@@ -368,6 +377,155 @@ describe('the lock-step session over fakes', () => {
     expect(rt.calls.slice(-2)).toEqual(['reset', 'clock:free']);
     await session.reset();
     expect([session.state, session.scans, plant.timeMs()]).toEqual(['idle', 0, 0]);
+  });
+});
+
+describe('a run after a stop, a fault or a step (FLW-001, FLW-002, PLT-005, PLT-012)', () => {
+  const atMsOf = (calls: string[]) => calls.filter((c) => c.startsWith('step@')).map((c) => Number(c.slice(5)));
+  /** A session that pauses itself after `n` completed scans of the current run. */
+  const pausing = (n: number, extra: Parameters<typeof fakeRuntime>[0] = {}) => {
+    const plant = fakeCore();
+    const rt = fakeRuntime(extra);
+    const session = make({
+      core: plant.core,
+      runtime: rt.port,
+      map,
+      ioMap,
+      paceMs: async () => void (session.scans >= n && session.pause()),
+    });
+    return { plant, rt, session, transport: plantTransport(session) };
+  };
+
+  it('FLW-001 run, stop, run is a new run: program time at 0, the plant continues, the clock is virtual again', async () => {
+    const { plant, rt, session, transport } = pausing(3);
+    await transport.run();
+    await session.settled();
+    await transport.stop();
+    expect(plant.timeMs()).toBe(30);
+    await transport.run();
+    await session.settled();
+    expect(atMsOf(rt.calls)).toEqual([0, 10, 20, 0, 10, 20]);
+    expect(plant.timeMs()).toBe(60); // not reset, never backwards
+    expect(session.scans).toBe(3);
+    expect(rt.mode()).toBe('virtual');
+    expect(rt.calls.filter((c) => c === 'reset')).toHaveLength(1);
+  });
+
+  it('FLW-001 the new run starts the program afresh: the runtime was reset and counts its scans again', async () => {
+    const { rt, session, transport } = pausing(2);
+    await transport.run();
+    await session.settled();
+    expect(rt.cycles()).toBe(2);
+    await transport.stop();
+    await transport.run();
+    await session.settled();
+    expect(rt.cycles()).toBe(2);
+  });
+
+  it('FLW-001 run, fault, run closes the old run and starts a new one', async () => {
+    const { plant, rt, session, transport } = pausing(4, { failStep: 3 });
+    await transport.run();
+    await session.settled();
+    expect(session.state).toBe('faulted');
+    const stood = plant.timeMs();
+    await transport.run();
+    await session.settled();
+    expect(session.state).toBe('paused');
+    expect(atMsOf(rt.calls)).toEqual([0, 10, 20, 0, 10, 20, 30]);
+    expect(rt.calls).toContain('reset');
+    expect(rt.mode()).toBe('virtual');
+    expect(plant.timeMs()).toBeGreaterThan(stood);
+  });
+
+  it('FLW-002 run, stop, step prepares a new run and runs its first scan, then each step is one scan', async () => {
+    const { plant, rt, session, transport } = pausing(2);
+    await transport.run();
+    await session.settled();
+    await transport.stop();
+    const stood = plant.timeMs();
+    await session.step();
+    expect([session.state, session.scans, plant.timeMs()]).toEqual(['paused', 1, stood + 10]);
+    await session.step();
+    expect(atMsOf(rt.calls).slice(-2)).toEqual([0, 10]);
+  });
+
+  it('FLW-002 step, stop, run runs a new run from 0', async () => {
+    const { rt, session, transport } = pausing(2);
+    await session.step();
+    await transport.stop();
+    await transport.run();
+    await session.settled();
+    expect(atMsOf(rt.calls)).toEqual([0, 0, 10]);
+    expect(rt.mode()).toBe('virtual');
+  });
+
+  it('FLW-002 a faulted session steps as a new run', async () => {
+    const { rt, session } = pausing(2, { failStep: 1 });
+    await session.step();
+    expect(session.state).toBe('faulted');
+    await session.step();
+    expect([session.state, session.scans]).toEqual(['paused', 1]);
+    expect(rt.mode()).toBe('virtual');
+  });
+
+  it('PLT-012 run, stop, reset, run starts from the initial scene', async () => {
+    const { plant, rt, session, transport } = pausing(3);
+    await transport.run();
+    await session.settled();
+    await transport.stop();
+    await session.reset();
+    expect(plant.timeMs()).toBe(0);
+    await transport.run();
+    await session.settled();
+    expect(atMsOf(rt.calls)).toEqual([0, 10, 20, 0, 10, 20]);
+    expect(plant.timeMs()).toBe(30);
+  });
+
+  it('PLT-012 run, stop, a Reset of the plant alone, run starts a new run on the initial scene', async () => {
+    const { plant, session, transport } = pausing(3);
+    await transport.run();
+    await session.settled();
+    await transport.stop();
+    plant.core.reset(); // what the Reset plant button does
+    await transport.run();
+    await session.settled();
+    expect(plant.timeMs()).toBe(30);
+  });
+
+  it('a stop pressed twice, and a run right after it, close the clock once', async () => {
+    const { rt, session, transport } = pausing(2);
+    await transport.run();
+    await session.settled();
+    await Promise.all([transport.stop(), transport.stop()]);
+    expect(session.state).toBe('stopped');
+    await Promise.all([transport.stop(), transport.run()]);
+    await session.settled();
+    expect(rt.calls.filter((c) => c === 'reset')).toHaveLength(1);
+    expect(rt.mode()).toBe('virtual');
+  });
+
+  it('a run pressed twice quickly opens the session once', async () => {
+    const { rt, session, transport } = pausing(2);
+    await Promise.all([transport.run(), transport.run()]);
+    await session.settled();
+    expect(rt.calls.filter((c) => c === 'clock:virtual')).toHaveLength(1);
+    expect(atMsOf(rt.calls)).toEqual([0, 10]);
+    await transport.stop();
+    await Promise.all([transport.run(), transport.run()]);
+    await session.settled();
+    expect(rt.calls.filter((c) => c === 'clock:virtual')).toHaveLength(2);
+    expect(rt.calls.filter((c) => c === 'reset')).toHaveLength(1);
+  });
+
+  it('dispose after a stop and a new run hands the clock back', async () => {
+    const { rt, session, transport } = pausing(2);
+    await transport.run();
+    await session.settled();
+    await transport.stop();
+    await transport.run();
+    await session.settled();
+    await session.stop();
+    expect(rt.mode()).toBe('free');
   });
 });
 

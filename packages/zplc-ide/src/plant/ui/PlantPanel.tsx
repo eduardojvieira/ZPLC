@@ -36,6 +36,7 @@ import { useBoardPlantIo } from './plantIoAdapter';
 import { PlantCanvas } from './PlantCanvas';
 import {
   refValue,
+  canResetPlant,
   usePlantSession,
   useProjectSceneTexts,
   useProjectScenes,
@@ -273,7 +274,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
         />
         <Button
           data-plant-reset
-          disabled={!ready || !stopped}
+          disabled={!ready || !canResetPlant(state)}
           onClick={() => {
             ready?.core.reset();
             binding.publish();

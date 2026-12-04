@@ -381,6 +381,7 @@ export async function createPlantCore(scene: PlantSceneFile, options: { seed?: n
         throw new Error('plant: the capture could not be restored (replay diverged)');
     },
     reset: freshMachine,
+    isInitial: () => m.world.timeMs === 0 && journal.length === 0,
     traceHash: () => Promise.resolve(m.trace.hash()),
     dispose() {
       if (disposed) return;

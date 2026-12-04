@@ -275,14 +275,14 @@ const ST_TOPICS: Array<[topic: string, lesson: string]> = [
   ['ARRAY and FOR', 'st-arrays-for'],
   ['WHILE and REPEAT', 'st-while-repeat'],
   ['STRUCT', 'st-structures'],
-  ['VAR_GLOBAL and VAR_EXTERNAL', 'st-global-variables'],
   ['arrays of structures', 'structures-arrays-call-panel'],
+  ['VAR_GLOBAL and VAR_EXTERNAL', 'st-global-variables'],
   ['classification and jam', 'conveyor-classification-jam'],
   ['temporal assertions', 'temporal-assertions-jam-fault'],
   ['diagnosis from the trace', 'conveyor-two-parts-diagnosis'],
   ['Modbus register', 'modbus-register-round-trip'],
-  ['STRING', 'st-strings'],
   ['MQTT publish and subscribe', 'mqtt-publish-subscribe'],
+  ['STRING', 'st-strings'],
   ['a small machine from its description', 'capstone-packing-station'],
 ];
 

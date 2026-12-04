@@ -11,7 +11,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 - `glossary`: 0 of 124 lessons break it
 - `reading-parts`: 1 of 124 lessons break it
 - `answer`: 0 of 124 lessons break it
-- `grows`: 15 of 124 lessons break it
+- `grows`: 13 of 124 lessons break it
 - `scope`: 1 of 124 lessons break it
 - `machine`: 0 of 124 lessons break it
 - constructs of the compiler support matrix without an explainer: none
@@ -77,15 +77,15 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 57 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 58 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 59 | `st-user-function` | 7 | ST | 25 | yes | 14 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 60 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 1 starter statements, last of module 7 in ladder | ok | ok |
+| 60 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 7 in ladder | ok | ok |
 | 61 | `function-block-pump-pair` | 7 | ST | 25 | yes | 1 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 62 | `st-arrays-for` | 7 | ST | 25 | yes | 8 | 34 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 63 | `st-while-repeat` | 7 | ST | 25 | yes | 8 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 64 | `st-structures` | 7 | ST | 25 | yes | 7 | 15 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 65 | `st-global-variables` | 7 | ST | 25 | yes | 6 | 7 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 66 | `structures-arrays-call-panel` | 7 | ST | 25 | yes | 7 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 5 starter statements, last of module 7 in st | ok | ok |
-| 67 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 68 | `function-block-call-il` | 7 | IL | 25 | yes | 3 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 65 | `structures-arrays-call-panel` | 7 | ST | 25 | yes | 7 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 66 | `st-global-variables` | 7 | ST | 30 | yes | 13 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 67 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 68 | `function-block-call-il` | 7 | IL | 25 | yes | 3 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 69 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 8 in ladder | ok | ok |
 | 70 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 71 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -93,8 +93,8 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 73 | `instruction-list-door-alarm` | 9 | IL | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 74 | `one-logic-five-languages` | 9 | ST/LD/FBD/SFC/IL | 30 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 75 | `modbus-register-round-trip` | 10 | ST | 25 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 76 | `st-strings` | 10 | ST | 25 | yes | 4 | 31 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 77 | `mqtt-publish-subscribe` | 10 | ST | 25 | yes | 4 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 4 starter statements, last of module 10 in st | ok | ok |
+| 76 | `mqtt-publish-subscribe` | 10 | ST | 25 | yes | 4 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 77 | `st-strings` | 10 | ST | 25 | yes | 7 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 78 | `modbus-coil-fbd` | 10 | FBD | 25 | yes |  | 21 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 79 | `capstone-packing-station` | 11 | ST | 60 | yes | 5 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 80 | `packing-station-sfc` | 11 | SFC | 60 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

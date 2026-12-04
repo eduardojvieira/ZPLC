@@ -254,8 +254,8 @@ Las lecciones siguientes cubren funciones de usuario, bloques de función, tambi
 | `st-arrays-for` Encontrar el mayor y la suma de cinco niveles con FOR                                              | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `st-while-repeat` Encontrar el primer hueco libre con WHILE y REPEAT                                               | Disponible | ST        | Simulación           | -      | 25      | `st-if-then-else`, `st-arrays-for`                            |
 | `st-structures` Conserve la lectura que tenía un motor cuando se disparó                                           | Disponible | ST        | Simulación           | -      | 25      | `function-block-pump-pair`                                    |
-| `st-global-variables` Compartir una cuenta entre un programa y su bloque de función                                | Disponible | ST        | Simulación           | -      | 25      | `function-block-pump-pair`                                    |
 | `structures-arrays-call-panel` Estructuras y arreglos: un panel de tres llamadas                                   | Disponible | ST        | Simulación, Hardware | -      | 25      | `function-block-pump-pair`                                    |
+| `st-global-variables` Compartir una cuenta entre un programa y su bloque de función                                | Disponible | ST        | Simulación           | -      | 30      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque | Disponible | FBD       | Simulación, Hardware | -      | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
 | `function-block-call-il` Lista de instrucciones: llamar a un bloque de función y leer sus salidas                  | Disponible | IL        | Simulación, Hardware | -      | 25      | `function-block-pump-pair`, `boolean-logic-two-hand-guard-il` |
 
@@ -314,12 +314,12 @@ Avanzado. Requiere el módulo: 7. Rutas: Simulación, Hardware.
 
 Las comunicaciones llegan al final porque necesitan todo lo anterior. En simulación, Modbus y MQTT funcionan con servicios que ZPLC inicia en este equipo, así que no se necesita red ni placa.
 
-| Lección                                                                                           | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                                          |
-| ------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | ------------------------------------------------- |
-| `modbus-register-round-trip` Modbus TCP: escribir un registro y volver a leerlo                   | Disponible | ST        | Simulación | -      | 25      | `structures-arrays-call-panel`                    |
-| `st-strings` Arme un texto de alarma y compruebe que cabe                                         | Disponible | ST        | Simulación | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`  |
-| `mqtt-publish-subscribe` MQTT: publicar un mensaje y recibirlo                                    | Disponible | ST        | Simulación | -      | 25      | `modbus-register-round-trip`                      |
-| `modbus-coil-fbd` Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla | Disponible | FBD       | Simulación | -      | 25      | `modbus-register-round-trip`, `counter-batch-fbd` |
+| Lección                                                                                           | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                                                                     |
+| ------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------ | ------- | ---------------------------------------------------------------------------- |
+| `modbus-register-round-trip` Modbus TCP: escribir un registro y volver a leerlo                   | Disponible | ST        | Simulación | -      | 25      | `structures-arrays-call-panel`                                               |
+| `mqtt-publish-subscribe` MQTT: publicar un mensaje y recibirlo                                    | Disponible | ST        | Simulación | -      | 25      | `modbus-register-round-trip`                                                 |
+| `st-strings` Arme un texto de alarma y compruebe que cabe                                         | Disponible | ST        | Simulación | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`, `function-block-pump-pair` |
+| `modbus-coil-fbd` Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla | Disponible | FBD       | Simulación | -      | 25      | `modbus-register-round-trip`, `counter-batch-fbd`                            |
 
 Las lecciones de este módulo se califican con un servidor Modbus TCP y un broker MQTT que ZPLC inicia dentro de la sesión de simulación, en esta computadora, así que no hace falta red, broker instalado ni placa. Son dobles de protocolo: muestran cómo se comportan los bloques y su protocolo de intercambio, y no muestran que un dispositivo, un broker o un servicio en la nube reales acepten el mismo intercambio. No tienen pista de hardware porque no se ha registrado una traza de un dispositivo real.
 

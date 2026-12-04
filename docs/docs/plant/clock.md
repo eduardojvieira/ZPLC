@@ -25,6 +25,9 @@ An input bit that is not driven by the plant map keeps its value across the exch
 ## Pause, step and stop
 
 - **Pause** and **Stop** freeze the plant. No scan is issued, so the plant does not advance.
+- **Run** or **Step** after **Stop** (or after a fault) starts a new program run while the plant continues from where it stood. When the plant is not in its initial state, ZPLC shows a notice with **Reset plant** (available once the program is stopped).
+- Variables behave as on a board across **Stop** and **Run**: the program goes on from the values it had, `RETAIN` variables and the others alike, and its clock goes on, so a running timer measures time from where it stood, because the declared initial values are applied only when a program is loaded or reset. **Stop** also stores the `RETAIN` variables. **Reset** (a cold restart) returns the program to its initial values, discards the `RETAIN` values and returns the plant to its initial state. **Reset plant** returns only the scene to its initial state. See [Retained variables](../guides/retained-variables.md).
+- **Run** after a fault starts with a **Reset** of the program, because only a reset or a new program clears a fault: the `RETAIN` variables return to their declared values. On a board, the reset that clears a fault loads the stored program again and restores the `RETAIN` values of the last record stored before the fault.
 - **Step** advances the program by one scan and the plant by one scan interval.
 - The command bar drives all of these. The plant has no controls of its own.
 

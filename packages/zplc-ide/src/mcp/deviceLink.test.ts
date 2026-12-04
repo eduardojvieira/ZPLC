@@ -20,7 +20,7 @@ import dgram from 'node:dgram';
 import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import tls from 'node:tls';
 import { McpServer } from '@modelcontextprotocol/server';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
@@ -334,8 +334,16 @@ describe('COM-030: the MCP server cannot open the device link', () => {
     // shares. A module that imports child_process, or asks the list, and is not named here is a new way out and
     // must be added on purpose.
     // (an edge is the specifier as written or the resolved absolute path, so the list is matched by its file name)
+    // the metafile names inputs relative to the working directory, so they are read from the package root
+    const fromPackage = (path: string) =>
+      relative(join(import.meta.dir, '..', '..'), resolve(path))
+        .split(sep)
+        .join('/');
     const importing = (target: RegExp) =>
-      modules.filter((path) => metafile.inputs[path]!.imports.some((edge) => target.test(edge.path))).sort();
+      modules
+        .filter((path) => metafile.inputs[path]!.imports.some((edge) => target.test(edge.path)))
+        .map(fromPackage)
+        .sort();
     expect(importing(/^(?:node:)?child_process$/)).toEqual(['shared/spawnAllowList.ts', 'src/cli/firmwareBuildRunner.ts']);
     expect(importing(/(?:^|[\\/])spawnAllowList(?:\.(?:js|ts))?$/)).toEqual([
       'shared/nativeSimulationSupervisor.ts',
