@@ -22,6 +22,7 @@
 //   exclamation                                    an exclamation mark, `!` or `¡` (UX-031)
 //   internal-term                                  a term of the engineering team: "candidate", "link zplc.json", "stopgap" (UX-031)
 //   voseo                                          Rioplatense voseo in the Spanish text (UX-030, decision D-10)
+//   tuteo                                          a "tú" imperative in the Spanish text (UX-030, decision D-10)
 //   implementation-term                            MSG-002: POSIX, native, host... on a main-path key (vocabulary.ts); a key
 //                                                  under a Details, Inspector or Terminal segment may hold them. The pairs
 //                                                  that held one when the rule was added are on i18n-terms-offenders.json,
@@ -445,6 +446,16 @@ export const PROPER_PHRASES: readonly string[] = [
  * "vos" (tenés, podés) and the imperatives with the stress on the last syllable (abrí, guardá, elegí). A list of the verbs
  * an interface asks for, not a rule on accents, because "está", "así" or "aquí" are ordinary Spanish.
  */
+/**
+ * The "tú" imperatives that decision D-10 leaves out of the interface (UX-030), where the "usted" form is detenga, elija,
+ * seleccione: the ones that open a sentence (abre, usa or elige in the middle of a sentence is a description, "usted
+ * elige") and the ones with a pronoun, which are imperatives anywhere.
+ */
+export const TUTEO_MARKERS: RegExp = new RegExp(
+  `(?:^|[.;:?]\\s+)(?:detén|elige|selecciona|arrastra|usa|abre|haz|pon|pulsa|añade)(?![\\p{L}])` +
+    `|(?<![\\p{L}])(?:detén|añádel[ao]s?|ábrel[ao]s?|elígel[ao]s?|selecciónal[ao]s?|guárdal[ao]s?)(?![\\p{L}])`,
+  'iu',
+);
 export const VOSEO_MARKERS: RegExp = new RegExp(
   `(?<![\\p{L}])(?:vos|sos|${[
     'tenés',
@@ -674,6 +685,8 @@ export function checkCatalogs(
       if (/[!¡]/.test(text)) problems.push(`UX-031: ${language} "${id}" has an exclamation mark (exclamation)`);
       const voseo = language === 'Spanish' ? VOSEO_MARKERS.exec(text)?.[0] : undefined;
       if (voseo) problems.push(`UX-030: Spanish "${id}" uses voseo, "${voseo}"; write the neutral register of decision D-10 (voseo)`);
+      const tuteo = language === 'Spanish' ? TUTEO_MARKERS.exec(text)?.[0].trim() : undefined;
+      if (tuteo) problems.push(`UX-030: Spanish "${id}" uses "tú", "${tuteo}"; write the "usted" form of decision D-10 (tuteo)`);
       const internal = INTERNAL_TERMS.find((term) => text.toLowerCase().includes(term));
       if (internal) problems.push(`UX-031: ${language} "${id}" uses the internal term "${internal}" (internal-term)`);
       const capitals = midSentenceCapitals(text);

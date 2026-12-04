@@ -164,6 +164,27 @@ describe('UX-029 i18n guard: the catalogs as data', () => {
     ).toEqual([]);
   });
 
+  it('UX-030 fails on the "tú" imperatives in the Spanish text, and passes the "usted" forms and the descriptions', () => {
+    const tuteo = checkCatalogs(
+      { 'a.stop': 'Stop the plant to edit it.', 'a.name': 'A scene exists. Choose another name.', 'a.add': 'Choose one and add it.' },
+      { 'a.stop': 'Detén la planta para editarla.', 'a.name': 'Ya existe una escena. Elige otro nombre.', 'a.add': 'Elija una y añádela.' },
+    );
+    expect(tuteo.filter((problem) => problem.includes('(tuteo)'))).toHaveLength(3);
+    const usted = {
+      'a.stop': 'Detenga la planta para editarla.',
+      'a.name': 'Ya existe una escena. Elija otro nombre.',
+      'a.add': 'Elija una y añádala.',
+      'a.does': 'Busca en el texto. Usted elige una carpeta y ZPLC la abre.',
+    };
+    const english = {
+      'a.stop': 'Stop the plant to edit it.',
+      'a.name': 'A scene exists. Choose another name.',
+      'a.add': 'Choose one and add it.',
+      'a.does': 'Searches the text. You choose a folder and ZPLC opens it.',
+    };
+    expect(checkCatalogs(english, usted)).toEqual([]);
+  });
+
   it('UX-031 fails on an exclamation mark in English text, and on a question that opens with an inverted mark in Spanish', () => {
     expect(checkCatalogs({ 'a.done': 'Compile first!' }, { 'a.done': 'Compile primero' }).join('\n')).toContain('(exclamation)');
     expect(checkCatalogs({ 'a.ask': 'Delete it?' }, { 'a.ask': '¡Eliminar!' }).join('\n')).toContain(

@@ -220,7 +220,7 @@ export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
   'plant.panel.saveName': 'Nombre de la escena',
   'plant.panel.saveConfirm': 'Guardar',
   'plant.panel.saveCancel': 'Cancelar',
-  'plant.panel.saveExists': 'Ya existe una escena llamada {name} en este proyecto. Elige otro nombre.',
+  'plant.panel.saveExists': 'Ya existe una escena llamada {name} en este proyecto. Elija otro nombre.',
   'plant.panel.saveFailed': 'No se pudo guardar la escena: {detail}',
   'plant.panel.saved': 'La escena {name} se guardó en el proyecto.',
   'plant.panel.canvas': 'Vista 3D de la planta {scene}. Use las flechas para orbitar, más y menos para acercar, y W A S D para desplazar.',
@@ -237,7 +237,7 @@ export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
   'plant.panel.resetPlant': 'Reiniciar planta',
   'plant.panel.editScene': 'Editar escena',
   'plant.panel.dragHint':
-    'Arrastra una pieza sobre el suelo para moverla; Escape cancela. Los campos del editor hacen lo mismo sin puntero.',
+    'Arrastre una pieza sobre el suelo para moverla; Escape cancela. Los campos del editor hacen lo mismo sin puntero.',
   'plant.panel.facts': 'Hechos de la planta',
   'plant.panel.schematic': 'Esquema de la planta {scene}',
   'plant.panel.loading': 'Cargando la planta.',
