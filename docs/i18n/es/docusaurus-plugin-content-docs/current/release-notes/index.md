@@ -3,27 +3,142 @@ slug: /release-notes
 id: index
 title: Notas de versión
 sidebar_label: Notas de versión
-description: Qué hay de nuevo en ZPLC 2.0.0, qué se rompe al pasar desde 1.x, cómo migrar y qué no está verificado.
+description: Qué hay de nuevo en ZPLC 2.1.0 y 2.0.0, qué cambia al pasar desde la versión anterior, cómo pasar y los límites conocidos.
 tags: [releases, changelog]
 ---
+
+# Notas de la versión ZPLC 2.1.0
+
+Esta parte describe ZPLC 2.1.0, la versión posterior a 2.0.1. Dice qué puede hacer ahora, qué cambió, los pasos para
+pasar desde 2.0 y los límites conocidos. [Qué hay de nuevo en 2.1](/docs/release-notes/whats-new) recorre la misma
+versión parte por parte, con las cifras del curso y de las escenas. El registro completo de cada cambio está en
+`CHANGELOG.md` en el repositorio.
+
+## Qué puede hacer ahora
+
+- **Ejecutar su programa contra una planta.** Una planta es un modelo de una máquina pequeña (cintas, sensores, botones,
+  lámparas, empujadores, un tanque, manipuladores) que se abre como un documento junto al programa, en una vista 3D. Su
+  programa lee sus sensores y maneja sus salidas, y ambos avanzan con un mismo reloj. Usted puede editar una escena,
+  conectar sus señales con sus variables en el mapa de la planta, y deshacer y rehacer esas ediciones desde el menú
+  Edición.
+- **Aprender con más lecciones y rutas.** Aprender tiene lecciones nuevas en texto estructurado y en escalera, una ruta
+  nueva, _Texto estructurado desde cero_, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
+  ella.
+- **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
+  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista las piezas y las señales
+  de la planta abierta, y los problemas de una escena están en la pestaña **Problemas** bajo Planta.
+- **Dejar que un agente de IA trabaje por MCP.** El instalador incluye ahora `zplc-mcp`. Un agente puede escribir archivos
+  del proyecto que antes pasan una comprobación, depurar en una simulación privada con puntos de interrupción en cualquiera
+  de los cinco lenguajes y leer una traza larga por partes. Un asistente y el servidor MCP siguen sin grabar firmware,
+  desplegar, forzar, iniciar ni detener un programa, abrir un puerto serie en crudo ni ejecutar una shell.
+- **Alimentar una placa desde la planta.** Con una placa conectada cuyo firmware ofrece E/S de planta, la placa ejecuta el
+  programa y la planta le da sus entradas y toma sus salidas. Consulte los límites conocidos para la evidencia que tiene.
+
+## Qué cambió
+
+### Escalera y diagrama de bloques de función
+
+- Un bloque de función en un escalón de escalera conserva la alimentación del escalón cuando usted guarda sus parámetros.
+  En 2.0.1, guardar un parámetro como el preset de un temporizador dejaba el bloque desconectado, de modo que compilaba y
+  nunca arrancaba. `SR` y `RS` ahora también toman la alimentación del escalón.
+- El panel de propiedades edita cada pin de entrada y de salida de un bloque de función, y un contacto puede leer cualquier
+  salida `BOOL` de una instancia de bloque, como `C1.QU`.
+- Cada función del compilador es un bloque, incluidas las 240 conversiones de tipo, de modo que un `REAL` se convierte con
+  un bloque como `REAL_TO_INT`. `MUX` acepta hasta ocho entradas.
+
+### Texto estructurado
+
+- Las formas de cadena que 2.0.1 compilaba en un programa que hacía otra cosa ahora detienen la compilación en su línea,
+  con un mensaje que las nombra: `CONCAT` de un número, una función de cadena con un número equivocado de argumentos, `<`
+  o `>` entre dos cadenas, entre otras. Esto corrige una falla que tenía 2.0.1; consulte
+  [Pasar desde 2.0](#pasar-desde-20).
+- `SEL` y `MUX` de dos cadenas, y el resultado `STRING` de un método, se pueden guardar en un `STRING`.
+- `NOT` de un literal entero sin tipo toma el ancho de su contexto, como `AND`, `OR` y `XOR`: `NOT(1)` en un `DWORD` da
+  `16#FFFFFFFE`, donde 2.0 daba 0.
+- Un literal de 64 bits con tipo (`LWORD#`, `ULINT#`, `LINT#`) compila como entrada de `SHL`, `SHR`, `ROL`, `ROR`, `ABS`,
+  `NEG` y de las conversiones de 64 bits.
+
+### Ejecución y depuración
+
+- En un proyecto con planta, Ejecutar después de Detener vuelve a iniciar el programa en lugar de terminar en una falla. La
+  planta sigue desde donde estaba, y **Reiniciar planta** devuelve la escena a su estado inicial.
+- Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
+  los mismos forzados que la tabla de observación.
+- Con una planta abierta y Ejecutar pulsado, el panel de E/S en vivo ya no dice que la simulación está en pausa.
+- Una escena que usted editó y no guardó cuenta como trabajo sin guardar al cerrar el proyecto o la ventana.
+
+### Aprender
+
+- **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
+  aserciones, sin salir de la Guía.
+- La etapa Reflexione queda bloqueada hasta que la lección se aprueba o usted elige ver la solución.
+- Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
+  oculta en la Guía.
+
+### El entorno de trabajo
+
+- La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella.
+- En macOS, Ir atrás e Ir adelante son `Ctrl+-` y `Ctrl+Shift+-`; Windows y Linux conservan `Alt+Left` y `Alt+Right`.
+- Con el movimiento reducido activado en el sistema, el Inspector y la Guía se abren y permanecen abiertos.
+- Las listas desplegables toman la altura de control de la densidad elegida.
+
+### IA y MCP
+
+- El panel MCP escribe en la configuración de su cliente la ruta completa del `zplc-mcp` que incluye el instalador. La
+  descarga separada se mantiene.
+- `workspace_write` escribe programas, `zplc.json`, escenarios y archivos de la planta solo después de que pasan la
+  comprobación que ejecuta `workspace_check_write`; ninguna herramienta borra ni renombra un archivo.
+- Seis herramientas `debug_*` ejecutan una sesión de depuración privada: dos sesiones como máximo, cada una detenida tras
+  300 s de inactividad.
+- `trace_get` responde los cambios, una ventana de muestras o un resumen por señal. Una traza completa de más de 512 KiB se
+  rechaza con los modos que se deben usar en su lugar, y un archivo de traza de más de 16 MiB se rechaza antes de leerlo.
+- Cada respuesta que lleva `execution` lleva también `audit`, y un escenario, una señal o un modo equivocado se responde
+  con los valores válidos.
+
+## Pasar desde 2.0
+
+Un proyecto de 2.0 se abre en 2.1 tal como está: lo que cambia está en la compilación y en `trace_get`, no en los
+archivos del proyecto.
+
+1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa ahora detiene la
+   compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
+   `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
+   nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método.
+2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
+   los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
+   `mode: "full"`.
+
+La lista completa de cambios incompatibles, con qué escribir en lugar de cada forma, está bajo `Breaking changes` en
+`CHANGELOG.md`.
+
+## Límites conocidos
+
+Cada límite dice el nivel de evidencia que tiene: host (pruebas en una computadora), QEMU, target, HIL (hardware en el
+lazo) o manual.
+
+- En FBD y en escalera la compilación rechaza `SEL` y `MUX` con entradas `STRING`; en texto estructurado sí seleccionan
+  cadenas. Escriba un `IF` en texto estructurado. Evidencia: host.
+- Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`
+  para rotar dentro de 16 bits; lo mismo vale para `ROR`, `SHL` y `SHR`. Evidencia: host.
+- Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
+  que maneja. Evidencia: host.
+- En Windows el simulador no tiene los bloques Modbus ni MQTT, ni el bucle local (loopback), ni el enlace con el
+  dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
+  `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
+  medición.
+- La vista 3D de la planta en macOS se comprueba a mano en el ensayo de la versión en macOS, porque la máquina de pruebas
+  alojada de macOS no tiene WebGL 2. Evidencia: manual.
+- **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
+  compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
+  placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
+- El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
+  un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.
 
 # Notas de la versión ZPLC 2.0.0
 
 ZPLC 2.0 es una versión mayor nueva de la aplicación, el compilador y el runtime. Esta página dice qué puede hacer ahora,
 qué deja de funcionar, los pasos para pasar desde 1.x y qué no se ha verificado. El registro técnico completo está en
 `CHANGELOG.md` en el repositorio.
-
-:::note[ZPLC 2.1.0]
-
-ZPLC 2.1.0 es la versión posterior a 2.0.1. Este sitio muestra 2.1 solo cuando esa versión está publicada: lo que añade 2.1
-y los pasos para pasar desde 2.0 se escriben junto con la versión. Las notas que siguen son las de 2.0.0.
-
-Límite conocido de 2.1.0 en Windows: el simulador no tiene los bloques Modbus ni MQTT, ni el bucle local (loopback), ni el
-enlace con el dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`,
-`modbus-register-round-trip`, `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el
-enunciado de un límite, no una medición.
-
-:::
 
 ## Lo más destacado
 

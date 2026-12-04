@@ -135,7 +135,8 @@ are accepted as before.
 ### Migration
 
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
-   write instead.
+   write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
+   share its name with a variable of the block or the method.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 
@@ -148,6 +149,13 @@ are accepted as before.
   `SHL` and `SHR`.
 - A scenario checks only the BOOL outputs of a program; a numeric output reaches it only through the plant it drives.
   Checking the texts and numbers of a program is planned for 2.2.
+- On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
+  need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
+  Linux and macOS. This is a statement of a limit, not a measurement.
+- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
+  machine has no WebGL 2 (manual evidence).
+- The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
+  from a client outside ZPLC. This is a decision of this release, not a measurement.
 
 ### Details for contributors
 
