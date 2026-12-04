@@ -39,7 +39,7 @@ async function createNewLadderProject(app: App, root: string, folderName: string
 }
 
 /** Adds a rung at the end with the Add rung button, and puts the keyboard cursor on its first cell. */
-async function addRung(app: App, number: number): Promise<void> {
+export async function addRung(app: App, number: number): Promise<void> {
   const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
   await app.click(button('Add rung'), 'the Add rung button');
   await app.until(`rung ${number} added`, async () => (await rungs()) === number || undefined);
@@ -47,7 +47,7 @@ async function addRung(app: App, number: number): Promise<void> {
 }
 
 /** Puts the keyboard cursor on an empty cell of a rung with a click on it, and waits for it there. */
-async function cursorAt(app: App, rung: number, col: number): Promise<void> {
+export async function cursorAt(app: App, rung: number, col: number): Promise<void> {
   await app.click(`${rungSelector(rung)}.querySelector('[data-ld-drop-zone="0,${col}"]')`, `cell 0,${col} of rung ${rung}`);
   await app.until(
     `the cursor on cell 0,${col} of rung ${rung}`,
@@ -58,23 +58,27 @@ async function cursorAt(app: App, rung: number, col: number): Promise<void> {
 const rungText = (app: App, rung: number) => app.eval<string>(`${rungSelector(rung)}.textContent ?? ''`);
 
 /** Places a function block from the palette at the cursor, and waits for its instance on the rung. */
-async function placeBlock(app: App, rung: number, fbType: string, instance: string): Promise<void> {
+export async function placeBlock(app: App, rung: number, fbType: string, instance: string): Promise<void> {
   await app.click(css(`[data-ld-toolbox-item="function_block:${fbType}"]`), `the ${fbType} button of the palette`);
   await app.until(`${instance} on rung ${rung}`, async () => (await rungText(app, rung)).includes(instance) || undefined);
 }
 
-/** Places a contact (C: normally open, N: normally closed) at the cursor and binds it from the list of declared symbols. */
-async function placeContact(app: App, rung: number, key: 'C' | 'N', reads: string): Promise<void> {
+/** Places a contact (C: normally open, N: normally closed) or a coil (O) at the cursor and binds it from the list of declared symbols. */
+export async function placeContact(app: App, rung: number, key: 'C' | 'N' | 'O', reads: string): Promise<void> {
   await app.press(key);
   await answerSearchList(app, reads, reads);
-  await app.until(`the contact reading ${reads} on rung ${rung}`, async () => (await rungText(app, rung)).includes(reads) || undefined);
+  // a long name is cut on the canvas (GuardClosed shows as GuardClose): the element is found by its accessible name, which is whole
+  const bound =
+    `[...${rungSelector(rung)}.querySelectorAll('[data-ld-element-id]')]` +
+    `.some((el) => (el.getAttribute('aria-label') ?? '').endsWith(${JSON.stringify(` ${reads}`)}))`;
+  await app.until(`the element reading ${reads} on rung ${rung}`, async () => (await app.eval<boolean>(bound)) || undefined);
 }
 
 /**
  * Opens the Element properties panel of the block just placed (the cursor and the focus are on it) with Enter, sets its pins and
  * saves the panel.
  */
-async function setPins(app: App, instance: string, pins: Record<string, string>): Promise<void> {
+export async function setPins(app: App, instance: string, pins: Record<string, string>): Promise<void> {
   await app.press('Enter');
   await app.until(
     `the Element properties panel of ${instance}`,
