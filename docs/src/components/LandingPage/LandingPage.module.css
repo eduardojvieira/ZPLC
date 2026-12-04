@@ -683,6 +683,11 @@ a.wName {
   font-size: var(--zplc-text-sm);
 }
 
+/* while the editor captures are pending the caption is the first child of the panel, under its border */
+.panelCaption:first-child {
+  border-top: 0;
+}
+
 .panelCaption p {
   max-width: 56ch;
   margin: 0;

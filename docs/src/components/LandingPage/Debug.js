@@ -1,6 +1,4 @@
 import Link from '@docusaurus/Link';
-import useBaseUrl from '@docusaurus/useBaseUrl';
-import Crop from './Crop';
 import styles from './LandingPage.module.css';
 import { useLandingPageContent, withCode } from './content';
 
@@ -60,17 +58,10 @@ function ScanTiming({ timing }) {
   );
 }
 
-// The two details of the recorded capture (1080 x 675) that the figure shows: the status line and the code with its live
-// values, then the inputs of the Live I/O faceplate.
-const SHOT_SIZE = [1080, 675];
-const SHOT_CODE = [250, 35, 830, 155];
-const SHOT_FACEPLATE = [250, 552, 830, 123];
-
-// Simulate and debug: the debugging features as the rungs of a ladder between two power rails, beside two details of a real
-// capture of the simulator running the motor lesson (the recorded screen-reader check, its results.json lists the file).
+// Simulate and debug: the debugging features as the rungs of a ladder between two power rails. The capture of the simulator
+// beside it showed the layout of 2.0, so it is out until the capture run retakes it from 2.1.
 export default function Debug() {
   const { debug } = useLandingPageContent();
-  const shot = useBaseUrl(`/img/${debug.shot}`);
 
   return (
     <section className={styles.section} aria-labelledby="debug-title">
@@ -97,11 +88,8 @@ export default function Debug() {
               </li>
             ))}
           </ol>
-          <figure className={`${styles.shotFigure} ${styles.debugShot}`}>
-            <Crop src={shot} alt={debug.shotAlt} box={SHOT_CODE} size={SHOT_SIZE} />
-            <Crop src={shot} alt="" box={SHOT_FACEPLATE} size={SHOT_SIZE} />
-            <figcaption>{debug.caption}</figcaption>
-          </figure>
+          {/* capture-pending: screen-reader-check/2026-10-20/en-9-plant-at-speed.png (PUB-003) */}
+          {/* capture-pending: screen-reader-check/2026-10-20/es-9-plant-at-speed.png (PUB-003) */}
         </div>
       </div>
     </section>
