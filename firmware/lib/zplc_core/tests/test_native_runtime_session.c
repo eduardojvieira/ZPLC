@@ -4931,6 +4931,35 @@ static void test_scenario_run_after_stop_begins_a_new_run(void) {
     unsetenv("ZPLC_PERSIST_ROOT");
 }
 
+/* The tick a program reads never goes backwards, as on a board: a new run after STOP starts the virtual clock (at_ms) at
+ * 0 again, and the program tick goes on one interval after the last scan of the run before, so a running timer measures
+ * one scan, not a wrap of the clock. A load and a reset start the tick at 0. */
+static void test_scenario_tick_is_monotonic_across_runs(void) {
+  zplc_native_runtime_session_t session;
+
+  printf("\n=== Test: the program tick is monotonic across a new scenario run ===\n");
+  zplc_native_runtime_session_init(&session);
+  load_two_tick_program(&session);
+  (void)clock_set_call(&session, "{\"mode\":\"virtual\"}");
+  (void)step_call(&session, 0U);
+  TEST_ASSERT(opi_word(0U) == 0U, "the first run after a load starts the tick at 0");
+  (void)step_call(&session, 10U);
+  TEST_ASSERT(opi_word(0U) == 10U, "the tick follows at_ms in the first run");
+  (void)session_call(&session, "{\"id\":\"sp\",\"type\":\"request\",\"method\":\"execution.stop\",\"params\":{}}");
+  (void)clock_set_call(&session, "{\"mode\":\"free\"}");
+  (void)clock_set_call(&session, "{\"mode\":\"virtual\"}");
+  TEST_ASSERT_CONTAINS(step_call(&session, 0U), "\"result\"", "the new run starts at_ms at 0");
+  TEST_ASSERT(opi_word(0U) == 20U, "the first scan of the new run reads the tick one interval after the last scan");
+  (void)step_call(&session, 10U);
+  TEST_ASSERT(opi_word(0U) == 30U && opi_word(4U) == 30U, "the tick goes on at the interval");
+  (void)session_call(&session, "{\"id\":\"rs\",\"type\":\"request\",\"method\":\"execution.reset\",\"params\":{}}");
+  (void)clock_set_call(&session, "{\"mode\":\"virtual\"}");
+  (void)step_call(&session, 0U);
+  TEST_ASSERT(opi_word(0U) == 0U, "a reset starts the tick at 0 again");
+  zplc_hal_posix_clear_tick_override();
+  zplc_native_runtime_session_shutdown(&session);
+}
+
 static void test_clock_set_rejects_bad_params(void) {
   static const char *const bad[] = {"{}",
                                     "{\"mode\":\"real\"}",
@@ -5099,6 +5128,7 @@ int main(void) {
   test_clock_set_without_program_reports_zero_interval();
   test_clock_set_refused_while_running();
   test_scenario_run_after_stop_begins_a_new_run();
+  test_scenario_tick_is_monotonic_across_runs();
   test_clock_set_rejects_bad_params();
   test_held_scan_is_clock_neutral();
   test_virtual_mode_matches_env_flag_mode();
