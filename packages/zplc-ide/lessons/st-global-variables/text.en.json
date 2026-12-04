@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and at {{t:960}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and near {{t:960}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
     },
     {
       "level": 2,

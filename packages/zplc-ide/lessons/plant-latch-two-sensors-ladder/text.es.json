@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja sale de EyeA y avanza hasta EyeB; compare en la traza el instante en que EyeA se apaga con el instante en que EyeB se enciende: en la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}.",
+      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja sale de EyeA y avanza hasta EyeB; compare en la pestaña {{ui:panel.watch}} el instante en que EyeA se apaga con el instante en que EyeB se enciende.",
       "checkpoint": "Ambos sensores cuentan la caja, Run se mantiene encendida en el centro de la cinta, Run está apagada al final y ninguna caja cae."
     },
     {

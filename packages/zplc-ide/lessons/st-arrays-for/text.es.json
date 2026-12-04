@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y a los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
     },
     {
       "level": 2,

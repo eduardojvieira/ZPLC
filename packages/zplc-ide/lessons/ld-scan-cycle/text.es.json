@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare {{t:10}}, {{t:20}} y {{t:30}} ms en la traza: la lámpara cambia en la misma fila que el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare {{t:10}}, {{t:20}} y {{t:30}} ms en la traza: la lámpara cambia en la misma fila en que el escenario cambia el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
       "checkpoint": "Lamp sube una vez a los {{t:10}} ms y cae una vez a los {{t:30}} ms, en el mismo ciclo que el pulsador."
     },
     {

@@ -336,7 +336,8 @@ describe('Learn lesson catalog', () => {
       title: 'Observe',
       body:
         'En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga ' +
-        'PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los ' +
+        'CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, ' +
+        'CountReached sube con el tercero a los ' +
         '50 ms y cae cuando Reset sube a los 70 ms.',
       checkpoint: 'CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset.',
     });
@@ -344,7 +345,8 @@ describe('Learn lesson catalog', () => {
       title: 'Observe',
       body:
         'In the Test results tab, open Details and Scenario evidence (recorded test result), and follow ' +
-        'PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third ' +
+        "CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, " +
+        'CountReached rises with the third ' +
         'at 50 ms, and it falls when Reset rises at 70 ms.',
       checkpoint: 'CountReached rises once, at the third rising edge, and falls once, with Reset.',
     });

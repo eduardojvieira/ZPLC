@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and at {{t:250}} ms. At {{t:150}} ms one level is 95 and at {{t:250}} ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and near {{t:250}} ms. At {{t:150}} ms one level is 95 and at {{t:250}} ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
     },
     {
       "level": 2,

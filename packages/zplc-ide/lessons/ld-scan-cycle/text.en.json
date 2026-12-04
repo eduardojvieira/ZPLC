@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and compare {{t:10}}, {{t:20}} and {{t:30}} ms in the trace: the lamp changes in the same row as the button. With the wrong order the lamp row would change one row later.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and compare {{t:10}}, {{t:20}} and {{t:30}} ms in the trace: the lamp changes in the same row as the scenario changes the button. With the wrong order the lamp row would change one row later.",
       "checkpoint": "Lamp rises once at {{t:10}} ms and falls once at {{t:30}} ms, in the same scan as the button."
     },
     {

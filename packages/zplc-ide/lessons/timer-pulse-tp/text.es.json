@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Press, GuardClosed y Pump en la traza: la primera pulsación, mantenida {{t:900}} ms, da un solo pulso de {{t:500}} ms, de {{t:100}} a {{t:600}} ms. La pulsación de los {{t:2100}} ms, con la protección abierta, no da ninguno. El pulso que empieza a los {{t:2700}} ms termina igualmente a los {{t:3200}} ms aunque la protección se abrió a los {{t:2900}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Pump en la traza; Press y GuardClosed siguen los eventos del escenario: la primera pulsación, mantenida {{t:900}} ms, da un solo pulso de {{t:500}} ms, de {{t:100}} a {{t:600}} ms. La pulsación de los {{t:2100}} ms, con la protección abierta, no da ninguno. El pulso que empieza a los {{t:2700}} ms termina igualmente a los {{t:3200}} ms aunque la protección se abrió a los {{t:2900}} ms.",
       "checkpoint": "Pump está en ON durante {{t:500}} ms después de cada pulsación que la protección permite, y en ningún otro momento."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:800}} ms. Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza a los {{t:2400}} ms y a los {{t:3000}} ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:800}} ms. Según el escenario, Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza cerca de los {{t:2400}} ms y cerca de los {{t:3000}} ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
     },
     {
       "level": 2,

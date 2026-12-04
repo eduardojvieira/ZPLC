@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:50}} ms, near {{t:350}} ms and near {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
     },
     {
       "level": 2,

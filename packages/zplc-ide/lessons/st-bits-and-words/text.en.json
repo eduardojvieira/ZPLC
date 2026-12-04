@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:200}} ms and at {{t:800}} ms. At {{t:200}} ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At {{t:800}} ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:200}} ms and near {{t:800}} ms. At {{t:200}} ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At {{t:800}} ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
     },
     {
       "level": 2,

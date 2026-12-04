@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and watch XPos and YPos in the trace come to each setpoint, and the pad in the {{ui:plant.panel.view3d}} cross the belts only at the safe height.",
+      "body": "During the run, watch XPos and YPos in the {{ui:panel.watch}} tab come to each setpoint, and the pad in the {{ui:plant.panel.view3d}} cross the belts only at the safe height.",
       "checkpoint": "A lid is set on each base, nothing is dropped, and Green is on at the end."
     },
     {

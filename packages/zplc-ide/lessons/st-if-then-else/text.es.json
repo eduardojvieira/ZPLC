@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:50}} ms y a los {{t:250}} ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms y cerca de los {{t:250}} ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
     },
     {
       "level": 2,

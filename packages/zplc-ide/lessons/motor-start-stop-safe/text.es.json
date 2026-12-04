@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare la traza: EStop a los {{t:40}} ms, sobrecarga a los {{t:90}} ms y parada a los {{t:140}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare la traza con los eventos del escenario: EStop a los {{t:40}} ms, sobrecarga a los {{t:90}} ms y parada a los {{t:140}} ms.",
       "checkpoint": "EStop, Overload y Stop ponen Motor.Forward en OFF, y mantener Start pulsado no lo vuelve a arrancar."
     },
     {

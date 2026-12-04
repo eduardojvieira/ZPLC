@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and watch the three axes in the trace come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the {{ui:plant.panel.view3d}}.",
+      "body": "During the run, watch the three axes in the {{ui:panel.watch}} tab come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the {{ui:plant.panel.view3d}}.",
       "checkpoint": "No box drops, the second layer rests on the first, and Green is on at the end."
     },
     {

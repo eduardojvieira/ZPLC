@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at {{t:50}} ms, and it falls when Reset rises at {{t:70}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, CountReached rises with the third at {{t:50}} ms, and it falls when Reset rises at {{t:70}} ms.",
       "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
     },
     {

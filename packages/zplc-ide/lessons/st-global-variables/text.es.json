@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y a los {{t:960}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:960}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
     },
     {
       "level": 2,

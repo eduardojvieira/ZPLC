@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
+      "text": "Look at High in the {{ui:panel.watch}} tab after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
     },
     {
       "level": 2,

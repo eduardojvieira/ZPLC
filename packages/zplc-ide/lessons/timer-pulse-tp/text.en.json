@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Press, GuardClosed and Pump in the trace: the first press, held for {{t:900}} ms, gives one pulse of {{t:500}} ms, from {{t:100}} to {{t:600}} ms. The press at {{t:2100}} ms, with the guard open, gives none. The pulse that starts at {{t:2700}} ms still ends at {{t:3200}} ms although the guard opened at {{t:2900}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Pump in the trace; Press and GuardClosed follow the scenario's events: the first press, held for {{t:900}} ms, gives one pulse of {{t:500}} ms, from {{t:100}} to {{t:600}} ms. The press at {{t:2100}} ms, with the guard open, gives none. The pulse that starts at {{t:2700}} ms still ends at {{t:3200}} ms although the guard opened at {{t:2900}} ms.",
       "checkpoint": "Pump is ON for {{t:500}} ms after each press that the guard allows, and for no other time."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:800}} ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at {{t:2400}} ms and at {{t:3000}} ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:800}} ms. By the scenario, Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace near {{t:2400}} ms and near {{t:3000}} ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
     },
     {
       "level": 2,

@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:250}} ms, at {{t:450}} ms and at {{t:650}} ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:250}} ms, near {{t:450}} ms and at {{t:650}} ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
     },
     {
       "level": 2,

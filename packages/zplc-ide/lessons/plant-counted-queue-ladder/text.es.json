@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Observe en la {{ui:plant.panel.view3d}} cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la traza: en la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}.",
+      "body": "Observe en la {{ui:plant.panel.view3d}} cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la pestaña {{ui:panel.watch}}.",
       "checkpoint": "Dos cajas llegan al retirador y la tercera se detiene delante de EyeOut; ninguna cae ni choca, y Done está encendida cuando la cinta se detiene."
     },
     {

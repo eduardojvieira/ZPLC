@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:50}} ms y a los {{t:350}} ms. A los {{t:50}} ms la estantería está vacía y a los {{t:350}} ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los {{t:300}} ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms y cerca de los {{t:350}} ms. A los {{t:50}} ms la estantería está vacía y a los {{t:350}} ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los {{t:300}} ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
     },
     {
       "level": 2,

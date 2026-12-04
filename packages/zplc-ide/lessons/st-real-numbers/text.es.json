@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms. ¿Qué lecturas da Case1 y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo a los {{t:250}} ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:150}} ms. ¿Qué lecturas da Case1 según el escenario y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo cerca de los {{t:250}} ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
     },
     {
       "level": 2,

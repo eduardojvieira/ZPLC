@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:250}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:250}} ms, cerca de los {{t:350}} ms y cerca de los {{t:450}} ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
     },
     {
       "level": 2,

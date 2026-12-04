@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:250}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:250}} ms, near {{t:350}} ms and near {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
     },
     {
       "level": 2,

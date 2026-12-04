@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:50}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms, cerca de los {{t:350}} ms y cerca de los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
     },
     {
       "level": 2,

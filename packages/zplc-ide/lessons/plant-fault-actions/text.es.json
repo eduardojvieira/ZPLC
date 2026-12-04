@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y observe High en la traza después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
+      "text": "Observe High en la pestaña {{ui:panel.watch}} después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
     },
     {
       "level": 2,

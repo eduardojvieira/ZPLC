@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:50}} ms and at {{t:250}} ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:50}} ms and near {{t:250}} ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
     },
     {
       "level": 2,

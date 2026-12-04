@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:200}} ms y a los {{t:800}} ms. A los {{t:200}} ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los {{t:800}} ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:200}} ms y cerca de los {{t:800}} ms. A los {{t:200}} ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los {{t:800}} ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
     },
     {
       "level": 2,
