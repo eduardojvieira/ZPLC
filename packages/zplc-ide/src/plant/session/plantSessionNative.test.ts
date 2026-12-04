@@ -334,6 +334,9 @@ END_PROGRAM`;
       'belt.run': { direction: 'command', type: 'BOOL', point: 'RetainCell.Belt' },
     },
   };
+  const outputAt = (name: string) => retainIoMap.outputs.find((output) => output.name === name)!.address;
+  const KEEP = outputAt('KeepOut');
+  const VOL = outputAt('VolOut');
   const readI16 = async (adapter: NativeAdapter, address: number) => {
     const bytes = await adapter.peek(address, 2);
     return new DataView(bytes.buffer, bytes.byteOffset, 2).getInt16(0, true);
@@ -366,13 +369,15 @@ END_PROGRAM`;
 
       // Run 3 scans, then Stop
       await runScans(session, 3);
-      expect(await readI16(adapter, 0x1004)).toBe(3);
-      expect(await readI16(adapter, 0x1008)).toBe(3);
+      expect(await readI16(adapter, KEEP)).toBe(3);
+      expect(await readI16(adapter, VOL)).toBe(3);
       await session.stop();
 
-      // Run again after Stop: RETAIN keeps its value (3 -> 5), matching board STOP/RUN
+      // Run again after Stop: RETAIN keeps its value (3 -> 5) and a non-retained variable takes its initial value at the
+      // first scan of the run (0 -> 2), as zplc_sched_start does on a board
       await runScans(session, 2);
-      expect(await readI16(adapter, 0x1004)).toBe(5);
+      expect(await readI16(adapter, KEEP)).toBe(5);
+      expect(await readI16(adapter, VOL)).toBe(2);
       await session.stop();
 
       // A new native session loading the same program restores RETAIN = 5, while non-retained starts at 0
@@ -380,14 +385,14 @@ END_PROGRAM`;
       const restarted = await startNative();
       const session2 = createPlantSession({ core, runtime: restarted, map: retainMap, ioMap: retainIoMap });
       await runScans(session2, 1);
-      expect(await readI16(restarted, 0x1004)).toBe(6);
-      expect(await readI16(restarted, 0x1008)).toBe(1);
+      expect(await readI16(restarted, KEEP)).toBe(6);
+      expect(await readI16(restarted, VOL)).toBe(1);
 
       // Reset is a cold restart: RETAIN is discarded (back to 0 -> 1 on next scan)
       await session2.reset();
       await runScans(session2, 1);
-      expect(await readI16(restarted, 0x1004)).toBe(1);
-      expect(await readI16(restarted, 0x1008)).toBe(1);
+      expect(await readI16(restarted, KEEP)).toBe(1);
+      expect(await readI16(restarted, VOL)).toBe(1);
     },
     REAL_CORE_TIMEOUT_MS,
   );
@@ -403,15 +408,18 @@ END_PROGRAM`;
       const session = createPlantSession({ core, runtime: wasm, map: retainMap, ioMap: retainIoMap });
 
       await runScans(session, 3);
-      expect(await readI16(wasm, 0x1004)).toBe(3);
+      expect(await readI16(wasm, KEEP)).toBe(3);
+      expect(await readI16(wasm, VOL)).toBe(3);
       await session.stop();
 
       await runScans(session, 2);
-      expect(await readI16(wasm, 0x1004)).toBe(5);
+      expect(await readI16(wasm, KEEP)).toBe(5);
+      expect(await readI16(wasm, VOL)).toBe(2);
 
       await session.reset();
       await runScans(session, 1);
-      expect(await readI16(wasm, 0x1004)).toBe(1);
+      expect(await readI16(wasm, KEEP)).toBe(1);
+      expect(await readI16(wasm, VOL)).toBe(1);
     },
     REAL_CORE_TIMEOUT_MS,
   );
