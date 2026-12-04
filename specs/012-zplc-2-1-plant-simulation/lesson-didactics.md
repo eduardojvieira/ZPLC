@@ -52,16 +52,16 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 32 | `edge-counter-pulses-il` | 3 | IL | 15 | yes | 2 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 33 | `ld-variables-and-types` | 4 | LD | 20 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 34 | `ld-compare-math` | 4 | LD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 35 | `ld-analog-scaling` | 4 | LD | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 36 | `pressure-scaling-ladder` | 4 | LD | 30 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 37 | `types-arithmetic-comparison` | 4 | ST | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 38 | `st-real-numbers` | 4 | ST | 20 | yes | 5 | 25 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 39 | `analog-scaling-integer` | 4 | ST | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 40 | `analog-scaling-fbd` | 4 | FBD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 41 | `st-bits-and-words` | 4 | ST | 25 | yes | 8 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 42 | `types-arithmetic-comparison-fbd` | 4 | FBD | 25 | yes |  | 13 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 43 | `types-arithmetic-comparison-il` | 4 | IL | 20 | yes | 12 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 44 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | no "Worked example" (en), no "Ejemplo resuelto" (es), no "Errores comunes" (es) | ok | 10 starter statements, last of module 5 in ladder | ok | ok |
+| 35 | `ld-analog-scaling` | 4 | LD | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 5 starter statements, last of module 4 in ladder | ok | ok |
+| 36 | `types-arithmetic-comparison` | 4 | ST | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 37 | `st-real-numbers` | 4 | ST | 20 | yes | 5 | 25 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 38 | `analog-scaling-integer` | 4 | ST | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 39 | `analog-scaling-fbd` | 4 | FBD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 40 | `st-bits-and-words` | 4 | ST | 25 | yes | 8 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 41 | `types-arithmetic-comparison-fbd` | 4 | FBD | 25 | yes |  | 13 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 42 | `types-arithmetic-comparison-il` | 4 | IL | 20 | yes | 12 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 43 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | no "Worked example" (en), no "Ejemplo resuelto" (es), no "Errores comunes" (es) | ok | ok | ok | ok |
+| 44 | `step-sequence-ladder` | 5 | LD | 30 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 45 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 46 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 47 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

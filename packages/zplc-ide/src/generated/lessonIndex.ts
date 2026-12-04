@@ -8,6 +8,7 @@ import data from './lessonIndex.json';
 export const LESSON_IDS = [
   "ld-no-nc-contacts",
   "ld-sequence-step-bits",
+  "step-sequence-ladder",
   "ld-diagnosis-debugger",
   "ld-what-is-a-plc",
   "motor-plant-feedback",

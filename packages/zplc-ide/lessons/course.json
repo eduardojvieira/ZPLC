@@ -365,6 +365,7 @@
         "ld-analog-scaling",
         "pressure-scaling-ladder",
         "ld-sequence-step-bits",
+        "step-sequence-ladder",
         "interlock-reversing-ladder",
         "tank-level-fault-reset-ladder",
         "ld-function-blocks",

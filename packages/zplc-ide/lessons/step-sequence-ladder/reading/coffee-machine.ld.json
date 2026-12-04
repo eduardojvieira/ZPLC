@@ -1,0 +1,646 @@
+{
+  "name": "CoffeeMachine",
+  "description": "A coffee machine: a grind step and a brew step, each with its own step bit and timer.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "StepGrind",
+        "type": "BOOL",
+        "comment": "Step bit: the grind step is active"
+      },
+      {
+        "name": "StepBrew",
+        "type": "BOOL",
+        "comment": "Step bit: the brew step is active"
+      },
+      {
+        "name": "GrindTime",
+        "type": "TON",
+        "comment": "Time of the grind step"
+      },
+      {
+        "name": "BrewTime",
+        "type": "TON",
+        "comment": "Time of the brew step"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Order",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Order button, normally open: TRUE while pressed"
+      },
+      {
+        "name": "CupPresent",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Cup sensor: TRUE while a cup stands under the spout"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Grinder",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Grinder motor: on while the grind step is active"
+      },
+      {
+        "name": "Pump",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Water pump: on while the brew step is active"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Order"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_1_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "CupPresent"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1_2",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 2,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1_3",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 3,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_set_1",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Order: a press with a cup in place begins the grind, but only when no step is active."
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_2_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_2_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "GrindTime.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_set_2",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Grind to brew, part 1: when the grind time is over, the brew step becomes active."
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_3_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_3_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "GrindTime.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_reset_3",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Grind to brew, part 2: the same condition ends the grind step."
+    },
+    {
+      "id": "rung_4",
+      "number": 4,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_4_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_4_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "BrewTime.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_reset_4",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "contact_nc_4_b0",
+              "type": "contact_nc",
+              "row": 1,
+              "col": 0,
+              "variable": "CupPresent"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "branch_4",
+          "startCol": 0,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "End of the brew: the brew time is over, or the cup is taken away."
+    },
+    {
+      "id": "rung_5",
+      "number": 5,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_5_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_5",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "GrindTime",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#2s"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Time of the grind step."
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_6_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_6",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "BrewTime",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#3s"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Time of the brew step."
+    },
+    {
+      "id": "rung_7",
+      "number": 7,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_7_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepGrind"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_7",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Grinder"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The grinder follows the grind step."
+    },
+    {
+      "id": "rung_8",
+      "number": 8,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_8_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepBrew"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_8",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Pump"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The pump follows the brew step."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

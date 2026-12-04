@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "title": "A whole sequence in Ladder: the cycle of a parts washer",
+  "summary": "Write the step sequence of a parts washer from its declarations: wash, drip and dry, each step ended by its own time, and a Stop button that ends the cycle in any step.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show how a real pump or fan starts and stops.",
+  "objectives": [
+    "Write a sequence of three timed steps from its declarations, with one step bit per step, so that exactly one step is active at a time and each one ends when its time is over.",
+    "End the cycle in any step with a Stop button, and start a new cycle only from the idle state."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/PartsWasherLd.ld.json a parts washer runs a cycle of three steps. A press of Start begins the wash step: SprayPump is ON for {{t:300}} ms. The drip step follows: for {{t:200}} ms both outputs are OFF while the water runs off the parts. Then the dry step: DryFan is ON for {{t:300}} ms, and the washer is idle again. A press of Start while a cycle runs changes nothing. A press of Stop ends the cycle at once, in whichever step it is, and the next cycle begins only with a new press of Start. The step bits StepWash, StepDrip and StepDry, the timers WashTimer, DripTimer and DryTimer, the inputs and the outputs are declared; you draw the rungs.",
+      "checkpoint": "You can name the step that follows each step, the time each step lasts, and what a press of Stop and a press of Start change while a cycle runs."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario presses Start at {{t:100}} ms and again at {{t:250}}, {{t:450}} and {{t:750}} ms, while the first cycle washes, drips and dries. It presses Start at {{t:1100}} ms and Stop at {{t:1250}} ms, Start at {{t:1700}} ms and Stop at {{t:2150}} ms, Start a last time at {{t:2400}} ms, and Stop at {{t:3050}} ms, while that cycle dries. Each press lasts {{t:50}} ms. Before running, predict SprayPump and DryFan at {{t:500}}, {{t:700}}, {{t:1300}} and {{t:2300}} ms.",
+      "checkpoint": "At {{t:500}} ms the washer drips, so {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@500|both are OFF}}; at {{t:700}} ms it dries, so {{v:PartsWasherLd.DryFan=true@700|DryFan is ON}}; at {{t:1300}} ms the wash was stopped, so {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@1300|both are OFF}}; at {{t:2300}} ms the drip was stopped and no dry step follows, so {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@2300|both are OFF}}."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has no rung, so SprayPump is still OFF at {{t:200}} ms, after Start was pressed at {{t:100}} ms. Make the washer run the cycle the objective describes, and make Stop end it in any step. Draw the rungs in the Ladder editor.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "checkpoint": "The scenario is named PartsWasherLd and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow SprayPump and DryFan in the trace. The first cycle washes from {{t:100}} ms, drips with both outputs OFF, and dries until DryFan goes OFF; the presses of Start at {{t:250}}, {{t:450}} and {{t:750}} ms change nothing. Stop at {{t:1250}} ms puts SprayPump OFF in the same scan, and nothing runs until Start at {{t:1700}} ms. Stop at {{t:2150}} ms comes while the washer drips, and DryFan stays OFF. The last cycle, from {{t:2400}} ms, washes for the whole {{t:300}} ms again, and Stop at {{t:3050}} ms puts DryFan OFF in the middle of its dry step.",
+      "checkpoint": "SprayPump and DryFan are never ON together, each step lasts its time, and each press of Stop leaves both outputs OFF until the next press of Start."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "Stop at {{t:2150}} ms comes during the drip step, when neither output is ON. Imagine a program in which Stop ends the wash step and the dry step but not the drip step. What would DryFan show at {{t:2300}} ms, and why can a step with no output hide such a mistake from someone who only watches the outputs?",
+      "checkpoint": "You can say that the drip step would go on, the dry step would follow it and DryFan would be ON at {{t:2300}} ms, and that a step with no output is still a step that Stop must end."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Write the program as a list before you draw it: one rung that starts the cycle, two rungs for each change from one step to the next, one rung that ends the last step, one timer rung for each step and one rung for each output. Then ask, for each step bit, which rung resets it, and how a press of Stop can reach that rung."
+    },
+    {
+      "level": 2,
+      "text": "Draw eleven rungs. Rung 1: Start, a normally closed contact of StepWash, of StepDrip and of StepDry, and a set coil on StepWash. Rung 2: StepWash and WashTimer.Q, and a set coil on StepDrip. Rung 3: StepWash and WashTimer.Q, with Stop on a parallel branch around those two contacts, and a reset coil on StepWash. Rung 4: StepDrip and DripTimer.Q, and a set coil on StepDry. Rung 5: StepDrip and DripTimer.Q, with Stop on a parallel branch, and a reset coil on StepDrip. Rung 6: StepDry and DryTimer.Q, with Stop on a parallel branch, and a reset coil on StepDry. Rungs 7 to 9: each step bit before a TON bound to its timer, with PT T#300ms for WashTimer, T#200ms for DripTimer and T#300ms for DryTimer. Rung 10: StepWash and the coil SprayPump. Rung 11: StepDry and the coil DryFan. ZPLC accepts one set coil and one reset coil per step bit, so Stop goes into the reset rung of each step as a parallel path, and the set rung of a change comes before its reset rung, so the next step is set while the current one is still on."
+    }
+  ],
+  "faultCases": ["The starting program has no rung, so SprayPump is still OFF at {{t:200}} ms, after Start was pressed at {{t:100}} ms."]
+}
