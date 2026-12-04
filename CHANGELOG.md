@@ -131,7 +131,8 @@ are accepted as before.
 ### Migration
 
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
-   write instead.
+   write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
+   share its name with a variable of the block or the method.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 

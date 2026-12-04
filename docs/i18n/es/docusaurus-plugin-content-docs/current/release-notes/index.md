@@ -71,7 +71,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 - **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
   aserciones, sin salir de la Guía.
-- La etapa Reflexionar queda bloqueada hasta que la lección se aprueba o usted elige ver la solución.
+- La etapa Reflexione queda bloqueada hasta que la lección se aprueba o usted elige ver la solución.
 - Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
   oculta en la Guía.
 
@@ -102,7 +102,8 @@ archivos del proyecto.
 
 1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa ahora detiene la
    compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
-   `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`.
+   `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
+   nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método.
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
    `mode: "full"`.
@@ -115,7 +116,7 @@ La lista completa de cambios incompatibles, con qué escribir en lugar de cada f
 Cada límite dice el nivel de evidencia que tiene: host (pruebas en una computadora), QEMU, target, HIL (hardware en el
 lazo) o manual.
 
-- En FBD y Ladder la compilación rechaza `SEL` y `MUX` con entradas `STRING`; en texto estructurado sí seleccionan
+- En FBD y en escalera la compilación rechaza `SEL` y `MUX` con entradas `STRING`; en texto estructurado sí seleccionan
   cadenas. Escriba un `IF` en texto estructurado. Evidencia: host.
 - Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`
   para rotar dentro de 16 bits; lo mismo vale para `ROR`, `SHL` y `SHR`. Evidencia: host.
@@ -127,8 +128,8 @@ lazo) o manual.
   medición.
 - La vista 3D de la planta en macOS se comprueba a mano en el ensayo de la versión en macOS, porque la máquina de pruebas
   alojada de macOS no tiene WebGL 2. Evidencia: manual.
-- **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo y las compilaciones para
-  las placas (host). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
+- **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
+  compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
   un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.

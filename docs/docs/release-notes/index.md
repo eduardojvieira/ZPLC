@@ -95,7 +95,8 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
 
 1. Build the project. A string form that 2.0 built into a program that did something else now stops the build at its own
    line, and the message says what to write instead. For example, join three strings with `CONCAT(CONCAT(a, b), c)`, and
-   order two strings with `STRCMP(a, b) < 0`.
+   order two strings with `STRCMP(a, b) < 0`. A `VAR_EXTERNAL` in a function block or a method must now name a
+   `VAR_GLOBAL` of the same type, and must not share its name with a variable of the block or the method.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
    the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`.
 
@@ -117,7 +118,7 @@ manual.
   Linux and macOS. This is a statement of a limit, not a measurement.
 - The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
   machine has no WebGL 2. Evidence: manual.
-- **Feed the board from the plant** is tested with a fake board, the native simulator and the board builds (host). The
+- **Feed the board from the plant** is tested with a fake board, the native simulator (host) and the board builds (`cross-build`). The
   proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
   the `cross-build` level: it builds, and no board has a passing hardware record yet.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
