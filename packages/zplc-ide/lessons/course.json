@@ -364,6 +364,7 @@
         "ld-compare-math",
         "ld-analog-scaling",
         "ld-sequence-step-bits",
+        "step-sequence-ladder",
         "interlock-reversing-ladder",
         "tank-level-fault-reset-ladder",
         "ld-function-blocks",

@@ -21,6 +21,7 @@ A machine that does things in order is a state machine. Sequences are written as
 | Lesson | Id | Languages | minutes |
 | --- | --- | --- | --- |
 | [A sequence in Ladder: step bits move a tank from fill to mix to drain](../lessons/ld-sequence-step-bits.md) | `ld-sequence-step-bits` | LD | 25 |
+| [A whole sequence in Ladder: the cycle of a parts washer](../lessons/step-sequence-ladder.md) | `step-sequence-ladder` | LD | 30 |
 | [Pedestrian crossing and safe states](../lessons/pedestrian-crossing-states.md) | `pedestrian-crossing-states` | ST | 25 |
 | [A sequence in Sequential Function Chart: fill, then mix](../lessons/sfc-fill-mix-sequence.md) | `sfc-fill-mix-sequence` | SFC | 25 |
 | [Pedestrian crossing as a chart](../lessons/pedestrian-crossing-sfc.md) | `pedestrian-crossing-sfc` | SFC | 25 |

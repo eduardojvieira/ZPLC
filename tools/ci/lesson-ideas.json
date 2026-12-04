@@ -83,6 +83,7 @@
     "step-times-sfc": ["sequence-steps", "sfc"],
     "conveyor-sorting-sfc": ["sequence-steps", "sfc"],
     "ld-sequence-step-bits": ["sequence-steps"],
+    "step-sequence-ladder": ["sequence-steps", "timers", "series-parallel"],
     "interlock-guard-permissive": ["no-nc-contacts"],
     "interlock-reversing-ladder": ["no-nc-contacts"],
     "tank-level-fault-reset-ladder": ["series-parallel"],

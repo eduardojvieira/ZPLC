@@ -21,6 +21,7 @@ Una máquina que hace cosas en orden es una máquina de estados. Las secuencias 
 | Lección | Id | Lenguajes | minutos |
 | --- | --- | --- | --- |
 | [Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado](../lessons/ld-sequence-step-bits.md) | `ld-sequence-step-bits` | LD | 25 |
+| [Una secuencia completa en escalera: el ciclo de una lavadora de piezas](../lessons/step-sequence-ladder.md) | `step-sequence-ladder` | LD | 30 |
 | [Cruce peatonal y estados seguros](../lessons/pedestrian-crossing-states.md) | `pedestrian-crossing-states` | ST | 25 |
 | [Una secuencia en diagrama funcional secuencial: llenar y luego mezclar](../lessons/sfc-fill-mix-sequence.md) | `sfc-fill-mix-sequence` | SFC | 25 |
 | [Cruce peatonal como diagrama funcional secuencial](../lessons/pedestrian-crossing-sfc.md) | `pedestrian-crossing-sfc` | SFC | 25 |
