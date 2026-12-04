@@ -1,0 +1,70 @@
+{
+  "name": "SprayBoothLd",
+  "description": "A paint spray booth: an RS latch runs it, a TON purges it before the gun may spray and a TOF keeps the fan running after a stop.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Booth",
+        "type": "RS",
+        "comment": "Latch of the booth: set by Start, reset by Stop"
+      },
+      {
+        "name": "Purge",
+        "type": "TON",
+        "comment": "Purge timer: how long the booth has been running"
+      },
+      {
+        "name": "RunOn",
+        "type": "TOF",
+        "comment": "Run-on timer of the fan after the booth stops"
+      },
+      {
+        "name": "BoothOn",
+        "type": "BOOL",
+        "comment": "Internal flag of the program"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Start",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Start pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "Stop",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Stop pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "DoorClosed",
+        "type": "BOOL",
+        "address": "%I0.2",
+        "comment": "Door switch: TRUE while the booth door is closed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Fan",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Extraction fan contactor"
+      },
+      {
+        "name": "GunEnable",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Paint valve of the spray gun: paint reaches the gun only while it is ON"
+      }
+    ]
+  },
+  "rungs": [],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

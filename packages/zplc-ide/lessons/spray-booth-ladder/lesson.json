@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "spray-booth-ladder",
+  "version": 1,
+  "order": 26,
+  "module": 7,
+  "level": "intermediate",
+  "prerequisites": ["ld-function-blocks"],
+  "languages": ["LD"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson draws rungs that run the fan and the paint valve of a spray booth from three function blocks; a learner board has no booth, and the scenario supplies the buttons and the door switch.",
+        "es": "La lección dibuja peldaños que manejan el ventilador y la válvula de pintura de una cabina de pintura a partir de tres bloques de función; una placa del estudiante no tiene cabina, y el escenario aporta los pulsadores y el interruptor de la puerta."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the buttons and the door switch are part of the scenario.",
+        "es": "Complétela en Simulación, donde los pulsadores y el interruptor de la puerta forman parte del escenario."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 25,
+  "starter": {
+    "project": "ld_spray_booth_starter",
+    "program": "src/SprayBoothLd.ld.json"
+  },
+  "solution": {
+    "project": "ld_spray_booth",
+    "program": "src/SprayBoothLd.ld.json"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "SprayBoothLd",
+    "path": "tests/spray-booth-ld.scenario.json",
+    "sha256": "0a35181e6d6fe918b2f02a9e83154abdd88f9636e5d44b8b3750e9a0b7a934fc"
+  },
+  "regressionScenarios": []
+}

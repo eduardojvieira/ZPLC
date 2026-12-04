@@ -26,6 +26,7 @@ Los programas crecen. Cuando ya se trabaja con datos, las funciones, los bloques
 | [Encontrar el mayor y la suma de cinco niveles con FOR](../lessons/st-arrays-for.md) | `st-arrays-for` | ST | 25 |
 | [Encontrar el primer hueco libre con WHILE y REPEAT](../lessons/st-while-repeat.md) | `st-while-repeat` | ST | 25 |
 | [Conserve la lectura que tenía un motor cuando se disparó](../lessons/st-structures.md) | `st-structures` | ST | 25 |
+| [Tres bloques para una cabina de pintura en escalera](../lessons/spray-booth-ladder.md) | `spray-booth-ladder` | LD | 25 |
 | [Estructuras y arreglos: un panel de tres llamadas](../lessons/structures-arrays-call-panel.md) | `structures-arrays-call-panel` | ST | 25 |
 | [Compartir una cuenta entre un programa y su bloque de función](../lessons/st-global-variables.md) | `st-global-variables` | ST | 30 |
 | [Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque](../lessons/function-block-valves-fbd.md) | `function-block-valves-fbd` | FBD | 20 |

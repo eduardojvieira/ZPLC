@@ -369,6 +369,7 @@
         "interlock-reversing-ladder",
         "tank-level-fault-reset-ladder",
         "ld-function-blocks",
+        "spray-booth-ladder",
         "ld-diagnosis-debugger",
         "ld-final-project",
         "one-logic-five-languages"

@@ -196,9 +196,12 @@ describe('LNG-029 the ST of every existing diagram, and of every rung for the La
   // 198 adds the two diagrams of the starter and the solution of step-sequence-ladder (the 2.1 lesson that ends module 5 of the
   // ladder path, owner 2026-12-04 L1173: new entries only, every earlier entry unchanged byte for byte) and the Ladder figure of
   // its reading (same 2026-11-26 decision): step-sequence-ladder/reading/coffee-machine.
-  it('covers the 198 files and the 23 synthetic fixtures', () => {
+  // 201 adds the two diagrams of the starter and the solution of spray-booth-ladder, the lesson that closes module 7 of the ladder
+  // path (owner, logbook L1173: new entries only, every earlier entry unchanged byte for byte), and the Ladder figure of its reading
+  // (same 2026-11-26 decision): spray-booth-ladder/reading/rinse-arch.
+  it('covers the 201 files and the 23 synthetic fixtures', () => {
     const keys = Object.keys(golden);
-    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(198);
+    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(201);
     expect(keys.filter((key) => key.startsWith('fixture/')).length).toBe(23);
     expect(Object.keys(now).sort()).toEqual(keys.sort());
   });

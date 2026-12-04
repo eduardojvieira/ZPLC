@@ -26,6 +26,7 @@ Programs grow. Once you work with data, functions, function blocks, structures, 
 | [Find the largest and the sum of five levels with FOR](../lessons/st-arrays-for.md) | `st-arrays-for` | ST | 25 |
 | [Find the first free slot with WHILE and REPEAT](../lessons/st-while-repeat.md) | `st-while-repeat` | ST | 25 |
 | [Keep the reading a motor had when it tripped](../lessons/st-structures.md) | `st-structures` | ST | 25 |
+| [Three blocks for a spray booth in Ladder](../lessons/spray-booth-ladder.md) | `spray-booth-ladder` | LD | 25 |
 | [Structures and arrays: a panel of three calls](../lessons/structures-arrays-call-panel.md) | `structures-arrays-call-panel` | ST | 25 |
 | [Share one count between a program and its function block](../lessons/st-global-variables.md) | `st-global-variables` | ST | 30 |
 | [Your own function block in Function Block Diagram: two valves, one block](../lessons/function-block-valves-fbd.md) | `function-block-valves-fbd` | FBD | 20 |

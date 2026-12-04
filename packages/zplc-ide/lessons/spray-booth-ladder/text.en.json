@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Three blocks for a spray booth in Ladder",
+  "summary": "Run the fan and the paint valve of a spray booth from the latch, the purge timer and the run-on timer that its program declares, wiring each block from its declaration.",
+  "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show how real fumes clear or how a real door switch bounces.",
+  "objectives": [
+    "Place declared instances of standard function blocks in Ladder rungs, feed the input that the rung powers, set their other pins and bind the outputs the machine needs.",
+    "Feed the input of one block from the output of another, so that each block keeps its own memory of the machine."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objective",
+      "body": "In src/SprayBoothLd.ld.json the inputs Start and Stop are the two buttons of a paint spray booth, each TRUE while pressed, and DoorClosed is TRUE while the door of the booth is closed. Start starts the booth and Stop stops it; when both are pressed at the same time, the booth must stop. The output Fan is the extraction fan: it runs while the booth runs and keeps running for one second after the booth stops, to clear the fumes. The output GunEnable lets paint reach the spray gun. It may be ON only while the booth runs, only once the booth has run for half a second since its last start, and only while the door is closed, and it must be ON whenever all three hold. Every start begins a new half second, even if the fan never stopped; closing the door again does not begin a new half second. The latch Booth, the purge timer Purge, the run-on timer RunOn and one internal flag are declared; you draw the rungs.",
+      "checkpoint": "You can say when Fan and GunEnable must be ON, and what a press of Start and Stop together must do."
+    },
+    {
+      "key": "predict",
+      "title": "Predict",
+      "body": "The scenario presses Start at {{t:100}} ms, opens the door at {{t:1000}} ms and closes it at {{t:1200}} ms, presses Stop at {{t:1500}} ms and Start again at {{t:2100}} ms. At {{t:3000}} ms it presses Start and Stop together. It presses Start at {{t:3400}} ms and Stop at {{t:3700}} ms. Each press lasts {{t:100}} ms. Before running, predict GunEnable at {{t:650}}, {{t:1050}}, {{t:1250}}, {{t:2650}} and {{t:3050}} ms, and Fan at {{t:1550}} and {{t:4800}} ms.",
+      "checkpoint": "GunEnable is {{v:SprayBoothLd.GunEnable=true@650|ON}} at {{t:650}} ms, {{v:SprayBoothLd.GunEnable=false@1050|OFF}} at {{t:1050}} ms, {{v:SprayBoothLd.GunEnable=true@1250|ON}} at {{t:1250}} ms, {{v:SprayBoothLd.GunEnable=true@2650|ON}} at {{t:2650}} ms and {{v:SprayBoothLd.GunEnable=false@3050|OFF}} at {{t:3050}} ms; Fan is {{v:SprayBoothLd.Fan=true@1550|ON}} at {{t:1550}} ms and {{v:SprayBoothLd.Fan=false@4800|OFF}} at {{t:4800}} ms."
+    },
+    {
+      "key": "edit",
+      "title": "Edit",
+      "body": "Draw the rungs of the program in the empty starting program, save it, then press {{ui:learn.check}}. The starting program has no rung, so it never writes the outputs and Fan is OFF at {{t:150}} ms, after Start was pressed. Make Fan and GunEnable do what the objective says at every moment of the scenario. The inputs, the outputs, the three blocks and one internal flag are declared; you draw the rungs.",
+      "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
+    },
+    {
+      "key": "run",
+      "title": "Run",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "checkpoint": "The scenario is named SprayBoothLd and contains {{assertions}} assertions."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Fan and GunEnable in the trace; Start, Stop and DoorClosed follow the scenario's events. Fan comes ON with the first press of Start at {{t:100}} ms and stays ON until about one second after the last press of Stop. GunEnable comes ON half a second after each start, goes OFF while the door is open and comes back ON as soon as it closes at {{t:1200}} ms, and goes OFF at once at {{t:1500}} ms, at {{t:3000}} ms and at {{t:3700}} ms. The start at {{t:3400}} ms is followed by a stop before half a second has passed, so GunEnable stays OFF.",
+      "checkpoint": "Fan was ON from {{t:150}} ms until after {{t:4660}} ms without a gap, and GunEnable was OFF at {{t:3050}} ms, after Start and Stop were pressed together."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflect",
+      "body": "Fan never stops between {{t:150}} and {{t:4660}} ms. What would GunEnable show at {{t:1550}} and {{t:2150}} ms if the purge timer counted how long the fan had been running, instead of how long the booth had been running since its last start?",
+      "checkpoint": "You can say why GunEnable would be ON at {{t:1550}} and {{t:2150}} ms, with the booth stopped or just started, and what that would mean for the person in the booth."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:1550}}, {{t:2150}} and {{t:3050}} ms. For each of the three blocks, ask which signal must reach its input: what must restart the purge, what must keep the fan running, and which button must win when both are pressed together."
+    },
+    {
+      "level": 2,
+      "text": "Draw four rungs. In rung 1 put the contact Start and an RS block bound to the declared instance Booth: leave S connected to the contact, set R1 to Stop and bind its output Q1 to BoothOn. In rung 2 put the contact BoothOn and a TOF block bound to RunOn, set PT to T#1s and bind its output Q to Fan. In rung 3 put the contact BoothOn and a TON block bound to Purge, and set PT to T#500ms. In rung 4 put the contact Purge.Q, the contact DoorClosed and the coil GunEnable. An RS block is reset dominant: when S and R1 are TRUE together, R1 wins, so the press at {{t:3000}} ms stops the booth. Purge counts from BoothOn, so it starts again at every start, while RunOn keeps Fan ON for one second after BoothOn falls."
+    }
+  ],
+  "faultCases": [
+    "The starting program has no rung, so it never writes the outputs and Fan is OFF at {{t:150}} ms, after Start was pressed."
+  ]
+}

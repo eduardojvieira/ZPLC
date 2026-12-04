@@ -100,6 +100,7 @@
     "function-block-valves-fbd": ["function-blocks"],
     "function-block-call-il": ["function-blocks"],
     "ld-function-blocks": ["function-blocks"],
+    "spray-booth-ladder": ["timers", "function-blocks"],
     "ld-diagnosis-debugger": ["diagnosis"],
     "capstone-packing-station": ["series-parallel", "no-nc-contacts", "edges", "scan-cycle"],
     "packing-station-sfc": ["sequence-steps", "sfc"],

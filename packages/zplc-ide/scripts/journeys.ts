@@ -41,6 +41,7 @@ import { journeysLdBlockPanel } from './journeys/ldBlockPanel';
 import { journeysLdLessonSiblings } from './journeys/ldLessonSiblings';
 import { journeysLdPressureScaling } from './journeys/ldPressureScaling';
 import { journeysLdStepSequence } from './journeys/ldStepSequence';
+import { journeysLdSprayBooth } from './journeys/ldSprayBooth';
 import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
@@ -8589,6 +8590,7 @@ export const JOURNEYS: Journey[] = [
   ...journeysLdLessonSiblings,
   ...journeysLdPressureScaling,
   ...journeysLdStepSequence,
+  ...journeysLdSprayBooth,
   ...journeysOperator,
   ...journeysManipulator,
   ...journeysSorting,

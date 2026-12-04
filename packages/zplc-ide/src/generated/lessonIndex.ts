@@ -38,6 +38,7 @@ export const LESSON_IDS = [
   "instruction-list-door-alarm",
   "st-structures",
   "one-logic-five-languages",
+  "spray-booth-ladder",
   "capstone-packing-station",
   "modbus-register-round-trip",
   "mqtt-publish-subscribe",

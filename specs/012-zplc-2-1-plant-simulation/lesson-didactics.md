@@ -60,29 +60,29 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 40 | `st-bits-and-words` | 4 | ST | 25 | yes | 8 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 41 | `types-arithmetic-comparison-fbd` | 4 | FBD | 25 | yes |  | 13 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 42 | `types-arithmetic-comparison-il` | 4 | IL | 20 | yes | 12 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 43 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | no "Worked example" (en), no "Ejemplo resuelto" (es), no "Errores comunes" (es) | ok | ok | ok | ok |
-| 44 | `step-sequence-ladder` | 5 | LD | 30 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 45 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 46 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 47 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 48 | `selection-branches-sfc` | 5 | SFC | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 49 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 9 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 50 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | safety (en), seguridad (es) | ok |
-| 51 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 52 | `motor-plant-feedback` | 6 | ST | 20 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 53 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 54 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 55 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 56 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 6 in ladder | ok | ok |
-| 57 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 58 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 59 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 60 | `st-user-function` | 7 | ST | 25 | yes | 14 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 61 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 7 in ladder | ok | ok |
-| 62 | `function-block-pump-pair` | 7 | ST | 25 | yes | 1 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 63 | `st-arrays-for` | 7 | ST | 25 | yes | 8 | 34 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 64 | `st-while-repeat` | 7 | ST | 25 | yes | 8 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 65 | `st-structures` | 7 | ST | 25 | yes | 7 | 15 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 43 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | no "Worked example" (en), no "Ejemplo resuelto" (es), no "Errores comunes" (es) | ok | 10 starter statements, last of module 5 in ladder | ok | ok |
+| 44 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 45 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 46 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 47 | `selection-branches-sfc` | 5 | SFC | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 48 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 9 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 49 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | safety (en), seguridad (es) | ok |
+| 50 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 51 | `motor-plant-feedback` | 6 | ST | 20 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 52 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 53 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 54 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 55 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 6 in ladder | ok | ok |
+| 56 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 57 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 58 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 59 | `st-user-function` | 7 | ST | 25 | yes | 14 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 60 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 61 | `function-block-pump-pair` | 7 | ST | 25 | yes | 1 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 62 | `st-arrays-for` | 7 | ST | 25 | yes | 8 | 34 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 63 | `st-while-repeat` | 7 | ST | 25 | yes | 8 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 64 | `st-structures` | 7 | ST | 25 | yes | 7 | 15 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 65 | `spray-booth-ladder` | 7 | LD | 25 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 66 | `structures-arrays-call-panel` | 7 | ST | 25 | yes | 7 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 67 | `st-global-variables` | 7 | ST | 30 | yes | 13 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 68 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
