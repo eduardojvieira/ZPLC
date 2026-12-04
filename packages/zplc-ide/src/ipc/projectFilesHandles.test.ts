@@ -170,8 +170,13 @@ describe('the project folder handle', () => {
     const src = await root.getDirectoryHandle('src');
     await src.getFileHandle('main.st', { create: true });
     expect(decode(nodes.get('src/main.st')!)).toBe('keep');
-    await src.getFileHandle('new.st', { create: true });
-    expect(nodes.get('src/new.st')?.byteLength).toBe(0);
+    // a new file is not written empty: it reaches the disk with its content, in one write, when the writable closes
+    const writable = await (await src.getFileHandle('new.st', { create: true })).createWritable();
+    expect(nodes.has('src/new.st')).toBe(false);
+    await writable.write('content');
+    await writable.close();
+    expect(decode(nodes.get('src/new.st')!)).toBe('content');
+    expect(calls.filter((call) => call.op === 'write')).toHaveLength(1);
     await root.getDirectoryHandle('tests', { create: true });
     expect(nodes.get('tests')).toBeNull();
     await root.getDirectoryHandle('src', { create: true });

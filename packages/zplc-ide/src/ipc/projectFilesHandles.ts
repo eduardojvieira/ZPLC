@@ -7,7 +7,8 @@
  * application uses (`name`, `kind`, `values()`, `entries()`, `keys()`, `getFileHandle`, `getDirectoryHandle`,
  * `removeEntry`, `getFile`, `createWritable`, permission queries) on top of typed requests, so the open, create,
  * save, example and Learn flows run unchanged. A writable stream collects its chunks and writes them in one
- * request on `close()`; seeking, truncating and partial writes are not supported.
+ * request on `close()`; seeking, truncating and partial writes are not supported. `getFileHandle(name, { create: true })`
+ * does not write an empty file: a new file reaches the disk with its content, on that `close()`.
  */
 import {
   PROJECT_FILES_LIMITS,
@@ -187,10 +188,9 @@ class ProjectDirectoryHandle extends ProjectHandle {
     const path = childPath(this.path, name);
     const found = await this.#stat(path);
     if (found && found.kind !== 'file') throw projectFilesFailure('not-a-file');
-    if (!found) {
-      if (!options?.create) throw projectFilesFailure('not-found');
-      await ask(this.context.bridge.write({ rootId: this.context.rootId, path, bytes: new Uint8Array(0) }));
-    }
+    // A missing file is not written here: it appears on disk on the first `close()` of a writable, with its whole content in one
+    // atomic write (temporary file and rename in the main process), so a crash, a full disk or a watcher never sees it empty.
+    if (!found && !options?.create) throw projectFilesFailure('not-found');
     return new ProjectFileHandle(this.context, path, name);
   }
 
