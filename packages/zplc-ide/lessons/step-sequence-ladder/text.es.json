@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Una secuencia completa en escalera: el ciclo de una lavadora de piezas",
+  "summary": "Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declaraciones: lavado, escurrido y secado, cada paso terminado por su propio tiempo, y un pulsador Stop que termina el ciclo en cualquier paso.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo arranca y se detiene una bomba o un ventilador real.",
+  "objectives": [
+    "Escribir una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.",
+    "Terminar el ciclo en cualquier paso con un pulsador Stop, y empezar un ciclo nuevo solo desde el estado de reposo."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/PartsWasherLd.ld.json una lavadora de piezas ejecuta un ciclo de tres pasos. Una pulsación de Start empieza el paso de lavado: SprayPump está en ON durante {{t:300}} ms. Sigue el paso de escurrido: durante {{t:200}} ms las dos salidas están en OFF mientras el agua escurre de las piezas. Después el paso de secado: DryFan está en ON durante {{t:300}} ms, y la lavadora vuelve al reposo. Una pulsación de Start mientras corre un ciclo no cambia nada. Una pulsación de Stop termina el ciclo de inmediato, en el paso en que esté, y el ciclo siguiente empieza solo con una nueva pulsación de Start. Los bits de paso StepWash, StepDrip y StepDry, los temporizadores WashTimer, DripTimer y DryTimer, las entradas y las salidas están declarados; usted dibuja los peldaños.",
+      "checkpoint": "Usted puede nombrar el paso que sigue a cada paso, el tiempo que dura cada uno, y qué cambian una pulsación de Stop y una pulsación de Start mientras corre un ciclo."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "El escenario pulsa Start a los {{t:100}} ms y otra vez a los {{t:250}} y {{t:750}} ms, mientras corre el primer ciclo. Pulsa Start a los {{t:1100}} ms y Stop a los {{t:1250}} ms, Start a los {{t:1700}} ms y Stop a los {{t:2150}} ms, y Start una última vez a los {{t:2400}} ms. Cada pulsación dura {{t:50}} ms. Antes de ejecutar, prediga SprayPump y DryFan a los {{t:500}}, {{t:700}}, {{t:1300}} y {{t:2300}} ms.",
+      "checkpoint": "A los {{t:500}} ms la lavadora escurre, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@500|las dos están en OFF}}; a los {{t:700}} ms seca, así que {{v:PartsWasherLd.DryFan=true@700|DryFan está en ON}}; a los {{t:1300}} ms el lavado se detuvo, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@1300|las dos están en OFF}}; a los {{t:2300}} ms el escurrido se detuvo y no le sigue ningún secado, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@2300|las dos están en OFF}}."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene ningún peldaño, así que SprayPump sigue en OFF a los {{t:200}} ms, después de que Start se pulsó a los {{t:100}} ms. Haga que la lavadora ejecute el ciclo que describe el objetivo, y que Stop lo termine en cualquier paso. Dibuje los peldaños en el editor de escalera.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "checkpoint": "El escenario se llama PartsWasherLd y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga SprayPump y DryFan en la traza. El primer ciclo lava desde los {{t:100}} ms, escurre con las dos salidas en OFF y seca hasta que DryFan pasa a OFF; las pulsaciones de Start de los {{t:250}} y {{t:750}} ms no cambian nada. Stop a los {{t:1250}} ms pone SprayPump en OFF en el mismo ciclo de escaneo, y nada funciona hasta Start a los {{t:1700}} ms. Stop a los {{t:2150}} ms llega mientras la lavadora escurre, y DryFan sigue en OFF. El último ciclo, desde los {{t:2400}} ms, vuelve a lavar durante los {{t:300}} ms completos.",
+      "checkpoint": "SprayPump y DryFan nunca están en ON a la vez, cada paso dura su tiempo, y cada pulsación de Stop deja las dos salidas en OFF hasta la siguiente pulsación de Start."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "Stop a los {{t:2150}} ms llega durante el paso de escurrido, cuando ninguna salida está en ON. Imagine un programa en el que Stop termina el paso de lavado y el de secado pero no el de escurrido. ¿Qué mostraría DryFan a los {{t:2300}} ms, y por qué un paso sin salida puede ocultar ese error a quien solo mira las salidas?",
+      "checkpoint": "Usted puede decir que el paso de escurrido seguiría, que le seguiría el de secado y DryFan estaría en ON a los {{t:2300}} ms, y que un paso sin salida sigue siendo un paso que Stop debe terminar."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "Escriba el programa como una lista antes de dibujarlo: un peldaño que empieza el ciclo, dos peldaños por cada cambio de un paso al siguiente, un peldaño que termina el último paso, un peldaño de temporizador por cada paso y un peldaño por cada salida. Después pregúntese, para cada bit de paso, qué peldaño lo desactiva y cómo puede llegar a ese peldaño una pulsación de Stop."
+    },
+    {
+      "level": 2,
+      "text": "Dibuje once peldaños. Peldaño 1: Start, un contacto normalmente cerrado de StepWash, de StepDrip y de StepDry, y una bobina de activación (set) sobre StepWash. Peldaño 2: StepWash y WashTimer.Q, y una bobina de activación sobre StepDrip. Peldaño 3: StepWash y WashTimer.Q, con Stop en una rama paralela alrededor de esos dos contactos, y una bobina de desactivación (reset) sobre StepWash. Peldaño 4: StepDrip y DripTimer.Q, y una bobina de activación sobre StepDry. Peldaño 5: StepDrip y DripTimer.Q, con Stop en una rama paralela, y una bobina de desactivación sobre StepDrip. Peldaño 6: StepDry y DryTimer.Q, con Stop en una rama paralela, y una bobina de desactivación sobre StepDry. Peldaños 7 a 9: cada bit de paso delante de un TON asociado a su temporizador, con PT T#300ms para WashTimer, T#200ms para DripTimer y T#300ms para DryTimer. Peldaño 10: StepWash y la bobina SprayPump. Peldaño 11: StepDry y la bobina DryFan. ZPLC acepta una bobina de activación y una de desactivación por bit de paso, así que Stop entra en el peldaño de desactivación de cada paso como un camino paralelo, y el peldaño de activación de un cambio va antes que su peldaño de desactivación, para que el paso siguiente se active mientras el actual sigue activo."
+    }
+  ],
+  "faultCases": [
+    "El proyecto inicial no tiene ningún peldaño, así que SprayPump sigue en OFF a los {{t:200}} ms, después de que Start se pulsó a los {{t:100}} ms."
+  ]
+}

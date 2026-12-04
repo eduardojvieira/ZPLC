@@ -1,0 +1,74 @@
+{
+  "name": "PartsWasherLd",
+  "description": "A parts washer: three step bits run a wash, a drip and a dry step, and Stop ends the cycle at once.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "StepWash",
+        "type": "BOOL",
+        "comment": "Step bit: the wash step is active"
+      },
+      {
+        "name": "StepDrip",
+        "type": "BOOL",
+        "comment": "Step bit: the drip step is active"
+      },
+      {
+        "name": "StepDry",
+        "type": "BOOL",
+        "comment": "Step bit: the dry step is active"
+      },
+      {
+        "name": "WashTimer",
+        "type": "TON",
+        "comment": "Time of the wash step"
+      },
+      {
+        "name": "DripTimer",
+        "type": "TON",
+        "comment": "Time of the drip step"
+      },
+      {
+        "name": "DryTimer",
+        "type": "TON",
+        "comment": "Time of the dry step"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Start",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Start pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "Stop",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Stop pushbutton, normally open: TRUE while pressed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "SprayPump",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Spray pump: on while the wash step is active"
+      },
+      {
+        "name": "DryFan",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Drying fan: on while the dry step is active"
+      }
+    ]
+  },
+  "rungs": [],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

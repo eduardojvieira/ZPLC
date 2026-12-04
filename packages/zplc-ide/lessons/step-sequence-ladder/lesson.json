@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "step-sequence-ladder",
+  "version": 1,
+  "order": 3,
+  "module": 5,
+  "level": "intermediate",
+  "prerequisites": ["ld-sequence-step-bits"],
+  "languages": ["LD"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The sequence of this lesson drives the spray pump and the drying fan of a parts washer that a learner board does not have, and the scenario presses Start and Stop at exact times.",
+        "es": "La secuencia de esta lección maneja la bomba de rociado y el ventilador de secado de una lavadora de piezas que una placa del estudiante no tiene, y el escenario pulsa Start y Stop en momentos exactos."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, where the buttons are part of the scenario and the whole cycle can be repeated at no cost.",
+        "es": "Complétela en Simulación, donde los pulsadores forman parte del escenario y todo el ciclo se puede repetir sin costo."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 30,
+  "starter": {
+    "project": "ld_parts_washer_starter",
+    "program": "src/PartsWasherLd.ld.json"
+  },
+  "solution": {
+    "project": "ld_parts_washer",
+    "program": "src/PartsWasherLd.ld.json"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "PartsWasherLd",
+    "path": "tests/parts-washer-ld.scenario.json",
+    "sha256": "7085702cf0acaf8bc6bc23cf59ddfc9f57c019117c67148005fa18b3f61d4a49"
+  },
+  "regressionScenarios": []
+}
