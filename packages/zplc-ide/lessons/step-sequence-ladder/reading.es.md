@@ -90,4 +90,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una lavadora de piezas lava, deja escurrir el agua y seca. El proyecto inicial declara los pulsadores Start y Stop, las salidas SprayPump y DryFan, tres bits de paso y tres temporizadores, y no tiene ningún peldaño. Usted escribirá toda la secuencia, decidirá cómo llega una pulsación de Stop a cada paso y después pulsará {{ui:learn.check}}. El escenario dura {{t:3400}} ms: ejecuta cuatro ciclos, pulsa Start mientras corre un ciclo y pulsa Stop durante un lavado y durante un escurrido.
+Una lavadora de piezas lava, deja escurrir el agua y seca. El proyecto inicial declara los pulsadores Start y Stop, las salidas SprayPump y DryFan, tres bits de paso y tres temporizadores, y no tiene ningún peldaño. Usted escribirá toda la secuencia, decidirá cómo llega una pulsación de Stop a cada paso y después pulsará {{ui:learn.check}}. El escenario dura {{t:3400}} ms: ejecuta cuatro ciclos, pulsa Start durante un lavado, un escurrido y un secado, y pulsa Stop durante un lavado, un escurrido y un secado.

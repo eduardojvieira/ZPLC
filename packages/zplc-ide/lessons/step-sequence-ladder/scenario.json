@@ -36,6 +36,18 @@
       }
     },
     {
+      "atMs": 450,
+      "set": {
+        "PartsWasherLd.Start": true
+      }
+    },
+    {
+      "atMs": 500,
+      "set": {
+        "PartsWasherLd.Start": false
+      }
+    },
+    {
       "atMs": 750,
       "set": {
         "PartsWasherLd.Start": true
@@ -105,6 +117,18 @@
       "atMs": 2450,
       "set": {
         "PartsWasherLd.Start": false
+      }
+    },
+    {
+      "atMs": 3050,
+      "set": {
+        "PartsWasherLd.Stop": true
+      }
+    },
+    {
+      "atMs": 3100,
+      "set": {
+        "PartsWasherLd.Stop": false
       }
     }
   ],
@@ -231,7 +255,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 3100,
+      "atMs": 3000,
       "condition": {
         "PartsWasherLd.SprayPump": false,
         "PartsWasherLd.DryFan": true
@@ -283,6 +307,15 @@
       "kind": "FOR",
       "fromMs": 2160,
       "forMs": 230,
+      "condition": {
+        "PartsWasherLd.SprayPump": false,
+        "PartsWasherLd.DryFan": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 3060,
+      "forMs": 300,
       "condition": {
         "PartsWasherLd.SprayPump": false,
         "PartsWasherLd.DryFan": false

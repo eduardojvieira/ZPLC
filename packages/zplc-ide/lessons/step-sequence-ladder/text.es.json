@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "El escenario pulsa Start a los {{t:100}} ms y otra vez a los {{t:250}} y {{t:750}} ms, mientras corre el primer ciclo. Pulsa Start a los {{t:1100}} ms y Stop a los {{t:1250}} ms, Start a los {{t:1700}} ms y Stop a los {{t:2150}} ms, y Start una última vez a los {{t:2400}} ms. Cada pulsación dura {{t:50}} ms. Antes de ejecutar, prediga SprayPump y DryFan a los {{t:500}}, {{t:700}}, {{t:1300}} y {{t:2300}} ms.",
+      "body": "El escenario pulsa Start a los {{t:100}} ms y otra vez a los {{t:250}}, {{t:450}} y {{t:750}} ms, mientras el primer ciclo lava, escurre y seca. Pulsa Start a los {{t:1100}} ms y Stop a los {{t:1250}} ms, Start a los {{t:1700}} ms y Stop a los {{t:2150}} ms, Start una última vez a los {{t:2400}} ms, y Stop a los {{t:3050}} ms, mientras ese ciclo seca. Cada pulsación dura {{t:50}} ms. Antes de ejecutar, prediga SprayPump y DryFan a los {{t:500}}, {{t:700}}, {{t:1300}} y {{t:2300}} ms.",
       "checkpoint": "A los {{t:500}} ms la lavadora escurre, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@500|las dos están en OFF}}; a los {{t:700}} ms seca, así que {{v:PartsWasherLd.DryFan=true@700|DryFan está en ON}}; a los {{t:1300}} ms el lavado se detuvo, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@1300|las dos están en OFF}}; a los {{t:2300}} ms el escurrido se detuvo y no le sigue ningún secado, así que {{v:PartsWasherLd.SprayPump=false,PartsWasherLd.DryFan=false@2300|las dos están en OFF}}."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga SprayPump y DryFan en la traza. El primer ciclo lava desde los {{t:100}} ms, escurre con las dos salidas en OFF y seca hasta que DryFan pasa a OFF; las pulsaciones de Start de los {{t:250}} y {{t:750}} ms no cambian nada. Stop a los {{t:1250}} ms pone SprayPump en OFF en el mismo ciclo de escaneo, y nada funciona hasta Start a los {{t:1700}} ms. Stop a los {{t:2150}} ms llega mientras la lavadora escurre, y DryFan sigue en OFF. El último ciclo, desde los {{t:2400}} ms, vuelve a lavar durante los {{t:300}} ms completos.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga SprayPump y DryFan en la traza. El primer ciclo lava desde los {{t:100}} ms, escurre con las dos salidas en OFF y seca hasta que DryFan pasa a OFF; las pulsaciones de Start de los {{t:250}}, {{t:450}} y {{t:750}} ms no cambian nada. Stop a los {{t:1250}} ms pone SprayPump en OFF en el mismo ciclo de escaneo, y nada funciona hasta Start a los {{t:1700}} ms. Stop a los {{t:2150}} ms llega mientras la lavadora escurre, y DryFan sigue en OFF. El último ciclo, desde los {{t:2400}} ms, vuelve a lavar durante los {{t:300}} ms completos, y Stop a los {{t:3050}} ms pone DryFan en OFF en medio de su paso de secado.",
       "checkpoint": "SprayPump y DryFan nunca están en ON a la vez, cada paso dura su tiempo, y cada pulsación de Stop deja las dos salidas en OFF hasta la siguiente pulsación de Start."
     },
     {

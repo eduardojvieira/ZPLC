@@ -90,4 +90,4 @@ options:
 
 ## What you will do in the practice
 
-A parts washer washes, lets the water run off and dries. The starting program declares the buttons Start and Stop, the outputs SprayPump and DryFan, three step bits and three timers, and holds no rung. You will write the whole sequence, decide how a press of Stop reaches each step, and then press {{ui:learn.check}}. The scenario lasts {{t:3400}} ms: it runs four cycles, presses Start while a cycle runs, and presses Stop during a wash and during a drip.
+A parts washer washes, lets the water run off and dries. The starting program declares the buttons Start and Stop, the outputs SprayPump and DryFan, three step bits and three timers, and holds no rung. You will write the whole sequence, decide how a press of Stop reaches each step, and then press {{ui:learn.check}}. The scenario lasts {{t:3400}} ms: it runs four cycles, presses Start during a wash, a drip and a dry step, and presses Stop during a wash, a drip and a dry step.

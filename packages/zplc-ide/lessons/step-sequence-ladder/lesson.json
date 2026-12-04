@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PartsWasherLd",
     "path": "tests/parts-washer-ld.scenario.json",
-    "sha256": "7085702cf0acaf8bc6bc23cf59ddfc9f57c019117c67148005fa18b3f61d4a49"
+    "sha256": "0042c41a77b7d848541fb6787f71248418242c43cee78b93522e2b00dba0c6af"
   },
   "regressionScenarios": []
 }
