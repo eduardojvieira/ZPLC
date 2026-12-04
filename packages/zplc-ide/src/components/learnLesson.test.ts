@@ -264,7 +264,7 @@ describe('Learn lesson catalog', () => {
     expect(en[5]?.stages.map(({ title }) => title)).toEqual(['Objective', 'Predict', 'Edit', 'Run', 'Observe', 'Reflect']);
     expect(es[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON y Running OFF; 30: ambos ON; 40: ambos OFF.');
     expect(en[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON and Running OFF; 30: both ON; 40: both OFF.');
-    expect(es[5]?.stages[4]?.checkpoint).toBe('La matriz y la traza registradas muestran el avance discreto de speed/AtSpeed.');
+    expect(es[5]?.stages[4]?.checkpoint).toBe('En Evidencia de escenarios (resultado de prueba registrado), la matriz y la traza registradas muestran el avance discreto de speed/AtSpeed.');
     expect(en[5]?.stages[0]?.checkpoint).toBe('Command stays ON from Start until Stop; Running also needs AtSpeed.');
     expect(es[5]?.hints.at(-1)).toContain('Requested');
     expect(en[5]?.hints.at(-1)).toContain('Requested');
@@ -332,14 +332,16 @@ describe('Learn lesson catalog', () => {
     expect(es[6]?.stages[4]).toEqual({
       title: 'Observe',
       body:
-        'Siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los ' +
+        'En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga ' +
+        'PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los ' +
         '50 ms y cae cuando Reset sube a los 70 ms.',
       checkpoint: 'CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset.',
     });
     expect(en[6]?.stages[4]).toEqual({
       title: 'Observe',
       body:
-        'Follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third ' +
+        'In the Test results tab, open Details and Scenario evidence (recorded test result), and follow ' +
+        'PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third ' +
         'at 50 ms, and it falls when Reset rises at 70 ms.',
       checkpoint: 'CountReached rises once, at the third rising edge, and falls once, with Reset.',
     });
