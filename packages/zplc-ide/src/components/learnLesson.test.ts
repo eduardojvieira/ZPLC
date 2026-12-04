@@ -264,7 +264,10 @@ describe('Learn lesson catalog', () => {
     expect(en[5]?.stages.map(({ title }) => title)).toEqual(['Objective', 'Predict', 'Edit', 'Run', 'Observe', 'Reflect']);
     expect(es[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON y Running OFF; 30: ambos ON; 40: ambos OFF.');
     expect(en[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON and Running OFF; 30: both ON; 40: both OFF.');
-    expect(es[5]?.stages[4]?.checkpoint).toBe('En Evidencia de escenarios (resultado de prueba registrado), la matriz y la traza registradas muestran el avance discreto de speed/AtSpeed.');
+    expect(es[5]?.stages[4]?.checkpoint).toBe(
+      'En Evidencia de escenarios (resultado de prueba registrado), la matriz y la traza registradas muestran el avance discreto ' +
+        'de speed/AtSpeed.',
+    );
     expect(en[5]?.stages[0]?.checkpoint).toBe('Command stays ON from Start until Stop; Running also needs AtSpeed.');
     expect(es[5]?.hints.at(-1)).toContain('Requested');
     expect(en[5]?.hints.at(-1)).toContain('Requested');
