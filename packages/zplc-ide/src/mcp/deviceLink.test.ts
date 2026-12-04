@@ -335,7 +335,10 @@ describe('COM-030: the MCP server cannot open the device link', () => {
     // must be added on purpose.
     // (an edge is the specifier as written or the resolved absolute path, so the list is matched by its file name)
     // the metafile names inputs relative to the working directory, so they are read from the package root
-    const fromPackage = (path: string) => relative(join(import.meta.dir, '..', '..'), resolve(path)).split(sep).join('/');
+    const fromPackage = (path: string) =>
+      relative(join(import.meta.dir, '..', '..'), resolve(path))
+        .split(sep)
+        .join('/');
     const importing = (target: RegExp) =>
       modules
         .filter((path) => metafile.inputs[path]!.imports.some((edge) => target.test(edge.path)))

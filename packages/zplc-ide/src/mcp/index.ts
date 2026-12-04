@@ -134,11 +134,10 @@ export async function runMcpEntrypoint(args = Bun.argv.slice(2)): Promise<number
   const repository = await openMcpRepository(parsed.repository);
   const userData = await openMcpUserData(parsed.userData);
   if (parsed.selfCheck)
-    return selfCheck(
-      parsed,
-      workspace && { ...workspace, ...(repository ? { repository } : {}), ...(userData ? { userData } : {}) },
-      { repository: Boolean(repository), userData: Boolean(userData) },
-    );
+    return selfCheck(parsed, workspace && { ...workspace, ...(repository ? { repository } : {}), ...(userData ? { userData } : {}) }, {
+      repository: Boolean(repository),
+      userData: Boolean(userData),
+    });
   if (!workspace) {
     process.stderr.write(`ZPLC MCP: ${await whyUnavailable('workspace', parsed.workspace, 'zplc.json')}\n`);
     return 1;
