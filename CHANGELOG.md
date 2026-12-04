@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the side bar is now
+  **Show the plant sidebar**, and **Show the plant** still opens the plant beside the program.
 - A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view said "tú"
   ("Detén la planta", "Elige otro nombre"); they now say "usted" ("Detenga la planta", "Elija otro nombre").
 - In a project with a plant, Run after Stop (or after a fault) starts the program again instead of ending in Fault with "cannot start a session that is stopped; reset it first". Stop is not Reset: as on a board, the program starts a new run with the values its variables had, `RETAIN` and the others alike (`RETAIN` stored at Stop), while the plant continues from where it stood, and ZPLC shows a notice with **Reset plant** when the scene is not in its initial state; Reset plant returns the scene to its initial state and Reset performs a cold restart. Run after a fault starts with that Reset, so the `RETAIN` variables return to their declared values. The clock of the program goes on from where it stood, so a timer that was running measures one more scan instead of ending at once. Step on a stopped or faulted plant prepares a new run the same way and runs its first scan.

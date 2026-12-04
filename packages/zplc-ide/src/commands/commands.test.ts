@@ -87,6 +87,15 @@ describe('command registry (UX-015)', () => {
     }
   });
 
+  it('UX-015 gives no two commands of the menu and the palette the same title, in English or in Spanish', () => {
+    // a pending command is in neither: plant.feedBoard only lends its title to the button of the plant I/O mode
+    const shown = COMMAND_LIST.filter((command) => !command.pending);
+    for (const catalog of [en, es] as Record<string, string>[]) {
+      const titles = shown.map((command) => catalog[command.titleKey]!);
+      expect(titles.filter((title, index) => titles.indexOf(title) !== index)).toEqual([]);
+    }
+  });
+
   it('UX-015 keeps every shortcut that existed before the registry', () => {
     const before: Array<[string, string]> = [
       ['Mod+S', 'file.save'],
