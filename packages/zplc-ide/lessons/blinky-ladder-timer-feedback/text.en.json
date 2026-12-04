@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Review the trace and table: OFF until about {{t:500}} ms, ON until about {{t:1000}} ms, OFF again, then ON from about {{t:1500}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and review the trace and table: OFF until about {{t:500}} ms, ON until about {{t:1000}} ms, OFF again, then ON from about {{t:1500}} ms.",
       "checkpoint": "The three FOR windows ({{t:20}}-{{t:400}} ms OFF, {{t:620}}-{{t:900}} ms ON, {{t:1120}}-{{t:1400}} ms OFF) hold, and both rising edges and the falling edge are found."
     },
     {

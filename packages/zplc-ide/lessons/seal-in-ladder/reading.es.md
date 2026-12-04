@@ -86,4 +86,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial tiene un peldaño de motor con un contacto Stop y un contacto Start pero nada que mantenga el motor encendido, así que el motor se detiene en cuanto se suelta Start. Usted hará que el motor siga funcionando después de soltar Start, que se detenga al pulsar Stop y que siga detenido cuando se pulsan Start y Stop a la vez; después pulsará {{ui:learn.check}}.
+El proyecto inicial tiene un peldaño de motor con un contacto Stop y un contacto Start pero nada que mantenga el motor encendido, así que el motor se detiene en cuanto se suelta Start. Usted hará que el motor siga funcionando después de soltar Start, que se detenga al pulsar Stop y que siga detenido cuando se pulsan Start y Stop a la vez; después pulsará {{ui:learn.check}}.

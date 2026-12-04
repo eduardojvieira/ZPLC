@@ -82,4 +82,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial hace parpadear Led e ignora Button. Usted cambiará la línea de Led para que el LED también esté encendido mientras Button está presionado, dejará OnBoardLed como está y guardará el archivo. Después hará usted mismo los pasos físicos: cargará el programa y lo mantendrá detenido, pulsará {{ui:learn.hardware.check.run}}, pulsará {{ui:toolbar.run.label}} y seguirá los pasos que muestra la comprobación.
+El proyecto inicial hace parpadear Led e ignora Button. Usted cambiará la línea de Led para que el LED también esté encendido mientras Button está presionado, dejará OnBoardLed como está y guardará el archivo. Después hará usted mismo los pasos físicos: cargará el programa y lo mantendrá detenido, pulsará {{ui:learn.hardware.check.run}}, pulsará {{ui:toolbar.run.label}} y seguirá los pasos que muestra la comprobación.

@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch the boxes enter one by one and travel along the belt in the {{ui:plant.panel.view3d}}; compare EyeIn, EyeOut, Run and Done in the trace.",
+      "body": "Watch the boxes enter one by one and travel along the belt in the {{ui:plant.panel.view3d}}; compare EyeIn, EyeOut, Run and Done in the {{ui:panel.watch}} tab.",
       "checkpoint": "Two boxes reach the remover and the third stops in front of EyeOut; none is dropped or collides, and Done is on when the belt stops."
     },
     {

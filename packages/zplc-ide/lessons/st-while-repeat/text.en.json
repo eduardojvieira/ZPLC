@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow the six outputs in the trace: one lamp at a time, and RackFull only while every slot is taken. At {{t:300}} ms the rack becomes full, and at {{t:400}} ms slot 5 is free again while slots 1 to 4 stay taken.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow the six outputs in the trace: one lamp at a time, and RackFull only while every slot is taken. At {{t:300}} ms the rack becomes full, and at {{t:400}} ms slot 5 is free again while slots 1 to 4 stay taken.",
       "checkpoint": "At every sample of the trace exactly one of the six outputs is ON, including the scan on which the rack changes."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:50}} ms and at {{t:350}} ms. At {{t:50}} ms the rack is empty and at {{t:350}} ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at {{t:300}} ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:50}} ms and near {{t:350}} ms. At {{t:50}} ms the rack is empty and at {{t:350}} ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at {{t:300}} ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
     },
     {
       "level": 2,

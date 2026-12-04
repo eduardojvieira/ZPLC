@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms. La bomba 2 debe arrancar con Start2, detenerse con Stop y funcionar solo mientras Ready esté en TRUE, con una memoria propia.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms. La bomba 2 debe arrancar con Start2, detenerse con Stop y funcionar solo mientras Ready esté en TRUE, con una memoria propia.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -55,5 +55,5 @@
       "text": "PumpCtl está en la sección {{ui:editors.ld.functionBlocks}} de la caja de herramientas de escalera, y la instancia Pump2Ctl ya está declarada, así que solo falta el peldaño. Copie el peldaño de la bomba 1. Cambie el contacto a Start2, la instancia a Pump2Ctl y la salida Run a Pump2. Mantenga Stop en Stop y Ready en Ready."
     }
   ],
-  "faultCases": ["El programa inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms."]
+  "faultCases": ["El proyecto inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms."]
 }

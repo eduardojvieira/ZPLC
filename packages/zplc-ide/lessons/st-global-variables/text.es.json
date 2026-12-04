@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga las tres lámparas en la traza. La primera botella permanece frente a SensorA durante {{t:150}} ms, y las lámparas siguen mostrando una botella a los {{t:250}} ms. A los {{t:300}} ms llega una botella a cada sensor y HalfFull pasa a ON en ese ciclo de escaneo. La botella de SensorB a los {{t:700}} ms, la sexta, pone CartonFull en ON, y la séptima, en SensorA a los {{t:770}} ms, deja las tres lámparas en ON. El borrado de los {{t:800}} ms pone las tres lámparas en OFF. A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella a cada sensor y el borrado: las tres lámparas están en OFF de los {{t:900}} a los {{t:990}} ms, aunque la botella de SensorA permanece hasta los {{t:1000}} ms. La botella de SensorB a los {{t:1000}} ms enciende solo AnyBottle, y la segunda, en SensorA a los {{t:1100}} ms, no cambia ninguna lámpara.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga las tres lámparas en la traza. La primera botella permanece frente a SensorA durante {{t:150}} ms, y las lámparas siguen mostrando una botella a los {{t:250}} ms. A los {{t:300}} ms llega una botella a cada sensor y HalfFull pasa a ON en ese ciclo de escaneo. La botella de SensorB a los {{t:700}} ms, la sexta, pone CartonFull en ON, y la séptima, en SensorA a los {{t:770}} ms, deja las tres lámparas en ON. El borrado de los {{t:800}} ms pone las tres lámparas en OFF. A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella a cada sensor y el borrado: las tres lámparas están en OFF de los {{t:900}} a los {{t:990}} ms, aunque la botella de SensorA permanece hasta los {{t:1000}} ms. La botella de SensorB a los {{t:1000}} ms enciende solo AnyBottle, y la segunda, en SensorA a los {{t:1100}} ms, no cambia ninguna lámpara.",
       "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluido el ciclo de escaneo en que llegan juntos los dos sensores y el borrado."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:150}} ms y a los {{t:330}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable tienen que seguir las lámparas y qué declaración de src/Globals.st la guarda? ¿Qué escribe un bloque para que un nombre de su cuerpo represente esa declaración? ¿Y qué instrucciones de su programa cambian esa variable en un ciclo de escaneo, y en qué orden? Ejecute el escenario después de cada cambio y lea la primera aserción que siga fallando."
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:330}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable tienen que seguir las lámparas y qué declaración de src/Globals.st la guarda? ¿Qué escribe un bloque para que un nombre de su cuerpo represente esa declaración? ¿Y qué instrucciones de su programa cambian esa variable en un ciclo de escaneo, y en qué orden? Ejecute el escenario después de cada cambio y lea la primera aserción que siga fallando."
     },
     {
       "level": 2,

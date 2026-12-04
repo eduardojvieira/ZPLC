@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; la válvula de vaciado debe abrirse con DrainPB, cerrarse con StopPB, estar abierta solo mientras AirOk sea TRUE, y DrainValve debe mostrarlo.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial conecta solo la instancia Fill, así que la válvula de vaciado nunca se abre y DrainValve queda en OFF a los {{t:30}} ms; la válvula de vaciado debe abrirse con DrainPB, cerrarse con StopPB, estar abierta solo mientras AirOk sea TRUE, y DrainValve debe mostrarlo.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

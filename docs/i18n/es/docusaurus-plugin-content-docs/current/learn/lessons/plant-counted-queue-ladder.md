@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una banda simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una cinta simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-counted-queue-ladder <<< */}
 

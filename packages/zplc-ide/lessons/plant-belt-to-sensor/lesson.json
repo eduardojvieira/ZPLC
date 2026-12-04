@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-belt-to-sensor",
-  "version": 12,
+  "version": 13,
   "order": 121,
   "module": 12,
   "level": "advanced",

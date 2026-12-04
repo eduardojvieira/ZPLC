@@ -160,4 +160,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial en `src/BeltTransfer.st` declara todas las entradas y salidas de la estación y no acciona nada. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted escribirá la máquina de estados que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`. Guarde el archivo y pulse {{ui:learn.check}}.
+El programa del proyecto inicial en `src/BeltTransfer.st` declara todas las entradas y salidas de la estación y no acciona nada. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted escribirá la máquina de estados que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`. Guarde el archivo y pulse {{ui:learn.check}}.

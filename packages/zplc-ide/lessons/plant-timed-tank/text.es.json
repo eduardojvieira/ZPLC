@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observar",
       "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione la parada de emergencia de {{t:1000}} ms con el paso: el ciclo vuelve a reposo, así que la pulsación de {{t:4000}} ms inicia uno nuevo.",
-      "checkpoint": "La traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
     },
     {
       "key": "reflect",

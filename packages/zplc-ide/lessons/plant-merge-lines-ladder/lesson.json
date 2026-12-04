@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-merge-lines-ladder",
-  "version": 5,
+  "version": 6,
   "order": 1142,
   "module": 14,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The grant latches and interlocked coils of this lesson arbitrate boxes that two simulated feeders deliver to one merge zone; a learner board has no feeders, blades or boxes for the contacts to arbitrate.",
-        "es": "Los enclavamientos de concesión y las bobinas bloqueadas entre sí de esta lección arbitran cajas que dos alimentadores simulados entregan a una zona de fusión; una placa del estudiante no tiene alimentadores, cuchillas ni cajas que los contactos puedan arbitrar."
+        "es": "Los enclavamientos de concesión y las bobinas bloqueadas entre sí de esta lección arbitran cajas que dos alimentadores simulados entregan a una zona de fusión; una placa del estudiante no tiene alimentadores, topes retráctiles ni cajas que los contactos puedan arbitrar."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

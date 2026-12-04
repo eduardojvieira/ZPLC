@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-colour-separation-ladder",
-  "version": 6,
+  "version": 7,
   "order": 1161,
   "module": 16,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The Ladder version reads the colour sensor and drives the pusher, the blade and the three belts of the scene; a learner board has no colour sensor or bins to wire them to.",
-        "es": "La versión en escalera lee el sensor de color y gobierna el empujador, la cuchilla y las tres bandas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos."
+        "es": "La versión en escalera lee el sensor de color y gobierna el empujador, el tope retráctil y las tres cintas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",

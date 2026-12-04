@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección necesita una banda de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La lección necesita una cinta de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-colour-separation <<< */}
 

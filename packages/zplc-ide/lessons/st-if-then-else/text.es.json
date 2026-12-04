@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga las tres lámparas en la traza: una a la vez, y a los {{t:800}} ms, cuando el agua baja de encima de la marca alta a debajo de la marca baja en un solo paso, la lámpara pasa de LampHigh a LampLow sin ningún momento en que ambas estén encendidas.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga las tres lámparas en la traza: una a la vez, y a los {{t:800}} ms, cuando el agua baja de encima de la marca alta a debajo de la marca baja en un solo paso, la lámpara pasa de LampHigh a LampLow sin ningún momento en que ambas estén encendidas.",
       "checkpoint": "En cada muestra de la traza hay exactamente una lámpara encendida, también en el ciclo de escaneo en que cambia un interruptor."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:50}} ms y a los {{t:250}} ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms y cerca de los {{t:250}} ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
     },
     {
       "level": 2,

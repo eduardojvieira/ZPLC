@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch the box leave EyeA and travel to EyeB in the {{ui:plant.panel.view3d}}; compare the moment EyeA goes dark with the moment EyeB turns on in the trace.",
+      "body": "Watch the box leave EyeA and travel to EyeB in the {{ui:plant.panel.view3d}}; compare the moment EyeA goes dark with the moment EyeB turns on in the {{ui:panel.watch}} tab.",
       "checkpoint": "Both sensors count the box, Run stays on across the middle of the belt, Run is off at the end, and no box is dropped."
     },
     {

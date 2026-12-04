@@ -70,7 +70,7 @@
       "es": "proyecto inicial",
       "forbidden": {
         "en": [],
-        "es": ["starter"]
+        "es": ["starter", "programa inicial", "programas iniciales", "proyecto de partida"]
       }
     },
     {
@@ -183,6 +183,16 @@
       "forbidden": {
         "en": [],
         "es": ["fin de carrera", "fines de carrera"]
+      },
+      "glossary": false
+    },
+    {
+      "concept": "stop blade",
+      "en": "stop blade",
+      "es": "tope retráctil",
+      "forbidden": {
+        "en": [],
+        "es": ["cuchilla", "cuchillas"]
       },
       "glossary": false
     }

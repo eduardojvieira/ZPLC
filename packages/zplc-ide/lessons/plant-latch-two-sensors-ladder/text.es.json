@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Dibuje los peldaños, guarde el programa y pulse {{ui:learn.check}}. El programa inicial no tiene peldaños, así que la cinta nunca corre. La cinta debe arrancar cuando EyeA vea la caja, seguir en marcha una vez que la caja salga de EyeA y detenerse en cuanto EyeB vea la caja.",
+      "body": "Dibuje los peldaños, guarde el programa y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaños, así que la cinta nunca corre. La cinta debe arrancar cuando EyeA vea la caja, seguir en marcha una vez que la caja salga de EyeA y detenerse en cuanto EyeB vea la caja.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja sale de EyeA y avanza hasta EyeB; compare en la traza el instante en que EyeA se apaga con el instante en que EyeB se enciende.",
+      "body": "Observe en la {{ui:plant.panel.view3d}} cómo la caja sale de EyeA y avanza hasta EyeB; compare en la pestaña {{ui:panel.watch}} el instante en que EyeA se apaga con el instante en que EyeB se enciende.",
       "checkpoint": "Ambos sensores cuentan la caja, Run se mantiene encendida en el centro de la cinta, Run está apagada al final y ninguna caja cae."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Dibuje un peldaño con un contacto EyeA y una bobina SET sobre Run, y agregue debajo un segundo peldaño con un contacto EyeB y una bobina RESET sobre Run para que el borrado gane cuando ambos sensores sean TRUE."
     }
   ],
-  "faultCases": ["El programa inicial no tiene peldaños, así que la cinta nunca corre."]
+  "faultCases": ["El proyecto inicial no tiene peldaños, así que la cinta nunca corre."]
 }

@@ -82,4 +82,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial copia Button en Current y mantiene Delayed y RisingPulse en FALSE. Usted agregará una memoria propia para que Delayed muestre Button un ciclo tarde y RisingPulse sea TRUE solo en el ciclo en que Button se enciende: Button pasa a ON a los {{t:10}} ms y a OFF a los {{t:20}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial copia Button en Current y mantiene Delayed y RisingPulse en FALSE. Usted agregará una memoria propia para que Delayed muestre Button un ciclo tarde y RisingPulse sea TRUE solo en el ciclo en que Button se enciende: Button pasa a ON a los {{t:10}} ms y a OFF a los {{t:20}} ms. Después pulse {{ui:learn.check}}.

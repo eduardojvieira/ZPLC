@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Dos alimentadores, dos cuchillas y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Dos alimentadores, dos topes retráctiles y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-merge-lines <<< */}
 

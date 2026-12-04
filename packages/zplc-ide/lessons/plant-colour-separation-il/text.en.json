@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch the {{ui:plant.panel.view3d}} and the trace: State is not an output, so follow Hold and Push. A red workpiece keeps Push TRUE until Extended; a blue one never sets Push, and Hold is FALSE while it is let go.",
+      "body": "Watch the {{ui:plant.panel.view3d}}. In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace: State is not an output, so follow Hold and Push. A red workpiece keeps Push TRUE until Extended; a blue one never sets Push, and Hold is FALSE while it is let go.",
       "checkpoint": "The outputs are the same as with the Structured Text solution, scan for scan, because both express the same four states."
     },
     {

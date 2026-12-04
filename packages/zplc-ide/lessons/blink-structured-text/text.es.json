@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial mantiene Lamp en OFF todo el tiempo, así que nunca pasa a ON a los {{t:550}} ms. Cámbielo para que Lamp cambie de estado cada {{t:300}} ms mientras Enable está en ON, con el primer cambio {{t:300}} ms después de que Enable pasa a ON, y para que Lamp esté en OFF en el ciclo en que Enable cae. Escriba usted mismo las instrucciones: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial mantiene Lamp en OFF todo el tiempo, así que nunca pasa a ON a los {{t:550}} ms. Cámbielo para que Lamp cambie de estado cada {{t:300}} ms mientras Enable está en ON, con el primer cambio {{t:300}} ms después de que Enable pasa a ON, y para que Lamp esté en OFF en el ciclo en que Enable cae. Escriba usted mismo las instrucciones: las declaraciones ya están.",
       "checkpoint": "El programa se compila sin errores y usted puede decir qué hace Lamp en el ciclo en que Enable cae."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Lamp en la traza: permanece en OFF hasta cerca de los {{t:400}} ms, es decir, {{t:300}} ms después de que Enable pasó a ON; está en ON hasta cerca de los {{t:700}} ms, otra vez en ON desde cerca de los {{t:1000}} ms y pasa a OFF de inmediato a los {{t:1150}} ms, cuando Enable cae.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Lamp en la traza: permanece en OFF hasta cerca de los {{t:400}} ms, es decir, {{t:300}} ms después de que Enable pasó a ON; está en ON hasta cerca de los {{t:700}} ms, otra vez en ON desde cerca de los {{t:1000}} ms y pasa a OFF de inmediato a los {{t:1150}} ms, cuando Enable cae.",
       "checkpoint": "El primer ON empieza unos {{t:300}} ms después de que Enable pasó a ON, no {{t:300}} ms después de arrancar el programa."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Escriba Clock(IN := Enable, PT := T#300ms); IF Clock.Q THEN LampOn := NOT LampOn; Clock(IN := FALSE, PT := T#300ms); END_IF; Lamp := LampOn AND Enable;"
     }
   ],
-  "faultCases": ["El programa inicial mantiene Lamp en OFF todo el tiempo, así que nunca pasa a ON a los {{t:550}} ms."]
+  "faultCases": ["El proyecto inicial mantiene Lamp en OFF todo el tiempo, así que nunca pasa a ON a los {{t:550}} ms."]
 }

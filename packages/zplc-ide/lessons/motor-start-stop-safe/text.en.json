@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare the trace: EStop at {{t:40}} ms, overload at {{t:90}} ms, and stop at {{t:140}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and compare the trace with the scenario's events: EStop at {{t:40}} ms, overload at {{t:90}} ms, and stop at {{t:140}} ms.",
       "checkpoint": "EStop, Overload, and Stop force Motor.Forward OFF, and holding Start does not restart it."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Look at two moments in the trace: the scan after Start is released, and the scan after a stop ends while Start is still held. In each, what must the program still know that the inputs alone cannot tell it?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at two moments in the trace: the scan after Start is released, and the scan after a stop ends while Start is still held. In each, what must the program still know that the inputs alone cannot tell it?"
     },
     {
       "level": 2,

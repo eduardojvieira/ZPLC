@@ -97,4 +97,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara las entradas Start y EyeFar, las salidas Run y Emit, y la variable local Running, y todavía no tiene peldaños. Usted dibujará los peldaños de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone una caja en la cinta y la hace avanzar, y la cinta se detiene cuando EyeFar ve la caja. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas Start y EyeFar, las salidas Run y Emit, y la variable local Running, y todavía no tiene peldaños. Usted dibujará los peldaños de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone una caja en la cinta y la hace avanzar, y la cinta se detiene cuando EyeFar ve la caja. Después pulse {{ui:learn.check}}.

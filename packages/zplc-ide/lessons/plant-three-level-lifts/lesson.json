@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-three-level-lifts",
-  "version": 5,
+  "version": 6,
   "order": 171,
   "module": 17,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The chart drives two lifts and a transfer belt between them; a learner board has no lifts, and the scene supplies them.",
-        "es": "El diagrama maneja dos elevadores y una banda de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta."
+        "es": "El diagrama maneja dos elevadores y una cinta de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

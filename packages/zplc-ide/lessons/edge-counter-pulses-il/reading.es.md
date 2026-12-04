@@ -85,4 +85,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara un contador, Count, pero nunca lo llama, y guarda FALSE en CountReached. Usted hará que CountReached pase a ON en el tercer flanco ascendente de PulseInput, a los {{t:50}} ms, y pase a OFF cuando se pulsa Reset a los {{t:70}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara un contador, Count, pero nunca lo llama, y guarda FALSE en CountReached. Usted hará que CountReached pase a ON en el tercer flanco ascendente de PulseInput, a los {{t:50}} ms, y pase a OFF cuando se pulsa Reset a los {{t:70}} ms. Después pulse {{ui:learn.check}}.

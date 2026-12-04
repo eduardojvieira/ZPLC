@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial nunca deja el verde de los vehículos, así que la solicitud peatonal se ignora; tras PedRequest el cruce debe recorrer toda su secuencia de lámparas y volver a verde, y mostrar WALK solo con los vehículos en rojo.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

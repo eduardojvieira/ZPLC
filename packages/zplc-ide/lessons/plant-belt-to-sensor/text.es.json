@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El programa inicial no acciona ninguna salida, así que la cinta nunca se mueve y no llega ninguna caja. Una pulsación de Start debe poner la caja en la cinta y arrancar la cinta; la cinta debe seguir en marcha después de soltar el pulsador y detenerse en cuanto EyeFar ve la caja, para que la caja nunca caiga por el extremo. Declare lo que su programa necesite además.",
+      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no acciona ninguna salida, así que la cinta nunca se mueve y no llega ninguna caja. Una pulsación de Start debe poner la caja en la cinta y arrancar la cinta; la cinta debe seguir en marcha después de soltar el pulsador y detenerse en cuanto EyeFar ve la caja, para que la caja nunca caiga por el extremo. Declare lo que su programa necesite además.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Declare Running : BOOL en VAR y escriba IF Start THEN Running := TRUE; END_IF; IF EyeFar THEN Running := FALSE; END_IF; Run := Running; Emit := Start;"
     }
   ],
-  "faultCases": ["El programa inicial no acciona ninguna salida, así que la cinta nunca se mueve y no llega ninguna caja."]
+  "faultCases": ["El proyecto inicial no acciona ninguna salida, así que la cinta nunca se mueve y no llega ninguna caja."]
 }

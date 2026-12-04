@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial enciende la lámpara un ciclo tarde, a los {{t:20}} ms en vez de a los {{t:10}} ms. Cámbielo para que Lamp pase a ON a los {{t:10}} ms y a OFF a los {{t:30}} ms, en los mismos ciclos que StartButton. Deje cada contacto y cada bobina como están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial enciende la lámpara un ciclo tarde, a los {{t:20}} ms en vez de a los {{t:10}} ms. Cámbielo para que Lamp pase a ON a los {{t:10}} ms y a OFF a los {{t:30}} ms, en los mismos ciclos que StartButton. Deje cada contacto y cada bobina como están.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:10}}, {{t:20}} y {{t:30}} ms en la traza: la lámpara cambia en la misma fila que el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare {{t:10}}, {{t:20}} y {{t:30}} ms en la traza: la lámpara cambia en la misma fila en que el escenario cambia el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
       "checkpoint": "Lamp sube una vez a los {{t:10}} ms y cae una vez a los {{t:30}} ms, en el mismo ciclo que el pulsador."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Seleccione el peldaño que copia StartButton en ButtonSeen y pulse {{ui:ld.moveRungUp}} una vez, para que quede como peldaño 1. No cambie ningún contacto ni bobina."
     }
   ],
-  "faultCases": ["El programa inicial enciende la lámpara un ciclo tarde, a los {{t:20}} ms en vez de a los {{t:10}} ms."]
+  "faultCases": ["El proyecto inicial enciende la lámpara un ciclo tarde, a los {{t:20}} ms en vez de a los {{t:10}} ms."]
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-belt-transfer",
-  "version": 5,
+  "version": 6,
   "order": 151,
   "module": 15,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The sequence needs a two-axis carriage with a clamp, a stop blade and two belts; a learner board has no manipulator, and the scene supplies all of it.",
-        "es": "La secuencia necesita un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello."
+        "es": "La secuencia necesita un carro de dos ejes con una pinza, un tope retráctil y dos cintas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

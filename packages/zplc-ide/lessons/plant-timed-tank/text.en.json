@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Watch the tank fill while Amber is on, hold, then empty until the low switch. Relate the emergency stop at {{t:1000}} ms to the step: the cycle goes back to idle, so the press at {{t:4000}} ms starts a new one.",
-      "checkpoint": "The trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
     },
     {
       "key": "reflect",

@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero. Cámbielo para que CountReached pase a ON con el tercer pulso de PulseInput, siga en ON después y pase a OFF cuando se pulse Reset.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero. Cámbielo para que CountReached pase a ON con el tercer pulso de PulseInput, siga en ON después y pase a OFF cuando se pulse Reset.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero."
+    "El proyecto inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero."
   ]
 }
