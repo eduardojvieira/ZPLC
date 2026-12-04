@@ -26,7 +26,7 @@ Each change that closes or adds an item updates this list in the same change (FR
 | Mac rehearsal item: open a plant lesson and see the plant move (the hosted macOS runner has no WebGL 2, so the owner checks the 3D view on macOS by hand) | 012 VIS-016 | waiting | owner: the Mac rehearsal | none: manual macOS release rehearsal check |
 | Runtime batching (answer 6) | 012 LNK-003, LNK-015 | done (17efa73c) | none | plant/clock.md, plant/numeric-signals.md, plant/io-mode.md |
 | MCP preview (answer 7), AI-01, AI-02 | 014 AIX-001 | done (a36e1d9e) | none | reference/mcp.md, guides/ai-and-mcp.md |
-| Grade keeps numeric failures (schema stays 4) | 012 SCN-004, SCN-005 | done (fc419393, d449e779) | none | none: page missing for lesson Check numeric range failures (PUB-001 gap) |
+| Grade keeps numeric failures (schema stays 4) | 012 SCN-004, SCN-005 | done (fc419393, d449e779) | none | learn/guide.md |
 | N10 scenes 7, 10, 11, 16 grade exact counts | 012 SCN-005 | done (5b35cd65) | none | plant/scenes.md, plant/scenes/stacker-crane-warehouse.md, plant/scenes/lift-stacking.md, plant/scenes/three-level-lifts.md, plant/scenes/balanced-production-line.md |
 | M5-Q6 soak | 012 PLT-008; plan-m5 Q6 | done (9ee38ed8) | none | none: internal soak stability test |
 | M5-Q6 journeys: station fault and emergency stop by keyboard, crane readout | 012 VIS-010; plan-m5 Q6 | done (6dbe44c0) | none | none: test journeys only |
