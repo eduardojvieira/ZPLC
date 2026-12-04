@@ -53,7 +53,7 @@ El escenario de una lección nombra los dos archivos. Cuando usted pulsa {{ui:le
 
 El editor cambia el archivo de escena y el mapa de planta sin escribirlos a mano. Necesita que la planta esté detenida.
 
-1. Abra la planta con {{ui:command.view.showPlant}} en la paleta de comandos. En {{ui:plant.panel.scene}}, elija {{ui:plant.panel.projectScene}} y pulse {{ui:plant.panel.editScene}}.
+1. Abra la planta con {{ui:command.view.plant}} en la paleta de comandos. En {{ui:plant.panel.scene}}, elija {{ui:plant.panel.projectScene}} y pulse {{ui:plant.panel.editScene}}.
 2. La lista de piezas muestra todos los elementos de la escena. Seleccione uno para ver {{ui:plantEditor.formHeading}}: su nombre, su posición X y Z, su rotación y un campo para cada ajuste de su tipo, con su unidad. Un campo se aplica al pulsar Enter o al salir del campo. Un valor fuera del rango de su ajuste se rechaza, con el mensaje en el campo.
 3. Para colocar un elemento, las posiciones siguen una cuadrícula de 0,25 m y las rotaciones van en pasos de 15 grados. Un elemento soltado a menos de 0,15 m de un punto de enganche de otro elemento se engancha a él.
 4. La tabla {{ui:plantEditor.signalsHeading}} enumera todas las señales que ofrecen los elementos, con su tipo, su dirección y el punto del programa al que están enlazadas. Para enlazar una señal, escriba el punto en el campo de su fila y pulse Enlazar en esa misma fila.

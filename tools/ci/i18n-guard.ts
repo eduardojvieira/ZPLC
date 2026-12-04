@@ -442,11 +442,6 @@ export const PROPER_PHRASES: readonly string[] = [
   'Cursor',
 ];
 /**
- * Rioplatense voseo, which decision D-10 leaves out of the interface (UX-030): the pronoun "vos", the present forms of
- * "vos" (tenés, podés) and the imperatives with the stress on the last syllable (abrí, guardá, elegí). A list of the verbs
- * an interface asks for, not a rule on accents, because "está", "así" or "aquí" are ordinary Spanish.
- */
-/**
  * The "tú" imperatives that decision D-10 leaves out of the interface (UX-030), where the "usted" form is detenga, elija,
  * seleccione: the ones that open a sentence (abre, usa or elige in the middle of a sentence is a description, "usted
  * elige") and the ones with a pronoun, which are imperatives anywhere.
@@ -456,6 +451,11 @@ export const TUTEO_MARKERS: RegExp = new RegExp(
     `|(?<![\\p{L}])(?:detén|añádel[ao]s?|ábrel[ao]s?|elígel[ao]s?|selecciónal[ao]s?|guárdal[ao]s?)(?![\\p{L}])`,
   'iu',
 );
+/**
+ * Rioplatense voseo, which decision D-10 leaves out of the interface (UX-030): the pronoun "vos", the present forms of
+ * "vos" (tenés, podés) and the imperatives with the stress on the last syllable (abrí, guardá, elegí). A list of the verbs
+ * an interface asks for, not a rule on accents, because "está", "así" or "aquí" are ordinary Spanish.
+ */
 export const VOSEO_MARKERS: RegExp = new RegExp(
   `(?<![\\p{L}])(?:vos|sos|${[
     'tenés',

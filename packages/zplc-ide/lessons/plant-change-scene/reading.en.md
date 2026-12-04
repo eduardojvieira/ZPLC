@@ -53,7 +53,7 @@ The scenario of a lesson names both files. When you press {{ui:learn.check}}, ZP
 
 The editor changes the scene file and the plant map without writing them by hand. It needs the plant to be stopped.
 
-1. Open the plant with {{ui:command.view.showPlant}} in the command palette. In {{ui:plant.panel.scene}}, choose {{ui:plant.panel.projectScene}}, then press {{ui:plant.panel.editScene}}.
+1. Open the plant with {{ui:command.view.plant}} in the command palette. In {{ui:plant.panel.scene}}, choose {{ui:plant.panel.projectScene}}, then press {{ui:plant.panel.editScene}}.
 2. The list of parts shows every part of the scene. Select one to see {{ui:plantEditor.formHeading}}: its name, its position X and Z, its rotation, and one field for each setting of its kind, with its unit. A field is applied when you press Enter or leave the field. A value outside the range of its setting is refused, with the message at the field.
 3. To place a part, positions follow a grid of 0.25 m and rotations go in steps of 15 degrees. A part dropped within 0.15 m of a snap point of another part attaches to it.
 4. The {{ui:plantEditor.signalsHeading}} table lists every signal that the parts offer, with its type, its direction and the program point it is bound to. To bind a signal, type the point in the field of its row and press the Bind button of that row.
