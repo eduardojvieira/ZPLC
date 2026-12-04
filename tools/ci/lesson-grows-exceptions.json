@@ -1,5 +1,5 @@
 {
-  "note": "Written exceptions of the rule `grows` of lesson-didactics.ts, decided by the owner: the last lesson of a module of one path whose 2.0 starter holds more than the rule allows. Each one holds for its lesson, in its path, up to its number of statements; any other path and any statement more still count.",
+  "note": "Written exceptions of the rule `grows` of lesson-didactics.ts, decided by the owner: the last lesson of a module of one path whose starter holds more than the rule allows (the statements of every ST and IL file of its src folder). Each one holds for its lesson, in its path, up to its number of statements; any other path and any statement more still count.",
   "exceptions": {
     "conveyor-two-parts-diagnosis": {
       "path": "st",
@@ -15,6 +15,11 @@
       "path": "st",
       "statements": 5,
       "reason": "The learner adds 56 lines to a skeleton of 5 statements: the learner writes the program (owner, 2026-11-30)."
+    },
+    "st-strings": {
+      "path": "st",
+      "statements": 29,
+      "reason": "The bench file src/Bench.st stands for the machines and checks the line, because the scenario drives and reads only BOOL; the lesson presents it as a test bench that is not edited (owner, 2026-12-01)."
     }
   }
 }

@@ -360,6 +360,7 @@ describe('rules, each failing when broken', () => {
       'conveyor-two-parts-diagnosis',
       'first-blink-simulation',
       'pedestrian-crossing-states',
+      'st-strings',
     ]);
   });
 

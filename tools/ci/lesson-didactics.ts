@@ -31,7 +31,8 @@
 
 //   grows       the starter of the last lesson of each module of a path (course.json) holds at most two statements beyond its
 //               declarations (ST, IL: `;` of a body, instruction lines) or no rung, connection, transition or step beyond the initial
-//               one (LD, FBD, SFC); the column "Starter statements" shows that count for every lesson (CRS-018).
+//               one (LD, FBD, SFC), counting the program file and the statements of every other ST and IL file of the starter's
+//               src folder; the column "Starter statements" shows that count for every lesson (CRS-018).
 //               tools/ci/lesson-grows-exceptions.json names the lessons the owner accepted, each with its path, its count and
 //               its reason
 //   scope       no checkpoint holds SCOPE_WORDS below, except the board term in SCOPE_EXEMPT's lessons; the lesson's scope says
@@ -43,8 +44,8 @@
 // explainer and the rule `order` holds for it (CRS-023). The slug is the construct, lower case, each run of other characters a "-":
 // "User FUNCTION" is `user-function`, "AND, OR, XOR, NOT on BYTE, WORD, DWORD" is `and-or-xor-not-on-byte-word-dword`.
 // The baseline (tools/ci/lesson-didactics-baseline.json) is the ratchet: today's known offences. A fixed lesson must leave it.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 
 import { learnEn, learnEs } from '../../packages/zplc-ide/src/i18n/catalog/learn';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course';
@@ -506,6 +507,18 @@ export function starterStatements(file: string, source: string): { statements: n
   return { statements, graphic: false };
 }
 
+/**
+ * Statements of a starter project (rule grows): its program file by its kind, plus the statements of every other ST and IL
+ * source file of its src folder, so a second file cannot hold what the program file leaves out.
+ */
+export function starterProjectStatements(program: string, sources: Record<string, string>): { statements: number; graphic: boolean } {
+  const own = starterStatements(program, sources[program] ?? '');
+  const others = Object.entries(sources)
+    .filter(([file]) => file !== program && /\.(st|il)$/i.test(file))
+    .reduce((sum, [file, source]) => sum + starterStatements(file, source).statements, 0);
+  return { statements: own.statements + others, graphic: own.graphic };
+}
+
 /** The ST statements (split at `;`, spaces normalised to one) of a solution's bodies that its starter's bodies lack. */
 export function statementsAdded(starter: string, solution: string): string[] {
   const statements = (source: string) =>
@@ -554,6 +567,13 @@ export function loadInput(): { input: Input; glossary: Record<Lang, string>; pro
   const byId = new Map(packages.map((pkg) => [pkg.id, pkg]));
   const projects = join(ROOT, 'packages/zplc-ide/projects');
   const read = (project: { project: string; program: string }) => readFileSync(join(projects, project.project, project.program), 'utf8');
+  const sourcesOf = (project: string): Record<string, string> =>
+    Object.fromEntries(
+      (existsSync(join(projects, project, 'src')) ? readdirSync(join(projects, project, 'src'), { recursive: true, encoding: 'utf8' }) : [])
+        .map((file) => join('src', file))
+        .filter((file) => statSync(join(projects, project, file)).isFile())
+        .map((file) => [file.split(sep).join('/'), readFileSync(join(projects, project, file), 'utf8')]),
+    );
   const scenes = [...new Set(packages.flatMap((pkg) => (pkg.manifest.scene ? [pkg.manifest.scene] : [])))];
   const tables = tablesOf(scenes);
   problems.push(...tables.problems);
@@ -575,7 +595,10 @@ export function loadInput(): { input: Input; glossary: Record<Lang, string>; pro
       addedStatements: pkg.manifest.starter.program.endsWith('.st')
         ? statementsAdded(read(pkg.manifest.starter), read(pkg.manifest.solution))
         : [],
-      starter: starterStatements(pkg.manifest.starter.program, read(pkg.manifest.starter)),
+      starter: starterProjectStatements(pkg.manifest.starter.program, {
+        ...sourcesOf(pkg.manifest.starter.project),
+        [pkg.manifest.starter.program]: read(pkg.manifest.starter),
+      }),
       machine: scene
         ? (Object.fromEntries(
             LANGS.map((lang) => [
