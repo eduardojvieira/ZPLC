@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "id": "AirTankLd",
+  "tickMs": 10,
+  "durationMs": 2600,
+  "events": [
+    {
+      "atMs": 0,
+      "set": {
+        "AirTankLd.Run": false
+      }
+    },
+    {
+      "atMs": 100,
+      "set": {
+        "AirTankLd.Run": true
+      }
+    },
+    {
+      "atMs": 1850,
+      "set": {
+        "AirTankLd.Run": false
+      }
+    }
+  ],
+  "expectations": [
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 200,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": true
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 500,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 900,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1200,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1500,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 1800,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2000,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 2500,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 0,
+      "forMs": 90,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 100,
+      "forMs": 200,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 310,
+      "forMs": 390,
+      "condition": {
+        "AirTankLd.Compressor": true,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 710,
+      "forMs": 410,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1130,
+      "forMs": 200,
+      "condition": {
+        "AirTankLd.Compressor": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1340,
+      "forMs": 410,
+      "condition": {
+        "AirTankLd.Compressor": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1760,
+      "forMs": 80,
+      "condition": {
+        "AirTankLd.Compressor": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 1850,
+      "forMs": 570,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 2430,
+      "forMs": 170,
+      "condition": {
+        "AirTankLd.Compressor": false,
+        "AirTankLd.LowAir": true
+      }
+    }
+  ]
+}

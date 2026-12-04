@@ -1,0 +1,67 @@
+{
+  "name": "AirTankLd",
+  "description": "An air tank: scale the pressure transmitter to tenths of a bar, run the compressor between two limits and light a low-air lamp.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Raw",
+        "type": "DINT",
+        "initialValue": 1600,
+        "comment": "Stand-in for the pressure transmitter, in counts: 800 at 4 mA (0.0 bar), 4000 at 20 mA (10.0 bar)"
+      },
+      {
+        "name": "Live",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Raw minus the live zero of 800 counts"
+      },
+      {
+        "name": "Scaled",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Live times 100: the intermediate product"
+      },
+      {
+        "name": "Pressure",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Pressure in tenths of a bar, 0..100"
+      },
+      {
+        "name": "Demand",
+        "type": "BOOL",
+        "comment": "The tank asks for air"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Run",
+        "type": "BOOL",
+        "address": "%IX0.0",
+        "comment": "Selector switch: the compressor may run while TRUE"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Compressor",
+        "type": "BOOL",
+        "address": "%QX0.0",
+        "comment": "Compressor motor: fills the air tank while TRUE"
+      },
+      {
+        "name": "LowAir",
+        "type": "BOOL",
+        "address": "%QX0.1",
+        "comment": "Lamp: less than 4.0 bar in the tank"
+      }
+    ]
+  },
+  "rungs": [],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

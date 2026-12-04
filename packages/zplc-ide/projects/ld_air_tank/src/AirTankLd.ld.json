@@ -1,0 +1,513 @@
+{
+  "name": "AirTankLd",
+  "description": "An air tank: scale the pressure transmitter to tenths of a bar, run the compressor between two limits and light a low-air lamp.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Raw",
+        "type": "DINT",
+        "initialValue": 1600,
+        "comment": "Stand-in for the pressure transmitter, in counts: 800 at 4 mA (0.0 bar), 4000 at 20 mA (10.0 bar)"
+      },
+      {
+        "name": "Live",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Raw minus the live zero of 800 counts"
+      },
+      {
+        "name": "Scaled",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Live times 100: the intermediate product"
+      },
+      {
+        "name": "Pressure",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Pressure in tenths of a bar, 0..100"
+      },
+      {
+        "name": "Demand",
+        "type": "BOOL",
+        "comment": "The tank asks for air"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Run",
+        "type": "BOOL",
+        "address": "%IX0.0",
+        "comment": "Selector switch: the compressor may run while TRUE"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Compressor",
+        "type": "BOOL",
+        "address": "%QX0.0",
+        "comment": "Compressor motor: fills the air tank while TRUE"
+      },
+      {
+        "name": "LowAir",
+        "type": "BOOL",
+        "address": "%QX0.1",
+        "comment": "Lamp: less than 4.0 bar in the tank"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Compressor"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e2",
+              "type": "function",
+              "functionName": "ADD",
+              "operands": ["Raw", "32"],
+              "output": "Raw",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Stand-in for the air tank: while the compressor runs, the transmitter reads 32 counts more on each scan."
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e3",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 0,
+              "variable": "Compressor"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e4",
+              "type": "function",
+              "functionName": "SUB",
+              "operands": ["Raw", "16"],
+              "output": "Raw",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Stand-in for the air tank: while the compressor is stopped, the air in use takes 16 counts away on each scan."
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e5",
+              "type": "function",
+              "functionName": "SUB",
+              "operands": ["Raw", "800"],
+              "output": "Live",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e6",
+              "type": "function",
+              "functionName": "MUL",
+              "operands": ["Live", "100"],
+              "output": "Scaled",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e7",
+              "type": "function",
+              "functionName": "DIV",
+              "operands": ["Scaled", "3200"],
+              "output": "Pressure",
+              "row": 0,
+              "col": 2
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Counts to tenths of a bar: take the live zero away, multiply by the span of the result, then divide by the span of the counts."
+    },
+    {
+      "id": "rung_4",
+      "number": 4,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e8",
+              "type": "function",
+              "functionName": "LT",
+              "operands": ["Pressure", "60"],
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e9",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "Demand"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The tank asks for air below 6.0 bar."
+    },
+    {
+      "id": "rung_5",
+      "number": 5,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e10",
+              "type": "function",
+              "functionName": "GE",
+              "operands": ["Pressure", "80"],
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e11",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "Demand"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "It has enough at 8.0 bar."
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e12",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Run"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e13",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "Demand"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e14",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Compressor"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The compressor runs while the tank asks for air and Run is ON."
+    },
+    {
+      "id": "rung_7",
+      "number": 7,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e15",
+              "type": "function",
+              "functionName": "LT",
+              "operands": ["Pressure", "40"],
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e16",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "LowAir"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Low air below 4.0 bar."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

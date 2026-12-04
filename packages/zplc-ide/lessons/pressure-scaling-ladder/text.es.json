@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Escalado de un transmisor de presión en escalera: un compresor entre dos límites",
+  "summary": "Dibuje cada peldaño de un tanque de aire a partir de sus declaraciones: escale un transmisor de presión de 4 a 20 mA a décimas de bar, haga funcionar el compresor entre 6,0 y 8,0 bar y encienda una lámpara mientras falta aire.",
+  "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad. El escenario solo fija entradas BOOL, así que dos peldaños de su programa reemplazan al transmisor y al tanque: la lección no muestra cuán preciso, ruidoso o bien calibrado es un transmisor real, ni cómo se cablea.",
+  "objectives": [
+    "Escale las cuentas de un transmisor con cero vivo a unidades de ingeniería: reste el cero, multiplique por el rango del resultado y después divida por el rango de las cuentas.",
+    "Actúe sobre el valor escalado con dos límites, de modo que una máquina arranque en un valor y se detenga en otro en lugar de arrancar y detenerse en cada ciclo de escaneo."
+  ],
+  "stages": [
+    {
+      "key": "objective",
+      "title": "Objetivo",
+      "body": "En src/AirTankLd.ld.json un compresor llena un tanque de aire. Su transmisor de presión envía de 4 a 20 mA para 0,0 a 10,0 bar, y la tarjeta de entradas lee 800 cuentas a 4 mA y 4000 cuentas a 20 mA: Raw guarda esas cuentas. Pressure debe ser la presión en décimas de bar, de 0 a 100. Mientras Run está en ON, el compresor debe arrancar cuando la presión está por debajo de 6,0 bar y detenerse cuando llega a 8,0 bar, y debe detenerse cuando Run pasa a OFF. LowAir debe estar en ON mientras la presión está por debajo de 4,0 bar. El escenario solo puede cambiar entradas BOOL, así que dos peldaños al principio de su programa reemplazan al tanque: mientras Compressor está en ON suman 32 cuentas a Raw en cada ciclo de escaneo, y mientras está en OFF restan 16 cuentas. Las variables ya están declaradas; usted dibuja cada peldaño.",
+      "checkpoint": "Usted puede decir cuántas cuentas son 0,0, 6,0 y 8,0 bar, y qué hace el compresor mientras la presión está entre 6,0 y 8,0 bar."
+    },
+    {
+      "key": "predict",
+      "title": "Prediga",
+      "body": "Raw empieza en 1600 cuentas y Run pasa a ON a los {{t:100}} ms. Con un ciclo de escaneo de {{t:10}} ms, 32 cuentas son una décima de bar, así que un ciclo de escaneo con el compresor suma 0,1 bar y uno sin él resta 0,05 bar. Antes de ejecutar, calcule cuándo llega la presión por primera vez a 4,0 bar y a 8,0 bar, y prediga Compressor y LowAir a los {{t:200}}, {{t:500}} y {{t:900}} ms.",
+      "checkpoint": "{{v:AirTankLd.Compressor=true,AirTankLd.LowAir=true@200|Compressor en ON y LowAir en ON}} a los {{t:200}} ms; {{v:AirTankLd.Compressor=true,AirTankLd.LowAir=false@500|Compressor en ON y LowAir en OFF}} a los {{t:500}} ms; {{v:AirTankLd.Compressor=false,AirTankLd.LowAir=false@900|los dos en OFF}} a los {{t:900}} ms, porque la presión llegó a 8,0 bar a los {{t:710}} ms y sigue por encima de 6,0 bar."
+    },
+    {
+      "key": "edit",
+      "title": "Edite",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene ningún peldaño, así que el compresor nunca funciona y LowAir está en OFF a los {{t:50}} ms, cuando el tanque tiene 2,2 bar. Dibuje primero los dos peldaños que reemplazan al tanque, después los peldaños que convierten Raw en Pressure y después los peldaños que actúan sobre Pressure, para que lean la presión de este ciclo de escaneo. Haga que Compressor y LowAir hagan lo que dice el objetivo en cada momento del escenario.",
+      "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
+    },
+    {
+      "key": "run",
+      "title": "Ejecute",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
+      "checkpoint": "El escenario se llama AirTankLd y contiene {{assertions}} aserciones."
+    },
+    {
+      "key": "observe",
+      "title": "Observe",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Compressor y LowAir en la traza; Run sigue los eventos del escenario. El compresor arranca a los {{t:100}} ms, LowAir pasa a OFF a los {{t:310}} ms, cuando la presión llega a 4,0 bar, y el compresor se detiene a los {{t:710}} ms, a 8,0 bar. Mientras descansa, el aire que se consume baja la presión, y arranca otra vez a los {{t:1130}} ms, por debajo de 6,0 bar. Se detiene a los {{t:1340}} ms, arranca a los {{t:1760}} ms y se detiene a los {{t:1850}} ms, cuando Run pasa a OFF. Con Run en OFF no vuelve a arrancar, y LowAir pasa a ON a los {{t:2430}} ms.",
+      "checkpoint": "Mientras Run estaba en ON, el compresor arrancó solo por debajo de 6,0 bar y se detuvo solo a 8,0 bar, y después de los {{t:1850}} ms quedó en OFF."
+    },
+    {
+      "key": "reflect",
+      "title": "Reflexione",
+      "body": "¿Por qué el compresor necesita dos límites? ¿Qué le haría al motor un solo límite en 7,0 bar, ciclo de escaneo tras ciclo de escaneo? ¿Y qué mostraría Pressure si la división por 3200 viniera antes de la multiplicación por 100?",
+      "checkpoint": "Con un solo límite, el compresor arrancaría y se detendría en casi cada ciclo de escaneo alrededor de 7,0 bar, lo que desgasta el motor y su contactor; dos límites le dan un margen para funcionar y para descansar. Dividir primero da 0 para cada cuenta por debajo de 4000, porque una división de números enteros descarta la parte menor que su divisor."
+    }
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y busque la primera aserción que falló. Después calcule a mano la presión en décimas de bar para Raw en 800, 1600, 2720 y 3360 cuentas, y compárela con los límites del objetivo: la tarjeta de entradas no lee 0 cuentas a 0,0 bar."
+    },
+    {
+      "level": 2,
+      "text": "Dibuje siete peldaños. Peldaño 1: un contacto Compressor y una caja ADD con Raw y 32 hacia Raw. Peldaño 2: un contacto normalmente cerrado Compressor y una caja SUB con Raw y 16 hacia Raw. Peldaño 3: una caja SUB con Raw y 800 hacia Live, una caja MUL con Live y 100 hacia Scaled y una caja DIV con Scaled y 3200 hacia Pressure, en ese orden. Peldaño 4: una caja LT con Pressure y 60 y una bobina de activación (set) Demand. Peldaño 5: una caja GE con Pressure y 80 y una bobina de desactivación (reset) Demand. Peldaño 6: los contactos Run y Demand y la bobina Compressor. Peldaño 7: una caja LT con Pressure y 40 y la bobina LowAir. Demand recuerda que el tanque pide aire desde el límite inferior hasta el superior, y Run solo decide si el motor puede atender ese pedido."
+    }
+  ],
+  "faultCases": [
+    "El proyecto inicial no tiene ningún peldaño, así que el compresor nunca funciona y LowAir está en OFF a los {{t:50}} ms, cuando el tanque tiene 2,2 bar."
+  ]
+}

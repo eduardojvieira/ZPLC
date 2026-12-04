@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "pressure-scaling-ladder",
+  "version": 1,
+  "order": 31,
+  "module": 4,
+  "level": "intermediate",
+  "prerequisites": ["ld-analog-scaling"],
+  "languages": ["LD"],
+  "tracks": ["simulation"],
+  "unsupported": {
+    "hardware": {
+      "reason": {
+        "en": "The lesson stands in for the pressure transmitter and the air tank with rungs of the program, and it ships no wiring for the learner boards.",
+        "es": "La lección reemplaza el transmisor de presión y el tanque de aire con peldaños del programa, y no incluye cableado para las placas del estudiante."
+      },
+      "instead": {
+        "en": "Complete it in Simulation, which gives the same result each time and needs no board.",
+        "es": "Complétela en Simulación, que da el mismo resultado cada vez y no necesita placa."
+      }
+    }
+  },
+  "plant": null,
+  "estimatedMinutes": 30,
+  "starter": {
+    "project": "ld_air_tank_starter",
+    "program": "src/AirTankLd.ld.json"
+  },
+  "solution": {
+    "project": "ld_air_tank",
+    "program": "src/AirTankLd.ld.json"
+  },
+  "scenario": {
+    "file": "scenario.json",
+    "id": "AirTankLd",
+    "path": "tests/air-tank-ld.scenario.json",
+    "sha256": "a54868554eeb4627cec66e56cca2f019f9a3155960faed051df79e01fb3cb2cd"
+  },
+  "regressionScenarios": []
+}
