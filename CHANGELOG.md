@@ -24,7 +24,7 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
-- The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the side bar is now
+- The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the sidebar is now
   **Show the plant sidebar**, and **Show the plant** still opens the plant beside the program.
 - A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view said "tú"
   ("Detén la planta", "Elige otro nombre"); they now say "usted" ("Detenga la planta", "Elija otro nombre").
