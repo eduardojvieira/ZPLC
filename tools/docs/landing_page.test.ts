@@ -1,6 +1,8 @@
 // The first screen of the site (docs/src/components/LandingPage): it says what ZPLC is in the terms of spec 014 section 2,
 // shows what the release adds, and leads to the install, the first lesson and the what's-new page (PUB-004).
 import { describe, expect, mock, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // content.js imports a hook that only the Docusaurus bundler resolves; the text itself needs none of it
 mock.module('@docusaurus/useDocusaurusContext', () => ({ default: () => ({ i18n: { currentLocale: 'en' } }) }));
@@ -67,5 +69,17 @@ describe('the landing page', () => {
     }
     expect(versionLabel('v2.1.0')).toBe('2.1');
     expect(versionLabel('v2.1.0-rc.1')).toBe('2.1');
+  });
+
+  // Owner rule 2026-12-04: an existing picture is shown only if it shows the product as it is today; the captures of the
+  // 2.0 layout (screen-reader-check/, editors/, learn/) are out, and a capture-pending marker names each file instead.
+  test('shows no capture of the 2.0 layout', () => {
+    const old = /screen-reader-check\/|editors\/|learn\/lesson-checked/;
+    for (const locale of ['en', 'es']) expect(strings(getLandingPageContent(locale)).filter((line) => old.test(line))).toEqual([]);
+    const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.js'))) {
+      const code = readFileSync(join(dir, file), 'utf8').replace(/\/\/ capture-pending: .*|\{\/\* capture-pending: .*\*\/\}/g, '');
+      expect({ file, old: old.test(code) }).toEqual({ file, old: false });
+    }
   });
 });
