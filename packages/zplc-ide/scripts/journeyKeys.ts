@@ -241,7 +241,9 @@ const recorder = `window[${JSON.stringify(KEY_RECORDER_NAME)}]`;
  * The mark before a key, or null when the key cannot be followed: no recorder, or the focus is in a select (its native popup takes the
  * keys) or in a frame (the keys go to another window).
  */
-export const KEY_MARK = `(() => { const tag = document.activeElement?.tagName; return !${recorder} || ['SELECT', 'IFRAME', 'OBJECT', 'EMBED'].includes(tag) ? null : ${recorder}.mark(); })()`;
+export const KEY_MARK =
+  `(() => { const tag = document.activeElement?.tagName; ` +
+  `return !${recorder} || ['SELECT', 'IFRAME', 'OBJECT', 'EMBED'].includes(tag) ? null : ${recorder}.mark(); })()`;
 /** Waits in the page, at most `ms`, for a keydown of `key` after the mark. */
 export const keyWait = (mark: KeyMark, key: string, ms: number) =>
   `${recorder}?.wait(${mark.count}, ${JSON.stringify(key)}, ${ms}) ?? null`;

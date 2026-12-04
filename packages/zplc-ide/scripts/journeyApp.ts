@@ -192,7 +192,8 @@ async function connectApp(
   // The window asks for 1440x900 (electron/main.ts) but the private display is smaller; lay the page out at the size the app asks for.
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   const evaluate = <T>(expression: string) => page.evaluate(expression) as Promise<T>;
-  // The keydown recorder (journeyKeys.ts), in every document of this page from now on and in the current one; without it a key is sent as before.
+  // The keydown recorder (journeyKeys.ts), in every document of this page from now on and in the current one; without it a key is
+  // sent as before.
   await page.command('Page.addScriptToEvaluateOnNewDocument', { source: KEY_RECORDER_SOURCE }).catch(() => undefined);
   await evaluate(KEY_RECORDER_SOURCE).catch(() => undefined);
   // The bound of a wait is a hang guard, not a measurement (a wait ends the moment its condition holds), and the renderer of a
