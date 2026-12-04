@@ -27,7 +27,7 @@ import {
   type OwnedProcess,
 } from '../run-desktop-smoke';
 import type { Journey } from '../journeys';
-import { pause, scaleWait, waitFor } from '../journeyTiming';
+import { pause, timedOut, waitBound, waitFor } from '../journeyTiming';
 
 export const FRAMING_SIZES: ReadonlyArray<readonly [number, number]> = [
   [480, 640],
@@ -178,13 +178,12 @@ export async function withGlWindow<T>(root: string, runtime: string, body: (page
     for (const method of ['Runtime.enable', 'Log.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
     await page.command('Emulation.setFocusEmulationEnabled', { enabled: true });
     // A cold development server transforms the application on this first load: wait longer than a warm window needs.
-    for (const deadline = Date.now() + scaleWait(300_000); Date.now() < deadline; await Bun.sleep(250))
+    const opened = waitBound(300_000);
+    for (const deadline = Date.now() + opened.ms; Date.now() < deadline; await Bun.sleep(250))
       // journey-time: poll interval
       if ((await page.evaluate(`document.querySelector('h1')?.textContent`).catch(() => undefined)) === 'ZPLC') break;
-    assert(
-      (await page.evaluate(`document.querySelector('h1')?.textContent`)) === 'ZPLC',
-      'The application page did not open in 5 minutes.',
-    );
+    if ((await page.evaluate(`document.querySelector('h1')?.textContent`)) !== 'ZPLC')
+      throw timedOut('the application page to open (5 min on Linux)', opened, undefined);
     return await body(page);
   } catch (error) {
     const errors = page ? `\n${page.errors.length} renderer errors: ${[...new Set(page.errors)].slice(-5).join(' | ')}` : '';
@@ -224,13 +223,14 @@ export const journeysPlantFraming: Journey[] = [
         );
         // The 21 scenes on software GL take minutes: a page task polled here, never one protocol command.
         let records: SceneFraming[] | undefined;
-        for (const deadline = Date.now() + scaleWait(900_000); !records && Date.now() < deadline; await Bun.sleep(500)) {
+        const limit = waitBound(900_000);
+        for (const deadline = Date.now() + limit.ms; !records && Date.now() < deadline; await Bun.sleep(500)) {
           // journey-time: poll interval
           const result = (await page.evaluate('window.__framing')) as { ok?: SceneFraming[]; err?: string } | undefined;
           if (result?.err) throw new Error(result.err);
           records = result?.ok;
         }
-        assert(records, 'The framing check of the 21 scenes did not finish in 15 minutes.');
+        if (!records) throw timedOut('the framing check of the 21 scenes to finish (15 min on Linux)', limit, undefined);
         assert(records.length === 21, `${records.length} scenes were checked instead of 21.`);
         const problems = framingProblems(records);
         console.log(

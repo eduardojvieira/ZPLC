@@ -182,7 +182,7 @@ describe('the cap of one journey', () => {
     expect(waitBound(90_000, now, deadline, 'win32')).toEqual({ ms: 300_000 - CAP_MARGIN_MS, cut: true });
     // a wait that fits keeps its scaled bound, and one that starts late gets what is left before the margin
     expect(waitBound(20_000, now, deadline, 'win32')).toEqual({ ms: 80_000, cut: false });
-    expect(waitBound(60_000, now + 250_000, deadline, 'win32')).toEqual({ ms: 30_000 - CAP_MARGIN_MS, cut: true });
+    expect(waitBound(60_000, now + 250_000, deadline, 'win32')).toEqual({ ms: 50_000 - CAP_MARGIN_MS, cut: true });
     expect(waitBound(60_000, deadline, deadline, 'win32')).toEqual({ ms: 0, cut: true });
   });
 

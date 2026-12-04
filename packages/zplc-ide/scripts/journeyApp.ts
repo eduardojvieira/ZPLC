@@ -22,7 +22,7 @@ import {
   stop,
   type OwnedProcess,
 } from './run-desktop-smoke';
-import { pause, scaleWait, waiting, waitFor } from './journeyTiming';
+import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from './journeyTiming';
 import { deliverKey, KEY_MARK, KEY_RECORDER_SOURCE, keyWait, typeSettle, type KeyMark, type KeyRead } from './journeyKeys';
 
 export class NotPossible extends Error {}
@@ -201,12 +201,12 @@ async function connectApp(
   // with Date.now() around their own work, never through this bound.
   const until: App['until'] = async (description, check, bound = 20_000) => {
     waiting.what = description;
-    const timeoutMs = scaleWait(bound * LOAD_PATIENCE);
+    const limit = waitBound(bound * LOAD_PATIENCE);
     const started = Date.now();
     let last: unknown;
-    while (Date.now() - started < timeoutMs) {
+    do {
       try {
-        const value = await check();
+        const value = waiting.deadline === undefined ? await check() : await checkWithin(check, started + limit.ms - Date.now());
         if (value !== undefined && value !== false) {
           if (process.env.ZPLC_JOURNEY_TRACE && Date.now() - started > 1_000)
             console.log(`  slow wait ${Date.now() - started} ms: ${description}`);
@@ -216,8 +216,8 @@ async function connectApp(
         last = error;
       }
       await Bun.sleep(100);
-    }
-    throw new Error(`Timed out waiting for ${description}${last instanceof Error ? `: ${last.message}` : ''}`);
+    } while (Date.now() - started < limit.ms);
+    throw timedOut(description, limit, last);
   };
   // Chromium aborts every request in flight when an interface of the host comes or goes (a container that restarts adds and
   // drops one), and a window whose modules died with its load never draws. As BrowserApp.reload() does, a load that met that
