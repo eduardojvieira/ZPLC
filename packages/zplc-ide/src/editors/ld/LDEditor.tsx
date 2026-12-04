@@ -278,13 +278,8 @@ export function ElementProperties({ element, symbols = [], variables, projectBlo
               const label = t('ld.fbInputPin', { pin: pin.name, type: pin.type });
               const isBool = pin.type.toUpperCase() === 'BOOL';
               const isDefaultPower = defaultPower !== undefined && pin.name.toUpperCase() === defaultPower.toUpperCase();
-              const placeholder = isDefaultPower
-                ? t('ld.rungPowerDefault')
-                : pin.name === 'PT'
-                  ? t('ld.t1s')
-                  : isBool
-                    ? t('ld.fbPinPlaceholder')
-                    : undefined;
+              // no example preset: an empty PT is not written and the block runs with PT = T#0s, a T#1s hint would read as a default
+              const placeholder = isDefaultPower ? t('ld.rungPowerDefault') : isBool ? t('ld.fbPinPlaceholder') : undefined;
               const fieldId = `ld-fb-in-${element.id}-${pin.name}`;
               return (
                 <div key={`in-${pin.name}`}>
