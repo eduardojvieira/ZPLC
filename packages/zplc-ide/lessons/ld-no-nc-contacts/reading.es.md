@@ -91,4 +91,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial acciona un motor y una lámpara con un pulsador de arranque y un pulsador de parada cableado normalmente cerrado, pero los dos peldaños leen la entrada de parada de forma equivocada, así que el motor nunca funciona y la lámpara está encendida con el circuito de parada intacto. Usted hará que el motor funcione solo mientras el circuito de parada está cerrado y que la lámpara se encienda solo mientras está abierto, y después pulsará {{ui:learn.check}}.
+El proyecto inicial acciona un motor y una lámpara con un pulsador de arranque y un pulsador de parada cableado normalmente cerrado, pero los dos peldaños leen la entrada de parada de forma equivocada, así que el motor nunca funciona y la lámpara está encendida con el circuito de parada intacto. Usted hará que el motor funcione solo mientras el circuito de parada está cerrado y que la lámpara se encienda solo mientras está abierto, y después pulsará {{ui:learn.check}}.

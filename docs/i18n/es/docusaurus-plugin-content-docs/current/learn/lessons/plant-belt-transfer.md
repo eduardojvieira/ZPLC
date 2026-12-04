@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La secuencia necesita un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+La secuencia necesita un carro de dos ejes con una pinza, un tope retráctil y dos cintas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-belt-transfer <<< */}
 

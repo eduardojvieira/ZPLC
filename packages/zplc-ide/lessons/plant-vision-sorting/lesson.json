@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-vision-sorting",
-  "version": 4,
+  "version": 5,
   "order": 166,
   "module": 16,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson needs a vision sensor that reads item codes, a diverter arm and two product belts; a learner board has no camera and no coded items, and the scene supplies both.",
-        "es": "La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos bandas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas."
+        "es": "La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos cintas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",

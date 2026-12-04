@@ -11,7 +11,7 @@ Una planta es un modelo de una máquina pequeña: cintas, cajas, sensores, pulsa
 
 ## Qué es la planta
 
-- **Un documento del área del editor.** El comando Planta lo abre junto al programa, de modo que usted ve ambos a la vez. La interfaz la llama "Planta".
+- **Un documento del área del editor, y una actividad de la barra de actividades.** **Mostrar la planta** abre el documento de la planta junto al programa, de modo que usted ve ambos a la vez, y la actividad **Planta** de la barra de actividades enumera su escena y sus señales. La interfaz la llama "Planta". Dónde está cada control: [La planta en el entorno de trabajo](./workspace.md).
 - **Un modelo con una sola verdad.** El núcleo de la planta es un modelo sin interfaz. La ejecución en vivo, la ejecución calificada y las pruebas de escenario usan ese mismo núcleo y el mismo mapa de señales. Nada se califica a partir de píxeles.
 - **Un modelo con reloj compartido.** La planta y el programa avanzan juntos. Consulte [El reloj de la planta](./clock.md).
 - **Hecha de piezas.** Una escena lista piezas de un catálogo fijo. Consulte la [referencia de piezas](./parts.md), el [formato del archivo de escena](./scene-format.md) y las [escenas incluidas](./scenes.md).
@@ -41,6 +41,7 @@ La tasa de cuadros, la latencia del enlace y las placas compatibles son afirmaci
 
 ## Páginas de esta sección
 
+- [La planta en el entorno de trabajo](./workspace.md): la actividad Planta, Añadir una planta, el editor del mapa de la planta, el Inspector de una pieza y el menú Edición.
 - [El reloj de la planta](./clock.md): un solo reloj, y qué hace un punto de interrupción con la planta.
 - [Formato del archivo de escena](./scene-format.md): los campos, los límites y `schemaVersion`.
 - [Las escenas incluidas](./scenes.md): qué enseña cada escena y qué comprueba su escenario.

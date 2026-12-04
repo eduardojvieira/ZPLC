@@ -100,4 +100,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara las entradas Start, EyeIn y EyeOut, las salidas Run, Emit y Done, y variables locales que incluyen dos contadores CTU, todavía sin peldaños. Una pulsación de Start a los {{t:200}} ms debe iniciar un lote de tres cajas: cargar tres cajas sobre la cinta una por una sin colisiones, llevarlas por la cinta, y encender Done y detener la cinta en cuanto la tercera caja llegue a EyeOut. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas Start, EyeIn y EyeOut, las salidas Run, Emit y Done, y variables locales que incluyen dos contadores CTU, todavía sin peldaños. Una pulsación de Start a los {{t:200}} ms debe iniciar un lote de tres cajas: cargar tres cajas sobre la cinta una por una sin colisiones, llevarlas por la cinta, y encender Done y detener la cinta en cuanto la tercera caja llegue a EyeOut. Después pulse {{ui:learn.check}}.

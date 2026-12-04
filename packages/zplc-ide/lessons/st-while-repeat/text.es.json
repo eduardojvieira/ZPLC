@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga las seis salidas en la traza: una lámpara a la vez, y RackFull solo mientras todos los huecos están ocupados. A los {{t:300}} ms la estantería se llena, y a los {{t:400}} ms el hueco 5 vuelve a estar libre mientras los huecos 1 a 4 siguen ocupados.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga las seis salidas en la traza: una lámpara a la vez, y RackFull solo mientras todos los huecos están ocupados. A los {{t:300}} ms la estantería se llena, y a los {{t:400}} ms el hueco 5 vuelve a estar libre mientras los huecos 1 a 4 siguen ocupados.",
       "checkpoint": "En cada muestra de la traza hay exactamente una de las seis salidas en ON, también en el ciclo de escaneo en que cambia la estantería."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:50}} ms y a los {{t:350}} ms. A los {{t:50}} ms la estantería está vacía y a los {{t:350}} ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los {{t:300}} ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms y cerca de los {{t:350}} ms. A los {{t:50}} ms la estantería está vacía y a los {{t:350}} ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los {{t:300}} ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
     },
     {
       "level": 2,

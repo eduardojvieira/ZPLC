@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo. Cambie el peldaño para que Lamp esté en ON solo mientras StartButton está pulsado: encendida a los {{t:20}} ms y apagada otra vez a los {{t:50}} ms. Deje la bobina como está.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo. Cambie el peldaño para que Lamp esté en ON solo mientras StartButton está pulsado: encendida a los {{t:20}} ms y apagada otra vez a los {{t:50}} ms. Deje la bobina como está.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo."
+    "El proyecto inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo."
   ]
 }

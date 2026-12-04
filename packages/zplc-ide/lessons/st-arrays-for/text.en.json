@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow AnyHigh, AllLow and TotalHigh in the trace. In a run that passes, each output changes on the same sample as the bench: at {{t:100}}, {{t:200}} and {{t:300}} ms the three outputs already show the result of the five new levels. At {{t:200}} ms AnyHigh goes OFF and AllLow comes ON, and at {{t:400}} ms, when the bench goes back to its own levels, the three outputs are OFF.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow AnyHigh, AllLow and TotalHigh in the trace. In a run that passes, each output changes on the same sample as the bench: at {{t:100}}, {{t:200}} and {{t:300}} ms the three outputs already show the result of the five new levels. At {{t:200}} ms AnyHigh goes OFF and AllLow comes ON, and at {{t:400}} ms, when the bench goes back to its own levels, the three outputs are OFF.",
       "checkpoint": "At every change of the bench the three outputs show the result of the five new levels, never a mix of the old and the new."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:150}} ms and at {{t:250}} ms. At {{t:150}} ms one level is 95 and at {{t:250}} ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and near {{t:250}} ms. At {{t:150}} ms one level is 95 and at {{t:250}} ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
     },
     {
       "level": 2,

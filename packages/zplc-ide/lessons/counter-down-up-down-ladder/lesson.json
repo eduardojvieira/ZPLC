@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "counter-down-up-down-ladder",
-  "version": 1,
+  "version": 2,
   "order": 52,
   "module": 3,
   "level": "foundation",

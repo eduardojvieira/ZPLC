@@ -60,7 +60,7 @@ electrical side of a board or its real timing, so a result in it is a host resul
 
 On the Welcome screen choose **Learn**. The course needs no folder, no network and no board. Each lesson of the Ladder
 path opens a reading page over the workbench that explains one idea and lets you try it in a small simulation inside the
-page; you then practise in the editor, and **Check** grades your program against a scenario. [Learn](../learn/index.md)
+page; you then practise in the editor, with the lesson guide beside it, and **Check** grades your program against a scenario. [Learn](../learn/index.md)
 describes the course, and [the release notes](../release-notes/index.md#learn-reading-mode-and-the-ladder-path) say
 what is new in 2.0.
 

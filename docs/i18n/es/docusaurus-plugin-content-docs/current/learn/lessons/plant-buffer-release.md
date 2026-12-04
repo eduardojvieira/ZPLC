@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-El diagrama lee cinco entradas cuando las placas del estudiante tienen cuatro, y la cola y su cuchilla existen solo en la escena simulada. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+El diagrama lee cinco entradas cuando las placas del estudiante tienen cuatro, y la cola y su tope retráctil existen solo en la escena simulada. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-buffer-release <<< */}
 

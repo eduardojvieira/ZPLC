@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Contraste",
-      "body": "Relacione cada aserción con la traza: AT a los {{t:20}}, {{t:50}} y {{t:60}} ms fija los estados exactos; WITHIN a los {{t:30}} ms prueba que la falla aparece en el mismo ciclo que el atasco; FOR de {{t:30}} a {{t:50}} ms se cumple a pesar del Reset prematuro; FALLING a los {{t:60}} ms muestra que Reset apagó la lámpara; UNTIL mantiene la cinta en OFF hasta el nuevo Start; RISING a los {{t:80}} ms detecta el rearranque.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y relacione cada aserción con la traza: AT a los {{t:20}}, {{t:50}} y {{t:60}} ms fija los estados exactos; WITHIN a los {{t:30}} ms prueba que la falla aparece en el mismo ciclo que el atasco; FOR de {{t:30}} a {{t:50}} ms se cumple a pesar del Reset prematuro; FALLING a los {{t:60}} ms muestra que Reset apagó la lámpara; UNTIL mantiene la cinta en OFF hasta el nuevo Start; RISING a los {{t:80}} ms detecta el rearranque.",
       "checkpoint": "La traza registrada muestra la secuencia discreta, no una medición física."
     },
     {

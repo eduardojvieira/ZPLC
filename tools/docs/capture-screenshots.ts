@@ -20,7 +20,10 @@
 //                                       their commit
 //   bun tools/docs/capture-screenshots.ts --check
 //                                       exit 1 when a page shows an image that the manifest does not list, a listed image is
-//                                       missing or changed, or a picture of the folder is not in the manifest
+//                                       missing or changed, a picture of the folder is not in the manifest, or a capture is pending
+//   bun tools/docs/capture-screenshots.ts --check --allow-pending
+//                                       the same, but a pending capture alone does not fail it: it is listed, and written to
+//                                       $GITHUB_STEP_SUMMARY when set (a release rehearsal; a publishing run fails on it)
 //
 // The pictures are taken by the journey `56 Blink without hardware (the tutorial)` of
 // packages/zplc-ide/scripts/journeys.ts, at the steps of docs/docs/tutorials/blink-without-hardware.md, so a page cannot
@@ -28,7 +31,17 @@
 // outside the manifest fails the check, whatever the image is.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -127,6 +140,8 @@ export interface RecordedImage {
   height: number;
 }
 const PAGE_DIRS = ['docs/docs', 'docs/i18n/es/docusaurus-plugin-content-docs/current'];
+/** The sources of the site's own pages, such as the landing page, which can wait for a capture too. */
+const SITE_SOURCES = 'docs/src';
 
 /** The pictures the journey takes, in the order of the steps. The journey and this list are checked against each other by a capture. */
 const ENGLISH_PICTURES = [
@@ -194,6 +209,26 @@ export function imagesOf(text: string): string[] {
     for (const match of line.replace(/`[^`]*`/g, ' ').matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) found.push(match[1]!);
   }
   return found;
+}
+
+/**
+ * Every capture a page or a site source still waits for: one `capture-pending: <file>` marker, a comment the site does not show,
+ * per picture to be taken from the candidate (PUB-003, U3-D2). Each one fails the check, and with it the release gate.
+ */
+export function pendingCaptures(pages: { page: string; text: string }[]): { where: string; message: string }[] {
+  return pages.flatMap(({ page, text }) =>
+    [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => ({
+      where: page,
+      message: `${PENDING}${match[1]} is still to be taken from the candidate`,
+    })),
+  );
+}
+
+const PENDING = 'capture pending: ';
+
+/** The problems that fail the check: all of them, or with `allowPending` all but the pending captures (a release rehearsal). */
+export function failingProblems<T extends { message: string }>(problems: T[], allowPending: boolean): T[] {
+  return allowPending ? problems.filter((problem) => !problem.message.startsWith(PENDING)) : problems;
 }
 
 /** The path of a page image below `docs/static`, or undefined when it is not a path of the site's static folder. */
@@ -573,7 +608,7 @@ function recordedImages(): { folders: string[]; images: RecordedImage[] } {
   return { folders, images };
 }
 
-function check(): number {
+function check(allowPending: boolean): number {
   // With no manifest nothing is published: no page may show an image and no picture may be in the folder.
   const manifest: Manifest = existsSync(join(ROOT, MANIFEST))
     ? (JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest)
@@ -595,6 +630,10 @@ function check(): number {
     [...listed, ...recordedFiles],
     recorded.images,
   ).filter((problem) => hasManifest || !problem.message.includes('commit must be'));
+  const siteSources = readdirSync(join(ROOT, SITE_SOURCES), { recursive: true, encoding: 'utf8' })
+    .filter((name) => /\.(js|jsx|ts|tsx)$/.test(name))
+    .map((name) => ({ page: `${SITE_SOURCES}/${name}`, text: readFileSync(join(ROOT, SITE_SOURCES, name), 'utf8') }));
+  problems.push(...pendingCaptures([...pages, ...siteSources]));
   if (hasManifest && git(['rev-parse', '--is-shallow-repository']) === 'false') {
     const known = spawnSync('git', ['cat-file', '-e', `${manifest.commit}^{commit}`], { cwd: ROOT });
     if (known.status !== 0)
@@ -608,6 +647,17 @@ function check(): number {
     }
   }
   for (const problem of problems) console.error(`docs-screenshots: ${problem.where}: ${problem.message}`);
+  const failing = failingProblems(problems, allowPending);
+  const pending = problems.filter((problem) => !failing.includes(problem));
+  if (pending.length > 0) {
+    const notice = `${pending.length} capture(s) still to be taken from the candidate: a publishing run fails on them`;
+    console.log(`docs-screenshots: ${notice}`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `### Captures pending\n\n${notice}.\n\n${pending.map((problem) => `- ${problem.where}: ${problem.message}`).join('\n')}\n`,
+      );
+  }
   if (problems.length === 0) {
     console.log(
       hasManifest
@@ -618,11 +668,11 @@ function check(): number {
         : 'docs-screenshots: no picture is published and no page shows an image',
     );
   }
-  return problems.length === 0 ? 0 : 1;
+  return failing.length === 0 ? 0 : 1;
 }
 
 if (import.meta.main) {
-  if (process.argv.includes('--check')) process.exit(check());
+  if (process.argv.includes('--check')) process.exit(check(process.argv.includes('--allow-pending')));
   if (process.argv.includes('--editors')) captureEditors();
   else if (process.argv.includes('--learn')) captureLearn();
   else if (process.argv.includes('--screens')) captureScreens();

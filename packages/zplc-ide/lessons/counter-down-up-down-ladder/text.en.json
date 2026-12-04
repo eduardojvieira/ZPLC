@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at {{t:100}} ms. Full comes ON with the third car at {{t:500}} ms and the fourth signal at the entry, at {{t:700}} ms, changes nothing. The first exit at {{t:900}} ms puts Full OFF, and Empty comes ON at {{t:1300}} ms with the third exit. The signal at the exit at {{t:1500}} ms changes nothing, so the car that enters at {{t:1700}} ms puts Empty OFF. Clear puts Empty ON at {{t:2100}} ms, and a car at the entry and a car at the exit in the same scan, at {{t:2500}} ms, leave Empty OFF.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Full and Empty in the trace; CarIn, CarOut and Clear follow the scenario's events. Empty is ON at the start and goes OFF with the first car at {{t:100}} ms. Full comes ON with the third car at {{t:500}} ms and the fourth signal at the entry, at {{t:700}} ms, changes nothing. The first exit at {{t:900}} ms puts Full OFF, and Empty comes ON at {{t:1300}} ms with the third exit. The signal at the exit at {{t:1500}} ms changes nothing, so the car that enters at {{t:1700}} ms puts Empty OFF. Clear puts Empty ON at {{t:2100}} ms, and a car at the entry and a car at the exit in the same scan, at {{t:2500}} ms, leave Empty OFF.",
       "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals at {{t:700}} and {{t:1500}} ms changed nothing."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:1050}} ms and at {{t:1450}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:1050}} ms and near {{t:1450}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
     },
     {
       "level": 2,

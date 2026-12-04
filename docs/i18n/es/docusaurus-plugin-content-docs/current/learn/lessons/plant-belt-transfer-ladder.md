@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Esta escalera gobierna un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Esta escalera gobierna un carro de dos ejes con una pinza, un tope retráctil y dos cintas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-belt-transfer-ladder <<< */}
 

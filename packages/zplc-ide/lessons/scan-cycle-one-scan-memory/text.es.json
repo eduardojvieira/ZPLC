@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial no tiene memoria de un ciclo, así que RisingPulse sigue en FALSE a los {{t:10}} ms y Delayed sigue en FALSE a los {{t:20}} ms. Haga que Delayed muestre Button un ciclo tarde y que RisingPulse sea TRUE solo en el ciclo en que Button se enciende. Declare usted mismo la memoria que necesita.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene memoria de un ciclo, así que RisingPulse sigue en FALSE a los {{t:10}} ms y Delayed sigue en FALSE a los {{t:20}} ms. Haga que Delayed muestre Button un ciclo tarde y que RisingPulse sea TRUE solo en el ciclo en que Button se enciende. Declare usted mismo la memoria que necesita.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -62,6 +62,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial no tiene memoria de un ciclo, así que RisingPulse sigue en FALSE a los {{t:10}} ms y Delayed sigue en FALSE a los {{t:20}} ms."
+    "El proyecto inicial no tiene memoria de un ciclo, así que RisingPulse sigue en FALSE a los {{t:10}} ms y Delayed sigue en FALSE a los {{t:20}} ms."
   ]
 }

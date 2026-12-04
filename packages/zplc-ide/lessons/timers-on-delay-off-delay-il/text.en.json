@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at {{t:450}} ms although Button went OFF at {{t:300}} ms, and Confirmed rises about {{t:200}} ms after Sensor came back at {{t:500}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at {{t:450}} ms although Button went OFF at {{t:300}} ms, and Confirmed rises about {{t:200}} ms after Sensor came back at {{t:500}} ms.",
       "checkpoint": "Light falls about {{t:300}} ms after Button, and Confirmed rises about {{t:200}} ms after the second Sensor pulse."
     },
     {

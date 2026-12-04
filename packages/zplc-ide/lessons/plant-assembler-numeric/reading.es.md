@@ -158,4 +158,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial en `src/Assembler.st` declara todas las entradas y salidas de la estación, incluidas `XPos`, `YPos`, `XSet` y `YSet`, y todavía no acciona nada. Usted escribirá el programa en Texto Estructurado que ordena a `Pick1` mediante consignas numéricas y una tolerancia de posición, alimenta y retiene tapas y bases, ensambla tres pares sin cruzar las cintas estando abajo, deja salir cada ensamble terminado por la cinta de salida y enciende `Green` tras el tercero. Guarde su programa y pulse {{ui:learn.check}}.
+El programa del proyecto inicial en `src/Assembler.st` declara todas las entradas y salidas de la estación, incluidas `XPos`, `YPos`, `XSet` y `YSet`, y todavía no acciona nada. Usted escribirá el programa en Texto Estructurado que ordena a `Pick1` mediante consignas numéricas y una tolerancia de posición, alimenta y retiene tapas y bases, ensambla tres pares sin cruzar las cintas estando abajo, deja salir cada ensamble terminado por la cinta de salida y enciende `Green` tras el tercero. Guarde su programa y pulse {{ui:learn.check}}.

@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Compare",
-      "body": "Match each assertion to the trace: AT at {{t:20}}, {{t:50}}, and {{t:60}} ms pins the exact states; WITHIN at {{t:30}} ms proves the fault appears in the same scan as the jam; FOR from {{t:30}} to {{t:50}} ms holds across the early Reset; FALLING at {{t:60}} ms shows Reset released the lamp; UNTIL keeps the belt OFF until the new Start; RISING at {{t:80}} ms finds the restart.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and match each assertion to the trace: AT at {{t:20}}, {{t:50}}, and {{t:60}} ms pins the exact states; WITHIN at {{t:30}} ms proves the fault appears in the same scan as the jam; FOR from {{t:30}} to {{t:50}} ms holds across the early Reset; FALLING at {{t:60}} ms shows Reset released the lamp; UNTIL keeps the belt OFF until the new Start; RISING at {{t:80}} ms finds the restart.",
       "checkpoint": "The recorded trace shows the discrete sequence, not a physical measurement."
     },
     {

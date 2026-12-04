@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial pone PressEnable en ON a los {{t:10}} ms con una sola mano en su pulsador, y GuardLamp y OneHandWarning siguen en OFF hagan lo que hagan las entradas. PressEnable debe estar en ON solo con las dos manos en sus pulsadores y la protección cerrada, GuardLamp en ON mientras la protección está abierta y OneHandWarning en ON mientras exactamente una mano está en su pulsador. Escriba usted las instrucciones: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial pone PressEnable en ON a los {{t:10}} ms con una sola mano en su pulsador, y GuardLamp y OneHandWarning siguen en OFF hagan lo que hagan las entradas. PressEnable debe estar en ON solo con las dos manos en sus pulsadores y la protección cerrada, GuardLamp en ON mientras la protección está abierta y OneHandWarning en ON mientras exactamente una mano está en su pulsador. Escriba usted las instrucciones: las declaraciones ya están.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial pone PressEnable en ON a los {{t:10}} ms con una sola mano en su pulsador, y GuardLamp y OneHandWarning siguen en OFF hagan lo que hagan las entradas."
+    "El proyecto inicial pone PressEnable en ON a los {{t:10}} ms con una sola mano en su pulsador, y GuardLamp y OneHandWarning siguen en OFF hagan lo que hagan las entradas."
   ]
 }

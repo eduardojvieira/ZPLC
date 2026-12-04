@@ -1,16 +1,13 @@
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import Crop from './Crop';
 import styles from './LandingPage.module.css';
 import { useLandingPageContent } from './content';
 
-// Learn, the second way in, with the weight of the first: the facts of the course beside a capture of a lesson, the course
+// Learn, the second way in, with the weight of the first: the facts of the course (the capture of a lesson is pending), the course
 // drawn as a sequential function chart (each module a step, each level a branch of steps), and the four simulated plants. It
 // sits on the band material so that it reads as its own part of the page.
 export default function Learn() {
   const { learn } = useLandingPageContent();
-  const shot = useBaseUrl(`/img/${learn.shot}`);
-  const shotDark = useBaseUrl(`/img/${learn.shotDark}`);
   const generated = useBaseUrl('/img/generated/');
 
   return (
@@ -30,23 +27,11 @@ export default function Learn() {
               </div>
             ))}
           </dl>
-          {/* The capture in the theme of the page (the dark one is the application in its dark theme), shown at the region of
-              the lesson panel that says the check passed and the code beside it. */}
-          <span className={styles.shotFigure}>
-            {[
-              ['light', shot],
-              ['dark', shotDark],
-            ].map(([theme, src]) => (
-              <Crop
-                key={theme}
-                className={`zplc-${theme}-only`}
-                src={src}
-                alt={learn.captureAlt}
-                box={[40, 60, 900, 395]}
-                size={[1440, 900]}
-              />
-            ))}
-          </span>
+          {/* The capture of a lesson after Check passed showed the layout of 2.0, so it is out until it is retaken from 2.1. */}
+          {/* capture-pending: learn/lesson-checked-en.png (PUB-003) */}
+          {/* capture-pending: learn/lesson-checked-en-dark.png (PUB-003) */}
+          {/* capture-pending: learn/lesson-checked-es.png (PUB-003) */}
+          {/* capture-pending: learn/lesson-checked-es-dark.png (PUB-003) */}
         </div>
 
         <h3 className={styles.subTitle}>{learn.courseTitle}</h3>

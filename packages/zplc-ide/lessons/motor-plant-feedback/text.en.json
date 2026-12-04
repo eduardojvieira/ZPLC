@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Compare {{t:10}} with {{t:30}} ms: the plant records the command before AtSpeed; Stop at {{t:40}} turns both off.",
-      "checkpoint": "The recorded matrix and trace show the discrete speed/AtSpeed advance."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the recorded matrix and trace show the discrete speed/AtSpeed advance."
     },
     {
       "key": "reflect",

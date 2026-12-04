@@ -1,12 +1,17 @@
 import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
 import {
   checkManifest,
+  failingProblems,
   imagesOf,
   JOURNEY,
   LEARN_JOURNEY,
   journeyPassed,
+  pendingCaptures,
   pngSize,
   RECORDED_DIR,
   staticPathOf,
@@ -124,13 +129,22 @@ describe('documentation screenshots: a page shows only captured pictures (DOC-01
     );
   });
 
-  it('holds for the pages and the pictures of this repository', () => {
+  // A capture still to be taken fails the check, and with it the release gate (owner, 2026-12-04), but not every build before the
+  // capture run: here only the markers may fail it.
+  it('holds for the pages and the pictures of this repository, but for the captures still to be taken from the candidate', () => {
     const result = Bun.spawnSync(['bun', 'tools/docs/capture-screenshots.ts', '--check'], {
       cwd: new URL('../../', import.meta.url).pathname,
       stdout: 'pipe',
       stderr: 'pipe',
     });
-    expect({ code: result.exitCode, output: result.stdout.toString() + result.stderr.toString() }).toMatchObject({ code: 0 });
+    const problems = result.stderr
+      .toString()
+      .split('\n')
+      .filter((line) => line.startsWith('docs-screenshots: '));
+    expect({ code: result.exitCode, other: problems.filter((line) => !line.includes(': capture pending: ')) }).toEqual({
+      code: problems.length === 0 ? 0 : 1,
+      other: [],
+    });
   });
 });
 
@@ -164,5 +178,59 @@ describe('the pictures of the recorded screen-reader check are captured ones too
       'is 800x600, its results.json says 1080x675',
     );
     expect(checkManifest(none, [], () => undefined, [], [entry])[0]!.message).toContain('is not in the folder');
+  });
+});
+
+describe('a capture still to be taken fails the check until it is taken from the candidate (PUB-003, U3-D2)', () => {
+  it('names the page and the file of every capture-pending marker, in pages and site sources alike', () => {
+    const page = 'docs/docs/release-notes/whats-new.md';
+    const landing = 'docs/src/components/LandingPage/content.js';
+    const problems = pendingCaptures([
+      {
+        page,
+        text:
+          'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
+          'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
+      },
+      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-motion.webp (PUB-003)' },
+    ]);
+    expect(problems).toEqual([
+      { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
+      { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/plant-motion.webp is still to be taken from the candidate' },
+    ]);
+  });
+
+  // The release workflow (validate-version) runs the check with --allow-pending on a rehearsal and without it on a publishing run.
+  it('lets --allow-pending pass a pending capture and nothing else', () => {
+    const pending = { where: 'docs/docs/p.md', message: 'capture pending: a.png is still to be taken from the candidate' };
+    const other = { where: 'docs/docs/p.md', message: 'shows /img/hero.png, which the manifest does not list' };
+    expect(failingProblems([pending, other], false)).toEqual([pending, other]);
+    expect(failingProblems([pending, other], true)).toEqual([other]);
+    expect(failingProblems([pending], true)).toEqual([]);
+  });
+
+  it('with --allow-pending, exits 0 on this tree but for other problems and lists every pending capture in the step summary', () => {
+    const summary = join(mkdtempSync(join(tmpdir(), 'capture-summary-')), 'summary.md');
+    const result = Bun.spawnSync(['bun', 'tools/docs/capture-screenshots.ts', '--check', '--allow-pending'], {
+      cwd: new URL('../../', import.meta.url).pathname,
+      env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const lines = result.stderr
+      .toString()
+      .split('\n')
+      .filter((line) => line.startsWith('docs-screenshots: '));
+    const pending = lines.filter((line) => line.includes(': capture pending: '));
+    const other = lines.filter((line) => !line.includes(': capture pending: '));
+    expect({ code: result.exitCode, other }).toEqual({ code: 0, other: [] });
+    const written = existsSync(summary) ? readFileSync(summary, 'utf8') : '';
+    for (const line of pending) expect(written).toContain(line.replace('docs-screenshots: ', ''));
+    if (pending.length > 0) expect(written).toContain(`${pending.length} capture`);
+  });
+
+  it('finds nothing on a page with no marker', () => {
+    expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
   });
 });

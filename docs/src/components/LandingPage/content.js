@@ -23,8 +23,17 @@ const halGroups = [
 ];
 
 // The modules of the course (packages/zplc-ide/lessons/*/lesson.json: `module` and `level`; titles from
-// docs/docs/learn/course-outline.md). Modules 0 to 3 are foundation, 4 to 7 intermediate, 8 to 11 advanced.
-const moduleLevels = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2];
+// docs/docs/learn/course-outline.md, shortened). Modules 0 to 3 are foundation, 4 to 7 intermediate, 8 to 19 advanced.
+const moduleLevels = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
+
+// The links of the hero, in the order of its labels: the install of each system, the first lesson of the course (module 0)
+// and the page of what the release adds.
+const heroLinks = ['/download', '/docs/learn/lessons/first-blink-simulation', '/docs/release-notes/whats-new'];
+
+/** The version a page names, major.minor of the release tag, as docusaurus.config.js computes the label of the docs (PUB-005). */
+export function versionLabel(tag) {
+  return tag.replace(/^v/, '').split('.').slice(0, 2).join('.');
+}
 
 // The simulated plants of the course (LESSON_PLANTS in packages/zplc-ide/src/learn/lessonPackage.ts) and the generated
 // illustration of each (docs/static/img/generated/README.md).
@@ -43,14 +52,49 @@ const landingPageContent = {
         'ZPLC is an open IEC 61131-3 PLC. A portable C99 core and a small hardware layer carry one program to many ' +
         'microcontrollers. Five languages, a simulator and a debugger, and a free course that teaches PLC programming.',
     },
+    // The terms of spec 014 section 2: what ZPLC is, its four legs, and the level of what is verified.
     hero: {
-      title: 'An open PLC for many microcontrollers.',
+      title: 'From a first rung of Ladder to a board that controls a machine.',
       lead:
-        'ZPLC compiles IEC 61131-3 programs for a portable C99 core and a small hardware layer, so one program can follow you ' +
-        'from board to board. Write in five languages, test it in a simulator, and learn the craft with a free course.',
-      artAlt:
-        'Illustration: a ladder rung drawn as a schematic, wired to the terminals of a generic controller module on a DIN rail; ' +
-        'the path to one output is highlighted.',
+        'ZPLC is one free tool for the whole way: learn PLC programming, write the program, watch it run a simulated machine, ' +
+        'then take it to a low-cost microcontroller. At every step it says what has been verified, and at what level.',
+      legs: [
+        {
+          title: 'Learn',
+          text: 'A course inside the application, in the five IEC 61131-3 languages, that checks every program you write.',
+        },
+        { title: 'Program', text: 'An editor for each of the five languages, the compiler, and an assistant that works on your project.' },
+        {
+          title: 'Simulate and check',
+          text: 'A plant in 3D reacts to your program, and scenario tests grade it the same way on every run.',
+        },
+        {
+          title: 'Take it to hardware',
+          text:
+            'The runtime builds for low-cost microcontrollers, and a connected board can drive the simulated plant. The board ' +
+            'builds are cross-build only: no run on a physical board is recorded yet.',
+        },
+      ],
+      whatsNew: {
+        title: 'What {version} adds',
+        items: [
+          'A plant in 3D: 21 scenes of conveyors, sensors, lifts, manipulators and stations that react to your outputs. A lesson ' +
+            'is graded from the plant model, never from pixels.',
+          'Four paths through the course: Ladder diagram from zero (23 of the lessons), Structured Text from zero (33 of them), ' +
+            'and Structured Text (23) and Ladder diagram (14) on the simulated plants.',
+          'The Guide beside your program leads a lesson stage by stage, and when Check fails it offers to open the test results ' +
+            'that say why.',
+          'Over MCP, an AI agent can write project files that pass their check first, and debug in a simulation private to it. It ' +
+            'still never forces a value, flashes, deploys, or starts or stops a program on a board.',
+          'Feed the board from the plant: a connected board whose firmware offers plant I/O runs against the simulated plant. It ' +
+            'is tested with a fake board, the simulator and the board builds; a run on a physical board is not recorded yet.',
+          'The installer carries the MCP server, `zplc-mcp`.',
+        ],
+      },
+      links: ['Install on Windows, macOS or Linux', 'Start the first lesson', "What's new in {version}"],
+      plantAlt:
+        'The first plant of the course in 3D: a belt conveyor with a part emitter, a start push button and an optical sensor at ' +
+        'the far end, each labelled with the variable it is wired to.',
     },
     paths: {
       label: 'Two equal ways in',
@@ -157,35 +201,30 @@ const landingPageContent = {
           code: 'ST',
           name: 'Structured Text',
           text: 'A text editor for the Pascal-like language. While the program runs, each variable shows its value beside its line.',
-          alt: 'The Structured Text editor of ZPLC with the Blinky example.',
           reference: 'Structured Text reference',
         },
         {
           code: 'IL',
           name: 'Instruction List',
           text: 'The assembly-like language in the same text editor, with breakpoints on a line and values to watch and force.',
-          alt: 'The Instruction List editor of ZPLC with the Blinky example.',
           reference: 'Instruction List reference',
         },
         {
           code: 'LD',
           name: 'Ladder Diagram',
           text: 'Build rungs from the toolbox or the keyboard. While the program runs, each rung shows the values that flow through it.',
-          alt: 'The Ladder Diagram editor of ZPLC with the Blinky example: four rungs and a toolbox of contacts and coils.',
           reference: 'Ladder Diagram reference',
         },
         {
           code: 'FBD',
           name: 'Function Block Diagram',
           text: 'Place blocks on a canvas and wire them, with the mouse or the keyboard. Online values appear on the wires while it runs.',
-          alt: 'The Function Block Diagram editor of ZPLC with the Blinky example: two timers and logic gates.',
           reference: 'Function Block Diagram reference',
         },
         {
           code: 'SFC',
           name: 'Sequential Function Chart',
           text: 'Draw steps, transitions and actions, and edit them from the keyboard. The chart marks the active steps while it runs.',
-          alt: 'The Sequential Function Chart editor of ZPLC with the Blinky example.',
           reference: 'Sequential Function Chart reference',
         },
       ],
@@ -195,10 +234,6 @@ const landingPageContent = {
       lead:
         'The simulator is the ZPLC runtime itself, compiled for your computer and bundled with the application. Run a program, ' +
         'stop it where you want, step through it and read every value. You need no board on the desk.',
-      shotAlt:
-        'Two details of the ZPLC application running the motor lesson in the simulator: the code with its live values, and the ' +
-        'Live I/O faceplate with a switch and a push button for each input.',
-      caption: 'The motor lesson in the simulator: live values on the code, and the Live I/O faceplate under it.',
       rungs: [
         {
           title: 'A breakpoint in any language',
@@ -245,10 +280,10 @@ const landingPageContent = {
       title: 'Learn PLC programming without buying a PLC',
       lead:
         'The course has 110 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, and ' +
-        'it needs no earlier knowledge. Begin with the ' +
-        'Ladder path from zero. Each of its lessons opens on a reading page over the main area of the workbench, with figures ' +
-        'and try-it labs that run live inside the page. When you are ready, you practise on a simulated machine, and ZPLC ' +
-        'checks your program and says what to fix.',
+        'it needs no earlier knowledge. Begin with one of the two paths from zero, Ladder diagram or Structured Text; two more ' +
+        'paths follow the lessons of modules 12 to 19 on the simulated plants. Each lesson of the Ladder path opens on a ' +
+        'reading page over the main area of the workbench, with figures and Try it blocks that run live inside the page. When ' +
+        'you are ready, you practise on a simulated machine, and ZPLC checks your program and says what to fix.',
       facts: [
         {
           title: 'Read, try, practise',
@@ -270,14 +305,15 @@ const landingPageContent = {
         },
         {
           title: 'Four machines to drive',
-          text: 'A tank, a conveyor, a motor and a pedestrian crossing react to your outputs, with faults you can trigger.',
+          text:
+            'A tank, a conveyor, a motor and a pedestrian crossing react to your outputs, with faults you can trigger. From module ' +
+            '12, the lessons drive the scenes of the plant in 3D.',
         },
         {
           title: 'Hints before the solution',
           text: 'There are two levels of hint. The solution appears only when you ask, and a teacher can hide it.',
         },
       ],
-      captureAlt: 'The first lesson of Learn open beside the editor, after Check passed.',
       courseTitle: 'The course, module by module',
       levels: ['Foundation', 'Intermediate', 'Advanced'],
       modules: [
@@ -293,6 +329,14 @@ const landingPageContent = {
         'One logic in five languages',
         'Modbus and MQTT basics',
         'Capstone: a small machine',
+        'First plants',
+        'Timers and process control',
+        'Flow control',
+        'Manipulators and assembly',
+        'Sorting',
+        'Stations',
+        'Safe and diagnosable machines',
+        'Build your own scenes',
       ],
       plantsTitle: 'The machines your program drives',
       plants: {
@@ -344,13 +388,14 @@ const landingPageContent = {
       ],
     },
     close: {
-      title: 'Build a controller, or learn how',
+      title: 'Learn, program, simulate, then take it to a board',
       sourceTitle: 'Free and open source',
       source: 'ZPLC is MIT-licensed. The runtime, the compiler, the application, the course and this site live in one public repository.',
       sourceLinks: [
         { label: 'Repository', href: repositoryUrl },
         { label: 'Contributing', to: '/docs/contributing' },
         { label: 'Discussions', href: 'https://github.com/eduardojvieira/ZPLC/discussions' },
+        { label: "What's new", to: '/docs/release-notes/whats-new' },
         { label: 'Release notes', to: '/docs/release-notes' },
       ],
     },
@@ -420,14 +465,54 @@ const landingPageContent = {
         'muchos microcontroladores. Cinco lenguajes, un simulador y un depurador, y un curso gratuito que enseña a programar PLC.',
     },
     hero: {
-      title: 'Un PLC abierto para muchos microcontroladores.',
+      title: 'De un primer peldaño de escalera a una placa que controla una máquina.',
       lead:
-        'ZPLC compila programas IEC 61131-3 para un núcleo portable en C99 y una pequeña capa de hardware, de modo que un mismo ' +
-        'programa pueda pasar de una placa a otra. Escriba en cinco lenguajes, pruébelo en un simulador y aprenda el oficio con un ' +
-        'curso gratuito.',
-      artAlt:
-        'Ilustración: un peldaño de diagrama de escalera dibujado como esquema, cableado a los bornes de un módulo controlador ' +
-        'genérico sobre un riel DIN; el camino hasta una salida está resaltado.',
+        'ZPLC es una sola herramienta gratuita para todo el camino: aprenda a programar PLC, escriba el programa, véalo controlar ' +
+        'una máquina simulada y llévelo después a un microcontrolador de bajo costo. En cada paso indica qué se ha verificado y a ' +
+        'qué nivel.',
+      legs: [
+        {
+          title: 'Aprender',
+          text: 'Un curso dentro de la aplicación, en los cinco lenguajes IEC 61131-3, que comprueba cada programa que usted escribe.',
+        },
+        {
+          title: 'Programar',
+          text: 'Un editor para cada uno de los cinco lenguajes, el compilador y un asistente que trabaja en su proyecto.',
+        },
+        {
+          title: 'Simular y comprobar',
+          text: 'Una planta en 3D responde a su programa, y las pruebas de escenario lo califican igual en cada ejecución.',
+        },
+        {
+          title: 'Llevarlo al hardware',
+          text:
+            'El runtime se compila para microcontroladores de bajo costo, y una placa conectada puede controlar la planta ' +
+            'simulada. Las compilaciones para placa son solo de compilación cruzada: todavía no hay registrada ninguna ejecución ' +
+            'en una placa física.',
+        },
+      ],
+      whatsNew: {
+        title: 'Lo que agrega {version}',
+        items: [
+          'Una planta en 3D: 21 escenas de cintas transportadoras, sensores, elevadores, manipuladores y estaciones que responden ' +
+            'a sus salidas. Una lección se califica a partir del modelo de la planta, nunca a partir de los píxeles.',
+          'Cuatro rutas por el curso: diagrama de escalera desde cero (23 de las lecciones), texto estructurado desde cero (33 de ' +
+            'ellas), y texto estructurado (23) y diagrama de escalera (14) con las plantas simuladas.',
+          'La guía junto a su programa lo acompaña por cada etapa de una lección y, cuando Comprobar falla, ofrece abrir los resultados ' +
+            'de las pruebas que explican por qué.',
+          'Por MCP, un agente de IA puede escribir archivos del proyecto que antes pasan su comprobación, y depurar en una ' +
+            'simulación privada para él. Sigue sin forzar valores, grabar firmware, desplegar, ni arrancar ni detener un programa ' +
+            'en una placa.',
+          'Alimentar la placa desde la planta: una placa conectada cuyo firmware ofrece E/S de planta se ejecuta frente a la ' +
+            'planta simulada. Está probado con una placa simulada, el simulador y las compilaciones para placa; todavía no hay ' +
+            'registrada ninguna ejecución en una placa física.',
+          'El instalador incluye el servidor MCP, `zplc-mcp`.',
+        ],
+      },
+      links: ['Instalar en Windows, macOS o Linux', 'Empezar la primera lección', 'Novedades de {version}'],
+      plantAlt:
+        'La primera planta del curso en 3D: una cinta transportadora con un emisor de piezas, un pulsador de arranque y un ' +
+        'sensor óptico al final, cada uno con el nombre de la variable a la que está cableado.',
     },
     paths: {
       label: 'Dos entradas, con el mismo peso',
@@ -547,7 +632,6 @@ const landingPageContent = {
           text:
             'Un editor de texto para el lenguaje de estilo Pascal. Mientras el programa se ejecuta, cada variable muestra su valor ' +
             'junto a su línea.',
-          alt: 'El editor de texto estructurado de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de texto estructurado',
         },
         {
@@ -556,7 +640,6 @@ const landingPageContent = {
           text:
             'El lenguaje de estilo ensamblador en el mismo editor de texto, con puntos de parada en una línea y valores para ' +
             'observar y forzar.',
-          alt: 'El editor de lista de instrucciones de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de lista de instrucciones',
         },
         {
@@ -565,9 +648,6 @@ const landingPageContent = {
           text:
             'Arme peldaños desde la caja de herramientas o el teclado. Mientras el programa se ejecuta, cada peldaño muestra los ' +
             'valores que pasan por él.',
-          alt:
-            'El editor de diagrama de escalera de ZPLC con el ejemplo Blinky: cuatro peldaños y una caja de herramientas con ' +
-            'contactos y bobinas.',
           reference: 'Referencia de diagrama de escalera',
         },
         {
@@ -576,7 +656,6 @@ const landingPageContent = {
           text:
             'Coloque bloques en un lienzo y conéctelos, con el ratón o el teclado. Los valores en línea aparecen sobre los cables ' +
             'mientras se ejecuta.',
-          alt: 'El editor de diagrama de bloques de función de ZPLC con el ejemplo Blinky: dos temporizadores y compuertas lógicas.',
           reference: 'Referencia de diagrama de bloques de función',
         },
         {
@@ -585,7 +664,6 @@ const landingPageContent = {
           text:
             'Dibuje pasos, transiciones y acciones, y edítelos desde el teclado. El diagrama marca los pasos activos mientras se ' +
             'ejecuta.',
-          alt: 'El editor de diagrama funcional secuencial de ZPLC con el ejemplo Blinky.',
           reference: 'Referencia de diagrama funcional secuencial',
         },
       ],
@@ -595,10 +673,6 @@ const landingPageContent = {
       lead:
         'El simulador es el propio runtime de ZPLC, compilado para su computadora e incluido con la aplicación. Ejecute un ' +
         'programa, deténgalo donde quiera, avance paso a paso y lea cada valor. No necesita ninguna placa sobre la mesa.',
-      shotAlt:
-        'Dos detalles de la aplicación ZPLC con la lección del motor en el simulador: el código con sus valores en vivo y el ' +
-        'panel de E/S en vivo, con un interruptor y un pulsador para cada entrada.',
-      caption: 'La lección del motor en el simulador: valores en vivo sobre el código y, debajo, el panel de E/S en vivo.',
       rungs: [
         {
           title: 'Un punto de parada en cualquier lenguaje',
@@ -649,9 +723,10 @@ const landingPageContent = {
       title: 'Aprenda a programar PLC sin comprar un PLC',
       lead:
         'El curso tiene 110 lecciones en 20 módulos, 14 de ellas en dos lenguajes (texto estructurado o escalera), en inglés y en ' +
-        'español, y no exige conocimientos previos. Empiece por la ruta ' +
-        'de diagrama de escalera desde cero. Cada una de sus lecciones abre con una página de lectura sobre el área principal del ' +
-        'banco de trabajo, con figuras y laboratorios para probar que se ejecutan dentro de la página. Cuando esté listo, practique ' +
+        'español, y no exige conocimientos previos. Empiece por una de las dos rutas desde cero, diagrama de escalera o texto ' +
+        'estructurado; otras dos rutas siguen las lecciones de los módulos 12 a 19 con las plantas simuladas. Cada lección de la ' +
+        'ruta de diagrama de escalera abre con una página de lectura sobre el área principal del ' +
+        'banco de trabajo, con figuras y bloques Pruébelo que se ejecutan dentro de la página. Cuando esté listo, practique ' +
         'con una máquina simulada, y ZPLC comprueba su programa y le dice qué corregir.',
       facts: [
         {
@@ -676,14 +751,13 @@ const landingPageContent = {
           title: 'Cuatro máquinas para controlar',
           text:
             'Un tanque, una cinta transportadora, un motor y un cruce peatonal responden a sus salidas, con fallas que usted puede ' +
-            'provocar.',
+            'provocar. Desde el módulo 12, las lecciones controlan las escenas de la planta en 3D.',
         },
         {
           title: 'Pistas antes de la solución',
           text: 'Hay dos niveles de pista. La solución aparece solo si usted la pide, y un docente puede ocultarla.',
         },
       ],
-      captureAlt: 'La primera lección de Aprender abierta junto al editor, después de que Comprobar pasó.',
       courseTitle: 'El curso, módulo por módulo',
       levels: ['Base', 'Intermedio', 'Avanzado'],
       modules: [
@@ -699,6 +773,14 @@ const landingPageContent = {
         'Una lógica en cinco lenguajes',
         'Fundamentos de Modbus y MQTT',
         'Proyecto final: una máquina pequeña',
+        'Primeras plantas',
+        'Temporizadores y control de procesos',
+        'Control de flujo',
+        'Manipuladores y ensamblaje',
+        'Clasificación',
+        'Estaciones',
+        'Máquinas seguras y diagnosticables',
+        'Construya sus propias escenas',
       ],
       plantsTitle: 'Las máquinas que controla su programa',
       plants: {
@@ -774,7 +856,7 @@ const landingPageContent = {
       ],
     },
     close: {
-      title: 'Construya un controlador, o aprenda cómo',
+      title: 'Aprenda, programe, simule y después llévelo a una placa',
       sourceTitle: 'Gratuito y de código abierto',
       source:
         'ZPLC tiene licencia MIT. El runtime, el compilador, la aplicación, el curso y este sitio están en un solo repositorio ' +
@@ -783,6 +865,7 @@ const landingPageContent = {
         { label: 'Repositorio', href: repositoryUrl },
         { label: 'Contribuir', to: '/docs/contributing' },
         { label: 'Discusiones', href: 'https://github.com/eduardojvieira/ZPLC/discussions' },
+        { label: 'Novedades', to: '/docs/release-notes/whats-new' },
         { label: 'Notas de la versión', to: '/docs/release-notes' },
       ],
     },
@@ -852,6 +935,16 @@ export function getLandingPageContent(locale) {
   const { strip } = content.portability;
   return {
     ...content,
+    hero: {
+      ...content.hero,
+      links: content.hero.links.map((label, index) => ({ label, to: heroLinks[index] })),
+      // The plant in motion is not captured yet; one marker per expected file:
+      // capture-pending: landing/plant-in-motion-en.webp (PUB-003)
+      // capture-pending: landing/plant-in-motion-es.webp (PUB-003)
+      plantMotion: null,
+      // a still of the first plant lesson (docs/static/img/landing/README.md), shown while plantMotion is null
+      plantStill: `landing/plant-belt-to-sensor-${lang}.png`,
+    },
     paths: {
       ...content.paths,
       build: { ...content.paths.build, to: '/download', moreTo: '/docs/getting-started' },
@@ -869,22 +962,13 @@ export function getLandingPageContent(locale) {
       items: content.languages.items.map((item, index) => ({
         ...item,
         id: languageIds[index],
-        shot: `editors/${languageIds[index]}-${lang}.png`,
-        shotDark: `editors/${languageIds[index]}-${lang}-dark.png`,
         to: `/docs/reference/language-${languageIds[index]}`,
       })),
-    },
-    debug: {
-      ...content.debug,
-      // a recorded capture of the application (docs/static/img/screen-reader-check/2026-10-20/results.json)
-      shot: `screen-reader-check/2026-10-20/${lang}-9-plant-at-speed.png`,
     },
     learn: {
       ...content.learn,
       modules: content.learn.modules.map((title, index) => ({ number: index, title, level: moduleLevels[index] })),
       plants: plantIds.map((plant) => ({ ...plant, ...content.learn.plants[plant.key] })),
-      shot: `learn/lesson-checked-${lang}.png`,
-      shotDark: `learn/lesson-checked-${lang}-dark.png`,
     },
   };
 }

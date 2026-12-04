@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms. Cámbielo para que Light siga en ON hasta T#300ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve T#200ms en ON sin interrupción. Conserve los contactos y las bobinas de los dos peldaños.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms. Cámbielo para que Light siga en ON hasta T#300ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve T#200ms en ON sin interrupción. Conserve los contactos y las bobinas de los dos peldaños.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms."
+    "El proyecto inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms."
   ]
 }

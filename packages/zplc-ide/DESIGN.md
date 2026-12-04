@@ -147,16 +147,16 @@ The scale is fixed and its floor is 11 pixels: caption 11, label 12, body 13, ti
 
 Ledger Grid has six regions, each with one job (spec 013 section 5.1, SHL-001). `src/shell/surfaces.ts` gives every surface exactly one of them, and a test compares the rail and the results tabs with it.
 
-| Region | Its job | Holds after U1 |
+| Region | Its job | Holds in 2.1 |
 |---|---|---|
 | Command bar | What you do to the project | Save, Build, the target selector, the run controls (Run, Pause or Resume, Stop, Reset), Deploy and Connect for a board only, the Inspector and palette buttons, settings |
-| Activity rail and primary sidebar | Where you look for things | Project, Search, Tests, Learn |
-| Editor area | What you work on | Programs, diagrams, configuration editors, settings, Learn pages, the plant document (one or two groups side by side, one can be maximised) |
-| Secondary sidebar | About the selected thing | Inspector, toggled by `view.toggleSecondarySidebar` |
-| Results panel | What the last action produced | Output, Problems, Tests, Interlocks, Changes, Agent, Trace, Watch, Terminal (nine; Lab left it for the plant document) |
+| Activity rail and primary sidebar | Where you look for things | Project, Search, Tests, Plant, Learn. Plant lists the scene, its parts while it is edited and its signals; Learn shows the course outline while no lesson is open |
+| Editor area | What you work on | Programs, diagrams, configuration editors (the plant map among them), settings, the Learn home, change reviews, the plant document (one or two groups side by side, one can be maximised) |
+| Secondary sidebar | About the selected thing or the current task | Inspector, Guide (titled Lesson), Assistant, one at a time |
+| Results panel | What the last action produced | Output, Problems, Test results, Trace, Watch, Terminal. Interlocks, Changes and Agent left it in U2 for the Tests activity, the review document and the Assistant; the 2.0 plant tab left it for the plant document |
 | Status rail | What is true now | One line: the connection indicator, the program state with its one action, the scan interval, forces and overruns only when there are any, and a Details control that opens the rest |
 
-Surfaces that move in U2 keep their 2.0 region until then; the results panel still has nine tabs and the five-tab target belongs to U2. The command palette (`Ctrl+Shift+P`) is a dialog over every region. Global search is the Search view of the rail.
+A reading page is not a region: it covers the workbench while it is open, keeps the focus inside it, and Practice or Escape hands the focus to the Guide. The **lesson layout** (`view.lessonLayout`, also run by Practice) opens the starter program, the plant document when the lesson has a plant or a scene, and the secondary sidebar with the Guide, except at 1100 pixels wide or less and while the editor is maximised. The command palette (`Ctrl+Shift+P`) is a dialog over every region. Global search is the Search view of the rail. `view.focusCommandBar` (`Mod+Alt+C`) moves the focus to the command bar from any region and back.
 
 The shell keeps one set of run controls, the command bar's. Run is one action: it saves what is unsaved (Save all, with the `saveBeforeRun` preference), builds what is stale and starts the program. In simulation there is no Connect and no Disconnect, because the session is implicit; a board shows Connect and Deploy. The target is set in one place, the selector, and shown once more by the connection indicator. While a simulation runs the command bar holds nine controls and the status rail three items (2.0: thirteen and nine); `scripts/interfaceBudget.ts --check` holds the counts to the targets of `scripts/interfaceBudget.targets.json` in CI.
 
@@ -194,9 +194,19 @@ The results panel's tabs are roving, with the arrow keys, Home and End, and expo
 
 The truth rail is a persistent, read-only status strip with a 34px minimum height and one line. It shows the connection indicator (which carries the target), the program state, the scan interval, forces and overruns when there are any; runtime, cycles, tasks, firmware and protocol are in the Details popover. Force information adds a labeled warning or alert treatment.
 
+The connection indicator has three states: Simulation, Board, and Plant I/O mode. The third replaces the indicator while the mode starts ("Plant I/O mode starting") or runs ("Plant I/O mode"), as a polite status with a warning badge "Mirroring on" while the board's pins follow the output image; the Details popover then lists "Plant response time", the last and the worst round trip, or "Not measured yet". A start that fails leaves the rail at Board.
+
 ### Project view and Inspector
 
-The Project view owns project, migration, tree, and file operations only. Inspector is factual context: it is read-only, uses 1px-rule sections, and each fact uses a label column and a wrapping value column. Inspector shows Controller only when a real connection and board are present, and its evidence note explicitly distinguishes host trace from hardware/HIL evidence.
+The Project view owns project, migration, tree, and file operations only; its navigator has a Plant group that lists the project's scenes and the plant map, or offers "Add a plant" (a starting template and a scene name) when there is none. Inspector is factual context: it is read-only, except "Plant part", the form of the part selected while a scene is edited, which is the plant editor's own form bound to the edit session and disabled with its reason while the plant runs. Otherwise it uses 1px-rule sections, and each fact uses a label column and a wrapping value column. Inspector shows Controller only when a real connection and board are present, and its evidence note explicitly distinguishes host trace from hardware/HIL evidence.
+
+### Guide
+
+The Guide is the lesson in the secondary sidebar. From the top: the header (title, the place in the path or the module), the stages one at a time with Back, Next and a numbered toggle group (Reflect locked, with its reason, until a pass or a seen solution), the hints, the verdict of the last check with its failed expectations, and a closed "Files and record of this lesson" disclosure. The action bar is fixed at the bottom edge and is the last element: Check (primary) first, then Restore the starter, Read again, Solution, and Next lesson after a pass. The Guide holds no list of lessons; the course outline is the Learn view of the rail, a tree with a filter and a tooltip that names what unlocks a locked lesson.
+
+### Plant activity and plant map
+
+The Plant view of the rail holds the scene chooser, the parts catalogue while a scene is edited, and the signals of the scene as a table whose binding column is a glyph and words (○ not bound, ● bound, ⚠ type mismatch), never colour alone. The plant map is a configuration editor of the editor area: the signals with Bind and Unbind, the problems of the map as buttons that focus their row (also published to the Problems tab under Plant), Create declarations, and Save the plant map. An input that a running plant sets is marked "From the plant" in the faceplate and the Watch table; the faceplate sets it by hand only once it is forced.
 
 ### Active tab and selection
 

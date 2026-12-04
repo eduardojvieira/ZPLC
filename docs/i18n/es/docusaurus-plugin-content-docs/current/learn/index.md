@@ -3,7 +3,7 @@ slug: /learn
 id: index
 title: Aprender
 sidebar_label: Aprender
-description: 'El curso de ZPLC: 110 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con un laboratorio para probar, solo simulación y una ruta de hardware opcional.'
+description: 'El curso de ZPLC: 110 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con bloques Pruébelo, solo simulación y una ruta de hardware opcional.'
 tags: [learn, lessons, examples]
 ---
 
@@ -27,9 +27,9 @@ El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección
 
 Si nunca programó un PLC, tome la ruta de escalera, _Diagrama de escalera desde cero_. Se compone de 23 de las lecciones, desde qué es un PLC hasta el programa probado de una máquina, y termina con un proyecto final y una mirada a los otros cuatro lenguajes. El diagrama de escalera se lee como los circuitos de relés que reemplazó, y por eso la mayoría de las personas empieza con él.
 
-Cada lección de la ruta abre con una **página de lectura**. La página cubre el área principal del espacio de trabajo, y los paneles laterales e inferiores siguen visibles a su alrededor. Explica una idea con palabras sencillas, muestra figuras de escalera y diagramas de tiempos, y tiene preguntas **Compruebe lo aprendido** que no se califican ni se guardan. Donde una idea se ve mejor que se lee, la página tiene un **laboratorio para probar**: un programa de escalera pequeño que corre en vivo junto a su diagrama. Mantenga pulsado un botón o cambie un interruptor, pulse **Ejecutar** y observe las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. El laboratorio corre en su propia simulación dentro de la página y nunca toca su proyecto.
+Cada lección de la ruta abre con una **página de lectura**, que cubre el entorno de trabajo mientras usted lee. Explica una idea con palabras sencillas, muestra figuras de escalera y diagramas de tiempos, y tiene preguntas **Compruebe lo aprendido** que no se califican ni se guardan. Donde una idea se ve mejor que se lee, la página tiene un bloque **Pruébelo**: un programa de escalera pequeño que corre en vivo junto a su diagrama. Mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. El bloque corre en su propia simulación dentro de la página y nunca toca su proyecto.
 
-Cuando esté listo, elija **Practicar**: la página se cierra y el panel de la lección se abre junto al editor. **Volver a leer** devuelve la página. La ruta también está en el inicio de Aprender, con cuántas de sus lecciones ha aprobado y un botón para continuar donde se quedó.
+Cuando esté listo, elija **Practicar**: la página se cierra, el programa inicial se abre en el editor y, cuando la ventana tiene espacio para ella, la guía de la lección se abre a su lado, en la barra lateral secundaria. **Volver a leer**, en la guía, devuelve la página. La ruta también está en el inicio de Aprender, con cuántas de sus lecciones ha aprobado y un botón para continuar donde se quedó. [La guía de la lección](./guide.md) describe la página de lectura, la guía y sus botones, control por control.
 
 ## Empiece desde cero: la ruta de texto estructurado
 
@@ -42,7 +42,7 @@ Otras dos rutas siguen las lecciones de planta de los módulos 12 a 19: _Texto e
 ## Tome el curso
 
 1. En la pantalla de bienvenida elija **Aprender**. Se abre el inicio de Aprender, sin proyecto y sin red, y enumera los módulos en orden con su nivel, lo que requiere cada uno y cuánto dura.
-2. Elija **Comenzar el curso**. ZPLC crea el espacio de trabajo de la primera lección en su propia carpeta y lo abre. No hay carpeta que elegir ni paso de copia, y la lección sigue visible junto al editor, también cuando pasa a la vista de Proyecto.
+2. Elija **Comenzar el curso**. ZPLC crea el espacio de trabajo de la primera lección en su propia carpeta y lo abre. No hay carpeta que elegir ni paso de copia. La guía de la lección, en la barra lateral secundaria, sigue junto al editor, también cuando pasa a la vista de Proyecto, y la actividad **Aprender** de la barra de actividades muestra el índice del curso cuando no hay ninguna lección abierta.
 3. Recorra las seis etapas de la lección: Objetivo, Prediga, Edite, Ejecute, Observe y Reflexione. Edite el espacio de trabajo, guárdelo y pulse **Comprobar**. ZPLC ejecuta su programa guardado con el escenario de la lección, enumera cada aserción que falló con el tiempo, el valor esperado y el valor que vio, y publica la ejecución en la pestaña **Resultados de las pruebas** (**Detalles** → **Evidencia de escenarios (resultado de prueba registrado)**) sin salir de la Guía. La lección está completa cuando todas las aserciones pasaron.
 
 Cada lección ofrece dos niveles de pista, y ZPLC registra cada nivel que usted abre. La solución de referencia solo se abre a petición, y su progreso registra que la vio. Un docente puede ocultar las soluciones: véase [Docentes](./educators.md). Una lección permanece bloqueada hasta aprobar las que requiere; para tomarlas en cualquier orden, active **Desbloquear todas las lecciones** en el inicio. La descripción completa de lo que Aprender hace y conserva está en [Banco de trabajo de ZPLC](../ide/features.md#learn), y el [glosario del curso](./glossary.md) fija los términos en inglés y en español.

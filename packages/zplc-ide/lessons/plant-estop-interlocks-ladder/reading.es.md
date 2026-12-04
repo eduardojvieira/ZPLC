@@ -138,4 +138,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara las entradas y salidas de la línea, dibuja las secuencias de los dos elevadores como peldaños, y no tiene paro. Usted dibujará los peldaños para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se suelta a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas y salidas de la línea, dibuja las secuencias de los dos elevadores como peldaños, y no tiene paro. Usted dibujará los peldaños para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se suelta a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. Después pulse {{ui:learn.check}}.

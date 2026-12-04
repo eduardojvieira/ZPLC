@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial acciona ambas salidas con bobinas simples desde Fault, así que se apagan a los {{t:20}} ms cuando la falla desaparece. Cámbielo para que cada salida pase a ON con Fault, siga en ON cuando Fault cae y pase a OFF solo con Ack; y cuando Fault y Ack llegan juntas a los {{t:50}} ms, SetFirst termine en ON y ResetFirst termine en OFF.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial acciona ambas salidas con bobinas simples desde Fault, así que se apagan a los {{t:20}} ms cuando la falla desaparece. Cámbielo para que cada salida pase a ON con Fault, siga en ON cuando Fault cae y pase a OFF solo con Ack; y cuando Fault y Ack llegan juntas a los {{t:50}} ms, SetFirst termine en ON y ResetFirst termine en OFF.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Mire las bobinas del programa inicial: ¿qué hace cada una en el ciclo después de que Fault cae? Luego mire el ciclo de {{t:50}} ms."
+      "text": "Mire las bobinas del proyecto inicial: ¿qué hace cada una en el ciclo después de que Fault cae? Luego mire el ciclo de {{t:50}} ms."
     },
     {
       "level": 2,
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial acciona ambas salidas con bobinas simples desde Fault, así que se apagan a los {{t:20}} ms cuando la falla desaparece."
+    "El proyecto inicial acciona ambas salidas con bobinas simples desde Fault, así que se apagan a los {{t:20}} ms cuando la falla desaparece."
   ]
 }

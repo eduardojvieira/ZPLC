@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { commandById } from '../src/commands/registry';
 import {
   chordEvent,
@@ -10,6 +10,17 @@ import {
   chooseByKeys,
   chooseOption,
   toggleTabFocus,
+  deliverKey,
+  keyArrival,
+  keydownLines,
+  lostKeyNote,
+  KEY_RECORDER_NAME,
+  KEY_RECORDER_SOURCE,
+  typeSettle,
+  type KeyDump,
+  type Keydown,
+  type KeyMark,
+  type KeyRead,
 } from './journeyKeys';
 
 for (const platform of ['linux', 'win32'] as const) {
@@ -217,3 +228,145 @@ test(
     ]);
   },
 );
+
+// The keydown recorder of the journeys: a key the page never received is the harness's and is sent once more; a key the page received
+// and ignored stays the product's failure.
+describe('a lost key against an ignored one', () => {
+  const mark: KeyMark = { document: 'd1', count: 4 };
+  const entry = (seq: number, key: string): Keydown => ({
+    seq,
+    key,
+    code: key,
+    target: 'input',
+    defaultPrevented: false,
+    time: 0,
+    hasFocus: true,
+  });
+
+  test('a key counts as received only when a keydown of it came after the mark, in the same document', () => {
+    expect(keyArrival(mark, { document: 'd1', entries: [entry(5, 'Enter')] }, 'Enter')).toBe('received');
+    expect(keyArrival(mark, { document: 'd1', entries: [entry(5, 'S')] }, 's')).toBe('received');
+    expect(keyArrival(mark, { document: 'd1', entries: [entry(4, 'Enter')] }, 'Enter')).toBe('missing');
+    expect(keyArrival(mark, { document: 'd1', entries: [entry(5, 'Tab')] }, 'Enter')).toBe('missing');
+    expect(keyArrival(mark, { document: 'd1', entries: [] }, 'Enter')).toBe('missing');
+    // the key closed or reloaded the page, or the recorder could not be read: nothing is known
+    expect(keyArrival(mark, { document: 'd2', entries: [] }, 'Enter')).toBe('unreadable');
+    expect(keyArrival(mark, undefined, 'Enter')).toBe('unreadable');
+  });
+
+  const deliver = async (reads: Array<KeyRead | undefined>, withMark: KeyMark | undefined = mark) => {
+    const log: string[] = [];
+    const arrival = await deliverKey(
+      {
+        mark: async () => withMark,
+        send: async () => void log.push('send'),
+        read: async () => reads.shift(),
+        note: (text) => void log.push(`note ${text}`),
+      },
+      'Enter',
+      'Enter',
+    );
+    return { arrival, log };
+  };
+
+  test('a received key is never sent again', async () => {
+    expect(await deliver([{ document: 'd1', entries: [entry(5, 'Enter')] }])).toEqual({ arrival: 'received', log: ['send'] });
+  });
+
+  test('a lost key is sent once more and the run says so', async () => {
+    expect(lostKeyNote('Ctrl+S')).toBe('key Ctrl+S never reached the page; sent again');
+    const missing = { document: 'd1', entries: [] };
+    expect(await deliver([missing, missing])).toEqual({
+      arrival: 'missing',
+      log: ['send', 'note key Enter never reached the page; sent again', 'send'],
+    });
+  });
+
+  test('when the recorder cannot be read the key is sent once, as before', async () => {
+    expect(await deliver([], undefined)).toEqual({ arrival: 'unreadable', log: ['send'] });
+    expect(await deliver([undefined])).toEqual({ arrival: 'unreadable', log: ['send'] });
+    expect(await deliver([{ document: 'd2', entries: [] }])).toEqual({ arrival: 'unreadable', log: ['send'] });
+  });
+
+  /** Runs the recorder's source against a fake window and returns what it registered. */
+  const install = () => {
+    const listeners: Array<{ listener: (event: unknown) => void; options: unknown }> = [];
+    const timers: Array<() => void> = [];
+    const window: Record<string, unknown> = {
+      addEventListener: (type: string, listener: (event: unknown) => void, options: unknown) => {
+        if (type === 'keydown') listeners.push({ listener, options });
+      },
+    };
+    const document = {
+      hasFocus: () => true,
+      activeElement: { tagName: 'TEXTAREA', id: '', getAttribute: (name: string) => (name === 'role' ? 'textbox' : null) },
+    };
+    const run = new Function('window', 'document', 'setTimeout', KEY_RECORDER_SOURCE);
+    const setTimeout = (callback: () => void) => void timers.push(callback);
+    run(window, document, setTimeout);
+    run(window, document, setTimeout); // a second install (the current document and a new one) does nothing
+    return { listeners, timers, recorder: window[KEY_RECORDER_NAME] as { dump(): KeyDump; mark(): KeyMark }, window };
+  };
+
+  test('the recorder is one passive capture listener that records and never prevents anything', () => {
+    const { listeners, timers, recorder, window } = install();
+    expect(listeners).toHaveLength(1);
+    expect(listeners[0]!.options).toEqual({ capture: true, passive: true });
+    expect(Object.keys(window)).toEqual(['addEventListener']); // not enumerable: the product does not see it
+    let prevented = false;
+    const target = { tagName: 'INPUT', id: 'q', getAttribute: (name: string) => (name === 'data-testid' ? 'palette-input' : null) };
+    const event = {
+      key: 'Enter',
+      code: 'Enter',
+      target,
+      get defaultPrevented() {
+        return prevented;
+      },
+      preventDefault: () => {
+        throw new Error('the recorder prevented a key');
+      },
+    };
+    listeners[0]!.listener(event);
+    expect(recorder.dump().entries[0]).toMatchObject({
+      seq: 1,
+      key: 'Enter',
+      code: 'Enter',
+      target: 'input[data-testid=palette-input]#q',
+      defaultPrevented: null,
+      hasFocus: true,
+    });
+    prevented = true; // the page's own handler, later in the same event
+    for (const timer of timers) timer();
+    expect(recorder.dump().entries[0]!.defaultPrevented).toBe(true);
+    expect(recorder.dump().active).toBe('textarea[role=textbox]');
+    expect(recorder.mark().count).toBe(1);
+    for (let index = 0; index < 25; index++) listeners[0]!.listener({ ...event, key: `k${index}` });
+    expect(recorder.dump().entries.map((item) => item.key)).toEqual(Array.from({ length: 20 }, (_, index) => `k${index + 5}`));
+  });
+
+  test('a failure prints the last keydowns and the focused element', () => {
+    expect(keydownLines(undefined)).toEqual(['  keydowns: recorder not readable']);
+    expect(
+      keydownLines({
+        active: 'button#editor-tab-x',
+        entries: [{ ...entry(3, 'Enter'), time: 1_000, defaultPrevented: true, hasFocus: false, target: 'input' }],
+      }),
+    ).toEqual(['  active element: button#editor-tab-x', '  keydown 3 Enter (Enter) -> input prevented=true hasFocus=false t=1000']);
+  });
+});
+
+test('typing waits for the text in a readable field, and one frame elsewhere', async () => {
+  const settle = (activeElement: unknown) =>
+    new Function('document', 'requestAnimationFrame', 'setTimeout', `return ${typeSettle('2\n5', 50)}`)(
+      { activeElement },
+      (callback: () => void) => callback(),
+      setTimeout,
+    ) as Promise<string>;
+  const field = (tagName: string, value: string, inMonaco = false) => ({ tagName, value, closest: () => (inMonaco ? {} : null) });
+  expect(await settle(field('INPUT', '25'))).toBe('reached');
+  expect(await settle(field('TEXTAREA', 'x2\n5'))).toBe('reached');
+  expect(await settle(field('INPUT', ''))).toBe('late');
+  expect(await settle(field('TEXTAREA', '', true))).toBe('frame'); // Monaco's input area
+  expect(await settle(field('BUTTON', ''))).toBe('frame');
+  expect(await settle({ tagName: 'DIV', isContentEditable: true, textContent: 'a2\n5', closest: () => null })).toBe('reached');
+});

@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial envía una pieza grande a la bahía grande pero nunca abre la compuerta de piezas pequeñas, así que una pieza que no es grande no abre ninguna compuerta; toda pieza que no sea grande debe abrir la compuerta de piezas pequeñas, y una pieza grande debe seguir abriendo solo la compuerta de piezas grandes.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial envía una pieza grande a la bahía grande pero nunca abre la compuerta de piezas pequeñas, así que una pieza que no es grande no abre ninguna compuerta; toda pieza que no sea grande debe abrir la compuerta de piezas pequeñas, y una pieza grande debe seguir abriendo solo la compuerta de piezas grandes.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

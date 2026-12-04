@@ -144,4 +144,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial ya hace funcionar toda la línea, y envía una de cada dos piezas en bruto a la máquina B. Controla solo la máquina A, con instrucciones escritas en el propio programa, así que la máquina B nunca recibe una pieza en su cámara y no se hace ninguna base. Usted dará a la máquina B el mismo control sin escribirlo una segunda vez, y encenderá Green cuando ambas máquinas hayan terminado cuatro ciclos. El escenario pulsa Start a los {{t:200}} ms y mira la lámpara a los {{t:80000}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial ya hace funcionar toda la línea, y envía una de cada dos piezas en bruto a la máquina B. Controla solo la máquina A, con instrucciones escritas en el propio programa, así que la máquina B nunca recibe una pieza en su cámara y no se hace ninguna base. Usted dará a la máquina B el mismo control sin escribirlo una segunda vez, y encenderá Green cuando ambas máquinas hayan terminado cuatro ciclos. El escenario pulsa Start a los {{t:200}} ms y mira la lámpara a los {{t:80000}} ms. Después pulse {{ui:learn.check}}.

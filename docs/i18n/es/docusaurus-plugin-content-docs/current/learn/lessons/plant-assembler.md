@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres bandas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres cintas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-assembler <<< */}
 

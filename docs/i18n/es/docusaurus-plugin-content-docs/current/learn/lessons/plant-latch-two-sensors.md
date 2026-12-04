@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La caja viaja del sensor A al sensor B sobre una banda simulada; una placa del estudiante no tiene una banda que la lleve entre los dos sensores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-latch-two-sensors <<< */}
 

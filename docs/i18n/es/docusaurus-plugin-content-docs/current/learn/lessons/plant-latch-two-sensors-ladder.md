@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Las bobinas de activación y de borrado de esta lección mantienen una banda entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene banda que lleve una caja del primer contacto al segundo. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Las bobinas de activación y de borrado de esta lección mantienen una cinta entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene cinta que lleve una caja del primer contacto al segundo. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-latch-two-sensors-ladder <<< */}
 

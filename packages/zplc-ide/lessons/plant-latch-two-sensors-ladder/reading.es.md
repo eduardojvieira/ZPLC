@@ -95,4 +95,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial declara las entradas EyeA y EyeB y la salida Run, y todavía no tiene peldaños. Una caja comienza delante de EyeA; usted dibujará los peldaños para que la cinta arranque cuando EyeA vea la caja, siga en marcha después de que EyeA se apague y se detenga cuando EyeB vea la caja. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas EyeA y EyeB y la salida Run, y todavía no tiene peldaños. Una caja comienza delante de EyeA; usted dibujará los peldaños para que la cinta arranque cuando EyeA vea la caja, siga en marcha después de que EyeA se apague y se detenga cuando EyeB vea la caja. Después pulse {{ui:learn.check}}.

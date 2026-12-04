@@ -20,7 +20,7 @@ import { assert } from '../run-desktop-smoke';
 import type { Journey } from '../journeys';
 import type { lookProblems as LookProblems } from '../plant/checks';
 import { withGlWindow } from './plantFraming';
-import { scaleWait } from '../journeyTiming';
+import { timedOut, waitBound } from '../journeyTiming';
 
 type Records = Parameters<typeof LookProblems>[0];
 
@@ -39,12 +39,14 @@ export const journeysPlantLook: Journey[] = [
             `return true; })()`,
         );
         let result: { ok?: Records; problems?: string[]; err?: string } | undefined;
-        for (const deadline = Date.now() + scaleWait(900_000); !result?.ok && Date.now() < deadline; await Bun.sleep(500)) {
+        const limit = waitBound(900_000);
+        for (const deadline = Date.now() + limit.ms; !result?.ok && Date.now() < deadline; await Bun.sleep(500)) {
           // journey-time: poll interval
           result = (await page.evaluate('window.__look')) as typeof result;
           if (result?.err) throw new Error(result.err);
         }
-        assert(result?.ok && result.problems, 'The look checks did not finish in 15 minutes.');
+        if (!result?.ok) throw timedOut('the look checks to finish (15 min on Linux)', limit, undefined);
+        assert(result.problems, 'The look checks finished without their problems.');
         const records = result.ok;
         writeFileSync(join(root, 'plant-look.json'), JSON.stringify(records, null, 2));
         for (const p of records.pairs)

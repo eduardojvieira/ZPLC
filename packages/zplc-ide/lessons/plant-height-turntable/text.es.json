@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe la {{ui:plant.panel.view3d}} y la traza de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
+      "body": "Observe la {{ui:plant.panel.view3d}} y, en la pestaña {{ui:panel.watch}}, el valor de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
       "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a la derecha y una alta a la izquierda."
     },
     {

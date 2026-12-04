@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial carga cada entrada y la guarda en la salida, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms. Cámbielo para que Light siga en ON hasta {{t:300}} ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor estuvo en ON durante {{t:200}} ms sin interrupción. Escriba usted las instrucciones: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial carga cada entrada y la guarda en la salida, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms. Cámbielo para que Light siga en ON hasta {{t:300}} ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor estuvo en ON durante {{t:200}} ms sin interrupción. Escriba usted las instrucciones: las declaraciones ya están.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los {{t:450}} ms aunque Button pasó a OFF a los {{t:300}} ms, y Confirmed sube unos {{t:200}} ms después de que Sensor volvió a los {{t:500}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los {{t:450}} ms aunque Button pasó a OFF a los {{t:300}} ms, y Confirmed sube unos {{t:200}} ms después de que Sensor volvió a los {{t:500}} ms.",
       "checkpoint": "Light baja unos {{t:300}} ms después de Button, y Confirmed sube unos {{t:200}} ms después del segundo pulso de Sensor."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial carga cada entrada y la guarda en la salida, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms."
+    "El proyecto inicial carga cada entrada y la guarda en la salida, así que Light ya está en OFF a los {{t:450}} ms y Confirmed pasa a ON con el pulso breve de los {{t:100}} ms."
   ]
 }

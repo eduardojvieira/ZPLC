@@ -93,4 +93,4 @@ options:
 
 ## Qué hará en la práctica
 
-En el programa inicial las salidas de alarma son bobinas simples gobernadas por `Fault`, de modo que se apagan en cuanto la falla desaparece, que es el comportamiento equivocado. Usted hará que las dos alarmas sigan encendidas después de que la falla desaparece y se apaguen solo con `Ack`, y que, cuando `Fault` y `Ack` lleguen juntas a los {{t:50}} ms, `SetFirst` siga en ON y `ResetFirst` pase a OFF. Después pulse {{ui:learn.check}}.
+En el proyecto inicial las salidas de alarma son bobinas simples gobernadas por `Fault`, de modo que se apagan en cuanto la falla desaparece, que es el comportamiento equivocado. Usted hará que las dos alarmas sigan encendidas después de que la falla desaparece y se apaguen solo con `Ack`, y que, cuando `Fault` y `Ack` lleguen juntas a los {{t:50}} ms, `SetFirst` siga en ON y `ResetFirst` pase a OFF. Después pulse {{ui:learn.check}}.

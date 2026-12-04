@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del programa inicial, guárdelo y pulse {{ui:learn.check}}: El programa inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas."
+    "El proyecto inicial define el bloque de función Latch y lo llama dos veces, pero el cuerpo de Latch está vacío, así que Q nunca cambia y las dos bombas quedan en OFF; escriba el cuerpo para que Set ponga Q en ON, Reset lo ponga en OFF y Q conserve su valor entre llamadas."
   ]
 }

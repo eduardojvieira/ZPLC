@@ -92,4 +92,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial tiene una lámpara de marcha que necesita dos condiciones juntas, ya dibujada, y un peldaño de bocina que lee solo la puerta, así que la bocina calla cuando la máquina se sobrecalienta. Usted hará que la bocina suene cuando la puerta está abierta, cuando la máquina se sobrecalienta o en los dos casos. Luego pulsará {{ui:learn.check}}, y ZPLC ejecutará las combinaciones de la tabla de verdad, una en cada paso.
+El proyecto inicial tiene una lámpara de marcha que necesita dos condiciones juntas, ya dibujada, y un peldaño de bocina que lee solo la puerta, así que la bocina calla cuando la máquina se sobrecalienta. Usted hará que la bocina suene cuando la puerta está abierta, cuando la máquina se sobrecalienta o en los dos casos. Luego pulsará {{ui:learn.check}}, y ZPLC ejecutará las combinaciones de la tabla de verdad, una en cada paso.

@@ -46,6 +46,7 @@ import { currentProjectFiles, filesWithBuffer, indexWithBuffer } from '../langsv
 import { buildOptionsOf } from '../project/buildOptions';
 import { getCompilerMemoryProfile } from '../config/boardProfiles';
 import { applyProjectMarkers } from '../langsvc/markers';
+import { isModalOpen } from '../ui/modalStack';
 
 const ST_LIVE_MARKER_OWNER = 'zplc.st-live';
 const ST_LIVE_ANALYSIS_DELAY_MS = 300;
@@ -433,7 +434,8 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     const column = Math.min(compilerNavigationTarget.column, model.getLineMaxColumn(lineNumber));
     editor.setPosition({ lineNumber, column });
     editor.revealPositionInCenter({ lineNumber, column });
-    editor.focus();
+    // Opening the file can finish after the person opened a dialog (the command palette again): the keys are theirs.
+    if (!isModalOpen()) editor.focus();
     consumeCompilerNavigationTarget(compilerNavigationTarget);
   }, [compilerNavigationTarget, consumeCompilerNavigationTarget, filePath, editorReady]);
 

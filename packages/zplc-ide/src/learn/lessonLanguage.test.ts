@@ -102,7 +102,7 @@ const WRONG_VARIANTS: ReadonlyArray<readonly [RegExp, string]> = [
   [word('fallos?'), 'falla'],
   [word('flancos? de subida'), 'flanco ascendente'],
   [word('bloques? funcional(?:es)?'), 'bloque de función'],
-  [word('starter'), 'programa inicial, or proyecto inicial'],
+  [word('starter'), 'proyecto inicial'],
   [word('samples?'), 'muestra'],
   [word('chequeos?'), 'comprobación'],
   [word('tabla watch'), 'tabla de observación'],

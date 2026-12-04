@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
 import { NotPossible, launchApp, startHarness, type Harness } from './journeyApp';
+import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
 import { journeysPlantFraming, withGlWindow } from './journeys013/plantFraming';
@@ -172,6 +173,9 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   const project = join(root, 'project');
   if (journey.example !== 'none') cpSync(join(packageRoot, 'projects', journey.example), project, { recursive: true });
   let launched: Awaited<ReturnType<typeof launchApp>> | undefined;
+  // The cap counts from here, the launch included, and every wait of the journey ends CAP_MARGIN_MS before it (waitBound).
+  const capMs = (journeyCapSeconds() ?? 0) * 1000;
+  waiting.deadline = capMs > 0 ? Date.now() + capMs : undefined;
   try {
     launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
     const notes: string[] = [];
@@ -187,10 +191,11 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
       launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
       return launched.app;
     };
-    const capMs = (journeyCapSeconds() ?? 0) * 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = waiting.deadline;
     const cut = new Promise<never>((_, reject) => {
-      if (capMs > 0) timer = setTimeout(() => reject(new Error(capMessage(journey.name, capMs))), capMs);
+      if (deadline !== undefined)
+        timer = setTimeout(() => reject(new Error(capMessage(journey.name, capMs))), Math.max(0, deadline - Date.now()));
     });
     const ran = journey.run(launched.app, { root, project, runtime: harness.runtime, relaunch, crash });
     ran.catch(() => undefined); // a journey cut at its cap fails later, when its application is gone
@@ -207,10 +212,17 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
           Parameters<typeof layoutLine>[0] | undefined)
       : undefined;
     if (layout) console.log(layoutLine(layout));
+    if (launched) {
+      // the last keydowns the page received and where the focus is: a key lost on the way and a key the page ignored look different
+      const keys = await Promise.race([launched.app.cdp.evaluate(KEY_DUMP).catch(() => undefined), Bun.sleep(5_000).then(() => undefined)]);
+      for (const line of keydownLines(keys as KeyDump | undefined)) console.log(line);
+    }
     const shots = process.env.ZPLC_JOURNEY_SHOTS;
     if (shots && launched) {
-      const shot = (await launched.app.cdp.command('Page.captureScreenshot', { format: 'png' }).catch(() => undefined)) as
-        { data?: string } | undefined;
+      const shot = (await Promise.race([
+        launched.app.cdp.command('Page.captureScreenshot', { format: 'png' }).catch(() => undefined),
+        Bun.sleep(5_000).then(() => undefined),
+      ])) as { data?: string } | undefined;
       if (shot?.data) {
         mkdirSync(shots, { recursive: true });
         writeFileSync(join(shots, `${journey.name.replace(/\W+/g, '-')}.png`), Buffer.from(shot.data, 'base64'));
@@ -232,6 +244,7 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
       notes,
     };
   } finally {
+    waiting.deadline = undefined;
     await launched?.stop();
     rmSync(root, { recursive: true, force: true });
   }

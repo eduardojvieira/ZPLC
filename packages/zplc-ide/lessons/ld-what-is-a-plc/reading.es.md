@@ -105,4 +105,4 @@ options:
 
 ## Qué hará en la práctica
 
-El programa inicial tiene un peldaño con la bobina Lamp y nada que lea el pulsador, así que la lámpara está encendida antes de que alguien pulse algo. Usted hará que la lámpara se encienda solo mientras StartButton está pulsado, y después pulsará {{ui:learn.check}} para ejecutar su programa con el plan de la lección. Su primer peldaño le tomará solo unos minutos.
+El proyecto inicial tiene un peldaño con la bobina Lamp y nada que lea el pulsador, así que la lámpara está encendida antes de que alguien pulse algo. Usted hará que la lámpara se encienda solo mientras StartButton está pulsado, y después pulsará {{ui:learn.check}} para ejecutar su programa con el plan de la lección. Su primer peldaño le tomará solo unos minutos.

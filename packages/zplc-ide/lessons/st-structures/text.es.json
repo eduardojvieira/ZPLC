@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observar",
       "body": "A los {{t:350}} ms Live guarda 41 amperios y el motor está disparado, y aun así RecHigh está en ON y RecOver40 en OFF: el registro todavía guarda los 35 amperios de los {{t:250}} ms. A los {{t:450}} ms Running está en OFF y Live guarda 8 amperios, LiveLow está en ON, y RecRun sigue en ON. A los {{t:580}} ms Reset ya borró Tripped, y el registro sigue ahí. A los {{t:650}} ms el motor se disparó otra vez, con Running en OFF y 41 amperios: RecOver40 está en ON y RecRun en OFF. A los {{t:850}} ms Live guarda 35 amperios mientras el motor sigue disparado, y las lámparas del registro no han cambiado. A los {{t:950}} ms Reset está en ON y Live sigue guardando 35 amperios: Tripped está en OFF y el registro es el mismo. A los {{t:1000}} ms Reset pasa a OFF y el motor dispara por tercera vez, y a los {{t:1010}} ms Live baja a 8 amperios: a los {{t:1050}} ms LiveLow, RecHigh y RecRun están en ON y RecOver40 en OFF.",
-      "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluidas las lámparas del registro después de que Live siguió su camino."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluidas las lámparas del registro después de que Live siguió su camino."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:250}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:250}} ms, cerca de los {{t:350}} ms y cerca de los {{t:450}} ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
     },
     {
       "level": 2,

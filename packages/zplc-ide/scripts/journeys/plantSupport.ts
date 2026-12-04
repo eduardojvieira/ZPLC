@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PlantSceneFile, ScenePart } from '../../src/plant/contracts';
 import { assert, Cdp, drain, freePort, HOST, packageRoot, stop, type OwnedProcess } from '../run-desktop-smoke';
-import { pause, scaleWait, waiting, waitFor } from '../journeyTiming';
+import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from '../journeyTiming';
 import { button, css, type App } from '../journeyApp';
 
 /** What a journey or the bench uses of an app; the development host's `App` and the launcher below both have it. */
@@ -308,19 +308,19 @@ export async function launchPackaged(
     const evaluate = <T>(expression: string) => page.evaluate(expression) as Promise<T>;
     const until: DriveApp['until'] = async (description, check, bound = 20_000) => {
       waiting.what = description;
-      const timeoutMs = scaleWait(bound * 3);
+      const limit = waitBound(bound * 3);
       const started = Date.now();
       let last: unknown;
-      while (Date.now() - started < timeoutMs) {
+      do {
         try {
-          const value = await check();
+          const value = waiting.deadline === undefined ? await check() : await checkWithin(check, started + limit.ms - Date.now());
           if (value !== undefined && value !== false) return value;
         } catch (error) {
           last = error;
         }
         await Bun.sleep(100);
-      }
-      throw new Error(`Timed out waiting for ${description}${last instanceof Error ? `: ${last.message}` : ''}`);
+      } while (Date.now() - started < limit.ms);
+      throw timedOut(description, limit, last);
     };
     await until(
       'real preload bridge and Welcome screen',

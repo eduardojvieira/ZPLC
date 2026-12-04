@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y después pulse {{ui:learn.check}}. El programa inicial copia Fault a las dos salidas con ST, así que pasan a OFF a los {{t:20}} ms cuando la falla desaparece. Cámbielo para que cada salida conserve su valor después de que Fault baja hasta Ack, y para que gane Fault en SetFirst y gane Ack en ResetFirst cuando llegan juntos. Escriba usted las líneas: las declaraciones ya están.",
+      "body": "Corrija el proyecto inicial, guárdelo y después pulse {{ui:learn.check}}. El proyecto inicial copia Fault a las dos salidas con ST, así que pasan a OFF a los {{t:20}} ms cuando la falla desaparece. Cámbielo para que cada salida conserve su valor después de que Fault baja hasta Ack, y para que gane Fault en SetFirst y gane Ack en ResetFirst cuando llegan juntos. Escriba usted las líneas: las declaraciones ya están.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial copia Fault a las dos salidas con ST, así que pasan a OFF a los {{t:20}} ms cuando la falla desaparece."
+    "El proyecto inicial copia Fault a las dos salidas con ST, así que pasan a OFF a los {{t:20}} ms cuando la falla desaparece."
   ]
 }

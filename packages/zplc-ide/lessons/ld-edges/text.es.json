@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el programa inicial, guárdelo y pulse {{ui:learn.check}}. El programa inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON. Cámbielo para que BoxArrived esté en ON solo en el ciclo en que llega una caja, y BoxLeft solo en el ciclo en que sale. Conserve los dos peldaños y las dos bobinas.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON. Cámbielo para que BoxArrived esté en ON solo en el ciclo en que llega una caja, y BoxLeft solo en el ciclo en que sale. Conserve los dos peldaños y las dos bobinas.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El programa inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON."
+    "El proyecto inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON."
   ]
 }
