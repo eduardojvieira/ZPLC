@@ -95,6 +95,112 @@ export function targetPlaces(snapshot: InterfaceSnapshot): string[] {
   return places;
 }
 
+/**
+ * The surfaces of milestone U3 (plan-u3 Task Q1 step 3), recorded with a plant lesson in the lesson layout: the items of the activity
+ * rail (the Plant activity is new), the controls of the Guide and whether Check shows without scrolling (row 15, GDE-003), and the
+ * controls of the plant document's toolbar with the run controls among them (PLS-003, PLS-004: none).
+ */
+export interface LessonSnapshot {
+  locale: Locale;
+  viewport: { width: number; height: number };
+  rail: string[];
+  /** `checkWhy`: what keeps Check from being seen (off screen, or what is drawn over its centre); empty when it is seen. */
+  guide: { controls: string[]; checkShown: boolean; checkWhy?: string };
+  plantToolbar: { controls: string[]; runControls: number } | null;
+}
+
+export interface LessonSample {
+  locale: Locale;
+  viewport: { width: number; height: number };
+  railItems: { count: number; labels: string[] };
+  guideControls: { count: number; labels: string[] };
+  checkShown: boolean;
+  checkWhy: string;
+  plantToolbar: { count: number; labels: string[]; runControls: number } | null;
+}
+
+export function measureLesson(snapshot: LessonSnapshot): LessonSample {
+  const { locale, viewport, rail, guide, plantToolbar } = snapshot;
+  return {
+    locale,
+    viewport,
+    railItems: { count: rail.length, labels: rail },
+    guideControls: { count: guide.controls.length, labels: guide.controls },
+    checkShown: guide.checkShown,
+    checkWhy: guide.checkWhy ?? '',
+    plantToolbar: plantToolbar && {
+      count: plantToolbar.controls.length,
+      labels: plantToolbar.controls,
+      runControls: plantToolbar.runControls,
+    },
+  };
+}
+
+/** Targets of the U3 surfaces; each is judged only once the owner sets it in interfaceBudget.targets.json (after the visual wave). */
+export interface LessonTargets {
+  railItems?: number;
+  guideControls?: number;
+  checkShown?: boolean;
+  plantToolbarControls?: number;
+  plantToolbarRunControls?: number;
+}
+
+/** Every U3 count over its target, one line each; a measure with no target is not judged. */
+export function checkLesson(samples: LessonSample[], targets: LessonTargets | undefined): string[] {
+  const violations: string[] = [];
+  if (!targets) return violations;
+  for (const sample of samples) {
+    const where = `${sample.locale} lesson ${sample.viewport.width}x${sample.viewport.height}`;
+    const over = (what: string, count: number, limit: number | undefined, names: string[]) => {
+      if (limit !== undefined && count > limit) violations.push(`${where}: ${what} has ${count}, over ${limit} (${names.join(', ')})`);
+    };
+    over('activity rail', sample.railItems.count, targets.railItems, sample.railItems.labels);
+    over('Guide', sample.guideControls.count, targets.guideControls, sample.guideControls.labels);
+    if (targets.checkShown && !sample.checkShown)
+      violations.push(`${where}: Check is not shown without scrolling${sample.checkWhy ? ` (${sample.checkWhy})` : ''}`);
+    const toolbar = sample.plantToolbar;
+    if (toolbar) {
+      over('plant toolbar', toolbar.count, targets.plantToolbarControls, toolbar.labels);
+      over('plant toolbar run controls', toolbar.runControls, targets.plantToolbarRunControls, toolbar.labels);
+    } else if (targets.plantToolbarControls !== undefined) violations.push(`${where}: the plant document's toolbar was not on screen`);
+  }
+  return violations;
+}
+
+/** The page expression that records a `LessonSnapshot` without its locale and viewport. */
+export function lessonCaptureExpression(locale: Locale): string {
+  const transport = ['toolbar.run.label', 'toolbar.pause.label', 'toolbar.resume.label'].map((key) =>
+    translate(locale, key as Parameters<typeof translate>[1]),
+  );
+  return (
+    `(() => {
+    const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]');
+    const name = (el) => (el.getAttribute('aria-label') ?? (el.textContent ?? '').trim()).slice(0, 60);
+    const controls = (root) => root ? [...root.querySelectorAll('button, select, input, textarea, a[href], summary, [role="switch"], ` +
+    `[role="tab"]')]
+      .filter(shown).map(name) : [];
+    const rail = [...document.querySelectorAll('[data-activity-rail] [data-activity]')].filter(shown).map(name);
+    const guide = document.querySelector('[data-sidebar-kind="secondary"]');
+    const check = guide?.querySelector('[data-learn-check]');
+    let checkShown = false;
+    let checkWhy = check ? 'hidden' : 'absent';
+    if (check && shown(check)) {
+      const box = check.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      checkShown = box.top >= 0 && box.bottom <= window.innerHeight && Boolean(hit) && (hit === check || check.contains(hit));
+      checkWhy = checkShown ? '' : 'top ' + Math.round(box.top) + ', bottom ' + Math.round(box.bottom) + ' of ' + window.innerHeight +
+        ', at its centre ' + (hit ? hit.tagName.toLowerCase() + ' ' + (hit.getAttribute('aria-label') ?? hit.textContent ?? ` +
+    `'').trim().slice(0, 40) : 'nothing');
+    }
+    const bar = document.querySelector('[data-plant-panel] [role="toolbar"]');
+    const transport = ${JSON.stringify(transport)};
+    const toolbar = bar && shown(bar) ? { controls: controls(bar), runControls: [...bar.querySelectorAll('button')]
+      .filter((el) => shown(el) && transport.some((word) => name(el).startsWith(word))).length } : null;
+    return { rail, guide: { controls: controls(guide), checkShown, checkWhy }, plantToolbar: toolbar };
+  })()`
+  );
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Capture and run (need the application)
 // ---------------------------------------------------------------------------------------------------------------------
@@ -303,6 +409,61 @@ async function runLocale(locale: Locale): Promise<{ samples: BudgetSample[]; mea
   }
 }
 
+/** The lesson layout of the first plant lesson, Practice pressed, measured at each viewport (plan-u3 Task Q1 step 3). */
+async function runLesson(locale: Locale): Promise<LessonSample[]> {
+  const { mkdtempSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { button, css, launchApp, startHarness } = await import('./journeyApp');
+  const { LESSON_INDEX } = await import('../src/generated/lessonIndex');
+  const lesson = LESSON_INDEX.course.paths!.find(({ id }) => id === 'plant-st')!.lessons[0]!;
+  const { harness, scratch, stop } = await startHarness();
+  const root = mkdtempSync(join(scratch, 'budget-lesson-'));
+  const launched = await launchApp(harness, root);
+  const app = launched.app;
+  const samples: LessonSample[] = [];
+  try {
+    await app.eval(
+      `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+        `stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; target.unlockAllLessons = true; ` +
+        `localStorage.setItem(key, JSON.stringify(stored)); })()`,
+    );
+    await app.cdp.command('Page.reload');
+    const learn = button(translate(locale, 'welcome.learn.title'), 'prefix');
+    await app.until('the Welcome screen', async () => (await app.visible(learn)) || undefined, 30_000);
+    await app.click(learn, 'Learn on the Welcome screen');
+    // the lesson is listed in its module and in its path: the Start that is on screen
+    const start =
+      `[...document.querySelectorAll('[data-learn-start="${lesson}"], [data-learn-path-start="${lesson}"]')].find((el) => ` +
+      `el.getClientRects().length > 0)`;
+    await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined);
+    if (!(await app.clickable(start))) await app.click(css('[data-learn-path="plant-st"] summary'), 'the plant path');
+    app.answer(join(root, 'lesson'));
+    await app.click(start, 'Start of the lesson');
+    await app.until('Practice', async () => (await app.visible(css('[data-learn-reading-practice]'))) || undefined, 45_000);
+    await app.click(css('[data-learn-reading-practice]'), 'Practice');
+    await app.until(
+      'the Guide',
+      async () => (await app.visible(css('[data-sidebar-kind="secondary"] [data-learn-check]'))) || undefined,
+      45_000,
+    );
+    await app.until('the plant document', async () => (await app.visible(css('[data-plant-panel] [role="toolbar"]'))) || undefined, 45_000);
+    for (const viewport of VIEWPORTS) {
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
+      await app.until(
+        `the window to be ${viewport.width} wide`,
+        async () => (await app.eval<number>('window.innerWidth')) === viewport.width || undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 600)); // the layout that follows a resize
+      const captured = await app.eval<Omit<LessonSnapshot, 'locale' | 'viewport'>>(lessonCaptureExpression(locale));
+      samples.push(measureLesson({ locale, viewport, ...captured }));
+    }
+    return samples;
+  } finally {
+    await launched.stop();
+    await stop();
+  }
+}
+
 export interface BudgetTargets {
   commandBar: { simulation: { left: number; right: number; total: number }; board: { left: number; right: number } };
   statusRailItems: number;
@@ -320,6 +481,8 @@ export interface BudgetTargets {
   themeControls: number;
   /** Row 17: at most this many implementation terms on the main-path surfaces. */
   implementationTerms: number;
+  /** The U3 surfaces (plan-u3 Task Q1): not judged until set. */
+  lesson?: LessonTargets;
 }
 
 /** Rows 10, 12 and 13 of spec 013 section 8.1, measured once per language on the running application. */
@@ -429,10 +592,12 @@ async function main(): Promise<void> {
   const { values } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' }, check: { type: 'boolean' } } });
   const samples: BudgetSample[] = [];
   const locales: LocaleMeasures[] = [];
+  const lesson: LessonSample[] = [];
   for (const locale of LOCALES) {
     const run = await runLocale(locale);
     samples.push(...run.samples);
     locales.push(run.measures);
+    lesson.push(...(await runLesson(locale)));
   }
   const terms = (await Bun.file(new URL('../../../tools/ci/i18n-terms-offenders.json', import.meta.url)).json()) as unknown[];
   const product: ProductMeasures = { searchLanguages: [...SEARCHABLE_LANGUAGES], implementationTerms: terms.length };
@@ -447,14 +612,29 @@ async function main(): Promise<void> {
     rows: budgetRows(samples, locales, product),
     measures: { locales, product },
     samples,
+    lesson,
   };
   const text = `${JSON.stringify(record, null, 2)}\n`;
   if (values.out) await Bun.write(values.out, text);
   else if (!values.check) console.log(text);
   if (values.check) {
     const targets = (await Bun.file(new URL('./interfaceBudget.targets.json', import.meta.url)).json()) as BudgetTargets;
-    const violations = [...checkBudget(samples, targets), ...checkMeasures(locales, product, targets)];
+    const violations = [
+      ...checkBudget(samples, targets),
+      ...checkMeasures(locales, product, targets),
+      ...checkLesson(lesson, targets.lesson),
+    ];
     console.log(`interface budget: ${samples.length} samples and ${locales.length} languages, ${violations.length} off their target`);
+    for (const sample of lesson)
+      console.log(
+        `  lesson ${sample.locale} ${sample.viewport.width}x${sample.viewport.height}: rail ${sample.railItems.count}, ` +
+          `Guide ${sample.guideControls.count} controls, Check ${
+            sample.checkShown ? 'shown' : `NOT shown (${sample.checkWhy})`
+          } without scrolling, ` +
+          `plant toolbar ` +
+          `${sample.plantToolbar ? `${sample.plantToolbar.count} controls, ${sample.plantToolbar.runControls} run` : 'absent'}` +
+          `${targets.lesson ? '' : ' (no target yet: not judged)'}`,
+      );
     for (const violation of violations) console.error(`  over budget: ${violation}`);
     process.exit(violations.length === 0 ? 0 : 1);
   }
