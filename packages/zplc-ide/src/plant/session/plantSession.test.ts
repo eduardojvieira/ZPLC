@@ -437,7 +437,7 @@ describe('a run after a stop, a fault or a step (FLW-001, FLW-002, PLT-005, PLT-
     expect(plant.timeMs()).toBeGreaterThan(stood);
   });
 
-  it('FLW-002 run, stop, step prepares a new run and stops before its first scan, then each step is one scan', async () => {
+  it('FLW-002 run, stop, step prepares a new run and runs its first scan, then each step is one scan', async () => {
     const { plant, rt, session, transport } = pausing(2);
     await transport.run();
     await session.settled();
