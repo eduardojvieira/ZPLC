@@ -26,13 +26,9 @@ export function snapshotUri(scenarioId: string, cursor: number, traceSha256: str
   return `zplc://runtime/snapshot/${scenarioId}/${cursor}/${traceSha256}`;
 }
 
-const conditionText = (condition: Record<string, boolean>): string =>
-  Object.entries(condition)
-    .map(([signal, value]) => `${signal} = ${value}`)
-    .join(', ');
-
-/** One expectation as a learner reads it: its kind, its window and what it requires. */
-export function describeExpectation(expectation: ScenarioExpectation): string {
+/** One expectation as a learner reads it: its kind, its window and what it requires (a range of a scene fact by its range). */
+export function describeExpectation(expectation: ScenarioExpectation, locale: 'en' | 'es' = 'en'): string {
+  const conditionText = (condition: Record<string, boolean | number | NumericExpect>): string => valuesText(condition, '', locale);
   const { kind, atMs, fromMs, withinMs, forMs } = expectation;
   const window =
     kind === 'AT'
@@ -107,7 +103,7 @@ const valuesText = (values: Record<string, boolean | number | NumericExpect | nu
 
 /** One failed assertion as a sentence for the learner: what it required, at which instant, and what the trace holds. */
 export function describeFailure(failure: FailedAssertion, expectation: ScenarioExpectation | undefined, locale: 'en' | 'es'): string {
-  const what = expectation ? describeExpectation(expectation) : failure.kind;
+  const what = expectation ? describeExpectation(expectation, locale) : failure.kind;
   const when = failure.atMs === null ? '' : locale === 'es' ? `a ${failure.atMs} ms ` : `at ${failure.atMs} ms `;
   return locale === 'es'
     ? `${what} · ${when}se esperaba ${valuesText(
