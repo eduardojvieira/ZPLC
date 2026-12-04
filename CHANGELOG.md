@@ -136,8 +136,8 @@ are accepted as before.
 
 ### Known limits
 
-- `SEL` and `MUX` do not select strings in any language. In FBD and Ladder the build refuses them with `STRING` and says
-  to use an `IF` in Structured Text.
+- In FBD and Ladder, `SEL` and `MUX` do not select strings: the build refuses them with `STRING` and says to use an `IF` in
+  Structured Text, where `s := SEL(b, s, t)` and `s := MUX(n, s, t)` work.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`.
