@@ -10,6 +10,12 @@ export interface ModalHandle {
   release: () => void;
 }
 
+/**
+ * Whether a modal dialog is open. A control that takes the focus late (an editor that finishes opening a file after the
+ * person already opened the command palette) leaves the focus where the dialog holds it.
+ */
+export const isModalOpen = (): boolean => stack.length > 0;
+
 export function registerModal(): ModalHandle {
   const token = Symbol('modal');
   if (typeof document === 'undefined') return { isTop: () => true, release: () => undefined };

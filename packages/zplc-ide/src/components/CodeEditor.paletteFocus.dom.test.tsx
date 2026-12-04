@@ -25,7 +25,12 @@ const anything = (own: Record<string, unknown> = {}): unknown =>
  * Monaco needs a browser engine; here the editor is a text area that edits the file as Monaco would. Its `focus()` is the
  * real thing, so a late focus call from the code editor takes the keyboard as it does in the app.
  */
-function FakeMonaco({ value, onChange, onMount }: { value: string; onChange: (value: string) => void; onMount: (...args: unknown[]) => void }) {
+interface FakeMonacoProps {
+  value: string;
+  onChange: (value: string) => void;
+  onMount: (...args: unknown[]) => void;
+}
+function FakeMonaco({ value, onChange, onMount }: FakeMonacoProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const model = anything({ uri: { path: '/src/Debounce.st' }, getLineCount: () => 10, getLineMaxColumn: () => 20 });
