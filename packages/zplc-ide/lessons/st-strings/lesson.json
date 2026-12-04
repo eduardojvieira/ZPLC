@@ -1,13 +1,21 @@
 {
   "schemaVersion": 1,
   "id": "st-strings",
-  "version": 3,
+  "version": 4,
   "order": 29,
   "module": 10,
   "level": "advanced",
-  "prerequisites": ["types-arithmetic-comparison", "st-if-then-else", "function-block-pump-pair"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "types-arithmetic-comparison",
+    "st-if-then-else",
+    "function-block-pump-pair"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
