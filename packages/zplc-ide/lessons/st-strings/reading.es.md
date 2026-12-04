@@ -22,13 +22,13 @@ El pin de un bloque de función también puede ser un `STRING`. En una ejecució
 
 Dos textos son iguales con `=` cuando tienen los mismos caracteres en el mismo orden, y distintos con `<>`. Las mayúsculas cuentan: en una ejecución, `'a' = 'A'` fue FALSE y `'FAN-1' <> 'FAN-7'` fue TRUE.
 
-No ordene textos con `<`, `>`, `<=` ni `>=`: ZPLC rechaza un programa que los usa entre textos. Para ordenar dos textos use `STRCMP(A, B)`, que dio -1 para `'A'` y `'B'`, 1 para `'B'` y `'A'`, y 0 para dos textos iguales.
+No ordene textos con `<`, `>`, `<=` ni `>=`: no están definidos sobre textos, y la compilación se detiene con "The operator < is not defined on STRING values: compare their order with STRCMP, which gives -1, 0 or 1, as in STRCMP(a, b) < 0". Para ordenar dos textos use `STRCMP(A, B)`, que dio -1 para `'A'` y `'B'`, 1 para `'B'` y `'A'`, y 0 para dos textos iguales.
 
 ## Un número no es un texto
 
-ZPLC no tiene una función que convierta un número en texto. `Tag := N;` con `N : INT` se rechazó con "Cannot assign N to 'Tag' of type STRING[5]: it is not a string", e `INT_TO_STRING(42)` también se rechaza: ZPLC no tiene esa función.
+ZPLC no tiene una función que convierta un número en texto. `Tag := N;` con `N : INT` se rechaza con "Cannot assign N to 'Tag' of type STRING[5]: it is not a string", e `INT_TO_STRING(42)` con "There is no function 'INT_TO_STRING'", seguido de los nombres más cercanos que sí existen.
 
-`CONCAT` tampoco convierte un número en texto. Con `N : INT`, ZPLC rechaza `CONCAT('FAN-', N)`: `CONCAT` une textos, y `N` es un número. También rechaza `CONCAT` con un texto o con tres. Dé a `CONCAT` dos textos y nada más.
+`CONCAT` tampoco convierte un número en texto. Con `N : INT`, `CONCAT('FAN-', N)` se rechaza con "CONCAT argument 2 ('N') is an INT, not a STRING (parameter S2)". `CONCAT('A', 'B', 'C')` también se rechaza: `CONCAT` toma dos textos, y tres se unen con dos llamadas, `CONCAT(CONCAT('A', 'B'), 'C')`. Dé a `CONCAT` dos textos y nada más.
 
 Una manera de obtener el texto de un dígito es buscarlo en los diez dígitos escritos como un texto. `MID(S, POS, N)` da `N` caracteres de `S` desde la posición `POS`, y el primer carácter está en la posición 1. En ZPLC la posición va antes que el número de caracteres, al revés que en IEC 61131-3. `MID('HELLO', 2, 3)` es `'ELL'`. Así, `MID('0123456789', D + 1, 1)` es el carácter del dígito `D`: para 7 es el de la posición 8, `'7'`. Da un carácter, para un dígito de 0 a 9.
 
@@ -68,9 +68,9 @@ La etiqueta se arma de nuevo en cada ciclo de escaneo, porque la instrucción se
 ## Errores comunes
 
 - Esperar un error cuando un texto no cabe. No hay ninguno: el final del texto se corta y el programa sigue.
-- Dar un número a `CONCAT`. ZPLC lo rechaza: no convierte el número en sus dígitos.
-- Dar tres textos a `CONCAT`. ZPLC también lo rechaza: ponga un `CONCAT` dentro del otro.
-- Ordenar textos con `<`, `>`, `<=` o `>=`. ZPLC lo rechaza. Use `STRCMP`, y use `=` y `<>` para preguntar si dos textos son iguales.
+- Dar un número a `CONCAT`. No agrega los dígitos del número: la compilación se detiene.
+- Dar tres textos a `CONCAT`. La compilación se detiene: únalos con dos llamadas, `CONCAT(CONCAT(A, B), C)`.
+- Ordenar textos con `<`, `>`, `<=` o `>=`. Use `STRCMP`, y use `=` y `<>` para preguntar si dos textos son iguales.
 - Olvidar que las posiciones empiezan en 1. Una búsqueda una posición antes da el dígito anterior, sin ningún error. `MID('0123456789', 0, 1)` dio `'0'`, igual que la posición 1.
 - Buscar una posición más allá del final del texto. `MID('0123456789', 11, 1)` dio un texto vacío, con `LEN` 0, y ningún error.
 
@@ -87,7 +87,7 @@ options:
 ```quiz
 question: "N es un INT que guarda 7. ¿Tag := CONCAT('FAN-', N); pone FAN-7 en Tag?"
 options:
-  - { text: "No. CONCAT une textos, y N es un número, así que ZPLC rechaza el programa", correct: true, feedback: "Correcto. CONCAT no convierte un número en sus dígitos." }
+  - { text: "No. CONCAT une dos textos, y N es un número", correct: true, feedback: "Correcto. CONCAT no convierte un número en sus dígitos: la compilación se detiene, porque N no es un texto." }
   - { text: "Sí. CONCAT convierte el número en sus dígitos", feedback: "CONCAT no convierte un número. ZPLC no tiene una función para eso." }
   - { text: "Sí, porque 7 tiene un solo dígito", feedback: "La cantidad de dígitos no importa: el dígito tiene que ser un texto, como el carácter que MID toma de '0123456789'." }
 ```
@@ -96,7 +96,7 @@ options:
 question: "¿Cómo se pregunta si dos textos son iguales?"
 options:
   - { text: "Con = (o <> para distintos). Las mayúsculas cuentan.", correct: true, feedback: "Sí. En la ejecución, 'a' = 'A' fue FALSE." }
-  - { text: "Con < y >, que además dicen cuál va primero", feedback: "ZPLC los rechaza entre textos. STRCMP ordena textos." }
+  - { text: "Con < y >, que además dicen cuál va primero", feedback: "No están definidos sobre textos: la compilación se detiene con ellos. STRCMP ordena textos." }
   - { text: "Con LEN: dos textos son iguales cuando sus longitudes son iguales", feedback: "'FAN-1' y 'FAN-7' tienen la misma longitud y son textos distintos." }
 ```
 

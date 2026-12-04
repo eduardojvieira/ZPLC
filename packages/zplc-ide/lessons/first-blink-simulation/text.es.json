@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Abra la traza de la ejecución y siga Lamp: permanece en OFF hasta cerca de los {{t:500}} ms, está en ON hasta cerca de los {{t:1000}} ms y luego vuelve a OFF hasta cerca de los {{t:1500}} ms.",
+      "body": "Abra {{ui:shell.activity.tests}} en el borde izquierdo de la ventana y pulse {{ui:u2Tests.runAll}}. Luego, en la pestaña {{ui:u2Panel.testResults}} debajo del editor, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}: la tabla con el tiempo y FirstBlink.Lamp es la traza de la ejecución. Siga Lamp: permanece en OFF hasta cerca de los {{t:500}} ms, está en ON hasta cerca de los {{t:1000}} ms y luego vuelve a OFF hasta cerca de los {{t:1500}} ms.",
       "checkpoint": "La lámpara cambia de estado cada {{t:500}} ms aproximadamente, como usted predijo."
     },
     {

@@ -760,7 +760,7 @@ Result after one scan: `Result` = `100`.
 
 `LEN(S : STRING) : INT`
 
-Number of characters of a string.
+Number of characters of a string. The result is an INT: stored in a REAL or an LREAL it converts, as an INT variable does.
 
 ```pascal runnable expect="Result=5"
 PROGRAM Example
@@ -778,7 +778,7 @@ Result after one scan: `Result` = `5`.
 
 `CONCAT(S1 : STRING, S2 : STRING) : STRING`
 
-Joins S2 to the end of S1.
+Joins S2 to the end of S1. It takes exactly two STRING arguments: any other type, or any other number of arguments, is a build error that names the argument or the count. To join three strings nest the calls, CONCAT(CONCAT(A, B), C).
 
 ```pascal runnable expect="Same=TRUE"
 PROGRAM Example
@@ -858,7 +858,7 @@ Result after one scan: `Same` = `TRUE`.
 
 `FIND(S1 : STRING, S2 : STRING) : INT`
 
-The 1-based position of the first S2 inside S1, or 0 when it is not there.
+The 1-based position of the first S2 inside S1, or 0 when it is not there. The result is an INT, as for LEN.
 
 ```pascal runnable expect="Result=3"
 PROGRAM Example
@@ -936,7 +936,7 @@ Result after one scan: `Same` = `TRUE`.
 
 `STRCMP(S1 : STRING, S2 : STRING) : INT`
 
-Compares two strings: -1 when S1 is before S2, 0 when they are equal, 1 when S1 is after S2.
+Compares two strings: -1 when S1 is before S2, 0 when they are equal, 1 when S1 is after S2. It is how two strings are ordered: the operators &lt;, >, &lt;= and >= are not defined on STRING, so write STRCMP(S1, S2) &lt; 0. The result is an INT, as for LEN.
 
 ```pascal runnable expect="Result=-1"
 PROGRAM Example

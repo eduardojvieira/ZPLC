@@ -5,6 +5,7 @@ import type { LessonText } from '../../packages/zplc-ide/src/learn/lessonPackage
 import {
   ANSWER_EXCEPTIONS,
   BASELINE_FILE,
+  GROWS_EXCEPTIONS,
   TABLE_FILE,
   check,
   evaluate,
@@ -319,6 +320,41 @@ describe('rules, each failing when broken', () => {
     expect(run(2, 1, false)).toEqual([]);
     const rows = evaluate(base([lesson('a', { starter: { statements: 3, graphic: false } })], { paths: [{ id: 'p', lessons: ['a'] }] }));
     expect(rows[0]!.offences.grows).toBe('3 starter statements, last of module 1 in p');
+  });
+
+  test('grows: a written exception holds for its lesson, its path and its statement count, and gives a reason', () => {
+    const statements = (id: string) => GROWS_EXCEPTIONS[id]!.statements;
+    const run = (id: string, count: number, paths: { id: string; lessons: string[] }[]) =>
+      evaluate(base([lesson(id, { starter: { statements: count, graphic: false } })], { paths }))[0]!.offences.grows;
+    for (const id of Object.keys(GROWS_EXCEPTIONS)) {
+      const st = { id: GROWS_EXCEPTIONS[id]!.path, lessons: [id] };
+      expect(run(id, statements(id), [st])).toBeUndefined();
+      expect(run(id, statements(id) + 1, [st])).toBe(`${statements(id) + 1} starter statements, last of module 1 in ${st.id}`);
+      // Last of its module in another path too: that path has no exception.
+      expect(run(id, statements(id), [st, { id: 'other', lessons: [id] }])).toBe(
+        `${statements(id)} starter statements, last of module 1 in other`,
+      );
+      expect(GROWS_EXCEPTIONS[id]!.reason).toMatch(/owner, \d{4}-\d{2}-\d{2}/);
+    }
+    expect(run('a', 5, [{ id: 'st', lessons: ['a'] }])).toBeDefined();
+    expect(Object.keys(GROWS_EXCEPTIONS).sort()).toEqual([
+      'conveyor-two-parts-diagnosis',
+      'first-blink-simulation',
+      'pedestrian-crossing-states',
+    ]);
+  });
+
+  test('grows: every written exception is needed by the course, at exactly its statement count', () => {
+    const { input } = loadInput();
+    for (const [id, { path, statements }] of Object.entries(GROWS_EXCEPTIONS)) {
+      const starter = input.lessons.find((candidate) => candidate.id === id)!;
+      const last = input.paths
+        .find((candidate) => candidate.id === path)!
+        .lessons.filter((other) => input.lessons.find((candidate) => candidate.id === other)?.module === starter.module)
+        .at(-1);
+      expect([id, last, starter.starter.statements]).toEqual([id, id, statements]);
+      expect(statements).toBeGreaterThan(starter.starter.graphic ? 0 : 2);
+    }
   });
 
   test('scope: a checkpoint names the simulator, the real machine, a board or safety, in its language', () => {

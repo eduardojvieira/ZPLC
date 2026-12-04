@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "first-blink-simulation",
-  "version": 6,
+  "version": 7,
   "order": 11,
   "module": 0,
   "level": "foundation",

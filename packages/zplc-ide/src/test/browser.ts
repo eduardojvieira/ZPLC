@@ -17,6 +17,12 @@ import { Cdp, freePort, HOST, killTree, openPage, stop, waitFor, type OwnedProce
 
 const PACKAGE = join(import.meta.dir, '..', '..');
 const DEFAULT_WAIT_MS = 120_000;
+
+/**
+ * The role a row of Monaco's suggestion list has in the accessibility tree. Monaco writes `option`, and on Windows `listitem`
+ * (suggestWidget.js, `getRole`), which Chromium exposes as `generic`: the rows are in a `listbox`, and a `listitem` needs a list.
+ */
+export const SUGGESTION_ROLE = process.platform === 'win32' ? 'generic' : 'option';
 /** True once the page has loaded and its scripts have drawn a button. */
 const PAGE_DRAWN = `location.protocol === 'http:' && document.readyState === 'complete' && document.querySelectorAll('button').length > 0`;
 
@@ -127,7 +133,8 @@ export class BrowserApp {
     return await this.eval<string>(
       `JSON.stringify({ widgets: [...document.querySelectorAll('.suggest-widget')].map((el) => ({ class: el.className, ` +
         `visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display, text: el.innerText.slice(0, 120), ` +
-        `message: el.querySelector('.message')?.textContent ?? null, options: el.querySelectorAll('[role="option"]').length })), ` +
+        `message: el.querySelector('.message')?.textContent ?? null, ` +
+        `options: el.querySelectorAll('[role="option"], [role="listitem"]').length })), ` +
         `activeElement: document.activeElement ? document.activeElement.tagName + '.' + String(document.activeElement.className) : null, ` +
         `keysSeen: window.__zplcKeys ?? 'not watched', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches })`,
     );

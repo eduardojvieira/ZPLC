@@ -89,10 +89,24 @@ export const journeysU3G1: Journey[] = [
         async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
       );
       await app.click(css(`${GUIDE} [data-learn-check]`), 'Check in the Guide');
-      await app.until(
-        'the Guide to grade the program as passed',
-        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
-      );
+      await app
+        .until(
+          'the Guide to grade the program as passed',
+          async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
+        )
+        .catch(async (error: Error) => {
+          // Open on the hosted macOS runner (nightly 46475995243): what the Guide says when it does not grade a pass.
+          const screen = await app
+            .eval<string>(
+              `JSON.stringify({ grades: [...document.querySelectorAll('${GUIDE} [data-learn-grade]')].map((el) =>` +
+                ` el.getAttribute('data-learn-grade')), ` +
+                `check: document.querySelector('${GUIDE} [data-learn-check]')?.disabled, guide:` +
+                ` (document.querySelector('${GUIDE}')?.innerText ?? '')` +
+                `.replace(/\\s+/g, ' ').slice(0, 300) })`,
+            )
+            .catch((e: Error) => `(unreadable: ${e.message})`);
+          throw new Error(`${error.message}; the Guide says ${screen}`);
+        });
 
       // Next lesson: the lesson after this one in its path opens in the Guide
       const next = NEXT;
@@ -202,6 +216,123 @@ export const journeysU3G1: Journey[] = [
       assert(
         await inGuide(app, `guide.querySelector('[data-test-verdict-sentence]') !== null`),
         'The Guide does not show the verdict sentence.',
+      );
+      assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'JRN-008 Check from the Guide publishes its run to Test results for failed and passed runs',
+    example: 'none',
+    proves: ['GDE-004', 'LRN-026'],
+    partly: [],
+    run: async (app, { root }) => {
+      const lesson = lessonOf;
+      const solution = readFileSync(join(packageRoot, 'projects', lesson.referenceExampleId, lesson.solutionProgram), 'utf8');
+      const folder = join(root, 'guide-lesson-jrn-008');
+      mkdirSync(folder);
+      await app.eval(
+        `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+          `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+      );
+      await app.cdp.command('Page.reload');
+      await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
+      await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
+      await app.cdp.command('Page.bringToFront');
+      await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
+      await app.until('the Learn home', async () => (await app.visible(css(`[data-learn-start="${LESSON}"]`))) || undefined);
+      app.answer(folder);
+      await app.click(css(`[data-learn-start="${LESSON}"]`), 'the start of the lesson');
+      await practiceFromReadingPage(app);
+      await app.until(
+        'the Guide of the lesson',
+        async () => (await app.visible(css(`${GUIDE} [data-guide-actions]`))) || undefined,
+        30_000,
+      );
+
+      // 1. Failing Check from the Guide: the run is graded, the Tests tab stays as it was, the text names the real controls
+      const tab = en('u2Panel.testResults');
+      const details = en('u2Tests.details.title');
+      const evidence = en('console.scenarioEvidenceRecordedTest');
+      const scenario = lesson.requiredScenario;
+      await app.until(
+        'Check to be enabled',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
+      );
+      const selectedBefore = await app.eval<string>(
+        `[...document.querySelectorAll('[role="tab"][id^="console-tab-"][aria-selected="true"]')].map((tab) => tab.id).join()`,
+      );
+      await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the failing starter');
+      await app.until(
+        'the Guide to grade the starter as failed',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="failed"]') !== null`)) || undefined,
+        60_000,
+      );
+      const gradeText = await app.eval<string>(`document.querySelector('${GUIDE} [data-learn-grade]')?.textContent ?? ''`);
+      for (const label of [tab, details, evidence])
+        assert(gradeText.includes(label), `The failed Check text does not name "${label}": ${gradeText}`);
+      const selectedAfter = await app.eval<string>(
+        `[...document.querySelectorAll('[role="tab"][id^="console-tab-"][aria-selected="true"]')].map((tab) => tab.id).join()`,
+      );
+      assert(selectedAfter === selectedBefore, `Check changed the console tab: ${selectedBefore} then ${selectedAfter}.`);
+
+      // 2. Follow the text literally: the Test results tab, then Details, then the scenario evidence of the failed run
+      await app.click(css('#console-tab-tests'), `the ${tab} tab`);
+      await app.until(
+        `${tab} to show the run of the Check`,
+        async () => (await app.visible(css('[data-test-results] [data-test-details] > summary'))) || undefined,
+      );
+      if (!(await app.eval<boolean>(`document.querySelector('[data-test-results] [data-test-details]')?.open === true`)))
+        await app.click(css('[data-test-results] [data-test-details] > summary'), details);
+      const failedRun = await app.eval<string>(
+        `JSON.stringify((() => { const panel = document.querySelector('[data-test-results]'); ` +
+          `const section = [...panel.querySelectorAll('[data-test-details] details')].find((el) => ` +
+          `el.querySelector(':scope > summary')?.textContent === ${JSON.stringify(evidence)}); ` +
+          `const captions = [...(section?.querySelectorAll('caption') ?? [])].map((el) => el.textContent); ` +
+          `return { verdict: panel.querySelector('[data-test-verdict]')?.getAttribute('data-verdict'), open: section?.open, captions, ` +
+          `failedRows: [...(section?.querySelectorAll('tbody tr') ?? [])].filter((row) => row.children[1]?.textContent === ` +
+          `${JSON.stringify(en('console.failed'))}).length, signals: section?.querySelectorAll('thead th').length ?? 0 }; })())`,
+      );
+      const seen = JSON.parse(failedRun) as { verdict?: string; open?: boolean; captions: string[]; failedRows: number; signals: number };
+      assert(seen.verdict === 'failed', `${tab} does not show the failed run: ${failedRun}`);
+      assert(seen.open === true, `${evidence} is not open on the failed run: ${failedRun}`);
+      assert(
+        seen.captions.includes(translate('en', 'console.recordedAssertionsFor', { id: scenario })) &&
+          seen.captions.includes(translate('en', 'console.recordedSampledTimelineFor', { id: scenario })),
+        `${evidence} does not hold the assertions and the recorded signals of ${scenario}: ${failedRun}`,
+      );
+      assert(seen.failedRows > 0, `${evidence} lists no failed assertion: ${failedRun}`);
+
+      // 3. Fix the program, Check again (it saves the program), and the passed run replaces the failed one
+      await app.until(
+        'the editor with the program',
+        async () =>
+          (await app.eval<boolean>(
+            `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors().length > 0; })()`,
+          )) || undefined,
+        30_000,
+      );
+      await app.eval(
+        `(async () => { const monaco = await ${MONACO_MODULE}; ` +
+          `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
+      );
+      await app.until(
+        'Check to be enabled on the fixed program',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
+      );
+      await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the fixed program');
+      await app.until(
+        'the Guide to grade the program as passed',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-grade="passed"]') !== null`)) || undefined,
+        60_000,
+      );
+      await app.until(
+        `${tab} to replace the failed run with the passed run`,
+        async () =>
+          (await app.eval<boolean>(
+            `(() => { const panel = document.querySelector('[data-test-results]'); ` +
+              `return panel?.querySelector('[data-test-verdict]')?.getAttribute('data-verdict') === 'passed' && ` +
+              `panel.querySelector('[data-test-older]') === null; })()`,
+          )) || undefined,
       );
       assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
     },
