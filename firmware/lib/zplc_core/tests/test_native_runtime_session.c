@@ -4879,6 +4879,58 @@ static void test_clock_set_refused_while_running(void) {
   zplc_native_runtime_session_shutdown(&session);
 }
 
+/* STOP then a new run on the virtual clock behaves as zplc_sched_stop() then zplc_sched_start() on a board: the first
+ * scan of the new run has the first-scan flag (the compiler initialises the non-retained variables there) and the
+ * RETAIN region keeps its values. Output byte 4 holds the first-scan bit of the scan; RETAIN byte 0 counts scans. */
+static void test_scenario_run_after_stop_begins_a_new_run(void) {
+  zplc_native_runtime_session_t session;
+  char response[8192];
+  uint8_t code[64];
+  size_t length = 0U;
+  char temp_dir[] = "/tmp/zplc_retain_run_XXXXXX";
+  char root_copy[512];
+  char *old_root = copy_env("ZPLC_PERSIST_ROOT", root_copy, sizeof(root_copy));
+
+  printf("\n=== Test: scenario run after STOP begins a new run (RT-025) ===\n");
+  if (mkdtemp(temp_dir) == NULL) {
+    TEST_ASSERT(0, "mkdtemp succeeded for the run-after-stop test");
+    return;
+  }
+  setenv("ZPLC_PERSIST_ROOT", temp_dir, 1);
+  code[length++] = OP_LOAD8;
+  code[length++] = (uint8_t)ZPLC_SYS_FLAGS;
+  code[length++] = (uint8_t)(ZPLC_SYS_FLAGS >> 8);
+  length = emit_push32(code, length, ZPLC_SYS_FLAG_FIRST_SCAN);
+  code[length++] = OP_AND;
+  code[length++] = OP_STORE8;
+  code[length++] = (uint8_t)(ZPLC_MEM_OPI_BASE + 4U);
+  code[length++] = (uint8_t)((ZPLC_MEM_OPI_BASE + 4U) >> 8);
+  length = emit_retain_counter(code, length);
+
+  zplc_native_runtime_session_init(&session);
+  retain_load(&session, code, length, response, sizeof(response));
+  TEST_ASSERT_CONTAINS(clock_set_call(&session, "{\"mode\":\"virtual\"}"), "\"clock_mode\":\"virtual\"", "the virtual clock is set");
+  (void)step_call(&session, 0U);
+  TEST_ASSERT(zplc_opi_read8(4U) == 1U && retain_counter() == 1U, "the first scan of the first run has the first-scan flag");
+  (void)step_call(&session, RETAIN_SCAN_MS);
+  TEST_ASSERT(zplc_opi_read8(4U) == 0U && retain_counter() == 2U, "the second scan has no first-scan flag");
+  retain_send(&session, "execution.stop", response, sizeof(response));
+  TEST_ASSERT_CONTAINS(clock_set_call(&session, "{\"mode\":\"free\"}"), "\"clock_mode\":\"free\"", "the clock is handed back");
+  TEST_ASSERT_CONTAINS(clock_set_call(&session, "{\"mode\":\"virtual\"}"), "\"clock_mode\":\"virtual\"", "and taken again");
+  TEST_ASSERT_CONTAINS(step_call(&session, 0U), "\"result\"", "the new run starts at 0");
+  TEST_ASSERT(zplc_opi_read8(4U) == 1U, "the first scan of the new run has the first-scan flag, as after zplc start on a board");
+  TEST_ASSERT(retain_counter() == 3U, "RETAIN keeps its values across STOP and the new run");
+  (void)step_call(&session, RETAIN_SCAN_MS);
+  TEST_ASSERT(zplc_opi_read8(4U) == 0U && retain_counter() == 4U, "the next scan of the new run is not a first scan");
+  zplc_hal_posix_clear_tick_override();
+  zplc_native_runtime_session_shutdown(&session);
+  remove_persist_root(temp_dir);
+  if (old_root != NULL)
+    setenv("ZPLC_PERSIST_ROOT", old_root, 1);
+  else
+    unsetenv("ZPLC_PERSIST_ROOT");
+}
+
 static void test_clock_set_rejects_bad_params(void) {
   static const char *const bad[] = {"{}",
                                     "{\"mode\":\"real\"}",
@@ -5046,6 +5098,7 @@ int main(void) {
   test_clock_set_virtual_then_scenario_step();
   test_clock_set_without_program_reports_zero_interval();
   test_clock_set_refused_while_running();
+  test_scenario_run_after_stop_begins_a_new_run();
   test_clock_set_rejects_bad_params();
   test_held_scan_is_clock_neutral();
   test_virtual_mode_matches_env_flag_mode();
