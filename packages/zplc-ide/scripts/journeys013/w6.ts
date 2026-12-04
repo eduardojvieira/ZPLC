@@ -53,7 +53,19 @@ async function editActiveFile(app: App, text: string): Promise<void> {
     'the editor to hold the file',
     async () => (await monacoEval<boolean>(app, 'return Boolean(editor?.getValue());')) || undefined,
   );
-  await monacoEval(app, 'editor.focus(); editor.setPosition({ lineNumber: 1, column: 1 });');
+  // A click in the text, as a person puts the focus back after a tab or a toolbar button: editor.focus() alone left the focus on the
+  // tab button the journey had clicked (macOS nightly 46525987865), and the text went nowhere.
+  // An editor mounted again (after the Tasks tab) is 5x5 pixels until its first layout: a click before that lands beside it.
+  await app.until(
+    'the editor to be laid out',
+    async () => (await monacoEval<boolean>(app, 'return editor.getLayoutInfo().width > 100;')) || undefined,
+  );
+  await app.click(css('.monaco-editor .overflow-guard'), 'the text of the editor');
+  await monacoEval(app, 'editor.setPosition({ lineNumber: 1, column: 1 });');
+  await app.until(
+    'the editor to have the focus',
+    async () => (await monacoEval<boolean>(app, 'return editor.hasTextFocus();')) || undefined,
+  );
   await app.type(text);
 }
 
