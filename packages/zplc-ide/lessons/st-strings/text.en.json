@@ -29,7 +29,7 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:50}} ms. The scenario sees only the two lamps: it does not see how you built the text.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:50}} ms. The scenario reads only the two lamps, Fits and LineOk: the panel check of the bench, Panel, compares the line with the text of the alarm.",
       "checkpoint": "The scenario is named AlarmText and contains {{assertions}} assertions."
     },
     {

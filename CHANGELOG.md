@@ -137,6 +137,8 @@ are accepted as before.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`.
+- A scenario checks only the BOOL outputs of a program; a numeric output reaches it only through the plant it drives.
+  Checking the texts and numbers of a program is planned for 2.2.
 
 ### Details for contributors
 
