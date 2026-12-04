@@ -53,7 +53,7 @@
         "name": "LowAir",
         "type": "BOOL",
         "address": "%QX0.1",
-        "comment": "Lamp: less than 4.0 bar in the tank"
+        "comment": "Lamp: less than 3.5 bar in the tank"
       }
     ]
   },

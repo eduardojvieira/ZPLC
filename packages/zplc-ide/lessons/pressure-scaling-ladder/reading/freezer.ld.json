@@ -11,16 +11,16 @@
         "comment": "Stand-in for the temperature transmitter, in counts: 800 at 4 mA (-30.0 C), 4000 at 20 mA (+20.0 C)"
       },
       {
-        "name": "Live",
+        "name": "Offset",
         "type": "DINT",
         "initialValue": 0,
         "comment": "Raw minus the live zero of 800 counts"
       },
       {
-        "name": "Scaled",
+        "name": "Product",
         "type": "DINT",
         "initialValue": 0,
-        "comment": "Live times 500: 1 600 000 at full scale, far above what an INT holds"
+        "comment": "Offset times 500: 1 600 000 at full scale, far above what an INT holds"
       },
       {
         "name": "Tenths",
@@ -191,7 +191,7 @@
               "type": "function",
               "functionName": "SUB",
               "operands": ["Raw", "800"],
-              "output": "Live",
+              "output": "Offset",
               "row": 0,
               "col": 0
             },
@@ -202,8 +202,8 @@
               "id": "e6",
               "type": "function",
               "functionName": "MUL",
-              "operands": ["Live", "500"],
-              "output": "Scaled",
+              "operands": ["Offset", "500"],
+              "output": "Product",
               "row": 0,
               "col": 1
             },
@@ -214,7 +214,7 @@
               "id": "e7",
               "type": "function",
               "functionName": "DIV",
-              "operands": ["Scaled", "3200"],
+              "operands": ["Product", "3200"],
               "output": "Tenths",
               "row": 0,
               "col": 2

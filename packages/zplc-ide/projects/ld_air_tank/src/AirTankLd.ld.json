@@ -53,7 +53,7 @@
         "name": "LowAir",
         "type": "BOOL",
         "address": "%QX0.1",
-        "comment": "Lamp: less than 4.0 bar in the tank"
+        "comment": "Lamp: less than 3.5 bar in the tank"
       }
     ]
   },
@@ -452,7 +452,7 @@
               "id": "e15",
               "type": "function",
               "functionName": "LT",
-              "operands": ["Pressure", "40"],
+              "operands": ["Pressure", "35"],
               "row": 0,
               "col": 0
             },
@@ -501,7 +501,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Low air below 4.0 bar."
+      "comment": "Low air below 3.5 bar."
     }
   ],
   "metadata": {

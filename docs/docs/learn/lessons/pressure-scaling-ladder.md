@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pressure-scaling-ladder. Do not edit. >>> */}
 
-Draw every rung of an air tank from its declarations: scale a 4 to 20 mA pressure transmitter to tenths of a bar, run the compressor between 6.0 and 8.0 bar, and light a lamp while the air is low.
+Draw every rung of an air tank from its declarations: scale a 4 to 20 mA pressure transmitter to tenths of a bar, run the compressor between 6.0 and 8.0 bar, and light a lamp below 3.5 bar.
 
 ## Facts
 

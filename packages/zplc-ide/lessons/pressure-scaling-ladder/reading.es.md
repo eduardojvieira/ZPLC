@@ -26,9 +26,9 @@ rung: 3
 caption: De cuentas a décimas de grado, en cuatro cajas, el cero, los dos rangos y el valor más bajo
 ```
 
-Calcule a mano 1312 cuentas. `Live` es 1312 - 800 = 512. `Scaled` es 512 * 500 = 256 000, que ya no cabe en un `INT`. `Tenths` es 256 000 / 3200 = 80, y `Temp` es 80 - 300 = -220, es decir, -22,0 °C. A plena escala el producto es 3200 * 500 = 1 600 000, así que `Scaled` es un `DINT`.
+Calcule a mano 1312 cuentas. `Offset` es 1312 - 800 = 512. `Product` es 512 * 500 = 256 000, que ya no cabe en un `INT`. `Tenths` es 256 000 / 3200 = 80, y `Temp` es 80 - 300 = -220, es decir, -22,0 °C. A plena escala el producto es 3200 * 500 = 1 600 000, así que `Product` es un `DINT`.
 
-En este laboratorio dos pulsadores reemplazan al transmisor: cada pulsación de `Warmer` suma 64 cuentas, que son 1,0 °C, y cada pulsación de `Colder` resta 64 cuentas. El congelador empieza en 1312 cuentas. Pulse `Warmer` cuatro veces mientras mira la lámpara y después pulse `Colder` una vez.
+En el bloque Pruébelo de abajo, dos pulsadores reemplazan al transmisor: cada pulsación de `Warmer` suma 64 cuentas, que son 1,0 °C, y cada pulsación de `Colder` resta 64 cuentas. El congelador empieza en 1312 cuentas. Pulse `Warmer` cuatro veces mientras mira la lámpara y después pulse `Colder` una vez.
 
 ```ld-try
 src: reading/freezer.ld.json
@@ -77,7 +77,7 @@ options:
 ```
 
 ```quiz
-question: En el congelador, Scaled es Live por 500. ¿Por qué es un DINT?
+question: En el congelador, Product es Offset por 500. ¿Por qué es un DINT?
 options:
   - { text: 'A plena escala vale 1 600 000, muy por encima de los 32767 que guarda un INT', correct: true, feedback: 'Correcto. Un INT daría la vuelta sin ningún error y la temperatura sería incorrecta.' }
   - { text: 'Porque la temperatura puede ser negativa', feedback: 'Un INT también guarda números negativos. El problema es el tamaño del producto.' }
@@ -86,4 +86,4 @@ options:
 
 ## Qué hará en la práctica
 
-Un tanque de aire, un compresor y un transmisor de 4 a 20 mA para 0,0 a 10,0 bar. El proyecto inicial tiene sus variables y ningún peldaño. Usted dibujará dos peldaños que reemplazan al tanque, el peldaño que convierte las cuentas en décimas de bar y los peldaños que hacen funcionar el compresor entre 6,0 y 8,0 bar mientras `Run` está en ON y encienden `LowAir` por debajo de 4,0 bar. Después pulse {{ui:learn.check}}. El escenario dura {{t:2600}} ms: pone `Run` en ON y más tarde en OFF.
+Un tanque de aire, un compresor y un transmisor de 4 a 20 mA para 0,0 a 10,0 bar. El proyecto inicial tiene sus variables y ningún peldaño. Usted dibujará dos peldaños que reemplazan al tanque, el peldaño que convierte las cuentas en décimas de bar y los peldaños que hacen funcionar el compresor entre 6,0 y 8,0 bar mientras `Run` está en ON y encienden `LowAir` por debajo de 3,5 bar. Después pulse {{ui:learn.check}}. El escenario dura {{t:2800}} ms: pone `Run` en ON y más tarde en OFF.

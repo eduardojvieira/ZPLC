@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "AirTankLd",
   "tickMs": 10,
-  "durationMs": 2600,
+  "durationMs": 2800,
   "events": [
     {
       "atMs": 0,
@@ -90,7 +90,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 2500,
+      "atMs": 2700,
       "condition": {
         "AirTankLd.Compressor": false,
         "AirTankLd.LowAir": true
@@ -108,7 +108,7 @@
     {
       "kind": "FOR",
       "fromMs": 100,
-      "forMs": 200,
+      "forMs": 150,
       "condition": {
         "AirTankLd.Compressor": true,
         "AirTankLd.LowAir": true
@@ -116,8 +116,8 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 310,
-      "forMs": 390,
+      "fromMs": 260,
+      "forMs": 440,
       "condition": {
         "AirTankLd.Compressor": true,
         "AirTankLd.LowAir": false
@@ -159,7 +159,7 @@
     {
       "kind": "FOR",
       "fromMs": 1850,
-      "forMs": 570,
+      "forMs": 670,
       "condition": {
         "AirTankLd.Compressor": false,
         "AirTankLd.LowAir": false
@@ -167,8 +167,8 @@
     },
     {
       "kind": "FOR",
-      "fromMs": 2430,
-      "forMs": 170,
+      "fromMs": 2530,
+      "forMs": 270,
       "condition": {
         "AirTankLd.Compressor": false,
         "AirTankLd.LowAir": true

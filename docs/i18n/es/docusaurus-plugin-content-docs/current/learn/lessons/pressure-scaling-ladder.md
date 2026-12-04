@@ -10,7 +10,7 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pressure-scaling-ladder. Do not edit. >>> */}
 
-Dibuje cada peldaño de un tanque de aire a partir de sus declaraciones: escale un transmisor de presión de 4 a 20 mA a décimas de bar, haga funcionar el compresor entre 6,0 y 8,0 bar y encienda una lámpara mientras falta aire.
+Dibuje cada peldaño de un tanque de aire a partir de sus declaraciones: escale un transmisor de presión de 4 a 20 mA a décimas de bar, haga funcionar el compresor entre 6,0 y 8,0 bar y encienda una lámpara por debajo de 3,5 bar.
 
 ## Datos
 

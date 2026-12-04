@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Scaling a pressure transmitter in Ladder: a compressor between two limits",
-  "summary": "Draw every rung of an air tank from its declarations: scale a 4 to 20 mA pressure transmitter to tenths of a bar, run the compressor between 6.0 and 8.0 bar, and light a lamp while the air is low.",
+  "summary": "Draw every rung of an air tank from its declarations: scale a 4 to 20 mA pressure transmitter to tenths of a bar, run the compressor between 6.0 and 8.0 bar, and light a lamp below 3.5 bar.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety. The scenario sets only BOOL inputs, so two rungs of your program stand in for the transmitter and the tank: the lesson does not show how accurate, noisy or well calibrated a real transmitter is, or how it is wired.",
   "objectives": [
     "Scale the counts of a transmitter with a live zero to engineering units: take the zero away, multiply by the span of the result, then divide by the span of the counts.",
@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/AirTankLd.ld.json a compressor fills an air tank. Its pressure transmitter sends 4 to 20 mA for 0.0 to 10.0 bar, and the input card reads 800 counts at 4 mA and 4000 counts at 20 mA: Raw holds those counts. Pressure must be the pressure in tenths of a bar, from 0 to 100. While Run is ON, the compressor must start when the pressure is below 6.0 bar and stop when it reaches 8.0 bar, and it must stop when Run goes OFF. LowAir must be ON while the pressure is below 4.0 bar. The scenario can only switch BOOL inputs, so two rungs at the top of your program stand in for the tank: while Compressor is ON they add 32 counts to Raw on each scan, and while it is OFF they take 16 counts away. The variables are declared; you draw every rung.",
+      "body": "In src/AirTankLd.ld.json a compressor fills an air tank. Its pressure transmitter sends 4 to 20 mA for 0.0 to 10.0 bar, and the input card reads 800 counts at 4 mA and 4000 counts at 20 mA: Raw holds those counts. Pressure must be the pressure in tenths of a bar, from 0 to 100. While Run is ON, the compressor must start when the pressure is below 6.0 bar and stop when it reaches 8.0 bar, and it must stop when Run goes OFF. LowAir must be ON while the pressure is below 3.5 bar. The scenario can only switch BOOL inputs, so two rungs at the top of your program stand in for the tank: while Compressor is ON they add 32 counts to Raw on each scan, and while it is OFF they take 16 counts away. The variables are declared; you draw every rung.",
       "checkpoint": "You can say how many counts 0.0, 6.0 and 8.0 bar are, and what the compressor does while the pressure is between 6.0 and 8.0 bar."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Raw starts at 1600 counts and Run is switched ON at {{t:100}} ms. With the scan of {{t:10}} ms, 32 counts are one tenth of a bar, so a scan of the compressor adds 0.1 bar and a scan without it takes 0.05 bar away. Before running, work out when the pressure first reaches 4.0 bar and 8.0 bar, and predict Compressor and LowAir at {{t:200}}, {{t:500}} and {{t:900}} ms.",
+      "body": "Raw starts at 1600 counts and Run is switched ON at {{t:100}} ms. With the scan of {{t:10}} ms, 32 counts are one tenth of a bar, so a scan of the compressor adds 0.1 bar and a scan without it takes 0.05 bar away. Before running, work out when the pressure first reaches 3.5 bar and 8.0 bar, and predict Compressor and LowAir at {{t:200}}, {{t:500}} and {{t:900}} ms.",
       "checkpoint": "{{v:AirTankLd.Compressor=true,AirTankLd.LowAir=true@200|Compressor ON and LowAir ON}} at {{t:200}} ms; {{v:AirTankLd.Compressor=true,AirTankLd.LowAir=false@500|Compressor ON and LowAir OFF}} at {{t:500}} ms; {{v:AirTankLd.Compressor=false,AirTankLd.LowAir=false@900|both OFF}} at {{t:900}} ms, because the pressure reached 8.0 bar at {{t:710}} ms and is still above 6.0 bar."
     },
     {
@@ -29,13 +29,13 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
+      "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, which reads Compressor and LowAir, and lists every assertion that failed.",
       "checkpoint": "The scenario is named AirTankLd and contains {{assertions}} assertions."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Compressor and LowAir in the trace; Run follows the scenario's events. The compressor starts at {{t:100}} ms, LowAir goes OFF at {{t:310}} ms, when the pressure reaches 4.0 bar, and the compressor stops at {{t:710}} ms, at 8.0 bar. While it rests, the air in use takes the pressure down, and it starts again at {{t:1130}} ms, below 6.0 bar. It stops at {{t:1340}} ms, starts at {{t:1760}} ms and stops at {{t:1850}} ms, when Run goes OFF. With Run OFF it does not start again, and LowAir comes ON at {{t:2430}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Compressor and LowAir in the trace; Run follows the scenario's events. The compressor starts at {{t:100}} ms, LowAir goes OFF at {{t:260}} ms, when the pressure reaches 3.5 bar, and the compressor stops at {{t:710}} ms, at 8.0 bar. While it rests, the air in use takes the pressure down, and it starts again at {{t:1130}} ms, below 6.0 bar. It stops at {{t:1340}} ms, starts at {{t:1760}} ms and stops at {{t:1850}} ms, when Run goes OFF. With Run OFF it does not start again, and LowAir comes ON at {{t:2530}} ms.",
       "checkpoint": "While Run was ON the compressor started only below 6.0 bar and stopped only at 8.0 bar, and after {{t:1850}} ms it stayed OFF."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Draw seven rungs. Rung 1: a contact Compressor and an ADD box with Raw and 32 into Raw. Rung 2: a normally closed contact Compressor and a SUB box with Raw and 16 into Raw. Rung 3: a SUB box with Raw and 800 into Live, a MUL box with Live and 100 into Scaled and a DIV box with Scaled and 3200 into Pressure, in that order. Rung 4: an LT box with Pressure and 60 and a set coil Demand. Rung 5: a GE box with Pressure and 80 and a reset coil Demand. Rung 6: the contacts Run and Demand and the coil Compressor. Rung 7: an LT box with Pressure and 40 and the coil LowAir. Demand remembers that the tank asks for air from the lower limit to the upper one, and Run only decides whether the motor may answer it."
+      "text": "Draw seven rungs. Rung 1: a contact Compressor and an ADD box with Raw and 32 into Raw. Rung 2: a normally closed contact Compressor and a SUB box with Raw and 16 into Raw. Rung 3: a SUB box with Raw and 800 into Live, a MUL box with Live and 100 into Scaled and a DIV box with Scaled and 3200 into Pressure, in that order. Rung 4: an LT box with Pressure and 60 and a set coil Demand. Rung 5: a GE box with Pressure and 80 and a reset coil Demand. Rung 6: the contacts Run and Demand and the coil Compressor. Rung 7: an LT box with Pressure and 35 and the coil LowAir. Demand remembers that the tank asks for air from the lower limit to the upper one, and Run only decides whether the motor may answer it."
     }
   ],
   "faultCases": [

@@ -26,9 +26,9 @@ rung: 3
 caption: Counts to tenths of a degree, in four boxes, the zero, the two spans and the lowest value
 ```
 
-Work out the counts of 1312 by hand. `Live` is 1312 - 800 = 512. `Scaled` is 512 * 500 = 256 000, which already does not fit in an `INT`. `Tenths` is 256 000 / 3200 = 80, and `Temp` is 80 - 300 = -220, that is -22.0 °C. At full scale the product is 3200 * 500 = 1 600 000, so `Scaled` is a `DINT`.
+Work out the counts of 1312 by hand. `Offset` is 1312 - 800 = 512. `Product` is 512 * 500 = 256 000, which already does not fit in an `INT`. `Tenths` is 256 000 / 3200 = 80, and `Temp` is 80 - 300 = -220, that is -22.0 °C. At full scale the product is 3200 * 500 = 1 600 000, so `Product` is a `DINT`.
 
-In this lab two buttons stand in for the transmitter: each press of `Warmer` adds 64 counts, which are 1.0 °C, and each press of `Colder` takes 64 counts away. The freezer starts at 1312 counts. Press `Warmer` four times, watching the lamp, then press `Colder` once.
+In the try-it below, two buttons stand in for the transmitter: each press of `Warmer` adds 64 counts, which are 1.0 °C, and each press of `Colder` takes 64 counts away. The freezer starts at 1312 counts. Press `Warmer` four times, watching the lamp, then press `Colder` once.
 
 ```ld-try
 src: reading/freezer.ld.json
@@ -77,7 +77,7 @@ options:
 ```
 
 ```quiz
-question: In the freezer, Scaled is Live times 500. Why is it a DINT?
+question: In the freezer, Product is Offset times 500. Why is it a DINT?
 options:
   - { text: 'At full scale it is 1 600 000, far above the 32767 that an INT holds', correct: true, feedback: 'Right. An INT would wrap around with no error and the temperature would be wrong.' }
   - { text: 'Because the temperature can be negative', feedback: 'An INT holds negative numbers too. The problem is the size of the product.' }
@@ -86,4 +86,4 @@ options:
 
 ## What you will do in the practice
 
-An air tank, a compressor and a transmitter of 4 to 20 mA for 0.0 to 10.0 bar. The starting program has its variables and no rung. You will draw two rungs that stand in for the tank, the rung that turns the counts into tenths of a bar, and the rungs that run the compressor between 6.0 and 8.0 bar while `Run` is ON and light `LowAir` below 4.0 bar. Then press {{ui:learn.check}}. The scenario lasts {{t:2600}} ms: it switches `Run` ON and later OFF.
+An air tank, a compressor and a transmitter of 4 to 20 mA for 0.0 to 10.0 bar. The starting program has its variables and no rung. You will draw two rungs that stand in for the tank, the rung that turns the counts into tenths of a bar, and the rungs that run the compressor between 6.0 and 8.0 bar while `Run` is ON and light `LowAir` below 3.5 bar. Then press {{ui:learn.check}}. The scenario lasts {{t:2800}} ms: it switches `Run` ON and later OFF.

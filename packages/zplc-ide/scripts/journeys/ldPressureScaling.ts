@@ -138,7 +138,7 @@ export const journeysLdPressureScaling: Journey[] = [
       await place(app, 6, 1, 'C', 'Demand');
       await place(app, 6, 2, 'O', 'Compressor');
       await addRung(app, 7);
-      await box(app, 7, 0, 'LT', ['Pressure', '40']);
+      await box(app, 7, 0, 'LT', ['Pressure', '35']);
       await place(app, 7, 1, 'O', 'LowAir');
       await saveAndCheck(app);
     },

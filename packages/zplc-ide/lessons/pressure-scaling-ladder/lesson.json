@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "AirTankLd",
     "path": "tests/air-tank-ld.scenario.json",
-    "sha256": "a54868554eeb4627cec66e56cca2f019f9a3155960faed051df79e01fb3cb2cd"
+    "sha256": "46468910e7dd3fb4e273b221bd30f59ebd3d592fa63546189a58ea3f49f5e04b"
   },
   "regressionScenarios": []
 }

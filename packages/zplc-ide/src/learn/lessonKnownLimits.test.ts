@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect } from 'bun:test';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,6 +14,10 @@ import { PROJECTS_DIRECTORY, loadLessonPackages } from './lessonPackageFiles';
  * LineOk, and LineOk is written by the learner's program from Panel.Ok, so the grade does not force the program to build
  * the text. The two programs below pass 16 of 16. In 2.2 a scenario condition reads AlarmText.Line, and both move to
  * the `wrong` list of lessons/st-strings/checks.json.
+ *
+ * A12 also holds for pressure-scaling-ladder: its scenario reads only the BOOL outputs Compressor and LowAir, so a program with
+ * no scaling rung, whose limits are written in counts (2720, 3360 and 1920 for 6.0, 8.0 and 3.5 bar), passes 18 of 18. In 2.2 a
+ * scenario condition reads Pressure, and it moves to the `wrong` list of lessons/pressure-scaling-ladder/checks.json.
  */
 
 const SWITCHES = 'Case1 := Case1, Case2 := Case2, Case3 := Case3, Case4 := Case4, Case5 := Case5, Case6 := Case6, Standby := Standby';
@@ -91,4 +95,42 @@ describe('known limit A12: the st-strings grade does not read the text', () => {
       LOADED_NATIVE_MS,
     );
   }
+});
+
+/** The reference solution of pressure-scaling-ladder without its scaling rung, each limit compared with Raw in counts. */
+function rawThresholds(): string {
+  const solution = loadLessonPackages().packages.find(({ id }) => id === 'pressure-scaling-ladder')!.manifest.solution;
+  const model = JSON.parse(readFileSync(join(PROJECTS_DIRECTORY, solution.project, solution.program), 'utf8'));
+  const counts: Record<string, string> = { '60': '2720', '80': '3360', '35': '1920' };
+  model.rungs = model.rungs.filter((rung: { grid: Array<Array<{ element: { output?: string } | null }>> }) =>
+    rung.grid.every((row) => row.every((cell) => cell.element?.output !== 'Pressure')),
+  );
+  model.rungs.forEach((rung: { id: string; number: number }, index: number) =>
+    Object.assign(rung, { id: `rung_${index + 1}`, number: index + 1 }),
+  );
+  for (const rung of model.rungs)
+    for (const row of rung.grid)
+      for (const { element } of row) if (element?.operands?.[0] === 'Pressure') element.operands = ['Raw', counts[element.operands[1]]];
+  return `${JSON.stringify(model, null, 2)}\n`;
+}
+
+describe('known limit A12: the pressure-scaling-ladder grade does not read the scaled pressure', () => {
+  itNative(
+    'program "rawThresholds" passes 18 of 18 (in 2.2 it is wrong)',
+    async () => {
+      const air = loadLessonPackages().packages.find(({ id }) => id === 'pressure-scaling-ladder')!;
+      const root = join(workRoot, 'rawThresholds');
+      cpSync(join(PROJECTS_DIRECTORY, air.manifest.starter.project), root, { recursive: true });
+      writeFileSync(join(root, air.manifest.starter.program), rawThresholds());
+      const check = await lessonCheck(root, air.id, { clock });
+      expect(
+        check.ok && {
+          result: check.record.result,
+          assertions: check.record.assertions,
+          failed: check.record.failedAssertions.length,
+        },
+      ).toEqual({ result: 'passed', assertions: { total: 18, passed: 18 }, failed: 0 });
+    },
+    LOADED_NATIVE_MS,
+  );
 });
