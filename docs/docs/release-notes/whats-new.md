@@ -2,7 +2,7 @@
 id: whats-new
 title: What is new in 2.1
 sidebar_label: What is new in 2.1
-description: 'What ZPLC 2.1 adds: the simulated plant, the course, the Studio, AI and agents, the state of the boards, the steps to move from 2.0 and the known limits.'
+description: 'What ZPLC 2.1 adds: the simulated plant, the course, the workbench, AI and agents, the state of the boards, the steps to move from 2.0 and the known limits.'
 tags: [releases, changelog]
 ---
 
@@ -45,7 +45,7 @@ A lesson of a plant has a machine page: a picture of its scene with every part n
 above. **Check** runs your saved program against the scenario of the lesson and publishes the run to the **Test results**
 tab without leaving the lesson. The [course outline](../learn/course-outline.md) lists every lesson.
 
-## The Studio
+## The workbench
 
 - **The Guide.** An open lesson is the **Lesson** view of the right sidebar, beside the editor, with its stages, its hints
   and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution.

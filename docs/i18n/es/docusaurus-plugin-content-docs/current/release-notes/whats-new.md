@@ -2,7 +2,7 @@
 id: whats-new
 title: Qué hay de nuevo en 2.1
 sidebar_label: Qué hay de nuevo en 2.1
-description: 'Qué agrega ZPLC 2.1: la planta simulada, el curso, el Studio, la IA y los agentes, el estado de las placas, los pasos para pasar desde 2.0 y los límites conocidos.'
+description: 'Qué agrega ZPLC 2.1: la planta simulada, el curso, el entorno de trabajo, la IA y los agentes, el estado de las placas, los pasos para pasar desde 2.0 y los límites conocidos.'
 tags: [releases, changelog]
 ---
 
@@ -49,7 +49,7 @@ conectada, como la de arriba. **Comprobar** ejecuta su programa guardado contra 
 ejecución en la pestaña **Resultados de las pruebas** sin salir de la lección. El [esquema del curso](../learn/course-outline.md)
 lista todas las lecciones.
 
-## El Studio
+## El entorno de trabajo
 
 - **La Guía.** Una lección abierta es la vista **Lección** de la barra lateral derecha, junto al editor, con sus etapas,
   sus pistas y **Comprobar**. La etapa Reflexionar se abre cuando la lección se aprueba o cuando usted elige ver la
