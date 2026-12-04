@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "This ladder drives a two-axis carriage with a clamp, a stop blade and two belts that exist only in the scene; a learner board has none of that hardware, so the Ladder version runs in Simulation only.",
-        "es": "Esta escalera gobierna un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación."
+        "es": "Esta escalera gobierna un carro de dos ejes con una pinza, un tope retráctil y dos cintas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

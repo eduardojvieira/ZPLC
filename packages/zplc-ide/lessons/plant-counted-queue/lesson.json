@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "Three boxes are loaded and unloaded by a simulated emitter and belt, and a learner board cannot provide boxes for the two counters to count.",
-        "es": "Tres cajas se cargan y descargan con un emisor y una banda simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores."
+        "es": "Tres cajas se cargan y descargan con un emisor y una cinta simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

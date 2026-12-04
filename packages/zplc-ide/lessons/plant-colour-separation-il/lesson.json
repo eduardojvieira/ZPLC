@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-colour-separation-il",
-  "version": 7,
+  "version": 8,
   "order": 162,
   "module": 16,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson needs a stop blade, a colour sensor, a pusher and two bins to sort workpieces; a learner board has none of them, and the scene supplies all of them.",
-        "es": "La lección necesita una cuchilla de parada, un sensor de color, un empujador y dos contenedores para clasificar piezas; una placa del estudiante no tiene ninguno, y la escena los aporta todos."
+        "es": "La lección necesita un tope retráctil, un sensor de color, un empujador y dos contenedores para clasificar piezas; una placa del estudiante no tiene ninguno, y la escena los aporta todos."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",

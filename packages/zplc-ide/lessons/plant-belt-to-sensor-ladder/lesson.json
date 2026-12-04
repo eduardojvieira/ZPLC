@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The Ladder rungs of this lesson drive a belt and read a sensor that only the simulated scene provides; a learner board has no belt, no box and no far-end sensor for the contacts to read.",
-        "es": "Los peldaños de esta lección gobiernan una banda y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene banda, caja ni sensor en el extremo para que los contactos lean."
+        "es": "Los peldaños de esta lección gobiernan una cinta y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene cinta, caja ni sensor en el extremo para que los contactos lean."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

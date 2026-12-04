@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-height-turntable",
-  "version": 4,
+  "version": 5,
   "order": 165,
   "module": 16,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson needs a light array that measures height, a turntable and three outfeed belts; a learner board has none of them, and the scene supplies all three.",
-        "es": "La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres bandas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres."
+        "es": "La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres cintas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",

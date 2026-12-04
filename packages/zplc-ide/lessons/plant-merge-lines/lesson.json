@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-merge-lines",
-  "version": 5,
+  "version": 6,
   "order": 142,
   "module": 14,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "Two feeders, two blades and a merge zone exist only in the simulated scene, and a learner board cannot provide the boxes that must be arbitrated.",
-        "es": "Dos alimentadores, dos cuchillas y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar."
+        "es": "Dos alimentadores, dos topes retráctiles y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

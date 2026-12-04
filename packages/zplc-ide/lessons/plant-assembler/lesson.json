@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The chart reads eight inputs and drives fourteen outputs, with a vacuum pad and three belts; the learner boards have four inputs, and the pad and the parts exist only in the simulated scene.",
-        "es": "El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres bandas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada."
+        "es": "El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres cintas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

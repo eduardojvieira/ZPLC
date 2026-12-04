@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The two CTU blocks of this lesson count boxes that a simulated emitter and belt supply; a learner board has no boxes to pass the sensor contacts, so the counts could never reach their presets.",
-        "es": "Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una banda simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos."
+        "es": "Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una cinta simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

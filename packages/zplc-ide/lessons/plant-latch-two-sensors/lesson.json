@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The box travels from sensor A to sensor B on a simulated belt; a learner board has no belt to carry it between the two sensors.",
-        "es": "La caja viaja del sensor A al sensor B sobre una banda simulada; una placa del estudiante no tiene una banda que la lleve entre los dos sensores."
+        "es": "La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The set and reset coils of this lesson hold a belt between two sensors that exist only in the simulated scene; a learner board has no belt to carry a box from the first contact to the second.",
-        "es": "Las bobinas de activación y de borrado de esta lección mantienen una banda entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene banda que lleve una caja del primer contacto al segundo."
+        "es": "Las bobinas de activación y de borrado de esta lección mantienen una cinta entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene cinta que lleve una caja del primer contacto al segundo."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

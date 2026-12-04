@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-colour-separation",
-  "version": 6,
+  "version": 7,
   "order": 161,
   "module": 16,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson needs an infeed belt, a colour sensor, a pusher and two bins; a learner board has none of them, and the scene supplies all four.",
-        "es": "La lección necesita una banda de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro."
+        "es": "La lección necesita una cinta de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
