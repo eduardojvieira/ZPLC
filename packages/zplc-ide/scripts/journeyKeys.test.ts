@@ -16,6 +16,7 @@ import {
   lostKeyNote,
   KEY_RECORDER_NAME,
   KEY_RECORDER_SOURCE,
+  typeSettle,
   type KeyDump,
   type Keydown,
   type KeyMark,
@@ -352,4 +353,20 @@ describe('a lost key against an ignored one', () => {
       }),
     ).toEqual(['  active element: button#editor-tab-x', '  keydown 3 Enter (Enter) -> input prevented=true hasFocus=false t=1000']);
   });
+});
+
+test('typing waits for the text in a readable field, and one frame elsewhere', async () => {
+  const settle = (activeElement: unknown) =>
+    new Function('document', 'requestAnimationFrame', 'setTimeout', `return ${typeSettle('2\n5', 50)}`)(
+      { activeElement },
+      (callback: () => void) => callback(),
+      setTimeout,
+    ) as Promise<string>;
+  const field = (tagName: string, value: string, inMonaco = false) => ({ tagName, value, closest: () => (inMonaco ? {} : null) });
+  expect(await settle(field('INPUT', '25'))).toBe('reached');
+  expect(await settle(field('TEXTAREA', 'x2\n5'))).toBe('reached');
+  expect(await settle(field('INPUT', ''))).toBe('late');
+  expect(await settle(field('TEXTAREA', '', true))).toBe('frame'); // Monaco's input area
+  expect(await settle(field('BUTTON', ''))).toBe('frame');
+  expect(await settle({ tagName: 'DIV', isContentEditable: true, textContent: 'a2\n5', closest: () => null })).toBe('reached');
 });

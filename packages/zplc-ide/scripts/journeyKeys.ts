@@ -169,3 +169,142 @@ export async function pressShortcut(
   const press = [...parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)), arrow[name] ?? name].join('+');
   await (parts.includes('Mod') ? pressMod(app as App, press, platform) : app.press(press));
 }
+
+/** One keydown as the page received it (the journeys' recorder, installed by journeyApp.ts). */
+export interface Keydown {
+  seq: number;
+  key: string;
+  code: string;
+  /** `tag[role=…][data-testid=…]#id` of the event's target. */
+  target: string;
+  /** Whether a handler of the page prevented it, read once the event is over (null until then). */
+  defaultPrevented: boolean | null;
+  time: number;
+  hasFocus: boolean;
+}
+/** The recorder's position before a key is sent: the document it lives in and how many keydowns it has seen. */
+export interface KeyMark {
+  document: string;
+  count: number;
+}
+export interface KeyRead {
+  document: string;
+  entries: Keydown[];
+}
+export interface KeyDump {
+  entries: Keydown[];
+  active: string;
+}
+
+/** A non-enumerable property of the page's window: the product never lists or reads it. */
+export const KEY_RECORDER_NAME = '__zplcJourneyKeydowns';
+/**
+ * The recorder: one passive capture-phase keydown listener on the window that keeps the last 20 keydowns. It never prevents or stops
+ * anything. Installing it twice in one document does nothing.
+ */
+export const KEY_RECORDER_SOURCE = `
+if (!Object.prototype.hasOwnProperty.call(window, ${JSON.stringify(KEY_RECORDER_NAME)})) {
+  const ring = [];
+  let count = 0;
+  const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const describe = (el) => {
+    if (!el || !el.tagName) return String(el && el.nodeName ? el.nodeName : el);
+    const role = el.getAttribute('role');
+    const testId = el.getAttribute('data-testid');
+    return el.tagName.toLowerCase() + (role ? '[role=' + role + ']' : '') + (testId ? '[data-testid=' + testId + ']' : '') +
+      (el.id ? '#' + el.id : '');
+  };
+  const since = (after) => ({ document: id, entries: ring.filter((entry) => entry.seq > after) });
+  window.addEventListener('keydown', (event) => {
+    const entry = { seq: ++count, key: event.key, code: event.code, target: describe(event.target), defaultPrevented: null,
+      time: Date.now(), hasFocus: document.hasFocus() };
+    ring.push(entry);
+    if (ring.length > 20) ring.shift();
+    setTimeout(() => { entry.defaultPrevented = event.defaultPrevented; }, 0);
+  }, { capture: true, passive: true });
+  Object.defineProperty(window, ${JSON.stringify(KEY_RECORDER_NAME)}, { enumerable: false, value: Object.freeze({
+    mark: () => ({ document: id, count }),
+    wait: (after, key, ms) => new Promise((resolve) => {
+      const started = Date.now();
+      const check = () => {
+        const read = since(after);
+        if (read.entries.some((entry) => entry.key.toLowerCase() === key.toLowerCase()) || Date.now() - started >= ms) resolve(read);
+        else setTimeout(check, 10);
+      };
+      check();
+    }),
+    dump: () => ({ entries: ring.slice(), active: describe(document.activeElement) }),
+  }) });
+}`;
+const recorder = `window[${JSON.stringify(KEY_RECORDER_NAME)}]`;
+/**
+ * The mark before a key, or null when the key cannot be followed: no recorder, or the focus is in a select (its native popup takes the
+ * keys) or in a frame (the keys go to another window).
+ */
+export const KEY_MARK = `(() => { const tag = document.activeElement?.tagName; return !${recorder} || ['SELECT', 'IFRAME', 'OBJECT', 'EMBED'].includes(tag) ? null : ${recorder}.mark(); })()`;
+/** Waits in the page, at most `ms`, for a keydown of `key` after the mark. */
+export const keyWait = (mark: KeyMark, key: string, ms: number) =>
+  `${recorder}?.wait(${mark.count}, ${JSON.stringify(key)}, ${ms}) ?? null`;
+export const KEY_DUMP = `${recorder}?.dump() ?? null`;
+
+export type KeyArrival = 'received' | 'missing' | 'unreadable';
+/** Whether a keydown of `key` reached the page after the mark; a different document (the key closed or reloaded it) tells nothing. */
+export function keyArrival(mark: KeyMark, read: KeyRead | undefined, key: string): KeyArrival {
+  if (!read || read.document !== mark.document) return 'unreadable';
+  return read.entries.some((entry) => entry.seq > mark.count && entry.key.toLowerCase() === key.toLowerCase()) ? 'received' : 'missing';
+}
+
+export const lostKeyNote = (chord: string) => `key ${chord} never reached the page; sent again`;
+
+/**
+ * Sends a key and checks that its keydown reached the page. A key the page never received is sent once more, and the run says so; a
+ * key the page received is never sent again, so a key the product ignores stays its failure. When the recorder cannot be read, the key
+ * is sent once, as before the recorder.
+ */
+export async function deliverKey(
+  io: {
+    mark(): Promise<KeyMark | undefined>;
+    send(): Promise<void>;
+    read(mark: KeyMark): Promise<KeyRead | undefined>;
+    note(text: string): void;
+  },
+  chord: string,
+  key: string,
+): Promise<KeyArrival> {
+  const mark = await io.mark();
+  await io.send();
+  if (!mark) return 'unreadable';
+  const arrival = keyArrival(mark, await io.read(mark), key);
+  if (arrival === 'missing') {
+    io.note(lostKeyNote(chord));
+    await io.send();
+  }
+  return arrival;
+}
+
+/** The lines a failed journey prints: the focused element and the last keydowns the page received. */
+export function keydownLines(dump: KeyDump | undefined | null): string[] {
+  if (!dump) return ['  keydowns: recorder not readable'];
+  return [
+    `  active element: ${dump.active}`,
+    ...dump.entries.map(
+      (entry) =>
+        `  keydown ${entry.seq} ${entry.key} (${entry.code}) -> ${entry.target} prevented=${entry.defaultPrevented} ` +
+        `hasFocus=${entry.hasFocus} t=${entry.time}`,
+    ),
+  ];
+}
+
+/**
+ * Run in the page right after text was inserted: waits, at most `ms`, until the focused field shows the text, when the field is an input,
+ * a textarea or a contenteditable whose value can be read (Monaco's hidden textarea cannot); otherwise for one animation frame.
+ */
+export const typeSettle = (text: string, ms: number) =>
+  `(async () => { const field = document.activeElement; const tag = field?.tagName; ` +
+  `const frame = () => new Promise((resolve) => { requestAnimationFrame(() => resolve()); setTimeout(resolve, 100); }); ` +
+  `if (!field || field.closest?.('.monaco-editor') || !(tag === 'INPUT' || tag === 'TEXTAREA' || field.isContentEditable)) ` +
+  `{ await frame(); return 'frame'; } ` +
+  `const want = tag === 'INPUT' ? ${JSON.stringify(text)}.replace(/[\\r\\n]/g, '') : ${JSON.stringify(text)}.replace(/\\r\\n/g, '\\n'); ` +
+  `const started = Date.now(); while (Date.now() - started < ${ms}) { ` +
+  `if (String((field.isContentEditable ? field.textContent : field.value) ?? '').includes(want)) return 'reached'; ` +
+  `await new Promise((resolve) => setTimeout(resolve, 10)); } return 'late'; })()`;
