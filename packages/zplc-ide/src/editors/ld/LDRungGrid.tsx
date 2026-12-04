@@ -28,6 +28,7 @@ import LDElement, { CELL_WIDTH, CELL_HEIGHT, WIRE_Y, COLORS, type DebugValuesMap
 import { cellElement } from '../../models/sourceElements';
 import type { ElementState } from '../../monitoring/elementStates';
 import { parseLDDropData, DRAG_MIME_TYPE, type LDDropData } from './ldDragData';
+import type { ProjectBlock } from '../../models/projectBlocks';
 import { t } from '../../i18n';
 import { Button } from '../../ui';
 import { PowerRail, VerticalLink, BranchConnector, DropZone, RungHeader, RAIL_WIDTH, PADDING, STROKE_WIDTH } from './LDRungParts';
@@ -53,6 +54,7 @@ interface LDRungGridProps {
   elementStates?: ReadonlyMap<string, ElementState>;
   /** Full debug values map for rich value display on elements */
   debugValues?: DebugValuesMap;
+  projectBlocks?: readonly ProjectBlock[];
   /** An item of the toolbox was dropped on an empty cell: the editor inserts it, as it does for the keyboard (LNG-012). */
   onInsert?: (item: LDDropData, row: number, col: number) => void;
   /** The cell of the keyboard cursor, when it is in this rung. */
@@ -76,6 +78,7 @@ export default function LDRungGrid({
   readOnly = false,
   elementStates,
   debugValues,
+  projectBlocks,
   onInsert,
   cursor,
   onCursor,
@@ -494,6 +497,7 @@ export default function LDRungGrid({
                         selected={cell.element.id === selectedElementId}
                         energized={isElementEnergized(cell.element, rowIdx, colIdx)}
                         debugValues={debugValues}
+                        projectBlocks={projectBlocks}
                         onClick={readOnly ? undefined : () => handleElementClick(cell.element!)}
                         draggable={!readOnly}
                         onDragStart={handleElementDragStart}
