@@ -18,6 +18,7 @@ import productManifest from '../../../../package.json';
 import type { GradeRecord } from '../../shared/learnProgressModel';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { createNativeScenarioSession } from '../cli/nativeScenarioRuntime';
+import { testPreview } from '../cli/testPreview';
 import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidence } from '../cli/toolApi';
 import { artifactEvidence, evidence } from '../cli/toolEvidence';
 import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
@@ -120,6 +121,7 @@ type LessonRun =
   | {
       finished: true;
       evidence: ToolEvidence;
+      testResult: TestRunResult;
       zplcSha256: string;
       traceSha256: string;
       trace: TraceSample[];
@@ -134,6 +136,7 @@ type LessonRun =
  */
 async function runSceneLesson(
   root: string,
+  lesson: LessonIndexEntry,
   scenarioInput: { scene: { file: string; map: string } },
   options: TestsRunOptions,
 ): Promise<LessonRun> {
@@ -190,9 +193,43 @@ async function runSceneLesson(
     const traceBytes = new TextEncoder().encode(JSON.stringify(result.trace));
     const trace = artifactEvidence('trace', traceBytes);
     const failures = result.passed ? [] : [problem('SCENARIO_ASSERTION_FAILED', file, 'A scenario assertion failed')];
+    const runEvidence = evidence('scenario-run', result.passed ? 'passed' : 'failed', failures, [zplc, trace]);
+    const preview = testPreview(
+      [
+        {
+          id: lesson.scenario.id,
+          path: lesson.scenario.path,
+          passed: result.passed,
+          trace: result.trace,
+          assertions: result.assertions,
+        },
+      ],
+      trace.sha256,
+    );
+    const testResult: TestRunResult = result.passed
+      ? {
+          ok: true,
+          summary: {
+            backend: 'native-posix',
+            mode: 'logical-cyclic-task-set-scan',
+            scenarios: [
+              {
+                id: lesson.scenario.id,
+                path: lesson.scenario.path,
+                passed: true,
+                traceSha256: trace.sha256,
+                traceByteLength: trace.byteLength,
+              },
+            ],
+          },
+          evidence: runEvidence,
+          preview,
+        }
+      : { ok: false, evidence: runEvidence, preview };
     return {
       finished: true,
-      evidence: evidence('scenario-run', result.passed ? 'passed' : 'failed', failures, [zplc, trace]),
+      evidence: runEvidence,
+      testResult,
       zplcSha256: zplc.sha256,
       traceSha256: trace.sha256,
       trace: result.trace as TraceSample[],
@@ -239,7 +276,7 @@ export interface LessonCheckOptions extends TestsRunOptions {
   lessons?: readonly LessonIndexEntry[];
 }
 export type LessonCheckResult =
-  | { ok: true; record: GradeRecord; evidence: ToolEvidence }
+  | { ok: true; record: GradeRecord; evidence: ToolEvidence; testResult: TestRunResult }
   | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence };
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
@@ -266,13 +303,21 @@ async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uin
     /* the preview holds the failing samples; the record then carries less of the trace */
   }
   if (trace.length === 0) trace = (result.preview?.scenarios[0]?.samples ?? []).map(({ atMs, outputs }) => ({ atMs, outputs }));
-  return { finished: true, evidence: result.evidence, zplcSha256: zplc.sha256, traceSha256: traceArtifact.sha256, trace, assertions };
+  return {
+    finished: true,
+    evidence: result.evidence,
+    testResult: result,
+    zplcSha256: zplc.sha256,
+    traceSha256: traceArtifact.sha256,
+    trace,
+    assertions,
+  };
 }
 
 /** A lesson that names a scene runs on the scene of the learner's project; any other lesson runs as it did in 2.0. */
 function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
   return lesson.scene
-    ? runSceneLesson(root, JSON.parse(lesson.scenario.canonical) as { scene: { file: string; map: string } }, options)
+    ? runSceneLesson(root, lesson, JSON.parse(lesson.scenario.canonical) as { scene: { file: string; map: string } }, options)
     : runPlantLesson(root, lesson, bytes, options);
 }
 
@@ -300,5 +345,5 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
     trace,
     traceSha256: lessonRun.traceSha256,
   });
-  return { ok: true, record, evidence: lessonRun.evidence };
+  return { ok: true, record, evidence: lessonRun.evidence, testResult: lessonRun.testResult };
 }

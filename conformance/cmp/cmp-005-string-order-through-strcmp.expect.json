@@ -1,0 +1,21 @@
+{
+  "requirement": "CMP-005",
+  "title": "STRCMP orders two STRING values: -1 before, 0 equal, 1 after, and a prefix is before the longer text",
+  "matrix": ["functions.string-functions"],
+  "note": "The order of two texts is STRCMP(a, b) compared with 0; the operators < > <= >= are not defined on STRING",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    { "at": "%QW0", "type": "INT", "value": -1 },
+    { "at": "%QW1", "type": "INT", "value": 1 },
+    { "at": "%QW2", "type": "INT", "value": 0 },
+    { "at": "%QW3", "type": "INT", "value": -1 },
+    { "at": "%QW4", "type": "INT", "value": 1 },
+    { "at": "%QW5", "type": "INT", "value": 1 },
+    { "at": "%QX12.0", "type": "BOOL", "value": true },
+    { "at": "%QX12.1", "type": "BOOL", "value": false },
+    { "at": "%QX12.2", "type": "BOOL", "value": true },
+    { "at": "%QX12.3", "type": "BOOL", "value": false }
+  ],
+  "warnings": []
+}

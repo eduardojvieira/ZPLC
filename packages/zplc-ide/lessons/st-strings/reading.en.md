@@ -18,13 +18,13 @@ A variable keeps only the characters it can hold. When `CONCAT` gives a longer t
 
 Two texts are equal with `=` when they have the same characters in the same order, and different with `<>`. The case counts: in a run, `'a' = 'A'` was FALSE and `'FAN-1' <> 'FAN-7'` was TRUE.
 
-Do not order texts with `<`, `>`, `<=` or `>=`: they do not compare the characters. In runs, `'A' < 'B'` was TRUE in a program of its own, and `'B' < 'A'` was TRUE in another. Both programs were built without a message; a later version of ZPLC may refuse them. To order two texts, use `STRCMP(A, B)`, which gave -1 for `'A'` and `'B'`, 1 for `'B'` and `'A'`, and 0 for two equal texts.
+Do not order texts with `<`, `>`, `<=` or `>=`: they are not defined on texts, and the build stops with "The operator < is not defined on STRING values: compare their order with STRCMP, which gives -1, 0 or 1, as in STRCMP(a, b) < 0". To order two texts, use `STRCMP(A, B)`, which gave -1 for `'A'` and `'B'`, 1 for `'B'` and `'A'`, and 0 for two equal texts.
 
 ## A number is not a text
 
-ZPLC has no function that turns a number into a text. `Tag := N;` with `N : INT` was refused with "Cannot assign N to 'Tag' of type STRING[5]: it is not a string", and `INT_TO_STRING(42)` was refused in the same way.
+ZPLC has no function that turns a number into a text. `Tag := N;` with `N : INT` is refused with "Cannot assign N to 'Tag' of type STRING[5]: it is not a string", and `INT_TO_STRING(42)` with "There is no function 'INT_TO_STRING'", followed by the nearest names that do exist.
 
-`CONCAT` does not turn a number into text either. With `N : INT`, `CONCAT('FAN-', N)` does not add the digits of `N`: in runs, a 7 added nothing, a 0 added one character that is not a digit while the first input was ON, and a -1 stopped the run. `CONCAT('A', 'B', 'C')` gave `'AB'`: the third text was not joined. Those programs were built without a message; a later version of ZPLC may refuse them. Give `CONCAT` two texts and nothing else.
+`CONCAT` does not turn a number into text either. With `N : INT`, `CONCAT('FAN-', N)` is refused with "CONCAT argument 2 ('N') is an INT, not a STRING (parameter S2)". `CONCAT('A', 'B', 'C')` is refused too: `CONCAT` takes two texts, and three are joined with two calls, `CONCAT(CONCAT('A', 'B'), 'C')`. Give `CONCAT` two texts and nothing else.
 
 One way to get the text of a digit is to look it up in the ten digits written out as a text. `MID(S, POS, N)` gives `N` characters of `S` from the position `POS`, and the first character is at position 1. In ZPLC the position comes before the number of characters, the reverse of IEC 61131-3. `MID('HELLO', 2, 3)` is `'ELL'`. So `MID('0123456789', D + 1, 1)` is the character of the digit `D`: for 7 it is the one at position 8, `'7'`. It gives one character, for one digit from 0 to 9.
 
@@ -64,8 +64,8 @@ The label is built again on every scan, because the statement runs on every scan
 ## Common mistakes
 
 - Expecting an error when a text does not fit. There is none: the end of the text is cut off, and the program goes on.
-- Giving a number to `CONCAT`. It does not add the digits of the number.
-- Giving `CONCAT` three texts. The third is not joined.
+- Giving a number to `CONCAT`. It does not add the digits of the number: the build stops.
+- Giving `CONCAT` three texts. The build stops: join them with two calls, `CONCAT(CONCAT(A, B), C)`.
 - Ordering texts with `<`, `>`, `<=` or `>=`. Use `STRCMP`, and use `=` and `<>` to ask whether two texts are the same.
 - Forgetting that positions start at 1. A lookup one place early gives the digit before, with no error. `MID('0123456789', 0, 1)` gave `'0'`, the same as position 1.
 - Looking up a position past the end of the text. `MID('0123456789', 11, 1)` gave an empty text, with `LEN` 0, and no error.
@@ -83,7 +83,7 @@ options:
 ```quiz
 question: "N is an INT that holds 7. Does Tag := CONCAT('FAN-', N); put FAN-7 in Tag?"
 options:
-  - { text: "No. CONCAT joins two texts, and N is a number", correct: true, feedback: "Right. CONCAT does not turn a number into its digits. In the run, Tag held 'FAN-' and LEN was 4." }
+  - { text: "No. CONCAT joins two texts, and N is a number", correct: true, feedback: "Right. CONCAT does not turn a number into its digits: the build stops, because N is not a text." }
   - { text: "Yes. CONCAT converts the number to its digits", feedback: "CONCAT does not convert a number. ZPLC has no function for that." }
   - { text: "Yes, because 7 is one digit", feedback: "The number of digits makes no difference: the digit has to be a text, such as the character that MID takes from '0123456789'." }
 ```
@@ -92,7 +92,7 @@ options:
 question: "How do you ask whether two texts are the same?"
 options:
   - { text: "With = (or <> for different). The case counts.", correct: true, feedback: "Yes. In the run, 'a' = 'A' was FALSE." }
-  - { text: "With < and >, which also tell which one comes first", feedback: "They do not compare the characters: 'A' < 'B' was TRUE in one run and 'B' < 'A' was TRUE in another. STRCMP orders texts." }
+  - { text: "With < and >, which also tell which one comes first", feedback: "They are not defined on texts: the build stops on them. STRCMP orders texts." }
   - { text: "With LEN: two texts are the same when their lengths are the same", feedback: "'FAN-1' and 'FAN-7' have the same length and are different texts." }
 ```
 

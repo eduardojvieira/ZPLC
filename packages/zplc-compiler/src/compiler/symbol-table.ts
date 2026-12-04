@@ -18,6 +18,7 @@ import type {
     VarSectionValue,
     IOAddress,
     VarDecl,
+    MethodDecl,
     Program,
     ArrayType,
     PointerType,
@@ -441,7 +442,7 @@ export class SymbolTable {
     /**
      * VAR_EXTERNAL: the name refers to a VAR_GLOBAL variable declared elsewhere and takes no storage (CMP-030).
      */
-    private linkExternal(decl: VarDecl): Symbol {
+    linkExternal(decl: VarDecl): Symbol {
         const global = this.symbols.get(decl.name);
         const at = [decl.line, decl.column, decl.line, decl.column + decl.name.length] as const;
         if (!global) {
@@ -1266,6 +1267,39 @@ export function buildSymbolTable(unit: CompilationUnit | Program, workMemoryBase
                 for (const decl of globalBlock.variables) {
                     table.add(decl, { sourceRef: globalBlock.sourceRef });
                 }
+            }
+
+            // A VAR_EXTERNAL of a function block or method names a global: it is checked as the one of a program is (CMP-030).
+            // Neither takes storage for it, and reads and writes the global.
+            // A variable of the block (its own or inherited) or of the method has the name already: the external would be ignored.
+            const linkExternals = (externals: VarDecl[] | undefined, taken: string[]): void => {
+                for (const external of externals ?? []) {
+                    if (taken.some((name) => name.toUpperCase() === external.name.toUpperCase())) {
+                        throw new CodegenError(
+                            'DUPLICATE_DECLARATION',
+                            `Symbol '${external.name}' already defined`,
+                            external.line,
+                            external.column,
+                            external.line,
+                            external.column + external.name.length,
+                        );
+                    }
+                    table.linkExternal(external);
+                }
+            };
+            const ownNames = (method: MethodDecl): string[] => [
+                method.name,
+                ...[...method.inputs, ...method.outputs, ...method.locals].map((each) => each.name),
+            ];
+            for (const block of unit.functionBlocks) {
+                currentFile = block.sourceRef;
+                const members = [...(table.getFBDefinition(block.name)?.members.keys() ?? [])];
+                linkExternals(block.externals, members);
+                for (const method of block.methods) linkExternals(method.externals, [...members, ...ownNames(method)]);
+            }
+            for (const iface of unit.interfaces ?? []) {
+                currentFile = iface.sourceRef;
+                for (const method of iface.methods) linkExternals(method.externals, ownNames(method));
             }
 
             // 4. Process functions (inputs and locals). Each function is a scope of its own (CMP-034): its variables

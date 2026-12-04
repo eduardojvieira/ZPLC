@@ -54,7 +54,9 @@ export function checkDeclaredTypes(unit: CompilationUnit | Program): CodegenErro
         });
     };
     const method = (owner: string, declaration: MethodDecl): void => {
-        for (const each of [...declaration.inputs, ...declaration.outputs, ...declaration.locals]) variable(each);
+        for (const each of [...declaration.inputs, ...declaration.outputs, ...declaration.locals, ...(declaration.externals ?? [])]) {
+            variable(each);
+        }
         if (declaration.returnType !== null) {
             declarations.push({
                 type: declaration.returnType,
@@ -67,7 +69,15 @@ export function checkDeclaredTypes(unit: CompilationUnit | Program): CodegenErro
     const block = (declaration: FunctionBlockDecl): void => {
         file = declaration.sourceRef;
         known.add(declaration.name.toUpperCase());
-        for (const each of [...declaration.inputs, ...declaration.outputs, ...declaration.inouts, ...declaration.locals]) variable(each);
+        for (const each of [
+            ...declaration.inputs,
+            ...declaration.outputs,
+            ...declaration.inouts,
+            ...declaration.locals,
+            ...(declaration.externals ?? []),
+        ]) {
+            variable(each);
+        }
         for (const each of declaration.methods) method(declaration.name, each);
     };
 
