@@ -3,8 +3,10 @@
  * the expected and the observed value (LRN-026). The Tests surface, the results panel and the Trace tab stay closed.
  */
 import { FlaskConical, Info } from 'lucide-react';
+import { runCommand } from '../../commands/bus';
 import { describeFailure } from '../../learn/gradeRecord';
 import { useT } from '../../i18n';
+import { Button } from '../../ui';
 import type { LearnLessonGrade, LearnLocale, learnLessonCatalog } from '../learnLesson';
 import { TestVerdict } from '../TestVerdict';
 
@@ -23,7 +25,15 @@ export function GuideResult({ grade, checkAvailable, lesson, locale }: GuideResu
     grade.kind === 'passed'
       ? { title: t('learn.grade.passed.title'), body: tn('learn.grade.passed.body', grade.assertions, { scenario }) }
       : grade.kind === 'failed'
-        ? { title: t('learn.grade.failed.title'), body: tn('learn.grade.failed.body', grade.assertions, { scenario }) }
+        ? {
+            title: t('learn.grade.failed.title'),
+            body: tn('learn.grade.failed.body', grade.assertions, {
+              scenario,
+              tab: t('u2Panel.testResults'),
+              details: t('u2Tests.details.title'),
+              evidence: t('console.scenarioEvidenceRecordedTest'),
+            }),
+          }
         : grade.kind === 'unrelated'
           ? { title: t('learn.grade.unrelated.title'), body: t('learn.grade.unrelated.body', { scenario }) }
           : grade.kind === 'unavailable'
@@ -69,23 +79,30 @@ export function GuideResult({ grade, checkAvailable, lesson, locale }: GuideResu
             </p>
           )}
           {grade.kind === 'failed' && (
-            <ul
-              data-learn-failures
-              aria-label={t('learn.failedAssertions')}
-              className="mt-2 space-y-1 text-xs leading-5 text-[var(--color-surface-300)]"
-            >
-              {grade.failures.map((failure) => (
-                <li key={failure.index}>
-                  {describeFailure(failure, lesson.scenario.expectations[failure.index], locale)}
-                  {failure.trace && (
-                    <>
-                      {' '}
-                      · <code className="break-all text-[var(--color-surface-400)]">{failure.trace.uri}</code>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul
+                data-learn-failures
+                aria-label={t('learn.failedAssertions')}
+                className="mt-2 space-y-1 text-xs leading-5 text-[var(--color-surface-300)]"
+              >
+                {grade.failures.map((failure) => (
+                  <li key={failure.index}>
+                    {describeFailure(failure, lesson.scenario.expectations[failure.index], locale)}
+                    {failure.trace && (
+                      <>
+                        {' '}
+                        · <code className="break-all text-[var(--color-surface-400)]">{failure.trace.uri}</code>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2">
+                <Button variant="secondary" size="sm" data-learn-open-test-results onClick={() => void runCommand('view.testResults')}>
+                  {t('command.view.testResults')}
+                </Button>
+              </div>
+            </>
           )}
         </div>
       </div>

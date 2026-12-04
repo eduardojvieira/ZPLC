@@ -91,6 +91,14 @@ describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
           expect(Object.entries(failure.expected).some(([signal, value]) => failure.observed[signal] !== value)).toBe(true);
       }
       expect(parseGradeRecord(record)).toEqual(record);
+      expect(result.testResult).toBeDefined();
+      expect(result.testResult?.ok).toBe(false);
+      expect(result.testResult?.preview?.scenarios[0]).toMatchObject({
+        id: lesson.scenario.id,
+        path: lesson.scenario.path,
+        passed: false,
+      });
+      expect(result.testResult?.preview?.scenarios[0]?.samples.length).toBeGreaterThan(0);
     },
     60_000,
   );
@@ -114,6 +122,14 @@ describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
       expect(result.record.programSha256).toMatch(/^[0-9a-f]{64}$/);
       expect(result.record.runtimeVersion.length).toBeGreaterThan(0);
       expect(parseGradeRecord(result.record)).toEqual(result.record);
+      expect(result.testResult).toBeDefined();
+      expect(result.testResult?.ok).toBe(true);
+      expect(result.testResult?.preview?.scenarios[0]).toMatchObject({
+        id: lesson.scenario.id,
+        path: lesson.scenario.path,
+        passed: true,
+      });
+      expect(result.testResult?.preview?.scenarios[0]?.samples.length).toBeGreaterThan(0);
     },
     60_000,
   );

@@ -11,15 +11,17 @@ import { useRef, useState } from 'react';
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
 import type { GradeRecord } from '../../shared/learnProgressModel';
 import type { LearnLessonGrade } from '../components/learnLesson';
+import { LESSON_INDEX } from '../generated/lessonIndex';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { prepareProjectTestRun, type RunRefusal } from '../projectTests/runProjectTests';
+import { useProjectTests } from '../projectTests/useProjectTests';
 import { useSceneUnsaved } from '../plant/editSession';
 import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
 
 type Outcome =
   | 'running'
-  | { status: 'done'; record: GradeRecord }
+  | { status: 'done'; record: GradeRecord; testResult?: unknown }
   | { status: 'refused'; reason: string; codes: readonly string[] }
   | { status: 'declined'; why: RunRefusal }
   | { status: 'error' };
@@ -57,6 +59,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     if (!bridge || busy.current || !store.isProjectOpen || (!perPreference && store.hasUnsavedChanges())) return;
     busy.current = true;
     const session = store.projectSession;
+    let runCompilerRunId = store.compilerRunId;
     setCheck({ lessonId, projectSession: session, outcome: 'running' });
     let outcome: Outcome = { status: 'error' };
     try {
@@ -75,8 +78,14 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
         }
       }
       if (link) {
+        runCompilerRunId = useIDEStore.getState().compilerRunId;
         const answer = parseLessonCheckAnswer(await bridge.lessonCheck({ workspaceId: link.workspaceId, lessonId }));
-        if (answer?.ok) outcome = { status: 'done', record: answer.record };
+        if (answer?.ok)
+          outcome = {
+            status: 'done',
+            record: answer.record,
+            ...(answer.testResult === undefined ? {} : { testResult: answer.testResult }),
+          };
         else if (answer) outcome = { status: 'refused', reason: answer.reason, codes: answer.codes };
       }
     } catch {
@@ -88,7 +97,17 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
       return;
     }
     setCheck({ lessonId, projectSession: session, outcome });
-    if (typeof outcome === 'object' && outcome.status === 'done') onRecord(outcome.record);
+    if (typeof outcome === 'object' && outcome.status === 'done') {
+      onRecord(outcome.record);
+      if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
+        const scenarioPath = LESSON_INDEX.lessons.find((entry) => entry.id === lessonId)?.scenario.path ?? outcome.record.scenarioId;
+        useProjectTests.getState().publishResult(outcome.testResult, {
+          projectSession: session,
+          compilerRunId: runCompilerRunId,
+          target: { id: outcome.record.scenarioId, path: scenarioPath },
+        });
+      }
+    }
   };
 
   const cancel = (): void => {
