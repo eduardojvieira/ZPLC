@@ -7,6 +7,7 @@ import {
   JOURNEY,
   LEARN_JOURNEY,
   journeyPassed,
+  pendingCaptures,
   pngSize,
   RECORDED_DIR,
   staticPathOf,
@@ -164,5 +165,28 @@ describe('the pictures of the recorded screen-reader check are captured ones too
       'is 800x600, its results.json says 1080x675',
     );
     expect(checkManifest(none, [], () => undefined, [], [entry])[0]!.message).toContain('is not in the folder');
+  });
+});
+
+describe('a capture still to be taken fails the check until it is taken from the candidate (PUB-003, U3-D2)', () => {
+  it('names the page and the file of every capture-pending marker, in pages and site sources alike', () => {
+    const page = 'docs/docs/release-notes/whats-new.md';
+    const landing = 'docs/src/components/LandingPage/content.js';
+    const problems = pendingCaptures([
+      {
+        page,
+        text: 'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\nMore {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
+      },
+      { page: landing, text: 'export const content = { plantMotion: null }; // capture-pending: landing/plant-motion.webp (PUB-003)' },
+    ]);
+    expect(problems).toEqual([
+      { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
+      { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/plant-motion.webp is still to be taken from the candidate' },
+    ]);
+  });
+
+  it('finds nothing on a page with no marker', () => {
+    expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
   });
 });
