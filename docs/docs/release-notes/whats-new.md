@@ -105,7 +105,7 @@ The full list of breaking changes is in `CHANGELOG.md`.
 
 ## Known limits
 
-- `SEL` and `MUX` do not select strings in any language; in FBD and Ladder the build refuses them with `STRING`. See
+- In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. See
   [Structured Text](../languages/st.md) and the [function reference](../reference/functions.md).
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`.
   See [Structured Text](../languages/st.md).

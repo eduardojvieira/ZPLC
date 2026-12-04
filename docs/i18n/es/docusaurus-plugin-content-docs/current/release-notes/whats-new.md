@@ -22,7 +22,7 @@ el modelo, nunca con la imagen.
 
 ZPLC 2.1 incluye 21 escenas, desde una cinta con un sensor hasta una línea de producción equilibrada y un almacén con un
 transelevador. Una escena es un archivo que usted puede editar: agrega piezas del catálogo, conecta sus señales con sus
-variables en el mapa de la planta, y **Deshacer** y **Rehacer** del menú Editar actúan sobre la escena mientras la edita.
+variables en el mapa de la planta, y **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena mientras la edita.
 Una escena editada y no guardada cuenta como trabajo sin guardar, igual que un programa.
 
 ![La escena de separación por color, con cada pieza rotulada con su nombre, su tipo y las señales conectadas al programa](/img/whats-new/plant-colour-separation-es.png)
@@ -63,7 +63,7 @@ lista todas las lecciones.
   su pieza.
 - **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario de la pieza seleccionada de una
   escena.
-- **El menú Editar.** **Editar la planta** y **Terminar de editar la planta** están en el menú Editar y en la paleta de
+- **El menú Edición.** **Editar la planta** y **Terminar de editar la planta** están en el menú Edición y en la paleta de
   comandos.
 
 {/* capture-pending: whats-new/guide-es.png (PUB-003) */}
@@ -118,7 +118,7 @@ La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 
 ## Límites conocidos
 
-- `SEL` y `MUX` no seleccionan cadenas en ningún lenguaje; en FBD y Ladder la compilación los rechaza con `STRING`.
+- En FBD y Ladder la compilación rechaza `SEL` y `MUX` con entradas `STRING`; en texto estructurado sí seleccionan cadenas.
   Consulte [Texto estructurado (ST)](../languages/st.md) y la [Referencia de funciones](../reference/functions.md).
 - Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`.
   Consulte [Texto estructurado (ST)](../languages/st.md).

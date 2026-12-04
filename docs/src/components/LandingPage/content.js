@@ -80,11 +80,12 @@ const landingPageContent = {
         items: [
           'A plant in 3D: 21 scenes of conveyors, sensors, lifts, manipulators and stations that react to your outputs. A lesson ' +
             'is graded from the plant model, never from pixels.',
-          'Four paths through the course: Ladder diagram from zero (21 of the lessons), Structured Text from zero (33 of them), ' +
+          'Four paths through the course: Ladder diagram from zero (23 of the lessons), Structured Text from zero (33 of them), ' +
             'and Structured Text (23) and Ladder diagram (14) on the simulated plants.',
-          'The Guide beside your program leads a lesson stage by stage, and when Check fails it opens the test results that say why.',
+          'The Guide beside your program leads a lesson stage by stage, and when Check fails it offers to open the test results ' +
+            'that say why.',
           'Over MCP, an AI agent can write project files that pass their check first, and debug in a simulation private to it. It ' +
-            'still never forces a value, flashes, deploys, starts or stops.',
+            'still never forces a value, flashes, deploys, or starts or stops a program on a board.',
           'Feed the board from the plant: a connected board whose firmware offers plant I/O runs against the simulated plant. It ' +
             'is tested with a fake board, the simulator and the board builds; a run on a physical board is not recorded yet.',
           'The installer carries the MCP server, `zplc-mcp`.',
@@ -495,12 +496,13 @@ const landingPageContent = {
         items: [
           'Una planta en 3D: 21 escenas de cintas transportadoras, sensores, elevadores, manipuladores y estaciones que responden ' +
             'a sus salidas. Una lección se califica a partir del modelo de la planta, nunca a partir de los píxeles.',
-          'Cuatro rutas por el curso: diagrama de escalera desde cero (21 de las lecciones), texto estructurado desde cero (33 de ' +
+          'Cuatro rutas por el curso: diagrama de escalera desde cero (23 de las lecciones), texto estructurado desde cero (33 de ' +
             'ellas), y texto estructurado (23) y diagrama de escalera (14) con las plantas simuladas.',
-          'La guía junto a su programa lo acompaña por cada etapa de una lección y, cuando Comprobar falla, abre los resultados ' +
+          'La guía junto a su programa lo acompaña por cada etapa de una lección y, cuando Comprobar falla, ofrece abrir los resultados ' +
             'de las pruebas que explican por qué.',
           'Por MCP, un agente de IA puede escribir archivos del proyecto que antes pasan su comprobación, y depurar en una ' +
-            'simulación privada para él. Sigue sin forzar valores, grabar firmware, desplegar, arrancar ni detener.',
+            'simulación privada para él. Sigue sin forzar valores, grabar firmware, desplegar, ni arrancar ni detener un programa ' +
+            'en una placa.',
           'Alimentar la placa desde la planta: una placa conectada cuyo firmware ofrece E/S de planta se ejecuta frente a la ' +
             'planta simulada. Está probado con una placa simulada, el simulador y las compilaciones para placa; todavía no hay ' +
             'registrada ninguna ejecución en una placa física.',

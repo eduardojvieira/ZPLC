@@ -25,7 +25,7 @@ Elegir una lección abre su página de lectura cuando la tiene; si no, ZPLC abre
 
 ## Primero lea: la página de lectura
 
-La página de lectura cubre el entorno de trabajo mientras usted lee. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 21".
+La página de lectura cubre el entorno de trabajo mientras usted lee. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 23".
 
 La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
 
@@ -47,7 +47,7 @@ Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra
 
 De arriba abajo:
 
-1. **La lección.** Su título, su lugar ("Lección 3 de 21" en una ruta; si no, "Lección 3 de 8 en el módulo 2"), sus objetivos y su progreso. Una lección bloqueada dice qué lecciones espera. En Windows, una lección que necesita Modbus o MQTT dice que allí no está disponible y por qué: el simulador de Windows no tiene los bloques Modbus ni MQTT, así que la lección se puede leer y escribir, pero no comprobar.
+1. **La lección.** Su título, su lugar ("Lección 3 de 23" en una ruta; si no, "Lección 3 de 8 en el módulo 2"), sus objetivos y su progreso. Una lección bloqueada dice qué lecciones espera. En Windows, una lección que necesita Modbus o MQTT dice que allí no está disponible y por qué: el simulador de Windows no tiene los bloques Modbus ni MQTT, así que la lección se puede leer y escribir, pero no comprobar.
 2. **Las etapas.** Una etapa a la vez, de Objetivo a Reflexione, con "Etapa 2 de 6", **Atrás**, **Siguiente** y un botón numerado para cada etapa. **Ver el punto de control esperado** abre aquello a lo que debe llevar la etapa. Reflexione queda **Bloqueada** hasta que la lección se supera o usted elige ver la solución, y la guía lo dice.
 3. **Pistas.** **Pista 1** y **Pista 2** se abren de una en una, y su progreso registra cada una que usted abre. **Pedir una pista al Asistente** aparece solo mientras hay un proveedor de IA configurado. Una vez que usted elige verla, la **Solución de referencia** se muestra aquí.
 4. **El resultado de la última comprobación.** Una frase con el veredicto y después cada aserción fallida con su momento, el valor que esperaba y el valor que observó. **Mostrar los resultados de las pruebas** abre el panel de resultados en Resultados de las pruebas.

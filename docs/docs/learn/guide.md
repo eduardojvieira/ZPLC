@@ -25,7 +25,7 @@ Choosing a lesson opens its reading page when it has one; otherwise ZPLC opens t
 
 ## Read first: the reading page
 
-The reading page covers the workbench while you read. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 21".
+The reading page covers the workbench while you read. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 23".
 
 The page explains one idea in plain words, with Ladder figures and timing diagrams; a timing diagram also opens as a table, **Signal changes as a table**. **Check yourself** questions are not graded or saved. A **Try it** block is a small Ladder program that runs beside its diagram: hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. A Try it block runs its own simulation inside the page and never touches your project.
 
@@ -47,7 +47,7 @@ While the page is open, Tab stays inside it. Escape closes it and gives the keyb
 
 From the top:
 
-1. **The lesson.** Its title, its place ("Lesson 3 of 21" in a path, else "Lesson 3 of 8 in module 2"), its objectives and your progress. A locked lesson says which lessons it waits for. On Windows, a lesson that needs Modbus or MQTT says it is not available there and why: the simulator on Windows has no Modbus or MQTT blocks, so the lesson can be read and written but not checked.
+1. **The lesson.** Its title, its place ("Lesson 3 of 23" in a path, else "Lesson 3 of 8 in module 2"), its objectives and your progress. A locked lesson says which lessons it waits for. On Windows, a lesson that needs Modbus or MQTT says it is not available there and why: the simulator on Windows has no Modbus or MQTT blocks, so the lesson can be read and written but not checked.
 2. **The stages.** One stage at a time, from Objective to Reflect, with "Stage 2 of 6", **Back**, **Next** and a numbered button for each stage. **Show expected checkpoint** opens what the stage should lead to. Reflect stays **Locked** until the lesson passes or you choose to see the solution, and the guide says so.
 3. **Hints.** **Hint 1** and **Hint 2** open one at a time, and your progress records each one you open. **Ask the Assistant for a hint** is there only while an AI provider is configured. Once you have chosen to see it, the **Reference solution** is shown here.
 4. **The result of the last check.** One sentence with the verdict, then each failed assertion with its time, the value it expected and the value it saw. **Show test results** opens the results panel on Test results.

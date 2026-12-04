@@ -1,8 +1,8 @@
 # Pictures of the landing page
 
 `plant-belt-to-sensor-en.png` and `plant-belt-to-sensor-es.png` are byte-for-byte copies of the machine images of the first
-plant lesson, `packages/zplc-ide/lessons/plant-belt-to-sensor/images/machine.en.png` and `machine.es.png`, as committed in
-946133503 (`feat(learn): present the machine in the first plant lesson`). They were drawn by:
+plant lesson, `packages/zplc-ide/lessons/plant-belt-to-sensor/images/machine.en.png` and `machine.es.png`: the English one as committed in
+946133503 (`feat(learn): present the machine in the first plant lesson`), the Spanish one as padded in eba66b204. They were drawn by:
 
 ```
 cd packages/zplc-ide && bun scripts/learn/machine-images.ts --scenes belt-to-sensor

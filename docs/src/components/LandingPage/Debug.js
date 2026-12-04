@@ -88,8 +88,8 @@ export default function Debug() {
               </li>
             ))}
           </ol>
-          {/* capture-pending: screen-reader-check/2026-10-20/en-9-plant-at-speed.png (PUB-003) */}
-          {/* capture-pending: screen-reader-check/2026-10-20/es-9-plant-at-speed.png (PUB-003) */}
+          {/* capture-pending: landing/plant-at-speed-en.png (PUB-003) */}
+          {/* capture-pending: landing/plant-at-speed-es.png (PUB-003) */}
         </div>
       </div>
     </section>
