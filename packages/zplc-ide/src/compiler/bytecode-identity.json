@@ -336,5 +336,7 @@
   "projects/ld_car_park": "5f5baf3789b134ad531cab9df31a8afe56b8003f4f05a8f61d719748dfd5e22d",
   "projects/ld_car_park_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
   "projects/ld_lube_pulse": "2a935028774602ba224d1e0cd8cb2103fd522da51cf44ce2d50458a3bd611d49",
-  "projects/ld_lube_pulse_starter": "d399e27d1eb0762d8a13068cf66b2a9590229aea3295f0466b86af3e8bd7794a"
+  "projects/ld_lube_pulse_starter": "d399e27d1eb0762d8a13068cf66b2a9590229aea3295f0466b86af3e8bd7794a",
+  "projects/ld_air_tank": "013b2de5f97dca1b6def8248cb2a8cbd8e82394b72345ddfa1d62e32112d7917",
+  "projects/ld_air_tank_starter": "fae64b1e62275922df7259586bf8d2becb8ae9f2c72b33960acd1f2b25c64599"
 }

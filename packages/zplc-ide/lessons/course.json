@@ -363,6 +363,7 @@
         "ld-variables-and-types",
         "ld-compare-math",
         "ld-analog-scaling",
+        "pressure-scaling-ladder",
         "ld-sequence-step-bits",
         "interlock-reversing-ladder",
         "tank-level-fault-reset-ladder",

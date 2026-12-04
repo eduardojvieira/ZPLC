@@ -75,6 +75,7 @@
     "ld-variables-and-types": ["variables-types"],
     "ld-compare-math": ["comparison"],
     "ld-analog-scaling": ["scaling"],
+    "pressure-scaling-ladder": ["scaling", "comparison"],
     "pedestrian-crossing-states": ["sequence-steps"],
     "sfc-fill-mix-sequence": ["sequence-steps", "sfc"],
     "pedestrian-crossing-sfc": ["sequence-steps", "sfc"],

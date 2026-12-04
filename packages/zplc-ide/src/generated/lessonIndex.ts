@@ -42,6 +42,7 @@ export const LESSON_IDS = [
   "mqtt-publish-subscribe",
   "st-strings",
   "ld-analog-scaling",
+  "pressure-scaling-ladder",
   "interlock-reversing-ladder",
   "structures-arrays-call-panel",
   "verify-my-board",
