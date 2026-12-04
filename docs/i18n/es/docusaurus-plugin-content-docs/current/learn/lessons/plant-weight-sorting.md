@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección necesita una báscula bajo una cuchilla de parada, un empujador y dos contenedores; una placa del estudiante no tiene báscula ni cajas de dos masas, y la escena aporta ambas. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La lección necesita una báscula bajo un tope retráctil, un empujador y dos contenedores; una placa del estudiante no tiene báscula ni cajas de dos masas, y la escena aporta ambas. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-weight-sorting <<< */}
 

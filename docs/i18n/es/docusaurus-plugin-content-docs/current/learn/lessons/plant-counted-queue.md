@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Tres cajas se cargan y descargan con un emisor y una banda simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Tres cajas se cargan y descargan con un emisor y una cinta simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-counted-queue <<< */}
 

@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La versión en escalera lee el sensor de color y gobierna el empujador, la cuchilla y las tres bandas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La versión en escalera lee el sensor de color y gobierna el empujador, el tope retráctil y las tres cintas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-colour-separation-ladder <<< */}
 

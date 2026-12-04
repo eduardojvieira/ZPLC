@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Los peldaños de esta lección gobiernan una banda y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene banda, caja ni sensor en el extremo para que los contactos lean. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Los peldaños de esta lección gobiernan una cinta y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene cinta, caja ni sensor en el extremo para que los contactos lean. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-belt-to-sensor-ladder <<< */}
 

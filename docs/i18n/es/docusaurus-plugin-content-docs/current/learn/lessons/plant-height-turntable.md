@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres bandas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres cintas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-height-turntable <<< */}
 

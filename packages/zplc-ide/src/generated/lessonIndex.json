@@ -437,7 +437,7 @@
             {
               "key": "edit",
               "title": "Edit",
-              "body": "Correct this starter fault, save it, then press Check: A Stop press at 60 ms leaves Motor ON at 80 ms: the motor does not stop. Before you edit, diagnose it. Run the starter in Simulation and open the Watch table. Add Motor, StartPB, StopOK and OverloadOK. Every input starts FALSE in Simulation, so set StopOK and OverloadOK to TRUE first, the values they have at rest. Set StartPB to TRUE and back to FALSE, then set StopOK to FALSE, and see that Motor stays ON. Set StopOK back to TRUE. Select rung 1 and press F9 to set a breakpoint, run again, set the inputs the same way, and read the values at the stop. Force StopOK to FALSE from the Watch table and see that nothing changes. Open the Trace and find where Motor should have fallen. Then correct the rung so that Stop and the overload both drop the motor.",
+              "body": "Correct this starter fault, save it, then press Check: A Stop press at 60 ms leaves Motor ON at 80 ms: the motor does not stop. Before you edit, diagnose it. Run the starter in Simulation and open the Watch table. Add Motor, StartPB, StopOK and OverloadOK. Every input starts FALSE in Simulation, so set StopOK and OverloadOK to TRUE first, the values they have at rest. Set StartPB to TRUE and back to FALSE, then set StopOK to FALSE, and see that Motor stays ON. Set StopOK back to TRUE. Select rung 1 and press F9 to set a breakpoint, run again, set the inputs the same way, and read the values at the stop. Force StopOK to FALSE from the Watch table and see that nothing changes. In the Test results tab, open Details and Scenario evidence (recorded test result), and find in the trace where Motor should have fallen. Then correct the rung so that Stop and the overload both drop the motor.",
               "checkpoint": "Check reports the scenario of this lesson as passed, and the Watch table shows no active force."
             },
             {
@@ -497,7 +497,7 @@
             {
               "key": "edit",
               "title": "Edite",
-              "body": "Corrija esta falla del proyecto inicial, guárdelo y luego pulse Comprobar: Pulsar el paro a los 60 ms deja Motor en ON a los 80 ms: el motor no se detiene. Antes de editar, diagnostique. Ejecute el proyecto inicial en Simulación y abra la tabla de observación. Agregue Motor, StartPB, StopOK y OverloadOK. En Simulación todas las entradas empiezan en FALSE, así que ponga primero StopOK y OverloadOK en TRUE, los valores que tienen en reposo. Ponga StartPB en TRUE y otra vez en FALSE, luego ponga StopOK en FALSE, y vea que Motor sigue en ON. Vuelva a poner StopOK en TRUE. Seleccione el peldaño 1 y pulse F9 para poner un punto de interrupción, ejecute de nuevo, ponga las entradas del mismo modo y lea los valores en la parada. Fuerce StopOK a FALSE desde la tabla de observación y vea que nada cambia. Abra la traza y busque dónde Motor debió caer. Después corrija el peldaño para que el paro y la sobrecarga detengan el motor.",
+              "body": "Corrija esta falla del proyecto inicial, guárdelo y luego pulse Comprobar: Pulsar el paro a los 60 ms deja Motor en ON a los 80 ms: el motor no se detiene. Antes de editar, diagnostique. Ejecute el proyecto inicial en Simulación y abra la tabla de observación. Agregue Motor, StartPB, StopOK y OverloadOK. En Simulación todas las entradas empiezan en FALSE, así que ponga primero StopOK y OverloadOK en TRUE, los valores que tienen en reposo. Ponga StartPB en TRUE y otra vez en FALSE, luego ponga StopOK en FALSE, y vea que Motor sigue en ON. Vuelva a poner StopOK en TRUE. Seleccione el peldaño 1 y pulse F9 para poner un punto de interrupción, ejecute de nuevo, ponga las entradas del mismo modo y lea los valores en la parada. Fuerce StopOK a FALSE desde la tabla de observación y vea que nada cambia. En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y busque en la traza dónde Motor debió caer. Después corrija el peldaño para que el paro y la sobrecarga detengan el motor.",
               "checkpoint": "Comprobar da el escenario de esta lección como aprobado, y la tabla de observación no muestra ningún forzado activo."
             },
             {
@@ -820,7 +820,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Compare 10 with 30 ms: the plant records the command before AtSpeed; Stop at 40 turns both off.",
-              "checkpoint": "The recorded matrix and trace show the discrete speed/AtSpeed advance."
+              "checkpoint": "In Scenario evidence (recorded test result), the recorded matrix and trace show the discrete speed/AtSpeed advance."
             },
             {
               "key": "reflect",
@@ -880,7 +880,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Compare 10 con 30 ms: la planta registra la orden antes de AtSpeed; Stop a los 40 ms apaga ambos.",
-              "checkpoint": "La matriz y la traza registradas muestran el avance discreto de speed/AtSpeed."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), la matriz y la traza registradas muestran el avance discreto de speed/AtSpeed."
             },
             {
               "key": "reflect",
@@ -1037,7 +1037,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
               "checkpoint": "Light falls about 300 ms after Button, and Confirmed rises about 200 ms after the second Sensor pulse."
             },
             {
@@ -1097,7 +1097,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
               "checkpoint": "Light baja unos 300 ms después de Button, y Confirmed sube unos 200 ms después del segundo pulso de Sensor."
             },
             {
@@ -1217,7 +1217,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Compare 10, 20 and 30 ms in the trace: the lamp changes in the same row as the button. With the wrong order the lamp row would change one row later.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare 10, 20 and 30 ms in the trace: the lamp changes in the same row as the button. With the wrong order the lamp row would change one row later.",
               "checkpoint": "Lamp rises once at 10 ms and falls once at 30 ms, in the same scan as the button."
             },
             {
@@ -1277,7 +1277,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Compare 10, 20 y 30 ms en la traza: la lámpara cambia en la misma fila que el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare 10, 20 y 30 ms en la traza: la lámpara cambia en la misma fila que el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
               "checkpoint": "Lamp sube una vez a los 10 ms y cae una vez a los 30 ms, en el mismo ciclo que el pulsador."
             },
             {
@@ -1316,7 +1316,7 @@
     },
     {
       "id": "timer-pulse-tp",
-      "version": 6,
+      "version": 7,
       "order": 8,
       "module": 3,
       "level": "foundation",
@@ -1400,7 +1400,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Press, GuardClosed and Pump in the trace: the first press, held for 900 ms, gives one pulse of 500 ms, from 100 to 600 ms. The press at 2100 ms, with the guard open, gives none. The pulse that starts at 2700 ms still ends at 3200 ms although the guard opened at 2900 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Press, GuardClosed and Pump in the trace: the first press, held for 900 ms, gives one pulse of 500 ms, from 100 to 600 ms. The press at 2100 ms, with the guard open, gives none. The pulse that starts at 2700 ms still ends at 3200 ms although the guard opened at 2900 ms.",
               "checkpoint": "Pump is ON for 500 ms after each press that the guard allows, and for no other time."
             },
             {
@@ -1413,7 +1413,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 800 ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at 2400 ms and at 3000 ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 800 ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at 2400 ms and at 3000 ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
             },
             {
               "level": 2,
@@ -1460,7 +1460,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Press, GuardClosed y Pump en la traza: la primera pulsación, mantenida 900 ms, da un solo pulso de 500 ms, de 100 a 600 ms. La pulsación de los 2100 ms, con la protección abierta, no da ninguno. El pulso que empieza a los 2700 ms termina igualmente a los 3200 ms aunque la protección se abrió a los 2900 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Press, GuardClosed y Pump en la traza: la primera pulsación, mantenida 900 ms, da un solo pulso de 500 ms, de 100 a 600 ms. La pulsación de los 2100 ms, con la protección abierta, no da ninguno. El pulso que empieza a los 2700 ms termina igualmente a los 3200 ms aunque la protección se abrió a los 2900 ms.",
               "checkpoint": "Pump está en ON durante 500 ms después de cada pulsación que la protección permite, y en ningún otro momento."
             },
             {
@@ -1473,7 +1473,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 800 ms. Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza a los 2400 ms y a los 3000 ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 800 ms. Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza a los 2400 ms y a los 3000 ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
             },
             {
               "level": 2,
@@ -1605,7 +1605,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 50 ms, when the plant reports the jam. Which output is not what a jam needs, and which statement of the program decides it? Then think about what the machine must do if the jam input went away at 60 ms."
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms, when the plant reports the jam. Which output is not what a jam needs, and which statement of the program decides it? Then think about what the machine must do if the jam input went away at 60 ms."
             },
             {
               "level": 2,
@@ -1665,7 +1665,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 50 ms, cuando la planta informa el atasco. ¿Qué salida no es la que un atasco necesita, y qué instrucción del programa la decide? Luego piense qué debe hacer la máquina si la entrada de atasco desapareciera a los 60 ms."
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms, cuando la planta informa el atasco. ¿Qué salida no es la que un atasco necesita, y qué instrucción del programa la decide? Luego piense qué debe hacer la máquina si la entrada de atasco desapareciera a los 60 ms."
             },
             {
               "level": 2,
@@ -1686,7 +1686,7 @@
     },
     {
       "id": "temporal-assertions-jam-fault",
-      "version": 5,
+      "version": 6,
       "order": 10,
       "module": 8,
       "level": "advanced",
@@ -1772,7 +1772,7 @@
             {
               "key": "observe",
               "title": "Compare",
-              "body": "Match each assertion to the trace: AT at 20, 50, and 60 ms pins the exact states; WITHIN at 30 ms proves the fault appears in the same scan as the jam; FOR from 30 to 50 ms holds across the early Reset; FALLING at 60 ms shows Reset released the lamp; UNTIL keeps the belt OFF until the new Start; RISING at 80 ms finds the restart.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and match each assertion to the trace: AT at 20, 50, and 60 ms pins the exact states; WITHIN at 30 ms proves the fault appears in the same scan as the jam; FOR from 30 to 50 ms holds across the early Reset; FALLING at 60 ms shows Reset released the lamp; UNTIL keeps the belt OFF until the new Start; RISING at 80 ms finds the restart.",
               "checkpoint": "The recorded trace shows the discrete sequence, not a physical measurement."
             },
             {
@@ -1832,7 +1832,7 @@
             {
               "key": "observe",
               "title": "Contraste",
-              "body": "Relacione cada aserción con la traza: AT a los 20, 50 y 60 ms fija los estados exactos; WITHIN a los 30 ms prueba que la falla aparece en el mismo ciclo que el atasco; FOR de 30 a 50 ms se cumple a pesar del Reset prematuro; FALLING a los 60 ms muestra que Reset apagó la lámpara; UNTIL mantiene la cinta en OFF hasta el nuevo Start; RISING a los 80 ms detecta el rearranque.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y relacione cada aserción con la traza: AT a los 20, 50 y 60 ms fija los estados exactos; WITHIN a los 30 ms prueba que la falla aparece en el mismo ciclo que el atasco; FOR de 30 a 50 ms se cumple a pesar del Reset prematuro; FALLING a los 60 ms muestra que Reset apagó la lámpara; UNTIL mantiene la cinta en OFF hasta el nuevo Start; RISING a los 80 ms detecta el rearranque.",
               "checkpoint": "La traza registrada muestra la secuencia discreta, no una medición física."
             },
             {
@@ -3195,7 +3195,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
               "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
             },
             {
@@ -3255,7 +3255,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
               "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
             },
             {
@@ -3289,7 +3289,7 @@
     },
     {
       "id": "counter-down-up-down",
-      "version": 2,
+      "version": 3,
       "order": 18,
       "module": 3,
       "level": "foundation",
@@ -3373,7 +3373,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at 100 ms. Full comes ON with the third car at 500 ms and the fourth signal at the entry, at 700 ms, changes nothing. The first exit at 900 ms puts Full OFF, and Empty comes ON at 1300 ms with the third exit. The signal at the exit at 1500 ms changes nothing, so the car that enters at 1700 ms puts Empty OFF. Clear puts Empty ON at 2100 ms, and a car at the entry and a car at the exit in the same scan, at 2500 ms, leave Empty OFF.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at 100 ms. Full comes ON with the third car at 500 ms and the fourth signal at the entry, at 700 ms, changes nothing. The first exit at 900 ms puts Full OFF, and Empty comes ON at 1300 ms with the third exit. The signal at the exit at 1500 ms changes nothing, so the car that enters at 1700 ms puts Empty OFF. Clear puts Empty ON at 2100 ms, and a car at the entry and a car at the exit in the same scan, at 2500 ms, leave Empty OFF.",
               "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals at 700 and 1500 ms changed nothing."
             },
             {
@@ -3386,7 +3386,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 1050 ms and at 1450 ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 1050 ms and at 1450 ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
             },
             {
               "level": 2,
@@ -3433,7 +3433,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los 100 ms. Full pasa a ON con el tercer auto a los 500 ms, y la cuarta señal en la entrada, a los 700 ms, no cambia nada. La primera salida, a los 900 ms, pone Full en OFF, y Empty pasa a ON a los 1300 ms con la tercera salida. La señal en la salida a los 1500 ms no cambia nada, así que el auto que entra a los 1700 ms pone Empty en OFF. Clear pone Empty en ON a los 2100 ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los 2500 ms, dejan Empty en OFF.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los 100 ms. Full pasa a ON con el tercer auto a los 500 ms, y la cuarta señal en la entrada, a los 700 ms, no cambia nada. La primera salida, a los 900 ms, pone Full en OFF, y Empty pasa a ON a los 1300 ms con la tercera salida. La señal en la salida a los 1500 ms no cambia nada, así que el auto que entra a los 1700 ms pone Empty en OFF. Clear pone Empty en ON a los 2100 ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los 2500 ms, dejan Empty en OFF.",
               "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales de los 700 y 1500 ms no cambiaron nada."
             },
             {
@@ -3446,7 +3446,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 1050 ms y a los 1450 ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 1050 ms y a los 1450 ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
             },
             {
               "level": 2,
@@ -4205,7 +4205,7 @@
     },
     {
       "id": "st-user-function",
-      "version": 1,
+      "version": 2,
       "order": 20,
       "module": 7,
       "level": "intermediate",
@@ -4291,7 +4291,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Each case starts 100 ms after the one before. At 450 ms Bake is asked for 0: BakeOff and BakeKept are ON and BakeAtMin is OFF, although 0 is below the lowest value of Bake. At 550 ms the requests are exactly the ends of the two ranges, 250 and 20: BakeAtMax and BakeKept are ON, and so are DryAtMin and DryKept. At 850 ms Bake is asked for 300 and Dry for 0: BakeAtMax is ON and BakeKept is OFF, while DryOff and DryKept are ON.",
-              "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the cases with a request of 0."
+              "checkpoint": "In Scenario evidence (recorded test result), every lamp in the trace matches the one you worked out from the objective, including the cases with a request of 0."
             },
             {
               "key": "reflect",
@@ -4303,7 +4303,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 250 ms, at 450 ms and at 650 ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 250 ms, at 450 ms and at 650 ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
             },
             {
               "level": 2,
@@ -4351,7 +4351,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Cada caso empieza 100 ms después del anterior. A los 450 ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los 550 ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los 850 ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
-              "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
             },
             {
               "key": "reflect",
@@ -4363,7 +4363,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 250 ms, a los 450 ms y a los 650 ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 250 ms, a los 450 ms y a los 650 ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
             },
             {
               "level": 2,
@@ -4991,7 +4991,7 @@
     },
     {
       "id": "st-arrays-for",
-      "version": 2,
+      "version": 3,
       "order": 23,
       "module": 7,
       "level": "intermediate",
@@ -5076,7 +5076,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow AnyHigh, AllLow and TotalHigh in the trace. In a run that passes, each output changes on the same sample as the bench: at 100, 200 and 300 ms the three outputs already show the result of the five new levels. At 200 ms AnyHigh goes OFF and AllLow comes ON, and at 400 ms, when the bench goes back to its own levels, the three outputs are OFF.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow AnyHigh, AllLow and TotalHigh in the trace. In a run that passes, each output changes on the same sample as the bench: at 100, 200 and 300 ms the three outputs already show the result of the five new levels. At 200 ms AnyHigh goes OFF and AllLow comes ON, and at 400 ms, when the bench goes back to its own levels, the three outputs are OFF.",
               "checkpoint": "At every change of the bench the three outputs show the result of the five new levels, never a mix of the old and the new."
             },
             {
@@ -5089,7 +5089,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 150 ms and at 250 ms. At 150 ms one level is 95 and at 250 ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and at 250 ms. At 150 ms one level is 95 and at 250 ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
             },
             {
               "level": 2,
@@ -5136,7 +5136,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco de pruebas: a los 100, 200 y 300 ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los 200 ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los 400 ms, cuando el banco de pruebas vuelve a sus propios niveles, las tres salidas están en OFF.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco de pruebas: a los 100, 200 y 300 ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los 200 ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los 400 ms, cuando el banco de pruebas vuelve a sus propios niveles, las tres salidas están en OFF.",
               "checkpoint": "En cada cambio del banco de pruebas las tres salidas muestran el resultado de los cinco niveles nuevos, nunca una mezcla de los anteriores y los nuevos."
             },
             {
@@ -5149,7 +5149,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 150 ms y a los 250 ms. A los 150 ms un nivel vale 95 y a los 250 ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y a los 250 ms. A los 150 ms un nivel vale 95 y a los 250 ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
             },
             {
               "level": 2,
@@ -5170,7 +5170,7 @@
     },
     {
       "id": "st-while-repeat",
-      "version": 1,
+      "version": 2,
       "order": 24,
       "module": 7,
       "level": "intermediate",
@@ -5255,7 +5255,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow the six outputs in the trace: one lamp at a time, and RackFull only while every slot is taken. At 300 ms the rack becomes full, and at 400 ms slot 5 is free again while slots 1 to 4 stay taken.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow the six outputs in the trace: one lamp at a time, and RackFull only while every slot is taken. At 300 ms the rack becomes full, and at 400 ms slot 5 is free again while slots 1 to 4 stay taken.",
               "checkpoint": "At every sample of the trace exactly one of the six outputs is ON, including the scan on which the rack changes."
             },
             {
@@ -5268,7 +5268,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 50 ms and at 350 ms. At 50 ms the rack is empty and at 350 ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at 300 ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms and at 350 ms. At 50 ms the rack is empty and at 350 ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at 300 ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
             },
             {
               "level": 2,
@@ -5315,7 +5315,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga las seis salidas en la traza: una lámpara a la vez, y RackFull solo mientras todos los huecos están ocupados. A los 300 ms la estantería se llena, y a los 400 ms el hueco 5 vuelve a estar libre mientras los huecos 1 a 4 siguen ocupados.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga las seis salidas en la traza: una lámpara a la vez, y RackFull solo mientras todos los huecos están ocupados. A los 300 ms la estantería se llena, y a los 400 ms el hueco 5 vuelve a estar libre mientras los huecos 1 a 4 siguen ocupados.",
               "checkpoint": "En cada muestra de la traza hay exactamente una de las seis salidas en ON, también en el ciclo de escaneo en que cambia la estantería."
             },
             {
@@ -5328,7 +5328,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 50 ms y a los 350 ms. A los 50 ms la estantería está vacía y a los 350 ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los 300 ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms y a los 350 ms. A los 50 ms la estantería está vacía y a los 350 ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los 300 ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
             },
             {
               "level": 2,
@@ -5565,7 +5565,7 @@
     },
     {
       "id": "st-structures",
-      "version": 1,
+      "version": 2,
       "order": 25,
       "module": 7,
       "level": "intermediate",
@@ -5650,7 +5650,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "At 350 ms Live holds 41 amperes and the motor is tripped, yet RecHigh is ON and RecOver40 is OFF: the record still holds the 35 amperes of 250 ms. At 450 ms Running is OFF and Live holds 8 amperes, LiveLow is ON, and RecRun is still ON. At 580 ms Reset has cleared Tripped, and the record is still there. At 650 ms the motor has tripped again, with Running OFF and 41 amperes: RecOver40 is ON and RecRun is OFF. At 850 ms Live holds 35 amperes while the motor is still tripped, and the lamps of the record have not changed. At 950 ms Reset is ON and Live still holds 35 amperes: Tripped is OFF and the record is the same. At 1000 ms Reset goes OFF and the motor trips a third time, and at 1010 ms Live falls to 8 amperes: at 1050 ms LiveLow, RecHigh and RecRun are ON and RecOver40 is OFF.",
-              "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the lamps of the record after Live has moved on."
+              "checkpoint": "In Scenario evidence (recorded test result), every lamp in the trace matches the one you worked out from the objective, including the lamps of the record after Live has moved on."
             },
             {
               "key": "reflect",
@@ -5662,7 +5662,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 250 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 250 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
             },
             {
               "level": 2,
@@ -5710,7 +5710,7 @@
               "key": "observe",
               "title": "Observar",
               "body": "A los 350 ms Live guarda 41 amperios y el motor está disparado, y aun así RecHigh está en ON y RecOver40 en OFF: el registro todavía guarda los 35 amperios de los 250 ms. A los 450 ms Running está en OFF y Live guarda 8 amperios, LiveLow está en ON, y RecRun sigue en ON. A los 580 ms Reset ya borró Tripped, y el registro sigue ahí. A los 650 ms el motor se disparó otra vez, con Running en OFF y 41 amperios: RecOver40 está en ON y RecRun en OFF. A los 850 ms Live guarda 35 amperios mientras el motor sigue disparado, y las lámparas del registro no han cambiado. A los 950 ms Reset está en ON y Live sigue guardando 35 amperios: Tripped está en OFF y el registro es el mismo. A los 1000 ms Reset pasa a OFF y el motor dispara por tercera vez, y a los 1010 ms Live baja a 8 amperios: a los 1050 ms LiveLow, RecHigh y RecRun están en ON y RecOver40 en OFF.",
-              "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluidas las lámparas del registro después de que Live siguió su camino."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluidas las lámparas del registro después de que Live siguió su camino."
             },
             {
               "key": "reflect",
@@ -5722,7 +5722,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 250 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 250 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
             },
             {
               "level": 2,
@@ -5956,7 +5956,7 @@
     },
     {
       "id": "st-global-variables",
-      "version": 2,
+      "version": 3,
       "order": 26,
       "module": 7,
       "level": "intermediate",
@@ -6040,7 +6040,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow the three lamps in the trace. The first bottle stays in front of the sensor for 100 ms, and the lamps still show one bottle at 250 ms. The sixth bottle turns CartonFull ON at 700 ms. The clear at 800 ms turns all three lamps OFF. At 900 ms a bottle and the clear arrive on the same scan: at 960 ms the three lamps are OFF. The next bottle, at 1000 ms, turns on AnyBottle alone.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow the three lamps in the trace. The first bottle stays in front of the sensor for 100 ms, and the lamps still show one bottle at 250 ms. The sixth bottle turns CartonFull ON at 700 ms. The clear at 800 ms turns all three lamps OFF. At 900 ms a bottle and the clear arrive on the same scan: at 960 ms the three lamps are OFF. The next bottle, at 1000 ms, turns on AnyBottle alone.",
               "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the scan on which a bottle and the clear arrive together."
             },
             {
@@ -6053,7 +6053,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 150 ms and at 960 ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and at 960 ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
             },
             {
               "level": 2,
@@ -6100,7 +6100,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga las tres lámparas en la traza. La primera botella permanece frente al sensor durante 100 ms, y las lámparas siguen mostrando una botella a los 250 ms. La sexta botella pone CartonFull en ON a los 700 ms. El borrado de los 800 ms pone las tres lámparas en OFF. A los 900 ms llegan en el mismo ciclo de escaneo una botella y el borrado: a los 960 ms las tres lámparas están en OFF. La botella siguiente, a los 1000 ms, enciende solo AnyBottle.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga las tres lámparas en la traza. La primera botella permanece frente al sensor durante 100 ms, y las lámparas siguen mostrando una botella a los 250 ms. La sexta botella pone CartonFull en ON a los 700 ms. El borrado de los 800 ms pone las tres lámparas en OFF. A los 900 ms llegan en el mismo ciclo de escaneo una botella y el borrado: a los 960 ms las tres lámparas están en OFF. La botella siguiente, a los 1000 ms, enciende solo AnyBottle.",
               "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluido el ciclo de escaneo en que llegan juntos una botella y el borrado."
             },
             {
@@ -6113,7 +6113,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 150 ms y a los 960 ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y a los 960 ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
             },
             {
               "level": 2,
@@ -6492,7 +6492,7 @@
     },
     {
       "id": "st-strings",
-      "version": 2,
+      "version": 3,
       "order": 28,
       "module": 10,
       "level": "advanced",
@@ -6578,7 +6578,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Each alarm lasts 100 ms. At 250 ms the text MOTOR-10 has exactly 8 characters and Fits is ON. At 350 ms the text COMPRESSOR-05 has 13 characters, the panel shows only COMPRESS, LineOk is ON and Fits is OFF. At 450 ms the text BOILER-00 has 9 characters, one more than the line holds: the panel shows BOILER-0, LineOk is ON and Fits is OFF. At 550 ms the text FAN-00 fits. At 650 ms the block goes back to COMPRESSOR 5, and Line and Fits follow it. At 750 ms Standby is ON with PUMP 5: the text is PUMP-06. At 850 ms Standby is ON with MOTOR 10: the text is MOTOR-11, it has 8 characters and Fits is ON.",
-              "checkpoint": "LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
+              "checkpoint": "In Scenario evidence (recorded test result), LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
             },
             {
               "key": "reflect",
@@ -6590,7 +6590,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 50 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
             },
             {
               "level": 2,
@@ -6638,7 +6638,7 @@
               "key": "observe",
               "title": "Observar",
               "body": "Cada alarma dura 100 ms. A los 250 ms el texto MOTOR-10 tiene justo 8 caracteres y Fits está en ON. A los 350 ms el texto COMPRESSOR-05 tiene 13 caracteres, el panel muestra solo COMPRESS, LineOk está en ON y Fits está en OFF. A los 450 ms el texto BOILER-00 tiene 9 caracteres, uno más de los que guarda la línea: el panel muestra BOILER-0, LineOk está en ON y Fits está en OFF. A los 550 ms el texto FAN-00 cabe. A los 650 ms el bloque vuelve a COMPRESSOR 5, y Line y Fits lo siguen. A los 750 ms Standby está en ON con PUMP 5: el texto es PUMP-06. A los 850 ms Standby está en ON con MOTOR 10: el texto es MOTOR-11, tiene 8 caracteres y Fits está en ON.",
-              "checkpoint": "LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
             },
             {
               "key": "reflect",
@@ -6650,7 +6650,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 50 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
             },
             {
               "level": 2,
@@ -8269,7 +8269,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Compare the trace: EStop at 40 ms, overload at 90 ms, and stop at 140 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare the trace: EStop at 40 ms, overload at 90 ms, and stop at 140 ms.",
               "checkpoint": "EStop, Overload, and Stop force Motor.Forward OFF, and holding Start does not restart it."
             },
             {
@@ -8282,7 +8282,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Look at two moments in the trace: the scan after Start is released, and the scan after a stop ends while Start is still held. In each, what must the program still know that the inputs alone cannot tell it?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at two moments in the trace: the scan after Start is released, and the scan after a stop ends while Start is still held. In each, what must the program still know that the inputs alone cannot tell it?"
             },
             {
               "level": 2,
@@ -8329,7 +8329,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Compare la traza: EStop a los 40 ms, sobrecarga a los 90 ms y parada a los 140 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare la traza: EStop a los 40 ms, sobrecarga a los 90 ms y parada a los 140 ms.",
               "checkpoint": "EStop, Overload y Stop ponen Motor.Forward en OFF, y mantener Start pulsado no lo vuelve a arrancar."
             },
             {
@@ -8342,7 +8342,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Mire dos momentos de la traza: el ciclo después de soltar Start, y el ciclo después de que termina una parada mientras Start sigue pulsado. En cada uno, ¿qué debe saber todavía el programa que las entradas solas no le dicen?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire dos momentos de la traza: el ciclo después de soltar Start, y el ciclo después de que termina una parada mientras Start sigue pulsado. En cada uno, ¿qué debe saber todavía el programa que las entradas solas no le dicen?"
             },
             {
               "level": 2,
@@ -9852,7 +9852,7 @@
     },
     {
       "id": "st-real-numbers",
-      "version": 1,
+      "version": 2,
       "order": 54,
       "module": 4,
       "level": "intermediate",
@@ -9949,7 +9949,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 150 ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at 250 ms, where probe C has failed: how many readings should go into the average there?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at 250 ms, where probe C has failed: how many readings should go into the average there?"
             },
             {
               "level": 2,
@@ -10009,7 +10009,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 150 ms. ¿Qué lecturas da Case1 y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo a los 250 ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms. ¿Qué lecturas da Case1 y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo a los 250 ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
             },
             {
               "level": 2,
@@ -11325,7 +11325,7 @@
     },
     {
       "id": "st-if-then-else",
-      "version": 5,
+      "version": 6,
       "order": 69,
       "module": 1,
       "level": "foundation",
@@ -11409,7 +11409,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow the three lamps in the trace: one at a time, and at 800 ms, when the water falls from above the high mark to below the low mark in one step, the lamp changes from LampHigh to LampLow with no moment in which both are ON.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow the three lamps in the trace: one at a time, and at 800 ms, when the water falls from above the high mark to below the low mark in one step, the lamp changes from LampHigh to LampLow with no moment in which both are ON.",
               "checkpoint": "At every sample of the trace exactly one lamp is ON, including the scan on which a switch changes."
             },
             {
@@ -11422,7 +11422,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 50 ms and at 250 ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms and at 250 ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
             },
             {
               "level": 2,
@@ -11469,7 +11469,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga las tres lámparas en la traza: una a la vez, y a los 800 ms, cuando el agua baja de encima de la marca alta a debajo de la marca baja en un solo paso, la lámpara pasa de LampHigh a LampLow sin ningún momento en que ambas estén encendidas.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga las tres lámparas en la traza: una a la vez, y a los 800 ms, cuando el agua baja de encima de la marca alta a debajo de la marca baja en un solo paso, la lámpara pasa de LampHigh a LampLow sin ningún momento en que ambas estén encendidas.",
               "checkpoint": "En cada muestra de la traza hay exactamente una lámpara encendida, también en el ciclo de escaneo en que cambia un interruptor."
             },
             {
@@ -11482,7 +11482,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 50 ms y a los 250 ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms y a los 250 ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
             },
             {
               "level": 2,
@@ -11962,7 +11962,7 @@
     },
     {
       "id": "timers-on-delay-off-delay-fbd",
-      "version": 7,
+      "version": 8,
       "order": 72,
       "module": 3,
       "level": "foundation",
@@ -12087,7 +12087,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
               "checkpoint": "Light falls about 300 ms after Button, and Confirmed rises about 200 ms after the second Sensor pulse."
             },
             {
@@ -12147,7 +12147,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
               "checkpoint": "Light baja unos 300 ms después de Button, y Confirmed sube unos 200 ms después del segundo pulso de Sensor."
             },
             {
@@ -12306,7 +12306,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Light and Confirmed in the trace: the short blip never turns Confirmed ON, Light is still ON at 450 ms although Button went OFF at 300 ms, and Confirmed rises about 200 ms after Sensor came back at 500 ms.",
               "checkpoint": "Light falls about 300 ms after Button, and Confirmed rises about 200 ms after the second Sensor pulse."
             },
             {
@@ -12366,7 +12366,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los 450 ms aunque Button pasó a OFF a los 300 ms, y Confirmed sube unos 200 ms después de que Sensor volvió a los 500 ms.",
               "checkpoint": "Light baja unos 300 ms después de Button, y Confirmed sube unos 200 ms después del segundo pulso de Sensor."
             },
             {
@@ -13129,7 +13129,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Review the trace and table: OFF until about 500 ms, ON until about 1000 ms, OFF again, then ON from about 1500 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and review the trace and table: OFF until about 500 ms, ON until about 1000 ms, OFF again, then ON from about 1500 ms.",
               "checkpoint": "The three FOR windows (20-400 ms OFF, 620-900 ms ON, 1120-1400 ms OFF) hold, and both rising edges and the falling edge are found."
             },
             {
@@ -13189,7 +13189,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Revise la traza y la tabla: en OFF hasta unos 500 ms, en ON hasta unos 1000 ms, de nuevo en OFF y otra vez en ON desde unos 1500 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y revise la traza y la tabla: en OFF hasta unos 500 ms, en ON hasta unos 1000 ms, de nuevo en OFF y otra vez en ON desde unos 1500 ms.",
               "checkpoint": "Las tres ventanas FOR (20-400 ms en OFF, 620-900 ms en ON, 1120-1400 ms en OFF) se cumplen, y se encuentran los dos flancos ascendentes y el descendente."
             },
             {
@@ -13330,7 +13330,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Lamp in the trace: it stays OFF until about 400 ms, which is 300 ms after Enable came ON, is ON until about 700 ms, ON again from about 1000 ms, and goes OFF at once at 1150 ms when Enable drops.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Lamp in the trace: it stays OFF until about 400 ms, which is 300 ms after Enable came ON, is ON until about 700 ms, ON again from about 1000 ms, and goes OFF at once at 1150 ms when Enable drops.",
               "checkpoint": "The first ON starts about 300 ms after Enable came ON, not 300 ms after the program started."
             },
             {
@@ -13390,7 +13390,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Lamp en la traza: permanece en OFF hasta cerca de los 400 ms, es decir, 300 ms después de que Enable pasó a ON; está en ON hasta cerca de los 700 ms, otra vez en ON desde cerca de los 1000 ms y pasa a OFF de inmediato a los 1150 ms, cuando Enable cae.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Lamp en la traza: permanece en OFF hasta cerca de los 400 ms, es decir, 300 ms después de que Enable pasó a ON; está en ON hasta cerca de los 700 ms, otra vez en ON desde cerca de los 1000 ms y pasa a OFF de inmediato a los 1150 ms, cuando Enable cae.",
               "checkpoint": "El primer ON empieza unos 300 ms después de que Enable pasó a ON, no 300 ms después de arrancar el programa."
             },
             {
@@ -13995,7 +13995,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
               "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
             },
             {
@@ -14055,7 +14055,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
               "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
             },
             {
@@ -14288,7 +14288,7 @@
     },
     {
       "id": "st-bits-and-words",
-      "version": 3,
+      "version": 4,
       "order": 83,
       "module": 4,
       "level": "intermediate",
@@ -14373,7 +14373,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Follow Siren, Trip and Warn in the trace. DoorOpen is on only from 100 ms to 150 ms, yet Warn stays ON until Reset is pressed at 250 ms. At 800 ms the Overheat and Jam alarms, which came together, are both recorded: Warn is ON and Trip is OFF. Trip comes ON at 850 ms, when the LowOil alarm joins them. At 1100 ms Reset removes the Jam alarm and the DoorOpen alarm that was recorded at 1000 ms: Warn goes OFF, and Siren and Trip stay ON.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Siren, Trip and Warn in the trace. DoorOpen is on only from 100 ms to 150 ms, yet Warn stays ON until Reset is pressed at 250 ms. At 800 ms the Overheat and Jam alarms, which came together, are both recorded: Warn is ON and Trip is OFF. Trip comes ON at 850 ms, when the LowOil alarm joins them. At 1100 ms Reset removes the Jam alarm and the DoorOpen alarm that was recorded at 1000 ms: Warn goes OFF, and Siren and Trip stay ON.",
               "checkpoint": "Siren is ON whenever at least one alarm is recorded, and Reset never switches Trip off."
             },
             {
@@ -14386,7 +14386,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Open the trace at 200 ms and at 800 ms. At 200 ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At 800 ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 200 ms and at 800 ms. At 200 ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At 800 ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
             },
             {
               "level": 2,
@@ -14433,7 +14433,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Siga Siren, Trip y Warn en la traza. DoorOpen se activa solo desde los 100 ms hasta los 150 ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los 250 ms. A los 800 ms están registradas las dos alarmas que llegaron juntas, Overheat y Jam: Warn está en ON y Trip está en OFF. Trip pasa a ON a los 850 ms, cuando se les une la alarma LowOil. A los 1100 ms Reset quita la alarma Jam y la alarma DoorOpen registrada a los 1000 ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Siren, Trip y Warn en la traza. DoorOpen se activa solo desde los 100 ms hasta los 150 ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los 250 ms. A los 800 ms están registradas las dos alarmas que llegaron juntas, Overheat y Jam: Warn está en ON y Trip está en OFF. Trip pasa a ON a los 850 ms, cuando se les une la alarma LowOil. A los 1100 ms Reset quita la alarma Jam y la alarma DoorOpen registrada a los 1000 ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
               "checkpoint": "Siren está en ON siempre que hay al menos una alarma registrada, y Reset nunca apaga Trip."
             },
             {
@@ -14446,7 +14446,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Abra la traza a los 200 ms y a los 800 ms. A los 200 ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los 800 ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 200 ms y a los 800 ms. A los 200 ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los 800 ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
             },
             {
               "level": 2,
@@ -15951,7 +15951,7 @@
         "hardware": {
           "reason": {
             "en": "The box travels from sensor A to sensor B on a simulated belt; a learner board has no belt to carry it between the two sensors.",
-            "es": "La caja viaja del sensor A al sensor B sobre una banda simulada; una placa del estudiante no tiene una banda que la lleve entre los dos sensores."
+            "es": "La caja viaja del sensor A al sensor B sobre una cinta simulada; una placa del estudiante no tiene una cinta que la lleve entre los dos sensores."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -16156,7 +16156,7 @@
         "hardware": {
           "reason": {
             "en": "Three boxes are loaded and unloaded by a simulated emitter and belt, and a learner board cannot provide boxes for the two counters to count.",
-            "es": "Tres cajas se cargan y descargan con un emisor y una banda simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores."
+            "es": "Tres cajas se cargan y descargan con un emisor y una cinta simulados, y una placa del estudiante no puede aportar cajas para que las cuenten los dos contadores."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -16358,7 +16358,7 @@
     },
     {
       "id": "plant-timed-tank",
-      "version": 8,
+      "version": 9,
       "order": 131,
       "module": 13,
       "level": "advanced",
@@ -16496,7 +16496,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Watch the tank fill while Amber is on, hold, then empty until the low switch. Relate the emergency stop at 1000 ms to the step: the cycle goes back to idle, so the press at 4000 ms starts a new one.",
-              "checkpoint": "The trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
+              "checkpoint": "In Scenario evidence (recorded test result), the trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
             },
             {
               "key": "reflect",
@@ -16556,7 +16556,7 @@
               "key": "observe",
               "title": "Observar",
               "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione la parada de emergencia de 1000 ms con el paso: el ciclo vuelve a reposo, así que la pulsación de 4000 ms inicia uno nuevo.",
-              "checkpoint": "La traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), la traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
             },
             {
               "key": "reflect",
@@ -17373,7 +17373,7 @@
     },
     {
       "id": "plant-buffer-release",
-      "version": 6,
+      "version": 7,
       "order": 141,
       "module": 14,
       "level": "advanced",
@@ -17391,7 +17391,7 @@
         "hardware": {
           "reason": {
             "en": "The chart reads five inputs where the learner boards have four, and the queue and its blade exist only in the simulated scene.",
-            "es": "El diagrama lee cinco entradas cuando las placas del estudiante tienen cuatro, y la cola y su cuchilla existen solo en la escena simulada."
+            "es": "El diagrama lee cinco entradas cuando las placas del estudiante tienen cuatro, y la cola y su tope retráctil existen solo en la escena simulada."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -17618,7 +17618,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 5,
+      "version": 6,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -17636,7 +17636,7 @@
         "hardware": {
           "reason": {
             "en": "Two feeders, two blades and a merge zone exist only in the simulated scene, and a learner board cannot provide the boxes that must be arbitrated.",
-            "es": "Dos alimentadores, dos cuchillas y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar."
+            "es": "Dos alimentadores, dos topes retráctiles y una zona de fusión existen solo en la escena simulada, y una placa del estudiante no puede aportar las cajas que hay que arbitrar."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -17885,7 +17885,7 @@
         "hardware": {
           "reason": {
             "en": "The sequence needs a two-axis carriage with a clamp, a stop blade and two belts; a learner board has no manipulator, and the scene supplies all of it.",
-            "es": "La secuencia necesita un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello."
+            "es": "La secuencia necesita un carro de dos ejes con una pinza, un tope retráctil y dos cintas; una placa del estudiante no tiene manipulador, y la escena aporta todo ello."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -18170,7 +18170,7 @@
         "hardware": {
           "reason": {
             "en": "The chart reads eight inputs and drives fourteen outputs, with a vacuum pad and three belts; the learner boards have four inputs, and the pad and the parts exist only in the simulated scene.",
-            "es": "El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres bandas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada."
+            "es": "El diagrama lee ocho entradas y gobierna catorce salidas, con una ventosa y tres cintas; las placas del estudiante tienen cuatro entradas, y la ventosa y las piezas existen solo en la escena simulada."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -18662,7 +18662,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch XPos and YPos in the trace come to each setpoint, and the pad in the 3D view cross the belts only at the safe height.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and watch XPos and YPos in the trace come to each setpoint, and the pad in the 3D view cross the belts only at the safe height.",
               "checkpoint": "A lid is set on each base, nothing is dropped, and Green is on at the end."
             },
             {
@@ -18722,7 +18722,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Observe en la traza cómo XPos y YPos llegan a cada consigna, y el brazo en la Vista 3D cruzar las cintas solo a la altura segura.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe en la traza cómo XPos y YPos llegan a cada consigna, y el brazo en la Vista 3D cruzar las cintas solo a la altura segura.",
               "checkpoint": "Se coloca una tapa sobre cada base, nada se cae y Green está encendido al final."
             },
             {
@@ -19049,7 +19049,7 @@
     },
     {
       "id": "plant-xyz-palletizing",
-      "version": 5,
+      "version": 6,
       "order": 155,
       "module": 15,
       "level": "advanced",
@@ -19258,7 +19258,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the three axes in the trace come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the 3D view.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and watch the three axes in the trace come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the 3D view.",
               "checkpoint": "No box drops, the second layer rests on the first, and Green is on at the end."
             },
             {
@@ -19318,7 +19318,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Observe en la traza los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la Vista 3D.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe en la traza los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la Vista 3D.",
               "checkpoint": "Ninguna caja se cae, la segunda capa descansa sobre la primera y Green está encendido al final."
             },
             {
@@ -19355,7 +19355,7 @@
     },
     {
       "id": "plant-colour-separation",
-      "version": 6,
+      "version": 7,
       "order": 161,
       "module": 16,
       "level": "advanced",
@@ -19372,7 +19372,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs an infeed belt, a colour sensor, a pusher and two bins; a learner board has none of them, and the scene supplies all four.",
-            "es": "La lección necesita una banda de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro."
+            "es": "La lección necesita una cinta de entrada, un sensor de color, un empujador y dos contenedores; una placa del estudiante no tiene ninguno, y la escena aporta los cuatro."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -19604,7 +19604,7 @@
     },
     {
       "id": "plant-colour-separation-il",
-      "version": 7,
+      "version": 8,
       "order": 162,
       "module": 16,
       "level": "advanced",
@@ -19622,7 +19622,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a stop blade, a colour sensor, a pusher and two bins to sort workpieces; a learner board has none of them, and the scene supplies all of them.",
-            "es": "La lección necesita una cuchilla de parada, un sensor de color, un empujador y dos contenedores para clasificar piezas; una placa del estudiante no tiene ninguno, y la escena los aporta todos."
+            "es": "La lección necesita un tope retráctil, un sensor de color, un empujador y dos contenedores para clasificar piezas; una placa del estudiante no tiene ninguno, y la escena los aporta todos."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -19757,7 +19757,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the 3D view and the trace: State is not an output, so follow Hold and Push. A red workpiece keeps Push TRUE until Extended; a blue one never sets Push, and Hold is FALSE while it is let go.",
+              "body": "Watch the 3D view. In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace: State is not an output, so follow Hold and Push. A red workpiece keeps Push TRUE until Extended; a blue one never sets Push, and Hold is FALSE while it is let go.",
               "checkpoint": "The outputs are the same as with the Structured Text solution, scan for scan, because both express the same four states."
             },
             {
@@ -19817,7 +19817,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Observe la Vista 3D y la traza: State no es una salida, así que siga Hold y Push. Una pieza roja mantiene Push en TRUE hasta Extended; una azul nunca activa Push, y Hold está en FALSE mientras se la deja pasar.",
+              "body": "Observe la Vista 3D. En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza: State no es una salida, así que siga Hold y Push. Una pieza roja mantiene Push en TRUE hasta Extended; una azul nunca activa Push, y Hold está en FALSE mientras se la deja pasar.",
               "checkpoint": "Las salidas son las de la solución en Texto estructurado, ciclo a ciclo, porque ambas expresan los mismos cuatro estados."
             },
             {
@@ -19854,7 +19854,7 @@
     },
     {
       "id": "plant-weight-sorting",
-      "version": 5,
+      "version": 6,
       "order": 163,
       "module": 16,
       "level": "advanced",
@@ -19872,7 +19872,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a scale under a stop blade, a pusher and two bins; a learner board has no scale and no boxes of two masses, and the scene supplies both.",
-            "es": "La lección necesita una báscula bajo una cuchilla de parada, un empujador y dos contenedores; una placa del estudiante no tiene báscula ni cajas de dos masas, y la escena aporta ambas."
+            "es": "La lección necesita una báscula bajo un tope retráctil, un empujador y dos contenedores; una placa del estudiante no tiene báscula ni cajas de dos masas, y la escena aporta ambas."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -20380,7 +20380,7 @@
     },
     {
       "id": "plant-height-turntable",
-      "version": 4,
+      "version": 5,
       "order": 165,
       "module": 16,
       "level": "advanced",
@@ -20397,7 +20397,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a light array that measures height, a turntable and three outfeed belts; a learner board has none of them, and the scene supplies all three.",
-            "es": "La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres bandas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres."
+            "es": "La lección necesita una cortina de luz que mide la altura, una mesa giratoria y tres cintas de salida; una placa del estudiante no tiene ninguna, y la escena aporta las tres."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -20569,7 +20569,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the 3D view and the trace of HeightCm: it shows the height of a box only while the box is in the array, and 0 otherwise. Watch which way the table faces for each class of box.",
+              "body": "Watch the 3D view. In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace of HeightCm: it shows the height of a box only while the box is in the array, and 0 otherwise. Watch which way the table faces for each class of box.",
               "checkpoint": "A short box never makes the table turn; a medium box makes it face right and a tall box makes it face left."
             },
             {
@@ -20629,7 +20629,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Observe la Vista 3D y la traza de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
+              "body": "Observe la Vista 3D. En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
               "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a la derecha y una alta a la izquierda."
             },
             {
@@ -20666,7 +20666,7 @@
     },
     {
       "id": "plant-vision-sorting",
-      "version": 4,
+      "version": 5,
       "order": 166,
       "module": 16,
       "level": "advanced",
@@ -20683,7 +20683,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a vision sensor that reads item codes, a diverter arm and two product belts; a learner board has no camera and no coded items, and the scene supplies both.",
-            "es": "La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos bandas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas."
+            "es": "La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos cintas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -20902,7 +20902,7 @@
     },
     {
       "id": "plant-three-level-lifts",
-      "version": 5,
+      "version": 6,
       "order": 171,
       "module": 17,
       "level": "advanced",
@@ -20919,7 +20919,7 @@
         "hardware": {
           "reason": {
             "en": "The chart drives two lifts and a transfer belt between them; a learner board has no lifts, and the scene supplies them.",
-            "es": "El diagrama maneja dos elevadores y una banda de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta."
+            "es": "El diagrama maneja dos elevadores y una cinta de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -22830,7 +22830,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Trigger the fault yourself in the 3D view (BeamHigh, stuckOn) and watch High in the trace: it stays TRUE while boxes come and go. A little later the line stops and Busy goes out.",
+              "body": "Trigger the fault yourself in the 3D view (BeamHigh, stuckOn) and watch High in the Watch tab: it stays TRUE while boxes come and go. A little later the line stops and Busy goes out.",
               "checkpoint": "High stays TRUE for far longer than any box needs to pass, and the stop follows the fault, not a box."
             },
             {
@@ -22843,7 +22843,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
             },
             {
               "level": 2,
@@ -22890,7 +22890,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Provoque usted mismo la falla en la Vista 3D (BeamHigh, stuckOn) y observe High en la traza: permanece en TRUE mientras van y vienen cajas. Un poco después la línea se detiene y Busy se apaga.",
+              "body": "Provoque usted mismo la falla en la Vista 3D (BeamHigh, stuckOn) y observe High en la pestaña Observación: permanece en TRUE mientras van y vienen cajas. Un poco después la línea se detiene y Busy se apaga.",
               "checkpoint": "High permanece en TRUE mucho más tiempo del que una caja necesita para pasar, y la parada sigue a la falla, no a una caja."
             },
             {
@@ -22903,7 +22903,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "Observe High en la traza después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe High en la traza después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
             },
             {
               "level": 2,
@@ -23404,7 +23404,7 @@
         "hardware": {
           "reason": {
             "en": "The Ladder rungs of this lesson drive a belt and read a sensor that only the simulated scene provides; a learner board has no belt, no box and no far-end sensor for the contacts to read.",
-            "es": "Los peldaños de esta lección gobiernan una banda y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene banda, caja ni sensor en el extremo para que los contactos lean."
+            "es": "Los peldaños de esta lección gobiernan una cinta y leen un sensor que solo aporta la escena simulada; una placa del estudiante no tiene cinta, caja ni sensor en el extremo para que los contactos lean."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -23499,7 +23499,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the box ride the belt in the 3D view and stop in front of the sensor; compare it with the Run output in the trace.",
+              "body": "Watch the box ride the belt in the 3D view and stop in front of the sensor; compare it with the Run output in the trace: in the Test results tab, open Details and Scenario evidence (recorded test result).",
               "checkpoint": "Run falls when the sensor turns on, not before, and the box is never dropped."
             },
             {
@@ -23559,7 +23559,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Observe en la Vista 3D cómo la caja avanza por la cinta y se detiene delante del sensor; compárelo con la salida Run en la traza.",
+              "body": "Observe en la Vista 3D cómo la caja avanza por la cinta y se detiene delante del sensor; compárelo con la salida Run en la traza: en la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado).",
               "checkpoint": "Run baja cuando el sensor se activa, no antes, y la caja nunca cae."
             },
             {
@@ -23615,7 +23615,7 @@
         "hardware": {
           "reason": {
             "en": "The set and reset coils of this lesson hold a belt between two sensors that exist only in the simulated scene; a learner board has no belt to carry a box from the first contact to the second.",
-            "es": "Las bobinas de activación y de borrado de esta lección mantienen una banda entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene banda que lleve una caja del primer contacto al segundo."
+            "es": "Las bobinas de activación y de borrado de esta lección mantienen una cinta entre dos sensores que existen solo en la escena simulada; una placa del estudiante no tiene cinta que lleve una caja del primer contacto al segundo."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -23705,7 +23705,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the box leave EyeA and travel to EyeB in the 3D view; compare the moment EyeA goes dark with the moment EyeB turns on in the trace.",
+              "body": "Watch the box leave EyeA and travel to EyeB in the 3D view; compare the moment EyeA goes dark with the moment EyeB turns on in the trace: in the Test results tab, open Details and Scenario evidence (recorded test result).",
               "checkpoint": "Both sensors count the box, Run stays on across the middle of the belt, Run is off at the end, and no box is dropped."
             },
             {
@@ -23765,7 +23765,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Observe en la Vista 3D cómo la caja sale de EyeA y avanza hasta EyeB; compare en la traza el instante en que EyeA se apaga con el instante en que EyeB se enciende.",
+              "body": "Observe en la Vista 3D cómo la caja sale de EyeA y avanza hasta EyeB; compare en la traza el instante en que EyeA se apaga con el instante en que EyeB se enciende: en la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado).",
               "checkpoint": "Ambos sensores cuentan la caja, Run se mantiene encendida en el centro de la cinta, Run está apagada al final y ninguna caja cae."
             },
             {
@@ -23822,7 +23822,7 @@
         "hardware": {
           "reason": {
             "en": "The two CTU blocks of this lesson count boxes that a simulated emitter and belt supply; a learner board has no boxes to pass the sensor contacts, so the counts could never reach their presets.",
-            "es": "Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una banda simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos."
+            "es": "Los dos bloques CTU de esta lección cuentan cajas que aportan un emisor y una cinta simulados; una placa del estudiante no tiene cajas que pasen frente a los contactos de los sensores, así que las cuentas nunca llegarían a sus valores preestablecidos."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -23927,7 +23927,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the boxes enter one by one and travel along the belt in the 3D view; compare EyeIn, EyeOut, Run and Done in the trace.",
+              "body": "Watch the boxes enter one by one and travel along the belt in the 3D view; compare EyeIn, EyeOut, Run and Done in the trace: in the Test results tab, open Details and Scenario evidence (recorded test result).",
               "checkpoint": "Two boxes reach the remover and the third stops in front of EyeOut; none is dropped or collides, and Done is on when the belt stops."
             },
             {
@@ -23987,7 +23987,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Observe en la Vista 3D cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la traza.",
+              "body": "Observe en la Vista 3D cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la traza: en la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado).",
               "checkpoint": "Dos cajas llegan al retirador y la tercera se detiene delante de EyeOut; ninguna cae ni choca, y Done está encendida cuando la cinta se detiene."
             },
             {
@@ -24164,7 +24164,7 @@
               "key": "observe",
               "title": "Observe",
               "body": "Watch the tank fill while Amber is on, hold, then empty until the low switch. Relate the emergency stop at 1000 ms to the step: the cycle goes back to idle, so the press at 4000 ms starts a new one.",
-              "checkpoint": "The trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
+              "checkpoint": "In Scenario evidence (recorded test result), the trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
             },
             {
               "key": "reflect",
@@ -24224,7 +24224,7 @@
               "key": "observe",
               "title": "Observar",
               "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione la parada de emergencia de 1000 ms con el paso: el ciclo vuelve a reposo, así que la pulsación de 4000 ms inicia uno nuevo.",
-              "checkpoint": "La traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
+              "checkpoint": "En Evidencia de escenarios (resultado de prueba registrado), la traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
             },
             {
               "key": "reflect",
@@ -24509,7 +24509,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 5,
+      "version": 6,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -24527,7 +24527,7 @@
         "hardware": {
           "reason": {
             "en": "The grant latches and interlocked coils of this lesson arbitrate boxes that two simulated feeders deliver to one merge zone; a learner board has no feeders, blades or boxes for the contacts to arbitrate.",
-            "es": "Los enclavamientos de concesión y las bobinas bloqueadas entre sí de esta lección arbitran cajas que dos alimentadores simulados entregan a una zona de fusión; una placa del estudiante no tiene alimentadores, cuchillas ni cajas que los contactos puedan arbitrar."
+            "es": "Los enclavamientos de concesión y las bobinas bloqueadas entre sí de esta lección arbitran cajas que dos alimentadores simulados entregan a una zona de fusión; una placa del estudiante no tiene alimentadores, topes retráctiles ni cajas que los contactos puedan arbitrar."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -24778,7 +24778,7 @@
         "hardware": {
           "reason": {
             "en": "This ladder drives a two-axis carriage with a clamp, a stop blade and two belts that exist only in the scene; a learner board has none of that hardware, so the Ladder version runs in Simulation only.",
-            "es": "Esta escalera gobierna un carro de dos ejes con una pinza, una cuchilla de tope y dos bandas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación."
+            "es": "Esta escalera gobierna un carro de dos ejes con una pinza, un tope retráctil y dos cintas que solo existen en la escena; una placa del estudiante no tiene ese hardware, así que la versión en escalera se ejecuta solo en Simulación."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -25047,7 +25047,7 @@
     },
     {
       "id": "plant-colour-separation-ladder",
-      "version": 6,
+      "version": 7,
       "order": 1161,
       "module": 16,
       "level": "advanced",
@@ -25064,7 +25064,7 @@
         "hardware": {
           "reason": {
             "en": "The Ladder version reads the colour sensor and drives the pusher, the blade and the three belts of the scene; a learner board has no colour sensor or bins to wire them to.",
-            "es": "La versión en escalera lee el sensor de color y gobierna el empujador, la cuchilla y las tres bandas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos."
+            "es": "La versión en escalera lee el sensor de color y gobierna el empujador, el tope retráctil y las tres cintas de la escena; una placa del estudiante no tiene sensor de color ni contenedores a los que conectarlos."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",
@@ -25846,7 +25846,7 @@
         "hardware": {
           "reason": {
             "en": "The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit or lifts, and the hardware track comes with the HIL run.",
-            "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y bandas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores, y la pista de hardware llega con la ejecución HIL."
+            "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores, y la pista de hardware llega con la ejecución HIL."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

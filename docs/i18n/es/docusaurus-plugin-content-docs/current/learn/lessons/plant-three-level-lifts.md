@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-El diagrama maneja dos elevadores y una banda de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+El diagrama maneja dos elevadores y una cinta de transferencia entre ellos; una placa del estudiante no tiene elevadores, y la escena los aporta. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-three-level-lifts <<< */}
 

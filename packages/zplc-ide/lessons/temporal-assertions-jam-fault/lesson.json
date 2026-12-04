@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "temporal-assertions-jam-fault",
-  "version": 5,
+  "version": 6,
   "order": 10,
   "module": 8,
   "level": "advanced",

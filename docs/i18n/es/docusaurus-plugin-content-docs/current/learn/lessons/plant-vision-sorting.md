@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos bandas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La lección necesita un sensor de visión que lea códigos de pieza, un brazo desviador y dos cintas de producto; una placa del estudiante no tiene cámara ni piezas con código, y la escena aporta ambas. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-vision-sorting <<< */}
 
