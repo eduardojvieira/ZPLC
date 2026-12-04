@@ -32,7 +32,7 @@ Read more in [The plant](../plant/index.md), the [shipped scenes](../plant/scene
 
 ## The course
 
-Learn now holds 108 lessons in 20 modules, in English and Spanish, 14 of them in two languages (Structured Text or
+Learn now holds 110 lessons in 20 modules, in English and Spanish, 14 of them in two languages (Structured Text or
 Ladder), and four paths:
 
 - _Ladder diagram from zero_, for someone who has never programmed a PLC.

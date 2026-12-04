@@ -34,7 +34,7 @@ Más información en [La planta](../plant/index.md), [Las escenas incluidas](../
 
 ## El curso
 
-Aprender contiene ahora 108 lecciones en 20 módulos, en inglés y en español, 14 de ellas en dos lenguajes (texto
+Aprender contiene ahora 110 lecciones en 20 módulos, en inglés y en español, 14 de ellas en dos lenguajes (texto
 estructurado o escalera), y cuatro rutas:
 
 - _Diagrama de escalera desde cero_, para quien nunca programó un PLC.
