@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
 import {
   checkManifest,
+  failingProblems,
   imagesOf,
   JOURNEY,
   LEARN_JOURNEY,
@@ -195,6 +199,35 @@ describe('a capture still to be taken fails the check until it is taken from the
       { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
       { where: landing, message: 'capture pending: landing/plant-motion.webp is still to be taken from the candidate' },
     ]);
+  });
+
+  // The release workflow (validate-version) runs the check with --allow-pending on a rehearsal and without it on a publishing run.
+  it('lets --allow-pending pass a pending capture and nothing else', () => {
+    const pending = { where: 'docs/docs/p.md', message: 'capture pending: a.png is still to be taken from the candidate' };
+    const other = { where: 'docs/docs/p.md', message: 'shows /img/hero.png, which the manifest does not list' };
+    expect(failingProblems([pending, other], false)).toEqual([pending, other]);
+    expect(failingProblems([pending, other], true)).toEqual([other]);
+    expect(failingProblems([pending], true)).toEqual([]);
+  });
+
+  it('with --allow-pending, exits 0 on this tree but for other problems and lists every pending capture in the step summary', () => {
+    const summary = join(mkdtempSync(join(tmpdir(), 'capture-summary-')), 'summary.md');
+    const result = Bun.spawnSync(['bun', 'tools/docs/capture-screenshots.ts', '--check', '--allow-pending'], {
+      cwd: new URL('../../', import.meta.url).pathname,
+      env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const lines = result.stderr
+      .toString()
+      .split('\n')
+      .filter((line) => line.startsWith('docs-screenshots: '));
+    const pending = lines.filter((line) => line.includes(': capture pending: '));
+    const other = lines.filter((line) => !line.includes(': capture pending: '));
+    expect({ code: result.exitCode, other }).toEqual({ code: 0, other: [] });
+    const written = existsSync(summary) ? readFileSync(summary, 'utf8') : '';
+    for (const line of pending) expect(written).toContain(line.replace('docs-screenshots: ', ''));
+    if (pending.length > 0) expect(written).toContain(`${pending.length} capture`);
   });
 
   it('finds nothing on a page with no marker', () => {
