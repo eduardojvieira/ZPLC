@@ -61,7 +61,7 @@ eléctrico de una placa ni sus tiempos reales, así que un resultado en él es u
 
 En la pantalla de bienvenida elija **Aprender**. El curso no necesita carpeta, red ni placa. Cada lección de la ruta de
 escalera abre una página de lectura sobre el banco de trabajo que explica una idea y le deja probarla en una pequeña simulación
-dentro de la misma página; después practica en el editor, y **Comprobar** califica su programa contra un escenario.
+dentro de la misma página; después practica en el editor, con la guía de la lección al lado, y **Comprobar** califica su programa contra un escenario.
 [Aprender](../learn/index.md) describe el curso, y [las notas de la versión](../release-notes/index.md#modo-de-lectura-de-aprender-y-la-ruta-de-escalera)
 dicen qué hay de nuevo en 2.0.
 

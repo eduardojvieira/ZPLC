@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOTS = ['docs/docs', 'docs/i18n/es', 'packages/zplc-ide/src/i18n/catalog'];
+const ROOTS = ['docs/docs', 'docs/i18n/es', 'packages/zplc-ide/src/i18n'];
 const FILES = ['packages/zplc-ide/DESIGN.md', 'packages/zplc-ide/PRODUCT.md'];
 const TEXT = /\.(?:mdx?|json|ts)$/;
 const LAB = /\bLab\b/;

@@ -11,7 +11,7 @@ A plant is a model of a small machine: belts, boxes, sensors, buttons and lights
 
 ## What the plant is
 
-- **A document of the editor area.** The Plant command opens it beside the program, so you can see both at once. The interface calls it "Plant".
+- **A document of the editor area, and an activity of the rail.** **Show the plant** opens the plant document beside the program, so you can see both at once, and the **Plant** activity of the rail lists its scene and its signals. The interface calls it "Plant". Where each control is: [The plant in the workbench](./workspace.md).
 - **A model with one truth.** The plant core is a headless model. The live run, the graded run and the scenario tests all use that same core and the same signal map. Nothing is graded from pixels.
 - **A model with a shared clock.** The plant and the program advance together. See [The plant clock](./clock.md).
 - **Made of parts.** A scene lists parts from a fixed catalogue. See the [parts reference](./parts.md), the [scene file format](./scene-format.md) and the [shipped scenes](./scenes.md).
@@ -41,6 +41,7 @@ Frame rate, link latency and supported boards are claims that need recorded evid
 
 ## Pages in this section
 
+- [The plant in the workbench](./workspace.md): the Plant activity, Add a plant, the plant map editor, the Inspector for a part and the Edit menu.
 - [The plant clock](./clock.md): one clock, and what a breakpoint does to the plant.
 - [Scene file format](./scene-format.md): the fields, the limits and `schemaVersion`.
 - [The shipped scenes](./scenes.md): what each scene teaches and what its scenario checks.

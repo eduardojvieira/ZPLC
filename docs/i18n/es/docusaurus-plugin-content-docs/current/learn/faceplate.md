@@ -46,6 +46,7 @@ Los controles se deshabilitan, y el panel explica el motivo con palabras, en est
 - La simulación no está conectada o no está en ejecución. Inícela.
 - La simulación está en pausa. Reanúdela, o cambie un valor desde la tabla de observación.
 - La simulación se detuvo por una falla. Reinicie la simulación.
+- Una planta corre con el programa y uno de sus sensores mueve la entrada. La fila dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." Consulte [La planta en el entorno de trabajo](../plant/workspace.md).
 - ZPLC está en modo hardware. El panel opera entradas solo en simulación; en una placa, fuerce una entrada desde la tabla de observación.
 - El simulador no puede aplicar cambios entre ciclos. Entonces las entradas son de solo lectura.
 
