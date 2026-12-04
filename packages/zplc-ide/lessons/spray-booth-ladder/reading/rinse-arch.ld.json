@@ -1,0 +1,176 @@
+{
+  "name": "RinseArch",
+  "description": "The rinse arch of a car wash: a TON waits until a car has stood still, and its output starts a TP that sprays for a fixed time.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Settle",
+        "type": "TON",
+        "comment": "How long a car has stood under the arch"
+      },
+      {
+        "name": "Rinse",
+        "type": "TP",
+        "comment": "The rinse pulse"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "CarHere",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Sensor: TRUE while a car stands under the arch"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Spray",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Rinse water valve"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "comment": "Settle counts how long CarHere has been TRUE.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_200",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "CarHere"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_201",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "Settle",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#300ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "comment": "Once the car has stood still, Rinse sprays for a fixed time.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_202",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Settle.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_tp_203",
+              "type": "function_block",
+              "fbType": "TP",
+              "instance": "Rinse",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#800ms"
+              },
+              "outputs": {
+                "Q": "Spray"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

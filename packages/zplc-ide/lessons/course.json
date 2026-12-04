@@ -363,10 +363,13 @@
         "ld-variables-and-types",
         "ld-compare-math",
         "ld-analog-scaling",
+        "pressure-scaling-ladder",
         "ld-sequence-step-bits",
+        "step-sequence-ladder",
         "interlock-reversing-ladder",
         "tank-level-fault-reset-ladder",
         "ld-function-blocks",
+        "spray-booth-ladder",
         "ld-diagnosis-debugger",
         "ld-final-project",
         "one-logic-five-languages"

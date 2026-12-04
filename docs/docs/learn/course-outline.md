@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 110 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 113 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
@@ -26,7 +26,7 @@ You see a result first: the tour of module 0 ends in a blinking output in simula
 
 Each module below says why it sits where it does. The Learn home shows the same words, because both read the same course file.
 
-Available today: **110**. Planned: **0**. In all: **110**.
+Available today: **113**. Planned: **0**. In all: **113**.
 
 ## Languages
 
@@ -161,6 +161,7 @@ Real signals are numbers, not only on and off. Types, arithmetic, comparison and
 | `ld-variables-and-types` Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map           | Available | LD        | Simulation           | -     | 20      | `edge-counter-pulses-ladder`                                      |
 | `ld-compare-math` Comparison and math boxes in Ladder: a tank alarm and a safe division                               | Available | LD        | Simulation           | -     | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT                               | Available | LD        | Simulation           | -     | 25      | `ld-compare-math`                                                 |
+| `pressure-scaling-ladder` Scaling a pressure transmitter in Ladder: a compressor between two limits                   | Available | LD        | Simulation           | -     | 30      | `ld-analog-scaling`                                               |
 | `types-arithmetic-comparison` Types, arithmetic and comparison: a total and three bands                               | Available | ST        | Simulation, Hardware | -     | 20      | `edge-counter-pulses`                                             |
 | `st-real-numbers` Average readings in REAL and round the result to INT                                                | Available | ST        | Simulation           | -     | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Analog scaling: from raw counts to a percentage                                              | Available | ST        | Simulation, Hardware | -     | 20      | `types-arithmetic-comparison`                                     |
@@ -191,6 +192,7 @@ A machine that does things in order is a state machine. Sequences are written as
 | Lesson                                                                                        | Status    | Languages | Tracks               | Plant         | Minutes | Requires                                              |
 | --------------------------------------------------------------------------------------------- | --------- | --------- | -------------------- | ------------- | ------- | ----------------------------------------------------- |
 | `ld-sequence-step-bits` A sequence in Ladder: step bits move a tank from fill to mix to drain | Available | LD        | Simulation           | -             | 25      | `ld-analog-scaling`                                   |
+| `step-sequence-ladder` A whole sequence in Ladder: the cycle of a parts washer                | Available | LD        | Simulation           | -             | 30      | `ld-sequence-step-bits`                               |
 | `pedestrian-crossing-states` Pedestrian crossing and safe states                              | Available | ST        | Simulation           | pedestrian-v1 | 25      | `edge-counter-pulses`                                 |
 | `sfc-fill-mix-sequence` A sequence in Sequential Function Chart: fill, then mix               | Available | SFC       | Simulation, Hardware | -             | 25      | `edge-counter-pulses`                                 |
 | `pedestrian-crossing-sfc` Pedestrian crossing as a chart                                      | Available | SFC       | Simulation           | pedestrian-v1 | 25      | `pedestrian-crossing-states`, `sfc-fill-mix-sequence` |
@@ -254,6 +256,7 @@ The lessons below cover user functions, function blocks, also called from Functi
 | `st-arrays-for` Find the largest and the sum of five levels with FOR                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `st-while-repeat` Find the first free slot with WHILE and REPEAT                                     | Available | ST        | Simulation           | -     | 25      | `st-if-then-else`, `st-arrays-for`                            |
 | `st-structures` Keep the reading a motor had when it tripped                                         | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
+| `spray-booth-ladder` Three blocks for a spray booth in Ladder                                        | Available | LD        | Simulation           | -     | 25      | `ld-function-blocks`                                          |
 | `structures-arrays-call-panel` Structures and arrays: a panel of three calls                         | Available | ST        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`                                    |
 | `st-global-variables` Share one count between a program and its function block                       | Available | ST        | Simulation           | -     | 30      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Your own function block in Function Block Diagram: two valves, one block | Available | FBD       | Simulation, Hardware | -     | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
@@ -271,6 +274,7 @@ Objectives of the available lessons:
 - **Find the first free slot with WHILE and REPEAT**: Write a WHILE or a REPEAT loop that looks at the slots of a rack one after the other. Make the loop end on every scan, whatever the rack holds, also when no slot is free.
 - **Keep the reading a motor had when it tripped**: Declare a STRUCT type, read and write its members, and assign a whole structure to another of the same type. Give a structure to a function block as one value, and say what the block receives.
 - **Share one count between a program and its function block**: Declare a value in a VAR_GLOBAL block in its own file and use it in a program and in a function block. Say what VAR_EXTERNAL declares and what a RETAIN variable declares.
+- **Three blocks for a spray booth in Ladder**: Place declared instances of standard function blocks in Ladder rungs, feed the input that the rung powers, set their other pins and bind the outputs the machine needs. Feed the input of one block from the output of another, so that each block keeps its own memory of the machine.
 
 ## Module 8: Testing and diagnosis: scenario tests, temporal assertions, trace, breakpoints
 

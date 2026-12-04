@@ -81,6 +81,8 @@
   "projects/ld_scan_order_starter": "f5d3b843dfd40dcc6a85e220795f49fd71ae317bd9dcc9fd1ef208c3af8b24a0",
   "projects/ld_series_parallel": "a516f5134d5730443a30305c23a1812b4bf0f8b31da22302d7d67e3221ccf035",
   "projects/ld_series_parallel_starter": "aa6b10a99036668d09eddbaad62c6e6c739d4b35f193d8e0a1fbfff135c78430",
+  "projects/ld_spray_booth": "eddd1e9c042e27b9c317c8556e9f224e8741d77ea5e8e8e9ceb8a05d6cd36e3d",
+  "projects/ld_spray_booth_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
   "projects/ld_tank_level": "20fe66f67ea877d318cb5116efb77c8fc49c9d3248f738334ba9ce79306b4190",
   "projects/ld_tank_level_starter": "dd2d218e77a2ef27c47b9aa1155609703bd6668203665f335e9ae0dd88089caa",
   "projects/ld_tank_sequence": "bf3814c00eabdf152462d79b5deba1821553b58286373ed79132c7a2312a89ec",
@@ -336,5 +338,9 @@
   "projects/ld_car_park": "5f5baf3789b134ad531cab9df31a8afe56b8003f4f05a8f61d719748dfd5e22d",
   "projects/ld_car_park_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1",
   "projects/ld_lube_pulse": "2a935028774602ba224d1e0cd8cb2103fd522da51cf44ce2d50458a3bd611d49",
-  "projects/ld_lube_pulse_starter": "d399e27d1eb0762d8a13068cf66b2a9590229aea3295f0466b86af3e8bd7794a"
+  "projects/ld_lube_pulse_starter": "d399e27d1eb0762d8a13068cf66b2a9590229aea3295f0466b86af3e8bd7794a",
+  "projects/ld_air_tank": "013b2de5f97dca1b6def8248cb2a8cbd8e82394b72345ddfa1d62e32112d7917",
+  "projects/ld_air_tank_starter": "fae64b1e62275922df7259586bf8d2becb8ae9f2c72b33960acd1f2b25c64599",
+  "projects/ld_parts_washer": "5ad89cd576241b08e8b23ae97e49de2c66604fba9b5895206401369d1fc6b7d9",
+  "projects/ld_parts_washer_starter": "6924991a8e8e1c7f8c307c73fe895f31544073beaed7759a5eeadb76315d24e1"
 }

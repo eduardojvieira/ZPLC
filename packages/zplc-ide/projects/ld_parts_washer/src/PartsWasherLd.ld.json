@@ -1,0 +1,950 @@
+{
+  "name": "PartsWasherLd",
+  "description": "A parts washer: three step bits run a wash, a drip and a dry step, and Stop ends the cycle at once.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "StepWash",
+        "type": "BOOL",
+        "comment": "Step bit: the wash step is active"
+      },
+      {
+        "name": "StepDrip",
+        "type": "BOOL",
+        "comment": "Step bit: the drip step is active"
+      },
+      {
+        "name": "StepDry",
+        "type": "BOOL",
+        "comment": "Step bit: the dry step is active"
+      },
+      {
+        "name": "WashTimer",
+        "type": "TON",
+        "comment": "Time of the wash step"
+      },
+      {
+        "name": "DripTimer",
+        "type": "TON",
+        "comment": "Time of the drip step"
+      },
+      {
+        "name": "DryTimer",
+        "type": "TON",
+        "comment": "Time of the dry step"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Start",
+        "type": "BOOL",
+        "address": "%I0.0",
+        "comment": "Start pushbutton, normally open: TRUE while pressed"
+      },
+      {
+        "name": "Stop",
+        "type": "BOOL",
+        "address": "%I0.1",
+        "comment": "Stop pushbutton, normally open: TRUE while pressed"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "SprayPump",
+        "type": "BOOL",
+        "address": "%Q0.0",
+        "comment": "Spray pump: on while the wash step is active"
+      },
+      {
+        "name": "DryFan",
+        "type": "BOOL",
+        "address": "%Q0.1",
+        "comment": "Drying fan: on while the dry step is active"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_1_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "Start"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1_1",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 1,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1_2",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 2,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_nc_1_3",
+              "type": "contact_nc",
+              "row": 0,
+              "col": 3,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_set_1",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Start: a press begins the wash, but only when no step is active."
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_2_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_2_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "WashTimer.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_set_2",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Wash to drip, part 1: when the wash time is over, the drip step becomes active."
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_3_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_3_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "WashTimer.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_reset_3",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "contact_no_3_b0",
+              "type": "contact_no",
+              "row": 1,
+              "col": 0,
+              "variable": "Stop"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "branch_3",
+          "startCol": 0,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Wash to drip, part 2: the same condition ends the wash step, and so does Stop."
+    },
+    {
+      "id": "rung_4",
+      "number": 4,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_4_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_4_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "DripTimer.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_set_4",
+              "type": "coil_set",
+              "row": 0,
+              "col": 7,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Drip to dry, part 1: when the drip time is over, the dry step becomes active."
+    },
+    {
+      "id": "rung_5",
+      "number": 5,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_5_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_5_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "DripTimer.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_reset_5",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "contact_no_5_b0",
+              "type": "contact_no",
+              "row": 1,
+              "col": 0,
+              "variable": "Stop"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "branch_5",
+          "startCol": 0,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Drip to dry, part 2: the same condition ends the drip step, and so does Stop."
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_6_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "contact_no_6_1",
+              "type": "contact_no",
+              "row": 0,
+              "col": 1,
+              "variable": "DryTimer.Q"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_reset_6",
+              "type": "coil_reset",
+              "row": 0,
+              "col": 7,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "contact_no_6_b0",
+              "type": "contact_no",
+              "row": 1,
+              "col": 0,
+              "variable": "Stop"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "branch_6",
+          "startCol": 0,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "End of the cycle: when the dry time is over the last step ends and the washer is idle again; Stop ends it too."
+    },
+    {
+      "id": "rung_7",
+      "number": 7,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_7_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_7",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "WashTimer",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#300ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Time of the wash step."
+    },
+    {
+      "id": "rung_8",
+      "number": 8,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_8_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDrip"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_8",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "DripTimer",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#200ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Time of the drip step."
+    },
+    {
+      "id": "rung_9",
+      "number": 9,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_9_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "fb_ton_9",
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "DryTimer",
+              "row": 0,
+              "col": 6,
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#300ms"
+              }
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Time of the dry step."
+    },
+    {
+      "id": "rung_10",
+      "number": 10,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_10_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepWash"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_10",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "SprayPump"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The spray pump follows the wash step."
+    },
+    {
+      "id": "rung_11",
+      "number": 11,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "contact_no_11_0",
+              "type": "contact_no",
+              "row": 0,
+              "col": 0,
+              "variable": "StepDry"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "coil_11",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "DryFan"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The drying fan follows the dry step."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

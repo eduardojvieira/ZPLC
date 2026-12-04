@@ -190,9 +190,18 @@ describe('LNG-029 the ST of every existing diagram, and of every rung for the La
   // the owner's decision for T8: new entries only, every earlier entry unchanged byte for byte) and the three Ladder figures of
   // their readings (same 2026-11-26 decision as the plant readings): timer-pulse-tp-ladder/reading/soap-dispenser,
   // counter-down-up-down-ladder/reading/snack-machine and counter-down-up-down-ladder/reading/shelf.
-  it('covers the 192 files and the 23 synthetic fixtures', () => {
+  // 195 adds the two diagrams of the starter and the solution of pressure-scaling-ladder (the lesson that closes module 4 of the
+  // Ladder path, owner 2026-12-04: new entries only, every earlier entry unchanged byte for byte) and the Ladder figure of its
+  // reading, pressure-scaling-ladder/reading/freezer (same 2026-11-26 decision).
+  // 198 adds the two diagrams of the starter and the solution of step-sequence-ladder (the 2.1 lesson that ends module 5 of the
+  // ladder path, owner 2026-12-04 L1173: new entries only, every earlier entry unchanged byte for byte) and the Ladder figure of
+  // its reading (same 2026-11-26 decision): step-sequence-ladder/reading/coffee-machine.
+  // 201 adds the two diagrams of the starter and the solution of spray-booth-ladder, the lesson that closes module 7 of the ladder
+  // path (owner, logbook L1173: new entries only, every earlier entry unchanged byte for byte), and the Ladder figure of its reading
+  // (same 2026-11-26 decision): spray-booth-ladder/reading/rinse-arch.
+  it('covers the 201 files and the 23 synthetic fixtures', () => {
     const keys = Object.keys(golden);
-    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(192);
+    expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(201);
     expect(keys.filter((key) => key.startsWith('fixture/')).length).toBe(23);
     expect(Object.keys(now).sort()).toEqual(keys.sort());
   });

@@ -1,11 +1,8 @@
 {
   "offences": [
     "blinky-ladder-timer-feedback:grows",
-    "ld-analog-scaling:grows",
     "ld-diagnosis-debugger:grows",
     "ld-final-project:grows",
-    "ld-function-blocks:grows",
-    "ld-sequence-step-bits:grows",
     "ld-sequence-step-bits:reading-parts",
     "plant-change-scene-ladder:grows",
     "plant-change-scene:grows",

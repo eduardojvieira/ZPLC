@@ -1,0 +1,331 @@
+{
+  "name": "FreezerTemp",
+  "description": "A freezer: scale a 4 to 20 mA temperature transmitter to tenths of a degree and light a lamp at -18.0 C.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Raw",
+        "type": "DINT",
+        "initialValue": 1312,
+        "comment": "Stand-in for the temperature transmitter, in counts: 800 at 4 mA (-30.0 C), 4000 at 20 mA (+20.0 C)"
+      },
+      {
+        "name": "Offset",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Raw minus the live zero of 800 counts"
+      },
+      {
+        "name": "Product",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Offset times 500: 1 600 000 at full scale, far above what an INT holds"
+      },
+      {
+        "name": "Tenths",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Tenths of a degree above -30.0 C"
+      },
+      {
+        "name": "Temp",
+        "type": "DINT",
+        "initialValue": 0,
+        "comment": "Temperature in tenths of a degree, -300..200"
+      }
+    ],
+    "inputs": [
+      {
+        "name": "Warmer",
+        "type": "BOOL",
+        "comment": "Stand-in: each press warms the freezer by 1.0 C"
+      },
+      {
+        "name": "Colder",
+        "type": "BOOL",
+        "comment": "Stand-in: each press cools it by 1.0 C"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Warm",
+        "type": "BOOL",
+        "comment": "Lamp: -18.0 C or warmer"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e1",
+              "type": "contact_p",
+              "row": 0,
+              "col": 0,
+              "variable": "Warmer"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e2",
+              "type": "function",
+              "functionName": "ADD",
+              "operands": ["Raw", "64"],
+              "output": "Raw",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Stand-in for the transmitter: each press of Warmer adds 64 counts, which are 1.0 C."
+    },
+    {
+      "id": "rung_2",
+      "number": 2,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e3",
+              "type": "contact_p",
+              "row": 0,
+              "col": 0,
+              "variable": "Colder"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e4",
+              "type": "function",
+              "functionName": "SUB",
+              "operands": ["Raw", "64"],
+              "output": "Raw",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Stand-in for the transmitter: each press of Colder takes 64 counts away."
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e5",
+              "type": "function",
+              "functionName": "SUB",
+              "operands": ["Raw", "800"],
+              "output": "Offset",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e6",
+              "type": "function",
+              "functionName": "MUL",
+              "operands": ["Offset", "500"],
+              "output": "Product",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e7",
+              "type": "function",
+              "functionName": "DIV",
+              "operands": ["Product", "3200"],
+              "output": "Tenths",
+              "row": 0,
+              "col": 2
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e8",
+              "type": "function",
+              "functionName": "SUB",
+              "operands": ["Tenths", "300"],
+              "output": "Temp",
+              "row": 0,
+              "col": 3
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "Counts to tenths of a degree: take the live zero away, multiply by the span of 500 tenths, divide by the span of 3200 counts, and move the zero of the result to -30.0 C."
+    },
+    {
+      "id": "rung_4",
+      "number": 4,
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "e9",
+              "type": "function",
+              "functionName": "GE",
+              "operands": ["Temp", "-180"],
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "e10",
+              "type": "coil",
+              "row": 0,
+              "col": 7,
+              "variable": "Warm"
+            },
+            "hasWire": true
+          }
+        ]
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "verticalLinks": [],
+      "comment": "The lamp lights at -18.0 C and above."
+    }
+  ],
+  "metadata": {
+    "author": "ZPLC Team",
+    "created": "2026-12-04",
+    "iecStandard": "IEC 61131-3",
+    "notes": []
+  }
+}

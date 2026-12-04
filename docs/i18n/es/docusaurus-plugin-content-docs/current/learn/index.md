@@ -3,7 +3,7 @@ slug: /learn
 id: index
 title: Aprender
 sidebar_label: Aprender
-description: 'El curso de ZPLC: 110 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con bloques Pruébelo, solo simulación y una ruta de hardware opcional.'
+description: 'El curso de ZPLC: 113 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con bloques Pruébelo, solo simulación y una ruta de hardware opcional.'
 tags: [learn, lessons, examples]
 ---
 
@@ -15,17 +15,17 @@ Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicac
 
 |           |                                                                                                                                                                       |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lecciones | 110, en 20 módulos (del 0 al 19), unas 51 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
-| Niveles   | Base 32, intermedias 36 y avanzadas 42                                                                                                                                |
+| Lecciones | 113, en 20 módulos (del 0 al 19), unas 53 horas en total; 14 de ellas en dos lenguajes (texto estructurado o escalera)                                                |
+| Niveles   | Base 32, intermedias 39 y avanzadas 42                                                                                                                                |
 | Lenguajes | Texto estructurado, diagrama de escalera, diagrama de bloques de función, diagrama funcional secuencial y lista de instrucciones, cada uno presentado por una lección |
-| Rutas     | Simulación, que ofrecen 109 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
+| Rutas     | Simulación, que ofrecen 112 de ellas, y Hardware, que ofrecen 34 de ellas                                                                                             |
 | Práctica  | Cada lección tiene seis etapas, dos niveles de pista, una solución de referencia a petición y un escenario que califica su programa                                   |
 
 El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección con sus lenguajes, rutas y duración. Los [módulos del curso](./modules/index.md) y las [plantas de las lecciones](./plants.md) describen las máquinas simuladas.
 
 ## Empiece desde cero: la ruta de escalera
 
-Si nunca programó un PLC, tome la ruta de escalera, _Diagrama de escalera desde cero_. Se compone de 23 de las lecciones, desde qué es un PLC hasta el programa probado de una máquina, y termina con un proyecto final y una mirada a los otros cuatro lenguajes. El diagrama de escalera se lee como los circuitos de relés que reemplazó, y por eso la mayoría de las personas empieza con él.
+Si nunca programó un PLC, tome la ruta de escalera, _Diagrama de escalera desde cero_. Se compone de 26 de las lecciones, desde qué es un PLC hasta el programa probado de una máquina, y termina con un proyecto final y una mirada a los otros cuatro lenguajes. El diagrama de escalera se lee como los circuitos de relés que reemplazó, y por eso la mayoría de las personas empieza con él.
 
 Cada lección de la ruta abre con una **página de lectura**, que cubre el entorno de trabajo mientras usted lee. Explica una idea con palabras sencillas, muestra figuras de escalera y diagramas de tiempos, y tiene preguntas **Compruebe lo aprendido** que no se califican ni se guardan. Donde una idea se ve mejor que se lee, la página tiene un bloque **Pruébelo**: un programa de escalera pequeño que corre en vivo junto a su diagrama. Mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. El bloque corre en su propia simulación dentro de la página y nunca toca su proyecto.
 
@@ -61,7 +61,7 @@ Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host d
 
 ## Más allá de las lecciones
 
-- **Proyectos de ejemplo.** La pantalla de bienvenida incluye 137 ejemplos, agrupados por tema (primeros pasos, motores, control de procesos, los cinco lenguajes y placas) y por nivel, cada uno con su lenguaje y, si es de hardware, su placa. Un ejemplo de hardware trae un escenario o dice por qué no lo tiene. Están en `packages/zplc-ide/projects/`. Elija uno en **Ejemplos** para copiarlo a una carpeta propia, o siga [Blink sin hardware](../tutorials/blink-without-hardware.md).
+- **Proyectos de ejemplo.** La pantalla de bienvenida incluye 140 ejemplos, agrupados por tema (primeros pasos, motores, control de procesos, los cinco lenguajes y placas) y por nivel, cada uno con su lenguaje y, si es de hardware, su placa. Un ejemplo de hardware trae un escenario o dice por qué no lo tiene. Están en `packages/zplc-ide/projects/`. Elija uno en **Ejemplos** para copiarlo a una carpeta propia, o siga [Blink sin hardware](../tutorials/blink-without-hardware.md).
 - **Pruebas de escenario.** Un escenario es un guion corto que fija entradas, deja correr el programa un tiempo fijo y comprueba las salidas. [Escribir y ejecutar pruebas de escenario](../guides/scenario-tests.md) explica cómo, el [formato del archivo de escenario](../reference/scenario-file.md) enumera cada campo y la [línea de comandos](../reference/cli.md) las ejecuta sin la aplicación ZPLC.
 - **Referencia de lenguajes.** La [referencia de texto estructurado](../reference/language-st.md) dice, elemento por elemento, qué funciona hoy, y las [guías de lenguaje](../languages/index.md) cubren los cinco lenguajes de IEC 61131-3.
 

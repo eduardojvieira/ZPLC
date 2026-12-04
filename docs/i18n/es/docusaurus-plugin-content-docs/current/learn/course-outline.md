@@ -9,7 +9,7 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 110 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 113 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
@@ -26,7 +26,7 @@ Primero se ve un resultado: el recorrido del módulo 0 termina con una salida qu
 
 Cada módulo indica a continuación por qué está donde está. La página de inicio de Aprender muestra las mismas palabras, porque ambas leen el mismo archivo del curso.
 
-Disponibles hoy: **110**. Planeadas: **0**. En total: **110**.
+Disponibles hoy: **113**. Planeadas: **0**. En total: **113**.
 
 ## Lenguajes
 
@@ -161,6 +161,7 @@ Las señales reales son números, no solo encendido y apagado. Los tipos, la ari
 | `ld-variables-and-types` Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S         | Disponible | LD        | Simulación           | -      | 20      | `edge-counter-pulses-ladder`                                      |
 | `ld-compare-math` Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura               | Disponible | LD        | Simulación           | -      | 25      | `ld-variables-and-types`                                          |
 | `ld-analog-scaling` Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT                            | Disponible | LD        | Simulación           | -      | 25      | `ld-compare-math`                                                 |
+| `pressure-scaling-ladder` Escalado de un transmisor de presión en escalera: un compresor entre dos límites                  | Disponible | LD        | Simulación           | -      | 30      | `ld-analog-scaling`                                               |
 | `types-arithmetic-comparison` Tipos, aritmética y comparación: un total y tres bandas                                       | Disponible | ST        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                             |
 | `st-real-numbers` Promedie lecturas en REAL y redondee el resultado a INT                                                   | Disponible | ST        | Simulación           | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-integer` Escalado analógico: de cuentas en bruto a un porcentaje                                            | Disponible | ST        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`                                     |
@@ -191,6 +192,7 @@ Una máquina que hace cosas en orden es una máquina de estados. Las secuencias 
 | Lección                                                                                                              | Estado     | Lenguajes | Rutas                | Planta        | Minutos | Requiere                                              |
 | -------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | -------------------- | ------------- | ------- | ----------------------------------------------------- |
 | `ld-sequence-step-bits` Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado | Disponible | LD        | Simulación           | -             | 25      | `ld-analog-scaling`                                   |
+| `step-sequence-ladder` Una secuencia completa en escalera: el ciclo de una lavadora de piezas                        | Disponible | LD        | Simulación           | -             | 30      | `ld-sequence-step-bits`                               |
 | `pedestrian-crossing-states` Cruce peatonal y estados seguros                                                        | Disponible | ST        | Simulación           | pedestrian-v1 | 25      | `edge-counter-pulses`                                 |
 | `sfc-fill-mix-sequence` Una secuencia en diagrama funcional secuencial: llenar y luego mezclar                       | Disponible | SFC       | Simulación, Hardware | -             | 25      | `edge-counter-pulses`                                 |
 | `pedestrian-crossing-sfc` Cruce peatonal como diagrama funcional secuencial                                          | Disponible | SFC       | Simulación           | pedestrian-v1 | 25      | `pedestrian-crossing-states`, `sfc-fill-mix-sequence` |
@@ -254,6 +256,7 @@ Las lecciones siguientes cubren funciones de usuario, bloques de función, tambi
 | `st-arrays-for` Encontrar el mayor y la suma de cinco niveles con FOR                                              | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `st-while-repeat` Encontrar el primer hueco libre con WHILE y REPEAT                                               | Disponible | ST        | Simulación           | -      | 25      | `st-if-then-else`, `st-arrays-for`                            |
 | `st-structures` Conserve la lectura que tenía un motor cuando se disparó                                           | Disponible | ST        | Simulación           | -      | 25      | `function-block-pump-pair`                                    |
+| `spray-booth-ladder` Tres bloques para una cabina de pintura en escalera                                           | Disponible | LD        | Simulación           | -      | 25      | `ld-function-blocks`                                          |
 | `structures-arrays-call-panel` Estructuras y arreglos: un panel de tres llamadas                                   | Disponible | ST        | Simulación, Hardware | -      | 25      | `function-block-pump-pair`                                    |
 | `st-global-variables` Compartir una cuenta entre un programa y su bloque de función                                | Disponible | ST        | Simulación           | -      | 30      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque | Disponible | FBD       | Simulación, Hardware | -      | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
@@ -271,6 +274,7 @@ Objetivos de las lecciones disponibles:
 - **Encontrar el primer hueco libre con WHILE y REPEAT**: Escriba un bucle WHILE o REPEAT que mire los huecos de una estantería uno tras otro. Haga que el bucle termine en cada ciclo de escaneo, sea cual sea el contenido de la estantería, también cuando no queda ningún hueco libre.
 - **Conserve la lectura que tenía un motor cuando se disparó**: Declare un tipo STRUCT, lea y escriba sus miembros, y asigne una estructura completa a otra del mismo tipo. Entregue una estructura a un bloque de función como un solo valor, y explique qué recibe el bloque.
 - **Compartir una cuenta entre un programa y su bloque de función**: Declare un valor en un bloque VAR_GLOBAL en su propio archivo y úselo en un programa y en un bloque de función. Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN.
+- **Tres bloques para una cabina de pintura en escalera**: Coloque instancias declaradas de bloques de función estándar en peldaños de escalera, alimente la entrada que energiza el peldaño, ajuste sus otros pines y vincule las salidas que la máquina necesita. Alimente la entrada de un bloque con la salida de otro, de modo que cada bloque guarde su propia memoria de la máquina.
 
 ## Módulo 8: Pruebas y diagnóstico: pruebas de escenario, aserciones temporales, traza y puntos de interrupción
 

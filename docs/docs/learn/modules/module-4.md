@@ -23,6 +23,7 @@ Real signals are numbers, not only on and off. Types, arithmetic, comparison and
 | [Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map](../lessons/ld-variables-and-types.md) | `ld-variables-and-types` | LD | 20 |
 | [Comparison and math boxes in Ladder: a tank alarm and a safe division](../lessons/ld-compare-math.md) | `ld-compare-math` | LD | 25 |
 | [Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT](../lessons/ld-analog-scaling.md) | `ld-analog-scaling` | LD | 25 |
+| [Scaling a pressure transmitter in Ladder: a compressor between two limits](../lessons/pressure-scaling-ladder.md) | `pressure-scaling-ladder` | LD | 30 |
 | [Types, arithmetic and comparison: a total and three bands](../lessons/types-arithmetic-comparison.md) | `types-arithmetic-comparison` | ST | 20 |
 | [Average readings in REAL and round the result to INT](../lessons/st-real-numbers.md) | `st-real-numbers` | ST | 20 |
 | [Analog scaling: from raw counts to a percentage](../lessons/analog-scaling-integer.md) | `analog-scaling-integer` | ST | 20 |

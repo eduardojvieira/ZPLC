@@ -3337,7 +3337,7 @@
   ],
   "LRN-044": [
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"LRN-044 gives every lesson a reading page in English and Spanish, a Simulation track and the language LD"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"LRN-044 holds the 23 lessons of the outline, in order, and names a lesson for each topic"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"LRN-044 holds the 26 lessons of the outline, in order, and names a lesson for each topic"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the Ladder path teaches from zero (LRN-044)"}
   ],
   "HIL-001": [
