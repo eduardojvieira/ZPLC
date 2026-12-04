@@ -28,8 +28,7 @@ export function snapshotUri(scenarioId: string, cursor: number, traceSha256: str
 
 /** One expectation as a learner reads it: its kind, its window and what it requires (a range of a scene fact by its range). */
 export function describeExpectation(expectation: ScenarioExpectation, locale: 'en' | 'es' = 'en'): string {
-  const conditionText = (condition: Record<string, boolean | number | NumericExpect>): string =>
-    valuesText(condition, '', locale);
+  const conditionText = (condition: Record<string, boolean | number | NumericExpect>): string => valuesText(condition, '', locale);
   const { kind, atMs, fromMs, withinMs, forMs } = expectation;
   const window =
     kind === 'AT'
