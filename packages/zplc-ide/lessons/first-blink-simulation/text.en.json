@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Open the trace of the run and follow Lamp: it stays OFF until about {{t:500}} ms, is ON until about {{t:1000}} ms, then OFF again until about {{t:1500}} ms.",
+      "body": "Open {{ui:shell.activity.tests}} at the left edge of the window and press {{ui:u2Tests.runAll}}. Then, in the {{ui:u2Panel.testResults}} tab below the editor, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}: the table with the time and FirstBlink.Lamp is the trace of the run. Follow Lamp: it stays OFF until about {{t:500}} ms, is ON until about {{t:1000}} ms, then OFF again until about {{t:1500}} ms.",
       "checkpoint": "The lamp changes state about every {{t:500}} ms, which is what you predicted."
     },
     {

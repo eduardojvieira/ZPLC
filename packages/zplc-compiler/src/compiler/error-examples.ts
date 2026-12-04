@@ -179,7 +179,7 @@ export const ERROR_EXAMPLES: Partial<Record<ErrorCode, ErrorExample>> = {
         line: 6,
         column: 8,
         file: 'src/Main.st',
-        message: "Unknown function 'NoSuchFunction'",
+        message: "There is no function 'NoSuchFunction'",
     },
     UNKNOWN_METHOD: {
         source: 'FUNCTION_BLOCK Fb\nEND_FUNCTION_BLOCK\nPROGRAM Main\nVAR\n  I : Fb;\nEND_VAR\n  I.Missing();\nEND_PROGRAM\n',

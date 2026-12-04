@@ -37,10 +37,12 @@ import { findTextOutOfBox } from './textFit';
 import { JOURNEYS_013 } from './journeys013';
 import { practiceFromReading } from './journeys/learnReading';
 import { JOURNEYS_014 } from './journeys014';
+import { journeysLdBlockPanel } from './journeys/ldBlockPanel';
 import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
 import { journeysCourse } from './journeys/plantCourse';
+import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
@@ -71,6 +73,8 @@ export interface Journey {
   partly: string[];
   /** Added to the environment of the app: a journey that needs it started in a particular way (ZPLC_RUNTIME=wasm, for one). */
   environment?: Record<string, string>;
+  /** Started with WebGL 2 in software: a journey that watches the 3D view. */
+  gl?: 'software';
   run(app: App, context: JourneyContext): Promise<void>;
 }
 
@@ -82,7 +86,7 @@ export interface Journey {
 const inEither = (key: keyof typeof en, make: (label: string) => string): string =>
   (['en', 'es'] as const).map((locale) => make(translate(locale, key))).join(', ');
 // the toolbar of the project, named in either language of the interface (the tutorial journey runs in Spanish too)
-const toolbar = css(
+export const toolbar = css(
   (['en', 'es'] as const).map((locale) => `[role="toolbar"][aria-label=${JSON.stringify(translate(locale, 'toolbar.label'))}]`).join(', '),
 );
 /** The title of the Welcome screen: the product name of decision D-03, with no version (UX-016). */
@@ -270,7 +274,7 @@ async function cursorAtEndOfLine(app: App, line: number): Promise<void> {
   await app.press('End');
 }
 
-const saveButton = button('Save active file', 'prefix');
+export const saveButton = button('Save active file', 'prefix');
 const editorTab = (id: string): Target => `document.getElementById(${JSON.stringify(`editor-tab-${id}`)})`;
 /** The text of an open file's Monaco model, which an undo history belongs to, whether or not its tab is the one shown. */
 const modelText = (app: App, name: string) =>
@@ -317,7 +321,7 @@ async function outputText(app: App): Promise<string> {
 }
 
 /** Build > Compile through the toolbar menu, then read what the Output panel reports. */
-async function compile(app: App): Promise<{ kind: BuildKind; message: string }> {
+export async function compile(app: App): Promise<{ kind: BuildKind; message: string }> {
   const before = (await outputText(app)).match(BUILD_RESULT)?.length ?? 0;
   await app.click(button(ui('toolbar.build.label')));
   await app.click(menuItem(ui('toolbar.compile.text')));
@@ -330,7 +334,7 @@ async function compile(app: App): Promise<{ kind: BuildKind; message: string }> 
 }
 
 /** Open a diagram file from the Explorer, and wait for its canvas (`ready` is a selector that exists once the editor has drawn it). */
-async function openDiagram(app: App, path: string, ready: string): Promise<void> {
+export async function openDiagram(app: App, path: string, ready: string): Promise<void> {
   await clickTreeFile(app, path);
   await app.until(`${path.split('/').at(-1)} on its canvas`, async () => (await app.visible(css(ready))) || undefined);
 }
@@ -340,7 +344,7 @@ const searchList = css('[data-keyboard-picker]');
  * Answers the search list that a key of a visual editor opened: the text is typed into its search box, a choice that is
  * named is waited for, and the best match is taken with Enter, as a user does.
  */
-async function answerSearchList(app: App, text: string, choice?: string): Promise<void> {
+export async function answerSearchList(app: App, text: string, choice?: string): Promise<void> {
   await app
     .until('the search list to open', async () => (await app.visible(searchList)) || undefined)
     .catch(async (error: Error) => {
@@ -365,7 +369,7 @@ async function answerSearchList(app: App, text: string, choice?: string): Promis
 }
 
 /** What the Problems panel lists after a failed build. */
-async function problemsText(app: App): Promise<string> {
+export async function problemsText(app: App): Promise<string> {
   await app.click(tab('Problems'));
   return await app.eval<string>(
     `(document.querySelector('[aria-label="Latest build diagnostics"]')?.innerText ?? '').replace(/\\s+/g, ' ').slice(0, 700)`,
@@ -421,7 +425,7 @@ async function chooseTarget(app: App, item: string): Promise<void> {
 
 const cycles = cyclesFromDetails;
 
-async function watch(app: App, variable: string): Promise<void> {
+export async function watch(app: App, variable: string): Promise<void> {
   const path = css(`input[placeholder^=${JSON.stringify(ui('workbench.watch.pathPlaceholder').split(' (')[0])}]`);
   await app.click(tab(ui('panel.watch'), 'prefix'));
   if (!(await app.visible(path))) await app.click(button(ui('workbench.watch.addVariable')));
@@ -434,9 +438,9 @@ async function watch(app: App, variable: string): Promise<void> {
     return (value !== null && value !== '...') || undefined;
   });
 }
-const watchRow = (name: string) =>
+export const watchRow = (name: string) =>
   `[...document.querySelectorAll('tbody tr')].find((row) => row.firstElementChild?.textContent === ${JSON.stringify(name)})`;
-const watchValue = (app: App, name: string) => app.eval<string | null>(`${watchRow(name)}?.children[1]?.innerText.trim() ?? null`);
+export const watchValue = (app: App, name: string) => app.eval<string | null>(`${watchRow(name)}?.children[1]?.innerText.trim() ?? null`);
 
 /** The first output of `program` on the Live I/O faceplate of the Watch tab, seen both TRUE and FALSE while the program runs. */
 async function outputTurnsOnAndOff(app: App, program: string): Promise<void> {
@@ -3902,7 +3906,21 @@ export const JOURNEYS: Journey[] = [
       await app.press('F2');
       await answerSearchList(app, 'LED_Output', 'LED_Output');
       await app.press('S');
-      await app.until('a step after the transition', async () => (await nodes()) === before + 2 || undefined);
+      await app
+        .until('a step after the transition', async () => (await nodes()) === before + 2 || undefined)
+        .catch(async (error: Error) => {
+          // Open on the hosted macOS runner (nightly 46475995243): where the key went and what the editor said about it.
+          const screen = await app
+            .eval<string>(
+              `JSON.stringify({ nodes: document.querySelectorAll('.react-flow__node').length, selected:` +
+                ` [...document.querySelectorAll('.react-flow__node.selected')]` +
+                `.map((el) => el.getAttribute('data-id')), status: document.querySelector('[data-visual-status]')?.textContent, focus: ` +
+                `document.activeElement?.tagName + '.' + String(document.activeElement?.className).slice(0, 60), pickers: ` +
+                `document.querySelectorAll('[data-keyboard-picker]').length, hasFocus: document.hasFocus() })`,
+            )
+            .catch((e: Error) => `(unreadable: ${e.message})`);
+          throw new Error(`${error.message}; after S (${before} nodes at the start) the editor says ${screen}`);
+        });
       await app.press('F2');
       await answerSearchList(app, 'Hold');
 
@@ -4935,10 +4953,21 @@ export const JOURNEYS: Journey[] = [
 
       // Activating a declaration opens its file with the cursor on it.
       await app.click(declaration('Debounce'), 'the Debounce declaration');
-      await app.until(
-        'Debounce.st in the editor, the cursor on the block',
-        async () => ((await editorText(app)).includes('FUNCTION_BLOCK Debounce') && (await editorView(app)).line === 2) || undefined,
-      );
+      await app
+        .until(
+          'Debounce.st in the editor, the cursor on the block',
+          async () => ((await editorText(app)).includes('FUNCTION_BLOCK Debounce') && (await editorView(app)).line === 2) || undefined,
+        )
+        .catch(async (error: Error) => {
+          // Open on the hosted macOS runner (nightly 46475995243): which file the editor holds and where its cursor is.
+          const where = await monacoEval<string>(
+            app,
+            `return JSON.stringify({ model: editor.getModel()?.uri.path, head: editor.getValue().slice(0, 60), cursor:` +
+              ` editor.getPosition(), ` +
+              `tab: document.querySelector('[role="tab"][aria-selected="true"][id^="editor-tab-"]')?.textContent ?? null });`,
+          ).catch((e: Error) => `(unreadable: ${e.message})`);
+          throw new Error(`${error.message}; the editor holds ${where}`);
+        });
 
       // The build reads the library with src: it builds, with the library file in the program.
       const built = await compile(app);
@@ -8553,9 +8582,26 @@ export const JOURNEYS: Journey[] = [
   },
   ...JOURNEYS_013,
   ...JOURNEYS_014,
+  ...journeysLdBlockPanel,
   ...journeysOperator,
   ...journeysManipulator,
   ...journeysSorting,
   ...journeysStations,
   ...journeysCourse,
+  {
+    // CRS-025: the first lesson of the course, followed sentence by sentence from the text Learn shows (journeys/courseText.ts).
+    name: 'CRS-025 the first lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    run: followFirstLesson,
+  },
+  {
+    name: 'CRS-025 the first plant lesson is followed word for word until Learn shows it passed',
+    example: 'none',
+    proves: ['CRS-025'],
+    partly: [],
+    gl: 'software',
+    run: followFirstPlantLesson,
+  },
 ];

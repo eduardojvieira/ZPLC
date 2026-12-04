@@ -601,8 +601,9 @@ export const FUNCTION_DOCS: Record<string, FunctionDoc> = {
         'strings',
         [['S', 'STRING']],
         'INT',
-        'Number of characters of a string.',
-        'Cantidad de caracteres de una cadena.',
+        'Number of characters of a string. The result is an INT: stored in a REAL or an LREAL it converts, as an INT variable does.',
+        'Cantidad de caracteres de una cadena. El resultado es un INT: guardado en un REAL o un LREAL se convierte, igual que una ' +
+            'variable INT.',
         "VAR\n    Result : INT;\nEND_VAR\n\nResult := LEN('HELLO');",
         'Result=5',
     ),
@@ -613,8 +614,11 @@ export const FUNCTION_DOCS: Record<string, FunctionDoc> = {
             ['S2', 'STRING'],
         ],
         'STRING',
-        'Joins S2 to the end of S1.',
-        'Une S2 al final de S1.',
+        'Joins S2 to the end of S1. It takes exactly two STRING arguments: any other type, or any other number of arguments, is a ' +
+            'build error that names the argument or the count. To join three strings nest the calls, CONCAT(CONCAT(A, B), C).',
+        'Une S2 al final de S1. Toma exactamente dos argumentos STRING: cualquier otro tipo, o cualquier otra cantidad de argumentos, ' +
+            'es un error de compilación que nombra el argumento o la cantidad. Para unir tres cadenas se anidan las llamadas, ' +
+            'CONCAT(CONCAT(A, B), C).',
         "VAR\n    Text : STRING;\n    Same : BOOL;\nEND_VAR\n\nText := CONCAT('AB', 'CD');\nSame := EQ_STRING(Text, 'ABCD');",
         'Same=TRUE',
     ),
@@ -662,8 +666,8 @@ export const FUNCTION_DOCS: Record<string, FunctionDoc> = {
             ['S2', 'STRING'],
         ],
         'INT',
-        'The 1-based position of the first S2 inside S1, or 0 when it is not there.',
-        'La posición, base 1, de la primera aparición de S2 dentro de S1, o 0 si no está.',
+        'The 1-based position of the first S2 inside S1, or 0 when it is not there. The result is an INT, as for LEN.',
+        'La posición, base 1, de la primera aparición de S2 dentro de S1, o 0 si no está. El resultado es un INT, como en LEN.',
         "VAR\n    Result : INT;\nEND_VAR\n\nResult := FIND('HELLO', 'L');",
         'Result=3',
     ),
@@ -716,8 +720,12 @@ export const FUNCTION_DOCS: Record<string, FunctionDoc> = {
             ['S2', 'STRING'],
         ],
         'INT',
-        'Compares two strings: -1 when S1 is before S2, 0 when they are equal, 1 when S1 is after S2.',
-        'Compara dos cadenas: -1 cuando S1 va antes que S2, 0 cuando son iguales, 1 cuando S1 va después de S2.',
+        'Compares two strings: -1 when S1 is before S2, 0 when they are equal, 1 when S1 is after S2. It is how two strings are ' +
+            'ordered: the operators <, >, <= and >= are not defined on STRING, so write STRCMP(S1, S2) < 0. The result is an INT, as for ' +
+            'LEN.',
+        'Compara dos cadenas: -1 cuando S1 va antes que S2, 0 cuando son iguales, 1 cuando S1 va después de S2. Así se ordenan dos ' +
+            'cadenas: los operadores <, >, <= y >= no están definidos sobre STRING, por eso se escribe STRCMP(S1, S2) < 0. El resultado ' +
+            'es un INT, como en LEN.',
         "VAR\n    Result : INT;\nEND_VAR\n\nResult := STRCMP('A', 'B');",
         'Result=-1',
     ),

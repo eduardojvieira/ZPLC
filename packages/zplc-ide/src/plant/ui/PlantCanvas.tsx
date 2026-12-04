@@ -70,55 +70,63 @@ export function PlantCanvas(props: PlantCanvasProps) {
     const element = canvas.current;
     if (!element) return;
     let disposed = false;
+    const closed = new AbortController();
     let renderer: PlantRenderer | undefined;
     const cleanups: Array<() => void> = [];
-    void engine.loadRenderer(element, scene, { ...(quality ? { quality } : {}), restoreTimeoutMs: timing.lostMs }).then((result) => {
-      if (disposed) return;
-      if ('unavailable' in result) {
-        callbacks.current.onFailure({ kind: 'unavailable', reason: result.unavailable });
-        return;
-      }
-      renderer = result;
-      live.current = result;
-      setRendererReady((n) => n + 1);
-      callbacks.current.onRenderer(result);
-      show(result, callbacks.current.display);
-      const initial = feed.latest();
-      if (initial && visible.current) result.setSnapshot(initial);
-      cleanups.push(
-        feed.subscribe((snapshot) => {
-          if (visible.current) result.setSnapshot(snapshot);
-        }),
-      );
-      let lostTimer: ReturnType<typeof setTimeout> | undefined;
-      cleanups.push(() => clearTimeout(lostTimer));
-      cleanups.push(
-        result.onContext((event) => {
-          clearTimeout(lostTimer);
-          if (event === 'lost') lostTimer = setTimeout(() => callbacks.current.onFailure({ kind: 'lost' }), timing.lostMs);
-          else if (event === 'unavailable') callbacks.current.onFailure({ kind: 'lost' });
-        }),
-      );
-      // Slow frames: the rate is judged only in a window in which the plant gave the renderer enough snapshots to draw at the
-      // minimum rate, since a scan interval of 100 ms alone draws ten frames a second on any graphics.
-      let slowSince: number | undefined;
-      let seen = feed.count();
-      const sampler = setInterval(() => {
-        const arrived = feed.count() - seen;
-        seen = feed.count();
-        const { p5 } = result.fps();
-        const judged = visible.current && arrived >= MIN_FPS * (timing.sampleMs / 1000) && p5 > 0;
-        if (!judged || p5 >= MIN_FPS) {
-          slowSince = undefined;
+    void engine
+      .loadRenderer(element, scene, { ...(quality ? { quality } : {}), restoreTimeoutMs: timing.lostMs, signal: closed.signal })
+      .then((result) => {
+        if (disposed) {
+          // It draws and holds its frame loop on a canvas that another renderer may already own.
+          if (!('unavailable' in result)) result.dispose();
           return;
         }
-        slowSince ??= Date.now();
-        if (Date.now() - slowSince >= timing.slowMs) callbacks.current.onFailure({ kind: 'slow' });
-      }, timing.sampleMs);
-      cleanups.push(() => clearInterval(sampler));
-    });
+        if ('unavailable' in result) {
+          callbacks.current.onFailure({ kind: 'unavailable', reason: result.unavailable });
+          return;
+        }
+        renderer = result;
+        live.current = result;
+        setRendererReady((n) => n + 1);
+        callbacks.current.onRenderer(result);
+        show(result, callbacks.current.display);
+        const initial = feed.latest();
+        if (initial && visible.current) result.setSnapshot(initial);
+        cleanups.push(
+          feed.subscribe((snapshot) => {
+            if (visible.current) result.setSnapshot(snapshot);
+          }),
+        );
+        let lostTimer: ReturnType<typeof setTimeout> | undefined;
+        cleanups.push(() => clearTimeout(lostTimer));
+        cleanups.push(
+          result.onContext((event) => {
+            clearTimeout(lostTimer);
+            if (event === 'lost') lostTimer = setTimeout(() => callbacks.current.onFailure({ kind: 'lost' }), timing.lostMs);
+            else if (event === 'unavailable') callbacks.current.onFailure({ kind: 'lost' });
+          }),
+        );
+        // Slow frames: the rate is judged only in a window in which the plant gave the renderer enough snapshots to draw at the
+        // minimum rate, since a scan interval of 100 ms alone draws ten frames a second on any graphics.
+        let slowSince: number | undefined;
+        let seen = feed.count();
+        const sampler = setInterval(() => {
+          const arrived = feed.count() - seen;
+          seen = feed.count();
+          const { p5 } = result.fps();
+          const judged = visible.current && arrived >= MIN_FPS * (timing.sampleMs / 1000) && p5 > 0;
+          if (!judged || p5 >= MIN_FPS) {
+            slowSince = undefined;
+            return;
+          }
+          slowSince ??= Date.now();
+          if (Date.now() - slowSince >= timing.slowMs) callbacks.current.onFailure({ kind: 'slow' });
+        }, timing.sampleMs);
+        cleanups.push(() => clearInterval(sampler));
+      });
     return () => {
       disposed = true;
+      closed.abort();
       cleanups.forEach((cleanup) => cleanup());
       renderer?.dispose();
       live.current = undefined;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 
 import { EventRouter } from './eventRouter';
 import { describeFirmware } from './firmwareProtocol';
@@ -136,12 +136,18 @@ describe('one router for what the device reports (COM-025)', () => {
     let polls = 0;
     const seen: string[] = [];
     router.subscribe((event) => seen.push(event));
+    const timer = spyOn(globalThis, 'setInterval');
     router.usePolling(async () => {
       polls++;
       return `poll ${polls}`;
     });
+    const period = timer.mock.calls[0]?.[1];
+    timer.mockRestore();
+    expect(period).toBe(5); // the period the label says; the time three polls take is the system's
     expect(router.status().label).toBe('state polled every 5 ms: this firmware does not push events');
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    // A Windows timer fires every 15.6 ms at best, so the polls are waited for and not counted in a fixed time.
+    for (const deadline = Date.now() + 5_000; seen.length < 3 && Date.now() < deadline;)
+      await new Promise((resolve) => setTimeout(resolve, 5));
     router.stop();
     const count = seen.length;
     expect(count).toBeGreaterThan(2);

@@ -53,11 +53,11 @@ marks "Teach". RETAIN gets a section of a reading page and no graded lesson, bec
 
 ## 2.1.0 and 2.1.x
 
-The owner's order of 2026-11-28 puts every task in 2.1.0: T6, T3, T4, T5, T8 and T7, with their verifiers and corrections, about 64
-units: the modules every learner starts with, the whole path "Structured Text from zero" (its 33 lessons, the eleven new ones
+The owner's order of 2026-11-28 puts every task, T1 to T8, in 2.1.0, with their verifiers and corrections, about 64 units (T1 and T2
+came first; the rest go in the order T6, T3, T4, T5, T8 and T7): the modules every learner starts with, the whole path "Structured Text from zero" (its 33 lessons, the eleven new ones
 included), modules 5 to 11 to the standard, the two Ladder siblings, and the plant course that 2.1 adds.
 
-Why the split that was recommended before kept T4 and T8 for 2.1.x:
+Why the split that was recommended before kept T4, T5 and T8 for 2.1.x:
 - Modules 0 to 4 are where the review found the explanation after the practice (L2) and where a new learner decides whether the course
   teaches. Modules 12 to 19 are what 2.1 is released for, and the review found that they do not present the machine (L8).
 - Modules 5 to 11 keep working as they do in 2.0 meanwhile: every lesson passes, has its wrong-program set (step 1) and leads to Check.

@@ -4,7 +4,11 @@
  * plant document (`useWorkspaceTestResult`), and withdrawn when the sources or the project change.
  */
 import { create } from 'zustand';
-import { isWorkspaceTestRunCurrent, presentWorkspaceTestResult } from '../components/workspaceTestPresentation';
+import {
+  isWorkspaceTestRunCurrent,
+  presentWorkspaceTestResult,
+  type WorkspaceTestPresentation,
+} from '../components/workspaceTestPresentation';
 import { trackTestRun } from '../components/workspaceTestNotifications';
 import { presentWorkspaceSafetyCheck, type WorkspaceSafetyPresentation } from '../components/workspaceSafetyPresentation';
 import { t } from '../i18n';
@@ -42,6 +46,11 @@ interface ProjectTestsState {
   run: (paths?: readonly string[]) => Promise<void>;
   /** Runs one test by the id its result names (the result lists ids, the list holds paths). */
   runScenario: (id: string) => Promise<void>;
+  /** Publishes a completed test or lesson-check run to Test results and records it for staleness tracking. */
+  publishResult: (
+    result: unknown,
+    context: { projectSession: number; compilerRunId: number; target?: { path: string; id: string } },
+  ) => WorkspaceTestPresentation;
   cancel: () => Promise<void>;
 }
 
@@ -148,6 +157,26 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
       get,
     ),
 
+  publishResult: (result, { projectSession, compilerRunId, target }) => {
+    const presentation = presentWorkspaceTestResult(result);
+    useWorkspaceTestResult.getState().publish(presentation);
+    if (presentation.kind !== 'cancelled' && presentation.kind !== 'infrastructure-unavailable') {
+      const at = Date.now();
+      const records = { ...get().records };
+      const list = target ? [target] : get().tests.filter((item) => item.valid);
+      for (const test of list) {
+        if (!test.path) continue;
+        const own = presentation.preview?.scenarios.find((scenario) => scenario.id === test.id);
+        // the preview lists the failed tests first and at most a few: a test it does not list has no verdict of its own
+        if (!own && presentation.preview && !target && presentation.kind !== 'passed') continue;
+        const status: TestStatus = own ? (own.passed ? 'passed' : 'failed') : presentation.kind === 'passed' ? 'passed' : 'failed';
+        records[test.path] = { path: test.path, status, presentation, compilerRunId, projectSession, at };
+      }
+      set({ records });
+    }
+    return presentation;
+  },
+
   cancel: async () => {
     if (get().running === null || get().cancelling) return;
     set({ cancelling: true });
@@ -201,21 +230,7 @@ async function runOne(
   try {
     const result = await bridge.run({ workspaceId, ...(target ? { scenarioId: target.id } : {}) });
     if (!isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)) return notice.dismiss();
-    const presentation = presentWorkspaceTestResult(result);
-    useWorkspaceTestResult.getState().publish(presentation);
-    if (presentation.kind !== 'cancelled' && presentation.kind !== 'infrastructure-unavailable') {
-      const at = Date.now();
-      const records = { ...get().records };
-      for (const test of target ? [target] : get().tests.filter((item) => item.valid)) {
-        if (!test.path) continue;
-        const own = presentation.preview?.scenarios.find((scenario) => scenario.id === test.id);
-        // the preview lists the failed tests first and at most a few: a test it does not list has no verdict of its own
-        if (!own && presentation.preview && !target && presentation.kind !== 'passed') continue;
-        const status: TestStatus = own ? (own.passed ? 'passed' : 'failed') : presentation.kind === 'passed' ? 'passed' : 'failed';
-        records[test.path] = { path: test.path, status, presentation, compilerRunId, projectSession, at };
-      }
-      set({ records });
-    }
+    get().publishResult(result, { projectSession, compilerRunId, ...(target ? { target } : {}) });
     notice.done(result);
   } catch {
     if (isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)) notice.unavailable();

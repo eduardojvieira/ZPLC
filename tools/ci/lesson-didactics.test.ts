@@ -353,6 +353,7 @@ describe('rules, each failing when broken', () => {
         .lessons.filter((other) => input.lessons.find((candidate) => candidate.id === other)?.module === starter.module)
         .at(-1);
       expect([id, last, starter.starter.statements]).toEqual([id, id, statements]);
+      expect(statements).toBeGreaterThan(starter.starter.graphic ? 0 : 2);
     }
   });
 
