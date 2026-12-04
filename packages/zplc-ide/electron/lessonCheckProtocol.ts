@@ -19,7 +19,8 @@ export const LESSON_CHECK_REASONS = ['unknown-lesson', 'index-tampered', 'not-gr
 export type LessonCheckReason = (typeof LESSON_CHECK_REASONS)[number];
 
 export type LessonCheckAnswer =
-  { ok: true; record: GradeRecord; execution?: unknown } | { ok: false; reason: LessonCheckReason; codes: string[]; execution?: unknown };
+  | { ok: true; record: GradeRecord; testResult?: unknown; execution?: unknown }
+  | { ok: false; reason: LessonCheckReason; codes: string[]; execution?: unknown };
 
 const WORKSPACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
@@ -60,7 +61,9 @@ export function lessonCheckAnswer(value: unknown, execution?: unknown): LessonCh
   const withExecution = execution === undefined ? {} : { execution };
   if (value.ok === true) {
     const record = parseGradeRecord(value.record);
-    return record ? { ok: true, record, ...withExecution } : null;
+    return record
+      ? { ok: true, record, ...(value.testResult === undefined ? {} : { testResult: value.testResult }), ...withExecution }
+      : null;
   }
   const reason = LESSON_CHECK_REASONS.find((candidate) => candidate === value.reason);
   return value.ok === false && reason ? { ok: false, reason, codes: codesOf(value), ...withExecution } : null;
@@ -72,8 +75,16 @@ export function parseLessonCheckAnswer(value: unknown): LessonCheckAnswer | unde
   const { execution, ...rest } = value;
   const keys = Object.keys(rest).sort().join();
   if (rest.ok === true) {
-    const record = keys === 'ok,record' ? parseGradeRecord(rest.record) : undefined;
-    return record ? { ok: true, record, ...(execution === undefined ? {} : { execution }) } : undefined;
+    const validKeys = keys === 'ok,record' || (keys === 'ok,record,testResult' && isPlain(rest.testResult));
+    const record = validKeys ? parseGradeRecord(rest.record) : undefined;
+    return record
+      ? {
+          ok: true,
+          record,
+          ...(rest.testResult === undefined ? {} : { testResult: rest.testResult }),
+          ...(execution === undefined ? {} : { execution }),
+        }
+      : undefined;
   }
   const reason = LESSON_CHECK_REASONS.find((candidate) => candidate === rest.reason);
   const codes =

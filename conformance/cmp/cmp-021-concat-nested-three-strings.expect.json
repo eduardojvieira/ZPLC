@@ -1,0 +1,14 @@
+{
+  "requirement": "CMP-021",
+  "title": "CONCAT of two CONCAT results joins three strings in order",
+  "matrix": ["functions.string-functions"],
+  "note": "CONCAT takes two arguments; the way to join three is CONCAT(CONCAT(a, b), c), which gives ABCDEF and leaves its arguments as they were",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    { "at": "%QW0", "type": "INT", "value": 6 },
+    { "at": "%QX2.0", "type": "BOOL", "value": true },
+    { "at": "%QX2.1", "type": "BOOL", "value": true }
+  ],
+  "warnings": []
+}
