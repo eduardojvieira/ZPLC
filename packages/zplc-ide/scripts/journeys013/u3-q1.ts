@@ -60,12 +60,23 @@ async function tabTo(app: App, what: string, test: string, options: { back?: boo
 }
 
 const inCommandBar = `el.closest('[data-command-bar]')`;
+/** The presses of Ctrl+Alt+C that left the focus where it was, for the journey's findings. */
+const barMisses: string[] = [];
 
 /** From the command bar (Ctrl+Alt+C), backward and then forward, to the control `test` names. */
 async function fromCommandBar(app: App, what: string, test: string, limit = 120): Promise<number> {
   const toBar = async () => {
-    if (!(await focusIs(app, inCommandBar))) await app.press('Ctrl+Alt+C');
-    await app.until('the focus in the command bar', async () => (await focusIs(app, inCommandBar)) || undefined);
+    if (await focusIs(app, inCommandBar)) return;
+    const from = await app.eval<string>(FOCUS);
+    await app.press('Ctrl+Alt+C');
+    const reached = await app
+      .until('the focus in the command bar', async () => (await focusIs(app, inCommandBar)) || undefined, 3_000)
+      .catch(() => false);
+    if (reached === true) return;
+    // recorded, then pressed once more: a second press that works tells a lost key from a jump that never works from there
+    barMisses.push(`Ctrl+Alt+C from ${from} left the focus on ${await app.eval<string>(FOCUS)}; pressed again`);
+    await app.press('Ctrl+Alt+C');
+    await app.until('the focus in the command bar after a second Ctrl+Alt+C', async () => (await focusIs(app, inCommandBar)) || undefined);
   };
   await toBar();
   try {
@@ -124,6 +135,7 @@ export const journeysU3Q1: Journey[] = [
     run: async (app, { root }) => {
       const gaps: string[] = [];
       const routes: string[] = [];
+      barMisses.length = 0;
       const reached: string[] = [];
       const step = async (name: string, perform: () => Promise<void>) => {
         try {
@@ -434,6 +446,7 @@ export const journeysU3Q1: Journey[] = [
       console.log(`  Q1 timings: ${laps.join(', ')}`);
       console.log(`  Q1 pointer events: ${pointer ? `${pointer.count} ${pointer.kinds.join(',')}` : 'counter missing'}`);
       for (const gap of gaps) console.log(`  Q1 KEYBOARD GAP: ${gap}`);
+      routes.push(...barMisses);
       for (const route of routes) console.log(`  Q1 KEYBOARD FINDING: ${route}`);
       for (const route of routes) app.note(`keyboard finding (done by another keyboard route): ${route.slice(0, 200)}`);
       assert(pointer !== null, 'The pointer counter is missing: the page was replaced and the count cannot be trusted.');
