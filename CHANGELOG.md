@@ -24,6 +24,7 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- In Structured Text, `SEL` and `MUX` of two strings and the `STRING` result of a method can be stored in a `STRING`: `s := SEL(b, s, t)`, `s := MUX(n, s, t)` and `s := f.Nm()` build, where 2.0 stopped with "it is not a string". FBD and Ladder still refuse `SEL` of strings.
 - The 3D plant draws every surface with all its texture maps, whichever of them loads last (a belt or a metal part could be drawn without its roughness until the view was reopened), and a view closed while it is loading leaves no renderer behind.
 - On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
 - With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
@@ -84,30 +85,33 @@ the bytecode of every one is unchanged.
   internal error. `CONCAT` takes two. To join three strings write `CONCAT(CONCAT(a, b), c)`; it gives the right value and
   leaves `a`, `b` and `c` as they were.
 - The same check applies to every string function: `LEN`, `LEFT`, `RIGHT`, `MID`, `FIND`, `INSERT`, `DELETE`, `REPLACE`,
-  `STRCMP`, `COPY`, `CLEAR`, `EQ_STRING` and `NE_STRING` refuse a number where they take text, a text where they take a
-  count, and any other number of arguments.
-- `<`, `>`, `<=` and `>=` between two `STRING` values, and any other operator on them (`s - t`, `s * t`): the operands were
-  compared as addresses, or the operator became a comment in the assembly. Order two strings with `STRCMP(a, b) < 0`
-  (`STRCMP` gives -1, 0 or 1). `=` and `<>` are unchanged: they compare the characters.
+  `STRCMP`, `COPY`, `CLEAR`, `EQ_STRING` and `NE_STRING` refuse any other number of arguments, and a value that is not text
+  where they take text: a number (`LEN(n)`, `CONCAT(UPTIME(), t)`), `NULL`, a function block instance, the `BOOL` of
+  `EQ_STRING`. The value was read as the address of a string. Give the function a `STRING`.
+- A `REF_TO STRING` given to a string function without `^` (`LEN(p)`) is refused: it worked by accident. Write `LEN(p^)`.
+- A string function refuses a `REAL`, a `BOOL`, a `TIME`, a 64-bit value or a text where it takes a count (`LEFT(t, 1.5)`
+  gave the whole text): write the conversion, such as `REAL_TO_INT(r)`.
+- `<`, `>`, `<=` and `>=` between two `STRING` values, and any other operator on a `STRING` (`s - t`, `s * t`, `s MOD t`,
+  `s ** t`, `-s`, `NOT s`, `s AND t`): the operands were compared or computed as addresses, or the operator became a comment
+  in the assembly. Order two strings with `STRCMP(a, b) < 0` (`STRCMP` gives -1, 0 or 1). `=` and `<>` between two strings
+  are unchanged: they compare the characters.
+- `=` and `<>` between a `STRING` and a value that is not text (`s = UPTIME()`, `s = NULL`, `s = fb`): the address of the
+  string was compared. Compare it with a text, or test its length, as in `LEN(s) = 0`.
 - A call of a function that does not exist, such as `INT_TO_STRING(n)` in a string assignment, was reported as "it is not a
   string". It is now reported as a function that does not exist, with at most three of the nearest valid names, the
   standard ones and your own.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` was ignored whatever it named. It is now checked as in a program: a name with no
   `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block or method that uses a
   global without declaring it is still accepted, as in a program.
-
-- `LEN`, `FIND` and `STRCMP` have the type `INT` in every place, so each is refused where an `INT` variable is: as a
-  condition or a `BOOL` (`IF FIND(a, b) THEN`, `b := FIND(a, b)`: write `FIND(a, b) <> 0`), and as a `TIME` (`t := LEN(a)`:
-  write `INT_TO_TIME(LEN(a))`). Stored in a narrower integer it gives the `IMPLICIT_NARROWING` warning, which is an error under
-  `compiler.strictTypes`.
-- A string function refuses a `REAL`, a `BOOL`, a `TIME` or a 64-bit value where it takes a count: write the conversion, such
-  as `REAL_TO_INT(r)`. `-s`, `NOT s` and `s ** 2` with a `STRING` are refused as the other operators are.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
   `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
 
-Not breaking, but different: `LEN`, `FIND`, `STRCMP`, `UPTIME` and `CYCLE_TIME` stored in a `REAL` or an `LREAL` now
-convert as an `INT` variable does. In 2.0 the integer was stored as the bits of a `REAL`, so `r := LEN(s)` gave a value near
-zero. A program that relied on that value was already wrong.
+Not breaking, but different: stored in a `REAL` or an `LREAL`, or computed with one, the `INT` of `LEN`, `FIND` and `STRCMP`
+now converts as an `INT` variable does, and the `DINT` of `UPTIME` and `CYCLE_TIME`, alone or in arithmetic with literals
+(`UPTIME() - CYCLE_TIME()`, `-UPTIME()`, `UPTIME() / 3`), as a `DINT` variable does. In 2.0 the integer was stored as the
+bits of a `REAL`, so `r := LEN(s)` gave a value near zero. A program that relied on that value was already wrong. Everywhere
+else these five results build as in 2.0, with the same bytecode: `IF FIND(a, b) THEN`, `b := FIND(a, b)` or `t := LEN(s)`
+are accepted as before.
 
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
