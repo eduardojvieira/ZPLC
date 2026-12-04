@@ -4,8 +4,9 @@
  * the compiler, with the element of the diagram or the line of the IL it is about, where it does not. None of these builds.
  */
 import { describe, expect, it } from 'bun:test';
+import { createHash } from 'node:crypto';
 
-import { compileSingleFileWithTask, type PLCLanguage } from '../compiler/index';
+import { compileSingleFileWithTask, compileToBinary, transpileToST, type PLCLanguage } from '../compiler/index';
 import { box, coil, contact, ldFile, variable } from './ldFunctionFixture';
 
 interface Failure {
@@ -238,6 +239,54 @@ describe('SFC refuses the forms the compiler refuses in Structured Text, in an a
   it('converts the integer of LEN stored in a REAL, in an action and in a transition', () => {
     expect(assemblyOf(sfc('Rl := LEN(A);'), 'SFC')).toMatch(/STRLEN\n\s+I2F\n/);
     expect(assemblyOf(sfc('Q := TRUE;', 'LEN(A) > Rl'), 'SFC')).toMatch(/STRLEN\n\s+I2F\n/);
+  });
+});
+
+// ---- Integer results where no REAL is involved -------------------------------------------------------------------
+
+describe('LEN and FIND outside a REAL build in Ladder and SFC as at the merge base (abc695ded)', () => {
+  /** sha256 of the bytecode of the Structured Text the diagram transpiles to; pinned from the compiler of the merge base. */
+  const bytecodeHash = (content: unknown, language: PLCLanguage): string => {
+    const transpiled = transpileToST(JSON.stringify(content), language);
+    expect(transpiled.errors).toEqual([]);
+    return createHash('sha256').update(compileToBinary(transpiled.source).bytecode).digest('hex');
+  };
+  const withTime = { ...declared, local: [...declared.local, variable('Tm', 'TIME')] };
+
+  it.each([
+    [
+      'LD LEN into a BOOL',
+      ldFile(withTime, contact('c', 'Go'), box('f', 'LEN', ['A'], 'Q')),
+      'LD',
+      '92939a4c860dd5490a8bd3b8ffcaa62986fb8ce46e019e16186a8b6be8c74f7c',
+    ],
+    [
+      'LD LEN into a TIME',
+      ldFile(withTime, contact('c', 'Go'), box('f', 'LEN', ['A'], 'Tm')),
+      'LD',
+      'a6eb5c0be1fc76aa3e40e711cc5669025f7140073a2af38d8fb753315fad4418',
+    ],
+    [
+      'LD FIND into a BOOL',
+      ldFile(withTime, contact('c', 'Go'), box('f', 'FIND', ['A', 'B'], 'Q')),
+      'LD',
+      '35072458cd9986871c3541c8eabae7639cdb99749946f0362e52f632b3038bc6',
+    ],
+    [
+      'SFC transition FIND(A, B)',
+      sfc('Q := TRUE;', 'FIND(A, B)'),
+      'SFC',
+      '25983f748c6a36ab6d05821c76226376a6fc0cacefc358b1d59fadac2642ef9d',
+    ],
+    [
+      'SFC transition NOT FIND(A, B)',
+      sfc('Q := TRUE;', 'NOT FIND(A, B)'),
+      'SFC',
+      '6cb9ea805ae3ffd221b82fe66b871bd28603a4d6a7fd1d2fa9fd6aa0c206a5ac',
+    ],
+    ['SFC action Q := LEN(A)', sfc('Q := LEN(A);'), 'SFC', '335a72fff6c167afd1e16382aaf88ba04ba89051612f2b786fb5a621f6b91b52'],
+  ] as const)('%s', (_name, content, language, hash) => {
+    expect(bytecodeHash(content, language)).toBe(hash);
   });
 });
 
