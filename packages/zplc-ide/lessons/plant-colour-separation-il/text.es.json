@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe la {{ui:plant.panel.view3d}} y la traza: State no es una salida, así que siga Hold y Push. Una pieza roja mantiene Push en TRUE hasta Extended; una azul nunca activa Push, y Hold está en FALSE mientras se la deja pasar.",
+      "body": "Observe la {{ui:plant.panel.view3d}}. En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza: State no es una salida, así que siga Hold y Push. Una pieza roja mantiene Push en TRUE hasta Extended; una azul nunca activa Push, y Hold está en FALSE mientras se la deja pasar.",
       "checkpoint": "Las salidas son las de la solución en Texto estructurado, ciclo a ciclo, porque ambas expresan los mismos cuatro estados."
     },
     {

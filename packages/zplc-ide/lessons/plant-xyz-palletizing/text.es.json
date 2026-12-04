@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe en la traza los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la {{ui:plant.panel.view3d}}.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y observe en la traza los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la {{ui:plant.panel.view3d}}.",
       "checkpoint": "Ninguna caja se cae, la segunda capa descansa sobre la primera y Green está encendido al final."
     },
     {

@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observar",
       "body": "Cada alarma dura {{t:100}} ms. A los {{t:250}} ms el texto MOTOR-10 tiene justo 8 caracteres y Fits está en ON. A los {{t:350}} ms el texto COMPRESSOR-05 tiene 13 caracteres, el panel muestra solo COMPRESS, LineOk está en ON y Fits está en OFF. A los {{t:450}} ms el texto BOILER-00 tiene 9 caracteres, uno más de los que guarda la línea: el panel muestra BOILER-0, LineOk está en ON y Fits está en OFF. A los {{t:550}} ms el texto FAN-00 cabe. A los {{t:650}} ms el bloque vuelve a COMPRESSOR 5, y Line y Fits lo siguen. A los {{t:750}} ms Standby está en ON con PUMP 5: el texto es PUMP-06. A los {{t:850}} ms Standby está en ON con MOTOR 10: el texto es MOTOR-11, tiene 8 caracteres y Fits está en ON.",
-      "checkpoint": "LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, LineOk está en ON en cada muestra de la traza, y Fits está en OFF solo en las alarmas COMPRESSOR 5 y BOILER 0."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:50}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:50}} ms, a los {{t:350}} ms y a los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
     },
     {
       "level": 2,

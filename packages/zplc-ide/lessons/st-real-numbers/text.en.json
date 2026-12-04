@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:150}} ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at {{t:250}} ms, where probe C has failed: how many readings should go into the average there?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at {{t:250}} ms, where probe C has failed: how many readings should go into the average there?"
     },
     {
       "level": 2,

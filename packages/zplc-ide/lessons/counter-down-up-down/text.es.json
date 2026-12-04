@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los {{t:100}} ms. Full pasa a ON con el tercer auto a los {{t:500}} ms, y la cuarta señal en la entrada, a los {{t:700}} ms, no cambia nada. La primera salida, a los {{t:900}} ms, pone Full en OFF, y Empty pasa a ON a los {{t:1300}} ms con la tercera salida. La señal en la salida a los {{t:1500}} ms no cambia nada, así que el auto que entra a los {{t:1700}} ms pone Empty en OFF. Clear pone Empty en ON a los {{t:2100}} ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los {{t:2500}} ms, dejan Empty en OFF.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los {{t:100}} ms. Full pasa a ON con el tercer auto a los {{t:500}} ms, y la cuarta señal en la entrada, a los {{t:700}} ms, no cambia nada. La primera salida, a los {{t:900}} ms, pone Full en OFF, y Empty pasa a ON a los {{t:1300}} ms con la tercera salida. La señal en la salida a los {{t:1500}} ms no cambia nada, así que el auto que entra a los {{t:1700}} ms pone Empty en OFF. Clear pone Empty en ON a los {{t:2100}} ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los {{t:2500}} ms, dejan Empty en OFF.",
       "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales de los {{t:700}} y {{t:1500}} ms no cambiaron nada."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:1050}} ms y a los {{t:1450}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:1050}} ms y a los {{t:1450}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
     },
     {
       "level": 2,

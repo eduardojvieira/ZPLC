@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Compare {{t:10}} con {{t:30}} ms: la planta registra la orden antes de AtSpeed; Stop a los {{t:40}} ms apaga ambos.",
-      "checkpoint": "La matriz y la traza registradas muestran el avance discreto de speed/AtSpeed."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la matriz y la traza registradas muestran el avance discreto de speed/AtSpeed."
     },
     {
       "key": "reflect",

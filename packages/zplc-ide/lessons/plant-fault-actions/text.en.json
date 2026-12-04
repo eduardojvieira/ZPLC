@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Trigger the fault yourself in the {{ui:plant.panel.view3d}} (BeamHigh, stuckOn) and watch High in the trace: it stays TRUE while boxes come and go. A little later the line stops and Busy goes out.",
+      "body": "Trigger the fault yourself in the {{ui:plant.panel.view3d}} (BeamHigh, stuckOn) and watch High in the {{ui:panel.watch}} tab: it stays TRUE while boxes come and go. A little later the line stops and Busy goes out.",
       "checkpoint": "High stays TRUE for far longer than any box needs to pass, and the stop follows the fault, not a box."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
     },
     {
       "level": 2,

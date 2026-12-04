@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Each case starts {{t:100}} ms after the one before. At {{t:450}} ms Bake is asked for 0: BakeOff and BakeKept are ON and BakeAtMin is OFF, although 0 is below the lowest value of Bake. At {{t:550}} ms the requests are exactly the ends of the two ranges, 250 and 20: BakeAtMax and BakeKept are ON, and so are DryAtMin and DryKept. At {{t:850}} ms Bake is asked for 300 and Dry for 0: BakeAtMax is ON and BakeKept is OFF, while DryOff and DryKept are ON.",
-      "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the cases with a request of 0."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, every lamp in the trace matches the one you worked out from the objective, including the cases with a request of 0."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:250}} ms, at {{t:450}} ms and at {{t:650}} ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:250}} ms, at {{t:450}} ms and at {{t:650}} ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
     },
     {
       "level": 2,

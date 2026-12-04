@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los {{t:50}} ms y cae cuando Reset sube a los {{t:70}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los {{t:50}} ms y cae cuando Reset sube a los {{t:70}} ms.",
       "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
     },
     {

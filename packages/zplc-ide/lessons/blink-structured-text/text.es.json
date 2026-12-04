@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Lamp en la traza: permanece en OFF hasta cerca de los {{t:400}} ms, es decir, {{t:300}} ms después de que Enable pasó a ON; está en ON hasta cerca de los {{t:700}} ms, otra vez en ON desde cerca de los {{t:1000}} ms y pasa a OFF de inmediato a los {{t:1150}} ms, cuando Enable cae.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Lamp en la traza: permanece en OFF hasta cerca de los {{t:400}} ms, es decir, {{t:300}} ms después de que Enable pasó a ON; está en ON hasta cerca de los {{t:700}} ms, otra vez en ON desde cerca de los {{t:1000}} ms y pasa a OFF de inmediato a los {{t:1150}} ms, cuando Enable cae.",
       "checkpoint": "El primer ON empieza unos {{t:300}} ms después de que Enable pasó a ON, no {{t:300}} ms después de arrancar el programa."
     },
     {

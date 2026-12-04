@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Each alarm lasts {{t:100}} ms. At {{t:250}} ms the text MOTOR-10 has exactly 8 characters and Fits is ON. At {{t:350}} ms the text COMPRESSOR-05 has 13 characters, the panel shows only COMPRESS, LineOk is ON and Fits is OFF. At {{t:450}} ms the text BOILER-00 has 9 characters, one more than the line holds: the panel shows BOILER-0, LineOk is ON and Fits is OFF. At {{t:550}} ms the text FAN-00 fits. At {{t:650}} ms the block goes back to COMPRESSOR 5, and Line and Fits follow it. At {{t:750}} ms Standby is ON with PUMP 5: the text is PUMP-06. At {{t:850}} ms Standby is ON with MOTOR 10: the text is MOTOR-11, it has 8 characters and Fits is ON.",
-      "checkpoint": "LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, LineOk is ON at every sample of the trace, and Fits is OFF only for the alarms COMPRESSOR 5 and BOILER 0."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:50}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
     },
     {
       "level": 2,

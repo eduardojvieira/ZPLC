@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga las tres lámparas en la traza. La primera botella permanece frente al sensor durante {{t:100}} ms, y las lámparas siguen mostrando una botella a los {{t:250}} ms. La sexta botella pone CartonFull en ON a los {{t:700}} ms. El borrado de los {{t:800}} ms pone las tres lámparas en OFF. A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella y el borrado: a los {{t:960}} ms las tres lámparas están en OFF. La botella siguiente, a los {{t:1000}} ms, enciende solo AnyBottle.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga las tres lámparas en la traza. La primera botella permanece frente al sensor durante {{t:100}} ms, y las lámparas siguen mostrando una botella a los {{t:250}} ms. La sexta botella pone CartonFull en ON a los {{t:700}} ms. El borrado de los {{t:800}} ms pone las tres lámparas en OFF. A los {{t:900}} ms llegan en el mismo ciclo de escaneo una botella y el borrado: a los {{t:960}} ms las tres lámparas están en OFF. La botella siguiente, a los {{t:1000}} ms, enciende solo AnyBottle.",
       "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, incluido el ciclo de escaneo en que llegan juntos una botella y el borrado."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:150}} ms y a los {{t:960}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y a los {{t:960}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
     },
     {
       "level": 2,

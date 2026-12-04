@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Revise la traza y la tabla: en OFF hasta unos {{t:500}} ms, en ON hasta unos {{t:1000}} ms, de nuevo en OFF y otra vez en ON desde unos {{t:1500}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y revise la traza y la tabla: en OFF hasta unos {{t:500}} ms, en ON hasta unos {{t:1000}} ms, de nuevo en OFF y otra vez en ON desde unos {{t:1500}} ms.",
       "checkpoint": "Las tres ventanas FOR ({{t:20}}-{{t:400}} ms en OFF, {{t:620}}-{{t:900}} ms en ON, {{t:1120}}-{{t:1400}} ms en OFF) se cumplen, y se encuentran los dos flancos ascendentes y el descendente."
     },
     {

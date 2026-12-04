@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow Lamp in the trace: it stays OFF until about {{t:400}} ms, which is {{t:300}} ms after Enable came ON, is ON until about {{t:700}} ms, ON again from about {{t:1000}} ms, and goes OFF at once at {{t:1150}} ms when Enable drops.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Lamp in the trace: it stays OFF until about {{t:400}} ms, which is {{t:300}} ms after Enable came ON, is ON until about {{t:700}} ms, ON again from about {{t:1000}} ms, and goes OFF at once at {{t:1150}} ms when Enable drops.",
       "checkpoint": "The first ON starts about {{t:300}} ms after Enable came ON, not {{t:300}} ms after the program started."
     },
     {

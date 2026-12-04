@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco de pruebas: a los {{t:100}}, {{t:200}} y {{t:300}} ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los {{t:200}} ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los {{t:400}} ms, cuando el banco de pruebas vuelve a sus propios niveles, las tres salidas están en OFF.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga AnyHigh, AllLow y TotalHigh en la traza. En una ejecución aprobada, cada salida cambia en la misma muestra que el banco de pruebas: a los {{t:100}}, {{t:200}} y {{t:300}} ms las tres salidas ya muestran el resultado de los cinco niveles nuevos. A los {{t:200}} ms AnyHigh pasa a OFF y AllLow pasa a ON, y a los {{t:400}} ms, cuando el banco de pruebas vuelve a sus propios niveles, las tres salidas están en OFF.",
       "checkpoint": "En cada cambio del banco de pruebas las tres salidas muestran el resultado de los cinco niveles nuevos, nunca una mezcla de los anteriores y los nuevos."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:150}} ms y a los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y a los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
     },
     {
       "level": 2,

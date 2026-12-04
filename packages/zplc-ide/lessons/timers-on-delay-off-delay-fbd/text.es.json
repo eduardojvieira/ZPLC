@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los {{t:450}} ms aunque Button pasó a OFF a los {{t:300}} ms, y Confirmed sube unos {{t:200}} ms después de que Sensor volvió a los {{t:500}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Light y Confirmed en la traza: el pulso corto nunca pone Confirmed en ON, Light sigue en ON a los {{t:450}} ms aunque Button pasó a OFF a los {{t:300}} ms, y Confirmed sube unos {{t:200}} ms después de que Sensor volvió a los {{t:500}} ms.",
       "checkpoint": "Light baja unos {{t:300}} ms después de Button, y Confirmed sube unos {{t:200}} ms después del segundo pulso de Sensor."
     },
     {

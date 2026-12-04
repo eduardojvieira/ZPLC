@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow the three lamps in the trace. The first bottle stays in front of the sensor for {{t:100}} ms, and the lamps still show one bottle at {{t:250}} ms. The sixth bottle turns CartonFull ON at {{t:700}} ms. The clear at {{t:800}} ms turns all three lamps OFF. At {{t:900}} ms a bottle and the clear arrive on the same scan: at {{t:960}} ms the three lamps are OFF. The next bottle, at {{t:1000}} ms, turns on AnyBottle alone.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow the three lamps in the trace. The first bottle stays in front of the sensor for {{t:100}} ms, and the lamps still show one bottle at {{t:250}} ms. The sixth bottle turns CartonFull ON at {{t:700}} ms. The clear at {{t:800}} ms turns all three lamps OFF. At {{t:900}} ms a bottle and the clear arrive on the same scan: at {{t:960}} ms the three lamps are OFF. The next bottle, at {{t:1000}} ms, turns on AnyBottle alone.",
       "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the scan on which a bottle and the clear arrive together."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:150}} ms and at {{t:960}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and at {{t:960}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
     },
     {
       "level": 2,

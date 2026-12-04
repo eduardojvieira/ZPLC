@@ -32,7 +32,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch the box ride the belt in the {{ui:plant.panel.view3d}} and stop in front of the sensor; compare it with the Run output in the trace.",
+      "body": "Watch the box ride the belt in the {{ui:plant.panel.view3d}} and stop in front of the sensor; compare it with the Run output in the trace: in the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}.",
       "checkpoint": "Run falls when the sensor turns on, not before, and the box is never dropped."
     },
     {

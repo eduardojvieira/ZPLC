@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "Cada caso empieza {{t:100}} ms después del anterior. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
-      "checkpoint": "Cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:250}} ms, a los {{t:450}} ms y a los {{t:650}} ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:250}} ms, a los {{t:450}} ms y a los {{t:650}} ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
     },
     {
       "level": 2,

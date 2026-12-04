@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Follow Siren, Trip and Warn in the trace. DoorOpen is on only from {{t:100}} ms to {{t:150}} ms, yet Warn stays ON until Reset is pressed at {{t:250}} ms. At {{t:800}} ms the Overheat and Jam alarms, which came together, are both recorded: Warn is ON and Trip is OFF. Trip comes ON at {{t:850}} ms, when the LowOil alarm joins them. At {{t:1100}} ms Reset removes the Jam alarm and the DoorOpen alarm that was recorded at {{t:1000}} ms: Warn goes OFF, and Siren and Trip stay ON.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Siren, Trip and Warn in the trace. DoorOpen is on only from {{t:100}} ms to {{t:150}} ms, yet Warn stays ON until Reset is pressed at {{t:250}} ms. At {{t:800}} ms the Overheat and Jam alarms, which came together, are both recorded: Warn is ON and Trip is OFF. Trip comes ON at {{t:850}} ms, when the LowOil alarm joins them. At {{t:1100}} ms Reset removes the Jam alarm and the DoorOpen alarm that was recorded at {{t:1000}} ms: Warn goes OFF, and Siren and Trip stay ON.",
       "checkpoint": "Siren is ON whenever at least one alarm is recorded, and Reset never switches Trip off."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:200}} ms and at {{t:800}} ms. At {{t:200}} ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At {{t:800}} ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:200}} ms and at {{t:800}} ms. At {{t:200}} ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At {{t:800}} ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
     },
     {
       "level": 2,

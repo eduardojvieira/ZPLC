@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Siga Siren, Trip y Warn en la traza. DoorOpen se activa solo desde los {{t:100}} ms hasta los {{t:150}} ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los {{t:250}} ms. A los {{t:800}} ms están registradas las dos alarmas que llegaron juntas, Overheat y Jam: Warn está en ON y Trip está en OFF. Trip pasa a ON a los {{t:850}} ms, cuando se les une la alarma LowOil. A los {{t:1100}} ms Reset quita la alarma Jam y la alarma DoorOpen registrada a los {{t:1000}} ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Siren, Trip y Warn en la traza. DoorOpen se activa solo desde los {{t:100}} ms hasta los {{t:150}} ms, y aun así Warn sigue en ON hasta que se pulsa Reset a los {{t:250}} ms. A los {{t:800}} ms están registradas las dos alarmas que llegaron juntas, Overheat y Jam: Warn está en ON y Trip está en OFF. Trip pasa a ON a los {{t:850}} ms, cuando se les une la alarma LowOil. A los {{t:1100}} ms Reset quita la alarma Jam y la alarma DoorOpen registrada a los {{t:1000}} ms: Warn pasa a OFF, y Siren y Trip siguen en ON.",
       "checkpoint": "Siren está en ON siempre que hay al menos una alarma registrada, y Reset nunca apaga Trip."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Abra la traza a los {{t:200}} ms y a los {{t:800}} ms. A los {{t:200}} ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los {{t:800}} ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:200}} ms y a los {{t:800}} ms. A los {{t:200}} ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los {{t:800}} ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
     },
     {
       "level": 2,

@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe en la traza cómo XPos y YPos llegan a cada consigna, y el brazo en la {{ui:plant.panel.view3d}} cruzar las cintas solo a la altura segura.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y observe en la traza cómo XPos y YPos llegan a cada consigna, y el brazo en la {{ui:plant.panel.view3d}} cruzar las cintas solo a la altura segura.",
       "checkpoint": "Se coloca una tapa sobre cada base, nada se cae y Green está encendido al final."
     },
     {

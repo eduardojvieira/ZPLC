@@ -36,7 +36,7 @@
       "key": "observe",
       "title": "Observe",
       "body": "At {{t:350}} ms Live holds 41 amperes and the motor is tripped, yet RecHigh is ON and RecOver40 is OFF: the record still holds the 35 amperes of {{t:250}} ms. At {{t:450}} ms Running is OFF and Live holds 8 amperes, LiveLow is ON, and RecRun is still ON. At {{t:580}} ms Reset has cleared Tripped, and the record is still there. At {{t:650}} ms the motor has tripped again, with Running OFF and 41 amperes: RecOver40 is ON and RecRun is OFF. At {{t:850}} ms Live holds 35 amperes while the motor is still tripped, and the lamps of the record have not changed. At {{t:950}} ms Reset is ON and Live still holds 35 amperes: Tripped is OFF and the record is the same. At {{t:1000}} ms Reset goes OFF and the motor trips a third time, and at {{t:1010}} ms Live falls to 8 amperes: at {{t:1050}} ms LiveLow, RecHigh and RecRun are ON and RecOver40 is OFF.",
-      "checkpoint": "Every lamp in the trace matches the one you worked out from the objective, including the lamps of the record after Live has moved on."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, every lamp in the trace matches the one you worked out from the objective, including the lamps of the record after Live has moved on."
     },
     {
       "key": "reflect",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Open the trace at {{t:250}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:250}} ms, at {{t:350}} ms and at {{t:450}} ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
     },
     {
       "level": 2,
