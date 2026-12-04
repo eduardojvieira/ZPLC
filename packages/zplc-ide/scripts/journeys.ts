@@ -39,6 +39,7 @@ import { practiceFromReading } from './journeys/learnReading';
 import { JOURNEYS_014 } from './journeys014';
 import { journeysLdBlockPanel } from './journeys/ldBlockPanel';
 import { journeysLdLessonSiblings } from './journeys/ldLessonSiblings';
+import { journeysLdSprayBooth } from './journeys/ldSprayBooth';
 import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
@@ -8585,6 +8586,7 @@ export const JOURNEYS: Journey[] = [
   ...JOURNEYS_014,
   ...journeysLdBlockPanel,
   ...journeysLdLessonSiblings,
+  ...journeysLdSprayBooth,
   ...journeysOperator,
   ...journeysManipulator,
   ...journeysSorting,
