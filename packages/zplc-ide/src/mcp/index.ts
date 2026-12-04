@@ -70,6 +70,7 @@ async function whyUnavailable(option: string, path: string, needsFile?: string):
 async function selfCheck(
   parsed: { workspace: string; repository?: string; userData?: string },
   workspace: Parameters<typeof mcpSelfCheck>[0],
+  opened: { repository: boolean; userData: boolean },
 ): Promise<number> {
   const summary = await mcpSelfCheck(workspace);
   const problems: Array<{ cause: string; nextStep: string }> = [];
@@ -78,14 +79,14 @@ async function selfCheck(
       cause: await whyUnavailable('workspace', parsed.workspace, 'zplc.json'),
       nextStep: 'Pass --workspace the absolute path of a ZPLC project folder, the one that holds zplc.json.',
     });
-  if (parsed.repository && !workspace?.repository)
+  if (parsed.repository && !opened.repository)
     problems.push({
       cause: `repository is unavailable: ${await whyUnavailable('repository', parsed.repository, 'firmware/app/boards/boards.json')}`,
       nextStep:
         'Pass --repository the absolute path of a ZPLC checkout, or leave it out: only boards_list, toolchain_inspect and firmware_build ' +
         'need it.',
     });
-  if (parsed.userData && !workspace?.userData)
+  if (parsed.userData && !opened.userData)
     problems.push({
       cause: `user data is unavailable: ${await whyUnavailable('user-data', parsed.userData)}`,
       nextStep: 'Pass --user-data the folder where ZPLC Studio keeps your lessons, or leave it out: lessons then hide their solutions.',
@@ -133,7 +134,10 @@ export async function runMcpEntrypoint(args = Bun.argv.slice(2)): Promise<number
   const repository = await openMcpRepository(parsed.repository);
   const userData = await openMcpUserData(parsed.userData);
   if (parsed.selfCheck)
-    return selfCheck(parsed, workspace && { ...workspace, ...(repository ? { repository } : {}), ...(userData ? { userData } : {}) });
+    return selfCheck(parsed, workspace && { ...workspace, ...(repository ? { repository } : {}), ...(userData ? { userData } : {}) }, {
+      repository: Boolean(repository),
+      userData: Boolean(userData),
+    });
   if (!workspace) {
     process.stderr.write(`ZPLC MCP: ${await whyUnavailable('workspace', parsed.workspace, 'zplc.json')}\n`);
     return 1;
