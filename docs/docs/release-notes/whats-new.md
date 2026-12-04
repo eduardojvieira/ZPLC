@@ -1,0 +1,113 @@
+---
+id: whats-new
+title: What is new in 2.1
+sidebar_label: What is new in 2.1
+description: 'What ZPLC 2.1 adds: the simulated plant, the course, the Studio, AI and agents, the state of the boards, the steps to move from 2.0 and the known limits.'
+tags: [releases, changelog]
+---
+
+# What is new in 2.1
+
+This page describes ZPLC 2.1. It says what 2.1 adds to 2.0, the steps to move from 2.0 and the limits that are known. The
+full record of each change is in `CHANGELOG.md` in the repository, and the [release notes](./index.md) carry the notes of
+each release.
+
+## The plant
+
+A plant is a model of a small machine that your program runs against: belts, items, sensors, buttons, lamps, pushers,
+lifts, a tank, manipulators and stations. Your program reads the sensors and buttons as inputs and drives the rest as
+outputs, and the plant and the program advance on one clock. The plant opens as a document beside the program, in a 3D
+view that draws what the plant model computed; a lesson is graded from the model, never from the picture.
+
+ZPLC 2.1 ships 21 scenes, from one belt and one sensor to a balanced production line and a warehouse with a stacker crane.
+A scene is a file you can edit: you add parts from the catalogue, wire their signals to your variables in the plant map,
+and **Undo** and **Redo** of the Edit menu act on the scene while you edit it. An edited scene that is not saved counts as
+unsaved work, as a program does.
+
+![The colour separation scene, each part labelled with its name, its kind and the signals wired to the program](/img/whats-new/plant-colour-separation-en.png)
+
+{/* capture-pending: whats-new/plant-3d-en.png (PUB-003) */}
+
+Read more in [The plant](../plant/index.md), the [shipped scenes](../plant/scenes.md) and the [parts reference](../plant/parts.md).
+
+## The course
+
+Learn now holds 108 lessons in 20 modules, in English and Spanish, 14 of them in two languages (Structured Text or
+Ladder), and four paths:
+
+- _Ladder diagram from zero_, for someone who has never programmed a PLC.
+- _Structured Text from zero_, new in 2.1, every lesson in Structured Text: from what a PLC is to a small
+  machine written from its description, through user functions, loops, structures, global variables and strings.
+- _Structured Text on simulated plants_ and _Ladder diagram on simulated plants_, where each
+  program drives a scene of the plant and the lesson is checked against it.
+
+A lesson of a plant has a machine page: a picture of its scene with every part named and every signal wired, like the one
+above. **Check** runs your saved program against the scenario of the lesson and publishes the run to the **Test results**
+tab without leaving the lesson. The [course outline](../learn/course-outline.md) lists every lesson.
+
+## The Studio
+
+- **The Guide.** An open lesson is the **Lesson** view of the right sidebar, beside the editor, with its stages, its hints
+  and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution.
+- **The course outline.** With no lesson open, the Learn activity shows the **Course outline**
+  and filters its lessons by title or id.
+- **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice**, or the
+  **Lesson layout** command, closes the page and lays out the lesson beside the editor.
+- **The Plant activity.** The activity rail has a **Plant** entry that lists the parts and signals of the open plant. The
+  problems of a scene are in the **Problems** tab under Plant, and selecting one selects its part.
+- **The Inspector.** The right sidebar holds the Inspector, with the form of the selected part of a scene.
+- **The Edit menu.** **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette.
+
+{/* capture-pending: whats-new/guide-en.png (PUB-003) */}
+
+{/* capture-pending: whats-new/outline-en.png (PUB-003) */}
+
+{/* capture-pending: whats-new/plant-activity-en.png (PUB-003) */}
+
+In Function Block Diagram and Ladder, every function of the compiler is a block, the 240 type conversions included, so a
+`REAL` is converted with a block such as `REAL_TO_INT`. See [FBD](../languages/fbd.md) and [Ladder](../languages/ld.md).
+
+## AI and agents
+
+- **`zplc-mcp` in the installer.** The installer of each system now carries the MCP server, and the MCP panel writes its
+  full path into the configuration of your client. The separate download remains.
+- **Writing files through MCP.** An agent writes programs in the five languages, `zplc.json`, scenarios and plant files
+  only after they pass the same check `workspace_check_write` runs; a refused file is left as it was, and no tool deletes or
+  renames a file.
+- **Debugging in a private simulation.** Six `debug_*` tools start a session of the agent's own, stop it at a breakpoint in
+  any language, step it, set its inputs and read variables, function block members, SFC steps and plant facts by name.
+- **Long traces in pieces.** `trace_get` answers the changes, a window of samples or a summary per signal.
+- **The Assistant.** While an AI provider is configured, the Assistant is a view of the right sidebar.
+
+An assistant and the MCP server never flash, deploy, force, start or stop a program, open a raw serial port or run a
+shell. See [Use an AI assistant and MCP safely](../guides/ai-and-mcp.md) and [MCP tools and resources](../reference/mcp.md).
+
+{/* capture-pending: whats-new/assistant-mcp-en.png (PUB-003) */}
+
+## Boards
+
+**Feed the board from the plant** connects a plant to a connected board whose firmware offers plant I/O: the board runs
+the program, and the plant supplies its inputs and takes its outputs. It is tested with a fake board, the native simulator
+and the board builds. The proof on a physical board is pending its bench record, and on Windows and macOS it is not
+measured. Every board of the manifest is at the `cross-build` level: it builds, and no board has a passing hardware record
+yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../reference/capabilities-evidence.md).
+
+{/* capture-pending: whats-new/board-en.png (PUB-003) */}
+
+## Moving from 2.0
+
+1. Build the project. A string form that 2.0 built into a program that did something else (such as `CONCAT` with a number,
+   or `<` between two strings) now stops the build at its own line, and the message says what to write instead.
+2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
+   whole trace, call `trace_get` with `mode: "full"`.
+
+The full list of breaking changes is in `CHANGELOG.md`.
+
+## Known limits
+
+- `SEL` and `MUX` do not select strings in any language; in FBD and Ladder the build refuses them with `STRING`. See
+  [Structured Text](../languages/st.md) and the [function reference](../reference/functions.md).
+- An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`.
+  See [Structured Text](../languages/st.md).
+- On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. See the
+  [release notes](./index.md).
