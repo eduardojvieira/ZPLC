@@ -203,7 +203,8 @@ describe('the cap of one journey', () => {
         CAP_MARGIN_MS + 300,
       );
       expect(outcome.status).toBe('fail');
-      expect(outcome.detail).toStartWith('Timed out waiting for the status rail to say Running (cut at 0.3 s');
+      // the wait reads the clock again after the deadline was set, so the cut can come out 1 ms short
+      expect(outcome.detail).toMatch(/^Timed out waiting for the status rail to say Running \(cut at 0\.(29\d|3) s/);
     } finally {
       waiting.deadline = undefined;
     }
