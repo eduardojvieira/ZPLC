@@ -46,6 +46,7 @@ The controls are disabled, and the panel says why in words, in these cases:
 - The simulation is not connected or not running. Start it.
 - The simulation is paused. Resume it, or change a value from the watch table.
 - The simulation stopped with a fault. Reset it.
+- A plant runs with the program and one of its sensors drives the input. The row says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." See [The plant in the workbench](../plant/workspace.md).
 - ZPLC is in hardware mode. The panel operates inputs in simulation only; on a board, force an input from the watch table.
 - The simulator cannot apply changes between cycles. The inputs are then read-only.
 

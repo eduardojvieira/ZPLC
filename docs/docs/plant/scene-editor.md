@@ -19,6 +19,8 @@ The editor needs the plant to be stopped. While the plant runs, **Edit scene** i
 
 ## Add a part
 
+While you edit, the parts are in the **Plant** activity of the rail ([The plant in the workbench](./workspace.md)).
+
 1. Type in **Filter parts** to keep only the parts whose name contains the text.
 2. Choose the part in **Part to add**. The list is grouped by family: items, sources, conveyors, flow, sensors, panel, process, manipulators and stations. A one-line description of the chosen part is read out under the list.
 3. Press **Add part**. The part appears at the origin of the floor, on the grid or attached to a snap point that is near it, and it is selected.
@@ -27,7 +29,7 @@ Every part has a default name such as `Belt1`. The name is the first half of its
 
 ## Place and configure a part
 
-With a part selected, **Part settings** shows its fields:
+With a part selected, the Inspector, in the secondary sidebar, shows it under **Plant part**, and **Part settings** shows its fields:
 
 - **Name**, **Position X (m)**, **Position Z (m)** and **Rotation (degrees)**.
 - One field for each setting of the part, with its unit, such as the length or the speed of a belt. A number must stay in the range that the [parts reference](./parts.md) gives for that setting.
@@ -40,13 +42,13 @@ To drag, press the pointer on the floor near a part, move it and release it; Esc
 
 ## Read the signals and the problems
 
-The **Signals** table lists every signal that the parts of the scene offer, with its type, its direction (Sensor: from the plant to the program; Command: from the program to the plant) and the program point it is bound to. See [numeric signals](./numeric-signals.md) for `INT` and `REAL`.
+The **Plant** activity lists the signals of the scene with their binding, and the plant map editor (**Open the plant map**) lists them to bind. Its **Signals** table lists every signal that the parts of the scene offer, with its type, its direction (Sensor: from the plant to the program; Command: from the program to the plant) and the program point it is bound to. See [numeric signals](./numeric-signals.md) for `INT` and `REAL`.
 
 A problem is shown at the part that causes it, in the list of parts or at the field: a duplicate name or a setting out of range. A refused value is not applied, so the scene keeps its last good value.
 
 ## Bind the signals to your program
 
-A signal is bound to a variable of your program only when you say so. ZPLC never guesses a variable from its name.
+A signal is bound to a variable of your program only when you say so. ZPLC never guesses a variable from its name. Binding happens in the plant map editor: open it with **Open the plant map** or with **Plant map** in the **Plant** group of the navigator.
 
 1. In the row of the signal, type the program point in **Program point for** the signal, written `Program.Variable`, such as `BeltToSensor.Run`.
 2. Press **Bind** (or Enter). **Unbind** removes the binding.
@@ -54,7 +56,7 @@ A signal is bound to a variable of your program only when you say so. ZPLC never
 
 The bindings are the plant map of the scene. See the [scene file format](./scene-format.md) for the file.
 
-The editor has a module that writes the variable declarations of a scene in ST, IL, LD, FBD or SFC, and the **Create declarations** control that calls it. That control is not mounted in the editor yet: until it is, copy the names and the types from the **Signals** table into the variable table of your program.
+**Create declarations**, in the plant map editor, writes the declarations of the signals into the program open in the editor, in its language (ST, IL, LD, FBD or SFC): the names and the types, never an address. With no program open, choose the language in **Language of the program**, and the declarations are copied for you to paste.
 
 ## Undo, redo, save and run
 
@@ -68,9 +70,9 @@ The editor has a module that writes the variable declarations of a scene in ST, 
 
 Every control of the editor is a labelled field or a button that you reach with Tab. You can build a whole scene without the 3D view:
 
-1. Tab to **Filter parts**, then to **Part to add**, and press **Add part**.
-2. In **Part settings**, type the position, the rotation and the settings.
-3. In **Signals**, type the program points and bind them.
+1. In the **Plant** activity, Tab to **Filter parts**, then to **Part to add**, and press **Add part**.
+2. In **Part settings**, in the Inspector, type the position, the rotation and the settings.
+3. In the plant map editor, type the program points and bind them.
 
 The 3D view also takes the keyboard: with the view focused, the arrow keys orbit, plus and minus zoom, and W, A, S and D pan. **Fit scene** shows the whole scene again from where you are looking.
 
