@@ -5,7 +5,14 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-type Step = { name?: string; run?: string; if?: string; 'continue-on-error'?: boolean | string };
+type Step = {
+  name?: string;
+  id?: string;
+  run?: string;
+  if?: string;
+  env?: Record<string, string>;
+  'continue-on-error'?: boolean | string;
+};
 type Job = { needs?: string | string[]; if?: string; uses?: string; 'continue-on-error'?: boolean | string; steps?: Step[] };
 type Workflow = { on: Record<string, unknown>; jobs: Record<string, Job> };
 
@@ -67,5 +74,34 @@ describe('the release is gated on the Linux journeys (VF-009)', () => {
         (job) => needsOf(job).includes(NEVER_BLOCKS) && job.if?.includes(`needs.${NEVER_BLOCKS}.result == 'success'`),
       ),
     ).toBe(false);
+  });
+});
+
+// PUB-003, U3-D2: a capture still to be taken (a `capture-pending:` marker) fails a publishing run before any build starts; a
+// rehearsal, cut before the capture run, lists the pending captures and goes on. Any other capture problem fails both.
+describe('a publishing run fails while a capture is pending, a rehearsal lists them (PUB-003)', () => {
+  const steps = release.jobs['validate-version']!.steps!;
+  const index = steps.findIndex((step) => step.run?.includes('capture-screenshots.ts --check'));
+  const step = steps[index]!;
+
+  it('runs the capture check in validate-version, after the release identity is resolved, with nothing that lets it pass', () => {
+    expect(index).toBeGreaterThan(steps.findIndex((candidate) => candidate.id === 'version'));
+    expect(steps.findIndex((candidate) => candidate.id === 'version')).toBeGreaterThanOrEqual(0);
+    expect(step.if).toBeUndefined();
+    expect(step['continue-on-error']).toBeUndefined();
+    expect(step.env?.PUBLISHING).toBe('${{ steps.version.outputs.publishing }}');
+  });
+
+  it('allows pending captures only when the run is known not to publish', () => {
+    const argumentsFor = (publishing: string) => {
+      const result = Bun.spawnSync(['bash', '-c', `bun() { echo "$*"; }\n${step.run}`], {
+        env: { PATH: process.env.PATH, PUBLISHING: publishing },
+        stdout: 'pipe',
+      });
+      return result.stdout.toString().trim();
+    };
+    expect(argumentsFor('true')).toBe('tools/docs/capture-screenshots.ts --check');
+    expect(argumentsFor('')).toBe('tools/docs/capture-screenshots.ts --check');
+    expect(argumentsFor('false')).toBe('tools/docs/capture-screenshots.ts --check --allow-pending');
   });
 });
