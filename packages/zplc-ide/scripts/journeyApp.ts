@@ -23,6 +23,7 @@ import {
   type OwnedProcess,
 } from './run-desktop-smoke';
 import { pause, scaleWait, waiting, waitFor } from './journeyTiming';
+import { deliverKey, KEY_MARK, KEY_RECORDER_SOURCE, keyWait, typeSettle, type KeyMark, type KeyRead } from './journeyKeys';
 
 export class NotPossible extends Error {}
 /** A journey that cannot be performed because the product has no way to do it. */
@@ -163,6 +164,10 @@ function processesOfProfile(profile: string): number[] {
   return found;
 }
 
+/** The value of `work`, or undefined when it fails or takes longer than `ms`: the harness's own checks never fail a journey. */
+const bounded = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
+  Promise.race([work.catch(() => undefined), Bun.sleep(ms).then(() => undefined)]);
+
 /** How many times longer than its alone-on-the-machine bound a journey waits for a condition (see `until`). */
 const LOAD_PATIENCE = 3;
 
@@ -187,6 +192,10 @@ async function connectApp(
   // The window asks for 1440x900 (electron/main.ts) but the private display is smaller; lay the page out at the size the app asks for.
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   const evaluate = <T>(expression: string) => page.evaluate(expression) as Promise<T>;
+  // The keydown recorder (journeyKeys.ts), in every document of this page from now on and in the current one; without it a key is
+  // sent as before.
+  await page.command('Page.addScriptToEvaluateOnNewDocument', { source: KEY_RECORDER_SOURCE }).catch(() => undefined);
+  await evaluate(KEY_RECORDER_SOURCE).catch(() => undefined);
   // The bound of a wait is a hang guard, not a measurement (a wait ends the moment its condition holds), and the renderer of a
   // machine at a load average of 40 to 100 needs several times the seconds it needs alone. Journeys that measure time do so
   // with Date.now() around their own work, never through this bound.
@@ -267,25 +276,42 @@ async function connectApp(
       assert(definition, `Unknown key ${chord}`);
       const modifiers = (parts.includes('Alt') ? 1 : 0) | (parts.includes('Ctrl') ? 2 : 0) | (parts.includes('Shift') ? 8 : 0);
       const text = definition.key === 'Enter' ? '\r' : definition.key === ' ' ? ' ' : undefined;
-      await page.command('Input.dispatchKeyEvent', {
-        type: 'keyDown',
-        key: definition.key,
-        code: definition.code,
-        text,
-        unmodifiedText: text,
-        windowsVirtualKeyCode: definition.keyCode,
-        modifiers,
-      });
-      await page.command('Input.dispatchKeyEvent', {
-        type: 'keyUp',
-        key: definition.key,
-        code: definition.code,
-        windowsVirtualKeyCode: definition.keyCode,
-        modifiers,
-      });
+      const send = async () => {
+        await page.command('Input.dispatchKeyEvent', {
+          type: 'keyDown',
+          key: definition.key,
+          code: definition.code,
+          text,
+          unmodifiedText: text,
+          windowsVirtualKeyCode: definition.keyCode,
+          modifiers,
+        });
+        await page.command('Input.dispatchKeyEvent', {
+          type: 'keyUp',
+          key: definition.key,
+          code: definition.code,
+          windowsVirtualKeyCode: definition.keyCode,
+          modifiers,
+        });
+      };
+      await deliverKey(
+        {
+          mark: async () => (await bounded(evaluate<KeyMark | null>(KEY_MARK), 1_000)) ?? undefined,
+          send,
+          // 1 s in the page, and a little more for the reply: a key that opened a dialog or closed the page leaves no reply
+          read: async (mark) => (await bounded(evaluate<KeyRead | null>(keyWait(mark, definition.key, 1_000)), 1_500)) ?? undefined,
+          note: (line) => {
+            app.note(line);
+            console.log(`  ${line}`);
+          },
+        },
+        chord,
+        definition.key,
+      );
     },
     type: async (text) => {
       await page.command('Input.insertText', { text });
+      await bounded(evaluate(typeSettle(text, 1_000)), 1_500);
     },
     clickAt: (x, y, clicks) => mouse(page, x, y, clicks),
     wheel: async (x, y, deltaY) => {

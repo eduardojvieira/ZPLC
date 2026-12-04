@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
 import { NotPossible, launchApp, startHarness, type Harness } from './journeyApp';
+import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
 import { journeysPlantFraming, withGlWindow } from './journeys013/plantFraming';
@@ -207,6 +208,11 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
           Parameters<typeof layoutLine>[0] | undefined)
       : undefined;
     if (layout) console.log(layoutLine(layout));
+    if (launched) {
+      // the last keydowns the page received and where the focus is: a key lost on the way and a key the page ignored look different
+      const keys = await Promise.race([launched.app.cdp.evaluate(KEY_DUMP).catch(() => undefined), Bun.sleep(5_000).then(() => undefined)]);
+      for (const line of keydownLines(keys as KeyDump | undefined)) console.log(line);
+    }
     const shots = process.env.ZPLC_JOURNEY_SHOTS;
     if (shots && launched) {
       const shot = (await launched.app.cdp.command('Page.captureScreenshot', { format: 'png' }).catch(() => undefined)) as
