@@ -691,9 +691,7 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
     expect(useProjectTests.getState().records[lesson.scenarioPath]?.status).toBe('failed');
 
     // Render TestResultsTab and verify failed verdict + Scenario evidence table
-    const resultsView = dom.render(
-      <TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />,
-    );
+    const resultsView = dom.render(<TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />);
     expect(resultsView.container.textContent).toContain(lesson.requiredScenario);
     expect(resultsView.container.textContent).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
     expect(resultsView.container.textContent).toContain('FirstBlink.Lamp');

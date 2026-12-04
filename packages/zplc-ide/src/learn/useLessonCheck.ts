@@ -100,8 +100,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     if (typeof outcome === 'object' && outcome.status === 'done') {
       onRecord(outcome.record);
       if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
-        const scenarioPath =
-          LESSON_INDEX.lessons.find((entry) => entry.id === lessonId)?.scenario.path ?? outcome.record.scenarioId;
+        const scenarioPath = LESSON_INDEX.lessons.find((entry) => entry.id === lessonId)?.scenario.path ?? outcome.record.scenarioId;
         useProjectTests.getState().publishResult(outcome.testResult, {
           projectSession: session,
           compilerRunId: runCompilerRunId,

@@ -98,12 +98,7 @@ export function GuideResult({ grade, checkAvailable, lesson, locale }: GuideResu
                 ))}
               </ul>
               <div className="mt-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  data-learn-open-test-results
-                  onClick={() => void runCommand('view.testResults')}
-                >
+                <Button variant="secondary" size="sm" data-learn-open-test-results onClick={() => void runCommand('view.testResults')}>
                   {t('command.view.testResults')}
                 </Button>
               </div>

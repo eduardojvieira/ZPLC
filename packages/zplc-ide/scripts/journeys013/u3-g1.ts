@@ -249,7 +249,18 @@ export const journeysU3G1: Journey[] = [
         30_000,
       );
 
-      // 1. Failing Check from the Guide: never switches the Tests surface, names the real tab and evidence section
+      // 1. Failing Check from the Guide: the run is graded, the Tests tab stays as it was, the text names the real controls
+      const tab = en('u2Panel.testResults');
+      const details = en('u2Tests.details.title');
+      const evidence = en('console.scenarioEvidenceRecordedTest');
+      const scenario = lesson.requiredScenario;
+      await app.until(
+        'Check to be enabled',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
+      );
+      const selectedBefore = await app.eval<string>(
+        `[...document.querySelectorAll('[role="tab"][id^="console-tab-"][aria-selected="true"]')].map((tab) => tab.id).join()`,
+      );
       await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the failing starter');
       await app.until(
         'the Guide to grade the starter as failed',
@@ -257,33 +268,41 @@ export const journeysU3G1: Journey[] = [
         60_000,
       );
       const gradeText = await app.eval<string>(`document.querySelector('${GUIDE} [data-learn-grade]')?.textContent ?? ''`);
-      assert(gradeText.includes('Test results'), `Failed Check text does not name Test results: ${gradeText}`);
-      assert(
-        gradeText.includes('Scenario evidence (recorded test result)'),
-        `Failed Check text does not name Scenario evidence: ${gradeText}`,
+      for (const label of [tab, details, evidence])
+        assert(gradeText.includes(label), `The failed Check text does not name "${label}": ${gradeText}`);
+      const selectedAfter = await app.eval<string>(
+        `[...document.querySelectorAll('[role="tab"][id^="console-tab-"][aria-selected="true"]')].map((tab) => tab.id).join()`,
       );
-      const testsSelected = await app.eval<string>(`document.getElementById('console-tab-tests')?.getAttribute('aria-selected') ?? ''`);
-      assert(testsSelected !== 'true', 'Check switched to Test results on its own.');
+      assert(selectedAfter === selectedBefore, `Check changed the console tab: ${selectedBefore} then ${selectedAfter}.`);
 
-      // 2. Follow the text literally: open Test results, find the failed assertion and the recorded table of signals
-      await app.click(css('#console-tab-tests'), 'the Test results tab');
+      // 2. Follow the text literally: the Test results tab, then Details, then the scenario evidence of the failed run
+      await app.click(css('#console-tab-tests'), `the ${tab} tab`);
       await app.until(
-        'Test results to show the failed scenario and evidence table',
-        async () =>
-          (await app.eval<boolean>(
-            `(() => { const panel = document.querySelector('[data-test-results]'); ` +
-              `return Boolean(panel && panel.querySelector('[data-test-details]') && panel.querySelector('table')); })()`,
-          )) || undefined,
+        `${tab} to show the run of the Check`,
+        async () => (await app.visible(css('[data-test-results] [data-test-details] > summary'))) || undefined,
       );
-      await app.eval(`document.querySelector('[data-test-details]')?.setAttribute('open', '')`);
-      const hasSignalsTable = await app.eval<boolean>(
-        `(() => { const panel = document.querySelector('[data-test-results]'); ` +
-          `const text = panel?.textContent ?? ''; ` +
-          `return text.includes(${JSON.stringify(lesson.requiredScenario)}) && text.includes('Scenario evidence (recorded test result)'); })()`,
+      if (!(await app.eval<boolean>(`document.querySelector('[data-test-results] [data-test-details]')?.open === true`)))
+        await app.click(css('[data-test-results] [data-test-details] > summary'), details);
+      const failedRun = await app.eval<string>(
+        `JSON.stringify((() => { const panel = document.querySelector('[data-test-results]'); ` +
+          `const section = [...panel.querySelectorAll('[data-test-details] details')].find((el) => ` +
+          `el.querySelector(':scope > summary')?.textContent === ${JSON.stringify(evidence)}); ` +
+          `const captions = [...(section?.querySelectorAll('caption') ?? [])].map((el) => el.textContent); ` +
+          `return { verdict: panel.querySelector('[data-test-verdict]')?.getAttribute('data-verdict'), open: section?.open, captions, ` +
+          `failedRows: [...(section?.querySelectorAll('tbody tr') ?? [])].filter((row) => row.children[1]?.textContent === ` +
+          `${JSON.stringify(en('console.failed'))}).length, signals: section?.querySelectorAll('thead th').length ?? 0 }; })())`,
       );
-      assert(hasSignalsTable, 'Test results does not show the scenario evidence table after a failed Check.');
+      const seen = JSON.parse(failedRun) as { verdict?: string; open?: boolean; captions: string[]; failedRows: number; signals: number };
+      assert(seen.verdict === 'failed', `${tab} does not show the failed run: ${failedRun}`);
+      assert(seen.open === true, `${evidence} is not open on the failed run: ${failedRun}`);
+      assert(
+        seen.captions.includes(translate('en', 'console.recordedAssertionsFor', { id: scenario })) &&
+          seen.captions.includes(translate('en', 'console.recordedSampledTimelineFor', { id: scenario })),
+        `${evidence} does not hold the assertions and the recorded signals of ${scenario}: ${failedRun}`,
+      );
+      assert(seen.failedRows > 0, `${evidence} lists no failed assertion: ${failedRun}`);
 
-      // 3. Fix the program, Check again, and the passed run replaces the failed one
+      // 3. Fix the program, Check again (it saves the program), and the passed run replaces the failed one
       await app.until(
         'the editor with the program',
         async () =>
@@ -296,6 +315,10 @@ export const journeysU3G1: Journey[] = [
         `(async () => { const monaco = await ${MONACO_MODULE}; ` +
           `monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(solution)}); })()`,
       );
+      await app.until(
+        'Check to be enabled on the fixed program',
+        async () => (await app.eval<boolean>(`document.querySelector('${GUIDE} [data-learn-check]')?.disabled === false`)) || undefined,
+      );
       await app.click(css(`${GUIDE} [data-learn-check]`), 'Check on the fixed program');
       await app.until(
         'the Guide to grade the program as passed',
@@ -303,10 +326,12 @@ export const journeysU3G1: Journey[] = [
         60_000,
       );
       await app.until(
-        'Test results to replace the failed run with the passed run',
+        `${tab} to replace the failed run with the passed run`,
         async () =>
           (await app.eval<boolean>(
-            `document.querySelector('[data-test-results] [data-test-verdict]')?.getAttribute('data-test-verdict') === 'passed'`,
+            `(() => { const panel = document.querySelector('[data-test-results]'); ` +
+              `return panel?.querySelector('[data-test-verdict]')?.getAttribute('data-verdict') === 'passed' && ` +
+              `panel.querySelector('[data-test-older]') === null; })()`,
           )) || undefined,
       );
       assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
