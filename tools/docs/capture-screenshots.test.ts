@@ -125,13 +125,22 @@ describe('documentation screenshots: a page shows only captured pictures (DOC-01
     );
   });
 
-  it('holds for the pages and the pictures of this repository', () => {
+  // A capture still to be taken fails the check, and with it the release gate (owner, 2026-12-04), but not every build before the
+  // capture run: here only the markers may fail it.
+  it('holds for the pages and the pictures of this repository, but for the captures still to be taken from the candidate', () => {
     const result = Bun.spawnSync(['bun', 'tools/docs/capture-screenshots.ts', '--check'], {
       cwd: new URL('../../', import.meta.url).pathname,
       stdout: 'pipe',
       stderr: 'pipe',
     });
-    expect({ code: result.exitCode, output: result.stdout.toString() + result.stderr.toString() }).toMatchObject({ code: 0 });
+    const problems = result.stderr
+      .toString()
+      .split('\n')
+      .filter((line) => line.startsWith('docs-screenshots: '));
+    expect({ code: result.exitCode, other: problems.filter((line) => !line.includes(': capture pending: ')) }).toEqual({
+      code: problems.length === 0 ? 0 : 1,
+      other: [],
+    });
   });
 });
 
@@ -175,9 +184,11 @@ describe('a capture still to be taken fails the check until it is taken from the
     const problems = pendingCaptures([
       {
         page,
-        text: 'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\nMore {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
+        text:
+          'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
+          'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
       },
-      { page: landing, text: 'export const content = { plantMotion: null }; // capture-pending: landing/plant-motion.webp (PUB-003)' },
+      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-motion.webp (PUB-003)' },
     ]);
     expect(problems).toEqual([
       { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
