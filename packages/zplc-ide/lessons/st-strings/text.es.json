@@ -29,7 +29,7 @@
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms. El escenario ve solo las dos lámparas: no ve cómo armó usted el texto.",
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms. El escenario lee solo las dos lámparas, Fits y LineOk: la comprobación del panel del banco de pruebas, Panel, compara la línea con el texto de la alarma.",
       "checkpoint": "El escenario se llama AlarmText y contiene {{assertions}} aserciones."
     },
     {
