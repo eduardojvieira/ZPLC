@@ -9,10 +9,11 @@ END_IF;
 END_FUNCTION_BLOCK
 
 PROGRAM PackLine
-VAR_INPUT Bottle AT %I0.0 : BOOL; Clear AT %I0.1 : BOOL; END_VAR
+VAR_INPUT SensorA AT %I0.0 : BOOL; SensorB AT %I0.1 : BOOL; Clear AT %I0.2 : BOOL; END_VAR
 VAR_OUTPUT AnyBottle AT %QX0.0 : BOOL; HalfFull AT %QX0.1 : BOOL; CartonFull AT %QX0.2 : BOOL; END_VAR
-VAR Counter : BottleCounter; END_VAR
-Counter(Pulse := Bottle);
+VAR CounterA : BottleCounter; CounterB : BottleCounter; END_VAR
+CounterA(Pulse := SensorA);
+CounterB(Pulse := SensorB);
 IF Clear THEN
     Packed := 0;
 END_IF;

@@ -10,6 +10,12 @@ Un programa de PLC usa tres bloques, y son de dos clases:
 
 Los tres tienen además `ERROR`. En este curso `QOS` vale 0 y `RETAIN` vale FALSE. El broker atiende un mensaje en tiempo real mientras la simulación reproduce su tiempo más rápido, así que la respuesta llega uno o muchos ciclos de escaneo después de la llamada, y cuántos cambia de una ejecución a otra. En la simulación el programa habla con un broker que ZPLC inicia en este equipo.
 
+## Un texto es un valor
+
+Un `TOPIC` y un `PAYLOAD` son textos, y un texto tiene su propio tipo, `STRING`. Un texto escrito en el programa, un literal, va entre comillas simples, como `'OPEN'`. Un pin de tipo `STRING`, como el `PAYLOAD` de `MQTT_SUBSCRIBE`, guarda un texto, y una variable `Msg : STRING;` puede conservar una copia: ZPLC compiló y ejecutó un programa con `Msg := Watch.PAYLOAD;`.
+
+`=` es TRUE cuando dos textos tienen los mismos caracteres en el mismo orden, y `<>` es TRUE cuando difieren. Las mayúsculas cuentan: en una ejecución, `'open' = 'OPEN'` fue FALSE, y `'OPEN' <> 'SHUT'` fue TRUE. La lección sobre el texto de una alarma, más adelante en este módulo, sigue con los textos.
+
 ## Ejemplo resuelto
 
 Un controlador de invernadero tiene un pulsador `Report`. Al pulsarlo, el programa publica `OPEN` en el tema `greenhouse/vent`, y el mismo programa se suscribe a ese tema, así que el mensaje vuelve. `Online` muestra la sesión, `Watching` la suscripción, `Sent` la publicación y `Got` la llegada de `OPEN`. `Fault` se enciende cuando falla cualquier bloque.

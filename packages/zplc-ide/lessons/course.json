@@ -410,14 +410,14 @@
         "st-arrays-for",
         "st-while-repeat",
         "st-structures",
-        "st-global-variables",
         "structures-arrays-call-panel",
+        "st-global-variables",
         "conveyor-classification-jam",
         "temporal-assertions-jam-fault",
         "conveyor-two-parts-diagnosis",
         "modbus-register-round-trip",
-        "st-strings",
         "mqtt-publish-subscribe",
+        "st-strings",
         "capstone-packing-station"
       ]
     },

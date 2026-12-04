@@ -10,13 +10,13 @@ unlisted: true
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-global-variables. Do not edit. >>> */}
 
-Guarde el número de botellas de una caja en una variable declarada en su propio archivo, para que un bloque de función y el programa que enciende las lámparas trabajen con la misma cuenta.
+Guarde el número de botellas de una caja en una variable declarada en su propio archivo, para que dos instancias de un bloque de función y el programa que enciende las lámparas trabajen con la misma cuenta.
 
 ## Datos
 
 - Módulo: [7](../modules/module-7.md)
 - Nivel: Intermedio
-- Tiempo estimado: 25 minutos
+- Tiempo estimado: 30 minutos
 - Lenguajes: ST
 - Rutas: Simulación
 - Página de lectura: sí
@@ -25,7 +25,7 @@ Guarde el número de botellas de una caja en una variable declarada en su propio
 
 ## Objetivos
 
-- Declare un valor en un bloque VAR_GLOBAL en su propio archivo y úselo en un programa y en un bloque de función.
+- Escriba un programa y un bloque de función que usen un valor declarado en un bloque VAR_GLOBAL en su propio archivo.
 - Diga qué declara VAR_EXTERNAL y qué declara una variable RETAIN.
 
 ## Etapas
@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección cuenta las botellas de una empacadora de cajas; una placa del estudiante no tiene empacadora, y el escenario acciona el sensor y el pulsador de borrado. Complétela en Simulación, donde el sensor y el pulsador de borrado forman parte del escenario.
+La lección cuenta las botellas de una empacadora de cajas; una placa del estudiante no tiene empacadora, y el escenario acciona los dos sensores y el pulsador de borrado. Complétela en Simulación, donde los sensores y el pulsador de borrado forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/st-global-variables <<< */}
 
