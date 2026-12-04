@@ -1217,7 +1217,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare 10, 20 and 30 ms in the trace: the lamp changes in the same row as the button. With the wrong order the lamp row would change one row later.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare 10, 20 and 30 ms in the trace: the lamp changes in the same row as the scenario changes the button. With the wrong order the lamp row would change one row later.",
               "checkpoint": "Lamp rises once at 10 ms and falls once at 30 ms, in the same scan as the button."
             },
             {
@@ -1277,7 +1277,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare 10, 20 y 30 ms en la traza: la lámpara cambia en la misma fila que el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare 10, 20 y 30 ms en la traza: la lámpara cambia en la misma fila en que el escenario cambia el pulsador. Con el orden equivocado, la lámpara cambiaría una fila después.",
               "checkpoint": "Lamp sube una vez a los 10 ms y cae una vez a los 30 ms, en el mismo ciclo que el pulsador."
             },
             {
@@ -1400,7 +1400,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Press, GuardClosed and Pump in the trace: the first press, held for 900 ms, gives one pulse of 500 ms, from 100 to 600 ms. The press at 2100 ms, with the guard open, gives none. The pulse that starts at 2700 ms still ends at 3200 ms although the guard opened at 2900 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Pump in the trace; Press and GuardClosed follow the scenario's events: the first press, held for 900 ms, gives one pulse of 500 ms, from 100 to 600 ms. The press at 2100 ms, with the guard open, gives none. The pulse that starts at 2700 ms still ends at 3200 ms although the guard opened at 2900 ms.",
               "checkpoint": "Pump is ON for 500 ms after each press that the guard allows, and for no other time."
             },
             {
@@ -1413,7 +1413,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 800 ms. Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace at 2400 ms and at 3000 ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 800 ms. By the scenario, Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace near 2400 ms and near 3000 ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
             },
             {
               "level": 2,
@@ -1460,7 +1460,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Press, GuardClosed y Pump en la traza: la primera pulsación, mantenida 900 ms, da un solo pulso de 500 ms, de 100 a 600 ms. La pulsación de los 2100 ms, con la protección abierta, no da ninguno. El pulso que empieza a los 2700 ms termina igualmente a los 3200 ms aunque la protección se abrió a los 2900 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Pump en la traza; Press y GuardClosed siguen los eventos del escenario: la primera pulsación, mantenida 900 ms, da un solo pulso de 500 ms, de 100 a 600 ms. La pulsación de los 2100 ms, con la protección abierta, no da ninguno. El pulso que empieza a los 2700 ms termina igualmente a los 3200 ms aunque la protección se abrió a los 2900 ms.",
               "checkpoint": "Pump está en ON durante 500 ms después de cada pulsación que la protección permite, y en ningún otro momento."
             },
             {
@@ -1473,7 +1473,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 800 ms. Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza a los 2400 ms y a los 3000 ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 800 ms. Según el escenario, Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza cerca de los 2400 ms y cerca de los 3000 ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
             },
             {
               "level": 2,
@@ -3195,7 +3195,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
               "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
             },
             {
@@ -3255,7 +3255,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
               "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
             },
             {
@@ -3373,7 +3373,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow CarIn, CarOut, Full and Empty in the trace. Empty is ON at the start and goes OFF with the first car at 100 ms. Full comes ON with the third car at 500 ms and the fourth signal at the entry, at 700 ms, changes nothing. The first exit at 900 ms puts Full OFF, and Empty comes ON at 1300 ms with the third exit. The signal at the exit at 1500 ms changes nothing, so the car that enters at 1700 ms puts Empty OFF. Clear puts Empty ON at 2100 ms, and a car at the entry and a car at the exit in the same scan, at 2500 ms, leave Empty OFF.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow Full and Empty in the trace; CarIn, CarOut and Clear follow the scenario's events. Empty is ON at the start and goes OFF with the first car at 100 ms. Full comes ON with the third car at 500 ms and the fourth signal at the entry, at 700 ms, changes nothing. The first exit at 900 ms puts Full OFF, and Empty comes ON at 1300 ms with the third exit. The signal at the exit at 1500 ms changes nothing, so the car that enters at 1700 ms puts Empty OFF. Clear puts Empty ON at 2100 ms, and a car at the entry and a car at the exit in the same scan, at 2500 ms, leave Empty OFF.",
               "checkpoint": "Full is ON only while three cars are inside, Empty is ON only while none is, and the signals at 700 and 1500 ms changed nothing."
             },
             {
@@ -3386,7 +3386,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 1050 ms and at 1450 ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 1050 ms and near 1450 ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
             },
             {
               "level": 2,
@@ -3433,7 +3433,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga CarIn, CarOut, Full y Empty en la traza. Empty está en ON al principio y pasa a OFF con el primer auto a los 100 ms. Full pasa a ON con el tercer auto a los 500 ms, y la cuarta señal en la entrada, a los 700 ms, no cambia nada. La primera salida, a los 900 ms, pone Full en OFF, y Empty pasa a ON a los 1300 ms con la tercera salida. La señal en la salida a los 1500 ms no cambia nada, así que el auto que entra a los 1700 ms pone Empty en OFF. Clear pone Empty en ON a los 2100 ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los 2500 ms, dejan Empty en OFF.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga Full y Empty en la traza; CarIn, CarOut y Clear siguen los eventos del escenario. Empty está en ON al principio y pasa a OFF con el primer auto a los 100 ms. Full pasa a ON con el tercer auto a los 500 ms, y la cuarta señal en la entrada, a los 700 ms, no cambia nada. La primera salida, a los 900 ms, pone Full en OFF, y Empty pasa a ON a los 1300 ms con la tercera salida. La señal en la salida a los 1500 ms no cambia nada, así que el auto que entra a los 1700 ms pone Empty en OFF. Clear pone Empty en ON a los 2100 ms, y un auto en la entrada y un auto en la salida en el mismo ciclo de escaneo, a los 2500 ms, dejan Empty en OFF.",
               "checkpoint": "Full está en ON solo mientras hay tres autos dentro, Empty está en ON solo mientras no hay ninguno, y las señales de los 700 y 1500 ms no cambiaron nada."
             },
             {
@@ -3446,7 +3446,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 1050 ms y a los 1450 ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 1050 ms y cerca de los 1450 ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
             },
             {
               "level": 2,
@@ -4303,7 +4303,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 250 ms, at 450 ms and at 650 ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 250 ms, near 450 ms and at 650 ms. For each zone, what is the request, what is the setpoint, which lamps are ON and which lamps should be ON?"
             },
             {
               "level": 2,
@@ -4363,7 +4363,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 250 ms, a los 450 ms y a los 650 ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 250 ms, cerca de los 450 ms y a los 650 ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
             },
             {
               "level": 2,
@@ -5089,7 +5089,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and at 250 ms. At 150 ms one level is 95 and at 250 ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and near 250 ms. At 150 ms one level is 95 and at 250 ms every level is below zero: which outputs must change between the two, and which values do Largest and Sum hold on the first scan after the change, before your loop has read a level?"
             },
             {
               "level": 2,
@@ -5149,7 +5149,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y a los 250 ms. A los 150 ms un nivel vale 95 y a los 250 ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y cerca de los 250 ms. A los 150 ms un nivel vale 95 y a los 250 ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
             },
             {
               "level": 2,
@@ -5268,7 +5268,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms and at 350 ms. At 50 ms the rack is empty and at 350 ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at 300 ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 50 ms and near 350 ms. At 50 ms the rack is empty and at 350 ms it is full: which output must be ON at each, which outputs are ON, and what does Free hold at the start of each scan, before your statements have run? On the scan at 300 ms no slot is free: how does your loop end there, which slot number does your program look at last, and what does Free hold afterwards?"
             },
             {
               "level": 2,
@@ -5328,7 +5328,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms y a los 350 ms. A los 50 ms la estantería está vacía y a los 350 ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los 300 ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 50 ms y cerca de los 350 ms. A los 50 ms la estantería está vacía y a los 350 ms está llena: ¿qué salida debe estar en ON en cada caso, qué salidas están en ON y qué contiene Free al empezar cada ciclo de escaneo, antes de que se ejecuten sus instrucciones? En el ciclo de escaneo de los 300 ms no queda ningún hueco libre: ¿cómo termina allí su bucle, qué número de hueco mira su programa por última vez y qué contiene Free después?"
             },
             {
               "level": 2,
@@ -5662,7 +5662,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 250 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 250 ms, near 350 ms and near 450 ms. For each lamp, what is it and what should it be? Then ask two questions of the program: what makes the block Overload see Live, and what does AtTrip hold?"
             },
             {
               "level": 2,
@@ -5722,7 +5722,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 250 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 250 ms, cerca de los 350 ms y cerca de los 450 ms. Para cada lámpara, ¿qué valor tiene y cuál debería tener? Luego haga dos preguntas al programa: ¿qué hace que el bloque Overload vea Live?, y ¿qué guarda AtTrip?"
             },
             {
               "level": 2,
@@ -6053,7 +6053,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and at 960 ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms and near 960 ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the three lamp lines read, and which variable does BottleCounter change when a bottle arrives?"
             },
             {
               "level": 2,
@@ -6113,7 +6113,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y a los 960 ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms y cerca de los 960 ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable leen las tres líneas de las lámparas y qué variable cambia BottleCounter cuando llega una botella?"
             },
             {
               "level": 2,
@@ -6590,7 +6590,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms, at 350 ms and at 450 ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 50 ms, near 350 ms and near 450 ms. For each lamp, what is it and what should it be? Then ask two questions of your program: where does each digit of the number come from, and what is the text of BOILER 0 when it reaches the line?"
             },
             {
               "level": 2,
@@ -6650,7 +6650,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms, a los 350 ms y a los 450 ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 50 ms, cerca de los 350 ms y cerca de los 450 ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga dos preguntas a su programa: ¿de dónde sale cada dígito del número?, y ¿cuál es el texto de BOILER 0 cuando llega a la línea?"
             },
             {
               "level": 2,
@@ -8269,7 +8269,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare the trace: EStop at 40 ms, overload at 90 ms, and stop at 140 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and compare the trace with the scenario's events: EStop at 40 ms, overload at 90 ms, and stop at 140 ms.",
               "checkpoint": "EStop, Overload, and Stop force Motor.Forward OFF, and holding Start does not restart it."
             },
             {
@@ -8329,7 +8329,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare la traza: EStop a los 40 ms, sobrecarga a los 90 ms y parada a los 140 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y compare la traza con los eventos del escenario: EStop a los 40 ms, sobrecarga a los 90 ms y parada a los 140 ms.",
               "checkpoint": "EStop, Overload y Stop ponen Motor.Forward en OFF, y mantener Start pulsado no lo vuelve a arrancar."
             },
             {
@@ -9949,7 +9949,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 150 ms. Which readings does Case1 give, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same at 250 ms, where probe C has failed: how many readings should go into the average there?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 150 ms. Which readings does Case1 give in the scenario, and what is the average of the three? Then look at what the line that gives Mean does with the fraction of that average. Do the same near 250 ms, where probe C has failed: how many readings should go into the average there?"
             },
             {
               "level": 2,
@@ -10009,7 +10009,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 150 ms. ¿Qué lecturas da Case1 y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo a los 250 ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 150 ms. ¿Qué lecturas da Case1 según el escenario y cuál es el promedio de las tres? Después mire qué hace con la fracción de ese promedio la línea que da Mean. Haga lo mismo cerca de los 250 ms, donde la sonda C está averiada: ¿cuántas lecturas deben entrar en el promedio ahí?"
             },
             {
               "level": 2,
@@ -11422,7 +11422,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 50 ms and at 250 ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 50 ms and near 250 ms: which lamp must be ON there, which lamps are ON, and which branch of your program ran on that scan?"
             },
             {
               "level": 2,
@@ -11482,7 +11482,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 50 ms y a los 250 ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 50 ms y cerca de los 250 ms: ¿qué lámpara debe estar encendida allí, qué lámparas están encendidas y qué rama de su programa se ejecutó en ese ciclo de escaneo?"
             },
             {
               "level": 2,
@@ -13995,7 +13995,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow PulseInput and CountReached in the trace: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
+              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and follow CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms.",
               "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
             },
             {
@@ -14055,7 +14055,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga PulseInput y CountReached en la traza: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
+              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms.",
               "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
             },
             {
@@ -14386,7 +14386,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace at 200 ms and at 800 ms. At 200 ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At 800 ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
+              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace near 200 ms and near 800 ms. At 200 ms the DoorOpen input is FALSE again: what does your program still hold that tells it the alarm happened? At 800 ms only one of the two alarms that Trip needs is recorded: what does your test for Trip say about the other one?"
             },
             {
               "level": 2,
@@ -14446,7 +14446,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza a los 200 ms y a los 800 ms. A los 200 ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los 800 ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
+              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza cerca de los 200 ms y cerca de los 800 ms. A los 200 ms la entrada DoorOpen vuelve a estar en FALSE: ¿qué conserva todavía su programa que le dice que la alarma ocurrió? A los 800 ms solo una de las dos alarmas que Trip necesita está registrada: ¿qué dice su prueba para Trip sobre la otra?"
             },
             {
               "level": 2,
@@ -18662,7 +18662,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and watch XPos and YPos in the trace come to each setpoint, and the pad in the 3D view cross the belts only at the safe height.",
+              "body": "During the run, watch XPos and YPos in the Watch tab come to each setpoint, and the pad in the 3D view cross the belts only at the safe height.",
               "checkpoint": "A lid is set on each base, nothing is dropped, and Green is on at the end."
             },
             {
@@ -18722,7 +18722,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe en la traza cómo XPos y YPos llegan a cada consigna, y el brazo en la Vista 3D cruzar las cintas solo a la altura segura.",
+              "body": "Durante la ejecución, observe en la pestaña Observación cómo XPos y YPos llegan a cada consigna, y el brazo en la Vista 3D cruzar las cintas solo a la altura segura.",
               "checkpoint": "Se coloca una tapa sobre cada base, nada se cae y Green está encendido al final."
             },
             {
@@ -19258,7 +19258,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "In the Test results tab, open Details and Scenario evidence (recorded test result), and watch the three axes in the trace come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the 3D view.",
+              "body": "During the run, watch the three axes in the Watch tab come to their commands one after the other, and the boxes fill the 2 by 2 pattern in the 3D view.",
               "checkpoint": "No box drops, the second layer rests on the first, and Green is on at the end."
             },
             {
@@ -19318,7 +19318,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe en la traza los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la Vista 3D.",
+              "body": "Durante la ejecución, observe en la pestaña Observación los tres ejes llegar a sus órdenes uno tras otro, y las cajas llenar el patrón de 2 por 2 en la Vista 3D.",
               "checkpoint": "Ninguna caja se cae, la segunda capa descansa sobre la primera y Green está encendido al final."
             },
             {
@@ -20569,7 +20569,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the 3D view. In the Test results tab, open Details and Scenario evidence (recorded test result), and look at the trace of HeightCm: it shows the height of a box only while the box is in the array, and 0 otherwise. Watch which way the table faces for each class of box.",
+              "body": "Watch the 3D view and, in the Watch tab, the value of HeightCm: it shows the height of a box only while the box is in the array, and 0 otherwise. Watch which way the table faces for each class of box.",
               "checkpoint": "A short box never makes the table turn; a medium box makes it face right and a tall box makes it face left."
             },
             {
@@ -20629,7 +20629,7 @@
             {
               "key": "observe",
               "title": "Observar",
-              "body": "Observe la Vista 3D. En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y mire la traza de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
+              "body": "Observe la Vista 3D y, en la pestaña Observación, el valor de HeightCm: muestra la altura de una caja solo mientras la caja está en la cortina, y 0 en los demás momentos. Observe hacia dónde apunta la mesa para cada clase de caja.",
               "checkpoint": "Una caja baja nunca hace girar la mesa; una caja media la hace apuntar a la derecha y una alta a la izquierda."
             },
             {
@@ -22843,7 +22843,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "In the Test results tab, open Details and Scenario evidence (recorded test result), and look at High in the trace after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
+              "text": "Look at High in the Watch tab after the fault and compare it with what it does while a healthy box passes. What can the program read that the sensor cannot tell it? And once the program knows, which outputs would still send boxes on a reading it no longer trusts?"
             },
             {
               "level": 2,
@@ -22903,7 +22903,7 @@
           "hints": [
             {
               "level": 1,
-              "text": "En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y observe High en la traza después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
+              "text": "Observe High en la pestaña Observación después de la falla y compárelo con lo que hace mientras pasa una caja sana. ¿Qué puede leer el programa que el sensor no le dice? Y una vez que el programa lo sabe, ¿qué salidas seguirían enviando cajas con una lectura en la que ya no confía?"
             },
             {
               "level": 2,
@@ -23705,7 +23705,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the box leave EyeA and travel to EyeB in the 3D view; compare the moment EyeA goes dark with the moment EyeB turns on in the trace: in the Test results tab, open Details and Scenario evidence (recorded test result).",
+              "body": "Watch the box leave EyeA and travel to EyeB in the 3D view; compare the moment EyeA goes dark with the moment EyeB turns on in the Watch tab.",
               "checkpoint": "Both sensors count the box, Run stays on across the middle of the belt, Run is off at the end, and no box is dropped."
             },
             {
@@ -23765,7 +23765,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Observe en la Vista 3D cómo la caja sale de EyeA y avanza hasta EyeB; compare en la traza el instante en que EyeA se apaga con el instante en que EyeB se enciende: en la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado).",
+              "body": "Observe en la Vista 3D cómo la caja sale de EyeA y avanza hasta EyeB; compare en la pestaña Observación el instante en que EyeA se apaga con el instante en que EyeB se enciende.",
               "checkpoint": "Ambos sensores cuentan la caja, Run se mantiene encendida en el centro de la cinta, Run está apagada al final y ninguna caja cae."
             },
             {
@@ -23927,7 +23927,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Watch the boxes enter one by one and travel along the belt in the 3D view; compare EyeIn, EyeOut, Run and Done in the trace: in the Test results tab, open Details and Scenario evidence (recorded test result).",
+              "body": "Watch the boxes enter one by one and travel along the belt in the 3D view; compare EyeIn, EyeOut, Run and Done in the Watch tab.",
               "checkpoint": "Two boxes reach the remover and the third stops in front of EyeOut; none is dropped or collides, and Done is on when the belt stops."
             },
             {
@@ -23987,7 +23987,7 @@
             {
               "key": "observe",
               "title": "Observe",
-              "body": "Observe en la Vista 3D cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la traza: en la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado).",
+              "body": "Observe en la Vista 3D cómo las cajas entran una a una y avanzan por la cinta; compare EyeIn, EyeOut, Run y Done en la pestaña Observación.",
               "checkpoint": "Dos cajas llegan al retirador y la tercera se detiene delante de EyeOut; ninguna cae ni choca, y Done está encendida cuando la cinta se detiene."
             },
             {
