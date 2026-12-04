@@ -254,6 +254,7 @@ The lessons below cover user functions, function blocks, also called from Functi
 | `st-arrays-for` Find the largest and the sum of five levels with FOR                                 | Available | ST        | Simulation           | -     | 25      | `types-arithmetic-comparison`, `st-if-then-else`              |
 | `st-while-repeat` Find the first free slot with WHILE and REPEAT                                     | Available | ST        | Simulation           | -     | 25      | `st-if-then-else`, `st-arrays-for`                            |
 | `st-structures` Keep the reading a motor had when it tripped                                         | Available | ST        | Simulation           | -     | 25      | `function-block-pump-pair`                                    |
+| `spray-booth-ladder` Three blocks for a spray booth in Ladder                                        | Available | LD        | Simulation           | -     | 25      | `ld-function-blocks`                                          |
 | `structures-arrays-call-panel` Structures and arrays: a panel of three calls                         | Available | ST        | Simulation, Hardware | -     | 25      | `function-block-pump-pair`                                    |
 | `st-global-variables` Share one count between a program and its function block                       | Available | ST        | Simulation           | -     | 30      | `function-block-pump-pair`                                    |
 | `function-block-valves-fbd` Your own function block in Function Block Diagram: two valves, one block | Available | FBD       | Simulation, Hardware | -     | 20      | `function-block-pump-pair`, `counter-batch-fbd`               |
@@ -271,6 +272,7 @@ Objectives of the available lessons:
 - **Find the first free slot with WHILE and REPEAT**: Write a WHILE or a REPEAT loop that looks at the slots of a rack one after the other. Make the loop end on every scan, whatever the rack holds, also when no slot is free.
 - **Keep the reading a motor had when it tripped**: Declare a STRUCT type, read and write its members, and assign a whole structure to another of the same type. Give a structure to a function block as one value, and say what the block receives.
 - **Share one count between a program and its function block**: Declare a value in a VAR_GLOBAL block in its own file and use it in a program and in a function block. Say what VAR_EXTERNAL declares and what a RETAIN variable declares.
+- **Three blocks for a spray booth in Ladder**: Place declared instances of standard function blocks in Ladder rungs, feed the input that the rung powers, set their other pins and bind the outputs the machine needs. Feed the input of one block from the output of another, so that each block keeps its own memory of the machine.
 
 ## Module 8: Testing and diagnosis: scenario tests, temporal assertions, trace, breakpoints
 
