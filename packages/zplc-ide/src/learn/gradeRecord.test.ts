@@ -1,3 +1,4 @@
+import type { ScenarioExpectation } from './lessonPackage';
 import { describe, expect, it } from 'bun:test';
 
 import { describeExpectation, describeFailure, failedAssertionsOf, gradeRecordOf, snapshotUri } from './gradeRecord';
@@ -90,6 +91,14 @@ describe('failed assertions of a lesson check (LRN-026)', () => {
     expect(describeExpectation(scenario.expectations[1]!)).toBe('FOR 30 to 50 ms: Motor.Forward = true, Motor.Reverse = false');
     expect(describeExpectation(scenario.expectations[2]!)).toBe('NEVER: Motor.Reverse = true');
     expect(snapshotUri('Motor', 2, TRACE)).toBe(`zplc://runtime/snapshot/Motor/2/${TRACE}`);
+  });
+
+  it('describes a numeric or range condition of a scene scenario by its value, not as an object', () => {
+    const range = { kind: 'AT', atMs: 20, condition: { 'fact:TankLevel': { min: 2, max: 5 } } } as unknown as ScenarioExpectation;
+    const count = { kind: 'NEVER', condition: { 'fact:ItemsOut': 3 } } as unknown as ScenarioExpectation;
+    expect(describeExpectation(range)).toBe('AT 20 ms: fact:TankLevel = between 2 and 5');
+    expect(describeExpectation(range, 'es')).toBe('AT 20 ms: fact:TankLevel = entre 2 y 5');
+    expect(describeExpectation(count)).toBe('NEVER: fact:ItemsOut = 3');
   });
 
   it('writes a failure as one sentence in either language', () => {
