@@ -192,7 +192,7 @@ describe('LNG-029 the ST of every existing diagram, and of every rung for the La
   // counter-down-up-down-ladder/reading/snack-machine and counter-down-up-down-ladder/reading/shelf.
   // 195 adds the two diagrams of the starter and the solution of spray-booth-ladder, the lesson that closes module 7 of the ladder
   // path (owner, logbook L1173: new entries only, every earlier entry unchanged byte for byte), and the Ladder figure of its reading
-  // (same 2026-11-26 decision): spray-booth-ladder/reading/extractor-hood.
+  // (same 2026-11-26 decision): spray-booth-ladder/reading/rinse-arch.
   it('covers the 195 files and the 23 synthetic fixtures', () => {
     const keys = Object.keys(golden);
     expect(keys.filter((key) => !key.startsWith('fixture/')).length).toBe(195);

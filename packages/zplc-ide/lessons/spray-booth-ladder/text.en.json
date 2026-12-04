@@ -11,19 +11,19 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/SprayBoothLd.ld.json the inputs Start and Stop are the two buttons of a paint spray booth, each TRUE while pressed, and DoorClosed is TRUE while the door of the booth is closed. Start starts the booth and Stop stops it; when both are pressed at the same time, the booth must stop. The output Fan is the extraction fan: it runs while the booth runs and keeps running for one second after the booth stops, to clear the fumes. The output GunEnable lets paint reach the spray gun. It may be ON only while the booth runs, only once the booth has run for half a second since its last start, and only while the door is closed. Every start begins a new half second, even if the fan never stopped. The latch Booth, the purge timer Purge, the run-on timer RunOn and one internal flag are declared; you draw the rungs.",
+      "body": "In src/SprayBoothLd.ld.json the inputs Start and Stop are the two buttons of a paint spray booth, each TRUE while pressed, and DoorClosed is TRUE while the door of the booth is closed. Start starts the booth and Stop stops it; when both are pressed at the same time, the booth must stop. The output Fan is the extraction fan: it runs while the booth runs and keeps running for one second after the booth stops, to clear the fumes. The output GunEnable lets paint reach the spray gun. It may be ON only while the booth runs, only once the booth has run for half a second since its last start, and only while the door is closed, and it must be ON whenever all three hold. Every start begins a new half second, even if the fan never stopped; closing the door again does not begin a new half second. The latch Booth, the purge timer Purge, the run-on timer RunOn and one internal flag are declared; you draw the rungs.",
       "checkpoint": "You can say when Fan and GunEnable must be ON, and what a press of Start and Stop together must do."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "The scenario presses Start at {{t:100}} ms, opens the door at {{t:1000}} ms and closes it at {{t:1200}} ms, presses Stop at {{t:1500}} ms and Start again at {{t:2100}} ms. At {{t:3000}} ms it presses Start and Stop together. It presses Start at {{t:3400}} ms and Stop at {{t:3700}} ms. Each press lasts {{t:100}} ms. Before running, predict GunEnable at {{t:650}}, {{t:1050}}, {{t:2650}} and {{t:3050}} ms, and Fan at {{t:1550}} and {{t:4800}} ms.",
-      "checkpoint": "GunEnable is {{v:SprayBoothLd.GunEnable=true@650|ON}} at {{t:650}} ms, {{v:SprayBoothLd.GunEnable=false@1050|OFF}} at {{t:1050}} ms, {{v:SprayBoothLd.GunEnable=true@2650|ON}} at {{t:2650}} ms and {{v:SprayBoothLd.GunEnable=false@3050|OFF}} at {{t:3050}} ms; Fan is {{v:SprayBoothLd.Fan=true@1550|ON}} at {{t:1550}} ms and {{v:SprayBoothLd.Fan=false@4800|OFF}} at {{t:4800}} ms."
+      "body": "The scenario presses Start at {{t:100}} ms, opens the door at {{t:1000}} ms and closes it at {{t:1200}} ms, presses Stop at {{t:1500}} ms and Start again at {{t:2100}} ms. At {{t:3000}} ms it presses Start and Stop together. It presses Start at {{t:3400}} ms and Stop at {{t:3700}} ms. Each press lasts {{t:100}} ms. Before running, predict GunEnable at {{t:650}}, {{t:1050}}, {{t:1250}}, {{t:2650}} and {{t:3050}} ms, and Fan at {{t:1550}} and {{t:4800}} ms.",
+      "checkpoint": "GunEnable is {{v:SprayBoothLd.GunEnable=true@650|ON}} at {{t:650}} ms, {{v:SprayBoothLd.GunEnable=false@1050|OFF}} at {{t:1050}} ms, {{v:SprayBoothLd.GunEnable=true@1250|ON}} at {{t:1250}} ms, {{v:SprayBoothLd.GunEnable=true@2650|ON}} at {{t:2650}} ms and {{v:SprayBoothLd.GunEnable=false@3050|OFF}} at {{t:3050}} ms; Fan is {{v:SprayBoothLd.Fan=true@1550|ON}} at {{t:1550}} ms and {{v:SprayBoothLd.Fan=false@4800|OFF}} at {{t:4800}} ms."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has no rung, so it never writes the outputs and Fan is OFF at {{t:150}} ms, after Start was pressed. Make Fan and GunEnable do what the objective says at every moment of the scenario. The inputs, the outputs, the three blocks and one internal flag are declared; you draw the rungs.",
+      "body": "Draw the rungs of the program in the empty starting program, save it, then press {{ui:learn.check}}. The starting program has no rung, so it never writes the outputs and Fan is OFF at {{t:150}} ms, after Start was pressed. Make Fan and GunEnable do what the objective says at every moment of the scenario. The inputs, the outputs, the three blocks and one internal flag are declared; you draw the rungs.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Fan and GunEnable in the trace; Start, Stop and DoorClosed follow the scenario's events. Fan comes ON with the first press of Start at {{t:100}} ms and stays ON until about one second after the last press of Stop. GunEnable comes ON half a second after each start, goes OFF while the door is open, and goes OFF at once at {{t:1500}} ms, at {{t:3000}} ms and at {{t:3700}} ms. The start at {{t:3400}} ms is followed by a stop before half a second has passed, so GunEnable stays OFF.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Fan and GunEnable in the trace; Start, Stop and DoorClosed follow the scenario's events. Fan comes ON with the first press of Start at {{t:100}} ms and stays ON until about one second after the last press of Stop. GunEnable comes ON half a second after each start, goes OFF while the door is open and comes back ON as soon as it closes at {{t:1200}} ms, and goes OFF at once at {{t:1500}} ms, at {{t:3000}} ms and at {{t:3700}} ms. The start at {{t:3400}} ms is followed by a stop before half a second has passed, so GunEnable stays OFF.",
       "checkpoint": "Fan was ON from {{t:150}} ms until after {{t:4660}} ms without a gap, and GunEnable was OFF at {{t:3050}} ms, after Start and Stop were pressed together."
     },
     {

@@ -4,9 +4,9 @@ Many machines are a few small jobs that work together: something remembers that 
 
 You have used blocks one at a time: a TON in the lesson on timers, a CTUD for the car park, your own block for two pumps. This page is about the step that comes next: several blocks in one program, where the output of one block feeds the input of another.
 
-## Three standard blocks and their pins
+## Standard blocks and their pins
 
-A declaration such as `Hood : RS` creates an instance, a block with a memory of its own. In a rung, the power that reaches the block enters its first input, which the editor marks as connected. The other inputs take a variable or a constant, and each output you need is bound to a variable.
+A declaration such as `Settle : TON` creates an instance, a block with a memory of its own. In a rung, the power that reaches the block enters its first input, which the editor marks as connected. The other inputs take a variable or a constant, and each output you need is bound to a variable.
 
 The **RS** block is a latch. It remembers whether it was set or reset last.
 
@@ -16,61 +16,59 @@ The **RS** block is a latch. It remembers whether it was set or reset last.
 
 The **SR** block has the same job with the opposite priority: its inputs are **S1** and **R**, and when both are TRUE, S1 wins. The digit 1 marks the input that wins.
 
-The **TOF** block is an off-delay timer. Its output **Q** follows its input **IN** when IN comes ON, and stays ON for the time **PT** after IN goes OFF. The **TON** block, the on-delay timer, does the opposite: its **Q** comes ON only when IN has been ON for the time PT, and goes OFF at once when IN goes OFF, which starts its count again.
+The **TOF** block is an off-delay timer. Its output **Q** follows its input **IN** when IN comes ON, and stays ON for the time **PT** after IN goes OFF. The **TON** block, the on-delay timer, does the opposite: its **Q** comes ON only when IN has been ON for the time PT, and goes OFF at once when IN goes OFF, which starts its count again. The **TP** block gives a pulse: when IN rises, its **Q** stays ON for exactly the time PT, however long IN stays ON.
 
 ## Worked example
 
-A kitchen extractor hood has two buttons, `HoodOn` and `HoodOff`, and one output, `Motor`. The hood must keep running after `HoodOn` is released, and the motor must keep turning for one second after `HoodOff` is pressed, to clear the air in the duct. The program declares an RS block `Hood`, a TOF block `AfterRun` and a flag `HoodRun`.
+The rinse arch of a car wash sprays a car with clean water once the car has stopped under it. A sensor, `CarHere`, is TRUE while a car stands under the arch, and the output `Spray` opens the water valve. A car that only rolls through must not be sprayed, and a car that stays longer must still get one rinse of a fixed length. The program declares a TON block `Settle` and a TP block `Rinse`.
 
-In rung 1 the contact of `HoodOn` feeds `S` of `Hood`, `R1` is wired to `HoodOff` and the output `Q1` is bound to `HoodRun`. In rung 2 the contact of `HoodRun` feeds `IN` of `AfterRun`, `PT` is `T#1s` and the output `Q` is bound to `Motor`. The flag carries the state of the first block into the rung of the second.
+In rung 1 the contact of `CarHere` feeds `IN` of `Settle`, whose `PT` is `T#300ms`. In rung 2 a contact reads the output `Settle.Q` and feeds `IN` of `Rinse`, whose `PT` is `T#800ms`, and the output `Q` of `Rinse` is bound to `Spray`. The output of the first block is the input of the second.
 
 ```ld-figure
-src: reading/extractor-hood.ld.json
-caption: HoodOn sets the RS block Hood and HoodOff resets it; HoodRun feeds the TOF block AfterRun, whose Q drives Motor
+src: reading/rinse-arch.ld.json
+caption: CarHere feeds the TON block Settle; Settle.Q feeds the TP block Rinse, whose Q drives Spray
 ```
 
-Try it in the lab: press `HoodOn`, then `HoodOff`, and watch `Motor` stay ON for one second.
+Try it in the lab: hold `CarHere` for a moment, then hold it for a second or more, and watch `Spray`.
 
 ```ld-try
-src: reading/extractor-hood.ld.json
+src: reading/rinse-arch.ld.json
 inputs:
-  - { name: HoodOn, kind: push }
-  - { name: HoodOff, kind: push }
-outputs: [Motor]
-timing: [HoodOn, HoodOff, Motor]
-caption: HoodOff stops the hood, and the motor turns for one more second
+  - { name: CarHere, kind: push }
+outputs: [Spray]
+timing: [CarHere, Spray]
+caption: A short signal does nothing; a car that stays gets one rinse of fixed length
 ```
 
-ZPLC ran this program against a scenario that pressed `HoodOn` at {{t:100}} ms and `HoodOff` at {{t:1500}} ms, each for {{t:100}} ms. `Motor` came ON at {{t:100}} ms and was still ON at {{t:1450}} ms, long after the button was released: the latch held the hood. It was still ON at {{t:2450}} ms and was OFF at {{t:2550}} ms, one second after the press of `HoodOff`. At {{t:3000}} ms the scenario pressed both buttons together, and `Motor` stayed OFF.
+ZPLC ran this program against a scenario with three cars. The first stood under the arch from {{t:100}} to {{t:1500}} ms. `Spray` was OFF at {{t:350}} ms, ON at {{t:450}} ms and OFF again at {{t:1250}} ms, while the car was still there: `Settle` waited for the car to stand still, and `Rinse` gave one pulse of its own length. The second car passed from {{t:2000}} to {{t:2200}} ms, too short for `Settle`, and `Spray` stayed OFF. The third stood from {{t:3000}} to {{t:4500}} ms, and `Spray` was ON at {{t:3350}} ms and OFF at {{t:4150}} ms.
 
 ```timing
-span: 4000
+span: 5000
 signals:
-  - { name: HoodOn, edges: [100, 200, 3000, 3100] }
-  - { name: HoodOff, edges: [1500, 1600, 3000, 3100] }
-  - { name: HoodRun, edges: [100, 1500] }
-  - { name: Motor, edges: [100, 2500] }
+  - { name: CarHere, edges: [100, 1500, 2000, 2200, 3000, 4500] }
+  - { name: Spray, edges: [400, 1200, 3300, 4100] }
 marks:
-  - { from: 1500, to: 2500, label: 'AfterRun' }
-caption: The latch holds the hood until HoodOff; the TOF keeps the motor turning for one second more
+  - { from: 100, to: 400, label: 'Settle' }
+  - { from: 400, to: 1200, label: 'Rinse' }
+caption: Settle waits for the car to stand still, and its output starts one rinse of fixed length
 ```
 
 ## Which input wins
 
-The same program ran a second time with an SR block in place of the RS block, `S1` wired like `S` and `R` like `R1`. Everything was the same until {{t:3000}} ms:
+A latch decides what happens when its two inputs are TRUE together. ZPLC ran a tank alarm twice: the contact of a level switch, `HighLevel`, feeds the set input of a latch `Alarm`, the button `Ack` is wired to its reset input, and its output is bound to a horn, `Horn`. The first run used an RS block, the second an SR block.
 
-| What came in                       | Motor with RS | Motor with SR |
-| ---------------------------------- | ------------- | ------------- |
-| Nothing yet                        | OFF           | OFF           |
-| HoodOn pressed                     | ON            | ON            |
-| HoodOff pressed, one second later  | OFF           | OFF           |
-| HoodOn and HoodOff pressed at once | OFF           | ON            |
+| What came in                   | Horn with RS | Horn with SR |
+| ------------------------------ | ------------ | ------------ |
+| Nothing yet                    | OFF          | OFF          |
+| HighLevel for a moment         | ON           | ON           |
+| Ack pressed                    | OFF          | OFF          |
+| HighLevel and Ack TRUE at once | OFF          | ON           |
 
-With SR the press of both buttons switched the hood on, and `Motor` was still ON at {{t:4100}} ms. When a stop must always win, choose the block whose reset wins, RS. When a start must always win, choose SR.
+The level switch was TRUE at {{t:100}} ms, `Ack` was pressed at {{t:1000}} ms and both were TRUE together at {{t:2000}} ms. With SR, `Horn` was ON at {{t:2050}} ms and still ON at {{t:3000}} ms. When a reset must always win, choose the block whose reset wins, RS. When a set must always win, choose SR.
 
 What else the runs showed:
 
-- A block in a rung is called on every scan, whether or not power reaches the rung, so `R1` resets the latch even while the contact before the block is open.
+- A block in a rung is called on every scan, whether or not power reaches the rung, so in the tank alarm `Ack` reset the latch even while the contact before the block was open.
 - A TOF whose input comes back ON before its time is over keeps its output ON without a gap, and its time starts again from zero at the next fall of IN.
 
 ## Common mistakes
@@ -86,8 +84,8 @@ What else the runs showed:
 ```quiz
 question: An RS block has S and R1 TRUE in the same scan. What is Q1?
 options:
-  - { text: 'FALSE', correct: true, feedback: 'Yes. R1 is the input that wins in an RS block. In the run of the hood, the press of both buttons left Motor OFF.' }
-  - { text: 'TRUE', feedback: 'That is the SR block, where S1 wins. In the run with SR, the hood switched on.' }
+  - { text: 'FALSE', correct: true, feedback: 'Yes. R1 is the input that wins in an RS block. In the run of the tank alarm, HighLevel and Ack TRUE together left Horn OFF.' }
+  - { text: 'TRUE', feedback: 'That is the SR block, where S1 wins. In the run with SR, the horn came ON.' }
   - { text: 'It keeps the value it had', feedback: 'Both inputs are TRUE, so one of them decides. In an RS block it is R1.' }
 ```
 
@@ -102,7 +100,7 @@ options:
 ```quiz
 question: Where does the power of a rung enter a block?
 options:
-  - { text: 'Its first input, which the editor marks as connected', correct: true, feedback: 'Yes. In the hood, the contact of HoodOn feeds S, and every other input takes a variable or a constant.' }
+  - { text: 'Its first input, which the editor marks as connected', correct: true, feedback: 'Yes. In the rinse arch, the contact of CarHere feeds IN of Settle, and every other input takes a variable or a constant.' }
   - { text: 'Every input of the block', feedback: 'Only one input takes the rung. The other inputs are wired to a variable or a constant.' }
   - { text: 'Its output', feedback: 'The output is what the block gives back. It is bound to a variable.' }
 ```
