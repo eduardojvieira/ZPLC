@@ -8,6 +8,7 @@
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { t } from '../../../i18n';
 import { TextField, Tooltip } from '../../../ui';
+import { isSaveKey } from '../../../commands/shortcuts';
 
 interface NodeCommentProps {
   nodeId: string;
@@ -56,8 +57,8 @@ const NodeComment = memo(({ nodeId, comment, onChange, readOnly = false }: NodeC
         e.preventDefault();
         handleCancel();
       }
-      // Stop propagation to prevent ReactFlow from handling these keys
-      e.stopPropagation();
+      // Keep the keys from the canvas (ReactFlow), but let Save through: it applies this field first and saves
+      if (!isSaveKey(e)) e.stopPropagation();
     },
     [handleSave, handleCancel],
   );

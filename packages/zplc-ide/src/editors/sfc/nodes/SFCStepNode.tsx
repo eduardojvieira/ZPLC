@@ -14,6 +14,7 @@ import { Timer } from 'lucide-react';
 import { SignalChip, TextField, Tooltip } from '../../../ui';
 import { SIGNAL_CUES, signalTone } from '../../../theme/signalTone';
 import { t } from '../../../i18n';
+import { isSaveKey } from '../../../commands/shortcuts';
 
 interface StepAction {
   qualifier: string;
@@ -104,7 +105,8 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
         setEditName(name);
         setIsEditing(false);
       }
-      e.stopPropagation();
+      // Keep the keys from the canvas, but let Save through: it applies this field first and saves
+      if (!isSaveKey(e)) e.stopPropagation();
     },
     [handleSave, name],
   );

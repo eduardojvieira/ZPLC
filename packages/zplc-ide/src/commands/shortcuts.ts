@@ -184,3 +184,7 @@ export function createShortcutMatcher<Id extends string>(
     },
   };
 }
+
+const SAVE = parseShortcut('Mod+S')[0]!;
+/** Whether the key event is Save (`Mod+S`): an in-place field that keeps its keys from a canvas lets this one through. */
+export const isSaveKey = (event: KeyEventLike): boolean => chordMatches(SAVE, event);
