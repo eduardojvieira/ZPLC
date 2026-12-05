@@ -104,7 +104,7 @@ describe('The Guide (GDE-003)', () => {
     expect(document.querySelector('[data-guide-actions]')).not.toBeNull();
   });
 
-  it('UX-028 the title block of the Guide is not an unnamed header landmark', () => {
+  it('the title block of the Guide is not an unnamed header landmark', () => {
     open();
     dom.render(<Guide />);
     expect(document.querySelector('[data-guide-position]')!.closest('header')).toBeNull();

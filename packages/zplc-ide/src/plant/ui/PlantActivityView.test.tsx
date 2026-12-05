@@ -165,7 +165,7 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
     expect(dom.screen.queryByRole('alert')).toBeNull();
   });
 
-  it('UX-028 the Plant sidebar region is told apart from the plant document region, empty or with a scene', () => {
+  it('the Plant sidebar region is told apart from the plant document region, empty or with a scene', () => {
     const names = () => dom.screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'));
     const empty = dom.render(<PlantActivityView />);
     expect(names()).toEqual([dom.t('plant.activity.region')]);
