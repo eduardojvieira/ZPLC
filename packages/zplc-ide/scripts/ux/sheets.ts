@@ -80,7 +80,8 @@ export function writeSheets(out: string, base: string, heading: string, items: S
 export function writeIndex(out: string, title: string, sheets: WrittenSheet[], intro = ''): void {
   const rows = sheets.map(
     (sheet) =>
-      `<li><a href="${escapeHtml(sheet.file)}">${escapeHtml(sheet.heading)}: ${escapeHtml(sheet.file)}</a> (${sheet.pictures} pictures)</li>`,
+      `<li><a href="${escapeHtml(sheet.file)}">${escapeHtml(sheet.heading)}: ${escapeHtml(sheet.file)}</a> ` +
+      `(${sheet.pictures} pictures)</li>`,
   );
   writeFileSync(join(out, 'index.html'), page(`UXV: ${title}`, `<h1>${escapeHtml(title)}</h1>${intro}\n<ol>\n${rows.join('\n')}\n</ol>`));
 }

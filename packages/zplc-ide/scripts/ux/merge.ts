@@ -8,9 +8,10 @@
  * would: one `manifest.json` (the union of the captures, unreached surfaces, notes and failed conditions; the defect summary and
  * the states no capture shows computed again over the union), the sheets of sheets.ts (`sheet-<area>-NN.html` per section of
  * screens.md, `sheet-lessons-NN.html`, the same per area a run names itself (the 3D set), at most 8 pictures each, under 8 MB with
- * their pictures, and one `index.html` that links them in order), and `defects.md`, the reviewer's list of every measured defect. The manifest
- * also lists the source runs and the build they captured, and every lesson capture carries its `module` (number and title, from
- * src/generated/lessonIndex.json) and `kind` (reading or exercise), which the lesson sheets show, in course order (UXV-007); runs of two builds, or one capture name in two runs, are an error.
+ * their pictures, and one `index.html` that links them in order), and `defects.md`, the reviewer's list of every measured defect.
+ * The manifest also lists the source runs and the build they captured, and every lesson capture carries its `module` (number and
+ * title, from src/generated/lessonIndex.json) and `kind` (reading or exercise), which the lesson sheets show, in course order
+ * (UXV-007). Runs of two builds, or one capture name in two runs, are an error.
  * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
