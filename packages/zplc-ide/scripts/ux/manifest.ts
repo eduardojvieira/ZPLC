@@ -151,6 +151,8 @@ export interface CaptureRecord {
   state: string;
   condition: string;
   file: string;
+  /** The sheet the capture goes on when it is not a surface of screens.md or a lesson (the 3D set of scripts/plant/uxvSet.ts). */
+  area?: string;
   measures: { elements: number; controls: number; texts: number; focusChecked: number; focusUnchecked: number; scene: string };
   defects: Defect[];
   /** The 3D canvases in the picture, in picture pixels: the tolerance of compare.ts applies inside them. */
@@ -228,6 +230,8 @@ export function manifestText(
   failedConditions: Array<{ condition: string; error: string }> = [],
   notes: string[] = [],
   notProduced: Record<string, string[]> = {},
+  /** Fields of the run itself, such as the build it captured and the runs a merge was made of, added at the end. */
+  extra: Record<string, unknown> = {},
 ): string {
   const sorted = [...captures].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const manifest = {
@@ -242,6 +246,7 @@ export function manifestText(
     /** Per surface, the states screens.md lists that no capture of this run shows (a fixture would be needed to produce them). */
     statesNotProduced: notProduced,
     failedConditions: [...failedConditions].sort((a, b) => (a.condition < b.condition ? -1 : a.condition > b.condition ? 1 : 0)),
+    ...extra,
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }

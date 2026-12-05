@@ -1,0 +1,110 @@
+/**
+ * The merge of the runs of one UXV pass (spec 014 UXV-003, UXV-004, UXV-005):
+ *
+ *   bun scripts/ux/merge.ts --out <folder> <run>...        (bun run merge:uxv --out <folder> <run>...)
+ *
+ * A pass of D-36 runs as several capture runs (one per condition, the lessons, the 3D set of scripts/plant/uxvSet.ts), each in its
+ * own folder, so that a failure costs one run. The merge copies their pictures into one folder and writes what a single full run
+ * would: one `manifest.json` (the union of the captures, unreached surfaces, notes and failed conditions; the defect summary and
+ * the states no capture shows computed again over the union), one `sheet-<area>.html` per section of screens.md, `sheet-lessons.html`,
+ * a sheet per area a run names itself (the 3D set), and `defects.md`, the reviewer's list of every measured defect. The manifest
+ * also lists the source runs and the build they captured; runs of two builds, or one capture name in two runs, are an error.
+ * The output folder follows the rule of capture.ts: inside a `.cache` folder, and an existing one must carry `.uxv-out`.
+ */
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { assertSafeOut, buildSha, prepareOut, sheet, slug } from './capture';
+import { defectSummary, manifestText, parseScreens, statesNotProduced, type CaptureRecord } from './manifest';
+
+const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
+const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
+
+interface RunManifest {
+  captures: CaptureRecord[];
+  unreached?: Array<{ surface: string; reason: string }>;
+  notes?: string[];
+  failedConditions?: Array<{ condition: string; error: string }>;
+  build?: string;
+}
+
+const unique = <T>(items: T[]): T[] => [...new Map(items.map((item) => [JSON.stringify(item), item])).values()];
+const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+/** Every measured defect, one line each: what the reviewer goes through (UXV-004, UXV-005). */
+export function defectList(captures: CaptureRecord[]): string {
+  const rows = captures.flatMap((capture) =>
+    capture.defects.map(
+      (defect) =>
+        `| ${cell(capture.surface)} | ${cell(capture.state)} | ${cell(capture.condition)} | ${defect.kind} | ` +
+        `${cell(`${defect.where}: ${defect.detail}`)} |`,
+    ),
+  );
+  const summary = defectSummary(captures);
+  return (
+    `# Measured defects\n\n${rows.length} measured defects on ${captures.length} captures; ${summary.defects} once per condition, ` +
+    'selector and kind.\n\n| Surface | State | Condition | Kind | Selector: detail |\n| --- | --- | --- | --- | --- |\n' +
+    `${rows.join('\n')}\n`
+  );
+}
+
+export function mergeRuns(runs: string[], out: string): { captures: CaptureRecord[]; build: string } {
+  assertSafeOut(out);
+  const manifests = runs.map((run) => JSON.parse(readFileSync(join(run, 'manifest.json'), 'utf8')) as RunManifest);
+  const from = new Map<string, string>();
+  manifests.forEach((manifest, at) => {
+    for (const capture of manifest.captures) {
+      const other = from.get(capture.name);
+      if (other !== undefined) throw new Error(`${capture.name} is in two runs: ${other} and ${runs[at]}`);
+      from.set(capture.name, runs[at]!);
+    }
+  });
+  const builds = [...new Set(manifests.flatMap((manifest) => (manifest.build ? [manifest.build] : [])))];
+  if (builds.length > 1) throw new Error(`the runs are of two builds or more (${builds.join(', ')}): capture them again on one`);
+  const notes = unique(manifests.flatMap((manifest) => manifest.notes ?? []));
+  // runs that recorded no build: the checkout the merge runs in, said so in the notes
+  const build = builds[0] ?? buildSha();
+  if (builds.length === 0) notes.push('no run recorded its build: the build is the checkout the merge ran in');
+
+  prepareOut(out);
+  const captures = manifests.flatMap((manifest) => manifest.captures);
+  captures.forEach((capture) => copyFileSync(join(from.get(capture.name)!, capture.file), join(out, capture.file)));
+  const surfaces = parseScreens(readFileSync(SCREENS, 'utf8'));
+  writeFileSync(
+    join(out, 'manifest.json'),
+    manifestText(
+      captures,
+      unique(manifests.flatMap((manifest) => manifest.unreached ?? [])),
+      unique(manifests.flatMap((manifest) => manifest.failedConditions ?? [])),
+      notes,
+      statesNotProduced(surfaces, captures),
+      { sources: runs, build },
+    ),
+  );
+  const sorted = [...captures].sort((a, b) => (a.name < b.name ? -1 : 1));
+  // the areas in the order of screens.md, then the areas the runs name themselves; lessons on their own sheet as capture.ts does
+  const areaOf = (capture: CaptureRecord) =>
+    capture.surface.startsWith('lesson.')
+      ? 'Lessons'
+      : (capture.area ?? surfaces.find((surface) => surface.id === capture.surface)?.area ?? 'Other');
+  const areas = [...new Set([...surfaces.map((surface) => surface.area), ...sorted.map(areaOf)])];
+  for (const area of areas) {
+    const shown = sorted.filter((capture) => areaOf(capture) === area);
+    if (shown.length > 0) writeFileSync(join(out, `sheet-${slug(area)}.html`), sheet(area, shown));
+  }
+  writeFileSync(join(out, 'defects.md'), defectList(sorted));
+  return { captures: sorted, build };
+}
+
+if (import.meta.main) {
+  const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' } }, allowPositionals: true });
+  if (!values.out || positionals.length === 0) throw new Error('usage: bun scripts/ux/merge.ts --out <folder> <run>...');
+  const out = resolve(values.out);
+  const { captures, build } = mergeRuns(
+    positionals.map((run) => resolve(run)),
+    out,
+  );
+  const summary = defectSummary(captures);
+  console.log(`merged ${positionals.length} runs of ${build}: ${captures.length} captures, ${summary.defects} defects; ${out}`);
+}

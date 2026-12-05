@@ -60,14 +60,20 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     const plant = run(
       root,
       '3d',
-      [record('plant3d.merge-lines--working--480x640-light-medium', 'plant3d.merge-lines', 'working', '480x640-light-medium', { area: 'The 3D view: scenes and conditions' })],
+      [
+        record('plant3d.merge-lines--working--480x640-light-medium', 'plant3d.merge-lines', 'working', '480x640-light-medium', {
+          area: 'The 3D view: scenes and conditions',
+        }),
+      ],
       { build: 'abc123' },
     );
     const out = join(root, 'merged');
 
     mergeRuns([a, b, plant], out);
 
-    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Record<string, unknown> & { captures: CaptureRecord[] };
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Record<string, unknown> & {
+      captures: CaptureRecord[];
+    };
     expect(manifest.captures.map((capture) => capture.name)).toEqual([
       'dialog.palette--open--1440x900-dark-es',
       'dialog.palette--open--1440x900-light-en',
