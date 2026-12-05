@@ -304,14 +304,17 @@ describe('The Learn activity course outline (GDE-002)', () => {
   });
 
   it('GDE-002 choosing a lesson opens its reading page, or starts it when it has none', async () => {
-    // Which shipped lessons have a reading page changes as pages land, so both lessons are picked from the index when the test runs;
-    // every lesson is unlocked so that neither is held back by its prerequisites.
-    const withReading = LESSON_INDEX.lessons.find((lesson) => lesson.reading);
-    const withoutReading = LESSON_INDEX.lessons.find((lesson) => !lesson.reading);
+    // Every shipped lesson has a reading page since 2.1, so the lesson without one is a shipped lesson with its page taken out of the
+    // index the outline is given; every lesson is unlocked so that neither is held back by its prerequisites.
+    const [withReading, withoutReading] = LESSON_INDEX.lessons.filter((lesson) => lesson.reading);
     expect(withReading).toBeDefined();
     expect(withoutReading).toBeDefined();
+    const index = {
+      ...LESSON_INDEX,
+      lessons: LESSON_INDEX.lessons.map((lesson) => (lesson.id === withoutReading!.id ? { ...lesson, reading: undefined } : lesson)),
+    };
     dom.patchStore(useAppSettings, { settings: { ...useAppSettings.getState().settings, unlockAllLessons: true } } as never);
-    const { user } = dom.render(<LearnOutline />);
+    const { user } = dom.render(<LearnOutline index={index} />);
     await user.click(rowById(moduleNodeId(withReading!.module)));
     await user.click(moduleLesson(withReading!.module, withReading!.id));
     expect(useLearnUi.getState().selected).toBe(withReading!.id);
