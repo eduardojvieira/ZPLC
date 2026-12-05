@@ -161,7 +161,7 @@ export default function FBDToolbox({ onInsert }: FBDToolboxProps) {
               >
                 <span className="text-[var(--text-tertiary)]">{isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</span>
                 <span className="text-[var(--text-tertiary)]">{category.icon}</span>
-                <span className="text-xs text-[var(--text-secondary)] font-medium">{blockGroupLabel(category.name)}</span>
+                <span className="min-w-0 hyphens-auto text-xs text-[var(--text-secondary)] font-medium">{blockGroupLabel(category.name)}</span>
               </Button>
 
               {/* Blocks */}
