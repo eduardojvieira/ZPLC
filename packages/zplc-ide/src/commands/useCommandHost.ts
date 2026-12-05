@@ -23,8 +23,16 @@ import { useU2Commands } from './bind';
 import { focusSoon, showActivity, showPanel } from './bind/layout';
 import { fitPlantScene } from './bind/plant';
 
-/** Commands that also work while the focus is in a text field: the others leave a field its own keys. */
-const WORKS_IN_TEXT_FIELDS: ReadonlySet<string> = new Set<CommandId>(['view.commandPalette', 'help.shortcuts', 'view.focusCommandBar']);
+/**
+ * Commands that also work while the focus is in a text field: the others leave a field its own keys. Save is one: a field has no use for
+ * Ctrl+S, and the active document must be saved from a field of the Inspector or of a configuration editor (FLW-005).
+ */
+const WORKS_IN_TEXT_FIELDS: ReadonlySet<string> = new Set<CommandId>([
+  'view.commandPalette',
+  'help.shortcuts',
+  'view.focusCommandBar',
+  'file.save',
+]);
 
 const isTextField = (target: EventTarget | null): boolean => {
   const tag = (target as HTMLElement | null)?.tagName;
