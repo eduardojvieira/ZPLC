@@ -31,6 +31,7 @@ const { usePlantChoice } = await import('../../plant/ui/usePlantChoice');
 const { PlantActivityView } = await import('../../plant/ui/PlantActivityView');
 const { PlantPartInspector } = await import('../../components/PlantPartInspector');
 const { PlantMapEditor } = await import('../../plant/ui/PlantMapEditor');
+const { useConfigEditors } = await import('../../store/useConfigEditors');
 const { announcementsSnapshot } = await import('../../utils/announce');
 const { parseScene } = await import('../../plant/core/scene');
 
@@ -59,6 +60,7 @@ afterEach(() => {
   usePlantEdit.setState({ unsaved: {} });
   usePlantChoice.setState({ request: undefined, shown: undefined });
   usePlantDocument.setState({ open: false, active: false });
+  useConfigEditors.getState().reset();
   resetCommandsForTest();
 });
 
@@ -210,6 +212,29 @@ describe('the Edit menu commands of the plant (PLS-005, SCN-008, SCN-010)', () =
     } finally {
       document.execCommand = original;
     }
+    expect(triggered).toEqual([]);
+  });
+
+  it('SCN-010 with the plant map editor the active view of a scene being edited, Undo takes back its binding (PLS-006)', async () => {
+    usePlantDocument.setState({ active: false });
+    useConfigEditors.getState().show('plantMap');
+    const view = dom.render(
+      createElement(
+        'div',
+        null,
+        createElement(() => (usePlantEditCommands(), null)),
+        createElement(PlantMapEditor),
+      ),
+    );
+    const signal = session().editor!.signals()[0]!.name;
+    const point = () => session().mapEditor!.map().signals[signal]?.point;
+    const field = view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;
+    await view.user.click(field);
+    await view.user.type(field, 'Main.Run{Enter}');
+    await view.user.keyboard('{Control>}z{/Control}');
+    expect(point()).toBeUndefined();
+    await dom.act(async () => void runCommand('edit.redo'));
+    expect(point()).toBe('Main.Run');
     expect(triggered).toEqual([]);
   });
 
