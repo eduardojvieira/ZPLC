@@ -3,6 +3,7 @@
  * `saveAllFiles`, which saves only the modified ones and does not touch the configuration, so the configuration is saved here
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
+import { create } from 'zustand';
 import { useConfigEditors } from './useConfigEditors';
 import { registerUnsavedSource, useIDEStore } from './useIDEStore';
 
@@ -55,19 +56,20 @@ export interface PlantMapSave {
   name: string;
   save: () => Promise<void>;
 }
-let plantMapSave: PlantMapSave | null = null;
+/** The offer in a store, so a view that shows the modified mark (the window close guard) re-renders when it comes and goes. */
+export const usePlantMapSave = create<{ offer: PlantMapSave | null }>(() => ({ offer: null }));
 
 /** Offered by the plant map editor while its bindings are unsaved; the returned function withdraws exactly this offer. */
 export function offerPlantMapSave(offer: PlantMapSave): () => void {
-  plantMapSave = offer;
+  usePlantMapSave.setState({ offer });
   return () => {
-    if (plantMapSave === offer) plantMapSave = null;
+    if (usePlantMapSave.getState().offer === offer) usePlantMapSave.setState({ offer: null });
   };
 }
 
 // The offered map is a modified document like the others: Save all writes it through the same writer, and the guards name it.
 registerSaveAllParticipant(async () => {
-  const offer = plantMapSave;
+  const offer = usePlantMapSave.getState().offer;
   if (!offer) return { saved: 0, failed: [] };
   try {
     await offer.save();
@@ -77,9 +79,12 @@ registerSaveAllParticipant(async () => {
   }
 });
 registerUnsavedSource({
-  has: () => plantMapSave !== null,
-  names: () => (plantMapSave ? [plantMapSave.name] : []),
-  discard: () => void (plantMapSave = null),
+  has: () => usePlantMapSave.getState().offer !== null,
+  names: () => {
+    const offer = usePlantMapSave.getState().offer;
+    return offer ? [offer.name] : [];
+  },
+  discard: () => usePlantMapSave.setState({ offer: null }),
 });
 
 /**
@@ -93,7 +98,7 @@ export async function saveActiveConfiguration(): Promise<{ name: string; saved: 
   const kind = useIDEStore.getState().showSettings ? 'settings' : useConfigEditors.getState().active;
   if (kind === null) return null;
   if (kind === 'plantMap') {
-    const offer = plantMapSave;
+    const offer = usePlantMapSave.getState().offer;
     if (!offer) return 'nothing';
     try {
       await offer.save();

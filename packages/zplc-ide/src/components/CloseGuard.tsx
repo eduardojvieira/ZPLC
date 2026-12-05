@@ -6,7 +6,7 @@
 import { useT } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
-import { saveAllDocuments } from '../store/saveAll';
+import { saveAllDocuments, usePlantMapSave } from '../store/saveAll';
 import { useSceneUnsaved } from '../plant/editSession';
 import { flushSession } from '../store/sessionPersistence';
 import { unsavedItems, unsavedOutcome, type UnsavedChoice } from '../utils/unsavedChanges';
@@ -22,7 +22,8 @@ export function CloseGuard() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const sceneUnsaved = useSceneUnsaved(); // the scene store is not the IDE store: its changes re-run this on their own
-  const dirty = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved;
+  const mapUnsaved = usePlantMapSave((state) => state.offer !== null); // nor is the plant map's offer
+  const dirty = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved || mapUnsaved;
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
 
