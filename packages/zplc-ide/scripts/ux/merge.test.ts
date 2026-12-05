@@ -132,6 +132,36 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/sheet-dialogs-01.html .*8 MB/);
   });
 
+  test('UXV-007 every lesson capture carries its module and kind, and the lesson sheets go by module and say both', () => {
+    const root = cacheFolder();
+    const lesson = (id: string, kind: string) =>
+      record(`lesson.${id}.${kind}--1440x900-light-en`, `lesson.${id}`, 'shown', '1440x900-light-en');
+    const out = join(root, 'merged');
+
+    // ld-no-nc-contacts is in module 2 and first-blink-simulation in module 0: the name order is the other way round
+    mergeRuns(
+      [run(root, 'a', [lesson('ld-no-nc-contacts', 'exercise'), lesson('first-blink-simulation', 'reading')], { build: 'abc' })],
+      out,
+    );
+
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as { captures: CaptureRecord[] };
+    const blink = manifest.captures.find((capture) => capture.name.startsWith('lesson.first-blink-simulation'))!;
+    expect(blink.module).toEqual({
+      number: 0,
+      title: 'Getting ready: a tour of ZPLC, the simulation and, for hardware, checking your board',
+    });
+    expect(blink.kind).toBe('reading');
+    const contacts = manifest.captures.find((capture) => capture.name.startsWith('lesson.ld-no-nc-contacts'))!;
+    expect(contacts.module?.number).toBe(2);
+    expect(contacts.kind).toBe('exercise');
+    const sheet = readFileSync(join(out, 'sheet-lessons-01.html'), 'utf8');
+    expect(sheet.indexOf('lesson.first-blink-simulation')).toBeLessThan(sheet.indexOf('lesson.ld-no-nc-contacts'));
+    expect(sheet).toContain('Module 0: Getting ready');
+    expect(sheet).toContain('Module 2: Boolean logic and latching');
+    expect(sheet).toMatch(/Module 0:[^<]*<\/li><li>reading/);
+    expect(sheet).toMatch(/Module 2:[^<]*<\/li><li>exercise/);
+  });
+
   test('UXV-003 the same capture name in two runs is an error, and a merge of runs of two builds is too', () => {
     const root = cacheFolder();
     const one = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
