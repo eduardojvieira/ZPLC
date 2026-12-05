@@ -4,7 +4,8 @@ import { projectLoaderStub } from '../test/projectLoaderStub';
 import type { ProjectFile } from '../types';
 
 await mock.module('../utils/projectLoader', () => projectLoaderStub({ loadProject: () => null, loadProjectAssets: () => null }));
-const { saveAllDocuments, registerSaveAllParticipant } = await import('./saveAll');
+const { saveAllDocuments, registerSaveAllParticipant, saveActiveConfiguration, offerPlantMapSave } = await import('./saveAll');
+const { useConfigEditors } = await import('./useConfigEditors');
 const { useIDEStore } = await import('./useIDEStore');
 
 const original = useIDEStore.getState();
@@ -36,6 +37,7 @@ afterEach(() => {
     saveAllFiles: original.saveAllFiles,
     saveProjectConfig: original.saveProjectConfig,
   });
+  useConfigEditors.getState().reset();
 });
 
 describe('Save all (FLW-005)', () => {
@@ -69,5 +71,33 @@ describe('Save all (FLW-005)', () => {
       for (const stop of leave) stop();
     }
     expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
+  });
+});
+
+describe('Save with a configuration editor active (FLW-005)', () => {
+  it('FLW-005 Save with the tasks editor active saves zplc.json and no program', async () => {
+    const calls = stage([file('a', true)], true);
+    useConfigEditors.getState().show('tasks');
+    expect(await saveActiveConfiguration()).toEqual({ name: 'zplc.json', saved: true });
+    expect(calls).toEqual({ files: 0, config: 1 });
+    expect(useIDEStore.getState().loadedFiles.get('a')?.isModified).toBe(true);
+  });
+
+  it('FLW-005 Save with the plant map active saves its unsaved bindings through the map editor, and says when there is nothing', async () => {
+    const calls = stage([file('a', true)], false);
+    useConfigEditors.getState().show('plantMap');
+    expect(await saveActiveConfiguration()).toBe('nothing');
+    const written: string[] = [];
+    const withdraw = offerPlantMapSave({ name: 'plant-map.json', save: async () => void written.push('map') });
+    expect(await saveActiveConfiguration()).toEqual({ name: 'plant-map.json', saved: true });
+    expect(written).toEqual(['map']);
+    withdraw();
+    expect(calls).toEqual({ files: 0, config: 0 });
+  });
+
+  it('FLW-005 with a file active Save is the file\'s: no configuration is saved', async () => {
+    const calls = stage([file('a', true)], true);
+    expect(await saveActiveConfiguration()).toBeNull();
+    expect(calls).toEqual({ files: 0, config: 0 });
   });
 });
