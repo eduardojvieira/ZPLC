@@ -123,6 +123,28 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
     expect(isFocused(target)).toBe(true);
   });
 
+  it('SHL-006 Focus the other group from the project settings leaves the settings closed and focuses the file of the other group', async () => {
+    prepare();
+    dom.render(<EditorArea />);
+    await dom.settle();
+    await dom.act(async () => {
+      runCommand('view.splitRight');
+    });
+    await dom.settle();
+    await dom.act(async () => {
+      useIDEStore.getState().toggleSettings();
+    });
+    await dom.settle();
+    (dom.within(group('first')).getByRole('tab', { selected: true }) as HTMLElement).focus();
+    dom.act(() => {
+      runCommand('view.focusOtherGroup');
+    });
+    await dom.settle();
+    expect(useIDEStore.getState().showSettings).toBe(false);
+    expect(useEditorGroups.getState().groups.focused).toBe('second');
+    expect(isFocused(tab('Motor'))).toBe(true);
+  });
+
   it('SHL-006 below the compact width the two groups are tabs of one, and widening the window brings the split back', async () => {
     prepare();
     dom.render(<EditorArea />);
