@@ -249,6 +249,8 @@ export const plantInView = (): boolean => usePlantDocument.getState().active || 
  */
 export function sceneToSave(shown: string | undefined): string | null {
   const ref = usePlantEdit.getState().sceneRef ?? shown;
+  // Project Settings outrank the plant views in the editor area: with them shown, Save is zplc.json's (`saveActiveConfiguration`).
+  if (useIDEStore.getState().showSettings) return null;
   return ref !== undefined && plantInView() && hasEditedScene(ref) ? ref : null;
 }
 
