@@ -2732,6 +2732,8 @@
   ],
   "UX-025": [
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/focusCommandBar.dom.test.tsx","test":"UX-025 Escape gives the focus back though the tooltip of the focused control stops the key"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/commands/focusCommandBar.dom.test.tsx","test":"UX-025 a second press does not go back to a control that can no longer take the focus"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/commands/focusCommandBar.dom.test.tsx","test":"UX-025 a second press goes back to where the focus was just before it entered the bar, not to an older jump"},
     {"kind":"unit","ref":"packages/zplc-ide/src/commands/focusCommandBar.dom.test.tsx","test":"UX-025 view.focusCommandBar works inside the code editor without Ctrl+M"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/fbd/InstanceMonitor.dom.test.tsx","test":"Function-block instance monitor (UX-001, UX-025) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/claimLostFocus.test.ts","test":"the focus that a closed screen leaves behind (UX-025, UX-028)"},

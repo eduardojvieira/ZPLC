@@ -98,6 +98,8 @@ and version when the release is cut (see `RELEASING.md`).
 - **Ctrl+Alt+C** pressed right after a command that shows a view, such as **Show the plant** from the palette, now
   leaves the focus in the command bar. Before, the view could take the focus back a moment later, so Shift+Tab from
   the bar started at the Plant tab and reached the code editor instead of the plant toolbar.
+- **Ctrl+Alt+C** pressed in the command bar now goes back to where you were just before the focus entered the bar, also
+  when Run moved it to **Pause**. Before, it could send you to the place of an older jump, such as a lesson heading.
 
 ### Breaking changes
 

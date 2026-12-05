@@ -3,8 +3,13 @@ import { useEffect } from 'react';
 import { applyLessonLayout } from '../../store/useLearnLayout';
 import { bindCommands } from '../bus';
 
-/** The control that had the focus when the person jumped to the command bar; a second press, or Escape, gives it back. */
+/**
+ * The last control outside the command bar that had the focus: where the focus was just before it entered the bar, whatever moved it
+ * there (the jump, Tab, or Run handing it to Pause). A press from the bar gives it back (plan-u3 G5: "returns to the last focused region").
+ */
 let origin: HTMLElement | null = null;
+/** Escape goes back only after a jump, until the focus has gone back. */
+let jumped = false;
 
 const commandBar = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-command-bar]');
 
@@ -13,10 +18,14 @@ const popupOwnsEscape = (active: Element | null): boolean =>
   Boolean(active?.closest('[role="menu"], [role="listbox"], [role="dialog"]')) || active?.getAttribute('aria-expanded') === 'true';
 
 const giveFocusBack = (): void => {
-  const target = origin;
-  origin = null;
-  if (target?.isConnected) target.focus();
-  else document.querySelector<HTMLElement>('main')?.focus();
+  jumped = false;
+  if (origin?.isConnected) origin.focus();
+  // A control that left the document, or can no longer take the focus, is not where the person was: the document is.
+  if (!origin || document.activeElement !== origin) document.querySelector<HTMLElement>('main')?.focus();
+};
+
+const trackOrigin = (event: FocusEvent): void => {
+  if (event.target instanceof HTMLElement && !commandBar()?.contains(event.target)) origin = event.target;
 };
 
 /** `view.focusCommandBar` (FND-002, UX-025): to the command bar from anywhere, back to where the person was on a second press. */
@@ -26,7 +35,7 @@ export function focusCommandBar(): void {
   if (bar.contains(document.activeElement)) return giveFocusBack();
   const first = bar.querySelector<HTMLElement>('button:not(:disabled)');
   if (!first) return;
-  origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  jumped = true;
   first.focus();
 }
 
@@ -35,16 +44,18 @@ export function useGuideCommands(): void {
     const unbind = bindCommands({ 'view.focusCommandBar': focusCommandBar, 'view.lessonLayout': () => applyLessonLayout() });
     const onKeyDown = (event: KeyboardEvent): void => {
       const active = document.activeElement;
-      if (event.key === 'Escape' && origin && commandBar()?.contains(active) && !popupOwnsEscape(active)) {
+      if (event.key === 'Escape' && jumped && commandBar()?.contains(active) && !popupOwnsEscape(active)) {
         event.preventDefault();
         giveFocusBack();
       }
     };
     // The capture phase: the bar's controls open a tooltip on focus, and the tooltip stops Escape from bubbling (Tooltip.tsx).
     window.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusin', trackOrigin);
     return () => {
       unbind();
       window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusin', trackOrigin);
     };
   }, []);
 }
