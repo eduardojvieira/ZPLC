@@ -48,17 +48,17 @@ Un paro de emergencia gana a cualquier transición. Ponga su peldaño primero, c
 
 Una lavadora de piezas ejecuta un ciclo de dos pasos cuando un operador pulsa `CycleBtn` con la protección cerrada (`GuardClosed` en TRUE). Hace funcionar `WashPump` durante 4 segundos y después `AirKnife` hasta que un sensor de humedad, `AirDry`, indica una pieza seca, o durante 10 segundos como máximo. Abrir la protección termina el ciclo enseguida, detiene los dos actuadores y enciende `FaultLamp`. Su paso es el `INT` `Phase`:
 
-| Peldaño | Condiciones                                                 | Caja o bobina             |
-| ------- | ----------------------------------------------------------- | ------------------------- |
-| 1       | `GuardClosed`, normalmente cerrado                          | MOVE `0` a `Phase`        |
-| 2       | `GuardClosed`, EQ `Phase` `0`, `CycleBtn`                   | MOVE `1` a `Phase`        |
-| 3       | EQ `Phase` `1`                                              | TON `WashT`, `PT` `T#4s`  |
-| 4       | EQ `Phase` `1`, `WashT.Q`                                   | MOVE `2` a `Phase`        |
-| 5       | EQ `Phase` `2`                                              | TON `DryT`, `PT` `T#10s`  |
-| 6       | EQ `Phase` `2`, luego `AirDry` en paralelo con `DryT.Q`     | MOVE `0` a `Phase`        |
-| 7       | EQ `Phase` `1`                                              | bobina `WashPump`         |
-| 8       | EQ `Phase` `2`                                              | bobina `AirKnife`         |
-| 9       | `GuardClosed`, normalmente cerrado                          | bobina `FaultLamp`        |
+| Peldaño | Condiciones                                             | Caja o bobina            |
+| ------- | ------------------------------------------------------- | ------------------------ |
+| 1       | `GuardClosed`, normalmente cerrado                      | MOVE `0` a `Phase`       |
+| 2       | `GuardClosed`, EQ `Phase` `0`, `CycleBtn`               | MOVE `1` a `Phase`       |
+| 3       | EQ `Phase` `1`                                          | TON `WashT`, `PT` `T#4s` |
+| 4       | EQ `Phase` `1`, `WashT.Q`                               | MOVE `2` a `Phase`       |
+| 5       | EQ `Phase` `2`                                          | TON `DryT`, `PT` `T#10s` |
+| 6       | EQ `Phase` `2`, luego `AirDry` en paralelo con `DryT.Q` | MOVE `0` a `Phase`       |
+| 7       | EQ `Phase` `1`                                          | bobina `WashPump`        |
+| 8       | EQ `Phase` `2`                                          | bobina `AirKnife`        |
+| 9       | `GuardClosed`, normalmente cerrado                      | bobina `FaultLamp`       |
 
 Siga un ciclo. Se pulsa `CycleBtn` con la protección cerrada: el peldaño 2 escribe `1`, `WashT` arranca y el peldaño 7 hace funcionar la bomba. A los 4 segundos `WashT.Q` está encendida, el peldaño 4 escribe `2`, y en el ciclo de escaneo siguiente el peldaño 3 llama a `WashT` con `IN` en FALSE, así que vuelve a cero para el próximo ciclo. `DryT` arranca y el peldaño 8 hace funcionar la cortina de aire. La pieza está seca a los 3 segundos: `AirDry` deja pasar corriente en el peldaño 6 y `Phase` vuelve a `0` mucho antes de que `DryT` llegue a 10 segundos. Si el sensor hubiera fallado, `DryT.Q` habría terminado el paso a los 10 segundos.
 

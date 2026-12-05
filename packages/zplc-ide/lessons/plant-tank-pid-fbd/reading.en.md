@@ -43,12 +43,12 @@ The `PID_Compact` block takes the same inputs as the call of the previous lesson
 
 An oven diagram reads its temperature `TempRaw`, `0` to `4000` for `0` to `200` °C, and holds it with a block `OvenPid`. Follow one value from the sensor to the heater.
 
-| Where                         | Value    | Why                                                   |
-| ----------------------------- | -------- | ----------------------------------------------------- |
-| `TempRaw`                     | `2000`   | the raw whole number of the sensor                    |
-| variable block `TempRawR`     | `2000.0` | the same value written into a `REAL` variable         |
-| DIV of `TempRawR` and `20.0`  | `100.0`  | 20 counts for each degree, so 100 °C                  |
-| `PV` of `OvenPid`             | `100.0`  | the wire from the DIV output                          |
+| Where                        | Value    | Why                                           |
+| ---------------------------- | -------- | --------------------------------------------- |
+| `TempRaw`                    | `2000`   | the raw whole number of the sensor            |
+| variable block `TempRawR`    | `2000.0` | the same value written into a `REAL` variable |
+| DIV of `TempRawR` and `20.0` | `100.0`  | 20 counts for each degree, so 100 °C          |
+| `PV` of `OvenPid`            | `100.0`  | the wire from the DIV output                  |
 
 With the dial at 120 °C on `SP`, the error is `20.0`. With `KP` at `4.0` and the two other gains at zero, `OUT` is `80.0` percent, inside the limits `0.0` and `100.0`.
 

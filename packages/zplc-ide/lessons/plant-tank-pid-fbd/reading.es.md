@@ -43,12 +43,12 @@ El bloque `PID_Compact` recibe las mismas entradas que la llamada de la lección
 
 Un diagrama de horno lee su temperatura `TempRaw`, de `0` a `4000` para `0` a `200` °C, y la mantiene con un bloque `OvenPid`. Siga un valor desde el sensor hasta el calentador.
 
-| Dónde                          | Valor    | Por qué                                                   |
-| ------------------------------ | -------- | --------------------------------------------------------- |
-| `TempRaw`                      | `2000`   | el número entero bruto del sensor                         |
-| bloque de variable `TempRawR`  | `2000.0` | el mismo valor escrito en una variable `REAL`             |
-| DIV de `TempRawR` y `20.0`     | `100.0`  | 20 cuentas por grado, así que 100 °C                      |
-| `PV` de `OvenPid`              | `100.0`  | la conexión desde la salida de DIV                        |
+| Dónde                         | Valor    | Por qué                                       |
+| ----------------------------- | -------- | --------------------------------------------- |
+| `TempRaw`                     | `2000`   | el número entero bruto del sensor             |
+| bloque de variable `TempRawR` | `2000.0` | el mismo valor escrito en una variable `REAL` |
+| DIV de `TempRawR` y `20.0`    | `100.0`  | 20 cuentas por grado, así que 100 °C          |
+| `PV` de `OvenPid`             | `100.0`  | la conexión desde la salida de DIV            |
 
 Con el dial en 120 °C en `SP`, el error es `20.0`. Con `KP` en `4.0` y las otras dos ganancias en cero, `OUT` vale `80.0` por ciento, dentro de los límites `0.0` y `100.0`.
 

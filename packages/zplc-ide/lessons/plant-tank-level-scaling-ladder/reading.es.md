@@ -45,15 +45,15 @@ Los peldaños se ejecutan de arriba abajo en cada ciclo de escaneo. Una caja que
 
 Un horno de secado lee su temperatura de un sensor, `TempRaw`, de `0` a `4000` para `0` a `200` °C, es decir, 20 cuentas por grado. Un dial, `TargetRaw`, da de `0` a `500` para `0` a `200` °C, es decir, 2,5 cuentas por grado. El horno acciona un calentador a 4 por ciento por cada grado por debajo de la consigna, mantenido entre 0 y 100 por ciento, y enciende `CoolWarn` mientras el horno está más de 10 °C por debajo de la consigna. Su programa tiene ocho peldaños, con una caja cada uno:
 
-| Peldaño | Caja  | Entradas                | Escribe          |
-| ------- | ----- | ----------------------- | ---------------- |
-| 1       | MOVE  | `TempRaw`               | `TempF`          |
-| 2       | DIV   | `TempF`, `20.0`         | `TempC`          |
-| 3       | MOVE  | `TargetRaw`             | `TargetF`        |
-| 4       | DIV   | `TargetF`, `2.5`        | `TargetC`        |
-| 5       | SUB   | `TargetC`, `TempC`      | `ErrC`           |
-| 6       | MUL   | `4.0`, `ErrC`           | `Power`          |
-| 7       | LIMIT | `0.0`, `Power`, `100.0` | `HeaterPct`      |
+| Peldaño | Caja  | Entradas                | Escribe           |
+| ------- | ----- | ----------------------- | ----------------- |
+| 1       | MOVE  | `TempRaw`               | `TempF`           |
+| 2       | DIV   | `TempF`, `20.0`         | `TempC`           |
+| 3       | MOVE  | `TargetRaw`             | `TargetF`         |
+| 4       | DIV   | `TargetF`, `2.5`        | `TargetC`         |
+| 5       | SUB   | `TargetC`, `TempC`      | `ErrC`            |
+| 6       | MUL   | `4.0`, `ErrC`           | `Power`           |
+| 7       | LIMIT | `0.0`, `Power`, `100.0` | `HeaterPct`       |
 | 8       | GT    | `ErrC`, `10.0`          | bobina `CoolWarn` |
 
 Siga una lectura a través de los peldaños. Con `TempRaw` en `2000` y `TargetRaw` en `300`, el peldaño 1 da `2000.0` y el peldaño 2 da `100.0` °C. Los peldaños 3 y 4 dan `300.0` y `120.0` °C. El error del peldaño 5 es `20.0`, el peldaño 6 da `80.0` y el límite del peldaño 7 lo deja en `80.0` por ciento. `20.0` es mayor que `10.0`, así que `CoolWarn` está encendida.

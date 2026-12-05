@@ -48,17 +48,17 @@ An emergency stop wins over every transition. Put its rung first, with the `ESto
 
 A parts washer runs a two-step cycle when an operator presses `CycleBtn` while the guard is closed (`GuardClosed` is TRUE). It runs `WashPump` for 4 seconds, then `AirKnife` until a moisture sensor, `AirDry`, reports a dry part, or for 10 seconds at most. Opening the guard ends the cycle at once, stops both actuators and lights `FaultLamp`. Its step is the `INT` `Phase`:
 
-| Rung | Conditions                                               | Box or coil             |
-| ---- | -------------------------------------------------------- | ----------------------- |
-| 1    | `GuardClosed`, normally closed                           | MOVE `0` to `Phase`     |
-| 2    | `GuardClosed`, EQ `Phase` `0`, `CycleBtn`                | MOVE `1` to `Phase`     |
-| 3    | EQ `Phase` `1`                                           | TON `WashT`, `PT` `T#4s` |
-| 4    | EQ `Phase` `1`, `WashT.Q`                                | MOVE `2` to `Phase`     |
-| 5    | EQ `Phase` `2`                                           | TON `DryT`, `PT` `T#10s` |
-| 6    | EQ `Phase` `2`, then `AirDry` in parallel with `DryT.Q`  | MOVE `0` to `Phase`     |
-| 7    | EQ `Phase` `1`                                           | coil `WashPump`         |
-| 8    | EQ `Phase` `2`                                           | coil `AirKnife`         |
-| 9    | `GuardClosed`, normally closed                           | coil `FaultLamp`        |
+| Rung | Conditions                                              | Box or coil              |
+| ---- | ------------------------------------------------------- | ------------------------ |
+| 1    | `GuardClosed`, normally closed                          | MOVE `0` to `Phase`      |
+| 2    | `GuardClosed`, EQ `Phase` `0`, `CycleBtn`               | MOVE `1` to `Phase`      |
+| 3    | EQ `Phase` `1`                                          | TON `WashT`, `PT` `T#4s` |
+| 4    | EQ `Phase` `1`, `WashT.Q`                               | MOVE `2` to `Phase`      |
+| 5    | EQ `Phase` `2`                                          | TON `DryT`, `PT` `T#10s` |
+| 6    | EQ `Phase` `2`, then `AirDry` in parallel with `DryT.Q` | MOVE `0` to `Phase`      |
+| 7    | EQ `Phase` `1`                                          | coil `WashPump`          |
+| 8    | EQ `Phase` `2`                                          | coil `AirKnife`          |
+| 9    | `GuardClosed`, normally closed                          | coil `FaultLamp`         |
 
 Follow one cycle. `CycleBtn` is pressed with the guard closed: rung 2 writes `1`, `WashT` starts and rung 7 runs the pump. After 4 seconds `WashT.Q` is on, rung 4 writes `2`, and on the next scan rung 3 calls `WashT` with `IN` FALSE, so it is back at zero for the next cycle. `DryT` starts and rung 8 runs the air knife. The part is dry after 3 seconds: `AirDry` passes power in rung 6 and `Phase` goes back to `0` long before `DryT` reaches 10 seconds. Had the sensor failed, `DryT.Q` would have ended the step after 10 seconds.
 

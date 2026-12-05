@@ -45,15 +45,15 @@ Rungs run from top to bottom on each scan. A box that reads a scaled value must 
 
 A drying oven reads its temperature from a sensor, `TempRaw`, `0` to `4000` for `0` to `200` °C, so 20 counts for each degree. A dial, `TargetRaw`, gives `0` to `500` for `0` to `200` °C, so 2.5 counts for each degree. The oven drives a heater at 4 percent for each degree below the target, held between 0 and 100 percent, and lights `CoolWarn` while the oven is more than 10 °C below the target. Its program has eight rungs, one box each:
 
-| Rung | Box   | Inputs                  | Writes         |
-| ---- | ----- | ----------------------- | -------------- |
-| 1    | MOVE  | `TempRaw`               | `TempF`        |
-| 2    | DIV   | `TempF`, `20.0`         | `TempC`        |
-| 3    | MOVE  | `TargetRaw`             | `TargetF`      |
-| 4    | DIV   | `TargetF`, `2.5`        | `TargetC`      |
-| 5    | SUB   | `TargetC`, `TempC`      | `ErrC`         |
-| 6    | MUL   | `4.0`, `ErrC`           | `Power`        |
-| 7    | LIMIT | `0.0`, `Power`, `100.0` | `HeaterPct`    |
+| Rung | Box   | Inputs                  | Writes          |
+| ---- | ----- | ----------------------- | --------------- |
+| 1    | MOVE  | `TempRaw`               | `TempF`         |
+| 2    | DIV   | `TempF`, `20.0`         | `TempC`         |
+| 3    | MOVE  | `TargetRaw`             | `TargetF`       |
+| 4    | DIV   | `TargetF`, `2.5`        | `TargetC`       |
+| 5    | SUB   | `TargetC`, `TempC`      | `ErrC`          |
+| 6    | MUL   | `4.0`, `ErrC`           | `Power`         |
+| 7    | LIMIT | `0.0`, `Power`, `100.0` | `HeaterPct`     |
 | 8    | GT    | `ErrC`, `10.0`          | coil `CoolWarn` |
 
 Follow one reading through the rungs. With `TempRaw` at `2000` and `TargetRaw` at `300`, rung 1 gives `2000.0` and rung 2 gives `100.0` °C. Rungs 3 and 4 give `300.0` and `120.0` °C. The error of rung 5 is `20.0`, rung 6 gives `80.0` and the limit of rung 7 leaves it at `80.0` percent. `20.0` is greater than `10.0`, so `CoolWarn` is on.
