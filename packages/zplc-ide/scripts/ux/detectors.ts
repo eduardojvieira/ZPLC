@@ -18,7 +18,9 @@
  *   message-key        a word on screen that is a key of the catalogue
  *   wrong-language     a text that is a string of the other language's catalogue and of no string of its own; text inside
  *                      code, kbd or samp (identifiers, keys, program output) is not prose and is not checked (Monaco is not
- *                      measured at all)
+ *                      measured at all). An identifier the lesson declares (identifiers.ts), and an ALL-CAPS or CamelCase
+ *                      token, is a word of neither language: it is taken out of the text and of the catalogue's strings, and
+ *                      a text left with fewer than 4 letters is not checked
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
  *   focus              a control that Tab reaches and that looks the same with the keyboard focus
  *   scene-framing      the 3D view's opening camera draws part of the scene outside the canvas
@@ -50,7 +52,7 @@ export interface Defect {
 
 export type Catalogs = Record<'en' | 'es', Readonly<Record<string, string>>>;
 
-type Detector = (measurement: Measurement, catalogs: Catalogs) => Defect[];
+type Detector = (measurement: Measurement, catalogs: Catalogs, identifiers?: ReadonlySet<string>) => Defect[];
 
 /** Pixels a box may differ by before it counts: subpixel layout rounds both ways. */
 const TOLERANCE = 1;
@@ -213,6 +215,14 @@ const messageKey: Detector = ({ elements }, catalogs) => {
   );
 };
 
+/** An identifier: a word that is not a marker of a template (`{name}`). */
+const WORD = /(?<![{\w])[A-Za-z_][A-Za-z0-9_]*(?![}\w])/g;
+const NEUTRAL = '\u25c6';
+/** ALL-CAPS (two letters or more: TRUE, PLC) or CamelCase (GoDown): a program's name, not a word of a language. */
+const codeShaped = (word: string) => /^[A-Z][A-Z0-9_]+$/.test(word) || /[a-z][A-Z]/.test(word);
+const neutral = (text: string, identifiers: ReadonlySet<string> = new Set()) =>
+  text.replace(WORD, (word) => (codeShaped(word) || identifiers.has(word) ? NEUTRAL : word));
+
 /** The strings of the other language that this one never shows; in a template a `{marker}` stands for any text. */
 interface Foreign {
   exact: Set<string>;
@@ -226,8 +236,9 @@ function foreign(catalogs: Catalogs, locale: 'en' | 'es'): Foreign {
   if (cached) return cached;
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
   const found: Foreign = { exact: new Set(), templates: [] };
-  for (const value of new Set(Object.values(catalogs[locale === 'en' ? 'es' : 'en']).map((text) => text.trim()))) {
-    if (own.has(value)) continue;
+  for (const original of new Set(Object.values(catalogs[locale === 'en' ? 'es' : 'en']).map((text) => text.trim()))) {
+    if (own.has(original)) continue;
+    const value = neutral(original);
     const fixed = value.replace(/\{\w+\}/g, '');
     // too little fixed text to tell a language by (a lone marker, a symbol, a unit)
     if ((fixed.match(/\p{L}/gu) ?? []).length < 4) continue;
@@ -252,12 +263,17 @@ const inCode = (elements: ElementMeasure[], element: ElementMeasure): boolean =>
     if (CODE_TAGS.has(tagOf(at))) return true;
   return false;
 };
-const wrongLanguage: Detector = ({ elements, locale }, catalogs) => {
+const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) => {
   const { exact, templates } = foreign(catalogs, locale);
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
+  const isForeign = (text: string) => {
+    const words = neutral(text, identifiers);
+    if ((words.match(/\p{L}/gu) ?? []).length < 4) return false;
+    return exact.has(words) || templates.some((pattern) => pattern.test(words));
+  };
   return elements
     .filter((element) => !inCode(elements, element))
-    .filter(({ text }) => text && !own.has(text) && (exact.has(text) || templates.some((pattern) => pattern.test(text))))
+    .filter(({ text }) => text && !own.has(text) && isForeign(text))
     .map((element) => ({
       kind: 'wrong-language',
       where: element.name,
@@ -329,9 +345,14 @@ export const detectors: Record<string, Detector> = {
 };
 
 /** Every detector over one measurement, sorted so that one page gives one list. */
-export function detectDefects(measurement: Measurement, catalogs: Catalogs = { en, es }): Defect[] {
+export function detectDefects(
+  measurement: Measurement,
+  catalogs: Catalogs = { en, es },
+  /** The identifiers of the lesson on screen (identifiers.ts), for wrong-language. */
+  identifiers?: ReadonlySet<string>,
+): Defect[] {
   const key = (defect: Defect) => `${defect.kind}\u0000${defect.where}\u0000${defect.detail}`;
   return Object.values(detectors)
-    .flatMap((detect) => detect(measurement, catalogs))
+    .flatMap((detect) => detect(measurement, catalogs, identifiers))
     .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }

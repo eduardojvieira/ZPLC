@@ -4,6 +4,7 @@
  * its measures and defects. Nothing in it depends on the clock or the machine, so one page measured twice gives one text.
  */
 import { detectDefects, visibleRect, type Defect } from './detectors';
+import { lessonIdentifiers } from './identifiers';
 import type { Measurement, Rect } from './measurement';
 
 export interface Surface {
@@ -187,7 +188,12 @@ export function captureRecord(
       focusUnchecked: controls.filter((element) => element.focusRing === null).length,
       scene: measurement.scene === null ? 'none' : measurement.scene === 'unmeasured' ? 'unmeasured' : 'measured',
     },
-    defects: detectDefects(measurement),
+    // a lesson's own identifiers are words of neither language (lesson.<id>, or lesson.<id>.<kind>)
+    defects: detectDefects(
+      measurement,
+      undefined,
+      surface.startsWith('lesson.') ? lessonIdentifiers(surface.slice('lesson.'.length).replace(/\.(reading|exercise)$/, '')) : undefined,
+    ),
     canvases,
     unchecked: measurement.elements
       .filter((element) => element.control || element.text)
