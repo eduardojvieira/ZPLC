@@ -20,6 +20,7 @@ import { getDefaultPorts } from '../../models/fbd';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { splitFBIdentifier } from './fbLabel';
+import { fitLabel, LABEL_FONT_SIZE } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
 import { SIGNAL_PAINT, sampleTone, signalMark, type SignalTone } from '../../theme/signalTone';
 
@@ -109,6 +110,29 @@ function formatValue(info: DebugValueResult | undefined): string {
     return Number.isInteger(info.value) ? info.value.toString() : info.value.toFixed(1);
   }
   return String(info.value);
+}
+
+/**
+ * The variable under a contact or a coil, at the text floor. A name too long for the cell is cut with an ellipsis and stays readable
+ * whole: in its accessible name and in the tooltip of its title (UXV-004).
+ */
+function VariableLabel({ name }: { name?: string }) {
+  const shown = name ? fitLabel(name) : '???';
+  const cut = Boolean(name) && shown !== name;
+  return (
+    <text
+      x={CELL_WIDTH / 2}
+      y={CELL_HEIGHT - 6}
+      fill={COLORS.textDim}
+      fontSize={LABEL_FONT_SIZE}
+      textAnchor="middle"
+      fontFamily="monospace"
+      {...(cut ? { 'aria-label': name } : {})}
+    >
+      {cut && <title>{name}</title>}
+      {shown}
+    </text>
+  );
 }
 
 /** The glyph and the value of a state: the glyph is the cue that does not depend on colour. */
@@ -220,9 +244,7 @@ function ContactSymbol({ type, variable, selected, energized, valueDisplay, valu
       {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={boxY - 2} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
-      <text x={CELL_WIDTH / 2} y={CELL_HEIGHT - 6} fill={COLORS.textDim} fontSize={9} textAnchor="middle" fontFamily="monospace">
-        {variable?.substring(0, 10) || '???'}
-      </text>
+      <VariableLabel name={variable} />
     </g>
   );
 }
@@ -299,9 +321,7 @@ function CoilSymbol({ type, variable, selected, energized, valueDisplay, valueTo
       {valueDisplay && <ValueBadge x={centerX + radius + 2} y={centerY - radius - 2} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
-      <text x={CELL_WIDTH / 2} y={CELL_HEIGHT - 6} fill={COLORS.textDim} fontSize={9} textAnchor="middle" fontFamily="monospace">
-        {variable?.substring(0, 10) || '???'}
-      </text>
+      <VariableLabel name={variable} />
     </g>
   );
 }
@@ -384,9 +404,9 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
         <text
           key={`${line}-${index}`}
           x={CELL_WIDTH / 2}
-          y={boxY + 24 + index * 9}
+          y={boxY + 24 + index * LABEL_FONT_SIZE}
           fill={COLORS.textDim}
-          fontSize={9}
+          fontSize={LABEL_FONT_SIZE}
           textAnchor="middle"
           fontFamily="monospace"
         >
@@ -410,7 +430,14 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
             return (
               <g key={port.name}>
                 {/* Port name */}
-                <text x={xPos + 12} y={boxY + 35} fill={COLORS.textDim} fontSize={9} textAnchor="middle" fontFamily="monospace">
+                <text
+                  x={xPos + 12}
+                  y={boxY + 37}
+                  fill={COLORS.textDim}
+                  fontSize={LABEL_FONT_SIZE}
+                  textAnchor="middle"
+                  fontFamily="monospace"
+                >
                   {port.name}
                 </text>
                 {/* Port value */}
