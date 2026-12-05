@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
+  field. With a configuration editor active (tasks, I/O, the plant map), Save saves that configuration, not the program.
 - `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with the plant map shown it saves the scene
   being edited with its bindings. A command chosen in the palette runs at once, and **Focus the other group** moves the
   focus at once, so a key pressed right after them no longer types into the editor they left.

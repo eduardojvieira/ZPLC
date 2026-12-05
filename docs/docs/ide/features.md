@@ -202,7 +202,7 @@ ZPLC keeps one list of commands, and every way to start a command reads it: the 
 | `Alt+Left`, `Alt+Right` | Go back, Go forward             |
 | `Ctrl+K`, then `Ctrl+S` | Keyboard shortcuts              |
 
-`Cmd` replaces `Ctrl` on macOS. On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-` (with the Control key itself), because `Option+Left` and `Option+Right` move the cursor by word in text. The shortcuts that act on a program (`F5`, `F6`, `F10`, `F8`, `Shift+F5`) leave a text field its own keys.
+`Cmd` replaces `Ctrl` on macOS. On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-` (with the Control key itself), because `Option+Left` and `Option+Right` move the cursor by word in text. The shortcuts that act on a program (`F5`, `F6`, `F10`, `F8`, `Shift+F5`) leave a text field its own keys. `Ctrl+S` works in a field too: it first applies what you typed there, as leaving the field does, then saves the active document, and the focus stays in the field. A value the field does not accept stays in it, and nothing is saved: ZPLC says which field refused it. With a configuration editor active, Save saves that configuration (`zplc.json`, or the plant map), not the program behind it.
 
 **Commands that act on a device.** Connect, Disconnect, Deploy, Run, Pause, Stop, Step and Reset run the same action as the toolbar button of the same name, with the same checks and the same confirmation: Deploy still asks before it sends a program. They are controls for the person at the keyboard. The MCP tools and the optional AI provider have no access to them, and cannot flash, deploy, force, run or stop anything.
 

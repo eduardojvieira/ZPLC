@@ -123,7 +123,7 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
     expect(isFocused(target)).toBe(true);
   });
 
-  it('SHL-006 Focus the other group from the project settings leaves the settings closed and focuses the file of the other group', async () => {
+  it('SHL-006 Focus the other group from the project settings leaves the settings closed and focuses the other group', async () => {
     prepare();
     dom.render(<EditorArea />);
     await dom.settle();

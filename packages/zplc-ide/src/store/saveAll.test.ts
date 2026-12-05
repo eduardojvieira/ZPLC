@@ -83,7 +83,7 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     expect(useIDEStore.getState().loadedFiles.get('a')?.isModified).toBe(true);
   });
 
-  it('FLW-005 Save with the plant map active saves its unsaved bindings through the map editor, and says when there is nothing', async () => {
+  it('FLW-005 Save with the plant map active saves its unsaved bindings through its editor, or says there is nothing', async () => {
     const calls = stage([file('a', true)], false);
     useConfigEditors.getState().show('plantMap');
     expect(await saveActiveConfiguration()).toBe('nothing');
@@ -95,7 +95,7 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     expect(calls).toEqual({ files: 0, config: 0 });
   });
 
-  it('FLW-005 with a file active Save is the file\'s: no configuration is saved', async () => {
+  it("FLW-005 with a file active Save is the file's: no configuration is saved", async () => {
     const calls = stage([file('a', true)], true);
     expect(await saveActiveConfiguration()).toBeNull();
     expect(calls).toEqual({ files: 0, config: 0 });
