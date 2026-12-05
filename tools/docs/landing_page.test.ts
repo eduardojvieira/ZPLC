@@ -5,7 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // content.js imports a hook that only the Docusaurus bundler resolves; the text itself needs none of it
-mock.module('@docusaurus/useDocusaurusContext', () => ({ default: () => ({ i18n: { currentLocale: 'en' } }) }));
+mock.module('@docusaurus/useDocusaurusContext', () => ({
+  default: () => ({ i18n: { currentLocale: 'en' }, siteConfig: { customFields: { releaseTag: 'v2.1.0' } } }),
+}));
 const { getLandingPageContent, versionLabel } = await import('../../docs/src/components/LandingPage/content.js');
 
 type Hero = {
@@ -72,14 +74,90 @@ describe('the landing page', () => {
   });
 
   // Owner rule 2026-12-04: an existing picture is shown only if it shows the product as it is today; the captures of the
-  // 2.0 layout (screen-reader-check/, editors/, learn/) are out, and a capture-pending marker names each file instead.
+  // 2.0 layout (screen-reader-check/, editors/, learn/) are out, and a capture-pending marker names each file instead. A
+  // capture comes back only from captures.js, where the docs commit of the cut swaps its marker for its entry.
   test('shows no capture of the 2.0 layout', () => {
-    const old = /screen-reader-check\/|editors\/|learn\/lesson-checked/;
+    const old = /screen-reader-check\/|editors\/|learn\/lesson-checked|landing\/plant-(at-speed|in-motion)/;
     for (const locale of ['en', 'es']) expect(strings(getLandingPageContent(locale)).filter((line) => old.test(line))).toEqual([]);
     const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
     for (const file of readdirSync(dir).filter((name) => name.endsWith('.js'))) {
       const code = readFileSync(join(dir, file), 'utf8').replace(/\/\/ capture-pending: .*|\{\/\* capture-pending: .*\*\/\}/g, '');
-      expect({ file, old: old.test(code) }).toEqual({ file, old: false });
+      expect({ file, old: /screen-reader-check\//.test(code) }).toEqual({ file, old: false });
     }
+  });
+});
+
+// Precondition 3 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): the landing page shows a capture once
+// captures.js lists it, and shows the page of today (no picture) while its marker stands there.
+const TAKEN = {
+  stEn: 'editors/st-en.png',
+  stEnDark: 'editors/st-en-dark.png',
+  lessonEn: 'learn/lesson-checked-en.png',
+  lessonEnDark: 'learn/lesson-checked-en-dark.png',
+  speedEn: 'landing/plant-at-speed-en.png',
+  motionEn: 'landing/plant-in-motion-en.webp',
+};
+const PICTURE = /\/img\/(editors|learn\/lesson-checked|landing\/plant-(at-speed|in-motion))/;
+
+describe('the captures of the landing page', () => {
+  test('captures.js holds a marker for every landing picture and no entry before the capture run', async () => {
+    const { CAPTURED } = await import('../../docs/src/components/LandingPage/captures.js');
+    expect(CAPTURED).toEqual({});
+    const text = readFileSync(new URL('../../docs/src/components/LandingPage/captures.js', import.meta.url), 'utf8');
+    const marked = [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => match[1]);
+    expect(marked.length).toBe(28);
+    for (const file of Object.values(TAKEN)) expect(marked).toContain(file);
+  });
+
+  test('a picture is in the content only once it is taken, a light and dark pair only when both are', () => {
+    type Shown = {
+      hero: { plantMotion: unknown };
+      languages: { items: { id: string; shot?: unknown }[] };
+      learn: { shot?: unknown };
+      debug: { shot?: unknown };
+    };
+    const pending = getLandingPageContent('en', {}) as unknown as Shown;
+    expect(pending.hero.plantMotion).toBeNull();
+    expect(pending.languages.items.map((item) => item.shot)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect([pending.learn.shot, pending.debug.shot]).toEqual([undefined, undefined]);
+
+    const taken = getLandingPageContent('en', TAKEN) as unknown as Shown;
+    expect(taken.hero.plantMotion).toBe('landing/plant-in-motion-en.webp');
+    expect(taken.languages.items.map((item) => item.shot)).toEqual([
+      { light: 'editors/st-en.png', dark: 'editors/st-en-dark.png' },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(taken.learn.shot).toEqual({ light: 'learn/lesson-checked-en.png', dark: 'learn/lesson-checked-en-dark.png' });
+    expect(taken.debug.shot).toBe('landing/plant-at-speed-en.png');
+    // the Spanish page shows the Spanish pictures only
+    expect((getLandingPageContent('es', TAKEN) as unknown as Shown).debug.shot).toBeUndefined();
+    const half = getLandingPageContent('en', { lessonEn: 'learn/lesson-checked-en.png' }) as unknown as Shown;
+    expect(half.learn.shot).toBeUndefined();
+  });
+
+  test('the sections render the pictures once taken, and no picture while they are pending', async () => {
+    const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
+    const React = await import('../../docs/node_modules/react/index.js');
+    const Link = ({ to, children }: { to: string; children: never }) => React.createElement('a', { href: to }, children);
+    mock.module('@docusaurus/Link', () => ({ default: Link }));
+    mock.module('@docusaurus/useBaseUrl', () => ({ default: (path: string) => path }));
+    mock.module(join(dir, 'LandingPage.module.css'), () => ({ default: new Proxy({}, { get: (_, key) => String(key) }) }));
+    const { renderToStaticMarkup } = await import('../../docs/node_modules/react-dom/server.node.js');
+    const sections = await Promise.all(['Hero', 'Languages', 'Learn', 'Debug'].map((name) => import(join(dir, `${name}.js`))));
+    const render = (captured: Record<string, string>) =>
+      sections
+        .map(({ default: Section }) =>
+          renderToStaticMarkup(React.createElement(Section as (props: { captured: Record<string, string> }) => null, { captured })),
+        )
+        .join('\n');
+    const pending = render({});
+    expect(pending).not.toMatch(PICTURE);
+    expect(pending).toContain('/img/landing/plant-belt-to-sensor-en.png');
+    const taken = render(TAKEN);
+    for (const file of Object.values(TAKEN)) expect(taken).toContain(`src="/img/${file}"`);
+    expect(taken).not.toContain('/img/landing/plant-belt-to-sensor-en.png');
   });
 });

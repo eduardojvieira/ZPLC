@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
 import {
+  captureCommandOf,
   checkManifest,
   failingProblems,
+  imageSize,
   imagesOf,
   JOURNEY,
   LEARN_JOURNEY,
@@ -18,6 +20,7 @@ import {
   type Manifest,
   type RecordedImage,
 } from './capture-screenshots';
+import { markdownFiles } from './check_doc_claims';
 
 /** A PNG that is only its signature and a header: enough to carry a size. */
 function png(width: number, height: number, tag = 0): Uint8Array {
@@ -232,5 +235,52 @@ describe('a capture still to be taken fails the check until it is taken from the
 
   it('finds nothing on a page with no marker', () => {
     expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
+  });
+});
+
+// Precondition 2 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): every picture a page or a site source waits
+// for is taken by a capture command of this tool, so the capture run from the candidate can take them all.
+describe('the capture commands', () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const sources = [
+    ...['docs/docs', 'docs/i18n/es/docusaurus-plugin-content-docs/current'].flatMap((base) => markdownFiles(root, base)),
+    ...readdirSync(join(root, 'docs/src'), { recursive: true, encoding: 'utf8' })
+      .filter((name) => /\.(js|jsx|ts|tsx)$/.test(name))
+      .map((name) => `docs/src/${name}`),
+  ];
+  const waited = sources.flatMap((file) =>
+    [...readFileSync(join(root, file), 'utf8').matchAll(/capture-pending:\s*(\S+)/g)].map((match) => match[1]!),
+  );
+
+  it('take every picture that a capture-pending marker waits for', () => {
+    expect(waited.length).toBeGreaterThan(0);
+    expect(waited.filter((file) => captureCommandOf(file) === undefined)).toEqual([]);
+  });
+
+  it('name the command of each family of pictures', () => {
+    expect(captureCommandOf('editors/st-en-dark.png')).toBe('bun run docs:screenshots -- --editors');
+    expect(captureCommandOf('learn/lesson-checked-es.png')).toBe('bun run docs:screenshots -- --learn');
+    expect(captureCommandOf('screens/learn-reading-en.png')).toBe('bun run docs:screenshots -- --screens');
+    expect(captureCommandOf('screens/guide-watch.png')).toBe('bun run docs:screenshots -- --screens');
+    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
+      expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
+    expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
+  });
+});
+
+describe('imageSize', () => {
+  it('reads a PNG and the canvas of an extended WebP', () => {
+    const png = new Uint8Array(24);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    new DataView(png.buffer).setUint32(16, 1440);
+    new DataView(png.buffer).setUint32(20, 900);
+    expect(imageSize(png)).toEqual({ width: 1440, height: 900 });
+    // RIFF, size, WEBP, VP8X, chunk size 10, flags and reserved, then the canvas width and height minus one (24 bits each)
+    const webp = Buffer.concat([
+      Buffer.from('RIFF\x16\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00', 'latin1'),
+      Buffer.from([0x02, 0, 0, 0, 0x77, 0x05, 0x00, 0x6f, 0x02, 0x00]),
+    ]);
+    expect(imageSize(new Uint8Array(webp))).toEqual({ width: 1400, height: 624 });
+    expect(() => imageSize(new Uint8Array([1, 2, 3]))).toThrow('not a PNG or WebP file');
   });
 });
