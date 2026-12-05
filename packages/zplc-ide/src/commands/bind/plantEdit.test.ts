@@ -30,6 +30,7 @@ const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { usePlantChoice } = await import('../../plant/ui/usePlantChoice');
 const { PlantActivityView } = await import('../../plant/ui/PlantActivityView');
 const { PlantPartInspector } = await import('../../components/PlantPartInspector');
+const { PlantMapEditor } = await import('../../plant/ui/PlantMapEditor');
 const { announcementsSnapshot } = await import('../../utils/announce');
 const { parseScene } = await import('../../plant/core/scene');
 
@@ -173,6 +174,36 @@ describe('the Edit menu commands of the plant (PLS-005, SCN-008, SCN-010)', () =
     await dom.act(async () => void runCommand('edit.undo'));
     box.remove();
     expect(parts()).toBe(before - 1);
+  });
+
+  it('SCN-010 in a plant map field with nothing typed since its binding, Ctrl+Z and Edit > Undo take back the binding', async () => {
+    // the plant map editor of the scene being edited (PLS-006) is a view of the session
+    const view = dom.render(createElement('div', null, createElement(() => (usePlantEditCommands(), null)), createElement(PlantMapEditor)));
+    const signal = session().editor!.signals()[0]!.name;
+    const point = () => session().mapEditor!.map().signals[signal]?.point;
+    const field = view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;
+    await view.user.click(field);
+    await view.user.type(field, 'Main.Run{Enter}');
+    expect(point()).toBe('Main.Run');
+    const native: string[] = [];
+    const original = document.execCommand;
+    document.execCommand = ((command: string) => (native.push(command), true)) as typeof document.execCommand;
+    try {
+      await view.user.keyboard('{Control>}z{/Control}');
+      expect(point()).toBeUndefined();
+      await view.user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+      expect(point()).toBe('Main.Run');
+      await dom.act(async () => void runCommand('edit.undo'));
+      expect(point()).toBeUndefined();
+      // typing not yet bound is the field's own history
+      await view.user.type(field, 'x');
+      await dom.act(async () => void runCommand('edit.undo'));
+      expect(native).toEqual(['undo']);
+      expect(point()).toBeUndefined();
+    } finally {
+      document.execCommand = original;
+    }
+    expect(triggered).toEqual([]);
   });
 
   describe('the keys of Undo and Redo on Windows and Linux', () => {
