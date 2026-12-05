@@ -260,7 +260,7 @@ describe('rules, each failing when broken', () => {
     expect(offending(base([lesson('a', facts('Use A + B.'))]))).toEqual([]);
   });
 
-  test('answer: the two written exceptions drop only their fragment, in their lesson, and give a reason', () => {
+  test('answer: the written exceptions drop only their fragment, in their lesson, and give a reason', () => {
     const facts = (objective: string, addedStatements: string[]) => ({
       addedLines: [],
       addedStatements,
@@ -281,7 +281,12 @@ describe('rules, each failing when broken', () => {
     ).toBe('Cycle<4 AND Ready (en)');
     // The exception belongs to its lesson: the same fragment in another lesson is a leak.
     expect(offending(base([lesson('a', facts('Try NOT GuardClosed AND LeftHand.', guard))]))).toEqual(['a:answer']);
-    expect(Object.keys(ANSWER_EXCEPTIONS).sort()).toEqual(['boolean-logic-two-hand-guard', 'plant-xyz-palletizing']);
+    expect(Object.keys(ANSWER_EXCEPTIONS).sort()).toEqual([
+      'boolean-logic-two-hand-guard',
+      'plant-change-scene',
+      'plant-change-scene-ladder',
+      'plant-xyz-palletizing',
+    ]);
     for (const exceptions of Object.values(ANSWER_EXCEPTIONS))
       for (const { reason } of exceptions) expect(reason).toContain('specification, not the fix');
   });
