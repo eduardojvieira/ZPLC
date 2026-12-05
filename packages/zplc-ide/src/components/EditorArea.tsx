@@ -482,6 +482,9 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
           const target = current.focused === 'first' ? second : first;
           if (target === null) return;
           select(target);
+          // Its tab is on screen already: focused now, a key pressed right after the command (the palette's Tab) cannot type into the
+          // editor it left (U3-Q1 F3); the later focus covers a tab that a re-render replaces.
+          document.getElementById(`editor-tab-${target}`)?.focus();
           focus(target);
         },
       }),
