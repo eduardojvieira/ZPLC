@@ -67,11 +67,12 @@ export function offerPlantMapSave(offer: PlantMapSave): () => void {
 
 /**
  * Save when the active document is a configuration editor (FLW-005: Save saves the active document): the project configuration
- * through `saveProjectConfig`, the plant map through its editor's own writer. Null when no configuration editor is active, so Save
- * is the active file's; 'nothing' when that configuration has nothing unsaved. A scene being edited is saved before this is asked.
+ * through `saveProjectConfig` (also from the project Settings view), the plant map through its editor's own writer. Null when no
+ * configuration editor is active, so Save is the active file's; 'nothing' when that configuration has nothing unsaved. A scene being edited is saved before this is asked.
  */
 export async function saveActiveConfiguration(): Promise<{ name: string; saved: boolean } | 'nothing' | null> {
-  const kind = useConfigEditors.getState().active;
+  // The project Settings view edits the project configuration and outranks a configuration tab, as in the editor area.
+  const kind = useIDEStore.getState().showSettings ? 'settings' : useConfigEditors.getState().active;
   if (kind === null) return null;
   if (kind === 'plantMap') {
     const offer = plantMapSave;
