@@ -15,7 +15,7 @@ import { catalogue } from './core/catalogue';
 import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
 import { saveProjectScene, saveScene } from './persistence/sceneFiles';
-import { registerSaveAllParticipant, usePlantMapSave, type SaveAllResult } from '../store/saveAll';
+import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
@@ -187,11 +187,8 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       const hadMap = ready.map !== null;
       const fresh = textsOf(editor, mapEditor, hadMap).text;
       // Bindings made in the plant map editor and not saved become this session's (one owner of them): an edit, not the baseline.
-      const draft = usePlantMapSave.getState().offer;
-      if (draft?.key === ref) {
-        mapEditor.load(JSON.parse(draft.text) as PlantMapV2);
-        usePlantMapSave.setState({ offer: null });
-      }
+      const draft = takePlantMapOffer(ref);
+      if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMapV2);
       keyed = signalKey(editor);
       sceneEditor = editor;
       undoable = [];

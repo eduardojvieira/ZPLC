@@ -134,6 +134,25 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     expect(calls).toEqual({ files: 0, config: 0 });
   });
 
+  it("with the plant map active Save saves only the map of the scene it shows, not another scene's", async () => {
+    stage([], false);
+    useConfigEditors.getState().show('plantMap');
+    const written: string[] = [];
+    const withdraw = offerPlantMapSave({
+      key: 'file:other',
+      text: '{}',
+      name: 'other.plant-map.json',
+      save: async () => void written.push('other'),
+    });
+    try {
+      expect(await saveActiveConfiguration('project')).toBe('nothing');
+      expect(await saveActiveConfiguration('file:other')).toEqual({ name: 'other.plant-map.json', saved: true });
+      expect(written).toEqual(['other']);
+    } finally {
+      withdraw();
+    }
+  });
+
   it("FLW-005 with a file active Save is the file's: no configuration is saved", async () => {
     const calls = stage([file('a', true)], true);
     expect(await saveActiveConfiguration()).toBeNull();

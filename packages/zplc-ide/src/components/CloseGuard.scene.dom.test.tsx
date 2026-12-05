@@ -236,7 +236,7 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
   afterEach(() => {
     for (const name of Object.keys(files)) delete files[name];
     usePlantChoice.getState().show(undefined);
-    usePlantMapSave.setState({ offer: null });
+    usePlantMapSave.setState({ offers: {} });
   });
 
   it('the window close guard is told dirty as soon as a binding is made', async () => {
@@ -296,7 +296,7 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     usePlantEdit.getState().begin({ scene: beltScene, map: null }, 'project');
     await dom.settle();
     expect(usePlantEdit.getState().mapEditor!.map().signals[signal]?.point).toBe('Main.X');
-    expect(usePlantMapSave.getState().offer).toBeNull();
+    expect(usePlantMapSave.getState().offers).toEqual({});
     usePlantEdit.getState().end();
     showProject({ ...beltScene }); // the panel shows the scene rebuilt from the session
     await dom.settle();

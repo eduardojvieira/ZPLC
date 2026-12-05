@@ -76,8 +76,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     const signals = createSceneEditor(catalogue, scene).signals();
     const mapEditor = createMapEditor(signals, scene.name);
     // Unsaved bindings of this scene's map, made before its tab was left, are the working copy (FLW-005: never dropped silently).
-    const draft = usePlantMapSave.getState().offer;
-    if (draft && draft.key === key) mapEditor.load(JSON.parse(draft.text) as PlantMap);
+    const draft = key === undefined ? undefined : usePlantMapSave.getState().offers[key];
+    if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMap);
     else if (map) mapEditor.load(map);
     return { signals, mapEditor };
   }, [scene, map, key]);
@@ -106,7 +106,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   }, [focusAsk, signals]);
 
   const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
-  const dirty = usePlantMapSave((state) => saveTarget !== undefined && state.offer?.key === saveTarget);
+  const dirty = usePlantMapSave((state) => saveTarget !== undefined && saveTarget in state.offers);
 
   if (!scene || !signals || !mapEditor)
     return (
@@ -209,7 +209,11 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       />
       {saveTarget && (
         <div>
-          <Button data-plant-map-save disabled={!dirty} onClick={() => void usePlantMapSave.getState().offer?.save()}>
+          <Button
+            data-plant-map-save
+            disabled={!dirty}
+            onClick={() => void (saveTarget && usePlantMapSave.getState().offers[saveTarget]?.save())}
+          >
             {t('plantMap.save')}
           </Button>
         </div>
