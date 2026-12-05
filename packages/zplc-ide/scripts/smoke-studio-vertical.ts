@@ -1224,16 +1224,32 @@ async function main(): Promise<void> {
           : undefined,
       );
     };
-    // Another document: a fresh page seeded with the result of one scenario, and waited for until the toolbar is drawn.
+    // A fresh page, seeded and waited for until the toolbar is drawn. Chromium aborts a page's module loads when the host's
+    // network changes (net::ERR_NETWORK_CHANGED, as when a container's virtual link comes and goes), and the app then never
+    // mounts: such a page is dropped with its errors and loaded again, as src/test/browser.ts does. Any other failure, or a
+    // third aborted load, still fails the smoke.
+    const seeded = async (prefix: string, script: string, beforeSeed?: () => Promise<void>) => {
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          await navigate(`${prefix}document load`);
+          await beforeSeed?.();
+          await page().evaluate(script);
+          await waitFor(`${prefix}renderer seed`, async () =>
+            (await page().evaluate('window.__zplcSmoke?.ready ? true : undefined')) === true ? true : undefined,
+          );
+          await waitFor(`${prefix}Studio toolbar`, async () =>
+            (await page().evaluate("document.querySelectorAll('button').length > 0 ? true : undefined")) === true ? true : undefined,
+          );
+          return;
+        } catch (error) {
+          if (attempt >= 3 || !cdp?.errors.some((text) => text.includes('net::ERR_NETWORK_CHANGED'))) throw error;
+          cdp.errors.splice(0);
+        }
+      }
+    };
+    // Another document: a fresh page seeded with the result of one scenario.
     const seed = async (name: string, result: Extract<TestRunResult, { ok: true }>, initialProgram?: string, modified?: boolean) => {
-      await navigate(`${name} document load`);
-      await page().evaluate(pageSeed(result, compileEnvelope, initialProgram, modified));
-      await waitFor(`${name} renderer seed`, async () =>
-        (await page().evaluate('window.__zplcSmoke?.ready ? true : undefined')) === true ? true : undefined,
-      );
-      await waitFor(`${name} Studio toolbar`, async () =>
-        (await page().evaluate("document.querySelectorAll('button').length > 0 ? true : undefined")) === true ? true : undefined,
-      );
+      await seeded(`${name} `, pageSeed(result, compileEnvelope, initialProgram, modified));
     };
     // A run request is the opaque workspace and, for one scenario, its id; the shown-project bridge adds the id of the folder
     // the window shows (IDE-002, src/ipc/shownProjectBridge.ts), which is the empty string on a page that has no folder.
@@ -1248,17 +1264,11 @@ async function main(): Promise<void> {
         `${message}: ${JSON.stringify(requests)}`,
       );
     };
-    await navigate('document load');
-    assert((await page().evaluate('window.innerWidth === 1366 && window.innerHeight === 768')) === true, 'Viewport is not 1366x768');
     const reviewDir = process.env.ZPLC_STUDIO_REVIEW_DIR?.trim();
-    if (reviewDir) await captureWelcomeReviewScreens(page(), reviewDir);
-    await page().evaluate(pageSeed(golden, compileEnvelope));
-    await waitFor('renderer seed', async () =>
-      (await page().evaluate('window.__zplcSmoke?.ready ? true : undefined')) === true ? true : undefined,
-    );
-    await waitFor('Studio toolbar', async () =>
-      (await page().evaluate("document.querySelectorAll('button').length > 0 ? true : undefined")) === true ? true : undefined,
-    );
+    await seeded('', pageSeed(golden, compileEnvelope), async () => {
+      assert((await page().evaluate('window.innerWidth === 1366 && window.innerHeight === 768')) === true, 'Viewport is not 1366x768');
+      if (reviewDir) await captureWelcomeReviewScreens(page(), reviewDir);
+    });
     assert(
       (await page().evaluate(
         `(() => { const bar = document.querySelector('[aria-label="Operational status"]'); const live = ` +
@@ -1274,14 +1284,7 @@ async function main(): Promise<void> {
     );
     if (reviewDir) {
       await captureReviewScreens(page(), reviewDir);
-      await navigate('review reset document load');
-      await page().evaluate(pageSeed(golden, compileEnvelope));
-      await waitFor('review reset renderer seed', async () =>
-        (await page().evaluate('window.__zplcSmoke?.ready ? true : undefined')) === true ? true : undefined,
-      );
-      await waitFor('review reset Studio toolbar', async () =>
-        (await page().evaluate("document.querySelectorAll('button').length > 0 ? true : undefined")) === true ? true : undefined,
-      );
+      await seeded('review reset ', pageSeed(golden, compileEnvelope));
       assert(
         (await page().evaluate(
           `document.querySelector('[aria-label="Operational status"]')?.textContent?.includes('No runtime session')`,
