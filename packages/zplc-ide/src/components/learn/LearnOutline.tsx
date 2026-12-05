@@ -107,7 +107,7 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
         aria-expanded={row.expandable ? row.expanded : undefined}
         aria-current={row.current ? 'true' : undefined}
         aria-disabled={row.state === 'locked' ? 'true' : undefined}
-        className="ui-treeitem flex items-center gap-1.5"
+        className="ui-treeitem flex items-center gap-1.5 py-0.5"
         style={{ paddingInlineStart: `${(row.level - 1) * 1}rem` }}
         onClick={() => {
           setFocusId(row.id);
@@ -123,7 +123,8 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
             <Icon size={12} aria-hidden="true" />
           </span>
         )}
-        <span className={row.kind === 'lesson' ? 'min-w-0 flex-1 truncate' : 'min-w-0 flex-1 truncate font-medium'}>{row.label}</span>
+        {/* a title wraps rather than being shortened, so every word of it can be read (UXV truncated) */}
+        <span className={row.kind === 'lesson' ? 'min-w-0 flex-1 break-words' : 'min-w-0 flex-1 break-words font-medium'}>{row.label}</span>
         {row.state && (
           <span data-outline-state-text className="shrink-0 text-xs text-[var(--color-surface-400)]">
             {t(`learn.state.${row.state}` as MessageKey)}
