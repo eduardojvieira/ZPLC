@@ -22,7 +22,7 @@ export function CloseGuard() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const sceneUnsaved = useSceneUnsaved(); // the scene store is not the IDE store: its changes re-run this on their own
-  const mapUnsaved = usePlantMapSave((state) => state.offer !== null); // nor is the plant map's offer
+  const mapUnsaved = usePlantMapSave((state) => Object.keys(state.offers).length > 0); // nor are the plant maps' offers
   const dirty = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved || mapUnsaved;
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);

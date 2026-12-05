@@ -273,7 +273,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       return;
     }
     // With a configuration editor active, Save is the save of that configuration (zplc.json, or the plant map's own writer).
-    const configuration = await saveActiveConfiguration();
+    const configuration = await saveActiveConfiguration(usePlantChoice.getState().shown?.key ?? 'project');
     if (configuration === 'nothing') {
       useNotifications.getState().report({ kind: 'save', status: 'success', title: t('studio.flow.saveAll.nothing'), details: 'output' });
       return;

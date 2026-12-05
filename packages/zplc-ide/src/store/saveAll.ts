@@ -60,52 +60,60 @@ export interface PlantMapSave {
   save: () => Promise<void>;
 }
 /**
- * The offer in a store, so a view that shows the modified mark (the window close guard) re-renders when it comes and goes, and the
- * editor finds its working copy again after its tab was left. ponytail: one map at a time; a binding in another scene's map
- * replaces the offer, keep one per key if two maps are edited at once.
+ * The offers by scene key, in a store, so a view that shows the modified mark (the window close guard) re-renders when they come and
+ * go, and the editor finds its scene's working copy again after its tab or its scene was left.
  */
-export const usePlantMapSave = create<{ offer: PlantMapSave | null }>(() => ({ offer: null }));
+export const usePlantMapSave = create<{ offers: Readonly<Record<string, PlantMapSave>> }>(() => ({ offers: {} }));
+
+const withoutOffer = (key: string) =>
+  usePlantMapSave.setState(({ offers }) => ({ offers: Object.fromEntries(Object.entries(offers).filter(([k]) => k !== key)) }));
+
+/** Takes the unsaved bindings of the map of scene `key` away from the offers (a scene edit takes them over); undefined when none. */
+export function takePlantMapOffer(key: string): PlantMapSave | undefined {
+  const offer = usePlantMapSave.getState().offers[key];
+  if (offer) withoutOffer(key);
+  return offer;
+}
 
 /** Offered by the plant map editor while its bindings are unsaved; the returned function withdraws exactly this offer. */
 export function offerPlantMapSave(offer: PlantMapSave): () => void {
-  usePlantMapSave.setState({ offer });
+  usePlantMapSave.setState(({ offers }) => ({ offers: { ...offers, [offer.key]: offer } }));
   return () => {
-    if (usePlantMapSave.getState().offer === offer) usePlantMapSave.setState({ offer: null });
+    if (usePlantMapSave.getState().offers[offer.key] === offer) withoutOffer(offer.key);
   };
 }
 
 // The offered map is a modified document like the others: Save all writes it through the same writer, and the guards name it.
 registerSaveAllParticipant(async () => {
-  const offer = usePlantMapSave.getState().offer;
-  if (!offer) return { saved: 0, failed: [] };
-  try {
-    await offer.save();
-    return { saved: 1, failed: [] };
-  } catch {
-    return { saved: 0, failed: [offer.name] };
+  const result: SaveAllResult = { saved: 0, failed: [] };
+  for (const offer of Object.values(usePlantMapSave.getState().offers)) {
+    try {
+      await offer.save();
+      result.saved += 1;
+    } catch {
+      result.failed = [...result.failed, offer.name];
+    }
   }
+  return result;
 });
 registerUnsavedSource({
-  has: () => usePlantMapSave.getState().offer !== null,
-  names: () => {
-    const offer = usePlantMapSave.getState().offer;
-    return offer ? [offer.name] : [];
-  },
-  discard: () => usePlantMapSave.setState({ offer: null }),
+  has: () => Object.keys(usePlantMapSave.getState().offers).length > 0,
+  names: () => Object.values(usePlantMapSave.getState().offers).map((offer) => offer.name),
+  discard: () => usePlantMapSave.setState({ offers: {} }),
 });
 
 /**
  * Save when the active document is a configuration editor (FLW-005: Save saves the active document): the project configuration
  * through `saveProjectConfig` (also from the project Settings view), the plant map through its editor's own writer. Null when no
  * configuration editor is active, so Save is the active file's; 'nothing' when that configuration has nothing unsaved. A scene
- * being edited is saved before this is asked.
+ * being edited is saved before this is asked. `mapKey` is the scene whose map the plant map editor shows.
  */
-export async function saveActiveConfiguration(): Promise<{ name: string; saved: boolean } | 'nothing' | null> {
+export async function saveActiveConfiguration(mapKey = 'project'): Promise<{ name: string; saved: boolean } | 'nothing' | null> {
   // The project Settings view edits the project configuration and outranks a configuration tab, as in the editor area.
   const kind = useIDEStore.getState().showSettings ? 'settings' : useConfigEditors.getState().active;
   if (kind === null) return null;
   if (kind === 'plantMap') {
-    const offer = usePlantMapSave.getState().offer;
+    const offer = usePlantMapSave.getState().offers[mapKey];
     if (!offer) return 'nothing';
     try {
       await offer.save();

@@ -16,7 +16,7 @@ import { registerPlantTransport } from '../../store/useTransport';
 import { announce } from '../../utils/announce';
 import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
-import { listScenes, readProjectSceneTexts, readSceneTexts } from '../persistence/sceneFiles';
+import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
 
@@ -59,6 +59,7 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
   const handle = useIDEStore((state) => state.directoryHandle);
   const openScene = useIDEStore((state) => fileText(state.loadedFiles, 'scene.json'));
   const openMap = useIDEStore((state) => fileText(state.loadedFiles, 'plant-map.json'));
+  const mapWrites = usePlantMapWrites((state) => state.revision); // a map saved by the map editor is read again
   const [read, setRead] = useState<{ handle: FileSystemDirectoryHandle; texts: { scene: string; map: string } | undefined } | undefined>();
   useEffect(() => {
     if (!handle) return;
@@ -67,7 +68,7 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
     return () => {
       cancelled = true;
     };
-  }, [handle]);
+  }, [handle, mapWrites]);
   const rootTexts = read?.handle === handle ? read?.texts : undefined;
   return { scene: openScene ?? rootTexts?.scene, map: openMap ?? (rootTexts ? rootTexts.map || undefined : undefined) };
 }
@@ -269,6 +270,7 @@ export function usePlantSession(
   override?: SceneOverride,
 ): PlantBinding {
   const { scene: projectScene, map: projectMap } = useProjectSceneTexts();
+  const mapWrites = usePlantMapWrites((state) => state.revision);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
   const adapter = controller?.adapter ?? null;
@@ -293,13 +295,17 @@ export function usePlantSession(
     listeners.current.forEach((listener) => listener(next));
   }, []);
 
+  // A map that changed (opened, or saved by the map editor) is read again only while the plant is stopped: a running plant is never
+  // rebuilt under the run (SCN-008), and the saved map is used from the next start.
+  const mapNow = JSON.stringify([projectMap, mapWrites]);
+  const [mapRead, setMapRead] = useState(mapNow);
   // The core of the scene. A result belongs to the scene (and, for the project's, the files) it was built for;
   // for any other it reads as loading.
   const base =
     ref.kind === 'project'
-      ? JSON.stringify(['project', projectScene, projectMap])
+      ? JSON.stringify(['project', projectScene, mapRead])
       : ref.kind === 'file'
-        ? JSON.stringify(['file', ref.name, projectMap])
+        ? JSON.stringify(['file', ref.name, mapRead])
         : ref.kind === 'empty'
           ? 'empty'
           : `shipped:${ref.id}`;
@@ -419,6 +425,7 @@ export function usePlantSession(
     useCallback((notify: () => void) => (transport ? transport.onChange(notify) : NEVER()), [transport]),
     () => transport?.state ?? 'stopped',
   );
+  if (canResetPlant(state) && mapRead !== mapNow) setMapRead(mapNow); // adjusted while rendering, as React advises for derived state
   const snapshot = useSyncExternalStore(
     (notify) => {
       const timer = setInterval(notify, UI_TICK_MS);
