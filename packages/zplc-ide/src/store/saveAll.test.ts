@@ -6,7 +6,7 @@ import type { ProjectFile } from '../types';
 await mock.module('../utils/projectLoader', () => projectLoaderStub({ loadProject: () => null, loadProjectAssets: () => null }));
 const { saveAllDocuments, registerSaveAllParticipant, saveActiveConfiguration, offerPlantMapSave } = await import('./saveAll');
 const { useConfigEditors } = await import('./useConfigEditors');
-const { useIDEStore } = await import('./useIDEStore');
+const { useIDEStore, unsavedSourceNames } = await import('./useIDEStore');
 
 const original = useIDEStore.getState();
 const file = (id: string, isModified: boolean) => ({ id, name: `${id}.st`, path: `src/${id}.st`, isModified }) as unknown as ProjectFile;
@@ -72,6 +72,40 @@ describe('Save all (FLW-005)', () => {
       for (const stop of leave) stop();
     }
     expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
+  });
+
+  it('a plant map edited outside a scene edit joins Save all through its own writer and is unsaved work for the guards', async () => {
+    const calls = stage([file('a', true)], true);
+    const written: string[] = [];
+    const withdraw = offerPlantMapSave({
+      name: 'plant-map.json',
+      save: async () => {
+        written.push('map');
+        withdraw();
+      },
+    });
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+    expect(unsavedSourceNames()).toContain('plant-map.json');
+    expect(await saveAllDocuments()).toEqual({ saved: 3, failed: [] });
+    expect(written).toEqual(['map']);
+    expect(calls).toEqual({ files: 1, config: 1 });
+    expect(unsavedSourceNames()).not.toContain('plant-map.json');
+    expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
+  });
+
+  it('a plant map whose writer fails is named by Save all', async () => {
+    stage([], false);
+    const withdraw = offerPlantMapSave({
+      name: 'plant-map.json',
+      save: async () => {
+        throw new Error('disk full');
+      },
+    });
+    try {
+      expect(await saveAllDocuments()).toEqual({ saved: 0, failed: ['plant-map.json'] });
+    } finally {
+      withdraw();
+    }
   });
 });
 
