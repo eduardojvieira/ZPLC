@@ -78,6 +78,8 @@ describe('Save all (FLW-005)', () => {
     const calls = stage([file('a', true)], true);
     const written: string[] = [];
     const withdraw = offerPlantMapSave({
+      key: 'project',
+      text: '{}',
       name: 'plant-map.json',
       save: async () => {
         written.push('map');
@@ -96,6 +98,8 @@ describe('Save all (FLW-005)', () => {
   it('a plant map whose writer fails is named by Save all', async () => {
     stage([], false);
     const withdraw = offerPlantMapSave({
+      key: 'project',
+      text: '{}',
       name: 'plant-map.json',
       save: async () => {
         throw new Error('disk full');
@@ -123,7 +127,7 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     useConfigEditors.getState().show('plantMap');
     expect(await saveActiveConfiguration()).toBe('nothing');
     const written: string[] = [];
-    const withdraw = offerPlantMapSave({ name: 'plant-map.json', save: async () => void written.push('map') });
+    const withdraw = offerPlantMapSave({ key: 'project', text: '{}', name: 'plant-map.json', save: async () => void written.push('map') });
     expect(await saveActiveConfiguration()).toEqual({ name: 'plant-map.json', saved: true });
     expect(written).toEqual(['map']);
     withdraw();

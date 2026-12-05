@@ -157,6 +157,8 @@ describe('a plant map edited outside a scene edit and the project close', () => 
   // The plant map editor offers its own writer while its bindings are unsaved and withdraws the offer once they are written.
   const editMap = () => {
     withdraw = offerPlantMapSave({
+      key: 'project',
+      text: '{}',
       name: 'plant-map.json',
       save: async () => {
         written.push('A:plant-map.json');

@@ -53,10 +53,17 @@ async function saveStoreDocuments(): Promise<SaveAllResult> {
 
 /** The unsaved bindings of the plant map editor, outside a scene edit (its own Save button's writer), offered while they wait. */
 export interface PlantMapSave {
+  /** The scene the bindings belong to ('project' or 'file:<name>'), and the map text they make: the editor's working copy. */
+  key: string;
+  text: string;
   name: string;
   save: () => Promise<void>;
 }
-/** The offer in a store, so a view that shows the modified mark (the window close guard) re-renders when it comes and goes. */
+/**
+ * The offer in a store, so a view that shows the modified mark (the window close guard) re-renders when it comes and goes, and the
+ * editor finds its working copy again after its tab was left. ponytail: one map at a time; a binding in another scene's map
+ * replaces the offer, keep one per key if two maps are edited at once.
+ */
 export const usePlantMapSave = create<{ offer: PlantMapSave | null }>(() => ({ offer: null }));
 
 /** Offered by the plant map editor while its bindings are unsaved; the returned function withdraws exactly this offer. */
