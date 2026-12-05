@@ -4,9 +4,7 @@ import type { CommandHandler } from '../bus';
 import { t } from '../../i18n';
 import { plantInView, recordedSteps, usePlantEdit } from '../../plant/editSession';
 import { requestFeedBoard } from '../../store/ioModeStatus';
-import { useConfigEditors } from '../../store/useConfigEditors';
 import { useIDEStore } from '../../store/useIDEStore';
-import { usePlantDocument } from '../../store/usePlantDocument';
 import { projectPathFromModelPath } from '../../utils/sessionState';
 import { announce } from '../../utils/announce';
 
