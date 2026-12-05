@@ -62,6 +62,15 @@ describe('the kit in a narrow container (UXV-004)', () => {
       '</div></div>';
     expect(await fit(app, 190, group(['Lesson', 'Inspector', 'Assistant']))).toEqual({ scrolls: false, spills: [] });
     expect(await fit(app, 190, group(['Lección', 'Inspector', 'Asistente']))).toEqual({ scrolls: false, spills: [] });
+    // The Guide's stage row (GuideStages) is the same group made of kit buttons, with Reflect locked; the Guide is 180 px wide there.
+    const stages = (locked: string) =>
+      `<section><div role="group" class="ui-toggle-group">` +
+      ['1', '2', '3', '4', '5', `6 · ${locked}`]
+        .map((label) => `<button type="button" class="ui-button" data-variant="secondary" data-size="sm">${label}</button>`)
+        .join('') +
+      '</div></section>';
+    expect(await fit(app, 180, stages('Locked'))).toEqual({ scrolls: false, spills: [] });
+    expect(await fit(app, 180, stages('Bloqueada'))).toEqual({ scrolls: false, spills: [] });
   });
 
   test('a short label stays on one line, and a toggle group that fits stays one row (previous behaviour)', async () => {
