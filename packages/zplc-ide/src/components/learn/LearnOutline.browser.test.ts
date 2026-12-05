@@ -32,7 +32,11 @@ afterAll(async () => {
   ]);
 });
 
-async function productionPage(): Promise<BrowserApp> {
+// One build and one browser serve every test of this file.
+let page: Promise<BrowserApp> | undefined;
+const productionPage = (): Promise<BrowserApp> => (page ??= buildPage());
+
+async function buildPage(): Promise<BrowserApp> {
   await releaseStaleDom();
   const root = process.env.TMPDIR ?? join(process.env.HOME ?? '.', '.cache', 'zplc-browser-tests');
   mkdirSync(root, { recursive: true });
@@ -94,5 +98,45 @@ describe('the course outline in a browser (GDE-002)', () => {
     expect(opening).toHaveLength(5);
     console.log(`outline: every row open in ${opening.map((ms) => ms.toFixed(1)).join(', ')} ms (median ${median(opening).toFixed(1)})`);
     expect(median(opening)).toBeLessThan(100);
+  });
+});
+
+// UXV-004 at a 1024x600 side bar: a title shortened with no way to read it, and a quiz answer running out of its section.
+const SIDE_BAR_PX = 240;
+
+describe('the outline and a quiz in a narrow column (UXV truncated and spill)', () => {
+  test('UXV-004 no outline title is shortened, and a wrapped row keeps its marks on its first line', async () => {
+    const app = await productionPage();
+    await app.eval(`(window.outlineHarness.mountOutline(${SIDE_BAR_PX}), true)`);
+    await app.until('the outline', `document.querySelector('#outline-harness [role="tree"]') !== null`);
+    await app.click('#outline-harness [data-learn-outline] input');
+    // "s" is in every title, so the filter opens every path and module
+    await app.type('s');
+    await app.until('the rows open', `${LESSON_ROWS} > 0`);
+    const rows = await app.eval<Array<{ text: string; scroll: number; client: number; lines: number; offset: number }>>(
+      `[...document.querySelectorAll('#outline-harness [role="treeitem"]')].map((row) => { ` +
+        `const label = row.querySelector(':scope > span.flex-1'); const twisty = row.querySelector(':scope > .ui-tree-twisty'); ` +
+        `const line = parseFloat(getComputedStyle(label).lineHeight); const box = label.getBoundingClientRect(); ` +
+        `const mark = twisty.getBoundingClientRect(); ` +
+        `return { text: label.textContent, scroll: label.scrollWidth, client: label.clientWidth, lines: Math.round(box.height / line), ` +
+        `offset: Math.abs(mark.top + mark.height / 2 - (box.top + line / 2)) }; })`,
+    );
+    expect(rows.filter((row) => row.scroll > row.client).map((row) => row.text)).toEqual([]);
+    // at this width some titles take more than one line
+    expect(rows.some((row) => row.lines > 1)).toBe(true);
+    expect(rows.filter((row) => row.offset > 2).map((row) => row.text)).toEqual([]);
+  });
+
+  test('UXV-004 a long quiz answer wraps inside its section', async () => {
+    const app = await productionPage();
+    await app.eval(`(window.outlineHarness.mountQuiz(${SIDE_BAR_PX}), true)`);
+    await app.until('the quiz', `document.querySelector('#quiz-harness [role="radio"]') !== null`);
+    const outside = await app.eval<string[]>(
+      `(() => { const section = document.querySelector('#quiz-harness section').getBoundingClientRect(); ` +
+        `return [...document.querySelectorAll('#quiz-harness [role="radio"]')].filter((answer) => ` +
+        `answer.getBoundingClientRect().right > section.right + 0.5 || answer.scrollWidth > answer.clientWidth)` +
+        `.map((answer) => answer.textContent); })()`,
+    );
+    expect(outside).toEqual([]);
   });
 });

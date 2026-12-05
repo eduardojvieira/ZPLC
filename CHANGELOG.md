@@ -108,6 +108,9 @@ and version when the release is cut (see `RELEASING.md`).
 - In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
   PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
   lesson has a worked example that follows one car wash scan by scan.
+- In **Learn**, long module and lesson titles in the course outline wrap instead of ending in "…", long quiz
+  answers wrap inside their box, and the hint of an on/off switch sits under its label so the label is no longer
+  squeezed out of its row.
 
 ### Breaking changes
 
