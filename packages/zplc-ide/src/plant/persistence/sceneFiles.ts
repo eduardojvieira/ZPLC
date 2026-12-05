@@ -2,11 +2,16 @@
  * Scenes saved with the project (SCN-006): `<project>/scenes/<name>.scene.json`, through the same directory handle every other
  * project file uses, so the main-process rules (containment, size caps) apply unchanged. Only a bare name is accepted, never a path.
  */
+import { create } from 'zustand';
 import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
+
+/** Counts the plant maps written by the map editor: the views that read a map from the disk read it again after each (FLW-005). */
+export const usePlantMapWrites = create<{ revision: number }>(() => ({ revision: 0 }));
+const mapWritten = () => usePlantMapWrites.setState(({ revision }) => ({ revision: revision + 1 }));
 const SCENES_FOLDER = 'scenes';
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$/;
 
@@ -97,12 +102,14 @@ export async function saveProjectPlantMap(root: FileSystemDirectoryHandle, map: 
     forgetOwnWrite('plant-map.json');
     throw error;
   }
+  mapWritten();
 }
 
 /** Saves only the plant map of a scene saved in the project (`scenes/<name>.plant-map.json`). */
 export async function saveScenePlantMap(root: FileSystemDirectoryHandle, name: string, map: string): Promise<void> {
   sceneFilePath(name);
   await write(await root.getDirectoryHandle(SCENES_FOLDER, { create: true }), `${name}.plant-map.json`, map);
+  mapWritten();
 }
 
 /**

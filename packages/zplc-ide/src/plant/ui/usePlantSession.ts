@@ -16,7 +16,7 @@ import { registerPlantTransport } from '../../store/useTransport';
 import { announce } from '../../utils/announce';
 import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
-import { listScenes, readProjectSceneTexts, readSceneTexts } from '../persistence/sceneFiles';
+import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
 
@@ -59,6 +59,7 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
   const handle = useIDEStore((state) => state.directoryHandle);
   const openScene = useIDEStore((state) => fileText(state.loadedFiles, 'scene.json'));
   const openMap = useIDEStore((state) => fileText(state.loadedFiles, 'plant-map.json'));
+  const mapWrites = usePlantMapWrites((state) => state.revision); // a map saved by the map editor is read again
   const [read, setRead] = useState<{ handle: FileSystemDirectoryHandle; texts: { scene: string; map: string } | undefined } | undefined>();
   useEffect(() => {
     if (!handle) return;
@@ -67,7 +68,7 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
     return () => {
       cancelled = true;
     };
-  }, [handle]);
+  }, [handle, mapWrites]);
   const rootTexts = read?.handle === handle ? read?.texts : undefined;
   return { scene: openScene ?? rootTexts?.scene, map: openMap ?? (rootTexts ? rootTexts.map || undefined : undefined) };
 }
@@ -269,6 +270,7 @@ export function usePlantSession(
   override?: SceneOverride,
 ): PlantBinding {
   const { scene: projectScene, map: projectMap } = useProjectSceneTexts();
+  const mapWrites = usePlantMapWrites((state) => state.revision);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
   const adapter = controller?.adapter ?? null;
@@ -299,7 +301,7 @@ export function usePlantSession(
     ref.kind === 'project'
       ? JSON.stringify(['project', projectScene, projectMap])
       : ref.kind === 'file'
-        ? JSON.stringify(['file', ref.name, projectMap])
+        ? JSON.stringify(['file', ref.name, projectMap, mapWrites]) // its own map may have been saved by the map editor
         : ref.kind === 'empty'
           ? 'empty'
           : `shipped:${ref.id}`;
