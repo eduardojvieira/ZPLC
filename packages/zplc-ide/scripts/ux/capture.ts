@@ -8,6 +8,10 @@
  * `manifest.json` (every capture with its measures and defects, and every surface the tool cannot reach yet, with why) and one
  * `sheet-<area>.html` per section of screens.md. It exits 1 when any capture has a measured defect.
  *
+ * A pass runs as several runs, each in its own folder (a condition, the lessons, the 3D set of `bun run capture:uxv-3d`);
+ * `bun run merge:uxv --out <folder> <run>...` joins them into one manifest, its sheets and `defects.md` (merge.ts), and
+ * `bun run pair:uxv <before> <after> --out <folder>` sets the captures of two runs side by side for a correction (pair.ts).
+ *
  * What is fixed so that two runs on one build give the same picture: the data (Blinky with one I/O point and the assembler
  * scene, at one path under the output folder), the window size and scale, the language, the theme and the density, set
  * through the stores before anything is shown; motion (reduced motion, no animation, no transition, no caret); and the plant

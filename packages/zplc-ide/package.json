@@ -47,7 +47,8 @@
     "capture:uxv": "bun run scripts/ux/capture.ts",
     "capture:uxv-3d": "bun run scripts/plant/capture.ts --uxv",
     "compare:uxv": "bun run scripts/ux/compare.ts",
-    "merge:uxv": "bun run scripts/ux/merge.ts"
+    "merge:uxv": "bun run scripts/ux/merge.ts",
+    "pair:uxv": "bun run scripts/ux/pair.ts"
   },
   "bin": {
     "zplc-cli": "./dist/zplc-cli"

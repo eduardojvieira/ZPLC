@@ -68,7 +68,10 @@ export async function runUxvSet(
     try {
       png = await shoot(spec);
     } catch (error) {
-      failed.push({ surface: `plant3d.${scene}`, reason: `${condition}: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}` });
+      failed.push({
+        surface: `plant3d.${scene}`,
+        reason: `${condition}: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`,
+      });
       log(`  failed: ${name}`);
       continue;
     }
