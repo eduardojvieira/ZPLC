@@ -212,13 +212,20 @@ const SCROLL_TO: Record<string, string> = {
 /** The surfaces with a 3D canvas: they are captured in a launch with software GL (WebGL 2 without a GPU), the others without it. */
 const GL_SURFACES = new Set(['editor.plant', 'plant.operate', 'plant.chooser', 'plant.editor']);
 /** The message of a failed capture when a 3D surface has no 3D view or shows an error; null when the view is there and no error shows. */
-export function glFailure(surface: string, screen: { hasCanvas: boolean; alerts: string[]; text: string }): string | null {
-  if (!GL_SURFACES.has(surface)) return null;
+export function glFailure(
+  surface: string,
+  screen: { hasCanvas: boolean; alerts: string[]; text: string },
+  /** True where the picture must show the 3D view: a GL surface, or a lesson page that shows the plant document. */
+  expected = GL_SURFACES.has(surface),
+): string | null {
+  if (!expected) return null;
   const failed = screen.text.match(/.*(?:failed to fetch|failed to load|could not (?:start|load)).*/i)?.[0] ?? screen.alerts.join(' | ');
   if (screen.hasCanvas && !failed) return null;
   const says = failed || screen.text.replace(/\s+/g, ' ').trim().slice(0, 200) || 'nothing';
   return `the 3D canvas of ${surface} is ${screen.hasCanvas ? 'next to an error' : 'missing'}; the screen says: ${says.slice(0, 300)}`;
 }
+/** A lesson whose exercise opens the 3D view (it ships a scene): it is captured in the launch with software GL. */
+export const lessonNeedsGl = (lesson: { scene?: unknown }): boolean => lesson.scene !== undefined && lesson.scene !== null;
 /** The mouse event that leaves the pointer in an empty corner of the window. */
 export const parkedPointer = (height: number) => ({ type: 'mouseMoved', x: 1, y: height - 1 });
 /** Surfaces that are shown in a dialog of their own, so that a dialog on screen is expected. */
@@ -297,6 +304,8 @@ interface Plan {
   marker?: string;
   stateOf?: string;
   wait?: number;
+  /** A GL surface taken in the launch without software GL (its view without WebGL 2, VIS-006). */
+  noGl?: boolean;
   after?: string;
 }
 
@@ -584,7 +593,7 @@ async function captureCondition(
   const take = async (plan: Plan) => {
     const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
     const name = captureName(surfaces, plan.surface.id, state, condition);
-    await takeAs(name, plan.surface.id, state);
+    await takeAs(name, plan.surface.id, state, GL_SURFACES.has(plan.surface.id) && !plan.noGl);
     if (PAGE_OF[plan.surface.id]) await takeParts(name, PAGE_OF[plan.surface.id]!);
   };
   /**
@@ -617,7 +626,7 @@ async function captureCondition(
     await app.eval(`(() => { ${scroller}.scrollTo({ top: ${size.top}, behavior: 'instant' }); return true; })()`);
     if (count > 1) parts[name] = count;
   };
-  const takeAs = async (name: string, surface: string, state: string) => {
+  const takeAs = async (name: string, surface: string, state: string, gl = GL_SURFACES.has(surface)) => {
     await app.eval('document.fonts.ready.then(() => true)');
     // lazy chunks load on demand from the dev server: nothing is waiting for one when no loading text shows and no request is new
     const loadingTexts = (['workbench.editor.loading', 'app.workbenchLoading', 'explorer.loading', 'plant.panel.loading'] as const).map(ui);
@@ -640,14 +649,18 @@ async function captureCondition(
     // a 3D view is only the picture once its canvas has drawn something other than the background (it loads the scene after it shows)
     for (let attempt = 0; attempt < 40 && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
     // a surface that must show the 3D view fails when it does not (an error page is not the picture of it)
-    if (GL_SURFACES.has(surface)) {
+    if (gl) {
       for (let attempt = 0; attempt < 20 && !(await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)); attempt++)
         await Bun.sleep(500);
-      const failure = glFailure(surface, {
-        hasCanvas: await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`),
-        alerts: await app.eval<string[]>(`[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim())`),
-        text: await app.eval<string>('document.body.innerText'),
-      });
+      const failure = glFailure(
+        surface,
+        {
+          hasCanvas: await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`),
+          alerts: await app.eval<string[]>(`[...document.querySelectorAll('[role="alert"]')].map((e) => e.textContent.trim())`),
+          text: await app.eval<string>('document.body.innerText'),
+        },
+        true,
+      );
       if (failure) throw new Error(failure);
     }
     // the camera's framing follows the load timing; the command that fits the scene (it only moves the camera) puts it in one place
@@ -956,7 +969,9 @@ async function captureCondition(
               `exercise of ${lesson.id}`,
             )
           ) {
-            await takeAs(lessonCaptureName(lesson.id, 'exercise', condition), `lesson.${lesson.id}`, 'exercise');
+            // in the launch with software GL a lesson page that shows the plant document must show its 3D view drawn
+            const plant = gl === 'software' && (await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-document]'))`));
+            await takeAs(lessonCaptureName(lesson.id, 'exercise', condition), `lesson.${lesson.id}`, 'exercise', plant);
             await takeParts(lessonCaptureName(lesson.id, 'exercise', condition), '[data-guide-stage]');
           } else failed.push({ surface: `lesson.${lesson.id}.exercise`, reason: 'its Guide never showed' });
         }
@@ -1055,7 +1070,7 @@ async function main(): Promise<void> {
     if (!surfaces.some((surface) => surface.id === id)) throw new Error(`${id} is not a surface of screens.md`);
   // no filter: every surface and every lesson; only --surface: no lesson; only --lesson: those lessons and no surface
   const index = JSON.parse(readFileSync(join(import.meta.dir, '..', '..', 'src', 'generated', 'lessonIndex.json'), 'utf8')) as {
-    lessons: Array<{ id: string; module: number; order: number; reading?: unknown }>;
+    lessons: Array<{ id: string; module: number; order: number; reading?: unknown; scene?: unknown }>;
   };
   for (const id of values.lesson ?? []) if (!index.lessons.some((lesson) => lesson.id === id)) throw new Error(`${id} is not a lesson`);
   const allLessons = lessonPlan(index.lessons.map((lesson) => ({ ...lesson, reading: Boolean(lesson.reading) })));
@@ -1146,7 +1161,14 @@ async function main(): Promise<void> {
       ...(['recovery', 'migration', 'unsaved', 'simulation', 'lesson'] as const).map((kind) => ({ kind })),
     ];
     const ofGroup = (group: { kind: Launch; gl?: 'software' }) =>
-      reached.filter((entry) => (entry.launch ?? 'main') === group.kind && GL_SURFACES.has(entry.surface.id) === (group.gl === 'software'));
+      reached.filter(
+        (entry) =>
+          (entry.launch ?? 'main') === group.kind && (GL_SURFACES.has(entry.surface.id) && !entry.noGl) === (group.gl === 'software'),
+      );
+    // the lessons whose exercise opens the 3D view go to the launch with software GL, the others to the shared workbench
+    const withScene = new Set(index.lessons.filter(lessonNeedsGl).map((lesson) => lesson.id));
+    const lessonsOf = (group: { kind: Launch; gl?: 'software' }) =>
+      group.kind !== 'main' ? [] : lessons.filter((lesson) => withScene.has(lesson.id) === (group.gl === 'software'));
     const site =
       sites.length > 0 ? serveSite(values['site-build'] ?? join(REPOSITORY, 'docs', 'build'), Number(values['site-port'] ?? 0)) : null;
     try {
@@ -1156,9 +1178,9 @@ async function main(): Promise<void> {
         for (const group of groups) {
           const mine = ofGroup(group).filter(inCondition);
           const first = group.kind === 'main' && !group.gl;
-          if (mine.length === 0 && !(first && lessons.length > 0)) continue;
+          if (mine.length === 0 && lessonsOf(group).length === 0) continue;
           try {
-            const one = await captureCondition(condition, mine, surfaces, fixtures, out, { harness, scratch }, first ? lessons : [], group);
+            const one = await captureCondition(condition, mine, surfaces, fixtures, out, { harness, scratch }, lessonsOf(group), group);
             all.captures.push(...one.captures);
             all.failed.push(...one.failed);
             all.notes!.push(...(one.notes ?? []));
@@ -1169,6 +1191,7 @@ async function main(): Promise<void> {
             const what = group.gl ? 'the launch with software GL' : `the ${group.kind} launch`;
             const reason = `${what} failed: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`;
             all.failed.push(...mine.map((entry) => ({ surface: entry.surface.id, reason })));
+            all.failed.push(...lessonsOf(group).map((lesson) => ({ surface: `lesson.${lesson.id}`, reason })));
           }
         }
         if (site) {

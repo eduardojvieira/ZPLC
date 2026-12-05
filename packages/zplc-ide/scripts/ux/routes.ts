@@ -34,6 +34,8 @@ export interface Route {
   marker?: string;
   /** A page expression that names the state on screen (one of the surface's states), where the run decides it. */
   stateOf?: string;
+  /** A GL surface taken in the launch without software GL (its view without WebGL 2). */
+  noGl?: boolean;
   /** How long the marker may take to show, in ms (30 s when absent). */
   wait?: number;
   /** Leaves the workbench as it was before the route: run after the picture. */
@@ -145,6 +147,14 @@ export const ROUTES: Route[] = [
     marker: present(
       '[role="treeitem"][data-row^="module:"][aria-expanded="true"] ~ [role="treeitem"][data-outline-module], [data-outline-module]',
     ),
+  },
+  // the plant document where WebGL 2 is not available (VIS-006): the launch without software GL shows its designed alert
+  {
+    surface: 'editor.plant',
+    state: 'unavailable (no WebGL 2)',
+    command: 'view.plant',
+    noGl: true,
+    marker: present('[data-plant-document] [data-plant-failure="unavailable"]'),
   },
   // the hardware track of the Learn home: the board is a preference; choosing one touches nothing
   { surface: 'learn.boardTrack', state: 'no board', command: 'help.learn', marker: present('[data-learn-hardware]') },

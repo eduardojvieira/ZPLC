@@ -52,6 +52,7 @@ describe('the lessons whose exercise opens the 3D view, and the view without Web
     const entry = plan(surfaces).reached.find((candidate) => candidate.surface.id === 'editor.plant' && candidate.noGl);
     expect(entry?.state).toBe('unavailable (no WebGL 2)');
     expect(entry?.command).toBe('view.plant');
-    expect(entry?.marker).toContain('data-plant-failure="unavailable"');
+    expect(entry?.marker).toContain('data-plant-failure');
+    expect(entry?.marker).toContain('unavailable');
   });
 });
