@@ -19,3 +19,17 @@ export function readFolderDialogHook(isPackaged: boolean, env: Record<string, st
     return null;
   }
 }
+
+/**
+ * ZPLC_SMOKE_UPDATE_ANSWER_FILE names a file whose text is the answer of the update feed (the UXV capture shows the update notice
+ * with it, offline). Undefined when the hook is not active, so the real feed is asked; null when the file cannot be read.
+ */
+export function readUpdateFeedHook(isPackaged: boolean, env: Record<string, string | undefined>): string | null | undefined {
+  const answerFile = isPackaged ? undefined : env.ZPLC_SMOKE_UPDATE_ANSWER_FILE;
+  if (!answerFile) return undefined;
+  try {
+    return readFileSync(answerFile, 'utf8');
+  } catch {
+    return null;
+  }
+}
