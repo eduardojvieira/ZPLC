@@ -140,7 +140,7 @@ describe('view.focusCommandBar', () => {
     });
   }
 
-  it('UX-025 a view command that takes the focus later leaves it in the command bar when Ctrl+Alt+C came first', async () => {
+  it('a view command that takes the focus later leaves it in the command bar when Ctrl+Alt+C came first', async () => {
     dom.render(<Harness />);
     const editor = dom.screen.getByLabelText('Code editor');
     const save = dom.screen.getByRole('button', { name: 'Save' });
@@ -151,7 +151,7 @@ describe('view.focusCommandBar', () => {
     await focusStaysOn(save);
   });
 
-  it('UX-025 a view command still takes the focus to its surface when no key came in between', async () => {
+  it('a view command still takes the focus to its surface when no key came in between', async () => {
     dom.render(<Harness />);
     const editor = dom.screen.getByLabelText('Code editor');
     editor.focus();
