@@ -25,7 +25,8 @@ and version when the release is cut (see `RELEASING.md`).
 ### What changed for you
 
 - While a scene is edited, **Undo** and **Redo** of the Edit menu also take back a binding made in the plant map, in order
-  with the other edits of the scene; before, a binding could not be undone.
+  with the other edits of the scene; before, a binding could not be undone. In a field of the plant map or of a part, Ctrl+Z
+  takes back that last edit once what you typed in the field is applied.
 - Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
   _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
   a parts washer_ and _Three blocks for a spray booth in Ladder_.

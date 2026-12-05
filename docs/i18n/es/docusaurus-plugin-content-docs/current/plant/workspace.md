@@ -52,7 +52,7 @@ Cuatro comandos del menú **Edición**, también en la paleta de comandos, actú
 
 - **Editar la planta** empieza a editar la escena que muestra el documento de la planta, como hace **Editar escena** de la barra **Herramientas de la planta**.
 - **Terminar de editar la planta** termina la edición y reconstruye la planta a partir de la escena editada, como hace **Terminar de editar**.
-- **Deshacer** y **Rehacer** recorren las ediciones de la escena mientras el documento de la planta es el documento activo y se está editando una escena; mientras la planta corre no cambian nada y dicen por qué. En un campo de texto, un editor de código o un diagrama son los propios de ese lugar.
+- **Deshacer** y **Rehacer** recorren las ediciones de la escena mientras el documento de la planta es el documento activo y se está editando una escena; mientras la planta corre no cambian nada y dicen por qué. En un campo de texto, un editor de código o un diagrama son los propios de ese lugar; en un campo de la planta (el mapa de la planta, el formulario de una pieza) son los del campo solo mientras tiene texto escrito y aún no aplicado, y después deshacen la última edición de la escena, incluido un enlace.
 
 ## Entradas que establece la planta
 

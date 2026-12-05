@@ -178,7 +178,14 @@ describe('the Edit menu commands of the plant (PLS-005, SCN-008, SCN-010)', () =
 
   it('SCN-010 in a plant map field with nothing typed since its binding, Ctrl+Z and Edit > Undo take back the binding', async () => {
     // the plant map editor of the scene being edited (PLS-006) is a view of the session
-    const view = dom.render(createElement('div', null, createElement(() => (usePlantEditCommands(), null)), createElement(PlantMapEditor)));
+    const view = dom.render(
+      createElement(
+        'div',
+        null,
+        createElement(() => (usePlantEditCommands(), null)),
+        createElement(PlantMapEditor),
+      ),
+    );
     const signal = session().editor!.signals()[0]!.name;
     const point = () => session().mapEditor!.map().signals[signal]?.point;
     const field = view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;

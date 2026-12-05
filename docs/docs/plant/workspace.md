@@ -52,7 +52,7 @@ Four commands of the **Edit** menu, also in the command palette, act on the plan
 
 - **Edit the plant** starts editing the scene shown in the plant document, as **Edit scene** of the **Plant tools** toolbar does.
 - **Finish editing the plant** ends it and rebuilds the plant from the edited scene, as **Done editing** does.
-- **Undo** and **Redo** step through the edits of the scene while the plant document is the active document and a scene is being edited; while the plant runs they change nothing and say why. In a text field, a code editor or a diagram they are that place's own.
+- **Undo** and **Redo** step through the edits of the scene while the plant document is the active document and a scene is being edited; while the plant runs they change nothing and say why. In a text field, a code editor or a diagram they are that place's own; in a field of the plant (the plant map, the form of a part) they are the field's own only while it holds typing not yet applied, and then they take back the last edit of the scene, a binding included.
 
 ## Inputs that the plant sets
 

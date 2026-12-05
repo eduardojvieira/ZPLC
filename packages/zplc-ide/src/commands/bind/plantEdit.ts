@@ -50,16 +50,38 @@ const isPlainField = (element: Element | null): boolean =>
   (element instanceof HTMLTextAreaElement || (element instanceof HTMLInputElement && TEXT_ENTRY.has(element.type))) &&
   !element.closest('.monaco-editor');
 
+/** The forms of the plant: the plant map, the scene editor, the part form of the Inspector and the signal list of the Plant activity. */
+const PLANT_FORM = '[data-plant-map-editor], [data-plant-editor], [data-plant-signal-list], section[aria-labelledby$="plant-editor-form"]';
+
+// What a field of a plant form held when it took the focus or was applied with Enter: only typing since then is its own history.
+const settled = new WeakMap<Element, string>();
+const settle = (event: Event): void => {
+  const field = event.target;
+  if (event instanceof KeyboardEvent && event.key !== 'Enter') return;
+  if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.closest(PLANT_FORM))
+    settled.set(field, field.value);
+};
+
+/**
+ * Whether Undo and Redo are the focused field's own: a plain text field, unless it is a field of a plant form with nothing typed since
+ * it was applied, whose last change is then a step of the plant edit (a binding, a part property: SCN-010, SHL-009).
+ */
+const fieldHistory = (element: Element | null): boolean => {
+  if (!isPlainField(element)) return false;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
+  return !(field.closest(PLANT_FORM) && settled.get(field) === field.value);
+};
+
 /**
  * Undo and Redo of the Edit menu go, in this order, to: a focused plain text field (its own history, which on macOS the menu key is
- * what reaches); the plant edit session, when the plant document is the active document and a scene is being edited (SCN-010); the
- * focused code editor; the active visual editor; and the code editor that is shown. The code editor's module is loaded when it is
- * asked for: a code editor that has the focus has loaded it already.
+ * what reaches), except a plant form field with nothing typed since it was applied; the plant edit session, when the plant document
+ * is the active document and a scene is being edited (SCN-010); the focused code editor; the active visual editor; and the code editor
+ * that is shown. The code editor's module is loaded when it is asked for: a code editor that has the focus has loaded it already.
  */
 const history =
   (direction: 'undo' | 'redo'): CommandHandler =>
   async () => {
-    if (isPlainField(document.activeElement)) {
+    if (fieldHistory(document.activeElement)) {
       document.execCommand(direction);
       return;
     }
@@ -98,11 +120,11 @@ export const plantEditHandlers = (): Partial<
   'edit.redo': history('redo'),
 });
 
-/** Whether a key was pressed where the plant edit may take it: not in a text field, a menu, or a code editor. */
+/** Whether a key was pressed where the plant edit may take it: not in a text field with its own history, a menu, or a code editor. */
 const keyBelongsToPlant = (target: EventTarget | null): boolean => {
   if (!(target instanceof Element)) return true;
   if (target.closest('.monaco-editor, select, [contenteditable=""], [contenteditable="true"]')) return false;
-  return !(target instanceof HTMLInputElement ? TEXT_ENTRY.has(target.type) : target instanceof HTMLTextAreaElement);
+  return !fieldHistory(target);
 };
 
 /**
@@ -122,9 +144,13 @@ function undoKeys(event: KeyboardEvent): void {
 export function usePlantEditCommands(): void {
   useEffect(() => {
     window.addEventListener('keydown', undoKeys);
+    window.addEventListener('focusin', settle, true);
+    window.addEventListener('keydown', settle, true);
     const unbind = bindCommands(plantEditHandlers());
     return () => {
       window.removeEventListener('keydown', undoKeys);
+      window.removeEventListener('focusin', settle, true);
+      window.removeEventListener('keydown', settle, true);
       unbind();
     };
   }, []);
