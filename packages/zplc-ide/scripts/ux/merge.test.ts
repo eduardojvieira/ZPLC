@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -87,14 +87,44 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(manifest.build).toBe('abc123');
     for (const capture of manifest.captures) expect(existsSync(join(out, capture.file))).toBe(true);
     expect(existsSync(join(out, '.uxv-out'))).toBe(true);
-    const dialogs = readFileSync(join(out, 'sheet-dialogs.html'), 'utf8');
+    const dialogs = readFileSync(join(out, 'sheet-dialogs-01.html'), 'utf8');
     expect(dialogs).toContain('dialog.palette--open--1440x900-dark-es.png');
     expect(dialogs).toContain('dialog.palette--open--1440x900-light-en.png');
     expect(dialogs).not.toContain('lesson.');
-    expect(readFileSync(join(out, 'sheet-lessons.html'), 'utf8')).toContain('lesson.ld-no-nc-contacts.reading');
-    expect(readFileSync(join(out, 'sheet-the-3d-view-scenes-and-conditions.html'), 'utf8')).toContain('plant3d.merge-lines');
+    expect(readFileSync(join(out, 'sheet-lessons-01.html'), 'utf8')).toContain('lesson.ld-no-nc-contacts.reading');
+    expect(readFileSync(join(out, 'sheet-the-3d-view-scenes-and-conditions-01.html'), 'utf8')).toContain('plant3d.merge-lines');
     const defects = readFileSync(join(out, 'defects.md'), 'utf8');
     expect(defects).toContain('| dialog.palette | open | 1440x900-light-en | clip | button.run: cut by its container by 12 px |');
+  });
+
+  test('UXV-003 a sheet holds at most 8 pictures, one index links every sheet in order, and no file reaches 8 MB', () => {
+    const root = cacheFolder();
+    const dialogs = Array.from({ length: 9 }, (_, at) =>
+      record(`dialog.palette--open--${1000 + at}x900-light-en`, 'dialog.palette', 'open', `${1000 + at}x900-light-en`),
+    );
+    const lessons = Array.from({ length: 10 }, (_, at) =>
+      record(`lesson.ld-no-nc-contacts.reading--${1000 + at}x900-light-es`, 'lesson.ld-no-nc-contacts', 'shown', `${1000 + at}x900-light-es`),
+    );
+    const out = join(root, 'merged');
+
+    mergeRuns([run(root, 'a', [...dialogs, ...lessons], { build: 'abc123' })], out);
+
+    const sheets = readdirSync(out).filter((file) => file.endsWith('.html') && file !== 'index.html');
+    expect(sheets.sort()).toEqual(['sheet-dialogs-01.html', 'sheet-dialogs-02.html', 'sheet-lessons-01.html', 'sheet-lessons-02.html']);
+    for (const sheet of sheets) expect(readFileSync(join(out, sheet), 'utf8').match(/<img /g)!.length).toBeLessThanOrEqual(8);
+    expect(readFileSync(join(out, 'sheet-dialogs-01.html'), 'utf8').match(/<img /g)).toHaveLength(8);
+    const index = readFileSync(join(out, 'index.html'), 'utf8');
+    const links = [...index.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(['sheet-dialogs-01.html', 'sheet-dialogs-02.html', 'sheet-lessons-01.html', 'sheet-lessons-02.html']);
+    for (const file of readdirSync(out)) expect(statSync(join(out, file)).size).toBeLessThan(8 * 1024 * 1024);
+  });
+
+  test('UXV-003 a sheet whose pictures reach 8 MB fails the merge', () => {
+    const root = cacheFolder();
+    const big = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
+    const folder = run(root, 'a', [big], { build: 'abc123' });
+    writeFileSync(join(folder, big.file), Buffer.alloc(8 * 1024 * 1024));
+    expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/sheet-dialogs-01.html .*8 MB/);
   });
 
   test('UXV-003 the same capture name in two runs is an error, and a merge of runs of two builds is too', () => {
