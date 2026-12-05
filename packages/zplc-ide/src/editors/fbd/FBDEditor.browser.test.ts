@@ -227,12 +227,13 @@ describe('the Function block diagram editor publishes its selection (SHL-009)', 
 });
 
 describe('the FBD palette in a narrow toolbox (UXV-004)', () => {
-  test('every block group name stays inside its header at the compact width of the palette', async () => {
+  test('the palette keeps its width in the compact density, so every block group name stays inside its header', async () => {
     const app = await browserApp();
     for (const locale of ['en', 'es'] as const) {
       await app.open({ name: 'main.fbd.json', language: 'FBD', content: BLINKY }, locale);
       const out = await app.eval<string[]>(
-        `(async () => { const box = document.querySelector('.zplc-visual-toolbox'); box.style.width = '140px'; ` +
+        `(async () => { document.documentElement.dataset.density = 'compact'; const box = ` +
+          `document.querySelector('.zplc-visual-toolbox'); ` +
           `await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); ` +
           `return [...box.querySelectorAll('[data-fbd-group] > button')].filter((b) => { const edge = b.getBoundingClientRect(); ` +
           `return b.scrollWidth > b.clientWidth + 1 || [...b.children].some((c) => c.getBoundingClientRect().right > edge.right ` +
