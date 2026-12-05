@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import type { ComponentProps } from 'react';
 import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -11,11 +12,12 @@ const NodeComment = (await import('../editors/fbd/nodes/NodeComment')).default;
 const SFCStepNode = (await import('../editors/sfc/nodes/SFCStepNode')).default;
 
 /** What the editor holds, and what each Save wrote. */
-let doc = '';
+let doc = 'Old';
 const saved: string[] = [];
 afterEach(() => {
   resetCommandsForTest();
   saved.length = 0;
+  doc = 'Old';
 });
 
 function Keys() {
@@ -24,19 +26,35 @@ function Keys() {
 }
 function Fbd() {
   const [comment, setComment] = useState<string | undefined>('Old');
-  doc = comment ?? '';
   return (
     <div style={{ position: 'relative' }}>
-      <NodeComment nodeId="n1" comment={comment} onChange={(_, d) => setComment(d.comment as string | undefined)} />
+      <NodeComment
+        nodeId="n1"
+        comment={comment}
+        onChange={(_, d) => {
+          doc = (d.comment as string | undefined) ?? '';
+          setComment(d.comment as string | undefined);
+        }}
+      />
     </div>
   );
 }
 function Sfc() {
   const [name, setName] = useState('Old');
-  doc = name;
+  const props = {
+    id: 's1',
+    selected: false,
+    data: {
+      name,
+      onChangeData: (_: string, d: { name: string }) => {
+        doc = d.name;
+        setName(d.name);
+      },
+    },
+  };
   return (
     <ReactFlowProvider>
-      <SFCStepNode {...({ id: 's1', selected: false, data: { name, onChangeData: (_: string, d: { name: string }) => setName(d.name) } } as never)} />
+      <SFCStepNode {...(props as unknown as ComponentProps<typeof SFCStepNode>)} />
     </ReactFlowProvider>
   );
 }
