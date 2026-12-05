@@ -306,28 +306,34 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
     });
   }, []);
 
+  // Read from the store, not from the render: a view selected twice before the next render (a command, then the focus it moves)
+  // must not toggle the settings back on.
+  const leaveSettings = useCallback(() => {
+    if (useIDEStore.getState().showSettings) toggleSettings();
+  }, [toggleSettings]);
+
   const selectFileTab = useCallback(
     (fileId: string) => {
-      if (showSettings) toggleSettings();
+      leaveSettings();
       useConfigEditors.getState().deselect();
       setActiveFile(fileId);
     },
-    [setActiveFile, showSettings, toggleSettings],
+    [setActiveFile, leaveSettings],
   );
 
   const selectConfigTab = useCallback(
     (kind: ConfigEditorKind) => {
-      if (showSettings) toggleSettings();
+      leaveSettings();
       useConfigEditors.getState().show(kind);
     },
-    [showSettings, toggleSettings],
+    [leaveSettings],
   );
 
   const selectView = useCallback(
     (viewId: ViewId) => {
       const config = configKindOf(viewId);
       if (viewId === PREFERENCES_VIEW_ID) {
-        if (showSettings) toggleSettings();
+        leaveSettings();
         useConfigEditors.getState().deselect();
         usePlantDocument.getState().deselect();
         useReviewDocument.getState().deselect();
@@ -336,7 +342,7 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       }
       usePreferencesDocument.getState().deselect();
       if (viewId === PLANT_VIEW_ID || viewId === REVIEW_VIEW_ID) {
-        if (showSettings) toggleSettings();
+        leaveSettings();
         useConfigEditors.getState().deselect();
         if (viewId === PLANT_VIEW_ID) {
           useReviewDocument.getState().deselect();
@@ -350,11 +356,11 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       usePlantDocument.getState().deselect();
       useReviewDocument.getState().deselect();
       if (viewId === SETTINGS_VIEW_ID) {
-        if (!showSettings) toggleSettings();
+        if (!useIDEStore.getState().showSettings) toggleSettings();
       } else if (config) selectConfigTab(config);
       else selectFileTab(viewId);
     },
-    [selectConfigTab, selectFileTab, showSettings, toggleSettings],
+    [leaveSettings, selectConfigTab, selectFileTab, toggleSettings],
   );
 
   const closeConfigTab = (kind: ConfigEditorKind) => {
