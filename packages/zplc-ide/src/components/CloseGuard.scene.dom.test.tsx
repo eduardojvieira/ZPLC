@@ -268,7 +268,7 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
   });
 
-  it('a scene edit of that scene takes the unsaved bindings over, and Done with no change leaves them unsaved once, not an empty map', async () => {
+  it('a scene edit takes the unsaved bindings over, and Done with no change leaves them unsaved once, not an empty map', async () => {
     useIDEStore.setState({ isProjectOpen: true, directoryHandle: root, loadedFiles: new Map(), projectConfigDirty: false });
     showProject();
     const view = dom.render(mapEditor());
