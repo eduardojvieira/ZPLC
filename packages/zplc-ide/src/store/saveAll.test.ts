@@ -6,7 +6,7 @@ import type { ProjectFile } from '../types';
 await mock.module('../utils/projectLoader', () => projectLoaderStub({ loadProject: () => null, loadProjectAssets: () => null }));
 const { saveAllDocuments, registerSaveAllParticipant, saveActiveConfiguration, offerPlantMapSave } = await import('./saveAll');
 const { useConfigEditors } = await import('./useConfigEditors');
-const { useIDEStore } = await import('./useIDEStore');
+const { useIDEStore, unsavedSourceNames } = await import('./useIDEStore');
 
 const original = useIDEStore.getState();
 const file = (id: string, isModified: boolean) => ({ id, name: `${id}.st`, path: `src/${id}.st`, isModified }) as unknown as ProjectFile;
@@ -36,6 +36,7 @@ afterEach(() => {
     projectConfigDirty: original.projectConfigDirty,
     saveAllFiles: original.saveAllFiles,
     saveProjectConfig: original.saveProjectConfig,
+    showSettings: original.showSettings,
   });
   useConfigEditors.getState().reset();
 });
@@ -72,6 +73,44 @@ describe('Save all (FLW-005)', () => {
     }
     expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
   });
+
+  it('a plant map edited outside a scene edit joins Save all through its own writer and is unsaved work for the guards', async () => {
+    const calls = stage([file('a', true)], true);
+    const written: string[] = [];
+    const withdraw = offerPlantMapSave({
+      key: 'project',
+      text: '{}',
+      name: 'plant-map.json',
+      save: async () => {
+        written.push('map');
+        withdraw();
+      },
+    });
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+    expect(unsavedSourceNames()).toContain('plant-map.json');
+    expect(await saveAllDocuments()).toEqual({ saved: 3, failed: [] });
+    expect(written).toEqual(['map']);
+    expect(calls).toEqual({ files: 1, config: 1 });
+    expect(unsavedSourceNames()).not.toContain('plant-map.json');
+    expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
+  });
+
+  it('a plant map whose writer fails is named by Save all', async () => {
+    stage([], false);
+    const withdraw = offerPlantMapSave({
+      key: 'project',
+      text: '{}',
+      name: 'plant-map.json',
+      save: async () => {
+        throw new Error('disk full');
+      },
+    });
+    try {
+      expect(await saveAllDocuments()).toEqual({ saved: 0, failed: ['plant-map.json'] });
+    } finally {
+      withdraw();
+    }
+  });
 });
 
 describe('Save with a configuration editor active (FLW-005)', () => {
@@ -88,7 +127,7 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     useConfigEditors.getState().show('plantMap');
     expect(await saveActiveConfiguration()).toBe('nothing');
     const written: string[] = [];
-    const withdraw = offerPlantMapSave({ name: 'plant-map.json', save: async () => void written.push('map') });
+    const withdraw = offerPlantMapSave({ key: 'project', text: '{}', name: 'plant-map.json', save: async () => void written.push('map') });
     expect(await saveActiveConfiguration()).toEqual({ name: 'plant-map.json', saved: true });
     expect(written).toEqual(['map']);
     withdraw();
@@ -99,5 +138,17 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     const calls = stage([file('a', true)], true);
     expect(await saveActiveConfiguration()).toBeNull();
     expect(calls).toEqual({ files: 0, config: 0 });
+  });
+
+  it('with the project Settings view active Save saves zplc.json and no program, or says there is nothing', async () => {
+    const calls = stage([file('a', true)], false);
+    useIDEStore.setState({ showSettings: true });
+    expect(await saveActiveConfiguration()).toBe('nothing');
+    useIDEStore.setState({ projectConfigDirty: true });
+    expect(await saveActiveConfiguration()).toEqual({ name: 'zplc.json', saved: true });
+    expect(calls).toEqual({ files: 0, config: 1 });
+    expect(useIDEStore.getState().loadedFiles.get('a')?.isModified).toBe(true);
+    useIDEStore.setState({ showSettings: false });
+    expect(await saveActiveConfiguration()).toBeNull();
   });
 });

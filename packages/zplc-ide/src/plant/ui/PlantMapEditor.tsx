@@ -4,11 +4,11 @@
  * in `plantMapProblems`), and "Create the declarations" for the open program (SCN-013). The action adds names and types and never
  * an address (LNK-002); binding stays a person's explicit act.
  */
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
-import { offerPlantMapSave } from '../../store/saveAll';
+import { offerPlantMapSave, usePlantMapSave } from '../../store/saveAll';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -52,7 +52,6 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const [tick, refresh] = useReducer((n: number) => n + 1, 0);
   const [notes, setNotes] = useState<ProblemAt[]>([]);
   const [status, setStatus] = useState<string | undefined>();
-  const [dirty, setDirty] = useState(false);
   const shown = usePlantChoice((state) => state.shown);
   const project = useProjectSceneTexts();
   const handle = useIDEStore((state) => state.directoryHandle);
@@ -76,9 +75,12 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (!scene) return undefined;
     const signals = createSceneEditor(catalogue, scene).signals();
     const mapEditor = createMapEditor(signals, scene.name);
-    if (map) mapEditor.load(map);
+    // Unsaved bindings of this scene's map, made before its tab was left, are the working copy (FLW-005: never dropped silently).
+    const draft = usePlantMapSave.getState().offer;
+    if (draft && draft.key === key) mapEditor.load(JSON.parse(draft.text) as PlantMap);
+    else if (map) mapEditor.load(map);
     return { signals, mapEditor };
-  }, [scene, map]);
+  }, [scene, map, key]);
   // While the scene is being edited the session's map editor is the one every view shows (PLS-005).
   const editing = !props.scene && session.editor && session.mapEditor && shown && session.sceneRef === shown.key ? session : undefined;
   const signals = editing?.editor ? editing.editor.signals() : local?.signals;
@@ -104,22 +106,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   }, [focusAsk, signals]);
 
   const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
-  const save = useCallback(async () => {
-    if (!handle || !saveTarget || !mapEditor) return;
-    const text = JSON.stringify(mapEditor.map());
-    if (saveTarget === 'project') await saveProjectPlantMap(handle, text);
-    else await saveScenePlantMap(handle, saveTarget.slice('file:'.length), text);
-    setDirty(false);
-    const message = t('plantMap.saved');
-    setStatus(message);
-    announce(message);
-  }, [handle, saveTarget, mapEditor, t]);
-  // Save (Ctrl+S) with this editor active writes its unsaved bindings through this same writer, the one of its own button (FLW-005).
-  useEffect(() => {
-    if (!dirty || !saveTarget) return undefined;
-    const name = saveTarget === 'project' ? 'plant-map.json' : `${saveTarget.slice('file:'.length)}.plant-map.json`;
-    return offerPlantMapSave({ name, save });
-  }, [dirty, saveTarget, save]);
+  const dirty = usePlantMapSave((state) => saveTarget !== undefined && state.offer?.key === saveTarget);
 
   if (!scene || !signals || !mapEditor)
     return (
@@ -130,12 +117,26 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       />
     );
 
+  // Every change outside a scene edit offers the bindings to Save, Save all and the guards, through the writer of the Save button.
   const changed = () => {
-    if (editing) editing.touch();
-    else {
-      setDirty(true);
-      refresh();
-    }
+    if (editing) return editing.touch();
+    refresh();
+    if (!handle || !saveTarget) return;
+    const text = JSON.stringify(mapEditor.map());
+    const file = saveTarget === 'project' ? undefined : saveTarget.slice('file:'.length);
+    const withdraw = offerPlantMapSave({
+      key: saveTarget,
+      text,
+      name: file === undefined ? 'plant-map.json' : `${file}.plant-map.json`,
+      save: async () => {
+        if (file === undefined) await saveProjectPlantMap(handle, text);
+        else await saveScenePlantMap(handle, file, text);
+        withdraw();
+        const message = t('plantMap.saved');
+        setStatus(message);
+        announce(message);
+      },
+    });
   };
   const act = (fn: () => ProblemAt | ProblemAt[] | null | void) => {
     if (disabled) return;
@@ -208,7 +209,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       />
       {saveTarget && (
         <div>
-          <Button data-plant-map-save disabled={!dirty} onClick={() => void save()}>
+          <Button data-plant-map-save disabled={!dirty} onClick={() => void usePlantMapSave.getState().offer?.save()}>
             {t('plantMap.save')}
           </Button>
         </div>

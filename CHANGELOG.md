@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
+  bindings of a plant map edited outside a scene edit, and closing the project or the window now asks about them.
 - `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
   field. With a configuration editor active (tasks, I/O, the plant map), Save saves that configuration, not the program.
   This includes an FBD node comment and an SFC step name being edited.

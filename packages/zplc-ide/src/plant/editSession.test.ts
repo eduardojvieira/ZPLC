@@ -9,6 +9,7 @@ await mock.module('../utils/projectLoader', () => projectLoaderStub());
 const { usePlantEdit, sceneToSave } = await import('./editSession');
 const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useConfigEditors } = await import('../store/useConfigEditors');
+const { useIDEStore } = await import('../store/useIDEStore');
 
 const SCENES = join(import.meta.dir, '../../plant-scenes');
 const sceneOf = (id: string): PlantSceneFile => {
@@ -23,6 +24,7 @@ afterEach(() => {
   usePlantEdit.setState({ unsaved: {} });
   usePlantDocument.getState().close();
   useConfigEditors.getState().reset();
+  useIDEStore.setState({ showSettings: false });
 });
 
 describe('the plant edit session (SCN-008, PLS-005)', () => {
@@ -129,6 +131,20 @@ describe('the plant edit session (SCN-008, PLS-005)', () => {
     expect(sceneToSave(undefined)).toBeNull();
     useConfigEditors.getState().deselect();
     expect(sceneToSave(undefined)).toBeNull();
+  });
+
+  it("with project Settings shown over the plant document or map, Save is not the scene's; with Settings closed it is", () => {
+    const edit = usePlantEdit.getState;
+    edit().begin({ scene: sceneOf('belt-to-sensor'), map: null }, 'project');
+    edit().editor!.remove(edit().editor!.state().scene.parts[0]!.id);
+    usePlantDocument.getState().show();
+    useIDEStore.setState({ showSettings: true });
+    expect(sceneToSave(undefined)).toBeNull();
+    usePlantDocument.getState().deselect();
+    useConfigEditors.getState().show('plantMap');
+    expect(sceneToSave(undefined)).toBeNull();
+    useIDEStore.setState({ showSettings: false });
+    expect(sceneToSave(undefined)).toBe('project');
   });
 
   it('SCN-010 a binding made in the plant map is a step of the plant undo stack, in order with the scene edits (PLS-005)', () => {
