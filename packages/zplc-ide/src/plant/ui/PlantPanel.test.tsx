@@ -202,9 +202,11 @@ function rig(mode: 'ok' | 'unavailable' = 'ok', initialState: PlantSession['stat
 }
 
 // A scene edited and left unsaved stays pending in the session by design: a test starts without the last one's.
+// The session is window-wide: a panel unmounted while its plant ran leaves `running` set, which a later file would inherit.
 afterEach(async () => {
   const { usePlantEdit } = await import('../editSession');
-  usePlantEdit.setState({ unsaved: {} });
+  usePlantEdit.getState().end();
+  usePlantEdit.setState({ unsaved: {}, running: false });
 });
 
 const text = () => document.querySelector('[data-plant-text]')?.textContent ?? '';
@@ -467,6 +469,22 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
       expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.add') })).toBeNull();
     },
   );
+
+  it('SCN-008 a plant document closed while it runs leaves nothing refused: the next plant opened stopped edits its scene', async () => {
+    const { usePlantEdit } = await import('../editSession');
+    const running = rig('ok', 'running');
+    const first = dom.render(<PlantPanel controller={running.controller} visible deps={running.deps} />);
+    await ready();
+    first.unmount();
+    expect(usePlantEdit.getState().running).toBe(true); // the flag outlives the panel, with no session to refuse
+    expect(usePlantEdit.getState().editor).toBeNull();
+    const r = rig('ok', 'stopped');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    expect(usePlantEdit.getState().editor).not.toBeNull();
+    expect(usePlantEdit.getState().running).toBe(false);
+  });
 
   it('SCN-008 Finish editing is refused while the plant runs', async () => {
     const { bindCommands, resetCommandsForTest } = await import('../../commands/bus');
