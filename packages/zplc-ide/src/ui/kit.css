@@ -299,9 +299,6 @@
 
   .ui-toggle-group {
     display: inline-flex;
-    /* a group wider than its region wraps rather than running out of it (UXV spill) */
-    flex-wrap: wrap;
-    max-width: 100%;
     border: 1px solid var(--input-border);
     border-radius: var(--radius-control);
   }
