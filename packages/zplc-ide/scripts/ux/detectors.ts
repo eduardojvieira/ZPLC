@@ -18,9 +18,11 @@
  *   message-key        a word on screen that is a key of the catalogue
  *   wrong-language     a text that is a string of the other language's catalogue and of no string of its own; text inside
  *                      code, kbd or samp (identifiers, keys, program output) is not prose and is not checked (Monaco is not
- *                      measured at all). An identifier the lesson declares (identifiers.ts), and an ALL-CAPS or CamelCase
- *                      token, is a word of neither language: it is taken out of the text and of the catalogue's strings, and
- *                      a text left with fewer than 4 letters is not checked
+ *                      measured at all). A short text (up to 3 words) is a label: it is judged whole, as it reads, except
+ *                      that one equal to an identifier the lesson declares (identifiers.ts) is that identifier when it is
+ *                      in the lesson's reading or a lesson table; in the app's chrome it is a label. In a sentence (4 words
+ *                      or more) a declared identifier and an ALL-CAPS or CamelCase token are words of neither language: they
+ *                      are taken out of the sentence and of the catalogue's strings alike before the two are compared
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
  *   focus              a control that Tab reaches and that looks the same with the keyboard focus
  *   scene-framing      the 3D view's opening camera draws part of the scene outside the canvas
@@ -229,16 +231,19 @@ interface Foreign {
   templates: RegExp[];
 }
 const foreignCache = new WeakMap<object, Map<string, Foreign>>();
-function foreign(catalogs: Catalogs, locale: 'en' | 'es'): Foreign {
-  let byLocale = foreignCache.get(catalogs);
-  if (!byLocale) foreignCache.set(catalogs, (byLocale = new Map()));
-  const cached = byLocale.get(locale);
+/** Per catalogue and language: the strings as they read, or with the words of neither language taken out (`identifiers` given). */
+function foreign(catalogs: Catalogs, locale: 'en' | 'es', identifiers?: ReadonlySet<string>): Foreign {
+  let byKey = foreignCache.get(identifiers ?? catalogs);
+  if (!byKey) foreignCache.set(identifiers ?? catalogs, (byKey = new Map()));
+  // ponytail: one cache entry per lesson's identifier set (about 130 lessons of about 3000 strings); a WeakMap frees them
+  const key = `${locale}${identifiers ? ':neutral' : ''}`;
+  const cached = byKey.get(key);
   if (cached) return cached;
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
   const found: Foreign = { exact: new Set(), templates: [] };
   for (const original of new Set(Object.values(catalogs[locale === 'en' ? 'es' : 'en']).map((text) => text.trim()))) {
     if (own.has(original)) continue;
-    const value = neutral(original);
+    const value = identifiers ? neutral(original, identifiers) : original;
     const fixed = value.replace(/\{\w+\}/g, '');
     // too little fixed text to tell a language by (a lone marker, a symbol, a unit)
     if ((fixed.match(/\p{L}/gu) ?? []).length < 4) continue;
@@ -252,7 +257,7 @@ function foreign(catalogs: Catalogs, locale: 'en' | 'es'): Foreign {
       .join('.+?');
     found.templates.push(new RegExp(`^${escaped}$`, 'u'));
   }
-  byLocale.set(locale, found);
+  byKey.set(key, found);
   return found;
 }
 /** The tag of a measured element: the first word of the last part of its name (measurement.ts). */
@@ -263,17 +268,32 @@ const inCode = (elements: ElementMeasure[], element: ElementMeasure): boolean =>
     if (CODE_TAGS.has(tagOf(at))) return true;
   return false;
 };
+const ancestry = (elements: ElementMeasure[], element: ElementMeasure): ElementMeasure[] => {
+  const chain: ElementMeasure[] = [];
+  for (let at: ElementMeasure | undefined = element; at; at = at.parent === null ? undefined : elements[at.parent]) chain.push(at);
+  return chain;
+};
+/** The lesson's own content: its reading, or a table of the lesson (a cell), where a declared name is the program's identifier. */
+const inLessonContent = (elements: ElementMeasure[], element: ElementMeasure) =>
+  ['td', 'th'].includes(tagOf(element)) ||
+  ancestry(elements, element).some(({ name }) => /\[data-(reading-page|reading-block|learn-reading)\b/.test(name));
+const NO_IDENTIFIERS: ReadonlySet<string> = new Set();
 const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) => {
-  const { exact, templates } = foreign(catalogs, locale);
+  const raw = foreign(catalogs, locale);
+  const words = identifiers ?? NO_IDENTIFIERS;
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
-  const isForeign = (text: string) => {
-    const words = neutral(text, identifiers);
-    if ((words.match(/\p{L}/gu) ?? []).length < 4) return false;
-    return exact.has(words) || templates.some((pattern) => pattern.test(words));
+  const matches = ({ exact, templates }: Foreign, text: string) => exact.has(text) || templates.some((pattern) => pattern.test(text));
+  const isForeign = (element: ElementMeasure) => {
+    const { text } = element;
+    if (!matches(raw, text)) return false;
+    // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content
+    if (text.trim().split(/\s+/).length < 4) return !(words.has(text.trim()) && inLessonContent(elements, element));
+    // a sentence: compared again without the words of neither language, on both sides
+    return matches(foreign(catalogs, locale, words), neutral(text, words));
   };
   return elements
     .filter((element) => !inCode(elements, element))
-    .filter(({ text }) => text && !own.has(text) && isForeign(text))
+    .filter((element) => element.text && !own.has(element.text) && isForeign(element))
     .map((element) => ({
       kind: 'wrong-language',
       where: element.name,
