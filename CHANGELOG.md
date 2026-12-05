@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with the plant map shown it saves the scene
+  being edited with its bindings. **Focus the other group** moves the focus at once, so a key pressed right after it no
+  longer types into the editor it left.
 - Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
   _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
   a parts washer_ and _Three blocks for a spray booth in Ladder_.

@@ -105,7 +105,7 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
     expect(useIDEStore.getState().activeFileId).toBe(files[0]!.id);
   });
 
-  it('SHL-006 the focus is on the other group as soon as its command returns, so the next key cannot reach the editor it left', async () => {
+  it('SHL-006 the focus is on the other group when its command returns, so the next key cannot reach the editor it left', async () => {
     prepare();
     dom.render(<EditorArea />);
     await dom.settle();
