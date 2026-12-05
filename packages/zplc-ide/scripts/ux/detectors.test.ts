@@ -176,6 +176,22 @@ describe('the measured defects of a capture (UXV-004)', () => {
     expect(detectors.wrongLanguage!(clean, catalogs)).toEqual([]);
   });
 
+  test('UXV-004 text inside code, kbd or samp is not prose and is not language-checked; the prose around it still is', () => {
+    const reading = page(
+      [
+        element({ name: 'div[data-reading-page] > p > code', text: 'Start' }),
+        element({ name: 'tr > td > kbd', text: 'Start' }),
+        element({ name: 'li > p > samp', text: 'Start' }),
+        // a span inside a code element: its measured ancestor is the code
+        element({ name: 'pre > code', text: '' }),
+        element({ name: 'pre > code > span', text: 'Start', parent: 3 }),
+        element({ name: 'div[data-reading-page] > p', text: 'Start' }),
+      ],
+      { locale: 'es' },
+    );
+    expect(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where)).toEqual(['div[data-reading-page] > p']);
+  });
+
   test('UXV-004 text contrast under 4.5 to 1, or under 3 to 1 for large text, is a defect', () => {
     const grey = element({ name: 'p.faint', color: [150, 150, 150, 1] }); // 2.96:1 on white
     const largeGrey = element({ name: 'h1.faint', color: [150, 150, 150, 1], fontSize: 24 });
