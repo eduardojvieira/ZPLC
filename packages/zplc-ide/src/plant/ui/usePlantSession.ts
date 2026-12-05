@@ -295,13 +295,17 @@ export function usePlantSession(
     listeners.current.forEach((listener) => listener(next));
   }, []);
 
+  // A map that changed (opened, or saved by the map editor) is read again only while the plant is stopped: a running plant is never
+  // rebuilt under the run (SCN-008), and the saved map is used from the next start.
+  const mapNow = JSON.stringify([projectMap, mapWrites]);
+  const [mapRead, setMapRead] = useState(mapNow);
   // The core of the scene. A result belongs to the scene (and, for the project's, the files) it was built for;
   // for any other it reads as loading.
   const base =
     ref.kind === 'project'
-      ? JSON.stringify(['project', projectScene, projectMap])
+      ? JSON.stringify(['project', projectScene, mapRead])
       : ref.kind === 'file'
-        ? JSON.stringify(['file', ref.name, projectMap, mapWrites]) // its own map may have been saved by the map editor
+        ? JSON.stringify(['file', ref.name, mapRead])
         : ref.kind === 'empty'
           ? 'empty'
           : `shipped:${ref.id}`;
@@ -421,6 +425,9 @@ export function usePlantSession(
     useCallback((notify: () => void) => (transport ? transport.onChange(notify) : NEVER()), [transport]),
     () => transport?.state ?? 'stopped',
   );
+  useEffect(() => {
+    if (canResetPlant(state)) setMapRead(mapNow);
+  }, [state, mapNow]);
   const snapshot = useSyncExternalStore(
     (notify) => {
       const timer = setInterval(notify, UI_TICK_MS);
