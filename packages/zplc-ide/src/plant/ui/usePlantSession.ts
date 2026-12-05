@@ -425,9 +425,7 @@ export function usePlantSession(
     useCallback((notify: () => void) => (transport ? transport.onChange(notify) : NEVER()), [transport]),
     () => transport?.state ?? 'stopped',
   );
-  useEffect(() => {
-    if (canResetPlant(state)) setMapRead(mapNow);
-  }, [state, mapNow]);
+  if (canResetPlant(state) && mapRead !== mapNow) setMapRead(mapNow); // adjusted while rendering, as React advises for derived state
   const snapshot = useSyncExternalStore(
     (notify) => {
       const timer = setInterval(notify, UI_TICK_MS);
