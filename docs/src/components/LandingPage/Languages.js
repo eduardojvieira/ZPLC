@@ -1,8 +1,26 @@
 import { useRef, useState } from 'react';
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './LandingPage.module.css';
 import { keepStandard, useLandingPageContent, withCode } from './content';
 import { nextTab } from './tabs';
+
+// The capture of the editor in the theme of the page (the dark one is the editor in its dark theme), once captures.js lists both.
+function EditorShot({ item }) {
+  const base = useBaseUrl('/img/');
+  return ['light', 'dark'].map((theme) => (
+    <img
+      key={theme}
+      className={`zplc-${theme}-only`}
+      src={`${base}${item.shot[theme]}`}
+      alt={item.alt}
+      width="1366"
+      height="768"
+      loading="lazy"
+      decoding="async"
+    />
+  ));
+}
 
 function Panel({ item, selected }) {
   return (
@@ -14,27 +32,7 @@ function Panel({ item, selected }) {
       className={styles.panel}
     >
       <figure className={styles.panelFigure}>
-        {/* The editor captures showed the shell of 2.0, so they are out until the capture run retakes them from 2.1. */}
-        {/* capture-pending: editors/st-en.png (PUB-003) */}
-        {/* capture-pending: editors/st-en-dark.png (PUB-003) */}
-        {/* capture-pending: editors/st-es.png (PUB-003) */}
-        {/* capture-pending: editors/st-es-dark.png (PUB-003) */}
-        {/* capture-pending: editors/il-en.png (PUB-003) */}
-        {/* capture-pending: editors/il-en-dark.png (PUB-003) */}
-        {/* capture-pending: editors/il-es.png (PUB-003) */}
-        {/* capture-pending: editors/il-es-dark.png (PUB-003) */}
-        {/* capture-pending: editors/ld-en.png (PUB-003) */}
-        {/* capture-pending: editors/ld-en-dark.png (PUB-003) */}
-        {/* capture-pending: editors/ld-es.png (PUB-003) */}
-        {/* capture-pending: editors/ld-es-dark.png (PUB-003) */}
-        {/* capture-pending: editors/fbd-en.png (PUB-003) */}
-        {/* capture-pending: editors/fbd-en-dark.png (PUB-003) */}
-        {/* capture-pending: editors/fbd-es.png (PUB-003) */}
-        {/* capture-pending: editors/fbd-es-dark.png (PUB-003) */}
-        {/* capture-pending: editors/sfc-en.png (PUB-003) */}
-        {/* capture-pending: editors/sfc-en-dark.png (PUB-003) */}
-        {/* capture-pending: editors/sfc-es.png (PUB-003) */}
-        {/* capture-pending: editors/sfc-es-dark.png (PUB-003) */}
+        {item.shot && <EditorShot item={item} />}
         <figcaption className={styles.panelCaption}>
           <p>{item.text}</p>
           <Link to={item.to}>{item.reference}</Link>
@@ -44,10 +42,10 @@ function Panel({ item, selected }) {
   );
 }
 
-// The five languages: a tab per language with what its editor does (the editor captures are pending), then what every editor
-// offers.
-export default function Languages() {
-  const { languages } = useLandingPageContent();
+// The five languages: a tab per language with what its editor does and its capture once taken (captures.js), then what every
+// editor offers.
+export default function Languages({ captured } = {}) {
+  const { languages } = useLandingPageContent(captured);
   const [active, setActive] = useState(0);
   const tabs = useRef([]);
   const items = languages.items;

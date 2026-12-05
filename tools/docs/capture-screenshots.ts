@@ -18,6 +18,12 @@
 //                                       Learn home, the reading page of its first lesson, the try-it lab with its lamp lit, and
 //                                       a Ladder function box in the editor, into docs/static/img/screens; the manifest records
 //                                       their commit
+//   bun run docs:screenshots -- --site
+//                                       journey 73 in the real application (a display, the built runtime and application), in
+//                                       English and Spanish: the course outline, the Guide, the plant running (a still and the
+//                                       frames of the plant in motion, an animated WebP), the Plant activity, the plant map and the
+//                                       MCP connection; and journey 72 for the board picture. Into docs/static/img/screens,
+//                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
 //   bun tools/docs/capture-screenshots.ts --check
 //                                       exit 1 when a page shows an image that the manifest does not list, a listed image is
 //                                       missing or changed, a picture of the folder is not in the manifest, or a capture is pending
@@ -46,6 +52,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { markdownFiles } from './check_doc_claims';
+import { animateWebp } from './webp';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 export const IMAGE_DIR = 'docs/static/img';
@@ -122,6 +129,53 @@ export const LEARN_PICTURES = [
   { file: 'lesson-checked-es-dark.png', locale: 'es', theme: 'dark' },
 ] as const;
 /**
+ * The pictures of what 2.1 adds (PUB-003, U3-D2), taken by `--site` once per language: journey 73 writes `<shot>-<locale>.png`
+ * and journey 72 `board-<locale>.png`, and each is copied to the files below, `<file>-<locale>.png`, below docs/static/img.
+ */
+export const SITE_COMMAND = 'bun run docs:screenshots -- --site';
+export const SITE_JOURNEY =
+  '73 A plant lesson, its Guide, the plant running, the Plant activity and the plant map, for the pictures of the site';
+export const BOARD_JOURNEY = '72 The Pico example with Hardware chosen and the port dialog, for the pictures of the first board tutorial';
+export const SITE_PICTURES = [
+  {
+    shot: 'learn-outline',
+    files: ['screens/learn-outline', 'whats-new/outline'],
+    step: 'The course outline of Learn, with no lesson open',
+  },
+  { shot: 'guide', files: ['screens/guide', 'whats-new/guide'], step: 'The first lesson of the plant path, its Guide beside the program' },
+  { shot: 'plant-3d', files: ['whats-new/plant-3d'], step: 'The plant in 3D beside the program, running the solution of the lesson' },
+  { shot: 'plant-at-speed', files: ['landing/plant-at-speed'], step: 'The program running the plant, with its live values' },
+  { shot: 'plant-activity', files: ['screens/plant-activity', 'whats-new/plant-activity'], step: 'The Plant activity with the signals' },
+  { shot: 'plant-map-editor', files: ['screens/plant-map-editor'], step: 'The plant map, a tab of the editor area' },
+  { shot: 'assistant-mcp', files: ['whats-new/assistant-mcp'], step: 'The MCP connection of Preferences' },
+  { shot: 'board', files: ['whats-new/board'], step: 'The Raspberry Pi Pico example built, with Hardware chosen' },
+] as const;
+/** The plant in motion: the frames journey 73 writes, `plant-in-motion-<locale>-NN.webp`, made into one animated WebP. */
+export const SITE_MOTION = { shot: 'plant-in-motion', file: 'landing/plant-in-motion', frames: 20, frameMs: 150 } as const;
+
+/** The command that takes a picture below docs/static/img, or undefined when no capture command takes it. */
+export function captureCommandOf(file: string): string | undefined {
+  const site = EDITOR_LOCALES.flatMap((locale) => [
+    ...SITE_PICTURES.flatMap(({ files }) => files.map((base) => `${base}-${locale}.png`)),
+    `${SITE_MOTION.file}-${locale}.webp`,
+  ]);
+  if (site.includes(file)) return SITE_COMMAND;
+  const editor = EDITOR_LANGUAGES.flatMap((language) =>
+    EDITOR_LOCALES.flatMap((locale) => EDITOR_THEMES.map((theme) => `editors/${editorFile(language, locale, theme)}`)),
+  );
+  if (editor.includes(file)) return EDITOR_COMMAND;
+  if (LEARN_PICTURES.some((picture) => `learn/${picture.file}` === file)) return 'bun run docs:screenshots -- --learn';
+  const screens = [
+    ...SCREEN_JOURNEYS.flatMap(({ pictures }) =>
+      pictures.flatMap(({ name }) => EDITOR_LOCALES.map((locale) => `screens/${name}-${locale}.png`)),
+    ),
+    ...GUIDE_JOURNEYS.flatMap(({ pictures }) => pictures.map((picture) => `screens/${picture.file}`)),
+  ];
+  if (screens.includes(file)) return 'bun run docs:screenshots -- --screens';
+  return undefined;
+}
+
+/**
  * The wiring diagrams of the hardware lessons (LRN-014): drawings that tools/docs/generate_hardware_pages.ts writes from
  * the lesson data and keeps in step with it, not pictures of the product, so they need no capture and no manifest entry.
  */
@@ -190,6 +244,27 @@ export function pngSize(bytes: Uint8Array): { width: number; height: number } {
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
+/** Width and height of a PNG, or of the canvas of a WebP (extended, lossy or lossless). */
+export function imageSize(bytes: Uint8Array): { width: number; height: number } {
+  const text = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+  if (bytes.length >= 30 && text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u24 = (at: number) => view.getUint16(at, true) + (bytes[at + 2]! << 16);
+    const kind = text(12, 16);
+    if (kind === 'VP8X') return { width: u24(24) + 1, height: u24(27) + 1 };
+    if (kind === 'VP8 ') return { width: view.getUint16(26, true) & 0x3fff, height: view.getUint16(28, true) & 0x3fff };
+    if (kind === 'VP8L') {
+      const bits = view.getUint32(21, true);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+  }
+  try {
+    return pngSize(bytes);
+  } catch {
+    throw new Error('not a PNG or WebP file');
+  }
+}
+
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 /** The images that a page of the site shows, as written: `![alt](path)` outside code. */
@@ -213,14 +288,16 @@ export function imagesOf(text: string): string[] {
 
 /**
  * Every capture a page or a site source still waits for: one `capture-pending: <file>` marker, a comment the site does not show,
- * per picture to be taken from the candidate (PUB-003, U3-D2). Each one fails the check, and with it the release gate.
+ * per picture to be taken from the candidate (PUB-003, U3-D2). Each one fails the check, and with it the release gate; a marker
+ * that no capture mode takes (captureCommandOf) fails it even with --allow-pending.
  */
 export function pendingCaptures(pages: { page: string; text: string }[]): { where: string; message: string }[] {
   return pages.flatMap(({ page, text }) =>
-    [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => ({
-      where: page,
-      message: `${PENDING}${match[1]} is still to be taken from the candidate`,
-    })),
+    [...text.matchAll(/capture-pending:\s*(\S+)/g)].flatMap((match) => [
+      { where: page, message: `${PENDING}${match[1]} is still to be taken from the candidate` },
+      // a marker no capture mode takes would stay pending for ever: that fails even a rehearsal
+      ...(captureCommandOf(match[1]!) ? [] : [{ where: page, message: `no capture mode takes ${match[1]}` }]),
+    ]),
   );
 }
 
@@ -267,14 +344,14 @@ export function checkManifest(
         message: 'the picture differs from the one the manifest recorded: capture it again with `bun run docs:screenshots`',
       });
     try {
-      const size = pngSize(bytes);
+      const size = imageSize(bytes);
       if (size.width !== image.width || size.height !== image.height)
         problems.push({
           where: path,
           message: `the picture is ${size.width}x${size.height}, the manifest says ${image.width}x${image.height}`,
         });
     } catch {
-      problems.push({ where: path, message: 'is not a PNG file' });
+      problems.push({ where: path, message: 'is not a PNG or WebP file' });
     }
   }
   for (const image of recorded) {
@@ -528,6 +605,75 @@ function captureScreens(): void {
   }
 }
 
+/** Runs one journey of the IDE package with the given environment, and fails unless it passed. */
+function runJourney(journey: string, env: Record<string, string>, what: string): void {
+  const run = spawnSync('bun', ['run', 'scripts/run-journeys.ts'], {
+    cwd: join(ROOT, 'packages/zplc-ide'),
+    env: { ...process.env, ZPLC_JOURNEY_ONLY: journey, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+  });
+  if (run.status !== 0 || !journeyPassed(run.stdout, journey)) {
+    process.stderr.write(`${run.stdout}\n${run.stderr}\n`);
+    throw new Error(`the journey "${journey}" did not pass ${what}, so no picture is written`);
+  }
+}
+
+/**
+ * The pictures of what 2.1 adds (`--site`): journeys 73 and 72 run once per language, the frames of the plant in motion become
+ * one animated WebP, and this script hashes every picture into the manifest. ZPLC_DOC_SHOTS_OUT writes them below another
+ * folder than docs/static/img and leaves the manifest alone (a trial run of the mode).
+ */
+function captureSite(): void {
+  const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
+  mkdirSync(cache, { recursive: true });
+  const scratch = mkdtempSync(join(cache, 'docs-site-shots-'));
+  const out = process.env.ZPLC_DOC_SHOTS_OUT ?? join(ROOT, IMAGE_DIR);
+  try {
+    for (const locale of EDITOR_LOCALES) {
+      const env = { ZPLC_DOC_SHOTS: scratch, ZPLC_DOC_SHOTS_LOCALE: locale };
+      runJourney(SITE_JOURNEY, env, `in ${locale}`);
+      runJourney(BOARD_JOURNEY, env, `in ${locale}`);
+    }
+    const commit = git(['rev-parse', 'HEAD']);
+    const images: ManifestImage[] = [];
+    const keep = (file: string, step: string, bytes: Uint8Array) => {
+      mkdirSync(join(out, file, '..'), { recursive: true });
+      writeFileSync(join(out, file), bytes);
+      images.push({ file, step, sha256: sha256(bytes), bytes: bytes.length, ...imageSize(bytes), commit });
+    };
+    for (const locale of EDITOR_LOCALES) {
+      const language = `interface in ${locale === 'en' ? 'English' : 'Spanish'}`;
+      for (const { shot, files, step } of SITE_PICTURES) {
+        const taken = join(scratch, `${shot}-${locale}.png`);
+        if (!existsSync(taken)) throw new Error(`the journeys took no ${shot}-${locale}.png`);
+        for (const base of files) keep(`${base}-${locale}.png`, `${step}, ${language}`, readFileSync(taken));
+      }
+      const frames = Array.from({ length: SITE_MOTION.frames }, (_, index) =>
+        join(scratch, `${SITE_MOTION.shot}-${locale}-${String(index).padStart(2, '0')}.webp`),
+      );
+      const missing = frames.filter((frame) => !existsSync(frame));
+      if (missing.length > 0) throw new Error(`the journey took no ${missing.join(', ')}`);
+      const motion = animateWebp(
+        frames.map((frame) => new Uint8Array(readFileSync(frame))),
+        SITE_MOTION.frameMs,
+      );
+      keep(`${SITE_MOTION.file}-${locale}.webp`, `The plant in motion, running the solution of its lesson, ${language}`, motion);
+    }
+    if (process.env.ZPLC_DOC_SHOTS_OUT) {
+      console.log(`docs-screenshots: ${images.length} pictures of the site written to ${out} (the manifest is unchanged)`);
+      return;
+    }
+    const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest;
+    const ours = new Set(images.map((image) => image.file));
+    manifest.images = [...manifest.images.filter((image) => !ours.has(image.file)), ...images];
+    writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    console.log(`docs-screenshots: ${images.length} pictures of the site of ${commit.slice(0, 8)} written below ${IMAGE_DIR}`);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /** The editor pictures: the helper of the IDE package takes them, this script hashes them into the manifest. */
 function captureEditors(): void {
   const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
@@ -676,5 +822,6 @@ if (import.meta.main) {
   if (process.argv.includes('--editors')) captureEditors();
   else if (process.argv.includes('--learn')) captureLearn();
   else if (process.argv.includes('--screens')) captureScreens();
+  else if (process.argv.includes('--site')) captureSite();
   else capture();
 }

@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
 import {
+  captureCommandOf,
   checkManifest,
   failingProblems,
+  imageSize,
   imagesOf,
   JOURNEY,
   LEARN_JOURNEY,
@@ -192,12 +194,12 @@ describe('a capture still to be taken fails the check until it is taken from the
           'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
           'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
       },
-      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-motion.webp (PUB-003)' },
+      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-in-motion-en.webp (PUB-003)' },
     ]);
     expect(problems).toEqual([
       { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
       { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
-      { where: landing, message: 'capture pending: landing/plant-motion.webp is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/plant-in-motion-en.webp is still to be taken from the candidate' },
     ]);
   });
 
@@ -232,5 +234,44 @@ describe('a capture still to be taken fails the check until it is taken from the
 
   it('finds nothing on a page with no marker', () => {
     expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
+  });
+});
+
+// Precondition 2 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): every picture a page or a site source waits
+// for is taken by a capture command of this tool, so the capture run from the candidate can take them all.
+describe('the capture commands', () => {
+  it('fail even a rehearsal for a marker that no capture mode takes', () => {
+    const problems = pendingCaptures([
+      { page: 'docs/docs/p.md', text: '<!-- capture-pending: screens/guide-en.png -->\n<!-- capture-pending: elsewhere/x.png -->' },
+    ]);
+    expect(failingProblems(problems, true)).toEqual([{ where: 'docs/docs/p.md', message: 'no capture mode takes elsewhere/x.png' }]);
+    expect(problems).toHaveLength(3);
+  });
+
+  it('name the command of each family of pictures', () => {
+    expect(captureCommandOf('editors/st-en-dark.png')).toBe('bun run docs:screenshots -- --editors');
+    expect(captureCommandOf('learn/lesson-checked-es.png')).toBe('bun run docs:screenshots -- --learn');
+    expect(captureCommandOf('screens/learn-reading-en.png')).toBe('bun run docs:screenshots -- --screens');
+    expect(captureCommandOf('screens/guide-watch.png')).toBe('bun run docs:screenshots -- --screens');
+    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
+      expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
+    expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
+  });
+});
+
+describe('imageSize', () => {
+  it('reads a PNG and the canvas of an extended WebP', () => {
+    const png = new Uint8Array(24);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    new DataView(png.buffer).setUint32(16, 1440);
+    new DataView(png.buffer).setUint32(20, 900);
+    expect(imageSize(png)).toEqual({ width: 1440, height: 900 });
+    // RIFF, size, WEBP, VP8X, chunk size 10, flags and reserved, then the canvas width and height minus one (24 bits each)
+    const webp = Buffer.concat([
+      Buffer.from('RIFF\x16\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00', 'latin1'),
+      Buffer.from([0x02, 0, 0, 0, 0x77, 0x05, 0x00, 0x6f, 0x02, 0x00]),
+    ]);
+    expect(imageSize(new Uint8Array(webp))).toEqual({ width: 1400, height: 624 });
+    expect(() => imageSize(new Uint8Array([1, 2, 3]))).toThrow('not a PNG or WebP file');
   });
 });

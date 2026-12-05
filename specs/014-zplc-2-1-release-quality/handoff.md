@@ -82,7 +82,7 @@ Measured at `77dfb9af`: the site is published by `.github/workflows/deploy-docs.
 
 1. **PUB-005**: propose how the site turns to 2.1 with the release and not with the merge that comes before it, and whether the pages of 2.0 are kept.
 2. **PUB-001**: each item of the scope list names its pages in English and in Spanish, with the check that fails when one is missing.
-3. **PUB-002 to PUB-004** close with the candidate: the page of what is new, the generated pages and the captures made again, and the site presenting 2.1.
+3. **PUB-002 to PUB-004** close with the candidate: the page of what is new, the generated pages and the captures made again, and the site presenting 2.1. The captures are taken from the candidate C and enter as the docs-only commit D, which carries the tag (`cut-plan.md`).
 
 ### 4.4 BAR and the polish tool
 

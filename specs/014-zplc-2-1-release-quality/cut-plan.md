@@ -1,0 +1,109 @@
+# The cut of 2.1.0 (plan B)
+
+**Status**: the owner's decision of 2026-12-05, choice B. The tag goes on the docs commit D, not on the candidate C.
+Agents prepare and check; the owner tags and publishes. No agent creates a tag, a release or a pull request, publishes a
+draft, or dispatches a deploy.
+
+## 1. Why B
+
+- The release comes out of the run of its own tag (REL-016 of spec 011): `.github/workflows/release.yml` builds every
+  installer from the tagged commit and creates the draft only from that run (`release.yml:16-19`, `:900-926`).
+- RCN-006 asks for the documentation captures inside the cut, with the version, the compiler version and the changelog.
+- With the tag on C (choice A), the tagged commit still holds `capture-pending:` markers. A publishing run fails on them
+  in `validate-version` (`release.yml:90-96`, checked by `tools/ci/release-gate.test.ts:80-110`), and the site would be
+  built from the tag without its pictures (`deploy-docs.yml:9-11`, `:111`). The capture gate is not loosened.
+- So the installers are made again from D. An earlier note (logbook L1163) said the captures could enter "without
+  rebuilding the installers"; that was wrong and is replaced by this plan.
+
+## 2. The two commits
+
+| Commit | What it holds |
+|---|---|
+| C, the candidate | Everything of 2.1.0: version 2.1.0 (no rc) in every package (`bun run check:versions`), the compiler version, the CHANGELOG, the release notes, and the 48 `capture-pending:` markers still in place |
+| D, the docs commit | A child of C with only the captures: docs images under `docs/static/img/`, `docs/static/img/manifest.json`, and each page or site source that loses its markers. A marker is removed, or replaced by the one line that shows its picture |
+
+D is a docs-only commit. Its installers differ from those of C only because they are built again.
+
+## 3. Preconditions in C
+
+These are code or text, so they must be in C; D cannot carry them (guard a).
+
+1. The scope list of FRZ-001 shows nothing open but the rows of the cut (`scope.md`).
+2. **Done.** Every marked picture has a capture command in `tools/docs/capture-screenshots.ts` (`captureCommandOf`; `--check` fails for a marker without one, even
+   with `--allow-pending`): the 20 `editors/*` with `--editors`, the
+   4 `learn/lesson-checked-*` with `--learn`, and the 8 `screens/*`, 12 `whats-new/*` and 4 `landing/plant-*` with
+   `--site`. `--site` runs journey 73 (`packages/zplc-ide/scripts/journeys/siteCaptures.ts`, the first lesson of the
+   Structured Text plant path) and journey 72 (the board picture) once per language; the plant in motion is an
+   animated WebP made from the frames Chromium writes (`tools/docs/webp.ts`). `ZPLC_DOC_SHOTS_OUT=<folder>` runs the
+   mode into a scratch folder and leaves the manifest alone.
+3. **Done.** Each source that shows a picture shows it from one line, so D only swaps each marker for at most one line
+   in one of the three forms `check-cut.ts` accepts, with nothing else on the line:
+   `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX, or
+   a data entry `<key>: '<picture>',`. The 28 pictures of the landing page wait in
+   `docs/src/components/LandingPage/captures.js`, one marker each, where D writes their entries (`stEn:
+   'editors/st-en.png',`). The render code removed by 0fa55dbf4 and 3002f7e42 is back in `Hero.js`, `Languages.js`,
+   `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
+   are listed) and no picture while it is pending, as today (`tools/docs/landing_page.test.ts`). The Markdown pages
+   take the Markdown image form.
+
+## 4. The steps
+
+| # | Step | Who | Done when |
+|---|---|---|---|
+| 1 | Fix C: the commit of section 2, on the integration branch, pushed | agent, owner names C | `bun run check:versions` passes on C; C is written into the logbook |
+| 2 | Rehearsal of C: dispatch `release.yml` with `version` 2.1.0, `rehearsal` ticked, on the branch at C | owner | the run is green; it lists the pending captures in its summary (`--allow-pending`, `release.yml:96`) and publishes nothing (`scripts/release/resolve-release.ts:6-7`, `:63`); the installers are the `release-bundle-*-preview` artifacts (`release.yml:1190`, `:1319`, `:1456`) |
+| 3 | RCN-002: the journeys on the rehearsal installers, Linux under xvfb and Windows | agent | the journey report of each installer, no failure |
+| 4 | UXV-009, the final pass, whole, on the rehearsal installers (guard e) | agent, the owner reads the sheets | the sheets; a blocker gives a new C and the plan starts again at step 1 (RCN-005) |
+| 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C |
+| 6 | The capture run from a clean checkout of C (guard b) | agent | `bun run docs:screenshots` (the default run, which writes the manifest's `commit` and `productVersion`) and every capture command of precondition 2, en and es, light and dark where the page shows both; `manifest.json` names C with `worktreeClean: true` and records the version of C |
+| 7 | Make D: each marker removed or swapped for its picture line; `bun tools/docs/capture-screenshots.ts --check` (no `--allow-pending`) and `bun run check:docs` pass; one `docs:` commit on C, pushed | agent | D is pushed and written into the logbook |
+| 8 | Guards a and b: `bun tools/ci/release/check-cut.ts --candidate <C> --docs <D>` | agent, then owner | it prints `git diff --name-status C D` and `cut: D differs from C only in captures`, exit 0. Any `refused:` line stops the cut |
+| 9 | The pull request of C..D into `master`, merged without squash or rebase, so D itself reaches `master` | owner | D is on `master` with the hash checked at step 8 |
+| 10 | The tag: `v2.1.0` on D, pushed | owner | the tag run of `release.yml` passes `validate-version` with no pending capture and creates the **draft** (`release.yml:900-926`) |
+| 11 | Guard c: RCN-002 and D-30 again, on the installers of the draft (step 3 by the agent, step 5's five journeys by the owner) | agent and owner | the same reports as steps 3 and 5, on the draft's files |
+| 12 | The owner's first launch: the first-run check on a real Mac and a real Windows machine, and the records of gate 6 on the draft's firmware images (REL-016, HIL-009, `handoff.md` row 9) | owner | the records exist |
+| 13 | Publication: the owner publishes the draft | owner | `deploy-docs.yml` builds the site from the tag (`:9-11`, `:111`) and `update-channels.yml` runs (`:13-14`); the site is checked at its public address (PUB-005) |
+
+## 5. Guards
+
+- **a. D is only captures.** `tools/ci/release/check-cut.ts` (test `tools/ci/release/check-cut.test.ts`) lists
+  `git diff --name-status --no-renames C D`, from the root of the repository whatever the working folder, and refuses,
+  naming each path, anything that is not:
+  - a picture under `docs/static/img/` (`.png`, `.webp`, `.jpg`, `.jpeg`) whose bytes are a PNG, WebP or JPEG;
+  - the capture manifest;
+  - a modified text file under `docs/` whose every hunk removes only whole `capture-pending:` marker lines and blank
+    lines (ASCII spaces and tabs only), and adds blank lines and, per removed marker, at most one line in a form of
+    precondition 3 that shows that marker's picture.
+
+  A mode change, a type change (a symbolic link, a submodule), a binary file outside the pictures, and a D that does
+  not descend from C are refused too. It runs at step 8; the owner can run it again before step 10. It is not wired
+  into a workflow: the tag run cannot know C, and the step is one command.
+- **b. The manifest names C; the captures show 2.1.0.** The capture tool records `git rev-parse HEAD` and the version of
+  the root `package.json` (`capture-screenshots.ts:378-384`, `:437`, `:514`, `:566`), and the application it captures is
+  built from that checkout. So the capture run of step 6 runs on a clean checkout of C, which already says 2.1.0 (the
+  rehearsal of step 2 refuses a version that differs from `package.json`, `resolve-release.ts:57-60`). `check-cut.ts`
+  refuses a picture of D that the manifest records from another commit, a manifest whose `productVersion` is not the
+  version of C's `package.json`, and a C whose version has a prerelease label.
+- **c.** Steps 3 and 5 run again on the installers of the draft (step 11), before the owner's first launch (step 12).
+- **d.** Section 6.
+- **e.** UXV-009 runs on the rehearsal installers of C (step 4), before the captures (step 6).
+
+## 6. When the first launch fails with the tag pushed (guard d)
+
+A pushed tag only makes a draft. The tag run creates the release with `gh release create --draft --verify-tag` and
+refuses to touch a published one (`release.yml:921-926`); every upload checks that the release is still a draft
+(`release.yml:1215`, `:1344`, `:1481`, `:1595`). The site and the update channels move only when a person publishes
+(`deploy-docs.yml:9-11`, `update-channels.yml:13-14`). So a failure at step 11 or 12 has reached nobody.
+
+A published tag never moves. The path:
+
+1. The draft of v2.1.0 is not published, and the tag `v2.1.0` stays on D, unmoved.
+2. If the failure is not in the code (a runner, an upload, a signing service), the owner keeps the draft and runs
+   `release.yml` again on the same tag with the rehearsal unticked (`resolve-release.ts:63-66`). The run refreshes
+   that draft (`release.yml:921-923`); had the draft been deleted, it would create a new one (`release.yml:925`).
+   Steps 11 and 12 then run again on the new files.
+3. If the failure is in the code, the owner deletes the draft (the release only, keeping the tag), so it cannot be
+   published by mistake; `v2.1.0` then names a version that was never released. The fix goes through a branch and
+   `master` as usual, and 2.1.1 is cut from it with this same plan: C' with version 2.1.1, its rehearsal, UXV-009 on
+   what the fix touches, the captures again from C' (they must show 2.1.1), D', the tag `v2.1.1`. The CHANGELOG of
+   2.1.1 says that 2.1.0 was tagged and not published.

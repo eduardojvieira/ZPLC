@@ -1,4 +1,5 @@
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { CAPTURED, landingCaptures } from './captures';
 
 // The text of the landing page, in English and in Spanish. Every claim here is backed by a file of the repository; the list
 // is in docs/design/content-outline.md. tools/docs/check_capability_claims.ts and tools/ci/product-name.ts read this file.
@@ -188,6 +189,14 @@ const landingPageContent = {
         'IEC 61131-3 defines two text languages and three graphical ones. ZPLC gives each its editor, and all five compile to ' +
         'the same bytecode, so you pick the language that fits the job.',
       tabsLabel: 'IEC 61131-3 languages',
+      // the text of each editor capture, in the order of the items; shown only once captures.js lists the capture
+      alts: [
+        'The Structured Text editor of ZPLC with the Blinky example.',
+        'The Instruction List editor of ZPLC with the Blinky example.',
+        'The Ladder Diagram editor of ZPLC with the Blinky example: four rungs and a toolbox of contacts and coils.',
+        'The Function Block Diagram editor of ZPLC with the Blinky example: two timers and logic gates.',
+        'The Sequential Function Chart editor of ZPLC with the Blinky example.',
+      ],
       features: [
         {
           title: 'Completion and navigation',
@@ -231,6 +240,11 @@ const landingPageContent = {
     },
     debug: {
       title: 'Test it on your computer first',
+      // the capture of the simulator, shown only once captures.js lists it
+      shotAlt:
+        'The ZPLC application running the first lesson of the plant path in the simulator: the program with its live values ' +
+        'beside the plant in 3D.',
+      caption: 'The first plant lesson in the simulator: live values on the code, and the plant moving beside it.',
       lead:
         'The simulator is the ZPLC runtime itself, compiled for your computer and bundled with the application. Run a program, ' +
         'stop it where you want, step through it and read every value. You need no board on the desk.',
@@ -278,6 +292,8 @@ const landingPageContent = {
     },
     learn: {
       title: 'Learn PLC programming without buying a PLC',
+      // the capture of a lesson, shown only once captures.js lists it
+      captureAlt: 'The first lesson of Learn open beside the editor, after Check passed.',
       lead:
         'The course has 113 lessons in 20 modules, 14 of them in two languages (Structured Text or Ladder), in English and Spanish, and ' +
         'it needs no earlier knowledge. Begin with one of the two paths from zero, Ladder diagram or Structured Text; two more ' +
@@ -611,6 +627,14 @@ const landingPageContent = {
         'IEC 61131-3 define dos lenguajes de texto y tres gráficos. ZPLC da a cada uno su editor, y los cinco se compilan al mismo ' +
         'código de bytes, de modo que usted elige el lenguaje que conviene al trabajo.',
       tabsLabel: 'Lenguajes IEC 61131-3',
+      alts: [
+        'El editor de texto estructurado de ZPLC con el ejemplo Blinky.',
+        'El editor de lista de instrucciones de ZPLC con el ejemplo Blinky.',
+        'El editor de diagrama de escalera de ZPLC con el ejemplo Blinky: cuatro peldaños y una caja de herramientas con ' +
+          'contactos y bobinas.',
+        'El editor de diagrama de bloques de función de ZPLC con el ejemplo Blinky: dos temporizadores y compuertas lógicas.',
+        'El editor de diagrama funcional secuencial de ZPLC con el ejemplo Blinky.',
+      ],
       features: [
         {
           title: 'Autocompletado y navegación',
@@ -670,6 +694,10 @@ const landingPageContent = {
     },
     debug: {
       title: 'Pruébelo primero en su computadora',
+      shotAlt:
+        'La aplicación ZPLC con la primera lección de la ruta de la planta en el simulador: el programa con sus valores en vivo ' +
+        'junto a la planta en 3D.',
+      caption: 'La primera lección de la planta en el simulador: valores en vivo sobre el código y la planta en movimiento al lado.',
       lead:
         'El simulador es el propio runtime de ZPLC, compilado para su computadora e incluido con la aplicación. Ejecute un ' +
         'programa, deténgalo donde quiera, avance paso a paso y lea cada valor. No necesita ninguna placa sobre la mesa.',
@@ -721,6 +749,7 @@ const landingPageContent = {
     },
     learn: {
       title: 'Aprenda a programar PLC sin comprar un PLC',
+      captureAlt: 'La primera lección de Aprender abierta junto al editor, después de que Comprobar pasó.',
       lead:
         'El curso tiene 113 lecciones en 20 módulos, 14 de ellas en dos lenguajes (texto estructurado o escalera), en inglés y en ' +
         'español, y no exige conocimientos previos. Empiece por una de las dos rutas desde cero, diagrama de escalera o texto ' +
@@ -928,20 +957,22 @@ const landingPageContent = {
   },
 };
 
-/** The content of one locale, with the data that both locales share. */
-export function getLandingPageContent(locale) {
+/**
+ * The content of one locale, with the data that both locales share and the captures that are taken (captures.js): a capture
+ * still pending is undefined, and its section shows no picture.
+ */
+export function getLandingPageContent(locale, captured = CAPTURED) {
   const lang = locale in landingPageContent ? locale : 'en';
   const content = landingPageContent[lang];
+  const shots = landingCaptures(lang, captured);
   const { strip } = content.portability;
   return {
     ...content,
     hero: {
       ...content.hero,
       links: content.hero.links.map((label, index) => ({ label, to: heroLinks[index] })),
-      // The plant in motion is not captured yet; one marker per expected file:
-      // capture-pending: landing/plant-in-motion-en.webp (PUB-003)
-      // capture-pending: landing/plant-in-motion-es.webp (PUB-003)
-      plantMotion: null,
+      // the plant in motion (an animated WebP), once captures.js lists it; null while it is pending
+      plantMotion: shots.plantInMotion ?? null,
       // a still of the first plant lesson (docs/static/img/landing/README.md), shown while plantMotion is null
       plantStill: `landing/plant-belt-to-sensor-${lang}.png`,
     },
@@ -963,19 +994,23 @@ export function getLandingPageContent(locale) {
         ...item,
         id: languageIds[index],
         to: `/docs/reference/language-${languageIds[index]}`,
+        shot: shots.editor(languageIds[index]),
+        alt: content.languages.alts[index],
       })),
     },
     learn: {
       ...content.learn,
+      shot: shots.lessonChecked,
       modules: content.learn.modules.map((title, index) => ({ number: index, title, level: moduleLevels[index] })),
       plants: plantIds.map((plant) => ({ ...plant, ...content.learn.plants[plant.key] })),
     },
+    debug: { ...content.debug, shot: shots.plantAtSpeed },
   };
 }
 
-export function useLandingPageContent() {
+export function useLandingPageContent(captured = CAPTURED) {
   const { i18n } = useDocusaurusContext();
-  return getLandingPageContent(i18n.currentLocale);
+  return getLandingPageContent(i18n.currentLocale, captured);
 }
 
 /** A string with spans between backticks, as text and `<code>` elements. */
