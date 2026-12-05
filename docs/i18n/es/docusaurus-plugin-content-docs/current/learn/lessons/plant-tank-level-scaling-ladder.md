@@ -19,7 +19,7 @@ Escale con cuadros de función el nivel crudo de un tanque, un número entero de
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [Control de nivel de un tanque](../../plant/scenes/tank-level-control.md)
 - Requisitos previos: [analog-scaling-integer](./analog-scaling-integer.md), [plant-timed-tank](./plant-timed-tank.md)
 

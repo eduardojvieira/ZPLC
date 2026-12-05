@@ -83,7 +83,27 @@ caption: El jabón y el enjuague se suceden. Go se puede soltar enseguida, porqu
 
 Observe que `Go` se suelta mucho antes de que termine el paso de jabón. El bit de paso recuerda que la secuencia está en marcha, así que no hace falta mantener presionado el pulsador.
 
-## Errores frecuentes
+## Ejemplo resuelto
+
+Siga la ficha durante un lavado completo del lavadero de arriba. ZPLC ejecuta los ocho peldaños de arriba abajo en cada ciclo de escaneo: el peldaño 1 inicia el lavado, los peldaños 2 y 3 pasan del jabón al enjuague, el peldaño 4 termina el enjuague, los peldaños 5 y 6 son los temporizadores y los peldaños 7 y 8 accionan los rociadores. Los tiempos son los de la ejecución mostrada arriba.
+
+| Tiempo | Qué pasa en el ciclo de escaneo                                                                                                                                          | `StepSoap` | `StepRinse` | `Soap` | `Rinse` |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ----------- | ------ | ------- |
+| antes  | Ningún bit de paso está en ON, así que los peldaños 7 y 8 mantienen apagados los dos rociadores.                                                                         | OFF        | OFF         | OFF    | OFF     |
+| 0,5 s  | Se pulsa `Go` y los dos contactos normalmente cerrados del peldaño 1 conducen: activa `StepSoap`. El peldaño 7, más abajo en el mismo ciclo de escaneo, enciende `Soap`. | ON         | OFF         | ON     | OFF     |
+| 1,5 s  | Se vuelve a pulsar `Go`. El contacto normalmente cerrado de `StepSoap` está abierto, así que el peldaño 1 no hace nada.                                                  | ON         | OFF         | ON     | OFF     |
+| 2,51 s | `SoapTimer.Q` está en ON. El peldaño 2 activa `StepRinse` y el peldaño 3 desactiva `StepSoap`. Después los peldaños 7 y 8 apagan `Soap` y encienden `Rinse`.             | OFF        | ON          | OFF    | ON      |
+| 4,52 s | `RinseTimer.Q` está en ON. El peldaño 4 desactiva `StepRinse` y no activa ningún otro paso: el lavado terminó.                                                           | OFF        | OFF         | OFF    | OFF     |
+
+```ld-figure
+src: reading/car-wash.ld.json
+rung: 4
+caption: El último paso termina solo con una desactivación. Después no queda ningún paso activo, así que el peldaño 1 puede iniciar otro lavado.
+```
+
+Lea cada fila con la regla de la ficha. Antes de los 0,5 s y después de los 4,52 s ningún bit de paso está en ON: la máquina está en reposo y espera a `Go`. En todas las demás filas hay exactamente un bit de paso en ON. En la fila de los 2,51 s los dos peldaños de transición actúan en el mismo ciclo de escaneo, así que las salidas escritas debajo de ellos nunca ven los dos pasos en ON.
+
+## Errores comunes
 
 > [!WARNING]
 > Dos bits de paso en ON a la vez es el error clásico de las secuencias. En una ejecución del lavadero sin el peldaño que desactiva el paso de jabón, `Soap` y `Rinse` estuvieron en ON a la vez desde los 2,51 s, y `Soap` nunca pasó a OFF. En otra ejecución, en que el peldaño de arranque no comprobaba que no hubiera un paso activo y `Go` siguió pulsado, los dos volvieron a estar en ON a la vez desde los 2,52 s.

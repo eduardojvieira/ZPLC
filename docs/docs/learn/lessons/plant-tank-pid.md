@@ -19,7 +19,7 @@ Hold the level of a tank at a set point with PID_Compact, keep it there when the
 - Estimated time: 40 minutes
 - Languages: ST
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [Tank level control](../../plant/scenes/tank-level-control.md)
 - Prerequisites: [plant-tank-level-scaling](./plant-tank-level-scaling.md)
 

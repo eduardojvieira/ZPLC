@@ -19,7 +19,7 @@ Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON e
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [Tanque temporizado](../../plant/scenes/timed-tank.md)
 - Requisitos previos: [timers-on-delay-off-delay](./timers-on-delay-off-delay.md)
 
