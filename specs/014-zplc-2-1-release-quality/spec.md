@@ -252,7 +252,7 @@ The documentation and the published site describe 2.1 whole, in both languages, 
 - **RCN-003** Board evidence MUST exist for two board families before the first candidate (JRN-006).
 - **RCN-004** The candidate MUST be signed as decision D-34 says.
 - **RCN-005** A second candidate is built only for a blocker.
-- **RCN-006** The release is cut with the version, the compiler version, the changelog and the documentation captures in one change, after the scope list of FRZ-001 shows nothing open.
+- **RCN-006** The release is cut with the version, the compiler version, the changelog and the documentation captures in one change, after the scope list of FRZ-001 shows nothing open. The change is the candidate C and the docs-only commit D that adds the captures to it; the tag goes on D, so the installers are built again from D and checked again before the first launch (`cut-plan.md`, owner decision of 2026-12-05).
 
 ### LNG: Standard functions in FBD and Ladder
 The ids continue the numbering of spec 011, whose LNG-028 is the last (D-37). The requirements live here because they are 2.1.0 scope: this spec's index counts them, and the gate of spec 011 stays as 2.0 left it. Today FBD places 8 of the 297 functions the compiler registers (`getAllFnNames()`) and Ladder has 15 boxes; the 289 missing are 240 conversions `<FROM>_TO_<TO>` and 49 named functions (bits, strings, trigonometry, arithmetic, logarithms, rounding, scaling, system and `MUX`). The plan is `plan-lng.md`.
