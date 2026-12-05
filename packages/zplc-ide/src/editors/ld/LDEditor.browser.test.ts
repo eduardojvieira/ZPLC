@@ -299,7 +299,8 @@ describe('the Ladder editor header in a narrow editor (UXV-004)', () => {
         `(async () => { const region = document.querySelector('[data-ld-cursor-at], [aria-keyshortcuts="F1"][role="region"]'); ` +
           `region.style.flex = 'none'; region.style.width = '400px'; await new Promise((r) => requestAnimationFrame(() => ` +
           `requestAnimationFrame(r))); const fit = [...region.querySelectorAll('button')].find((b) => b.textContent.trim() === ` +
-          `${JSON.stringify(fit)}); const area = fit.parentElement.closest('.overflow-hidden'); const edge = area.getBoundingClientRect(); ` +
+          `${JSON.stringify(fit)}); const area = fit.parentElement.closest('.overflow-hidden'); ` +
+          `const edge = area.getBoundingClientRect(); ` +
           `return [...fit.parentElement.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return ` +
           `r.right > edge.right + 0.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent.trim()); })()`,
       );
