@@ -56,7 +56,7 @@ import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
 import { saveAllDocuments } from '../store/saveAll';
-import { hasEditedScene, saveEditedScenes, usePlantEdit } from '../plant/editSession';
+import { saveEditedScenes, sceneToSave } from '../plant/editSession';
 import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
 import { confirmAction } from '../store/actionConfirm';
@@ -253,9 +253,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   // The handlers below report their own failure in the console, so buttons and shortcuts start them with `void` and do not wait.
   const handleSaveFile = async () => {
-    // With the plant document active, Save is the save of its scene (FLW-005); with any other document active it is that document's.
-    const plantScene = usePlantEdit.getState().sceneRef ?? usePlantChoice.getState().shown?.key;
-    if (usePlantDocument.getState().active && plantScene && hasEditedScene(plantScene)) {
+    // With the plant document or the plant map active, Save is the save of its scene (FLW-005); with any other document, that document's.
+    const plantScene = sceneToSave(usePlantChoice.getState().shown?.key);
+    if (plantScene) {
       const { names, failed } = await saveEditedScenes(plantScene);
       const name = names[0] ?? plantScene;
       useNotifications.getState().report(

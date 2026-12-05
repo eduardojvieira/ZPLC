@@ -16,6 +16,7 @@ import { createSceneEditor, type SceneEditor } from './editor/model';
 import { saveProjectScene, saveScene } from './persistence/sceneFiles';
 import { registerSaveAllParticipant, type SaveAllResult } from '../store/saveAll';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
+import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
 
 export interface PlantEditSession {
@@ -178,6 +179,16 @@ export function hasEditedScene(ref: string): boolean {
   const { editor, mapEditor, sceneRef, hadMap, baseline, unsaved } = usePlantEdit.getState();
   if (editor && mapEditor && sceneRef === ref) return textsOf(editor, mapEditor, hadMap).text !== baseline;
   return ref in unsaved;
+}
+
+/**
+ * The scene Save writes (FLW-005): the one being edited, else `shown`, when the active document is the plant document or the plant map
+ * editor, whose bindings are saved with the scene, and that scene has edits. Null leaves Save to the active file.
+ */
+export function sceneToSave(shown: string | undefined): string | null {
+  const ref = usePlantEdit.getState().sceneRef ?? shown;
+  const plantActive = usePlantDocument.getState().active || useConfigEditors.getState().active === 'plantMap';
+  return ref !== undefined && plantActive && hasEditedScene(ref) ? ref : null;
 }
 
 const sceneFileName = (name: string) => name.replace(/[^A-Za-z0-9._ -]/g, '-').slice(0, 64);
