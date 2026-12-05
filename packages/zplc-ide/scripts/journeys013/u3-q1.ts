@@ -66,8 +66,9 @@ const barMisses: string[] = [];
 /** From the command bar (Ctrl+Alt+C), backward and then forward, to the control `test` names. */
 async function fromCommandBar(app: App, what: string, test: string, limit = 120): Promise<number> {
   const toBar = async () => {
-    if (await focusIs(app, inCommandBar)) return;
     const from = await app.eval<string>(FOCUS);
+    // Read after `from`: Run (F5) moves the focus to Pause a moment later, and a press from the bar goes back by design (G5).
+    if (await focusIs(app, inCommandBar)) return;
     await app.press('Ctrl+Alt+C');
     const reached = await app
       .until('the focus in the command bar', async () => (await focusIs(app, inCommandBar)) || undefined, 3_000)
