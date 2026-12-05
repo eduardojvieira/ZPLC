@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { setupDom, stubProjectLoader } from '../test/dom';
+import { isFocused, setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
@@ -139,6 +139,20 @@ describe('view.focusCommandBar', () => {
       await focusStaysOn(editor);
     });
   }
+
+  it('UX-025 a second press goes back to where the focus was just before it entered the bar, not to an older jump', async () => {
+    dom.render(<Harness />);
+    const editor = dom.screen.getByLabelText('Code editor');
+    const plantTab = dom.screen.getByRole('button', { name: 'Plant' });
+    const build = dom.screen.getByRole('button', { name: 'Build' });
+    plantTab.focus();
+    press(plantTab, chord); // an earlier jump from the Plant tab, never pressed back
+    await dom.waitFor(() => expect(dom.screen.getByRole('toolbar').contains(document.activeElement)).toBe(true));
+    editor.focus(); // the person goes back to the editor another way
+    build.focus(); // F5: the bar's Pause takes the focus programmatically (Toolbar.tsx pendingExecutionFocusRef)
+    press(build, chord);
+    await dom.waitFor(() => expect(isFocused(editor)).toBe(true));
+  });
 
   it('a view command that takes the focus later leaves it in the command bar when Ctrl+Alt+C came first', async () => {
     dom.render(<Harness />);
