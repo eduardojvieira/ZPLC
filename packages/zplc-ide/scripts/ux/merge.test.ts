@@ -162,6 +162,43 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(sheet).toMatch(/Module 2:[^<]*<\/li><li>exercise/);
   });
 
+  test('UXV-003 the unchecked lists move to paged side files under 8 MB, each capture points to its own, and nothing is lost', () => {
+    const root = cacheFolder();
+    // 12 captures of about 1 MB of unchecked entries each: about 12 MB in all, more than one file may hold
+    const entries = (at: number) => Array.from({ length: 9000 }, (_, n) => ({ where: `div.row-${at}-${n} > span`, reason: 'covered' }));
+    const captures = Array.from({ length: 12 }, (_, at) =>
+      record(`dialog.palette--open--${1000 + at}x900-light-en`, 'dialog.palette', 'open', `${1000 + at}x900-light-en`, {
+        unchecked: entries(at),
+      }),
+    );
+    const out = join(root, 'merged');
+
+    mergeRuns([run(root, 'a', captures, { build: 'abc' })], out);
+
+    for (const file of readdirSync(out)) expect(statSync(join(out, file)).size).toBeLessThan(8 * 1024 * 1024);
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as {
+      captures: Array<CaptureRecord & { uncheckedIn?: string }>;
+    };
+    const sides = readdirSync(out).filter((file) => /^unchecked-dialogs-\d+\.json$/.test(file));
+    expect(sides.length).toBeGreaterThan(1);
+    for (const capture of manifest.captures) {
+      expect(capture.unchecked).toBeUndefined();
+      expect(sides).toContain(capture.uncheckedIn!);
+      const side = JSON.parse(readFileSync(join(out, capture.uncheckedIn!), 'utf8')) as Record<string, unknown>;
+      expect(side[capture.name]).toEqual(entries(Number(capture.condition.slice(0, 4)) - 1000));
+    }
+  });
+
+  test('UXV-003 any written file of 8 MB or more fails the merge', () => {
+    const root = cacheFolder();
+    const huge = Array.from({ length: 90000 }, (_, n) => ({
+      where: `div.row-${n} > span > b`,
+      reason: 'hidden by its scroller or outside',
+    }));
+    const one = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en', { unchecked: huge });
+    expect(() => mergeRuns([run(root, 'a', [one], { build: 'abc' })], join(root, 'merged'))).toThrow(/unchecked-dialogs-01\.json .*8 MB/);
+  });
+
   test('UXV-003 the same capture name in two runs is an error, and a merge of runs of two builds is too', () => {
     const root = cacheFolder();
     const one = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
