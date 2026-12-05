@@ -1,5 +1,5 @@
 /** The signals of the scene with type and direction, and a bind control for each (SCN-011, SCN-012, SCN-014). Props only. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n';
 import { Button, NumberField, Select, TextField } from '../../ui';
 import type { PlantSignalDef } from '../contracts';
@@ -33,6 +33,14 @@ function Row(
   const { signal, point, error, disabled } = props;
   const { t } = useT();
   const [text, setText] = useState(point ?? '');
+  // The field follows the binding when it changes elsewhere (Undo, Redo, Unbind), unless the person has typing in it not yet bound.
+  const typing = useRef(false);
+  useEffect(() => {
+    if (typing.current && point !== text.trim()) return;
+    typing.current = false;
+    setText(point ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [point]);
   const scaled = signal.type !== 'BOOL';
   // The engineering range and unit belong to the part (PLT-003): shown, never typed, when the part declares them.
   const fixed = scaled && signal.range ? signal.range : undefined;
@@ -81,7 +89,10 @@ function Row(
             value={text}
             disabled={disabled}
             error={error}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              typing.current = true;
+              setText(e.target.value);
+            }}
             onKeyDown={(e) => e.key === 'Enter' && bind()}
           />
           {scaled && (

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { bindCommands, getCommandState, runCommand } from '../bus';
 import type { CommandHandler } from '../bus';
 import { t } from '../../i18n';
-import { usePlantEdit } from '../../plant/editSession';
+import { recordedSteps, usePlantEdit } from '../../plant/editSession';
 import { requestFeedBoard } from '../../store/ioModeStatus';
 import { useConfigEditors } from '../../store/useConfigEditors';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -57,28 +57,39 @@ const isPlainField = (element: Element | null): boolean =>
 /** The forms of the plant: the plant map, the scene editor, the part form of the Inspector and the signal list of the Plant activity. */
 const PLANT_FORM = '[data-plant-map-editor], [data-plant-editor], [data-plant-signal-list], section[aria-labelledby$="plant-editor-form"]';
 
-// What a field of a plant form held when it took the focus or was applied with Enter: only typing since then is its own history.
-const settled = new WeakMap<Element, string>();
-const settle = (event: Event): void => {
-  const field = event.target;
-  if (event instanceof KeyboardEvent && event.key !== 'Enter') return;
-  if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.closest(PLANT_FORM))
-    settled.set(field, field.value);
+const isPlantField = (target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.closest(PLANT_FORM) !== null;
+
+// The plant form fields that hold typing not yet applied: marked by the person's input, cleared only when an Enter or leaving the field
+// applied it, that is when the session recorded a step. A refused value stays typing; a value the model resyncs is not typing.
+const typed = new WeakSet<Element>();
+const markTyped = (event: Event): void => {
+  if (isPlantField(event.target)) typed.add(event.target);
+};
+let applying: { field: Element; steps: number } | null = null;
+// Window capture runs before the form's own Enter and blur handlers, window bubble after them.
+const beforeApply = (event: Event): void => {
+  if (isPlantField(event.target) && (event.type === 'focusout' || (event as KeyboardEvent).key === 'Enter'))
+    applying = { field: event.target, steps: recordedSteps() };
+};
+const afterApply = (event: Event): void => {
+  if (applying?.field === event.target && recordedSteps() !== applying.steps) typed.delete(event.target as Element);
+  applying = null;
 };
 
 /**
- * Whether Undo and Redo are the focused field's own: a plain text field, unless it is a field of a plant form with nothing typed since
- * it was applied, whose last change is then a step of the plant edit (a binding, a part property: SCN-010, SHL-009).
+ * Whether Undo and Redo are the focused field's own: a plain text field, unless it is a field of a plant form with no typing that is not
+ * applied, whose last change is then a step of the plant edit (a binding, a part property: SCN-010, SHL-009).
  */
 const fieldHistory = (element: Element | null): boolean => {
   if (!isPlainField(element)) return false;
   const field = element as HTMLInputElement | HTMLTextAreaElement;
-  return !(field.closest(PLANT_FORM) && settled.get(field) === field.value);
+  return !isPlantField(field) || typed.has(field);
 };
 
 /**
  * Undo and Redo of the Edit menu go, in this order, to: a focused plain text field (its own history, which on macOS the menu key is
- * what reaches), except a plant form field with nothing typed since it was applied; the plant edit session, when the plant document
+ * what reaches), except a plant form field with no typing that is not applied; the plant edit session, when the plant document
  * or the plant map editor is the active view and a scene is being edited (SCN-010); the focused code editor; the active visual editor;
  * and the code editor that is shown. The code editor's module is loaded when it is asked for: a code editor that has the focus has
  * loaded it already.
@@ -149,13 +160,19 @@ function undoKeys(event: KeyboardEvent): void {
 export function usePlantEditCommands(): void {
   useEffect(() => {
     window.addEventListener('keydown', undoKeys);
-    window.addEventListener('focusin', settle, true);
-    window.addEventListener('keydown', settle, true);
+    window.addEventListener('input', markTyped, true);
+    for (const type of ['keydown', 'focusout']) {
+      window.addEventListener(type, beforeApply, true);
+      window.addEventListener(type, afterApply);
+    }
     const unbind = bindCommands(plantEditHandlers());
     return () => {
       window.removeEventListener('keydown', undoKeys);
-      window.removeEventListener('focusin', settle, true);
-      window.removeEventListener('keydown', settle, true);
+      window.removeEventListener('input', markTyped, true);
+      for (const type of ['keydown', 'focusout']) {
+        window.removeEventListener(type, beforeApply, true);
+        window.removeEventListener(type, afterApply);
+      }
       unbind();
     };
   }, []);

@@ -71,6 +71,10 @@ function textsOf(editor: SceneEditor, mapEditor: MapEditor, hadMap: boolean): { 
   return { file, map: bound ? JSON.stringify(map) : '', text: JSON.stringify([file, bound ? map : null]) };
 }
 
+let recorded = 0;
+/** How many edits the session has recorded as steps so far: a form tells from it whether what it applied was taken. */
+export const recordedSteps = (): number => recorded;
+
 export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, get) => {
   // The map editor knows the signals it was built with: when parts change them, it is rebuilt with the bindings kept.
   const signalKey = (editor: SceneEditor) =>
@@ -88,6 +92,7 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   let undoable: Step[] = [];
   let redoable: Step[] = [];
   const record = (step: Step) => {
+    recorded += 1;
     undoable.push(step);
     redoable = [];
   };
