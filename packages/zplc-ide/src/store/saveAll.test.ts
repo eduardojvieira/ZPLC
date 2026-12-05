@@ -36,6 +36,7 @@ afterEach(() => {
     projectConfigDirty: original.projectConfigDirty,
     saveAllFiles: original.saveAllFiles,
     saveProjectConfig: original.saveProjectConfig,
+    showSettings: original.showSettings,
   });
   useConfigEditors.getState().reset();
 });
@@ -99,5 +100,15 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     const calls = stage([file('a', true)], true);
     expect(await saveActiveConfiguration()).toBeNull();
     expect(calls).toEqual({ files: 0, config: 0 });
+  });
+
+  it('with the project Settings view active Save saves zplc.json and no program, or says there is nothing', async () => {
+    const calls = stage([file('a', true)], false);
+    useIDEStore.setState({ showSettings: true });
+    expect(await saveActiveConfiguration()).toBe('nothing');
+    useIDEStore.setState({ projectConfigDirty: true });
+    expect(await saveActiveConfiguration()).toEqual({ name: 'zplc.json', saved: true });
+    expect(calls).toEqual({ files: 0, config: 1 });
+    expect(useIDEStore.getState().loadedFiles.get('a')?.isModified).toBe(true);
   });
 });
