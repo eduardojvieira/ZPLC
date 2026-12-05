@@ -6,7 +6,9 @@ import type { PlantSceneFile } from './contracts';
 import { createPlantCore } from './core/plantCore';
 import { parseScene } from './core/scene';
 await mock.module('../utils/projectLoader', () => projectLoaderStub());
-const { usePlantEdit } = await import('./editSession');
+const { usePlantEdit, sceneToSave } = await import('./editSession');
+const { usePlantDocument } = await import('../store/usePlantDocument');
+const { useConfigEditors } = await import('../store/useConfigEditors');
 
 const SCENES = join(import.meta.dir, '../../plant-scenes');
 const sceneOf = (id: string): PlantSceneFile => {
@@ -19,6 +21,8 @@ afterEach(() => {
   usePlantEdit.getState().setRunning(false);
   usePlantEdit.getState().end();
   usePlantEdit.setState({ unsaved: {} });
+  usePlantDocument.getState().close();
+  useConfigEditors.getState().reset();
 });
 
 describe('the plant edit session (SCN-008, PLS-005)', () => {
@@ -107,5 +111,23 @@ describe('the plant edit session (SCN-008, PLS-005)', () => {
     for (const name of fresh) expect(known).toContain(`signals.${name}`);
     // ...and the bindings it had are kept
     expect(Object.keys(edit().mapEditor!.map().signals)).toEqual(bound);
+  });
+  it('FLW-005 Save writes the edited scene when the active document is the plant document or the plant map editor', () => {
+    const scene = sceneOf('belt-to-sensor');
+    const edit = usePlantEdit.getState;
+    edit().begin({ scene, map: null }, 'project');
+    usePlantDocument.getState().show();
+    expect(sceneToSave(undefined)).toBeNull(); // nothing edited yet
+    edit().editor!.remove(scene.parts[0]!.id);
+    expect(sceneToSave(undefined)).toBe('project');
+    // the plant map editor shown in the other group: its bindings are saved with the scene
+    useConfigEditors.getState().show('plantMap');
+    usePlantDocument.getState().deselect();
+    expect(sceneToSave(undefined)).toBe('project');
+    // another configuration editor or a file shown: Save is that document's
+    useConfigEditors.getState().show('tasks');
+    expect(sceneToSave(undefined)).toBeNull();
+    useConfigEditors.getState().deselect();
+    expect(sceneToSave(undefined)).toBeNull();
   });
 });
