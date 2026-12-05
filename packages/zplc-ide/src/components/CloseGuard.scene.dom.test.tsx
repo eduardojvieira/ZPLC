@@ -33,7 +33,7 @@ afterAll(() => {
 
 const { useIDEStore } = await import('../store/useIDEStore');
 const { usePlantEdit } = await import('../plant/editSession');
-const { saveAllDocuments, offerPlantMapSave } = await import('../store/saveAll');
+const { saveAllDocuments, offerPlantMapSave, usePlantMapSave } = await import('../store/saveAll');
 const { CloseGuard } = await import('./CloseGuard');
 const { NavigatorDialogs } = await import('../navigator/NewObjectMenu');
 const { closeProjectCommand, useNavigatorRequests } = await import('../navigator/navigatorRequests');
@@ -234,6 +234,7 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
   afterEach(() => {
     for (const name of Object.keys(files)) delete files[name];
     usePlantChoice.getState().show(undefined);
+    usePlantMapSave.setState({ offer: null });
   });
 
   it('the window close guard is told dirty as soon as a binding is made', async () => {
@@ -247,6 +248,22 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     await saveAllDocuments();
     await dom.settle();
     expect(dirtyCalls.at(-1)).toBe(false);
+  });
+
+  it('a binding survives leaving the map tab: it stays unsaved, shows again, and Save all writes it', async () => {
+    useIDEStore.setState({ isProjectOpen: true, directoryHandle: root, loadedFiles: new Map(), projectConfigDirty: false });
+    showProject();
+    const view = dom.render(mapEditor());
+    await dom.settle();
+    await bind(view);
+    view.rerender(createElement('div')); // another tab of the group: the editor area renders only the active view
+    await dom.settle();
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+    view.rerender(mapEditor());
+    await dom.settle();
+    expect(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }).hasAttribute('disabled')).toBe(false);
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
   });
 });
 
