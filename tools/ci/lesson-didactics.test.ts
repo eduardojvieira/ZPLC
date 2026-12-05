@@ -260,7 +260,7 @@ describe('rules, each failing when broken', () => {
     expect(offending(base([lesson('a', facts('Use A + B.'))]))).toEqual([]);
   });
 
-  test('answer: the two written exceptions drop only their fragment, in their lesson, and give a reason', () => {
+  test('answer: the written exceptions drop only their fragment, in their lesson, and give a reason', () => {
     const facts = (objective: string, addedStatements: string[]) => ({
       addedLines: [],
       addedStatements,
@@ -281,7 +281,12 @@ describe('rules, each failing when broken', () => {
     ).toBe('Cycle<4 AND Ready (en)');
     // The exception belongs to its lesson: the same fragment in another lesson is a leak.
     expect(offending(base([lesson('a', facts('Try NOT GuardClosed AND LeftHand.', guard))]))).toEqual(['a:answer']);
-    expect(Object.keys(ANSWER_EXCEPTIONS).sort()).toEqual(['boolean-logic-two-hand-guard', 'plant-xyz-palletizing']);
+    expect(Object.keys(ANSWER_EXCEPTIONS).sort()).toEqual([
+      'boolean-logic-two-hand-guard',
+      'plant-change-scene',
+      'plant-change-scene-ladder',
+      'plant-xyz-palletizing',
+    ]);
     for (const exceptions of Object.values(ANSWER_EXCEPTIONS))
       for (const { reason } of exceptions) expect(reason).toContain('specification, not the fix');
   });
@@ -355,8 +360,9 @@ describe('rules, each failing when broken', () => {
 
   test('grows: a written exception holds for its lesson, its path and its statement count, and gives a reason', () => {
     const statements = (id: string) => GROWS_EXCEPTIONS[id]!.statements;
+    // A graphic starter offends from its first rung, so a Ladder exception of one or two rungs is still needed in another path.
     const run = (id: string, count: number, paths: { id: string; lessons: string[] }[]) =>
-      evaluate(base([lesson(id, { starter: { statements: count, graphic: false } })], { paths }))[0]!.offences.grows;
+      evaluate(base([lesson(id, { starter: { statements: count, graphic: true } })], { paths }))[0]!.offences.grows;
     for (const id of Object.keys(GROWS_EXCEPTIONS)) {
       const st = { id: GROWS_EXCEPTIONS[id]!.path, lessons: [id] };
       expect(run(id, statements(id), [st])).toBeUndefined();
@@ -369,10 +375,20 @@ describe('rules, each failing when broken', () => {
     }
     expect(run('a', 5, [{ id: 'st', lessons: ['a'] }])).toBeDefined();
     expect(Object.keys(GROWS_EXCEPTIONS).sort()).toEqual([
+      'blinky-ladder-timer-feedback',
       'conveyor-two-parts-diagnosis',
       'first-blink-simulation',
+      'ld-diagnosis-debugger',
+      'ld-final-project',
       'pedestrian-crossing-states',
+      'plant-change-scene',
+      'plant-change-scene-ladder',
+      'plant-fault-actions',
+      'plant-manual-auto-ladder',
+      'plant-production-line',
+      'set-reset-alarm-latch-ladder',
       'st-strings',
+      'tank-level-fault-reset-ladder',
     ]);
   });
 

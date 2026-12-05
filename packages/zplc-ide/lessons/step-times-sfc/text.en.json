@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "Which step should the wait measure? Try measuring another step and see what happens.",
-      "checkpoint": "The time of a step is zero while the step is not active, so a condition on another step's time never becomes true and the chart waits forever. The times here are scan-exact examples for the {{t:10}} ms task; a real gate takes its warning times from its safety requirements."
+      "checkpoint": "The time of a step is zero while the step is not active, so a condition on another step's time never becomes true and the chart waits forever. The times here are scan-exact examples for the {{t:10}} ms task."
     }
   ],
   "hints": [

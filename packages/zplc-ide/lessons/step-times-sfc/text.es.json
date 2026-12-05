@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿Qué paso debe medir la espera? Pruebe a medir otro paso y vea qué ocurre.",
-      "checkpoint": "El tiempo de un paso es cero mientras el paso no está activo, así que una condición sobre el tiempo de otro paso nunca se hace verdadera y el diagrama espera para siempre. Los tiempos de aquí son ejemplos exactos en ciclos para la tarea de {{t:10}} ms; una puerta real toma sus tiempos de aviso de sus requisitos de seguridad."
+      "checkpoint": "El tiempo de un paso es cero mientras el paso no está activo, así que una condición sobre el tiempo de otro paso nunca se hace verdadera y el diagrama espera para siempre. Los tiempos de aquí son ejemplos exactos en ciclos para la tarea de {{t:10}} ms."
     }
   ],
   "hints": [

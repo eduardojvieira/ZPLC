@@ -83,6 +83,26 @@ caption: Soap and rinse follow each other. Go can be released at once, because t
 
 Notice that `Go` is released long before the soap step ends. The step bit remembers that the sequence is running, so the button does not need to be held.
 
+## Worked example
+
+Follow the token through one wash of the car wash above. ZPLC runs the eight rungs from top to bottom on every scan: rung 1 starts the wash, rungs 2 and 3 move from soap to rinse, rung 4 ends the rinse, rungs 5 and 6 are the timers, and rungs 7 and 8 drive the sprayers. The times are those of the run shown above.
+
+| Time   | What happens in the scan                                                                                                                  | `StepSoap` | `StepRinse` | `Soap` | `Rinse` |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------- | ------ | ------- |
+| before | No step bit is on, so rungs 7 and 8 keep both sprayers off.                                                                               | OFF        | OFF         | OFF    | OFF     |
+| 0.5 s  | `Go` is pressed and both normally closed contacts of rung 1 conduct: it sets `StepSoap`. Rung 7, lower in the same scan, turns `Soap` on. | ON         | OFF         | ON     | OFF     |
+| 1.5 s  | `Go` is pressed again. The normally closed contact of `StepSoap` is open, so rung 1 does nothing.                                         | ON         | OFF         | ON     | OFF     |
+| 2.51 s | `SoapTimer.Q` is on. Rung 2 sets `StepRinse` and rung 3 resets `StepSoap`. Rungs 7 and 8 then turn `Soap` off and `Rinse` on.             | OFF        | ON          | OFF    | ON      |
+| 4.52 s | `RinseTimer.Q` is on. Rung 4 resets `StepRinse` and sets no other step: the wash is over.                                                 | OFF        | OFF         | OFF    | OFF     |
+
+```ld-figure
+src: reading/car-wash.ld.json
+rung: 4
+caption: The last step ends with a reset only. No step is on afterwards, so rung 1 can start a new wash.
+```
+
+Read each row for the rule of the token. Before 0.5 s and after 4.52 s no step bit is on: the machine is idle and waits for `Go`. In every other row exactly one step bit is on. In the row at 2.51 s the two transition rungs act in the same scan, so the outputs written below them never see both steps on.
+
 ## Common mistakes
 
 > [!WARNING]

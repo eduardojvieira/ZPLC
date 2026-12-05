@@ -28,11 +28,14 @@ describe('LRN-035 course pages: a page for every module and lesson, generated fr
 
   it('says whether the lesson opens on a reading page, so the Ladder path can be told from the other lessons', () => {
     const page = (id: string) => PAGES.find((entry) => entry.path === `learn/lessons/${id}.md`)!;
-    const read = LESSON_INDEX.lessons.find((entry) => 'reading' in entry && entry.reading)!;
-    const plain = LESSON_INDEX.lessons.find((entry) => !('reading' in entry && entry.reading))!;
-    expect(page(read.id).body('en')).toContain('- Reading page: yes');
-    expect(page(plain.id).body('en')).toContain('- Reading page: no');
-    expect(page(read.id).body('es')).toContain('- Página de lectura: sí');
+    // Every lesson has a reading page since 2026-12-05: each page is checked against its own package, not one of each kind.
+    for (const lesson of LESSON_INDEX.lessons) {
+      const read = 'reading' in lesson && Boolean(lesson.reading);
+      const en = `- Reading page: ${read ? 'yes' : 'no'}`;
+      const es = `- Página de lectura: ${read ? 'sí' : 'no'}`;
+      expect([lesson.id, page(lesson.id).body('en')]).toEqual([lesson.id, expect.stringContaining(en)]);
+      expect([lesson.id, page(lesson.id).body('es')]).toEqual([lesson.id, expect.stringContaining(es)]);
+    }
   });
 
   it('writes the Spanish page from the Spanish text of the package, not the English one', () => {

@@ -19,7 +19,7 @@ Wire the level loop of a tank as a function block diagram: a PID_Compact block b
 - Estimated time: 40 minutes
 - Languages: FBD
 - Tracks: Simulation
-- Reading page: no
+- Reading page: yes
 - Plant: [Tank level control](../../plant/scenes/tank-level-control.md)
 - Prerequisites: [plant-tank-pid](./plant-tank-pid.md)
 

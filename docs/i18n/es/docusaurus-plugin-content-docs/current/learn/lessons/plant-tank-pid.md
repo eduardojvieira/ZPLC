@@ -19,7 +19,7 @@ Mantenga el nivel de un tanque en una consigna con PID_Compact, consérvelo cuan
 - Tiempo estimado: 40 minutos
 - Lenguajes: ST
 - Rutas: Simulación
-- Página de lectura: no
+- Página de lectura: sí
 - Planta: [Control de nivel de un tanque](../../plant/scenes/tank-level-control.md)
 - Requisitos previos: [plant-tank-level-scaling](./plant-tank-level-scaling.md)
 

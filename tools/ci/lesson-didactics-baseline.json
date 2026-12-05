@@ -1,20 +1,3 @@
 {
-  "offences": [
-    "blinky-ladder-timer-feedback:grows",
-    "ld-diagnosis-debugger:grows",
-    "ld-final-project:grows",
-    "ld-sequence-step-bits:reading-parts",
-    "plant-change-scene-ladder:grows",
-    "plant-change-scene:grows",
-    "plant-fault-actions:grows",
-    "plant-manual-auto-ladder:grows",
-    "plant-production-line:grows",
-    "plant-tank-level-scaling-ladder:reading",
-    "plant-tank-pid-fbd:reading",
-    "plant-tank-pid:reading",
-    "plant-timed-tank-ladder:reading",
-    "set-reset-alarm-latch-ladder:grows",
-    "step-times-sfc:scope",
-    "tank-level-fault-reset-ladder:grows"
-  ]
+  "offences": []
 }
