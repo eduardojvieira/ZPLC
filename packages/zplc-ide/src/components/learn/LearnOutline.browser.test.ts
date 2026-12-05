@@ -134,7 +134,8 @@ describe('the outline and a quiz in a narrow column (UXV truncated and spill)', 
     const outside = await app.eval<string[]>(
       `(() => { const section = document.querySelector('#quiz-harness section').getBoundingClientRect(); ` +
         `return [...document.querySelectorAll('#quiz-harness [role="radio"]')].filter((answer) => ` +
-        `answer.getBoundingClientRect().right > section.right + 0.5 || answer.scrollWidth > answer.clientWidth).map((answer) => answer.textContent); })()`,
+        `answer.getBoundingClientRect().right > section.right + 0.5 || answer.scrollWidth > answer.clientWidth)` +
+        `.map((answer) => answer.textContent); })()`,
     );
     expect(outside).toEqual([]);
   });

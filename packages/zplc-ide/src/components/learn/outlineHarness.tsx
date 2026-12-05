@@ -61,7 +61,10 @@ export function mountQuiz(width: number): void {
             correct: true,
             feedback: 'Correcto.',
           },
-          { text: 'Porque el ciclo de escaneo se detiene cuando se suelta el pulsador y la salida conserva su último valor.', feedback: 'No.' },
+          {
+            text: 'Porque el ciclo de escaneo se detiene cuando se suelta el pulsador y la salida conserva su último valor.',
+            feedback: 'No.',
+          },
         ],
       }}
     />,

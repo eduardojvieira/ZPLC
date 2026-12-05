@@ -107,7 +107,8 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
         aria-expanded={row.expandable ? row.expanded : undefined}
         aria-current={row.current ? 'true' : undefined}
         aria-disabled={row.state === 'locked' ? 'true' : undefined}
-        className="ui-treeitem flex items-center gap-1.5 py-0.5"
+        // a wrapped title keeps the chevron, the state mark and its text on its first line; one line still fills the row height
+        className="ui-treeitem flex items-start gap-1.5 py-[calc((var(--row-height)-1.25rem)/2)]"
         style={{ paddingInlineStart: `${(row.level - 1) * 1}rem` }}
         onClick={() => {
           setFocusId(row.id);
@@ -115,22 +116,26 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
         }}
         onKeyDown={(event) => onKeyDown(event, row)}
       >
-        <span aria-hidden="true" className="ui-tree-twisty">
+        <span aria-hidden="true" className="ui-tree-twisty h-5 items-center">
           {row.expandable ? row.expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} /> : null}
         </span>
         {Icon && row.state && (
-          <span data-outline-state-icon={row.state} className="shrink-0">
+          <span data-outline-state-icon={row.state} className="flex h-5 shrink-0 items-center">
             <Icon size={12} aria-hidden="true" />
           </span>
         )}
         {/* a title wraps rather than being shortened, so every word of it can be read (UXV truncated) */}
-        <span className={row.kind === 'lesson' ? 'min-w-0 flex-1 break-words' : 'min-w-0 flex-1 break-words font-medium'}>{row.label}</span>
+        <span
+          className={row.kind === 'lesson' ? 'min-w-0 flex-1 break-words leading-5' : 'min-w-0 flex-1 break-words leading-5 font-medium'}
+        >
+          {row.label}
+        </span>
         {row.state && (
-          <span data-outline-state-text className="shrink-0 text-xs text-[var(--color-surface-400)]">
+          <span data-outline-state-text className="shrink-0 text-xs leading-5 text-[var(--color-surface-400)]">
             {t(`learn.state.${row.state}` as MessageKey)}
           </span>
         )}
-        {row.current && <span className="shrink-0 text-xs font-medium">{t('u3Learn.outline.current')}</span>}
+        {row.current && <span className="shrink-0 text-xs leading-5 font-medium">{t('u3Learn.outline.current')}</span>}
       </div>
     );
     return (
