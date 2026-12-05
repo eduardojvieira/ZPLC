@@ -5,6 +5,8 @@
  * window colour (UX-016).
  */
 import { useEffect } from 'react';
+import { flushSync } from 'react-dom';
+import { announce } from '../utils/announce';
 import { currentLocale, t } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { useAppSettings } from '../store/useAppSettings';
@@ -34,6 +36,30 @@ const WORKS_IN_TEXT_FIELDS: ReadonlySet<string> = new Set<CommandId>([
   'file.save',
 ]);
 
+const FOCUSABLE = 'button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Save from a text field (FLW-005): the field first applies what was typed, as leaving it does (its blur), so Save writes it. A field
+ * that stays shows the focus again; one that closes on apply (a comment edited in place) gives it to what shows the text now. A value
+ * the field refuses stays in it, marked invalid: then nothing is saved and the person is told.
+ */
+function saveFromField(field: HTMLInputElement | HTMLTextAreaElement): void {
+  const ancestors: HTMLElement[] = [];
+  for (let at = field.parentElement; at; at = at.parentElement) ancestors.push(at);
+  flushSync(() => field.blur());
+  if (field.isConnected) field.focus();
+  else {
+    const near = ancestors.find((element) => element.isConnected);
+    (near?.matches(FOCUSABLE) ? near : near?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+  }
+  if (field.isConnected && field.getAttribute('aria-invalid') === 'true') {
+    const name = field.labels?.[0]?.textContent?.trim() || field.getAttribute('aria-label') || field.name;
+    announce(t('toolbarMsg.fieldRefused', { name }), 'assertive');
+    return;
+  }
+  runCommand('file.save');
+}
+
 const isTextField = (target: EventTarget | null): boolean => {
   const tag = (target as HTMLElement | null)?.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA';
@@ -52,6 +78,11 @@ export function useCommandShortcuts(): void {
       const inField = isTextField(event.target);
       const result = matcher.handle(event);
       if (result.id === null || (inField && !WORKS_IN_TEXT_FIELDS.has(result.id))) return;
+      if (inField && result.id === 'file.save') {
+        event.preventDefault();
+        saveFromField(event.target as HTMLInputElement | HTMLTextAreaElement);
+        return;
+      }
       // A shortcut runs the handler whatever the state: the handler says in the console what is missing. A command nobody bound
       // (the toolbar is not mounted on the Welcome screen) leaves the key alone.
       if (runCommand(result.id) === 'ran') event.preventDefault();
