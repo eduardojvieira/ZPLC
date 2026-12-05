@@ -11,7 +11,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 - `glossary`: 0 of 127 lessons break it
 - `reading-parts`: 1 of 127 lessons break it
 - `answer`: 0 of 127 lessons break it
-- `grows`: 10 of 127 lessons break it
+- `grows`: 0 of 127 lessons break it
 - `scope`: 1 of 127 lessons break it
 - `machine`: 0 of 127 lessons break it
 - constructs of the compiler support matrix without an explainer: none
@@ -24,7 +24,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 4 | `ld-scan-cycle` | 1 | LD | 15 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 5 | `scan-cycle-one-scan-memory` | 1 | ST | 10 | yes | 15 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 6 | `st-if-then-else` | 1 | ST | 12 | yes | 10 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 7 | `blinky-ladder-timer-feedback` | 1 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 1 in ladder | ok | ok |
+| 7 | `blinky-ladder-timer-feedback` | 1 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 8 | `blink-structured-text` | 1 | ST | 15 | yes | 3 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 9 | `ld-no-nc-contacts` | 2 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 10 | `ld-series-parallel` | 2 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -33,7 +33,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 13 | `set-reset-alarm-latch` | 2 | ST | 15 | yes | 2 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 14 | `motor-start-stop-safe` | 2 | ST | 20 | yes | 23 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 15 | `boolean-logic-two-hand-guard-ladder` | 2 | LD | 20 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 16 | `set-reset-alarm-latch-ladder` | 2 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 2 in ladder | ok | ok |
+| 16 | `set-reset-alarm-latch-ladder` | 2 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 17 | `boolean-logic-two-hand-guard-fbd` | 2 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 18 | `boolean-logic-two-hand-guard-il` | 2 | IL | 15 | yes | 5 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 19 | `set-reset-alarm-latch-il` | 2 | IL | 15 | yes | 7 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -74,7 +74,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 54 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 55 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 56 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 57 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 6 in ladder | ok | ok |
+| 57 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 58 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 59 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 60 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -89,7 +89,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 69 | `st-global-variables` | 7 | ST | 30 | yes | 13 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 70 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 71 | `function-block-call-il` | 7 | IL | 25 | yes | 3 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 72 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 2 starter statements, last of module 8 in ladder | ok | ok |
+| 72 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 73 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 74 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 75 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 44 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -101,7 +101,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 81 | `modbus-coil-fbd` | 10 | FBD | 25 | yes |  | 21 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 82 | `capstone-packing-station` | 11 | ST | 60 | yes | 5 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 83 | `packing-station-sfc` | 11 | SFC | 60 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 84 | `ld-final-project` | 11 | LD | 60 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 1 starter statements, last of module 11 in ladder | ok | ok |
+| 84 | `ld-final-project` | 11 | LD | 60 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 85 | `plant-belt-to-sensor` | 12 | ST | 20 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 86 | `plant-belt-to-sensor-ladder` | 12 | LD | 20 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 87 | `plant-latch-two-sensors` | 12 | ST | 20 | yes | 6 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -135,13 +135,13 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 115 | `plant-three-level-lifts` | 17 | SFC | 50 | yes |  | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 116 | `plant-lift-stacking` | 17 | ST | 45 | yes | 70 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 117 | `plant-warehouse` | 17 | SFC | 60 | yes |  | 23 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 118 | `plant-production-line` | 17 | ST | 50 | yes | 50 | 34 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 34 starter statements, last of module 17 in plant-st | ok | ok |
+| 118 | `plant-production-line` | 17 | ST | 50 | yes | 50 | 34 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 119 | `plant-estop-interlocks` | 18 | ST | 40 | yes | 7 | 41 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 120 | `plant-estop-interlocks-ladder` | 18 | LD | 40 | yes |  | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 121 | `plant-manual-auto` | 18 | ST | 45 | yes | 23 | 45 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 122 | `plant-manual-auto-ladder` | 18 | LD | 45 | yes |  | 37 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 37 starter statements, last of module 18 in plant-ld | ok | ok |
-| 123 | `plant-fault-actions` | 18 | ST | 45 | yes | 10 | 44 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 44 starter statements, last of module 18 in plant-st | ok | ok |
+| 122 | `plant-manual-auto-ladder` | 18 | LD | 45 | yes |  | 37 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 123 | `plant-fault-actions` | 18 | ST | 45 | yes | 10 | 44 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 124 | `plant-build-belt-scene` | 19 | ST | 25 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 125 | `plant-build-belt-scene-ladder` | 19 | LD | 25 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 26 starter statements, last of module 19 in plant-st | ok | ok |
-| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | 17 starter statements, last of module 19 in plant-ld | ok | ok |
+| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
