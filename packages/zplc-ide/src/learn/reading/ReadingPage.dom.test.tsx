@@ -177,7 +177,8 @@ describe('self-check question (LRN-041)', () => {
   it('UX-028 two quizzes on one page are two sections with different names', () => {
     const quiz = BLOCKS.find((block) => block.type === 'directive' && block.directive.kind === 'quiz')!;
     const other = structuredClone(quiz);
-    if (other.type === 'directive' && other.directive.kind === 'quiz') other.directive.data.question = 'Which contact passes power when its variable is FALSE?';
+    if (other.type === 'directive' && other.directive.kind === 'quiz')
+      other.directive.data.question = 'Which contact passes power when its variable is FALSE?';
     const { container } = dom.render(page([quiz, other]));
     const names = [...container.querySelectorAll('section')].map((section) => section.getAttribute('aria-label'));
     expect(names).toHaveLength(2);

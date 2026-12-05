@@ -13,7 +13,7 @@ export function GuideHeader({
 }) {
   const { t } = useT();
   return (
-    <header className="border-b border-[var(--color-surface-600)] pb-3">
+    <div className="border-b border-[var(--color-surface-600)] pb-3">
       <h2 id="learn-title" tabIndex={-1} className="flex items-center gap-2 text-base font-semibold text-[var(--color-surface-100)]">
         <BookOpen size={17} aria-hidden="true" />
         {title}
@@ -24,6 +24,6 @@ export function GuideHeader({
           : t('u3Guide.positionInModule', { ...position, module: position.module })}
       </p>
       {children}
-    </header>
+    </div>
   );
 }
