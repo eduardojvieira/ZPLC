@@ -86,7 +86,7 @@ export const simulatorCommand = (command: 'debug.pause' | 'debug.stop'): string 
 const typeInEditor = (text: string) =>
   `const { monacoEditor } = await import('/src/components/monacoRuntime.ts'); ` +
   `const model = await until(() => monacoEditor.getEditors().find((e) => e.hasWidgetFocus() || ` +
-  `e.getDomNode()?.offsetParent)?.getModel()); ` +
+  `e.getDomNode()?.offsetParent)?.getModel(), 10000); ` +
   `if (!model) return 'no editor'; ` +
   `model.setValue(model.getValue() + ${js(text)});`;
 const notify = (items: Array<{ kind: string; status: string; title: string; details: string }>) =>
@@ -293,8 +293,12 @@ export const ROUTES: Route[] = [
     surface: 'dialog.unsaved',
     state: 'one file',
     launch: 'unsaved',
+    // main.st modified (by the route before, or here when that route is not in the run), then its tab's close button
+    open: 'src/main.st',
     script: page(
-      `const tab = [...document.querySelectorAll('[id^="editor-tab-"]')].find((t) => t.textContent.includes('main.st')); ` +
+      `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
+        `if (![...useIDEStore.getState().loadedFiles.values()].some((file) => file.isModified)) { ${typeInEditor('\n')} } ` +
+        `const tab = [...document.querySelectorAll('[id^="editor-tab-"]')].find((t) => t.textContent.includes('main.st')); ` +
         `const close = tab?.parentElement?.querySelector('button:not([role="tab"])'); if (!close) return 'no close button'; ` +
         `close.click(); return 'ran';`,
     ),
@@ -309,7 +313,7 @@ export const ROUTES: Route[] = [
     script: page(
       `${typeInEditor('\n')} const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
         `const dirty = await until(() => [...useIDEStore.getState().loadedFiles.values()].filter((file) => file.isModified).length >= ` +
-        `2); ` +
+        `2, 10000); ` +
         // the guard asks only while files are modified; with none it would close the project, so it is not asked then
         `if (!dirty) return 'fewer than two modified files: the guard would not ask'; ` +
         `const { runCommand } = await import('/src/commands/bus.ts'); return runCommand('file.closeProject', { respectEnabled: true });`,
@@ -363,8 +367,20 @@ export const ROUTES: Route[] = [
   },
   // the verdict of the check names where it ran: the simulation
   { surface: 'shell.boundaryBadge', state: 'simulation', launch: 'lesson', marker: present('[data-boundary-badge="simulation"]') },
-  // the check leaves its recorded run in the plant document as a labelled replay (the lab of journey 52)
-  { surface: 'learn.lab', state: 'replay', launch: 'lesson', marker: present('[data-plant-replay]') },
+  // the check leaves its recorded run (the lab of journey 52); the Replay side of the plant document's Live and Replay switch shows it
+  {
+    surface: 'learn.lab',
+    state: 'replay',
+    launch: 'lesson',
+    script: page(
+      `const { translate } = await import('/src/i18n/translate.ts'); ` +
+        `const label = translate(document.documentElement.lang.startsWith('es') ? 'es' : 'en', 'studio.plant.replay'); ` +
+        `if (document.querySelector('[data-plant-replay]')) return 'ran'; ` +
+        `const replay = await until(() => [...document.querySelectorAll('[data-plant-document] button')]` +
+        `.find((b) => b.textContent.trim() === label), 15000); if (!replay) return 'no Replay switch'; replay.click(); return 'ran';`,
+    ),
+    marker: present('[data-plant-replay]'),
+  },
 ];
 
 /** Surfaces left unreached on purpose, with the reason. */
