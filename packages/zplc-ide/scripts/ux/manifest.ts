@@ -151,6 +151,9 @@ export interface CaptureRecord {
   state: string;
   condition: string;
   file: string;
+  /** A lesson capture of a merge (UXV-007): the module of the course it is in, and whether it shows the reading or the exercise. */
+  module?: { number: number; title: string };
+  kind?: LessonKind;
   /** The sheet the capture goes on when it is not a surface of screens.md or a lesson (the 3D set of scripts/plant/uxvSet.ts). */
   area?: string;
   measures: { elements: number; controls: number; texts: number; focusChecked: number; focusUnchecked: number; scene: string };

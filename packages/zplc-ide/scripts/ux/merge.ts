@@ -9,7 +9,8 @@
  * the states no capture shows computed again over the union), the sheets of sheets.ts (`sheet-<area>-NN.html` per section of
  * screens.md, `sheet-lessons-NN.html`, the same per area a run names itself (the 3D set), at most 8 pictures each, under 8 MB with
  * their pictures, and one `index.html` that links them in order), and `defects.md`, the reviewer's list of every measured defect. The manifest
- * also lists the source runs and the build they captured; runs of two builds, or one capture name in two runs, are an error.
+ * also lists the source runs and the build they captured, and every lesson capture carries its `module` (number and title, from
+ * src/generated/lessonIndex.json) and `kind` (reading or exercise), which the lesson sheets show, in course order (UXV-007); runs of two builds, or one capture name in two runs, are an error.
  * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +22,21 @@ import { defectSummary, manifestText, parseScreens, statesNotProduced, type Capt
 import { assertFreshOut, writeIndex, writeSheets, type SheetItem, type WrittenSheet } from './sheets';
 
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
+const LESSON_INDEX = join(import.meta.dir, '..', '..', 'src', 'generated', 'lessonIndex.json');
+
+interface LessonIndex {
+  lessons: Array<{ id: string; module: number; order: number }>;
+  course: { modules: Array<{ id: number; title: { en: string } }> };
+}
+
+/** UXV-007: the module (number and title) and the kind of a lesson capture, `lesson.<id>.<kind>--<condition>`; others unchanged. */
+export function withLesson(capture: CaptureRecord, index: LessonIndex): CaptureRecord {
+  const match = /^lesson\.(.+)\.(reading|exercise)--/.exec(capture.name);
+  const lesson = match && index.lessons.find((candidate) => candidate.id === match[1]);
+  if (!match || !lesson) return capture;
+  const title = index.course.modules.find((module) => module.id === lesson.module)?.title.en ?? '';
+  return { ...capture, module: { number: lesson.module, title }, kind: match[2] as 'reading' | 'exercise' };
+}
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
 
 interface RunManifest {
@@ -70,7 +86,12 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   if (builds.length === 0) notes.push('no run recorded its build: the build is the checkout the merge ran in');
 
   prepareOut(out);
-  const captures = manifests.flatMap((manifest) => manifest.captures);
+  const index = JSON.parse(readFileSync(LESSON_INDEX, 'utf8')) as LessonIndex;
+  const captures = manifests.flatMap((manifest) => manifest.captures).map((capture) => withLesson(capture, index));
+  const lessonOrder = (capture: CaptureRecord) => {
+    const lesson = index.lessons.find((candidate) => capture.name.startsWith(`lesson.${candidate.id}.`));
+    return lesson ? lesson.module * 10000 + lesson.order : Number.MAX_SAFE_INTEGER;
+  };
   captures.forEach((capture) => copyFileSync(join(from.get(capture.name)!, capture.file), join(out, capture.file)));
   const surfaces = parseScreens(readFileSync(SCREENS, 'utf8'));
   writeFileSync(
@@ -93,12 +114,17 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   const areas = [...new Set([...surfaces.map((surface) => surface.area), ...sorted.map(areaOf)])];
   const item = (capture: CaptureRecord): SheetItem => ({
     title: capture.name,
-    lines: capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
+    lines: [
+      ...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []),
+      ...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
+    ],
     pictures: [{ src: capture.file, label: capture.condition }],
   });
   const sheets: WrittenSheet[] = [];
   for (const area of areas) {
     const shown = sorted.filter((capture) => areaOf(capture) === area);
+    // the lessons in course order: module, then the order in the module, then the name
+    if (area === 'Lessons') shown.sort((a, b) => lessonOrder(a) - lessonOrder(b) || (a.name < b.name ? -1 : 1));
     if (shown.length > 0) sheets.push(...writeSheets(out, `sheet-${slug(area)}`, area, shown.map(item)));
   }
   writeIndex(out, `The captures of ${build}`, sheets);
