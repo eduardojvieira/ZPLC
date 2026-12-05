@@ -1459,22 +1459,22 @@ async function main(): Promise<void> {
       );
       await waitFor('LD preset time control', async () =>
         (await page().evaluate(
-          `document.querySelector('[aria-label="Preset time (PT)"]') instanceof HTMLInputElement ? true : undefined`,
+          `document.querySelector('[aria-label="Input PT (TIME)"]') instanceof HTMLInputElement ? true : undefined`,
         )) === true
           ? true
           : undefined,
       );
       assert(
-        (await page().evaluate(`document.querySelector('[aria-label="Preset time (PT)"]')?.value === 'T#500ms'`)) === true,
+        (await page().evaluate(`document.querySelector('[aria-label="Input PT (TIME)"]')?.value === 'T#500ms'`)) === true,
         'LD timer PT must start from the selected element parameters',
       );
       await page().evaluate(
-        `(() => { const input = document.querySelector('[aria-label="Preset time (PT)"]'); if (!(input instanceof HTMLInputElement)) ` +
+        `(() => { const input = document.querySelector('[aria-label="Input PT (TIME)"]'); if (!(input instanceof HTMLInputElement)) ` +
           `return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'T#2s'); ` +
           `input.dispatchEvent(new Event('input', { bubbles: true })); })()`,
       );
       assert(
-        (await page().evaluate(`document.querySelector('[aria-label="Preset time (PT)"]')?.value === 'T#2s'`)) === true,
+        (await page().evaluate(`document.querySelector('[aria-label="Input PT (TIME)"]')?.value === 'T#2s'`)) === true,
         'LD timer PT input did not accept the updated value',
       );
       await page().evaluate(`([...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Save'))?.click()`);
@@ -1492,7 +1492,7 @@ async function main(): Promise<void> {
       await page().evaluate(`document.querySelector(${JSON.stringify('[data-ld-element-id="ton_off"]')})?.focus()`);
       await press(' ');
       await waitFor('reopened LD preset time', async () =>
-        (await page().evaluate(`document.querySelector('[aria-label="Preset time (PT)"]')?.value === 'T#2s' ? true : undefined`)) === true
+        (await page().evaluate(`document.querySelector('[aria-label="Input PT (TIME)"]')?.value === 'T#2s' ? true : undefined`)) === true
           ? true
           : undefined,
       );
