@@ -30,7 +30,7 @@ Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un
 
 Un diagrama de bloques de función muestra un programa como bloques unidos por conexiones. Cada bloque tiene sus entradas a la izquierda y sus salidas a la derecha. Una conexión va de una salida a una entrada y lleva el valor de esa salida en cada ciclo de escaneo. Una salida puede alimentar varias entradas; cada entrada recibe como mucho una conexión.
 
-- Un **bloque de variable** lee o escribe una variable. Escribir un número entero en una variable `REAL` da el mismo valor como `REAL`: así convierte un diagrama el `INT` bruto del tanque, porque no tiene bloque `INT_TO_REAL`.
+- Un **bloque de variable** lee o escribe una variable. Escribir un número entero en una variable `REAL` da el mismo valor como `REAL`: así convierte el proyecto inicial el `INT` bruto del tanque, como lo haría un bloque `INT_TO_REAL`.
 - Un **bloque de constante** da un valor fijo, como `27648.0` o una ganancia.
 - Un bloque de operación, como **DIV**, calcula a partir de sus entradas.
 - Un bloque de función, como **PID_Compact**, conserva su estado entre ciclos de escaneo: su suma del error y su último error.

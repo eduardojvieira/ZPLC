@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "The starter leaves the loop unwired and sends a constant 0.0 to FillCmd: the inlet never opens and the tank stays empty. Draw the six wires from the constants (KP, KI, KD, DT, OUT_MIN, OUT_MAX) first, then the two process wires. Delete the constant 0.0 that feeds FillCmd and connect Pid.OUT to it. The constants carry the reference tuning: change them if you tuned your own in the previous lesson. A diagram has no INT_TO_REAL block: the variable blocks LevelRawR, SetPointRawR and DrainRawR copy each whole number into a REAL variable, and the divisions work on those.",
+      "body": "The starter leaves the loop unwired and sends a constant 0.0 to FillCmd: the inlet never opens and the tank stays empty. Draw the six wires from the constants (KP, KI, KD, DT, OUT_MIN, OUT_MAX) first, then the two process wires. Delete the constant 0.0 that feeds FillCmd and connect Pid.OUT to it. The constants carry the reference tuning: change them if you tuned your own in the previous lesson. The variable blocks LevelRawR, SetPointRawR and DrainRawR copy each whole number into a REAL variable, and the divisions work on those.",
       "checkpoint": "No input of Pid is left open and the diagram has no constant on the FillCmd output."
     },
     {

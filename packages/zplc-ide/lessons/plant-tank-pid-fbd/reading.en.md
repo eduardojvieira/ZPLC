@@ -30,7 +30,7 @@ Notice the raw spans: the tank transmitter reports `0` to `27648` (a common indu
 
 A function block diagram shows a program as blocks joined by wires. Each block has its inputs on the left and its outputs on the right. A wire runs from one output to one input and carries the value of that output on every scan. One output may feed several inputs; each input takes one wire at most.
 
-- A **variable block** reads or writes a variable. Writing a whole number into a `REAL` variable gives the same value as a `REAL`: that is how a diagram converts the raw `INT` of the tank, because it has no `INT_TO_REAL` block.
+- A **variable block** reads or writes a variable. Writing a whole number into a `REAL` variable gives the same value as a `REAL`: that is how the starter converts the raw `INT` of the tank, as an `INT_TO_REAL` block would.
 - A **constant block** gives one fixed value, such as `27648.0` or a gain.
 - An operation block, such as **DIV**, computes from its inputs.
 - A function block, such as **PID_Compact**, keeps its state between scans: its sum of the error and its last error.
