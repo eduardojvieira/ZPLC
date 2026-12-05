@@ -10,6 +10,7 @@ const { useConfigEditors } = await import('../store/useConfigEditors');
 const { CommandPalette } = await import('./CommandPalette');
 const { openPalette, closeSurfaces } = await import('./surfaces');
 const { bindCommands, publishCommandState, resetCommandsForTest } = await import('./bus');
+const { focusSoon } = await import('./bind/layout');
 
 const tree: FileTreeNode = {
   id: 'root',
@@ -96,6 +97,29 @@ describe('the command palette in a DOM (FND-001)', () => {
     dom.fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
     expect(seen).toEqual(['Opener']);
     expect(dom.screen.queryByRole('combobox')).toBeNull();
+    resetCommandsForTest();
+  });
+
+  it('FND-001 the Enter that chooses a command does not cancel the focus the command moves a moment later', async () => {
+    prepare();
+    bindCommands({ 'view.focusOtherGroup': () => focusSoon('#palette-target') });
+    publishCommandState({ projectOpen: true });
+    const { user } = await dom.render(
+      <>
+        <button type="button">Opener</button>
+        <button type="button" id="palette-target">
+          Target
+        </button>
+        <CommandPalette />
+      </>,
+    );
+    dom.screen.getByRole('button', { name: 'Opener' }).focus();
+    dom.act(() => openPalette());
+    const box = dom.screen.getByRole('combobox');
+    await user.type(box, 'focus the other group');
+    await dom.screen.findByRole('option', { name: /Focus the other group/ });
+    dom.fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+    await dom.waitFor(() => expect(document.activeElement?.id).toBe('palette-target'));
     resetCommandsForTest();
   });
 

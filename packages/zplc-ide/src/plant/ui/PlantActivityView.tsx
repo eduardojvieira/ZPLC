@@ -53,7 +53,7 @@ export function PlantActivityView() {
 
   if (!open && !shown)
     return (
-      <div role="region" aria-label={t('shell.activity.plant')}>
+      <div role="region" aria-label={t('plant.activity.region')}>
         <EmptyState
           title={t('plant.activity.empty')}
           description={t('plant.activity.emptyHint')}
@@ -66,7 +66,7 @@ export function PlantActivityView() {
   const state = editing?.editor?.state();
   const locale = currentLocale();
   return (
-    <div role="region" aria-label={t('shell.activity.plant')} className="flex flex-col gap-4 p-2">
+    <div role="region" aria-label={t('plant.activity.region')} className="flex flex-col gap-4 p-2">
       {shown && <h3>{t('plant.activity.sceneName', { name: (state?.scene ?? shown.scene).name })}</h3>}
       <SceneChooser
         value={sceneKey}

@@ -6,6 +6,7 @@ await stubProjectLoader();
 const { resetCommandsForTest } = await import('./bus');
 const { useCommandShortcuts } = await import('./useCommandHost');
 const { useGuideCommands } = await import('./bind/guide');
+const { focusSoon } = await import('./bind/layout');
 const { IconButton } = await import('../ui/Button');
 const { BuildMenu } = await import('../components/ToolbarBuildMenu');
 const { ThemeMenu } = await import('../components/ToolbarThemeMenu');
@@ -42,6 +43,9 @@ function Harness() {
       </div>
       <main>
         <textarea aria-label="Code editor" />
+        <button type="button" id="editor-tab-plant">
+          Plant
+        </button>
       </main>
     </>
   );
@@ -135,4 +139,23 @@ describe('view.focusCommandBar', () => {
       await focusStaysOn(editor);
     });
   }
+
+  it('a view command that takes the focus later leaves it in the command bar when Ctrl+Alt+C came first', async () => {
+    dom.render(<Harness />);
+    const editor = dom.screen.getByLabelText('Code editor');
+    const save = dom.screen.getByRole('button', { name: 'Save' });
+    editor.focus();
+    focusSoon('#editor-tab-plant'); // view.plant from the palette: the Plant tab takes the focus once the palette has closed
+    press(editor, chord);
+    expect(document.activeElement).toBe(save);
+    await focusStaysOn(save);
+  });
+
+  it('a view command still takes the focus to its surface when no key came in between', async () => {
+    dom.render(<Harness />);
+    const editor = dom.screen.getByLabelText('Code editor');
+    editor.focus();
+    focusSoon('#editor-tab-plant');
+    await focusStaysOn(dom.screen.getByRole('button', { name: 'Plant' }));
+  });
 });
