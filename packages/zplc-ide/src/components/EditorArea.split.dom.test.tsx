@@ -105,6 +105,24 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
     expect(useIDEStore.getState().activeFileId).toBe(files[0]!.id);
   });
 
+  it('SHL-006 the focus is on the other group as soon as its command returns, so the next key cannot reach the editor it left', async () => {
+    prepare();
+    dom.render(<EditorArea />);
+    await dom.settle();
+    await dom.act(async () => {
+      runCommand('view.splitRight');
+    });
+    await dom.settle();
+    const left = tab('Motor');
+    left.focus();
+    const target = dom.within(group('first')).getByRole('tab', { selected: true });
+    // no frame passes between the command and the check: a Tab pressed now goes where the focus is
+    dom.act(() => {
+      runCommand('view.focusOtherGroup');
+    });
+    expect(isFocused(target)).toBe(true);
+  });
+
   it('SHL-006 below the compact width the two groups are tabs of one, and widening the window brings the split back', async () => {
     prepare();
     dom.render(<EditorArea />);
