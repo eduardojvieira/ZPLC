@@ -103,9 +103,9 @@ and version when the release is cut (see `RELEASING.md`).
   the bar started at the Plant tab and reached the code editor instead of the plant toolbar.
 - **Ctrl+Alt+C** pressed in the command bar now goes back to where you were just before the focus entered the bar, also
   when Run moved it to **Pause**. Before, it could send you to the place of an older jump, such as a lesson heading.
-- In **Learn**, four tank lessons of module 13 (level scaling and the timed tank in Ladder, the PID loop in Structured
-  Text and in FBD) now have a reading page with the machine, a worked example and a quiz, and the step-bits lesson has
-  a worked example that follows one car wash scan by scan.
+- In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
+  PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
+  lesson has a worked example that follows one car wash scan by scan.
 
 ### Breaking changes
 
