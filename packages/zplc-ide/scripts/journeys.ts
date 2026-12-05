@@ -46,6 +46,7 @@ import { journeysManipulator } from './journeys/plantManipulator';
 import { journeysSorting } from './journeys/plantSorting';
 import { journeysStations } from './journeys/plantStations';
 import { journeysCourse } from './journeys/plantCourse';
+import { journeysSiteCaptures } from './journeys/siteCaptures';
 import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
 import { pause } from './journeyTiming';
@@ -8474,7 +8475,36 @@ export const JOURNEYS: Journey[] = [
     partly: ['DOC-013', 'DOC-004'],
     run: async (app, { project }) => {
       await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-      await openFolder(app, project);
+      // `docs:screenshots -- --site` asks for the board picture of the page of what is new in each language
+      // (ZPLC_DOC_SHOTS_LOCALE); it is taken at the same step and the journey stops there.
+      const board = process.env.ZPLC_DOC_SHOTS_LOCALE === 'es' ? 'es' : process.env.ZPLC_DOC_SHOTS_LOCALE === 'en' ? 'en' : null;
+      if (board === 'es') {
+        await app.eval(
+          `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+            `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+        );
+        await app.cdp.command('Page.reload');
+      }
+      app.answer(project);
+      await app.click(button(translate(board ?? 'en', 'welcome.open.title'), 'contains'), 'the Open project button');
+      await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
+      if (board !== null) {
+        journeyLocale = board;
+        try {
+          const built = await compile(app);
+          assert(built.kind === 'built', `The Pico example does not build: ${built.message}`);
+          const where = translate(board, 'studio.flow.target.title' as keyof typeof en).split(':')[0]!;
+          await app.click(button(where, 'prefix'), 'the target selector');
+          await app.click(menuItem('rpi_pico'), 'the target rpi_pico');
+          // the program in its editor, not the loading text, in the picture
+          await app.until('the code editor', async () => (await app.visible(css('.monaco-editor .view-lines'))) || undefined, 45_000);
+          await pause(500);
+          await docShot(app, `board-${board}`);
+        } finally {
+          journeyLocale = 'en';
+        }
+        return;
+      }
       const result = await compile(app);
       assert(result.kind === 'built', `The Pico example does not build: ${result.message}`);
       await chooseTarget(app, 'rpi_pico');
@@ -8596,6 +8626,7 @@ export const JOURNEYS: Journey[] = [
   ...journeysSorting,
   ...journeysStations,
   ...journeysCourse,
+  ...journeysSiteCaptures,
   {
     // CRS-025: the first lesson of the course, followed sentence by sentence from the text Learn shows (journeys/courseText.ts).
     name: 'CRS-025 the first lesson is followed word for word until Learn shows it passed',

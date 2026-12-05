@@ -29,18 +29,22 @@ D is a docs-only commit. Its installers differ from those of C only because they
 These are code or text, so they must be in C; D cannot carry them (guard a).
 
 1. The scope list of FRZ-001 shows nothing open but the rows of the cut (`scope.md`).
-2. Every marked picture has a capture command in `tools/docs/capture-screenshots.ts`. Measured on 79de4853a: of the 48
-   markers, only the 20 `editors/*` (`--editors`) and the 4 `learn/lesson-checked-*` (`--learn`) have one
-   (`capture-screenshots.ts:675-678`). The 8 `screens/*` (plant activity, plant map editor, Learn outline, Guide), the
-   12 `whats-new/*` and the 4 `landing/plant-*` need their capture mode in C.
-3. Each source that shows a picture is ready to show it from one line, so D only swaps each marker for at most one line
+2. **Done.** Every marked picture has a capture command in `tools/docs/capture-screenshots.ts` (`captureCommandOf`; `--check` fails for a marker without one, even
+   with `--allow-pending`): the 20 `editors/*` with `--editors`, the
+   4 `learn/lesson-checked-*` with `--learn`, and the 8 `screens/*`, 12 `whats-new/*` and 4 `landing/plant-*` with
+   `--site`. `--site` runs journey 73 (`packages/zplc-ide/scripts/journeys/siteCaptures.ts`, the first lesson of the
+   Structured Text plant path) and journey 72 (the board picture) once per language; the plant in motion is an
+   animated WebP made from the frames Chromium writes (`tools/docs/webp.ts`). `ZPLC_DOC_SHOTS_OUT=<folder>` runs the
+   mode into a scratch folder and leaves the manifest alone.
+3. **Done.** Each source that shows a picture shows it from one line, so D only swaps each marker for at most one line
    in one of the three forms `check-cut.ts` accepts, with nothing else on the line:
-   `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX (with
-   `useBaseUrl` already imported in C), or a data entry `<key>: '<picture>',` in the landing content. The code that
-   renders a data entry (the landing's `useBaseUrl` of the entry and its `<img>` elements, removed by 0fa55dbf4) is
-   restored in C. A comment that explains a marker (for example `docs/src/components/LandingPage/Learn.js:30`) is
-   reworded or removed in C, and `docs/static/img/whats-new/README.md` already says where the captured pictures come
-   from.
+   `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX, or
+   a data entry `<key>: '<picture>',`. The 28 pictures of the landing page wait in
+   `docs/src/components/LandingPage/captures.js`, one marker each, where D writes their entries (`stEn:
+   'editors/st-en.png',`). The render code removed by 0fa55dbf4 and 3002f7e42 is back in `Hero.js`, `Languages.js`,
+   `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
+   are listed) and no picture while it is pending, as today (`tools/docs/landing_page.test.ts`). The Markdown pages
+   take the Markdown image form.
 
 ## 4. The steps
 

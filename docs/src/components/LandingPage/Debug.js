@@ -1,4 +1,5 @@
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './LandingPage.module.css';
 import { useLandingPageContent, withCode } from './content';
 
@@ -58,10 +59,11 @@ function ScanTiming({ timing }) {
   );
 }
 
-// Simulate and debug: the debugging features as the rungs of a ladder between two power rails. The capture of the simulator
-// beside it showed the layout of 2.0, so it is out until the capture run retakes it from 2.1.
-export default function Debug() {
-  const { debug } = useLandingPageContent();
+// Simulate and debug: the debugging features as the rungs of a ladder between two power rails, beside the capture of the simulator
+// running a plant lesson once the capture run has taken it from 2.1 (captures.js).
+export default function Debug({ captured } = {}) {
+  const { debug } = useLandingPageContent(captured);
+  const pictures = useBaseUrl('/img/');
 
   return (
     <section className={styles.section} aria-labelledby="debug-title">
@@ -88,8 +90,13 @@ export default function Debug() {
               </li>
             ))}
           </ol>
-          {/* capture-pending: landing/plant-at-speed-en.png (PUB-003) */}
-          {/* capture-pending: landing/plant-at-speed-es.png (PUB-003) */}
+          {/* the capture of the simulator running a plant lesson, once captures.js lists it */}
+          {debug.shot && (
+            <figure className={`${styles.shotFigure} ${styles.debugShot}`}>
+              <img src={`${pictures}${debug.shot}`} alt={debug.shotAlt} width="1440" height="900" loading="lazy" decoding="async" />
+              <figcaption>{debug.caption}</figcaption>
+            </figure>
+          )}
         </div>
       </div>
     </section>

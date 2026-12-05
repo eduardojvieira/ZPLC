@@ -8,14 +8,14 @@ import { keepStandard, useLandingPageContent, versionLabel, withCode } from './c
 // The hero: always on the dark material of the application (Commissioning Spine). What ZPLC is (spec 014 section 2) set large
 // across the page, its four legs, then the two ways in (build and learn, with equal weight) with what the release adds and the
 // links to the install, the first lesson and the what's-new page, beside the plant. The version is the one of the release tag,
-// never written by hand. The plant is a still until its capture in motion exists (plantMotion, PUB-003).
-export default function Hero() {
-  const { hero } = useLandingPageContent();
+// never written by hand. The plant is a still until its capture in motion is taken (plantMotion, captures.js, PUB-003).
+export default function Hero({ captured } = {}) {
+  const { hero } = useLandingPageContent(captured);
   const { siteConfig } = useDocusaurusContext();
   const version = versionLabel(siteConfig.customFields.releaseTag);
   const withVersion = (text) => text.replaceAll('{version}', version);
   const logo = useBaseUrl('/img/logo.svg');
-  const still = useBaseUrl(`/img/${hero.plantStill}`);
+  const still = useBaseUrl(`/img/${hero.plantMotion ?? hero.plantStill}`);
 
   return (
     <header className={`${styles.hero} zplc-spine`}>

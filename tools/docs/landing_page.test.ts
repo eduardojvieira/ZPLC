@@ -140,19 +140,19 @@ describe('the captures of the landing page', () => {
 
   test('the sections render the pictures once taken, and no picture while they are pending', async () => {
     const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
-    const React = await import('../../docs/node_modules/react/index.js');
+    // React of the site, from its own folder: the sections resolve it there
+    const fromSite = (module: string) => import(new URL(`../../docs/node_modules/${module}`, import.meta.url).pathname);
+    const React = (await fromSite('react/index.js')) as {
+      createElement: (type: unknown, props: object, ...children: unknown[]) => unknown;
+    };
     const Link = ({ to, children }: { to: string; children: never }) => React.createElement('a', { href: to }, children);
     mock.module('@docusaurus/Link', () => ({ default: Link }));
     mock.module('@docusaurus/useBaseUrl', () => ({ default: (path: string) => path }));
     mock.module(join(dir, 'LandingPage.module.css'), () => ({ default: new Proxy({}, { get: (_, key) => String(key) }) }));
-    const { renderToStaticMarkup } = await import('../../docs/node_modules/react-dom/server.node.js');
+    const { renderToStaticMarkup } = (await fromSite('react-dom/server.node.js')) as { renderToStaticMarkup: (element: unknown) => string };
     const sections = await Promise.all(['Hero', 'Languages', 'Learn', 'Debug'].map((name) => import(join(dir, `${name}.js`))));
     const render = (captured: Record<string, string>) =>
-      sections
-        .map(({ default: Section }) =>
-          renderToStaticMarkup(React.createElement(Section as (props: { captured: Record<string, string> }) => null, { captured })),
-        )
-        .join('\n');
+      sections.map(({ default: Section }) => renderToStaticMarkup(React.createElement(Section, { captured }))).join('\n');
     const pending = render({});
     expect(pending).not.toMatch(PICTURE);
     expect(pending).toContain('/img/landing/plant-belt-to-sensor-en.png');

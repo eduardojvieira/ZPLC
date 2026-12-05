@@ -3,12 +3,13 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './LandingPage.module.css';
 import { useLandingPageContent } from './content';
 
-// Learn, the second way in, with the weight of the first: the facts of the course (the capture of a lesson is pending), the course
+// Learn, the second way in, with the weight of the first: the facts of the course beside the capture of a lesson once taken, the course
 // drawn as a sequential function chart (each module a step, each level a branch of steps), and the four simulated plants. It
 // sits on the band material so that it reads as its own part of the page.
-export default function Learn() {
-  const { learn } = useLandingPageContent();
+export default function Learn({ captured } = {}) {
+  const { learn } = useLandingPageContent(captured);
   const generated = useBaseUrl('/img/generated/');
+  const pictures = useBaseUrl('/img/');
 
   return (
     <section className={`${styles.section} ${styles.learnSection}`} aria-labelledby="learn-title">
@@ -27,11 +28,23 @@ export default function Learn() {
               </div>
             ))}
           </dl>
-          {/* The capture of a lesson after Check passed showed the layout of 2.0, so it is out until it is retaken from 2.1. */}
-          {/* capture-pending: learn/lesson-checked-en.png (PUB-003) */}
-          {/* capture-pending: learn/lesson-checked-en-dark.png (PUB-003) */}
-          {/* capture-pending: learn/lesson-checked-es.png (PUB-003) */}
-          {/* capture-pending: learn/lesson-checked-es-dark.png (PUB-003) */}
+          {/* The capture of a lesson after Check passed, in the theme of the page, once captures.js lists both. */}
+          {learn.shot && (
+            <span className={styles.shotFigure}>
+              {['light', 'dark'].map((theme) => (
+                <img
+                  key={theme}
+                  className={`zplc-${theme}-only`}
+                  src={`${pictures}${learn.shot[theme]}`}
+                  alt={learn.captureAlt}
+                  width="1440"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </span>
+          )}
         </div>
 
         <h3 className={styles.subTitle}>{learn.courseTitle}</h3>

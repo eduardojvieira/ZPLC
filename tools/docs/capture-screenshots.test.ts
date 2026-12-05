@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
@@ -20,7 +20,6 @@ import {
   type Manifest,
   type RecordedImage,
 } from './capture-screenshots';
-import { markdownFiles } from './check_doc_claims';
 
 /** A PNG that is only its signature and a header: enough to carry a size. */
 function png(width: number, height: number, tag = 0): Uint8Array {
@@ -195,12 +194,12 @@ describe('a capture still to be taken fails the check until it is taken from the
           'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
           'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
       },
-      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-motion.webp (PUB-003)' },
+      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-in-motion-en.webp (PUB-003)' },
     ]);
     expect(problems).toEqual([
       { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
       { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
-      { where: landing, message: 'capture pending: landing/plant-motion.webp is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/plant-in-motion-en.webp is still to be taken from the candidate' },
     ]);
   });
 
@@ -241,20 +240,12 @@ describe('a capture still to be taken fails the check until it is taken from the
 // Precondition 2 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): every picture a page or a site source waits
 // for is taken by a capture command of this tool, so the capture run from the candidate can take them all.
 describe('the capture commands', () => {
-  const root = new URL('../../', import.meta.url).pathname;
-  const sources = [
-    ...['docs/docs', 'docs/i18n/es/docusaurus-plugin-content-docs/current'].flatMap((base) => markdownFiles(root, base)),
-    ...readdirSync(join(root, 'docs/src'), { recursive: true, encoding: 'utf8' })
-      .filter((name) => /\.(js|jsx|ts|tsx)$/.test(name))
-      .map((name) => `docs/src/${name}`),
-  ];
-  const waited = sources.flatMap((file) =>
-    [...readFileSync(join(root, file), 'utf8').matchAll(/capture-pending:\s*(\S+)/g)].map((match) => match[1]!),
-  );
-
-  it('take every picture that a capture-pending marker waits for', () => {
-    expect(waited.length).toBeGreaterThan(0);
-    expect(waited.filter((file) => captureCommandOf(file) === undefined)).toEqual([]);
+  it('fail even a rehearsal for a marker that no capture mode takes', () => {
+    const problems = pendingCaptures([
+      { page: 'docs/docs/p.md', text: '<!-- capture-pending: screens/guide-en.png -->\n<!-- capture-pending: elsewhere/x.png -->' },
+    ]);
+    expect(failingProblems(problems, true)).toEqual([{ where: 'docs/docs/p.md', message: 'no capture mode takes elsewhere/x.png' }]);
+    expect(problems).toHaveLength(3);
   });
 
   it('name the command of each family of pictures', () => {
