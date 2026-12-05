@@ -10,8 +10,7 @@ import type { ShotSpec } from './shots';
 import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, runUxvSet, uxvShots } from './uxvSet';
 
 /** A 1 by 1 PNG, what the stubbed renderer returns for every frame. */
-const DOT =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 const cacheFolder = () => {
   const root = join(mkdtempSync(join(tmpdir(), 'uxv-3d-')), '.cache');
@@ -66,9 +65,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
       build: string;
     };
     expect(manifest.captures).toHaveLength(3 * 3 + 2 * 5 - 1);
-    expect(manifest.unreached).toEqual([
-      { surface: 'plant3d.timed-tank', reason: '480x640-light-medium: the stage did not open' },
-    ]);
+    expect(manifest.unreached).toEqual([{ surface: 'plant3d.timed-tank', reason: '480x640-light-medium: the stage did not open' }]);
     const first = manifest.captures.find((capture) => capture.name === 'plant3d.merge-lines--working--1920x1080-light-medium')!;
     expect(first.area).toBe(UXV_3D_AREA);
     expect(first.canvases).toEqual([{ x: 0, y: 0, width: 1920, height: 1080 }]);
