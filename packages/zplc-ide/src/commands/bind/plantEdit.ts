@@ -2,11 +2,9 @@ import { useEffect } from 'react';
 import { bindCommands, getCommandState, runCommand } from '../bus';
 import type { CommandHandler } from '../bus';
 import { t } from '../../i18n';
-import { recordedSteps, usePlantEdit } from '../../plant/editSession';
+import { plantInView, recordedSteps, usePlantEdit } from '../../plant/editSession';
 import { requestFeedBoard } from '../../store/ioModeStatus';
-import { useConfigEditors } from '../../store/useConfigEditors';
 import { useIDEStore } from '../../store/useIDEStore';
-import { usePlantDocument } from '../../store/usePlantDocument';
 import { projectPathFromModelPath } from '../../utils/sessionState';
 import { announce } from '../../utils/announce';
 
@@ -43,9 +41,6 @@ export function offerVisualHistory(apply: (direction: 'undo' | 'redo') => boolea
     if (visualHistory === apply) visualHistory = null;
   };
 }
-
-/** The plant document, or the plant map editor (PLS-006), which shows the map of the scene being edited, is the active view. */
-const plantInView = (): boolean => usePlantDocument.getState().active || useConfigEditors.getState().active === 'plantMap';
 
 const TEXT_ENTRY = new Set(['', 'text', 'search', 'email', 'number', 'password', 'tel', 'url']);
 

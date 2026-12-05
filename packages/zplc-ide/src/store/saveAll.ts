@@ -3,6 +3,7 @@
  * `saveAllFiles`, which saves only the modified ones and does not touch the configuration, so the configuration is saved here
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
+import { useConfigEditors } from './useConfigEditors';
 import { useIDEStore } from './useIDEStore';
 
 export type SaveAllResult = { saved: number; failed: readonly string[] };
@@ -47,4 +48,42 @@ async function saveStoreDocuments(): Promise<SaveAllResult> {
     if (useIDEStore.getState().projectConfigDirty) failed.push('zplc.json');
   }
   return { saved: modifiedIds.length + (configModified ? 1 : 0) - failed.length, failed };
+}
+
+/** The unsaved bindings of the plant map editor, outside a scene edit (its own Save button's writer), offered while they wait. */
+export interface PlantMapSave {
+  name: string;
+  save: () => Promise<void>;
+}
+let plantMapSave: PlantMapSave | null = null;
+
+/** Offered by the plant map editor while its bindings are unsaved; the returned function withdraws exactly this offer. */
+export function offerPlantMapSave(offer: PlantMapSave): () => void {
+  plantMapSave = offer;
+  return () => {
+    if (plantMapSave === offer) plantMapSave = null;
+  };
+}
+
+/**
+ * Save when the active document is a configuration editor (FLW-005: Save saves the active document): the project configuration
+ * through `saveProjectConfig`, the plant map through its editor's own writer. Null when no configuration editor is active, so Save
+ * is the active file's; 'nothing' when that configuration has nothing unsaved. A scene being edited is saved before this is asked.
+ */
+export async function saveActiveConfiguration(): Promise<{ name: string; saved: boolean } | 'nothing' | null> {
+  const kind = useConfigEditors.getState().active;
+  if (kind === null) return null;
+  if (kind === 'plantMap') {
+    const offer = plantMapSave;
+    if (!offer) return 'nothing';
+    try {
+      await offer.save();
+      return { name: offer.name, saved: true };
+    } catch {
+      return { name: offer.name, saved: false };
+    }
+  }
+  if (!useIDEStore.getState().projectConfigDirty) return 'nothing';
+  await useIDEStore.getState().saveProjectConfig();
+  return { name: 'zplc.json', saved: !useIDEStore.getState().projectConfigDirty };
 }

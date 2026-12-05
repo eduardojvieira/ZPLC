@@ -9,6 +9,8 @@ const { useProjectSources } = await import('../store/projectSources');
 const { useConfigEditors } = await import('../store/useConfigEditors');
 const { CommandPalette } = await import('./CommandPalette');
 const { openPalette, closeSurfaces } = await import('./surfaces');
+const { bindCommands, publishCommandState, resetCommandsForTest } = await import('./bus');
+const { focusSoon } = await import('./bind/layout');
 
 const tree: FileTreeNode = {
   id: 'root',
@@ -73,6 +75,52 @@ describe('the command palette in a DOM (FND-001)', () => {
     await user.click(await dom.screen.findByRole('option', { name: /StartPB/ }));
     await dom.waitFor(() => expect(useConfigEditors.getState().active).toBe('io'));
     dom.act(() => closeSurfaces());
+  });
+
+  it('FND-001 a chosen command runs before the next key, with the focus handed back to where the palette was opened', async () => {
+    prepare();
+    const seen: Array<string | null> = [];
+    bindCommands({ 'view.focusOtherGroup': () => void seen.push(document.activeElement?.textContent ?? null) });
+    publishCommandState({ projectOpen: true });
+    const { user } = await dom.render(
+      <>
+        <button type="button">Opener</button>
+        <CommandPalette />
+      </>,
+    );
+    dom.screen.getByRole('button', { name: 'Opener' }).focus();
+    dom.act(() => openPalette());
+    const box = dom.screen.getByRole('combobox');
+    await user.type(box, 'focus the other group');
+    await dom.screen.findByRole('option', { name: /Focus the other group/ });
+    // a key pressed right after Enter goes where the focus is then: the command has run, and not into the opener
+    dom.fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+    expect(seen).toEqual(['Opener']);
+    expect(dom.screen.queryByRole('combobox')).toBeNull();
+    resetCommandsForTest();
+  });
+
+  it('FND-001 the Enter that chooses a command does not cancel the focus the command moves a moment later', async () => {
+    prepare();
+    bindCommands({ 'view.focusOtherGroup': () => focusSoon('#palette-target') });
+    publishCommandState({ projectOpen: true });
+    const { user } = await dom.render(
+      <>
+        <button type="button">Opener</button>
+        <button type="button" id="palette-target">
+          Target
+        </button>
+        <CommandPalette />
+      </>,
+    );
+    dom.screen.getByRole('button', { name: 'Opener' }).focus();
+    dom.act(() => openPalette());
+    const box = dom.screen.getByRole('combobox');
+    await user.type(box, 'focus the other group');
+    await dom.screen.findByRole('option', { name: /Focus the other group/ });
+    dom.fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+    await dom.waitFor(() => expect(document.activeElement?.id).toBe('palette-target'));
+    resetCommandsForTest();
   });
 
   it('FND-001 choosing a file opens it', async () => {

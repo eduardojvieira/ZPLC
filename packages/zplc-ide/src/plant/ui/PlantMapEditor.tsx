@@ -4,10 +4,11 @@
  * in `plantMapProblems`), and "Create the declarations" for the open program (SCN-013). The action adds names and types and never
  * an address (LNK-002); binding stays a person's explicit act.
  */
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
+import { offerPlantMapSave } from '../../store/saveAll';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -102,6 +103,24 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (focusAsk) focusRow(focusAsk.signal);
   }, [focusAsk, signals]);
 
+  const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
+  const save = useCallback(async () => {
+    if (!handle || !saveTarget || !mapEditor) return;
+    const text = JSON.stringify(mapEditor.map());
+    if (saveTarget === 'project') await saveProjectPlantMap(handle, text);
+    else await saveScenePlantMap(handle, saveTarget.slice('file:'.length), text);
+    setDirty(false);
+    const message = t('plantMap.saved');
+    setStatus(message);
+    announce(message);
+  }, [handle, saveTarget, mapEditor, t]);
+  // Save (Ctrl+S) with this editor active writes its unsaved bindings through this same writer, the one of its own button (FLW-005).
+  useEffect(() => {
+    if (!dirty || !saveTarget) return undefined;
+    const name = saveTarget === 'project' ? 'plant-map.json' : `${saveTarget.slice('file:'.length)}.plant-map.json`;
+    return offerPlantMapSave({ name, save });
+  }, [dirty, saveTarget, save]);
+
   if (!scene || !signals || !mapEditor)
     return (
       <EmptyState
@@ -149,18 +168,6 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     void navigator.clipboard?.writeText(copy)?.catch(() => undefined);
     setStatus(t('plantMap.declCopied'));
     announce(t('plantMap.declCopied'));
-  };
-
-  const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
-  const save = async () => {
-    if (!handle || !saveTarget) return;
-    const text = JSON.stringify(mapEditor.map());
-    if (saveTarget === 'project') await saveProjectPlantMap(handle, text);
-    else await saveScenePlantMap(handle, saveTarget.slice('file:'.length), text);
-    setDirty(false);
-    const message = t('plantMap.saved');
-    setStatus(message);
-    announce(message);
   };
 
   return (

@@ -4,6 +4,7 @@
  * ones without a shortcut. A command the state does not offer is listed, marked, and not run.
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useT } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { listSceneFiles } from '../utils/fileSystem';
@@ -88,9 +89,10 @@ function PaletteBody() {
     if (!row) return;
     if (!('run' in row)) return setExpanded(new Set([...expanded, row.group]));
     if (!row.enabled) return;
-    closeSurfaces();
-    // After the dialog has handed focus back, so that a command that opens another dialog takes it.
-    setTimeout(row.run, 0);
+    // Closed and unmounted now, so the dialog has handed the focus back and a command that opens another dialog takes it; run in the
+    // same task, so a key pressed right after Enter reaches the focus the command leaves, not the editor the palette was opened from.
+    flushSync(closeSurfaces);
+    row.run();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
