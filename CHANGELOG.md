@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- While a scene is edited, **Undo** and **Redo** of the Edit menu also take back a binding made in the plant map, in order
+  with the other edits of the scene; before, a binding could not be undone. In a field of the plant map or of a part, Ctrl+Z
+  takes back that last edit once what you typed in the field is applied.
 - A screen reader can tell the landmarks apart: each self-check question of a reading page is named by its question, the
   plant sidebar is named **Plant sidebar** instead of a second **Plant**, and the title blocks of the reading page and the
   Guide are no longer unnamed header landmarks.

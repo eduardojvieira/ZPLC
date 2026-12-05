@@ -108,4 +108,43 @@ describe('the plant edit session (SCN-008, PLS-005)', () => {
     // ...and the bindings it had are kept
     expect(Object.keys(edit().mapEditor!.map().signals)).toEqual(bound);
   });
+  it('SCN-010 a binding made in the plant map is a step of the plant undo stack, in order with the scene edits (PLS-005)', () => {
+    const scene = sceneOf('belt-to-sensor');
+    const map = JSON.parse(readFileSync(join(SCENES, 'belt-to-sensor', 'plant-map.json'), 'utf8'));
+    const edit = usePlantEdit.getState;
+    edit().begin({ scene, map }, 'belt-to-sensor');
+    const [signal, entry] = Object.entries(edit().mapEditor!.map().signals)[0]!;
+    const part = scene.parts[0]!;
+    const point = () => edit().mapEditor!.map().signals[signal]?.point;
+    // the scene edit moves a part: a rename would rename its signals too
+    const position = () => JSON.stringify(edit().editor!.state().scene.parts[0]!.position);
+    edit().editor!.move(part.id, [2, part.position[1], 2]);
+    const movedTo = position();
+    edit().mapEditor!.unbind(signal);
+    edit().mapEditor!.bind(signal, 'Main.Other', entry.range, entry.type === 'BOOL' ? undefined : entry.type);
+    expect(point()).toBe('Main.Other');
+    // undo takes back the binding, then the unbinding, then the scene edit: the last edit first, whichever editor made it
+    edit().undo();
+    expect(point()).toBeUndefined();
+    expect(position()).toBe(movedTo);
+    edit().undo();
+    expect(point()).toBe(entry.point);
+    expect(position()).toBe(movedTo);
+    edit().undo();
+    expect(position()).toBe(JSON.stringify(part.position));
+    // redo puts them back in the same order
+    edit().redo();
+    expect(position()).toBe(movedTo);
+    expect(point()).toBe(entry.point);
+    edit().redo();
+    edit().redo();
+    expect(point()).toBe('Main.Other');
+    // an undone binding is not redone after a new edit
+    edit().undo();
+    edit().editor!.move(part.id, [-2, part.position[1], -2]);
+    const again = position();
+    edit().redo();
+    expect(point()).toBeUndefined();
+    expect(position()).toBe(again);
+  });
 });

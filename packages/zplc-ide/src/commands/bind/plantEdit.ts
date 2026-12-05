@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { bindCommands, getCommandState, runCommand } from '../bus';
 import type { CommandHandler } from '../bus';
 import { t } from '../../i18n';
-import { usePlantEdit } from '../../plant/editSession';
+import { recordedSteps, usePlantEdit } from '../../plant/editSession';
 import { requestFeedBoard } from '../../store/ioModeStatus';
+import { useConfigEditors } from '../../store/useConfigEditors';
 import { useIDEStore } from '../../store/useIDEStore';
 import { usePlantDocument } from '../../store/usePlantDocument';
 import { projectPathFromModelPath } from '../../utils/sessionState';
@@ -43,6 +44,9 @@ export function offerVisualHistory(apply: (direction: 'undo' | 'redo') => boolea
   };
 }
 
+/** The plant document, or the plant map editor (PLS-006), which shows the map of the scene being edited, is the active view. */
+const plantInView = (): boolean => usePlantDocument.getState().active || useConfigEditors.getState().active === 'plantMap';
+
 const TEXT_ENTRY = new Set(['', 'text', 'search', 'email', 'number', 'password', 'tel', 'url']);
 
 /** A field with a history of its own: a text-entry input or a text area that is not the hidden text area of a code editor. */
@@ -50,21 +54,55 @@ const isPlainField = (element: Element | null): boolean =>
   (element instanceof HTMLTextAreaElement || (element instanceof HTMLInputElement && TEXT_ENTRY.has(element.type))) &&
   !element.closest('.monaco-editor');
 
+/** The forms of the plant: the plant map, the scene editor, the part form of the Inspector and the signal list of the Plant activity. */
+const PLANT_FORM = '[data-plant-map-editor], [data-plant-editor], [data-plant-signal-list], section[aria-labelledby$="plant-editor-form"]';
+
+const isPlantField = (target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.closest(PLANT_FORM) !== null;
+
+// The plant form fields that hold typing not yet applied: marked by the person's input, cleared only when an Enter or leaving the field
+// applied it, that is when the session recorded a step. A refused value stays typing; a value the model resyncs is not typing.
+const typed = new WeakSet<Element>();
+const markTyped = (event: Event): void => {
+  if (isPlantField(event.target)) typed.add(event.target);
+};
+let applying: { field: Element; steps: number } | null = null;
+// Window capture runs before the form's own Enter and blur handlers, window bubble after them.
+const beforeApply = (event: Event): void => {
+  if (isPlantField(event.target) && (event.type === 'focusout' || (event as KeyboardEvent).key === 'Enter'))
+    applying = { field: event.target, steps: recordedSteps() };
+};
+const afterApply = (event: Event): void => {
+  if (applying?.field === event.target && recordedSteps() !== applying.steps) typed.delete(event.target as Element);
+  applying = null;
+};
+
+/**
+ * Whether Undo and Redo are the focused field's own: a plain text field, unless it is a field of a plant form with no typing that is not
+ * applied, whose last change is then a step of the plant edit (a binding, a part property: SCN-010, SHL-009).
+ */
+const fieldHistory = (element: Element | null): boolean => {
+  if (!isPlainField(element)) return false;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
+  return !isPlantField(field) || typed.has(field);
+};
+
 /**
  * Undo and Redo of the Edit menu go, in this order, to: a focused plain text field (its own history, which on macOS the menu key is
- * what reaches); the plant edit session, when the plant document is the active document and a scene is being edited (SCN-010); the
- * focused code editor; the active visual editor; and the code editor that is shown. The code editor's module is loaded when it is
- * asked for: a code editor that has the focus has loaded it already.
+ * what reaches), except a plant form field with no typing that is not applied; the plant edit session, when the plant document
+ * or the plant map editor is the active view and a scene is being edited (SCN-010); the focused code editor; the active visual editor;
+ * and the code editor that is shown. The code editor's module is loaded when it is asked for: a code editor that has the focus has
+ * loaded it already.
  */
 const history =
   (direction: 'undo' | 'redo'): CommandHandler =>
   async () => {
-    if (isPlainField(document.activeElement)) {
+    if (fieldHistory(document.activeElement)) {
       document.execCommand(direction);
       return;
     }
     const session = usePlantEdit.getState();
-    if (usePlantDocument.getState().active && session.editor) {
+    if (plantInView() && session.editor) {
       if (session.running)
         announce(t('plantEditor.running')); // SCN-008: nothing is edited while the plant runs
       else session[direction]();
@@ -98,11 +136,11 @@ export const plantEditHandlers = (): Partial<
   'edit.redo': history('redo'),
 });
 
-/** Whether a key was pressed where the plant edit may take it: not in a text field, a menu, or a code editor. */
+/** Whether a key was pressed where the plant edit may take it: not in a text field with its own history, a menu, or a code editor. */
 const keyBelongsToPlant = (target: EventTarget | null): boolean => {
   if (!(target instanceof Element)) return true;
   if (target.closest('.monaco-editor, select, [contenteditable=""], [contenteditable="true"]')) return false;
-  return !(target instanceof HTMLInputElement ? TEXT_ENTRY.has(target.type) : target instanceof HTMLTextAreaElement);
+  return !fieldHistory(target);
 };
 
 /**
@@ -114,7 +152,7 @@ function undoKeys(event: KeyboardEvent): void {
   const key = event.key.toLowerCase();
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const command = key === 'z' ? (event.shiftKey ? 'edit.redo' : 'edit.undo') : key === 'y' && !mac && !event.shiftKey ? 'edit.redo' : null;
-  if (!command || !usePlantDocument.getState().active || !usePlantEdit.getState().editor || !keyBelongsToPlant(event.target)) return;
+  if (!command || !plantInView() || !usePlantEdit.getState().editor || !keyBelongsToPlant(event.target)) return;
   event.preventDefault();
   runCommand(command);
 }
@@ -122,9 +160,19 @@ function undoKeys(event: KeyboardEvent): void {
 export function usePlantEditCommands(): void {
   useEffect(() => {
     window.addEventListener('keydown', undoKeys);
+    window.addEventListener('input', markTyped, true);
+    for (const type of ['keydown', 'focusout']) {
+      window.addEventListener(type, beforeApply, true);
+      window.addEventListener(type, afterApply);
+    }
     const unbind = bindCommands(plantEditHandlers());
     return () => {
       window.removeEventListener('keydown', undoKeys);
+      window.removeEventListener('input', markTyped, true);
+      for (const type of ['keydown', 'focusout']) {
+        window.removeEventListener(type, beforeApply, true);
+        window.removeEventListener(type, afterApply);
+      }
       unbind();
     };
   }, []);

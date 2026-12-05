@@ -30,6 +30,8 @@ const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { usePlantChoice } = await import('../../plant/ui/usePlantChoice');
 const { PlantActivityView } = await import('../../plant/ui/PlantActivityView');
 const { PlantPartInspector } = await import('../../components/PlantPartInspector');
+const { PlantMapEditor } = await import('../../plant/ui/PlantMapEditor');
+const { useConfigEditors } = await import('../../store/useConfigEditors');
 const { announcementsSnapshot } = await import('../../utils/announce');
 const { parseScene } = await import('../../plant/core/scene');
 
@@ -58,6 +60,7 @@ afterEach(() => {
   usePlantEdit.setState({ unsaved: {} });
   usePlantChoice.setState({ request: undefined, shown: undefined });
   usePlantDocument.setState({ open: false, active: false });
+  useConfigEditors.getState().reset();
   resetCommandsForTest();
 });
 
@@ -173,6 +176,146 @@ describe('the Edit menu commands of the plant (PLS-005, SCN-008, SCN-010)', () =
     await dom.act(async () => void runCommand('edit.undo'));
     box.remove();
     expect(parts()).toBe(before - 1);
+  });
+
+  it('SCN-010 in a plant map field with nothing typed since its binding, Ctrl+Z and Edit > Undo take back the binding', async () => {
+    // the plant map editor of the scene being edited (PLS-006) is a view of the session
+    const view = dom.render(
+      createElement(
+        'div',
+        null,
+        createElement(() => (usePlantEditCommands(), null)),
+        createElement(PlantMapEditor),
+      ),
+    );
+    const signal = session().editor!.signals()[0]!.name;
+    const point = () => session().mapEditor!.map().signals[signal]?.point;
+    const field = view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;
+    await view.user.click(field);
+    await view.user.type(field, 'Main.Run{Enter}');
+    expect(point()).toBe('Main.Run');
+    const native: string[] = [];
+    const original = document.execCommand;
+    document.execCommand = ((command: string) => (native.push(command), true)) as typeof document.execCommand;
+    try {
+      await view.user.keyboard('{Control>}z{/Control}');
+      expect(point()).toBeUndefined();
+      await view.user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+      expect(point()).toBe('Main.Run');
+      await dom.act(async () => void runCommand('edit.undo'));
+      expect(point()).toBeUndefined();
+      // typing not yet bound is the field's own history
+      await view.user.type(field, 'x');
+      await dom.act(async () => void runCommand('edit.undo'));
+      expect(native).toEqual(['undo']);
+      expect(point()).toBeUndefined();
+    } finally {
+      document.execCommand = original;
+    }
+    expect(triggered).toEqual([]);
+  });
+
+  it('SCN-010 with the plant map editor the active view of a scene being edited, Undo takes back its binding (PLS-006)', async () => {
+    usePlantDocument.setState({ active: false });
+    useConfigEditors.getState().show('plantMap');
+    const view = dom.render(
+      createElement(
+        'div',
+        null,
+        createElement(() => (usePlantEditCommands(), null)),
+        createElement(PlantMapEditor),
+      ),
+    );
+    const signal = session().editor!.signals()[0]!.name;
+    const point = () => session().mapEditor!.map().signals[signal]?.point;
+    const field = view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;
+    await view.user.click(field);
+    await view.user.type(field, 'Main.Run{Enter}');
+    await view.user.keyboard('{Control>}z{/Control}');
+    expect(point()).toBeUndefined();
+    await dom.act(async () => void runCommand('edit.redo'));
+    expect(point()).toBe('Main.Run');
+    expect(triggered).toEqual([]);
+  });
+
+  it('SCN-010 the signal field of the plant map shows the binding again after Undo and Redo of it', async () => {
+    const view = dom.render(
+      createElement(
+        'div',
+        null,
+        createElement(() => (usePlantEditCommands(), null)),
+        createElement(PlantMapEditor),
+      ),
+    );
+    const signal = session().editor!.signals()[0]!.name;
+    const field = () => view.container.querySelector<HTMLInputElement>(`tr[data-signal="${signal}"] input`)!;
+    await view.user.click(field());
+    await view.user.type(field(), 'Main.Run{Enter}');
+    await view.user.keyboard('{Control>}z{/Control}');
+    expect(session().mapEditor!.map().signals[signal]).toBeUndefined();
+    expect(field().value).toBe('');
+    await view.user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(field().value).toBe('Main.Run');
+  });
+
+  describe('a field of the part form in the Inspector (SHL-009)', () => {
+    const belt = () =>
+      session()
+        .editor!.state()
+        .scene.parts.find((part) => part.id === 'belt')!;
+    const setup = async () => {
+      const view = dom.render(
+        createElement(
+          'div',
+          null,
+          createElement(() => (usePlantEditCommands(), null)),
+          createElement(PlantPartInspector),
+        ),
+      );
+      const start = belt().position;
+      dom.act(() => session().editor!.select('belt'));
+      dom.act(() => session().editor!.move('belt', [0.2, start[1], 0]));
+      const native: string[] = [];
+      const original = document.execCommand;
+      document.execCommand = ((command: string) => (native.push(command), true)) as typeof document.execCommand;
+      const field = () => view.getByLabelText(/length/i) as HTMLInputElement;
+      const moved = belt().position[0]; // snapped to the grid
+      return { view, field, native, start, moved, restore: () => (document.execCommand = original) };
+    };
+
+    it('SCN-010 an applied value, once undone, leaves the field with no history: Undo and Redo go on to the scene', async () => {
+      const { view, field, native, start, moved, restore } = await setup();
+      const before = String(belt().config.length);
+      try {
+        await view.user.click(field());
+        await view.user.clear(field());
+        await view.user.type(field(), '3{Enter}');
+        expect(belt().config.length).toBe(3);
+        await view.user.keyboard('{Control>}z{/Control}');
+        expect(String(belt().config.length)).toBe(before);
+        await dom.act(async () => void runCommand('edit.undo'));
+        expect(belt().position[0]).toBe(start[0]);
+        await dom.act(async () => void runCommand('edit.redo'));
+        expect(belt().position[0]).toBe(moved);
+        expect(native).toEqual([]);
+      } finally {
+        restore();
+      }
+    });
+
+    it("SCN-010 a refused value is typing not applied: Undo is the field's own and the scene is untouched", async () => {
+      const { view, field, native, moved, restore } = await setup();
+      try {
+        await view.user.click(field());
+        await view.user.clear(field());
+        await view.user.type(field(), '99999{Enter}');
+        await dom.act(async () => void runCommand('edit.undo'));
+        expect(native).toEqual(['undo']);
+        expect(belt().position[0]).toBe(moved);
+      } finally {
+        restore();
+      }
+    });
   });
 
   describe('the keys of Undo and Redo on Windows and Linux', () => {

@@ -2,7 +2,8 @@
  * The one edit state of the plant (spec 013 PLS-005, plan-u3 Task P1): the scene editor and the plant-map editor that every view of
  * the scene being edited reads (the editor in the plant document today; the part list, the Inspector and the signal table later).
  * An edit through the session's editor bumps `version`, so each view that reads it re-renders. Rule R-P1: begin, undo and redo do
- * nothing while the plant runs (SCN-008); the views say why from the plant state.
+ * nothing while the plant runs (SCN-008); the views say why from the plant state. Undo and redo take back the last edit of either
+ * editor: a binding made in the plant map is a step like a part moved (SCN-010).
  *
  * One session for the whole window: while one is open, only the plant of its scene reports `running` and ends it, and another
  * begin is refused, so a second plant document never takes or discards its edits.
@@ -70,6 +71,10 @@ function textsOf(editor: SceneEditor, mapEditor: MapEditor, hadMap: boolean): { 
   return { file, map: bound ? JSON.stringify(map) : '', text: JSON.stringify([file, bound ? map : null]) };
 }
 
+let recorded = 0;
+/** How many edits the session has recorded as steps so far: a form tells from it whether what it applied was taken. */
+export const recordedSteps = (): number => recorded;
+
 export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, get) => {
   // The map editor knows the signals it was built with: when parts change them, it is rebuilt with the bindings kept.
   const signalKey = (editor: SceneEditor) =>
@@ -78,14 +83,27 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       .map((signal) => `${signal.name}:${signal.type}:${signal.direction}`)
       .join('|');
   let keyed = '';
+  // The editors as they were created; the session hands out the observed ones, which record each edit as a step.
+  let sceneEditor: SceneEditor | null = null;
+  let rawMap: MapEditor | null = null;
+  // One undo stack for both editors (SCN-010): a scene step is undone by the scene editor's own history, a map step holds the map as it
+  // was before the binding changed.
+  type Step = 'scene' | PlantMapV2;
+  let undoable: Step[] = [];
+  let redoable: Step[] = [];
+  const record = (step: Step) => {
+    recorded += 1;
+    undoable.push(step);
+    redoable = [];
+  };
   const followSignals = () => {
-    const { editor, mapEditor } = get();
-    if (!editor || !mapEditor || signalKey(editor) === keyed) return;
+    const { editor } = get();
+    if (!editor || !rawMap || signalKey(editor) === keyed) return;
     keyed = signalKey(editor);
-    const old = mapEditor.map();
+    const old = rawMap.map();
     const next = createMapEditor(editor.signals(), 'scene' in old.target ? old.target.scene : editor.state().scene.name);
     next.load(old);
-    set({ mapEditor: next });
+    set({ mapEditor: observedMap(next) });
   };
   const touch = () => {
     followSignals();
@@ -99,19 +117,61 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       touch();
       return result;
     };
+  // An edit the scene editor kept in its history (a refused one is not) is a step of the session.
+  const edit =
+    <A extends unknown[], R>(fn: (...args: A) => R) =>
+    (...args: A): R => {
+      const before = sceneEditor?.state().past;
+      const result = fn(...args);
+      if (sceneEditor?.state().past !== before) record('scene');
+      touch();
+      return result;
+    };
   const observed = (editor: SceneEditor): SceneEditor => ({
     ...editor,
     select: after(editor.select),
-    place: after(editor.place),
-    move: after(editor.move),
-    rotate: after(editor.rotate),
-    duplicate: after(editor.duplicate),
-    remove: after(editor.remove),
-    configure: after(editor.configure),
-    load: after(editor.load),
-    undo: after(editor.undo),
-    redo: after(editor.redo),
+    place: edit(editor.place),
+    move: edit(editor.move),
+    rotate: edit(editor.rotate),
+    duplicate: edit(editor.duplicate),
+    remove: edit(editor.remove),
+    configure: edit(editor.configure),
+    load: (file) => {
+      editor.load(file);
+      undoable = [];
+      redoable = [];
+      touch();
+    },
+    undo: () => get().undo(),
+    redo: () => get().redo(),
   });
+  // A binding that changes the map is a step, whichever view made it (the plant map editor, the signal list).
+  const mapEdit =
+    <A extends unknown[], R>(fn: (...args: A) => R) =>
+    (...args: A): R => {
+      const before = rawMap?.map();
+      const result = fn(...args);
+      if (before && JSON.stringify(before) !== JSON.stringify(rawMap?.map())) record(before);
+      touch();
+      return result;
+    };
+  const observedMap = (mapEditor: MapEditor): MapEditor => {
+    rawMap = mapEditor;
+    return { ...mapEditor, bind: mapEdit(mapEditor.bind), unbind: mapEdit(mapEditor.unbind), load: mapEdit(mapEditor.load) };
+  };
+  const step = (from: Step[], to: Step[], direction: 'undo' | 'redo') => {
+    if (get().running || !get().editor || !sceneEditor || !rawMap) return;
+    const last = from.pop();
+    if (last === undefined) return;
+    if (last === 'scene') {
+      sceneEditor[direction]();
+      to.push('scene');
+    } else {
+      to.push(rawMap.map());
+      rawMap.load(last);
+    }
+    touch();
+  };
 
   return {
     ...CLOSED,
@@ -125,12 +185,15 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       if (ready.map) mapEditor.load(ready.map);
       const hadMap = ready.map !== null;
       keyed = signalKey(editor);
+      sceneEditor = editor;
+      undoable = [];
+      redoable = [];
       set((state) => {
         // A scene that was edited, closed and not saved goes on from what the disk holds, not from what it was closed with.
         const { [ref]: pending, ...others } = state.unsaved;
         return {
           editor: observed(editor),
-          mapEditor,
+          mapEditor: observedMap(mapEditor),
           sceneRef: ref,
           hadMap,
           baseline: pending ? pending.baseline : textsOf(editor, mapEditor, hadMap).text,
@@ -151,13 +214,9 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       }));
       return { scene: JSON.stringify(file), map };
     },
-    undo() {
-      if (!get().running) get().editor?.undo();
-    },
-    redo() {
-      if (!get().running) get().editor?.redo();
-    },
-    setMapEditor: (mapEditor) => set({ mapEditor }),
+    undo: () => step(undoable, redoable, 'undo'),
+    redo: () => step(redoable, undoable, 'redo'),
+    setMapEditor: (mapEditor) => set({ mapEditor: observedMap(mapEditor) }),
     setRunning(running, ref) {
       const { editor, sceneRef } = get();
       if (editor && ref !== undefined && ref !== sceneRef) return;
