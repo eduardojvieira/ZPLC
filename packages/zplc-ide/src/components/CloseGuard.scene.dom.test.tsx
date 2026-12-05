@@ -1,4 +1,6 @@
 /** FLW-005: an edited and unsaved plant scene is unsaved work for the project close, the window close and the lesson Check. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'bun:test';
 import { createElement, useEffect } from 'react';
 import { setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
@@ -39,6 +41,11 @@ const { useShellLayout } = await import('../store/useShellLayout');
 const { NewProjectDialog } = await import('./NewProjectDialog');
 const { useNewProjectDialog } = await import('../store/newProjectDialog');
 const { useLessonCheck } = await import('../learn/useLessonCheck');
+const { PlantMapEditor } = await import('../plant/ui/PlantMapEditor');
+const { usePlantChoice } = await import('../plant/ui/usePlantChoice');
+const { parseScene } = await import('../plant/core/scene');
+const { createSceneEditor } = await import('../plant/editor/model');
+const { catalogue } = await import('../plant/core/catalogue');
 
 const writable = (label: string, name: string) => ({
   createWritable: async () => ({ write: async () => void written.push(`${label}:${name}`), close: async () => undefined }),
@@ -200,6 +207,46 @@ describe('a plant map edited outside a scene edit and the project close', () => 
     expect(useIDEStore.getState().isProjectOpen).toBe(true);
     expect(written).toEqual([]);
     expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+  });
+});
+
+describe('bindings made in the plant map editor outside a scene edit', () => {
+  const parsed = parseScene(readFileSync(join(import.meta.dir, '../../plant-scenes/belt-to-sensor/scene.json'), 'utf8'));
+  if ('problems' in parsed) throw new Error('the belt-to-sensor fixture does not parse');
+  const beltScene = parsed.scene;
+  const signal = createSceneEditor(catalogue, beltScene).signals()[0]!.name;
+  const files: Record<string, string> = {};
+  const root = {
+    name: 'A',
+    getDirectoryHandle: async () => root,
+    getFileHandle: async (name: string) => ({
+      getFile: async () => ({ text: async () => files[name] ?? '' }),
+      createWritable: async () => ({ write: async (text: string) => void (files[name] = text), close: async () => undefined }),
+    }),
+  } as unknown as FileSystemDirectoryHandle;
+  const mapEditor = () => createElement(PlantMapEditor, { ioMap: { inputs: [], outputs: [] } });
+  const showProject = (shown = beltScene) => usePlantChoice.getState().show({ panel: 'p', key: 'project', scene: shown, map: undefined });
+  const bind = async (view: ReturnType<typeof dom.render>) => {
+    await view.user.type(dom.screen.getByRole('textbox', { name: dom.t('plantEditor.point', { signal }) }), 'Main.X');
+    await view.user.click(button(dom.t('plantEditor.bind', { signal })));
+    await dom.settle();
+  };
+  afterEach(() => {
+    for (const name of Object.keys(files)) delete files[name];
+    usePlantChoice.getState().show(undefined);
+  });
+
+  it('the window close guard is told dirty as soon as a binding is made', async () => {
+    useIDEStore.setState({ isProjectOpen: true, directoryHandle: root, loadedFiles: new Map(), projectConfigDirty: false });
+    showProject();
+    const view = dom.render(createElement('div', null, createElement(CloseGuard), mapEditor()));
+    await dom.settle();
+    await bind(view);
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+    expect(dirtyCalls.at(-1)).toBe(true);
+    await saveAllDocuments();
+    await dom.settle();
+    expect(dirtyCalls.at(-1)).toBe(false);
   });
 });
 
