@@ -26,4 +26,11 @@ describe('text that does not fit its box (UXV-004)', () => {
       'scroll: div[data-reading-page] > div is 900 px wide in 600 px',
     ]);
   });
+
+  test('UXV-004 the page itself scrolling sideways is a scroll defect', () => {
+    document.head.innerHTML = '<style>* { visibility: visible; }</style>';
+    document.body.innerHTML = '<p>wide</p>';
+    widths(document.documentElement, 1600, 1440);
+    expect(findTextOutOfBox([]).filter((line) => line.startsWith('scroll:'))).toEqual(['scroll: the page is 1600 px wide in 1440 px']);
+  });
 });

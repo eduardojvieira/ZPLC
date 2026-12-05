@@ -206,13 +206,34 @@ describe('the measured defects of a capture (UXV-004)', () => {
       'Start',
     ];
     const reading = page(
-      texts.map((text, at) => element({ name: `p${at}`, text })),
+      texts.map((text, at) => element({ name: `div[data-reading-page] > p${at}`, text })),
       { locale: 'es' },
     );
     const identifiers = new Set(['Step', 'GoDown', 'Start', 'Trigger', 'Level']);
-    expect(detectors.wrongLanguage!(reading, catalogs, identifiers).map((d) => d.where)).toEqual(['p4', 'p5']);
+    const at = (list: string[]) => list.map((name) => name.slice('div[data-reading-page] > '.length));
+    expect(at(detectors.wrongLanguage!(reading, catalogs, identifiers).map((d) => d.where))).toEqual(['p4', 'p5']);
     // without the lesson's identifiers the same page reads the identifiers as English, as it did before
-    expect(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+    expect(at(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where))).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+  });
+
+  test('UXV-004 a whole short label of the other language is reported, ALL-CAPS or with a declared identifier in it', () => {
+    const labels = ['STOP', 'Set TRUE', 'SIMULATION', 'API key', 'Stop PLC', 'Reset plant', 'Open project'];
+    const chrome = page(
+      labels.map((text, at) => element({ name: `div > button#l${at}`, text })),
+      { locale: 'es' },
+    );
+    const declared = new Set(['Stop', 'Reset', 'Open', 'Start']);
+    expect(detectors.wrongLanguage!(chrome, catalogs, declared)).toHaveLength(labels.length);
+    // a lesson's identifier is an identifier inside its reading or a lesson table, and a label in the app's chrome
+    const where = page(
+      [
+        element({ name: 'tbody > tr > td', text: 'Stop' }),
+        element({ name: 'div[data-reading-page] > p', text: 'Start' }),
+        element({ name: 'div[data-plant-toolbar] > button', text: 'Stop' }),
+      ],
+      { locale: 'es' },
+    );
+    expect(detectors.wrongLanguage!(where, catalogs, declared).map((d) => d.where)).toEqual(['div[data-plant-toolbar] > button']);
   });
 
   test('UXV-007 a lesson declares the identifiers of its programs and of the declarations and code spans of its reading', () => {
