@@ -55,7 +55,7 @@ import { Button, MenuButton } from '../ui';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
-import { saveAllDocuments } from '../store/saveAll';
+import { saveActiveConfiguration, saveAllDocuments } from '../store/saveAll';
 import { saveEditedScenes, sceneToSave } from '../plant/editSession';
 import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
@@ -266,6 +266,28 @@ export function Toolbar({ debugController }: ToolbarProps) {
               status: 'error',
               title: t('toolbarMsg.couldNotSave', { name }),
               detail: failed.length > 0 ? failed.join('; ') : t('toolbarMsg.theFileStaysModified'),
+              details: 'output',
+              recover: { label: t('toolbarMsg.trySavingAgain'), run: () => void handleSaveFile() },
+            },
+      );
+      return;
+    }
+    // With a configuration editor active, Save is the save of that configuration (zplc.json, or the plant map's own writer).
+    const configuration = await saveActiveConfiguration();
+    if (configuration === 'nothing') {
+      useNotifications.getState().report({ kind: 'save', status: 'success', title: t('studio.flow.saveAll.nothing'), details: 'output' });
+      return;
+    }
+    if (configuration) {
+      const { name, saved } = configuration;
+      useNotifications.getState().report(
+        saved
+          ? { kind: 'save', status: 'success', title: t('toolbarMsg.saved', { name }), details: 'output' }
+          : {
+              kind: 'save',
+              status: 'error',
+              title: t('toolbarMsg.couldNotSave', { name }),
+              detail: t('toolbarMsg.theFileStaysModified'),
               details: 'output',
               recover: { label: t('toolbarMsg.trySavingAgain'), run: () => void handleSaveFile() },
             },
