@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { en } from '../../src/i18n/en';
 import { es } from '../../src/i18n/es';
 import { detectDefects, detectors, type Catalogs } from './detectors';
+import { lessonIdentifiers } from './identifiers';
+import { captureRecord } from './manifest';
 import type { ElementMeasure, Measurement } from './measurement';
 
 const catalogs: Catalogs = { en, es };
@@ -190,6 +192,45 @@ describe('the measured defects of a capture (UXV-004)', () => {
       { locale: 'es' },
     );
     expect(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where)).toEqual(['div[data-reading-page] > p']);
+  });
+
+  test('UXV-004 identifiers the lesson declares, and ALL-CAPS or CamelCase tokens, are words of neither language', () => {
+    const texts = [
+      'Step cambia a 3 y GoDown pasa a FALSE en ese mismo ciclo de escaneo',
+      'Step vuelve a 1 tras un ciclo de escaneo',
+      'Start enciende el ventilador, y este sigue encendido al soltar',
+      'Trigger',
+      // real English prose in a Spanish reading: still reported
+      '— High level from 75 percent.',
+      'Lift with stacking: 0 elementos en la planta. Emitidos: 0.',
+      'Start',
+    ];
+    const reading = page(
+      texts.map((text, at) => element({ name: `p${at}`, text })),
+      { locale: 'es' },
+    );
+    const identifiers = new Set(['Step', 'GoDown', 'Start', 'Trigger', 'Level']);
+    expect(detectors.wrongLanguage!(reading, catalogs, identifiers).map((d) => d.where)).toEqual(['p4', 'p5']);
+    // without the lesson's identifiers the same page reads the identifiers as English, as it did before
+    expect(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+  });
+
+  test('UXV-007 a lesson declares the identifiers of its programs and of the declarations and code spans of its reading', () => {
+    const declared = lessonIdentifiers('capstone-packing-station');
+    // Station.st of the lesson, and the worked example (PROGRAM Booth) of its reading
+    for (const name of ['Start', 'Stop', 'EStop', 'BatchFull', 'Trigger', 'DoorOpen', 'Fan']) expect(declared.has(name)).toBe(true);
+    expect(declared.has('enciende')).toBe(false);
+    // an LD lesson: the variables of its JSON program
+    expect(lessonIdentifiers('ld-analog-scaling').has('Enable')).toBe(true);
+    expect(lessonIdentifiers('no-such-lesson').size).toBe(0);
+    const record = captureRecord(
+      'lesson.capstone-packing-station.reading--1440x900-light-es',
+      'lesson.capstone-packing-station',
+      'shown',
+      { width: 1440, height: 900, theme: 'light', locale: 'es', density: 'comfortable' },
+      page([element({ name: 'tbody > tr > td', text: 'Trigger' })], { locale: 'es' }),
+    );
+    expect(record.defects.filter((defect) => defect.kind === 'wrong-language')).toEqual([]);
   });
 
   test('UXV-004 text contrast under 4.5 to 1, or under 3 to 1 for large text, is a defect', () => {
