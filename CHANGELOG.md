@@ -106,6 +106,10 @@ and version when the release is cut (see `RELEASING.md`).
 - In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
   PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
   lesson has a worked example that follows one car wash scan by scan.
+- A button label wider than its place, such as **Set up the provider in the preferences** in the Assistant or **Check
+  declared interlocks** in Tests, now wraps onto a second line instead of running out of the panel. The view switch
+  of the secondary sidebar (**Lesson**, **Inspector**, **Assistant**) wraps when the sidebar is narrow, and the Ladder
+  editor header moves **Fit to view** and **Add rung** under the program name when the editor is narrow.
 
 ### Breaking changes
 
