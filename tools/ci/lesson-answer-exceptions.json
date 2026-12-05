@@ -7,6 +7,18 @@
         "reason": "The Reflect stage asks, after the pass, what the different condition NOT GuardClosed AND LeftHand would do: the fragment is part of that specification, not the fix."
       }
     ],
+    "plant-change-scene": [
+      {
+        "fragment": "EmitterB.emit",
+        "reason": "The generated machine page of this change-the-scene lesson shows EmitterB and its binding EmitterB.emit to EmitB before the last hint, because its image and signal table come from the scene the lesson builds. The owner accepted it (option A, 2026-12-05): the lesson grades the editor procedure in the plant map editor, and the scene shown is the specification, not the fix."
+      }
+    ],
+    "plant-change-scene-ladder": [
+      {
+        "fragment": "EmitterB.emit",
+        "reason": "The generated machine page of this change-the-scene lesson shows EmitterB and its binding EmitterB.emit to EmitB before the last hint, because its image and signal table come from the scene the lesson builds. The owner accepted it (option A, 2026-12-05): the lesson grades the editor procedure in the plant map editor, and the scene shown is the specification, not the fix."
+      }
+    ],
     "plant-xyz-palletizing": [
       {
         "fragment": "Cycle MOD 4",
