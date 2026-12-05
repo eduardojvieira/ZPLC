@@ -117,7 +117,7 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
       }
     >
       <div className="mx-auto max-w-[70ch]">
-        <header className="border-b border-[var(--color-surface-600)] pb-4">
+        <div data-reading-header className="border-b border-[var(--color-surface-600)] pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="secondary" data-learn-reading-back onClick={back}>
               {t('learnReading.view.back')}
@@ -145,7 +145,7 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
             <BookOpen size={22} aria-hidden="true" />
             {entry.text[locale].title}
           </h1>
-        </header>
+        </div>
         {parsed && parsed.errors.length === 0 && entry.reading ? (
           <ReadingPage
             lessonId={lessonId}

@@ -27,6 +27,9 @@ and version when the release is cut (see `RELEASING.md`).
 - While a scene is edited, **Undo** and **Redo** of the Edit menu also take back a binding made in the plant map, in order
   with the other edits of the scene; before, a binding could not be undone. In a field of the plant map or of a part, Ctrl+Z
   takes back that last edit once what you typed in the field is applied.
+- A screen reader can tell the landmarks apart: each self-check question of a reading page is named by its question, the
+  plant sidebar is named **Plant sidebar** instead of a second **Plant**, and the title blocks of the reading page and the
+  Guide are no longer unnamed header landmarks.
 - Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
   _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
   a parts washer_ and _Three blocks for a spray booth in Ladder_.
@@ -87,6 +90,9 @@ and version when the release is cut (see `RELEASING.md`).
   and the bytecode of every project, file and documentation example is unchanged.
 - A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and the
   64-bit conversions; 2.0 refused it at build time.
+- **Ctrl+Alt+C** pressed right after a command that shows a view, such as **Show the plant** from the palette, now
+  leaves the focus in the command bar. Before, the view could take the focus back a moment later, so Shift+Tab from
+  the bar started at the Plant tab and reached the code editor instead of the plant toolbar.
 
 ### Breaking changes
 
