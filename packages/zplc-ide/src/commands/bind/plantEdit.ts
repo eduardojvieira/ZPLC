@@ -4,6 +4,7 @@ import type { CommandHandler } from '../bus';
 import { t } from '../../i18n';
 import { usePlantEdit } from '../../plant/editSession';
 import { requestFeedBoard } from '../../store/ioModeStatus';
+import { useConfigEditors } from '../../store/useConfigEditors';
 import { useIDEStore } from '../../store/useIDEStore';
 import { usePlantDocument } from '../../store/usePlantDocument';
 import { projectPathFromModelPath } from '../../utils/sessionState';
@@ -43,6 +44,9 @@ export function offerVisualHistory(apply: (direction: 'undo' | 'redo') => boolea
   };
 }
 
+/** The plant document, or the plant map editor (PLS-006), which shows the map of the scene being edited, is the active view. */
+const plantInView = (): boolean => usePlantDocument.getState().active || useConfigEditors.getState().active === 'plantMap';
+
 const TEXT_ENTRY = new Set(['', 'text', 'search', 'email', 'number', 'password', 'tel', 'url']);
 
 /** A field with a history of its own: a text-entry input or a text area that is not the hidden text area of a code editor. */
@@ -75,8 +79,9 @@ const fieldHistory = (element: Element | null): boolean => {
 /**
  * Undo and Redo of the Edit menu go, in this order, to: a focused plain text field (its own history, which on macOS the menu key is
  * what reaches), except a plant form field with nothing typed since it was applied; the plant edit session, when the plant document
- * is the active document and a scene is being edited (SCN-010); the focused code editor; the active visual editor; and the code editor
- * that is shown. The code editor's module is loaded when it is asked for: a code editor that has the focus has loaded it already.
+ * or the plant map editor is the active view and a scene is being edited (SCN-010); the focused code editor; the active visual editor;
+ * and the code editor that is shown. The code editor's module is loaded when it is asked for: a code editor that has the focus has
+ * loaded it already.
  */
 const history =
   (direction: 'undo' | 'redo'): CommandHandler =>
@@ -86,7 +91,7 @@ const history =
       return;
     }
     const session = usePlantEdit.getState();
-    if (usePlantDocument.getState().active && session.editor) {
+    if (plantInView() && session.editor) {
       if (session.running)
         announce(t('plantEditor.running')); // SCN-008: nothing is edited while the plant runs
       else session[direction]();
@@ -136,7 +141,7 @@ function undoKeys(event: KeyboardEvent): void {
   const key = event.key.toLowerCase();
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const command = key === 'z' ? (event.shiftKey ? 'edit.redo' : 'edit.undo') : key === 'y' && !mac && !event.shiftKey ? 'edit.redo' : null;
-  if (!command || !usePlantDocument.getState().active || !usePlantEdit.getState().editor || !keyBelongsToPlant(event.target)) return;
+  if (!command || !plantInView() || !usePlantEdit.getState().editor || !keyBelongsToPlant(event.target)) return;
   event.preventDefault();
   runCommand(command);
 }
