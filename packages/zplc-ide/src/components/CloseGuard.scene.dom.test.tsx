@@ -31,7 +31,7 @@ afterAll(() => {
   host.electronAPI = hostBefore;
 });
 
-const { useIDEStore } = await import('../store/useIDEStore');
+const { useIDEStore, unsavedSourceNames } = await import('../store/useIDEStore');
 const { usePlantEdit } = await import('../plant/editSession');
 const { saveAllDocuments, offerPlantMapSave, usePlantMapSave } = await import('../store/saveAll');
 const { CloseGuard } = await import('./CloseGuard');
@@ -264,6 +264,24 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     view.rerender(mapEditor());
     await dom.settle();
     expect(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }).hasAttribute('disabled')).toBe(false);
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
+  });
+
+  it('a scene edit of that scene takes the unsaved bindings over, and Done with no change leaves them unsaved once, not an empty map', async () => {
+    useIDEStore.setState({ isProjectOpen: true, directoryHandle: root, loadedFiles: new Map(), projectConfigDirty: false });
+    showProject();
+    const view = dom.render(mapEditor());
+    await dom.settle();
+    await bind(view);
+    usePlantEdit.getState().begin({ scene: beltScene, map: null }, 'project');
+    await dom.settle();
+    expect(usePlantEdit.getState().mapEditor!.map().signals[signal]?.point).toBe('Main.X');
+    expect(usePlantMapSave.getState().offer).toBeNull();
+    usePlantEdit.getState().end();
+    showProject({ ...beltScene }); // the panel shows the scene rebuilt from the session
+    await dom.settle();
+    expect(unsavedSourceNames()).toEqual([beltScene.name]);
     expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
     expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
   });
