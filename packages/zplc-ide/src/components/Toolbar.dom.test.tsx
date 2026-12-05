@@ -16,6 +16,7 @@ const { useLearnLayout } = await import('../store/useLearnLayout');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
 const { usePlantDocument } = await import('../store/usePlantDocument');
+const { useConfigEditors } = await import('../store/useConfigEditors');
 const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 type RunProps = Parameters<typeof RunControls>[0];
@@ -759,6 +760,8 @@ describe('Save of the plant document (FLW-005) in a DOM', () => {
   it('FLW-005 Save of a program is unchanged: with a program active the scene is left alone', async () => {
     const saveFile = edit();
     usePlantDocument.setState({ open: true, active: false });
+    // the program is the active document: no configuration editor is selected (another file may have left one)
+    useConfigEditors.setState({ active: null });
     const { user } = dom.render(<Toolbar debugController={simulatorController().controller} />);
     await user.click(save());
     await dom.waitFor(() => expect(saveFile).toHaveBeenCalledWith('main'));
