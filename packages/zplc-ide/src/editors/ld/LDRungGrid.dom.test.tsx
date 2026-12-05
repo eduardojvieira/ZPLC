@@ -20,8 +20,7 @@ afterEach(() => {
   if (restore) Object.defineProperty(HTMLElement.prototype, 'clientWidth', restore);
 });
 
-const coilTransform = (container: HTMLElement) =>
-  container.querySelector('[data-ld-cell="0,7"] g[transform]')!.getAttribute('transform');
+const coilTransform = (container: HTMLElement) => container.querySelector('[data-ld-cell="0,7"] g[transform]')!.getAttribute('transform');
 
 describe('the Ladder editor keeps its 80-px cells in a narrow view (previous behaviour, UX-033)', () => {
   for (const readOnly of [false, true]) {
@@ -34,4 +33,23 @@ describe('the Ladder editor keeps its 80-px cells in a narrow view (previous beh
       expect(coilTransform(container)).toBe('translate(560, 0)');
     });
   }
+});
+
+describe('a rung fitted to its view (the Learn figures)', () => {
+  const coilX = async (fitted: LDRung) => {
+    const { container } = dom.render(<LDRungGrid rung={fitted} readOnly fit />);
+    await dom.waitFor(() => expect(container.querySelector('svg')!.getAttribute('width')).toBe(String(VIEW)));
+    return coilTransform(container);
+  };
+
+  it('narrows the 5 empty columns to share the room: the coil ends inside the view', async () => {
+    // 590 - 60 px of rails and padding = 530; 3 drawn cells take 240, the 5 empty columns 58 each
+    expect(await coilX(rung)).toBe('translate(450, 0)');
+  });
+
+  it('keeps the columns under a branch whole and narrows only the others', async () => {
+    const branches = [{ id: 'b', startCol: 2, endCol: 3, rows: [0] }];
+    // 5 kept cells take 400, the 3 other empty columns share 130 (43 each)
+    expect(await coilX({ ...rung, branches })).toBe('translate(449, 0)');
+  });
 });
