@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { plantViewEn, plantViewEs } from '../../i18n/catalog/plantView';
 import type { BodyPose, PlantSceneFile, PlantSnapshot } from '../contracts';
+import { SCENE_INDEX } from '../../generated/sceneIndex';
 import { describePlant } from './describe';
 
 const scene: PlantSceneFile = {
@@ -218,5 +219,22 @@ describe('describePlant plurals and emitters', () => {
       expect(text({ 'emitted:Emitter1': 3 }, locale)).not.toContain('emitted:');
       expect(describePlant(withFacts({ 'emitted:Emitter1': 0 }), scene, locale)).toEqual(describePlant(snap(1, 2), scene, locale));
     }
+  });
+
+  it('UXV-004 the Spanish facts name a shipped scene and the empty floor by their Spanish names', () => {
+    for (const [name, es] of [
+      ['Lift with stacking', 'Elevador con apilado'],
+      ['Empty floor', 'Suelo vacío'],
+      ...SCENE_INDEX.map((entry) => [entry.names.en, entry.names.es] as const),
+    ] as const) {
+      const named = { ...scene, name };
+      expect(describePlant(snap(1, 2), named, 'es').text.startsWith(`${es}: `)).toBe(true);
+      expect(describePlant(snap(1, 2), named, 'en').text.startsWith(`${name}: `)).toBe(true);
+    }
+  });
+
+  it('a scene of the learner keeps its own name in both languages', () => {
+    for (const locale of ['en', 'es'] as const)
+      expect(describePlant(snap(1, 2), scene, locale).text.startsWith('Line: ')).toBe(true);
   });
 });
