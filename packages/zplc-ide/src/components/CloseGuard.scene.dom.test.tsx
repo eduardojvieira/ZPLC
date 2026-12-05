@@ -31,7 +31,7 @@ afterAll(() => {
 
 const { useIDEStore } = await import('../store/useIDEStore');
 const { usePlantEdit } = await import('../plant/editSession');
-const { saveAllDocuments } = await import('../store/saveAll');
+const { saveAllDocuments, offerPlantMapSave } = await import('../store/saveAll');
 const { CloseGuard } = await import('./CloseGuard');
 const { NavigatorDialogs } = await import('../navigator/NewObjectMenu');
 const { closeProjectCommand, useNavigatorRequests } = await import('../navigator/navigatorRequests');
@@ -142,6 +142,64 @@ describe('an unsaved scene and the project close (FLW-005)', () => {
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
     expect(written).toEqual([]);
+  });
+});
+
+describe('a plant map edited outside a scene edit and the project close', () => {
+  let withdraw = () => undefined as void;
+  // The plant map editor offers its own writer while its bindings are unsaved and withdraws the offer once they are written.
+  const editMap = () => {
+    withdraw = offerPlantMapSave({
+      name: 'plant-map.json',
+      save: async () => {
+        written.push('A:plant-map.json');
+        withdraw();
+      },
+    });
+  };
+  afterEach(() => withdraw());
+
+  it('the close guard asks and names the map; Save all and close writes it through its offer and closes', async () => {
+    openProject();
+    editMap();
+    const view = dom.render(createElement(NavigatorDialogs));
+    closeProjectCommand();
+    await dom.settle();
+    const items = [...document.querySelectorAll('[data-unsaved-changes-dialog] li')].map((li) => li.textContent);
+    expect(items).toEqual(['plant-map.json']);
+    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await dom.settle();
+    expect(written).toEqual(['A:plant-map.json']);
+    expect(useIDEStore.getState().isProjectOpen).toBe(false);
+  });
+
+  it('Discard and close writes no map, and the next project opened shows no unsaved mark', async () => {
+    openProject();
+    editMap();
+    const view = dom.render(createElement(NavigatorDialogs));
+    closeProjectCommand();
+    await dom.settle();
+    await view.user.click(button(dom.t('closeProject.discard')));
+    await dom.settle();
+    expect(useIDEStore.getState().isProjectOpen).toBe(false);
+    expect(written).toEqual([]);
+    openProject();
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(false);
+    expect(await saveAllDocuments()).toEqual({ saved: 0, failed: [] });
+    expect(written).toEqual([]);
+  });
+
+  it('Continue editing keeps the project open and the map unsaved', async () => {
+    openProject();
+    editMap();
+    const view = dom.render(createElement(NavigatorDialogs));
+    closeProjectCommand();
+    await dom.settle();
+    await view.user.click(button(dom.t('closeProject.continue')));
+    await dom.settle();
+    expect(useIDEStore.getState().isProjectOpen).toBe(true);
+    expect(written).toEqual([]);
+    expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
   });
 });
 
