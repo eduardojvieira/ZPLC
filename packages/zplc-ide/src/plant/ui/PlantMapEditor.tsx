@@ -171,7 +171,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
           <h2 className="text-sm font-medium">{t('plantMap.problems')}</h2>
           <ul>
             {problems.map((problem) => (
-              <li key={`${problem.signal}:${problem.kind}`}>
+              <li key={`${problem.signal}:${problem.kind}:${problem.message}`}>
                 <Button
                   variant="ghost"
                   size="sm"
