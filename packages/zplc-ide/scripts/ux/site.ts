@@ -91,7 +91,12 @@ export async function captureSite(
         .value;
     try {
       const scale = condition.scale ?? 1;
-      await cdp.command('Emulation.setDeviceMetricsOverride', { width: condition.width, height: condition.height, deviceScaleFactor: scale, mobile: false });
+      await cdp.command('Emulation.setDeviceMetricsOverride', {
+        width: condition.width,
+        height: condition.height,
+        deviceScaleFactor: scale,
+        mobile: false,
+      });
       const dark = condition.theme === 'dark';
       await cdp.command('Emulation.setEmulatedMedia', {
         features: [
@@ -101,14 +106,19 @@ export async function captureSite(
         ],
       });
       // the theme the site reads first (Docusaurus keeps the choice under `theme`)
-      await cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('theme', ${JSON.stringify(dark ? 'dark' : 'light')});` });
+      await cdp.command('Page.addScriptToEvaluateOnNewDocument', {
+        source: `localStorage.setItem('theme', ${JSON.stringify(dark ? 'dark' : 'light')});`,
+      });
       await cdp.command('Page.navigate', { url: `${site}${plan.path}` });
       const ready = `document.readyState === 'complete' && document.querySelector('main, #__docusaurus') !== null`;
       for (let i = 0; i < 100 && !(await evaluate<boolean>(ready)); i++) await Bun.sleep(100);
       if (plan.state === 'search')
         for (let i = 0; i < 100 && !(await evaluate<boolean>(`document.querySelectorAll('main a[href*="/docs/"]').length > 0`)); i++)
           await Bun.sleep(100);
-      await evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(STILL)}; document.head.append(s); ` + `return document.fonts.ready.then(() => true); })()`);
+      await evaluate(
+        `(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(STILL)}; document.head.append(s); ` +
+          `return document.fonts.ready.then(() => true); })()`,
+      );
       await Bun.sleep(300);
       let previous = '';
       let data = '';
@@ -126,7 +136,10 @@ export async function captureSite(
       const textOutOfBox = await evaluate<string[]>(`(${findTextOutOfBox.toString()})([])`);
       captures.push(captureRecord(name, plan.surface, plan.state, condition, { ...page, textOutOfBox }, []));
     } catch (error) {
-      failed.push({ surface: plan.surface, reason: `${plan.path}: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}` });
+      failed.push({
+        surface: plan.surface,
+        reason: `${plan.path}: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`,
+      });
     } finally {
       cdp.close();
       await stop(browser);

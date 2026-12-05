@@ -594,7 +594,12 @@ function setupIPC(): void {
       return response.response === 1;
     },
     checkForUpdate: () =>
-      checkForUpdateInHost({ isPackaged: app.isPackaged, env: process.env, currentVersion: appVersion, fetch: (url, init) => fetch(url, init) }),
+      checkForUpdateInHost({
+        isPackaged: app.isPackaged,
+        env: process.env,
+        currentVersion: appVersion,
+        fetch: (url, init) => fetch(url, init),
+      }),
     // The images the installer put beside the application (REL-025); a build with no firmware folder answers `absent`.
     firmwareImages: () => loadFirmwareImages(path.join(process.resourcesPath, 'firmware')),
     reportShellPreferences: applyShellPreferences,

@@ -146,7 +146,13 @@ describe('the names and the manifest of a capture run (UXV-003)', () => {
     expect(unreached.find((entry) => entry.surface === 'dialog.deploy')).toBeUndefined();
     // every surface once: reached (in one state or more), unreached, covered by others, or the documentation site (site.ts)
     const site = surfaces.filter((surface) => surface.id.startsWith('site.')).length;
-    expect(new Set(reached.map((entry) => entry.surface.id)).size + unreached.length + covered.length + site).toBe(surfaces.length);
+    const once = new Set([
+      ...reached.map((entry) => entry.surface.id),
+      ...unreached.map((entry) => entry.surface),
+      ...covered.map((entry) => entry.surface),
+    ]);
+    expect(once.size + site).toBe(surfaces.length);
+    expect(unreached.filter((entry) => reached.some((plan) => plan.surface.id === entry.surface))).toEqual([]);
   });
 
   test('UXV-003 the summary counts one defect per condition, selector and kind', () => {

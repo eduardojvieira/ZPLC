@@ -48,7 +48,18 @@ import {
   type Surface,
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
-import { COVERED, PLANT_LESSON, ROUTES, SEQUENTIAL, STUB_RELEASE, UNREACHED, simulatorCommand, stateReason, type Launch, type Route } from './routes';
+import {
+  COVERED,
+  PLANT_LESSON,
+  ROUTES,
+  SEQUENTIAL,
+  STUB_RELEASE,
+  UNREACHED,
+  simulatorCommand,
+  stateReason,
+  type Launch,
+  type Route,
+} from './routes';
 import { captureSite, serveSite, sitePlan } from './site';
 import type { Harness } from '../journeyApp';
 
@@ -175,11 +186,28 @@ const SHOWN: Record<string, string> = {
   'results.output': 'normal',
   'editor.plant': 'waiting for Run',
 };
+/** The surfaces that are a page taller than the window, pictured in parts (takeParts), and the element inside their scroller. */
+const PAGE_OF: Record<string, string> = {
+  'learn.reading': '[data-reading-page]',
+  'learn.readingFrame': '[data-reading-page]',
+  'learn.tryIt': '[data-reading-page]',
+};
+/** The most pictures of one page; a page that needs more is reported in the notes of the run. */
+export const PART_CAP = 8;
+/** How many pictures a page of this height takes in a window of that height (part 1 included), and how many it would need. */
+export function partsOf(height: number, client: number): { count: number; needed: number } {
+  const needed = Math.max(1, Math.ceil(height / client));
+  return { count: Math.min(PART_CAP, needed), needed };
+}
+export const pagedSurfaces = (): string[] => Object.keys(PAGE_OF);
 /** Surfaces whose element can lie below the fold of its panel: it is scrolled into view before the marker is read. */
 const SCROLL_TO: Record<string, string> = {
   'activity.plant.group': '[data-navigator-group="plant"]',
   'learn.tryIt': '[data-reading-block="ld-try"]',
   'learn.exercise': '[data-guide-stage]',
+  'learn.result': '[data-learn-grade]',
+  'shell.boundaryBadge': '[data-boundary-badge]',
+  'learn.lab': '[data-plant-replay]',
 };
 /** The surfaces with a 3D canvas: they are captured in a launch with software GL (WebGL 2 without a GPU), the others without it. */
 const GL_SURFACES = new Set(['editor.plant', 'plant.operate', 'plant.chooser', 'plant.editor']);
@@ -268,6 +296,7 @@ interface Plan {
   answer?: Route['answer'];
   marker?: string;
   stateOf?: string;
+  wait?: number;
   after?: string;
 }
 
@@ -353,7 +382,8 @@ function defaultPlan(surface: Surface): Plan | { reason: string } {
   const command = commands.find((candidate) => !candidate.startsWith('view.toggle')) ?? commands[0];
   if (!command)
     return {
-      reason: surface.reachedBy.length > 0 ? `only by commands a capture must not run: ${surface.reachedBy.join(', ')}` : 'no command opens it',
+      reason:
+        surface.reachedBy.length > 0 ? `only by commands a capture must not run: ${surface.reachedBy.join(', ')}` : 'no command opens it',
     };
   if (markerOf(surface.id, 'en') === null) return { reason: `${command} opens it, but the tool has no marker to tell that it shows` };
   return { surface, state: surface.states[0]!, command };
@@ -385,7 +415,14 @@ export function plan(surfaces: Surface[]): {
     const first = defaultPlan(surface);
     if ('surface' in first) reached.push({ ...first, state: SHOWN[surface.id] ?? first.state });
     else if (routes.length === 0) unreached.push({ surface: surface.id, reason: first.reason });
-    for (const route of routes) reached.push({ ...route, surface, command: route.command ?? null });
+    for (const route of routes) {
+      // a state screens.md does not list yet cannot name a capture: noted, not taken
+      if (!surface.states.includes(route.state)) {
+        covered.push({ surface: surface.id, note: `${surface.id}: the route to "${route.state}" waits for that state in screens.md` });
+        continue;
+      }
+      reached.push({ ...route, surface, command: route.command ?? null });
+    }
   }
   return { reached, unreached, covered };
 }
@@ -498,6 +535,8 @@ async function captureCondition(
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
   const notes: string[] = [];
+  /** The pictures of each page taken in parts, by capture name. */
+  const parts: Record<string, number> = {};
   const strips = [`[role="tablist"][aria-label=${JSON.stringify(ui('workbench.editor.views'))}]`, '[data-ld-rung-id] .overflow-x-auto'];
   const collect = (focus: boolean) =>
     app.eval<Omit<Measurement, 'textOutOfBox'>>(
@@ -544,7 +583,39 @@ async function captureCondition(
   };
   const take = async (plan: Plan) => {
     const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
-    return takeAs(captureName(surfaces, plan.surface.id, state, condition), plan.surface.id, state);
+    const name = captureName(surfaces, plan.surface.id, state, condition);
+    await takeAs(name, plan.surface.id, state);
+    if (PAGE_OF[plan.surface.id]) await takeParts(name, PAGE_OF[plan.surface.id]!);
+  };
+  /**
+   * The rest of a page taller than the window: its scroller is moved one window at a time and each view is pictured as
+   * `<name>--part-N` (part 1 is the capture itself, measured once for the whole page). Only the scroll position changes: no click,
+   * no focus; it goes back to where it was.
+   */
+  const takeParts = async (name: string, selector: string): Promise<void> => {
+    const scroller =
+      `(() => { let e = document.querySelector(${JSON.stringify(selector)}); while (e && !(e.scrollHeight > e.clientHeight + 1 && ` +
+      `/(auto|scroll)/.test(getComputedStyle(e).overflowY))) e = e.parentElement; return e; })()`;
+    const size = await app.eval<{ height: number; client: number; top: number } | null>(
+      `(() => { const s = ${scroller}; return s ? { height: s.scrollHeight, client: s.clientHeight, top: s.scrollTop } : null; })()`,
+    );
+    if (!size || size.client <= 0) return;
+    const { count, needed } = partsOf(size.height, size.client);
+    if (needed > PART_CAP) notes.push(`${name}: the page needs ${needed} pictures; only the first ${PART_CAP} are taken`);
+    for (let part = 2; part <= count; part++) {
+      await app.eval(`(() => { ${scroller}.scrollTo({ top: ${(part - 1) * size.client}, behavior: 'instant' }); return true; })()`);
+      let previous = '';
+      let data = '';
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await Bun.sleep(attempt === 0 ? 300 : 250);
+        data = ((await app.cdp.command('Page.captureScreenshot', { format: 'png' })) as { data: string }).data;
+        if (data === previous) break;
+        previous = data;
+      }
+      writeFileSync(join(out, `${name}--part-${part}.png`), Buffer.from(data, 'base64'));
+    }
+    await app.eval(`(() => { ${scroller}.scrollTo({ top: ${size.top}, behavior: 'instant' }); return true; })()`);
+    if (count > 1) parts[name] = count;
   };
   const takeAs = async (name: string, surface: string, state: string) => {
     await app.eval('document.fonts.ready.then(() => true)');
@@ -668,7 +739,7 @@ async function captureCondition(
       failed.push({ surface: plan.surface.id, reason: 'not reached: a dialog is open over it' });
       return;
     }
-    if (await showing(plan.marker ?? markerOf(plan.surface.id, condition.locale)!, plan.surface.id)) await take(plan);
+    if (await showing(plan.marker ?? markerOf(plan.surface.id, condition.locale)!, plan.surface.id, plan.wait)) await take(plan);
     else failed.push({ surface: plan.surface.id, reason: 'not reached: wrong surface (its marker never showed)' });
   };
   /** Starts a lesson with the function the Learn home's lesson button calls: its workspace opens, and its reading when it has one. */
@@ -755,7 +826,10 @@ async function captureCondition(
         await still();
         await takeIfShowing(plan);
       } catch (error) {
-        failed.push({ surface: plan.surface.id, reason: `on the Welcome screen: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}` });
+        failed.push({
+          surface: plan.surface.id,
+          reason: `on the Welcome screen: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`,
+        });
       } finally {
         if (plan.after) await app.eval(plan.after).catch(() => undefined);
       }
@@ -781,6 +855,9 @@ async function captureCondition(
     // the plans that start a lesson replace the project, so they come after every other surface
     const ordered = plans.filter((candidate) => !onWelcome(candidate));
     ordered.sort((a, b) => Number(Boolean(a.lesson)) - Number(Boolean(b.lesson)));
+    // a launch of routes.ts builds each state on the one before: its routes run in the order routes.ts lists them
+    const step = (entry: Plan) => ROUTES.findIndex((route) => route.surface === entry.surface.id && route.state === entry.state);
+    if (SEQUENTIAL.has(launch.kind)) ordered.sort((a, b) => step(a) - step(b));
     const triedAgain = new Set<Plan>();
     let lessonOpened = false;
     for (let index = 0; index < ordered.length; index++) {
@@ -864,9 +941,10 @@ async function captureCondition(
         await still();
         if (lesson.kinds.includes('reading')) {
           if (kinds.includes('reading')) {
-            if (await showing(`document.querySelector('[data-reading-page=${JSON.stringify(lesson.id)}]')`, `reading of ${lesson.id}`))
+            if (await showing(`document.querySelector('[data-reading-page=${JSON.stringify(lesson.id)}]')`, `reading of ${lesson.id}`)) {
               await takeAs(lessonCaptureName(lesson.id, 'reading', condition), `lesson.${lesson.id}`, 'reading');
-            else failed.push({ surface: `lesson.${lesson.id}.reading`, reason: 'its reading never showed' });
+              await takeParts(lessonCaptureName(lesson.id, 'reading', condition), '[data-reading-page]');
+            } else failed.push({ surface: `lesson.${lesson.id}.reading`, reason: 'its reading never showed' });
           }
           if (kinds.includes('exercise')) await toExercise();
         }
@@ -877,9 +955,10 @@ async function captureCondition(
               `${markerOf('secondary.guide', condition.locale)!} && !document.querySelector('[data-reading-page]')`,
               `exercise of ${lesson.id}`,
             )
-          )
+          ) {
             await takeAs(lessonCaptureName(lesson.id, 'exercise', condition), `lesson.${lesson.id}`, 'exercise');
-          else failed.push({ surface: `lesson.${lesson.id}.exercise`, reason: 'its Guide never showed' });
+            await takeParts(lessonCaptureName(lesson.id, 'exercise', condition), '[data-guide-stage]');
+          } else failed.push({ surface: `lesson.${lesson.id}.exercise`, reason: 'its Guide never showed' });
         }
       } catch (error) {
         const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
@@ -905,7 +984,7 @@ async function captureCondition(
   } finally {
     await launched.stop();
   }
-  return { captures, failed, notes };
+  return { captures, failed, notes, parts };
 }
 
 export interface ConditionRun {
@@ -913,10 +992,14 @@ export interface ConditionRun {
   failed: Array<{ surface: string; reason: string }>;
   /** What the run had to do that a person would not, such as clicking Retry on a failure screen. */
   notes?: string[];
+  /** The pages pictured in parts: capture name and number of pictures (part 1 included). */
+  parts?: Record<string, number>;
 }
 
 export interface RunResult {
   captures: CaptureRecord[];
+  /** The pages pictured in parts, by capture name. */
+  parts: Record<string, number>;
   /** Surfaces a command did not open, each with the condition it failed in. */
   failed: Array<{ surface: string; reason: string }>;
   /** Conditions that stopped before their last capture, with the error. */
@@ -930,7 +1013,7 @@ export async function runConditions(
   captureOne: (condition: Condition) => Promise<ConditionRun>,
   log: (line: string) => void = console.log,
 ): Promise<RunResult> {
-  const result: RunResult = { captures: [], failed: [], failedConditions: [], notes: [] };
+  const result: RunResult = { captures: [], failed: [], failedConditions: [], notes: [], parts: {} };
   for (const condition of conditions) {
     const started = Date.now();
     let run: ConditionRun;
@@ -944,6 +1027,7 @@ export async function runConditions(
     }
     result.captures.push(...run.captures);
     result.notes.push(...(run.notes ?? []));
+    Object.assign(result.parts, run.parts ?? {});
     for (const { surface, reason } of run.failed) result.failed.push({ surface, reason: `${conditionName(condition)}: ${reason}` });
     log(`${conditionName(condition)}: ${run.captures.length} captures in ${Math.round((Date.now() - started) / 1000)} s`);
   }
@@ -1008,7 +1092,11 @@ async function main(): Promise<void> {
   mkdirSync(join(legacy, 'src'), { recursive: true });
   writeFileSync(
     join(legacy, 'zplc.json'),
-    `${JSON.stringify({ name: 'Legacy', version: '1.0.0', tasks: [{ name: 'Main', type: 'CYCLIC', interval: 20, priority: 2, file: 'main.st' }] }, null, 2)}\n`,
+    `${JSON.stringify(
+      { name: 'Legacy', version: '1.0.0', tasks: [{ name: 'Main', type: 'CYCLIC', interval: 20, priority: 2, file: 'main.st' }] },
+      null,
+      2,
+    )}\n`,
   );
   writeFileSync(join(legacy, 'src', 'main.st'), 'PROGRAM Main\nEND_PROGRAM\n');
   const { writeZip } = await import('../../electron/projectArchiveZip');
@@ -1016,7 +1104,11 @@ async function main(): Promise<void> {
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-    .map((file) => ({ path: relative(project, file).split(sep).join('/'), kind: 'file' as const, bytes: new Uint8Array(readFileSync(file)) }));
+    .map((file) => ({
+      path: relative(project, file).split(sep).join('/'),
+      kind: 'file' as const,
+      bytes: new Uint8Array(readFileSync(file)),
+    }));
   const fixtures: Fixtures = {
     project,
     legacy,
@@ -1055,11 +1147,12 @@ async function main(): Promise<void> {
     ];
     const ofGroup = (group: { kind: Launch; gl?: 'software' }) =>
       reached.filter((entry) => (entry.launch ?? 'main') === group.kind && GL_SURFACES.has(entry.surface.id) === (group.gl === 'software'));
-    const site = sites.length > 0 ? serveSite(values['site-build'] ?? join(REPOSITORY, 'docs', 'build'), Number(values['site-port'] ?? 0)) : null;
+    const site =
+      sites.length > 0 ? serveSite(values['site-build'] ?? join(REPOSITORY, 'docs', 'build'), Number(values['site-port'] ?? 0)) : null;
     try {
       run = await runConditions(conditions, async (condition) => {
         const inCondition = (entry: Plan) => conditionsFor(entry.surface).some((c) => conditionName(c) === conditionName(condition));
-        const all: ConditionRun = { captures: [], failed: [], notes: [] };
+        const all: ConditionRun = { captures: [], failed: [], notes: [], parts: {} };
         for (const group of groups) {
           const mine = ofGroup(group).filter(inCondition);
           const first = group.kind === 'main' && !group.gl;
@@ -1069,6 +1162,7 @@ async function main(): Promise<void> {
             all.captures.push(...one.captures);
             all.failed.push(...one.failed);
             all.notes!.push(...(one.notes ?? []));
+            Object.assign(all.parts!, one.parts ?? {});
           } catch (error) {
             // the shared workbench failing is the condition failing; another launch failing fails only its own surfaces
             if (first) throw error;
@@ -1090,17 +1184,20 @@ async function main(): Promise<void> {
   } finally {
     await stop();
   }
-  const { captures, failed, failedConditions, notes } = run;
+  const { captures, failed, failedConditions, notes, parts } = run;
   const notReached = [...unreached, ...failed];
   notes.push(...covered.map((entry) => entry.note));
   const notProduced = statesNotProduced(chosen, captures);
   // why each state no capture shows is not produced
   const stateReasons = Object.fromEntries(
-    Object.entries(notProduced).map(([surface, states]) => [surface, Object.fromEntries(states.map((state) => [state, stateReason(surface, state)]))]),
+    Object.entries(notProduced).map(([surface, states]) => [
+      surface,
+      Object.fromEntries(states.map((state) => [state, stateReason(surface, state)])),
+    ]),
   );
   writeFileSync(
     join(out, 'manifest.json'),
-    manifestText(captures, notReached, failedConditions, notes, notProduced, { build: buildSha(), stateReasons }),
+    manifestText(captures, notReached, failedConditions, notes, notProduced, { build: buildSha(), stateReasons, parts }),
   );
   const planned = [
     ...reached.map((entry) => entry.surface),
@@ -1132,6 +1229,8 @@ async function main(): Promise<void> {
   }
   const defects = captures.reduce((total, capture) => total + capture.defects.length, 0);
   const summary = defectSummary(captures);
+  const extra = Object.values(parts).reduce((total, count) => total + count - 1, 0);
+  if (extra > 0) console.log(`uxv: ${extra} more pictures of ${Object.keys(parts).length} pages taken in parts (--part-N)`);
   console.log(`uxv: ${captures.length} captures, ${defects} measured defects, ${notReached.length} surfaces not reached; ${out}`);
   console.log(`  one per condition, selector and kind: ${summary.defects}`);
   for (const [kind, count] of Object.entries(summary.byKind)) console.log(`    ${kind}: ${count}`);

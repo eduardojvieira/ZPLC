@@ -34,6 +34,8 @@ export interface Route {
   marker?: string;
   /** A page expression that names the state on screen (one of the surface's states), where the run decides it. */
   stateOf?: string;
+  /** How long the marker may take to show, in ms (30 s when absent). */
+  wait?: number;
   /** Leaves the workbench as it was before the route: run after the picture. */
   after?: string;
 }
@@ -48,7 +50,8 @@ const js = JSON.stringify;
 export const page = (body: string): string =>
   `(async () => { const until = async (test, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { ` +
   `try { const v = await test(); if (v) return v; } catch {} await new Promise((r) => setTimeout(r, 200)); } return null; }; ` +
-  `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; }; ` +
+  `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; ` +
+  `}; ` +
   `const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === text && !b.disabled); ` +
   `${body} })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
@@ -61,11 +64,11 @@ export const SIMULATE = page(
   `const { runCommand, getCommandState } = await import('/src/commands/bus.ts'); ` +
     `if (getCommandState().mode !== 'simulate') return 'refused: the run target is not the simulation'; ` +
     `if (runCommand('build.compile', { respectEnabled: true }) !== 'ran') return 'the build did not run'; ` +
-    `if (!(await until(() => getCommandState().compiled, 60000))) return 'the build did not finish'; ` +
+    `if (!(await until(() => getCommandState().compiled, 12000))) return 'the build did not finish'; ` +
     `if (getCommandState().mode !== 'simulate') return 'refused: the run target is not the simulation'; ` +
     `if (runCommand('debug.run', { respectEnabled: true }) !== 'ran') return 'Run did not run'; ` +
     `const native = await until(() => document.querySelector('[data-connection="simulation-native"]') && ` +
-    `getCommandState().vmState === 'running', 60000); ` +
+    `getCommandState().vmState === 'running', 12000); ` +
     `if (!native) { runCommand('debug.stop', { respectEnabled: true }); return 'the run is not the native simulation'; } ` +
     `return 'ran';`,
 );
@@ -79,15 +82,19 @@ export const simulatorCommand = (command: 'debug.pause' | 'debug.stop'): string 
 
 /** Replaces the text of the open Monaco editor without saving it, as typing does: its tab shows it modified. */
 const typeInEditor = (text: string) =>
-  `const monaco = await import('/src/components/monacoRuntime.ts').then(({ monacoEditor }) => monacoEditor); ` +
-  `const model = (await until(() => monaco.editor.getEditors()[0]?.getModel())); if (!model) return 'no editor'; ` +
+  `const { monacoEditor } = await import('/src/components/monacoRuntime.ts'); ` +
+  `const model = await until(() => monacoEditor.getEditors().find((e) => e.hasWidgetFocus() || ` +
+  `e.getDomNode()?.offsetParent)?.getModel()); ` +
+  `if (!model) return 'no editor'; ` +
   `model.setValue(model.getValue() + ${js(text)});`;
 const notify = (items: Array<{ kind: string; status: string; title: string; details: string }>) =>
   page(
     `const { useNotifications } = await import('/src/store/notifications.ts'); useNotifications.getState().clear(); ` +
       `for (const item of ${js(items)}) useNotifications.getState().report(item); return 'ran';`,
   );
-const clearNotifications = page(`const { useNotifications } = await import('/src/store/notifications.ts'); useNotifications.getState().clear();`);
+const clearNotifications = page(
+  `const { useNotifications } = await import('/src/store/notifications.ts'); useNotifications.getState().clear();`,
+);
 /** The deploy question of journey 44, asked through the host the deploy handler uses, for a made-up device; Escape answers it No. */
 const askDeploy = (board: string, profile: string) =>
   page(
@@ -96,14 +103,16 @@ const askDeploy = (board: string, profile: string) =>
       `abi: { major: 1, minor: 0, draft: 6 }, sha256: 'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 1 }, ` +
       `device: { board: ${js(board)}, boardProfile: ${js(profile)}, zplcVersion: '1.0.0', zephyrVersion: '4.0.0', ` +
       `abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, declaredSafe: [], transfer: 'framed' }; ` +
-      `window.__uxvDeployAnswer = 'asking'; confirmDeploy({ facts }, false).then((answer) => { window.__uxvDeployAnswer = answer; }); return 'ran';`,
+      `window.__uxvDeployAnswer = 'asking'; confirmDeploy({ facts }, false).then((answer) => { window.__uxvDeployAnswer = answer; }); ` +
+      `return 'ran';`,
   );
 /** Escape until the open dialog is gone; a deploy question must have answered No. */
 const escapeDialog = page(
   `for (let i = 0; i < 3 && document.querySelector('[role="dialog"], [role="alertdialog"]'); i++) { ` +
     `document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); ` +
     `await new Promise((r) => setTimeout(r, 200)); } ` +
-    `if (window.__uxvDeployAnswer !== undefined && window.__uxvDeployAnswer !== false) throw new Error('the deploy question was not answered No');`,
+    `if (window.__uxvDeployAnswer !== undefined && window.__uxvDeployAnswer !== false) throw new Error('the deploy question was not ` +
+    `answered No');`,
 );
 
 /** The routes, by surface; a surface may have one per state. */
@@ -114,22 +123,38 @@ export const ROUTES: Route[] = [
     state: 'offline',
     open: 'src/main.fbd.json',
     script: page(
-      `const { translate } = await import('/src/i18n/translate.ts'); const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en'; ` +
+      `const { translate } = await import('/src/i18n/translate.ts'); const locale = document.documentElement.lang.startsWith('es') ? ` +
+        `'es' : 'en'; ` +
         `const menu = await until(() => document.querySelector(\`[aria-label="\${translate(locale, 'a11y.fbd.blockMenu')}"]\`)); ` +
         `if (!menu) return 'no function block instance in the diagram'; menu.click(); ` +
-        `const item = await until(() => button(translate(locale, 'editors.fbd.instanceMonitor'))); if (!item) return 'no Instance monitor item'; ` +
+        `const item = await until(() => button(translate(locale, 'editors.fbd.instanceMonitor'))); if (!item) return 'no Instance ` +
+        `monitor item'; ` +
         `item.click(); return 'ran';`,
     ),
     marker: `[...document.querySelectorAll('[role="dialog"] .font-mono')].some((e) => /Timer/.test(e.textContent))`,
   },
+  // a module of the Learn outline opened with a click on its row, as a person does: its lesson rows with their lock and progress
+  {
+    surface: 'activity.learn',
+    state: 'a module expanded',
+    command: 'view.showLearn',
+    script: page(
+      `const row = await until(() => document.querySelector('[role="treeitem"][data-row^="module:"][aria-expanded="false"]'), 20000); ` +
+        `if (!row) return 'no closed module row'; row.click(); return 'ran';`,
+    ),
+    marker: present(
+      '[role="treeitem"][data-row^="module:"][aria-expanded="true"] ~ [role="treeitem"][data-outline-module], [data-outline-module]',
+    ),
+  },
   // the hardware track of the Learn home: the board is a preference; choosing one touches nothing
-  { surface: 'learn.boardTrack', state: 'no board', command: 'view.learn', marker: present('[data-learn-hardware]') },
+  { surface: 'learn.boardTrack', state: 'no board', command: 'help.learn', marker: present('[data-learn-hardware]') },
   {
     surface: 'learn.boardTrack',
     state: 'a board',
-    command: 'view.learn',
+    command: 'help.learn',
     script: page(
-      `const first = await until(() => document.querySelector('[data-learn-hardware] [role="group"] button')); if (!first) return 'no board button'; ` +
+      `const first = await until(() => document.querySelector('[data-learn-hardware] [role="group"] button')); if (!first) return 'no ` +
+        `board button'; ` +
         `first.click(); return 'ran';`,
     ),
     marker: present('[data-learn-hardware] [role="group"] button[aria-pressed="true"]'),
@@ -162,10 +187,14 @@ export const ROUTES: Route[] = [
     marker: present('[data-import-archive-dialog]'),
     after: escapeDialog,
   },
-  { surface: 'dialog.importArchive', state: 'error', beforeOpen: true,
+  {
+    surface: 'dialog.importArchive',
+    state: 'error',
+    beforeOpen: true,
     answer: 'not-an-archive',
     click: '[data-import-archive-button]',
-    marker: present('[data-import-archive-error]') },
+    marker: present('[data-import-archive-error]'),
+  },
   {
     surface: 'shell.notifications',
     state: 'one',
@@ -204,20 +233,49 @@ export const ROUTES: Route[] = [
     surface: 'shell.updateNotice',
     state: 'update available',
     script: page(
-      `const { useAppSettings } = await import('/src/store/useAppSettings.ts'); useAppSettings.getState().update({ checkForUpdates: true }); ` +
+      `const { useAppSettings } = await import('/src/store/useAppSettings.ts'); useAppSettings.getState().update({ checkForUpdates: true ` +
+        `}); ` +
         `return 'ran';`,
     ),
     marker: present('[data-update-notice]'),
     after: page(
-      `const { useAppSettings } = await import('/src/store/useAppSettings.ts'); useAppSettings.getState().update({ checkForUpdates: false }); ` +
+      `const { useAppSettings } = await import('/src/store/useAppSettings.ts'); useAppSettings.getState().update({ checkForUpdates: ` +
+        `false }); ` +
         `const { useUpdateNotice } = await import('/src/store/updateNotice.ts'); useUpdateNotice.setState({ result: null });`,
     ),
   },
 
   // a profile with recent projects and a kept modified file of the fixture, as a crash leaves it
-  { surface: 'shell.welcome', state: 'with recent projects', launch: 'recovery', beforeOpen: true, marker: present('[data-welcome-preferences]') },
+  {
+    surface: 'shell.welcome',
+    state: 'with recent projects',
+    launch: 'recovery',
+    beforeOpen: true,
+    marker: present('[data-welcome-preferences]'),
+  },
   { surface: 'shell.recovery', state: 'offered', launch: 'recovery', marker: present('[data-recovery-offer]') },
-  { surface: 'dialog.migration', state: 'normal', launch: 'migration', marker: present('[data-migration-preview]') },
+  // the explorer offers the preview of a version 1 project; its Review the difference opens it (journey 31)
+  {
+    surface: 'dialog.migration',
+    state: 'normal',
+    launch: 'migration',
+    script: page(
+      `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); useShellLayout.getState().showActivity('project'); ` +
+        `useShellLayout.getState().setPrimaryVisible(true); const { translate } = await import('/src/i18n/translate.ts'); ` +
+        `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en'; ` +
+        // the notice is in the Files mode of the navigator (journey 31's showExplorer)
+        `const files = await until(() => document.querySelector(\`[aria-label="\${translate(locale, 'navigator.mode.label')}"] ` +
+        `button:nth-of-type(2)\`), 10000); ` +
+        `if (!files) return 'no Files mode'; files.click(); ` +
+        `const label = translate(locale, 'explorer.migration.review.other').split('(')[0].trim(); ` +
+        `const review = await until(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(label)), ` +
+        `15000); ` +
+        `if (!review) return 'no Review the difference; the window says: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, ` +
+        `400); ` +
+        `review.click(); return 'ran';`,
+    ),
+    marker: present('[data-migration-preview]'),
+  },
 
   // the close guards only ask: Cancel (Escape) keeps every file as it is
   { surface: 'editor.st', state: 'modified', launch: 'unsaved', open: 'src/main.st', script: page(`${typeInEditor('\n')} return 'ran';`) },
@@ -227,7 +285,8 @@ export const ROUTES: Route[] = [
     launch: 'unsaved',
     script: page(
       `const tab = [...document.querySelectorAll('[id^="editor-tab-"]')].find((t) => t.textContent.includes('main.st')); ` +
-        `const close = tab?.parentElement?.querySelector('button:not([role="tab"])'); if (!close) return 'no close button'; close.click(); return 'ran';`,
+        `const close = tab?.parentElement?.querySelector('button:not([role="tab"])'); if (!close) return 'no close button'; ` +
+        `close.click(); return 'ran';`,
     ),
     marker: present('[role="alertdialog"] [data-unsaved-changes-dialog]'),
     after: escapeDialog,
@@ -239,7 +298,8 @@ export const ROUTES: Route[] = [
     open: 'src/main.il',
     script: page(
       `${typeInEditor('\n')} const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
-        `const dirty = await until(() => [...useIDEStore.getState().loadedFiles.values()].filter((file) => file.isModified).length >= 2); ` +
+        `const dirty = await until(() => [...useIDEStore.getState().loadedFiles.values()].filter((file) => file.isModified).length >= ` +
+        `2); ` +
         // the guard asks only while files are modified; with none it would close the project, so it is not asked then
         `if (!dirty) return 'fewer than two modified files: the guard would not ask'; ` +
         `const { runCommand } = await import('/src/commands/bus.ts'); return runCommand('file.closeProject', { respectEnabled: true });`,
@@ -274,20 +334,27 @@ export const ROUTES: Route[] = [
         `return runCommand('view.plant', { respectEnabled: true });`,
     ),
   },
-  { surface: 'shell.boundaryBadge', state: 'simulation', launch: 'lesson', marker: present('[data-boundary-badge="simulation"]') },
   {
     surface: 'learn.result',
     state: 'failed',
     launch: 'lesson',
     script: page(
       `const s = await (${simulatorCommand('debug.stop')}); void s; ` +
-        `const check = await until(() => { const b = document.querySelector('[data-learn-check]'); return b && !b.disabled ? b : null; }, 60000); ` +
-        `if (!check) return 'Check is not enabled'; check.click(); ` +
-        `return (await until(() => document.querySelector('[data-learn-grade]'), 120000)) ? 'ran' : 'no grade';`,
+        `const check = await until(() => { const b = document.querySelector('[data-learn-check]'); return b && !b.disabled ? b : null; ` +
+        `}, 20000); ` +
+        `if (!check) return 'Check is not enabled'; check.click(); return 'ran';`,
     ),
-    marker: present('[data-learn-grade]'),
-    stateOf: `document.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade') === 'passed' ? 'passed' : 'failed'`,
+    // the grade shows 'not-run' until the check answers
+    marker: present('[data-learn-grade]:not([data-learn-grade="not-run"])'),
+    wait: 120_000,
+    stateOf:
+      `(() => { const g = document.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade'); ` +
+      `return g === 'passed' || g === 'failed' ? g : 'grade unavailable'; })()`,
   },
+  // the verdict of the check names where it ran: the simulation
+  { surface: 'shell.boundaryBadge', state: 'simulation', launch: 'lesson', marker: present('[data-boundary-badge="simulation"]') },
+  // the check leaves its recorded run in the plant document as a labelled replay (the lab of journey 52)
+  { surface: 'learn.lab', state: 'replay', launch: 'lesson', marker: present('[data-plant-replay]') },
 ];
 
 /** Surfaces left unreached on purpose, with the reason. */
@@ -300,9 +367,6 @@ export const UNREACHED: Record<string, string> = {
   'editor.controller':
     'no product path shows it: the inspector opens it only with a connection and controllerInfo, and setControllerInfo has no caller',
   'shell.toast': 'no product code shows a Toast (src/ui/Toast.tsx is drawn only by the component gallery)',
-  'learn.lab':
-    'the recorded-run replay of a plant lesson follows a test run and its Replay (journey 52); not routed yet, and the panel has no ' +
-    'marker of its own',
 };
 /** Surfaces shown by others: recorded in the notes of the run instead of the unreached list. */
 export const COVERED: Record<string, string> = {

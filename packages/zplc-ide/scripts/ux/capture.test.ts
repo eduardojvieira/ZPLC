@@ -6,7 +6,9 @@ import { isNever, markerOf, plan } from './capture';
 import { conditionsFor, parseScreens } from './manifest';
 import { sitePlan } from './site';
 
-const surfaces = parseScreens(readFileSync(join(import.meta.dir, '..', '..', '..', '..', 'specs', '014-zplc-2-1-release-quality', 'screens.md'), 'utf8'));
+const surfaces = parseScreens(
+  readFileSync(join(import.meta.dir, '..', '..', '..', '..', 'specs', '014-zplc-2-1-release-quality', 'screens.md'), 'utf8'),
+);
 const { reached, unreached, covered } = plan(surfaces);
 const routed = (surface: string) => reached.filter((entry) => entry.surface.id === surface);
 
@@ -17,7 +19,6 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
       'editor.controller',
       'installer.dmg',
       'installer.nsis',
-      'learn.lab',
       'shell.toast',
     ]);
     for (const entry of unreached) expect(entry.reason.length).toBeGreaterThan(20);
@@ -26,8 +27,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   });
 
   it('records dialog.modal as covered by its instances, not as unreached', () => {
-    expect(covered.map((entry) => entry.surface)).toEqual(['dialog.modal']);
-    expect(covered[0]!.note).toContain('covered by its instances');
+    expect(covered.find((entry) => entry.surface === 'dialog.modal')?.note).toContain('covered by its instances');
   });
 
   it.each([
@@ -38,6 +38,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
     ['dialog.unsaved', ['one file', 'many files']],
     ['dialog.importArchive', ['normal', 'error']],
     ['learn.result', ['failed']],
+    ['learn.lab', ['replay']],
     ['plant.faceplate', ['live']],
     ['plant.live', ['live']],
     ['shell.boundaryBadge', ['simulation']],
@@ -61,12 +62,23 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   });
 
   it('runs the simulator and the close guards in launches of their own; the deploy question is always answered No after', () => {
-    for (const id of ['plant.live', 'learn.result', 'shell.boundaryBadge']) expect(routed(id).every((entry) => entry.launch === 'lesson')).toBe(true);
+    for (const id of ['plant.live', 'learn.result', 'shell.boundaryBadge', 'learn.lab'])
+      expect(routed(id).every((entry) => entry.launch === 'lesson')).toBe(true);
     expect(routed('plant.faceplate')[0]!.launch).toBe('simulation');
     expect(routed('dialog.deploy').every((entry) => (entry.launch ?? 'main') === 'main' && Boolean(entry.after))).toBe(true);
     expect(routed('dialog.unsaved').every((entry) => entry.launch === 'unsaved')).toBe(true);
     expect(routed('shell.recovery')[0]!.launch).toBe('recovery');
     expect(routed('dialog.migration')[0]!.launch).toBe('migration');
+  });
+
+  it('opens a module of the Learn outline with a click on its row, once screens.md lists the state', () => {
+    const learn = surfaces.find((surface) => surface.id === 'activity.learn')!;
+    const expanded = routed('activity.learn').find((entry) => entry.state === 'a module expanded');
+    if (learn.states.includes('a module expanded')) expect(expanded?.command).toBe('view.showLearn');
+    else expect(covered.find((entry) => entry.surface === 'activity.learn')?.note).toContain('waits for that state in screens.md');
+    // with the state listed, the route is planned
+    const listed = plan([{ ...learn, states: [...learn.states, 'a module expanded'] }]).reached;
+    expect(listed.find((entry) => entry.state === 'a module expanded')?.script).toContain('data-row^="module:"');
   });
 
   it('still refuses every command that acts: build, run, deploy, connect, close and force are not in the allowed set', () => {
