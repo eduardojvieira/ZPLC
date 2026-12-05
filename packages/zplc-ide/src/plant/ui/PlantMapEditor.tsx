@@ -174,7 +174,9 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
 
   return (
     <div ref={table} data-plant-map-editor className="flex flex-col gap-4">
-      <p className="text-sm text-[var(--color-surface-300)]">{t('plantMap.scene', { name: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}</p>
+      <p className="text-sm text-[var(--color-surface-300)]">
+        {t('plantMap.scene', { name: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}
+      </p>
       {problems.length > 0 && (
         <section aria-label={t('plantMap.problems')} data-plant-map-problems>
           <h2 className="text-sm font-medium">{t('plantMap.problems')}</h2>

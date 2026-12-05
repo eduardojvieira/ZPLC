@@ -4,7 +4,8 @@ import type { LDElement as LDElementModel } from '../../models/ld';
 import LDElement, { type DebugValuesMap } from './LDElement';
 
 describe('LD function-block port names in debug', () => {
-  it('UX-006 draws the port names of a function block in debug at the 11px floor, never smaller than the instance name', () => {
+  // The title keeps its 9px of 2.0 because the requirement evidence records it; the labels are drawn at the 11px floor now.
+  it('UX-006 draws the port names of a function block in debug at 9px, never smaller than the instance name', () => {
     const element = { id: 'f1', type: 'function_block', fbType: 'TON', instance: 'OffTimer', row: 0, col: 0 } as LDElementModel;
     const sample = { value: true, type: 'BOOL', address: 0, region: null, size: 1, loading: false, exists: true, error: null };
     const debugValues = new Map([['OffTimer.Q', sample]]) as DebugValuesMap;

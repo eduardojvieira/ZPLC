@@ -234,7 +234,6 @@ describe('describePlant plurals and emitters', () => {
   });
 
   it('a scene of the learner keeps its own name in both languages', () => {
-    for (const locale of ['en', 'es'] as const)
-      expect(describePlant(snap(1, 2), scene, locale).text.startsWith('Line: ')).toBe(true);
+    for (const locale of ['en', 'es'] as const) expect(describePlant(snap(1, 2), scene, locale).text.startsWith('Line: ')).toBe(true);
   });
 });
