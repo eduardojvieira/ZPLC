@@ -154,6 +154,19 @@ describe('view.focusCommandBar', () => {
     await dom.waitFor(() => expect(isFocused(editor)).toBe(true));
   });
 
+  it('UX-025 a second press does not go back to a control that can no longer take the focus', async () => {
+    dom.render(<Harness />);
+    const main = document.querySelector('main')!;
+    main.tabIndex = -1; // as the editor region of WorkbenchShell
+    const plantTab = dom.screen.getByRole('button', { name: 'Plant' }) as HTMLButtonElement;
+    plantTab.focus();
+    press(plantTab, chord);
+    await dom.waitFor(() => expect(dom.screen.getByRole('toolbar').contains(document.activeElement)).toBe(true));
+    plantTab.disabled = true;
+    press(document.activeElement!, chord);
+    await dom.waitFor(() => expect(isFocused(main)).toBe(true));
+  });
+
   it('a view command that takes the focus later leaves it in the command bar when Ctrl+Alt+C came first', async () => {
     dom.render(<Harness />);
     const editor = dom.screen.getByLabelText('Code editor');
