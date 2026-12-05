@@ -1,0 +1,82 @@
+import { describe, expect, test } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+
+import { manifestText, type CaptureRecord } from './manifest';
+import { pairRuns } from './pair';
+
+/** A PNG of one grey level (8 bits RGBA, filter 0). */
+function png(width: number, height: number, level: number): Buffer {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set([level, level, level, 255], y * (width * 4 + 1) + 1 + x * 4);
+  const chunk = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length, 0);
+    head.write(type, 4, 'ascii');
+    return Buffer.concat([head, body, Buffer.alloc(4)]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const record = (name: string): CaptureRecord => ({
+  name,
+  surface: name.split('--')[0]!,
+  state: 'open',
+  condition: '1440x900-light-en',
+  file: `${name}.png`,
+  measures: { elements: 0, controls: 0, texts: 0, focusChecked: 0, focusUnchecked: 0, scene: 'none' },
+  defects: [],
+  canvases: [],
+  unchecked: [],
+});
+
+function run(folder: string, pictures: Record<string, number>) {
+  mkdirSync(folder, { recursive: true });
+  for (const [name, level] of Object.entries(pictures)) writeFileSync(join(folder, `${name}.png`), png(4, 4, level));
+  writeFileSync(join(folder, 'manifest.json'), manifestText(Object.keys(pictures).map(record), []));
+}
+
+describe('the same capture before and after a correction (UXV-008)', () => {
+  test('UXV-008 one sheet sets each picture of both runs beside its pair with its verdict, changed first, and lists the rest', () => {
+    const root = join(mkdtempSync(join(tmpdir(), 'uxv-pair-')), '.cache');
+    const before = join(root, 'before');
+    const after = join(root, 'after');
+    run(before, { 'a.same--open--x': 100, 'b.changed--open--x': 100, 'c.gone--open--x': 100 });
+    run(after, { 'a.same--open--x': 100, 'b.changed--open--x': 180, 'd.new--open--x': 100 });
+    const out = join(root, 'pair');
+
+    const result = pairRuns(before, after, out);
+
+    expect(result).toEqual({
+      changed: ['b.changed--open--x'],
+      same: ['a.same--open--x'],
+      onlyBefore: ['c.gone--open--x'],
+      onlyAfter: ['d.new--open--x'],
+    });
+    const html = readFileSync(join(out, 'pair.html'), 'utf8');
+    expect(html.indexOf('b.changed--open--x')).toBeLessThan(html.indexOf('a.same--open--x'));
+    expect(html).toContain('before/b.changed--open--x.png');
+    expect(html).toContain('after/b.changed--open--x.png');
+    expect(html).toMatch(/changed[^<]*16 pixels/);
+    expect(html).toContain('c.gone--open--x');
+    expect(html).toContain('d.new--open--x');
+    expect(existsSync(join(out, 'before', 'a.same--open--x.png'))).toBe(true);
+    expect(existsSync(join(out, 'after', 'b.changed--open--x.png'))).toBe(true);
+    expect(existsSync(join(out, '.uxv-out'))).toBe(true);
+  });
+
+  test('UXV-008 the output folder follows the safety rule of capture.ts', () => {
+    expect(() => pairRuns('a', 'b', join(import.meta.dir, 'not-a-cache', 'pair'))).toThrow(/inside a .cache folder/);
+  });
+});

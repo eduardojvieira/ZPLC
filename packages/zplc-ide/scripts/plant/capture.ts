@@ -8,6 +8,7 @@
  *   bun scripts/plant/capture.ts --concepts <dir of the concept images> [--out <dir>]
  *   bun scripts/plant/capture.ts --check states [--kinds belt,sensor diffuse] [--out <dir>]
  *   bun scripts/plant/capture.ts --check colours [--out <dir>]
+ *   bun scripts/plant/capture.ts --uxv [--out <dir>]          (bun run capture:uxv-3d --out <dir>)
  *
  * For each scene: one frame per size, display mode and quality level of the scene at work (belts running, an item on the way), a
  * contact sheet that labels each frame (`<scene>-looks.png`), and for belt-to-sensor the state pairs of VIS-016 in each display mode
@@ -28,6 +29,12 @@
  * item with no named colour differs from each, a lid and a base differ from the conveyor under them, and in high contrast each
  * coloured item keeps its outline (VIS-018, VIS-009; `colours.json`, `colours-<scene>-<mode>-<level>.png`).
  *
+ * `--uxv` instead draws the 3D set of spec 014 decision D-36 (scripts/plant/uxvSet.ts: every shipped scene at three window shapes,
+ * a reduced set at each quality level, display mode and reduced motion) into a run of the UXV tools: `<name>.png`, `manifest.json`
+ * and a sheet, which `bun run merge:uxv` joins to the other runs of a pass. Its `--out` (default
+ * `<repository>/.cache/claude-ux-review/uxv-3d`) follows the rule of scripts/ux/capture.ts and is emptied; it exits 1 when a frame
+ * could not be drawn.
+ *
  * `--fps` instead opens a real window with the GPU on (it needs a display and port 3000 free, which the application's development
  * window uses) and measures the frame rate of each scene per quality level on a 1920 x 1080 canvas, with the 1-minute load average
  * before each run. Evidence level: the renderer and the plant core in a page of the development build, not the packaged application.
@@ -39,10 +46,13 @@ import { join, resolve } from 'node:path';
 import { trustedDevelopmentRendererUrl } from '../../electron/security';
 import type { BodyPose, PlantSnapshot } from '../../src/plant/contracts';
 import { snapshotBounds } from '../../src/plant/view/geometry';
+import { SCENE_INDEX } from '../../src/generated/sceneIndex';
+import { assertSafeOut } from '../ux/capture';
 import { CATALOGUE, catalogueCamera, catalogueKindCells, ITEMS } from './catalogueStates';
 import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
+import { runUxvSet } from './uxvSet';
 import {
   assert,
   Cdp,
@@ -62,9 +72,10 @@ const flag = (name: string): string | undefined => {
 };
 const fps = process.argv.includes('--fps');
 const catalogueMode = process.argv.includes('--catalogue');
+const uxv = process.argv.includes('--uxv');
 /** Frame rate with no display cap: frames do not wait for vsync or for the compositor, which also holds back a window it does not show. */
 const uncapped = process.argv.includes('--uncapped');
-const out = resolve(flag('out') ?? join(packageRoot, '..', '..', '.cache', 'claude-ux-review', 'plant-pilot'));
+const out = resolve(flag('out') ?? join(packageRoot, '..', '..', '.cache', 'claude-ux-review', uxv ? 'uxv-3d' : 'plant-pilot'));
 const scenes = (flag('scenes') ?? (fps ? 'belt-to-sensor,merge-lines' : 'belt-to-sensor')).split(',');
 const sizes = (flag('sizes') ?? '480x640,1280x720,1920x1080').split(',').map((s) => s.split('x').map(Number) as [number, number]);
 const seconds = Number(flag('seconds') ?? 30);
@@ -477,9 +488,22 @@ async function checkColours(page: Cdp): Promise<void> {
   assert(problems.length === 0, problems.join('\n'));
 }
 
-mkdirSync(out, { recursive: true });
 const check = flag('check');
-if (check) {
+if (uxv) {
+  assertSafeOut(out);
+  await withWindow(false, async (page) => {
+    const shoot = async (spec: object) => ((await call(page, `m.shot(${JSON.stringify(spec)})`)) as { png: string }).png;
+    const { captures, failed } = await runUxvSet(
+      SCENE_INDEX.map((scene) => scene.id),
+      out,
+      shoot,
+      console.log,
+    );
+    console.log(`uxv 3D: ${captures.length} frames, ${failed.length} not drawn; ${out}`);
+    assert(failed.length === 0, failed.map((entry) => `${entry.surface}: ${entry.reason}`).join('\n'));
+  });
+} else if (check) {
+  mkdirSync(out, { recursive: true });
   assert(check === 'states' || check === 'colours', `--check states or --check colours, not ${check}`);
   await withWindow(false, check === 'states' ? checkStates : checkColours);
 } else if (fps) {
@@ -488,7 +512,11 @@ if (check) {
     () => true,
   );
   assert(free, 'Port 3000 is in use: the development window of the application needs it for --fps.');
+  mkdirSync(out, { recursive: true });
   await withWindow(true, frameRates);
-} else if (catalogueMode) await withWindow(false, catalogue);
-else if (flag('concepts')) await withWindow(false, (page) => conceptSheet(page, resolve(flag('concepts')!)));
-else await withWindow(false, captures);
+} else {
+  mkdirSync(out, { recursive: true });
+  if (catalogueMode) await withWindow(false, catalogue);
+  else if (flag('concepts')) await withWindow(false, (page) => conceptSheet(page, resolve(flag('concepts')!)));
+  else await withWindow(false, captures);
+}

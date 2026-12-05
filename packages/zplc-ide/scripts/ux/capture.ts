@@ -8,6 +8,10 @@
  * `manifest.json` (every capture with its measures and defects, and every surface the tool cannot reach yet, with why) and one
  * `sheet-<area>.html` per section of screens.md. It exits 1 when any capture has a measured defect.
  *
+ * A pass runs as several runs, each in its own folder (a condition, the lessons, the 3D set of `bun run capture:uxv-3d`);
+ * `bun run merge:uxv --out <folder> <run>...` joins them into one manifest, its sheets and `defects.md` (merge.ts), and
+ * `bun run pair:uxv <before> <after> --out <folder>` sets the captures of two runs side by side for a correction (pair.ts).
+ *
  * What is fixed so that two runs on one build give the same picture: the data (Blinky with one I/O point and the assembler
  * scene, at one path under the output folder), the window size and scale, the language, the theme and the density, set
  * through the stores before anything is shown; motion (reduced motion, no animation, no transition, no caret); and the plant
@@ -82,6 +86,18 @@ export function assertSafeOut(out: string): void {
   if (existsSync(real) && readdirSync(real).length > 0 && !existsSync(join(real, OUT_MARKER)))
     throw new Error(`--out ${out} has files in it and was not made by this tool (no ${OUT_MARKER}); choose a new folder`);
 }
+/** Empties `--out` under the rule of assertSafeOut and marks it as a folder of the tool. */
+export function prepareOut(out: string): void {
+  assertSafeOut(out);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, OUT_MARKER), 'made by scripts/ux: a run may empty this folder\n');
+}
+
+/** The commit the pictures are of: the build the development host serves from this checkout. */
+export const buildSha = (): string =>
+  Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: REPOSITORY }).stdout.toString().trim() || 'unknown';
+
 /** The surfaces the open workbench shows with no command, and the state they are in there. */
 const ON_OPEN: Array<[string, string]> = [
   ['shell.commandBar', 'idle'],
@@ -379,13 +395,13 @@ export function plan(surfaces: Surface[]): { reached: Plan[]; unreached: Array<{
   return { reached, unreached };
 }
 
-const slug = (text: string) =>
+export const slug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-function sheet(area: string, captures: CaptureRecord[]): string {
+export function sheet(area: string, captures: CaptureRecord[]): string {
   const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
   const escape = (text: string) => text.replace(/[&<>"]/g, (character) => entities[character]!);
   const list = (capture: CaptureRecord) =>
@@ -919,9 +935,7 @@ async function main(): Promise<void> {
 
   // the data: one fixed copy of Blinky at one path, with the I/O point and the scene interfaceBudget.ts gives it
   const { packageRoot } = await import('../run-desktop-smoke');
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, OUT_MARKER), 'made by scripts/ux/capture.ts: a run may empty this folder\n');
+  prepareOut(out);
   const project = join(out, 'fixture', 'blinky');
   cpSync(join(packageRoot, 'projects', 'blinky'), project, { recursive: true });
   const config = JSON.parse(readFileSync(join(project, 'zplc.json'), 'utf8')) as Record<string, unknown>;
@@ -982,7 +996,7 @@ async function main(): Promise<void> {
   const notReached = [...unreached, ...failed];
   writeFileSync(
     join(out, 'manifest.json'),
-    manifestText(captures, notReached, failedConditions, notes, statesNotProduced(chosen, captures)),
+    manifestText(captures, notReached, failedConditions, notes, statesNotProduced(chosen, captures), { build: buildSha() }),
   );
   const areas = [...new Set(reached.map((entry) => entry.surface.area))];
   for (const area of areas) {
