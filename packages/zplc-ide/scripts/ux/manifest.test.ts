@@ -135,15 +135,18 @@ describe('the names and the manifest of a capture run (UXV-003)', () => {
   });
 
   test('UXV-003 the tool reaches every surface a safe command opens, and says why it cannot reach the others', () => {
-    const { reached, unreached } = plan(surfaces);
-    const by = new Map(reached.map((entry) => [entry.surface.id, entry]));
+    const { reached, unreached, covered } = plan(surfaces);
+    // the first plan of each surface: the shared workbench's
+    const by = new Map(reached.toReversed().map((entry) => [entry.surface.id, entry]));
     expect(by.get('shell.welcome')).toMatchObject({ state: 'normal', command: null });
     expect(by.get('dialog.palette')).toMatchObject({ state: 'empty query', command: 'view.commandPalette' });
     expect(by.get('secondary.inspector')?.command).toBe('view.showInspector');
     for (const entry of reached) expect(entry.command ?? '').not.toMatch(/^(online|debug|learn)\.|^file\.closeProject$/);
-    expect(unreached.find((entry) => entry.surface === 'installer.nsis')?.reason).toContain('outside Studio');
-    expect(unreached.find((entry) => entry.surface === 'dialog.deploy')?.reason).toContain('online.deploy');
-    expect(reached.length + unreached.length).toBe(surfaces.length);
+    expect(unreached.find((entry) => entry.surface === 'installer.nsis')?.reason).toContain('UXV-009');
+    expect(unreached.find((entry) => entry.surface === 'dialog.deploy')).toBeUndefined();
+    // every surface once: reached (in one state or more), unreached, covered by others, or the documentation site (site.ts)
+    const site = surfaces.filter((surface) => surface.id.startsWith('site.')).length;
+    expect(new Set(reached.map((entry) => entry.surface.id)).size + unreached.length + covered.length + site).toBe(surfaces.length);
   });
 
   test('UXV-003 the summary counts one defect per condition, selector and kind', () => {
@@ -162,15 +165,15 @@ describe('the names and the manifest of a capture run (UXV-003)', () => {
   });
 
   test('UXV-003 every surface the tool reaches has a marker that shows it is on screen, and the editors are reached', () => {
-    const { reached, unreached } = plan(surfaces);
+    const { reached } = plan(surfaces);
     for (const entry of reached)
-      expect({ surface: entry.surface.id, marker: typeof markerOf(entry.surface.id, 'en') }).toEqual({
+      expect({ surface: entry.surface.id, marker: typeof (entry.marker ?? markerOf(entry.surface.id, 'en')) }).toEqual({
         surface: entry.surface.id,
         marker: 'string',
       });
     for (const id of ['editor.ld', 'editor.st', 'editor.il', 'editor.fbd', 'editor.sfc'])
       expect(reached.find((entry) => entry.surface.id === id)?.open).toBeTruthy();
-    expect(unreached.find((entry) => entry.surface === 'dialog.importArchive')?.reason).toContain('Welcome');
+    expect(reached.filter((entry) => entry.surface.id === 'dialog.importArchive').every((entry) => entry.beforeOpen)).toBe(true);
   });
 });
 
@@ -252,8 +255,8 @@ describe('the surfaces that only lacked a way in', () => {
     expect(by.get('learn.exercise')?.lesson?.stage).toBe('exercise');
     expect(by.get('plant.operate')?.command).toBe('view.plant');
     for (const entry of reached) expect(entry.surface.states).toContain(entry.state);
-    for (const id of ['shell.toast', 'plant.faceplate', 'learn.result'])
-      expect(unreached.find((entry) => entry.surface === id)?.reason.length).toBeGreaterThan(20);
+    expect(unreached.find((entry) => entry.surface === 'shell.toast')?.reason.length).toBeGreaterThan(20);
+    for (const id of ['plant.faceplate', 'learn.result']) expect(by.get(id)?.launch).toMatch(/simulation|lesson/);
   });
 });
 

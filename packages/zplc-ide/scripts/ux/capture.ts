@@ -25,7 +25,7 @@
  * host with the native POSIX runtime, one fresh profile per condition. Nothing here touches a board, deploys, forces or runs.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { translate } from '../../src/i18n/translate';
@@ -48,6 +48,8 @@ import {
   type Surface,
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
+import { COVERED, PLANT_LESSON, ROUTES, SEQUENTIAL, STUB_RELEASE, UNREACHED, simulatorCommand, stateReason, type Launch, type Route } from './routes';
+import { captureSite, serveSite, sitePlan } from './site';
 import type { Harness } from '../journeyApp';
 
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
@@ -158,11 +160,6 @@ const SPECIAL: Record<
   'learn.exercise': { lesson: { id: LESSON_SAMPLE, stage: 'exercise' }, state: 'a stage' },
   // plant.edit is pending in the command registry: the Edit scene button of the 3D view is the way in
   'plant.editor': { command: 'view.plant', click: '[data-plant-edit-scene]', state: 'parts' },
-  'dialog.importArchive': {
-    unreached:
-      'opened by the Import a project archive button of the Welcome screen, which asks for an archive file through a native ' +
-      'dialog the capture cannot answer yet; screens.md maps it to file.export and file.exportProjectJson, which export instead',
-  },
 };
 /**
  * The state each surface really shows with the fixture (Blinky open, one output, the assembler scene, nothing run, a fresh profile),
@@ -197,7 +194,7 @@ export function glFailure(surface: string, screen: { hasCanvas: boolean; alerts:
 /** The mouse event that leaves the pointer in an empty corner of the window. */
 export const parkedPointer = (height: number) => ({ type: 'mouseMoved', x: 1, y: height - 1 });
 /** Surfaces that are shown in a dialog of their own, so that a dialog on screen is expected. */
-const IN_DIALOG = new Set(['shell.statusDetails']);
+const IN_DIALOG = new Set(['shell.statusDetails', 'editor.fbInstance', 'shell.recovery']);
 /** Why a surface has no way in yet; what a fixture cannot show without a real failure or a hook in the product code. */
 const REASONS: Record<string, string> = {
   'shell.notifications': 'shown only after the app raises one; no command or fixture raises one without a real event (needs a test hook)',
@@ -265,6 +262,13 @@ interface Plan {
   script?: string;
   /** A lesson to start, as the Learn home does, and the stage of it to show. */
   lesson?: { id: string; stage: LessonKind };
+  /** The launch it is taken in (routes.ts); the shared workbench when absent. */
+  launch?: Launch;
+  beforeOpen?: boolean;
+  answer?: Route['answer'];
+  marker?: string;
+  stateOf?: string;
+  after?: string;
 }
 
 /** The page expression that is true when the surface shows; null for a surface the tool has no marker for. */
@@ -330,69 +334,60 @@ export function markerOf(surface: string, locale: 'en' | 'es'): string | null {
   return markers[surface] ?? null;
 }
 
-/** Which surfaces this tool reaches, how, and in which state; the others with the reason. */
-export function plan(surfaces: Surface[]): { reached: Plan[]; unreached: Array<{ surface: string; reason: string }> } {
+/** How the shared workbench reaches a surface in its first state, or why it cannot. */
+function defaultPlan(surface: Surface): Plan | { reason: string } {
+  const special = SPECIAL[surface.id];
+  if (special && 'unreached' in special) return { reason: special.unreached };
+  if (special && 'script' in special) return { surface, state: special.state, command: null, script: special.script };
+  if (special && 'lesson' in special) return { surface, state: special.state, command: special.command ?? null, lesson: special.lesson };
+  if (special) return { surface, state: special.state, command: special.command, ...(special.click ? { click: special.click } : {}) };
+  if (surface.id === 'shell.welcome') return { surface, state: 'normal', command: null };
+  const open = ON_OPEN.find(([id]) => id === surface.id);
+  if (open) return { surface, state: open[1], command: null };
+  const editor = EDITORS[surface.id];
+  if (editor) return { surface, state: 'normal', command: null, open: editor.file };
+  if (surface.area === 'Outside Studio') return { reason: 'outside Studio: an installer window or the documentation site' };
+  const commands = surface.reachedBy.filter((command) => !isNever(command));
+  if (REASONS[surface.id] && commands.length === 0) return { reason: REASONS[surface.id]! };
+  // a command that shows the surface over one that toggles it, which could hide it
+  const command = commands.find((candidate) => !candidate.startsWith('view.toggle')) ?? commands[0];
+  if (!command)
+    return {
+      reason: surface.reachedBy.length > 0 ? `only by commands a capture must not run: ${surface.reachedBy.join(', ')}` : 'no command opens it',
+    };
+  if (markerOf(surface.id, 'en') === null) return { reason: `${command} opens it, but the tool has no marker to tell that it shows` };
+  return { surface, state: surface.states[0]!, command };
+}
+
+/**
+ * Which surfaces this tool reaches, how, and in which state (one plan per state, routes.ts adds the states pass 1 did not produce);
+ * the others with the reason; the ones shown by others (a note, not unreached). The documentation site is planned by site.ts.
+ */
+export function plan(surfaces: Surface[]): {
+  reached: Plan[];
+  unreached: Array<{ surface: string; reason: string }>;
+  covered: Array<{ surface: string; note: string }>;
+} {
   const reached: Plan[] = [];
   const unreached: Array<{ surface: string; reason: string }> = [];
+  const covered: Array<{ surface: string; note: string }> = [];
   for (const surface of surfaces) {
-    const special = SPECIAL[surface.id];
-    if (special && 'unreached' in special) {
-      unreached.push({ surface: surface.id, reason: special.unreached });
+    if (UNREACHED[surface.id]) {
+      unreached.push({ surface: surface.id, reason: UNREACHED[surface.id]! });
       continue;
     }
-    if (special && 'script' in special) {
-      reached.push({ surface, state: special.state, command: null, script: special.script });
+    if (COVERED[surface.id]) {
+      covered.push({ surface: surface.id, note: COVERED[surface.id]! });
       continue;
     }
-    if (special && 'lesson' in special) {
-      reached.push({ surface, state: special.state, command: special.command ?? null, lesson: special.lesson });
-      continue;
-    }
-    if (special) {
-      reached.push({ surface, state: special.state, command: special.command, ...(special.click ? { click: special.click } : {}) });
-      continue;
-    }
-    if (surface.id === 'shell.welcome') {
-      reached.push({ surface, state: 'normal', command: null });
-      continue;
-    }
-    const open = ON_OPEN.find(([id]) => id === surface.id);
-    if (open) {
-      reached.push({ surface, state: open[1], command: null });
-      continue;
-    }
-    const editor = EDITORS[surface.id];
-    if (editor) {
-      reached.push({ surface, state: 'normal', command: null, open: editor.file });
-      continue;
-    }
-    if (surface.area === 'Outside Studio') {
-      unreached.push({ surface: surface.id, reason: 'outside Studio: an installer window or the documentation site' });
-      continue;
-    }
-    if (REASONS[surface.id] && surface.reachedBy.filter((command) => !isNever(command)).length === 0) {
-      unreached.push({ surface: surface.id, reason: REASONS[surface.id]! });
-      continue;
-    }
-    const commands = surface.reachedBy.filter((command) => !isNever(command));
-    // a command that shows the surface over one that toggles it, which could hide it
-    const command = commands.find((candidate) => !candidate.startsWith('view.toggle')) ?? commands[0];
-    if (!command) {
-      unreached.push({
-        surface: surface.id,
-        reason:
-          surface.reachedBy.length > 0 ? `only by commands a capture must not run: ${surface.reachedBy.join(', ')}` : 'no command opens it',
-      });
-      continue;
-    }
-    if (markerOf(surface.id, 'en') === null) {
-      unreached.push({ surface: surface.id, reason: `${command} opens it, but the tool has no marker to tell that it shows` });
-      continue;
-    }
-    reached.push({ surface, state: surface.states[0]!, command });
+    if (sitePlan([surface]).length > 0) continue;
+    const routes = ROUTES.filter((route) => route.surface === surface.id);
+    const first = defaultPlan(surface);
+    if ('surface' in first) reached.push({ ...first, state: SHOWN[surface.id] ?? first.state });
+    else if (routes.length === 0) unreached.push({ surface: surface.id, reason: first.reason });
+    for (const route of routes) reached.push({ ...route, surface, command: route.command ?? null });
   }
-  for (const entry of reached) if (SHOWN[entry.surface.id]) entry.state = SHOWN[entry.surface.id]!;
-  return { reached, unreached };
+  return { reached, unreached, covered };
 }
 
 export const slug = (text: string) =>
@@ -456,20 +451,49 @@ const RESET = (baseline: unknown) => `(async (baseline) => {
   return true;
 })(${JSON.stringify(baseline)})`;
 
+/** The data of a run, under the output folder: Blinky, a version 1 project, an archive of Blinky, a file that is no archive, a feed. */
+export interface Fixtures {
+  project: string;
+  legacy: string;
+  archive: string;
+  notArchive: string;
+  feed: string;
+}
+
+/** A profile as a crash leaves it: the fixture and a project that is gone among the recent ones, and a kept change of main.st. */
+async function seedRecovery(profile: string, project: string): Promise<void> {
+  const { createRecentProjects } = await import('../../electron/recentProjects');
+  const { createRecoveryStore } = await import('../../electron/recoveryStore');
+  const real = realpathSync(project);
+  const recent = createRecentProjects(profile);
+  await recent.record(real);
+  const text = readFileSync(join(real, 'src', 'main.st'), 'utf8');
+  await createRecoveryStore(profile).write(real, 'src/main.st', `${text}\n(* changed before the crash *)\n`);
+}
+
 async function captureCondition(
   condition: Condition,
   plans: Plan[],
   surfaces: Surface[],
-  project: string,
+  fixtures: Fixtures,
   out: string,
   shared: { harness: Harness; scratch: string },
   lessons: Array<{ id: string; kinds: LessonKind[] }> = [],
-  gl?: 'software',
+  launch: { kind: Launch; gl?: 'software' } = { kind: 'main' },
 ): Promise<ConditionRun> {
   const { launchApp, button, css } = await import('../journeyApp');
   const ui = (key: Parameters<typeof translate>[1]) => translate(condition.locale, key);
   const { harness, scratch } = shared;
-  const launched = await launchApp(harness, mkdtempSync(join(scratch, 'uxv-')), {}, { stable: true, ...(gl ? { gl } : {}) });
+  const { gl } = launch;
+  const root = mkdtempSync(join(scratch, 'uxv-'));
+  if (launch.kind === 'recovery') await seedRecovery(join(root, 'profile'), fixtures.project);
+  const project = launch.kind === 'migration' ? fixtures.legacy : fixtures.project;
+  const launched = await launchApp(
+    harness,
+    root,
+    { ZPLC_SMOKE_UPDATE_ANSWER_FILE: fixtures.feed },
+    { stable: true, ...(gl ? { gl } : {}) },
+  );
   const app = launched.app;
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
@@ -518,7 +542,10 @@ async function captureCondition(
     }
     return false;
   };
-  const take = async (plan: Plan) => takeAs(captureName(surfaces, plan.surface.id, plan.state, condition), plan.surface.id, plan.state);
+  const take = async (plan: Plan) => {
+    const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
+    return takeAs(captureName(surfaces, plan.surface.id, state, condition), plan.surface.id, state);
+  };
   const takeAs = async (name: string, surface: string, state: string) => {
     await app.eval('document.fonts.ready.then(() => true)');
     // lazy chunks load on demand from the dev server: nothing is waiting for one when no loading text shows and no request is new
@@ -641,7 +668,7 @@ async function captureCondition(
       failed.push({ surface: plan.surface.id, reason: 'not reached: a dialog is open over it' });
       return;
     }
-    if (await showing(markerOf(plan.surface.id, condition.locale)!, plan.surface.id)) await take(plan);
+    if (await showing(plan.marker ?? markerOf(plan.surface.id, condition.locale)!, plan.surface.id)) await take(plan);
     else failed.push({ surface: plan.surface.id, reason: 'not reached: wrong surface (its marker never showed)' });
   };
   /** Starts a lesson with the function the Learn home's lesson button calls: its workspace opens, and its reading when it has one. */
@@ -716,17 +743,34 @@ async function captureCondition(
     await parkPointer();
     await still();
     await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
-    const welcome = plans.find(
-      (plan) =>
-        plan.surface.id === 'shell.welcome' && conditionsFor(plan.surface).some((c) => conditionName(c) === conditionName(condition)),
-    );
-    if (welcome) await takeIfShowing(welcome);
+    const inCondition = (plan: Plan) => conditionsFor(plan.surface).some((c) => conditionName(c) === conditionName(condition));
+    const onWelcome = (plan: Plan) => plan.beforeOpen === true || (plan.surface.id === 'shell.welcome' && !plan.launch);
+    for (const plan of plans.filter((candidate) => onWelcome(candidate) && inCondition(candidate))) {
+      try {
+        if (plan.answer) app.answer(plan.answer === 'archive' ? fixtures.archive : fixtures.notArchive);
+        if (plan.click) {
+          await app.click(css(plan.click), plan.click);
+          await parkPointer();
+        }
+        await still();
+        await takeIfShowing(plan);
+      } catch (error) {
+        failed.push({ surface: plan.surface.id, reason: `on the Welcome screen: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}` });
+      } finally {
+        if (plan.after) await app.eval(plan.after).catch(() => undefined);
+      }
+    }
 
     app.answer(project);
     await app.click(button(ui('welcome.open.title'), 'contains'), 'the Open project button');
     await parkPointer();
-    if (!(await showing(`document.querySelector('[role="toolbar"]')`, 'the opening of the project', 60_000)))
-      throw new Error('Timed out waiting for the project workbench');
+    const opened = `document.querySelector('[role="toolbar"]') || document.querySelector('[data-migration-preview]')`;
+    if (!(await showing(opened, 'the opening of the project', 60_000))) throw new Error('Timed out waiting for the project workbench');
+    if (launch.kind === 'lesson') {
+      if (!(await startLesson(PLANT_LESSON))) throw new Error(`lesson ${PLANT_LESSON} did not open`);
+      await toExercise();
+      await showGuide();
+    }
     await still();
     const baseline = await app.eval<unknown>(BASELINE);
     const reset = async () => {
@@ -735,13 +779,13 @@ async function captureCondition(
     };
 
     // the plans that start a lesson replace the project, so they come after every other surface
-    const ordered = plans.filter((candidate) => candidate.surface.id !== 'shell.welcome');
+    const ordered = plans.filter((candidate) => !onWelcome(candidate));
     ordered.sort((a, b) => Number(Boolean(a.lesson)) - Number(Boolean(b.lesson)));
     const triedAgain = new Set<Plan>();
     let lessonOpened = false;
     for (let index = 0; index < ordered.length; index++) {
       const plan = ordered[index]!;
-      if (!conditionsFor(plan.surface).some((c) => conditionName(c) === conditionName(condition))) continue;
+      if (!inCondition(plan)) continue;
       try {
         if (plan.lesson) {
           // nothing left open from the surface before it (a dialog, the layout); once a lesson is open the project is no longer the fixture
@@ -764,15 +808,14 @@ async function captureCondition(
           await takeIfShowing(plan);
           continue;
         }
-        await reset();
+        // the launches of routes.ts build one state on the one before; the shared workbench goes back to how it opened
+        if (!SEQUENTIAL.has(launch.kind)) await reset();
         const how = plan.command ?? (plan.open ? `open ${plan.open}` : plan.script ? 'its script' : null);
-        const outcome = plan.script
-          ? await app.eval<string>(plan.script)
-          : plan.command
-            ? await run(plan.command)
-            : plan.open
-              ? await openFile(plan.open)
-              : 'ran';
+        // a route opens its file, runs its command, then its script; the plans of the shared workbench do one of them
+        let outcome = 'ran';
+        if (plan.open) outcome = await openFile(plan.open);
+        if (outcome === 'ran' && plan.command) outcome = await run(plan.command);
+        if (outcome === 'ran' && plan.script) outcome = await app.eval<string>(plan.script);
         if (outcome !== 'ran') {
           failed.push({ surface: plan.surface.id, reason: `${how} is ${outcome} with the fixture project open` });
           continue;
@@ -803,8 +846,12 @@ async function captureCondition(
           continue;
         }
         failed.push({ surface: plan.surface.id, reason: `${plan.command ?? plan.open ?? 'the open workbench'}: ${message}` });
+      } finally {
+        if (plan.after) await app.eval(plan.after).catch(() => undefined);
       }
     }
+    // the simulator is stopped before the window closes
+    if (launch.kind === 'simulation' || launch.kind === 'lesson') await app.eval(simulatorCommand('debug.stop')).catch(() => undefined);
     for (const lesson of lessons) {
       const kinds = lesson.kinds.filter((kind) => lessonConditions(kind).some((c) => conditionName(c) === conditionName(condition)));
       if (kinds.length === 0) continue;
@@ -912,6 +959,9 @@ async function main(): Promise<void> {
       condition: { type: 'string', multiple: true },
       lesson: { type: 'string', multiple: true },
       'no-lessons': { type: 'boolean' },
+      // the documentation site: its build (bun run docs:build) and the port of the static server on 127.0.0.1 (0: any free one)
+      'site-build': { type: 'string' },
+      'site-port': { type: 'string' },
     },
   });
   const out = resolve(values.out ?? join(REPOSITORY, '.cache', 'claude-ux-review', 'uxv'));
@@ -931,7 +981,8 @@ async function main(): Promise<void> {
       ? []
       : allLessons;
   const chosen = values.surface ? surfaces.filter((surface) => values.surface!.includes(surface.id)) : values.lesson ? [] : surfaces;
-  const { reached, unreached } = plan(chosen);
+  const { reached, unreached, covered } = plan(chosen);
+  const sites = sitePlan(chosen);
 
   // the data: one fixed copy of Blinky at one path, with the I/O point and the scene interfaceBudget.ts gives it
   const { packageRoot } = await import('../run-desktop-smoke');
@@ -952,6 +1003,31 @@ async function main(): Promise<void> {
   ])
     cpSync(join(packageRoot, 'projects', example, 'src', file), join(project, 'src', file));
 
+  // a version 1 project (journey 31), an archive of Blinky (journey 30), a file that is no archive, and the answer of a stubbed feed
+  const legacy = join(out, 'fixture', 'legacy');
+  mkdirSync(join(legacy, 'src'), { recursive: true });
+  writeFileSync(
+    join(legacy, 'zplc.json'),
+    `${JSON.stringify({ name: 'Legacy', version: '1.0.0', tasks: [{ name: 'Main', type: 'CYCLIC', interval: 20, priority: 2, file: 'main.st' }] }, null, 2)}\n`,
+  );
+  writeFileSync(join(legacy, 'src', 'main.st'), 'PROGRAM Main\nEND_PROGRAM\n');
+  const { writeZip } = await import('../../electron/projectArchiveZip');
+  const entries = readdirSync(project, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+    .map((file) => ({ path: relative(project, file).split(sep).join('/'), kind: 'file' as const, bytes: new Uint8Array(readFileSync(file)) }));
+  const fixtures: Fixtures = {
+    project,
+    legacy,
+    archive: join(out, 'fixture', 'blinky.zplc.zip'),
+    notArchive: join(out, 'fixture', 'notes.zplc.zip'),
+    feed: join(out, 'fixture', 'update-feed.json'),
+  };
+  writeFileSync(fixtures.archive, writeZip(entries));
+  writeFileSync(fixtures.notArchive, 'this file is not a project archive\n');
+  writeFileSync(fixtures.feed, JSON.stringify(STUB_RELEASE));
+
   // every Studio surface has the same covering set; one launch per condition holds every surface in it
   const seen = new Set<string>();
   let conditions = chosen
@@ -970,37 +1046,69 @@ async function main(): Promise<void> {
   const { harness, scratch, stop } = await startHarness();
   let run: RunResult;
   try {
-    // the 3D view needs software GL, which also moves a pixel here and there elsewhere: it has a launch of its own
-    const forGl = reached.filter((entry) => GL_SURFACES.has(entry.surface.id));
-    const rest = reached.filter((entry) => !GL_SURFACES.has(entry.surface.id));
-    run = await runConditions(conditions, async (condition) => {
-      const plain = await captureCondition(condition, rest, surfaces, project, out, { harness, scratch }, lessons);
-      const mine = forGl.filter((entry) => conditionsFor(entry.surface).some((c) => conditionName(c) === conditionName(condition)));
-      if (mine.length === 0) return plain;
-      try {
-        const gl = await captureCondition(condition, mine, surfaces, project, out, { harness, scratch }, [], 'software');
-        return {
-          captures: [...plain.captures, ...gl.captures],
-          failed: [...plain.failed, ...gl.failed],
-          notes: [...(plain.notes ?? []), ...(gl.notes ?? [])],
-        };
-      } catch (error) {
-        const reason = `the launch with software GL failed: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`;
-        return { ...plain, failed: [...plain.failed, ...mine.map((entry) => ({ surface: entry.surface.id, reason }))] };
-      }
-    });
+    // the 3D view needs software GL, which also moves a pixel here and there elsewhere: it has a launch of its own; so does each
+    // launch of routes.ts (a seeded profile, another project, the simulator), and the documentation site has a browser of its own
+    const groups: Array<{ kind: Launch; gl?: 'software' }> = [
+      { kind: 'main' },
+      { kind: 'main', gl: 'software' },
+      ...(['recovery', 'migration', 'unsaved', 'simulation', 'lesson'] as const).map((kind) => ({ kind })),
+    ];
+    const ofGroup = (group: { kind: Launch; gl?: 'software' }) =>
+      reached.filter((entry) => (entry.launch ?? 'main') === group.kind && GL_SURFACES.has(entry.surface.id) === (group.gl === 'software'));
+    const site = sites.length > 0 ? serveSite(values['site-build'] ?? join(REPOSITORY, 'docs', 'build'), Number(values['site-port'] ?? 0)) : null;
+    try {
+      run = await runConditions(conditions, async (condition) => {
+        const inCondition = (entry: Plan) => conditionsFor(entry.surface).some((c) => conditionName(c) === conditionName(condition));
+        const all: ConditionRun = { captures: [], failed: [], notes: [] };
+        for (const group of groups) {
+          const mine = ofGroup(group).filter(inCondition);
+          const first = group.kind === 'main' && !group.gl;
+          if (mine.length === 0 && !(first && lessons.length > 0)) continue;
+          try {
+            const one = await captureCondition(condition, mine, surfaces, fixtures, out, { harness, scratch }, first ? lessons : [], group);
+            all.captures.push(...one.captures);
+            all.failed.push(...one.failed);
+            all.notes!.push(...(one.notes ?? []));
+          } catch (error) {
+            // the shared workbench failing is the condition failing; another launch failing fails only its own surfaces
+            if (first) throw error;
+            const what = group.gl ? 'the launch with software GL' : `the ${group.kind} launch`;
+            const reason = `${what} failed: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`;
+            all.failed.push(...mine.map((entry) => ({ surface: entry.surface.id, reason })));
+          }
+        }
+        if (site) {
+          const pages = await captureSite(sites, surfaces, condition, site.url, out, scratch);
+          all.captures.push(...pages.captures);
+          all.failed.push(...pages.failed);
+        }
+        return all;
+      });
+    } finally {
+      site?.stop();
+    }
   } finally {
     await stop();
   }
   const { captures, failed, failedConditions, notes } = run;
   const notReached = [...unreached, ...failed];
+  notes.push(...covered.map((entry) => entry.note));
+  const notProduced = statesNotProduced(chosen, captures);
+  // why each state no capture shows is not produced
+  const stateReasons = Object.fromEntries(
+    Object.entries(notProduced).map(([surface, states]) => [surface, Object.fromEntries(states.map((state) => [state, stateReason(surface, state)]))]),
+  );
   writeFileSync(
     join(out, 'manifest.json'),
-    manifestText(captures, notReached, failedConditions, notes, statesNotProduced(chosen, captures), { build: buildSha() }),
+    manifestText(captures, notReached, failedConditions, notes, notProduced, { build: buildSha(), stateReasons }),
   );
-  const areas = [...new Set(reached.map((entry) => entry.surface.area))];
+  const planned = [
+    ...reached.map((entry) => entry.surface),
+    ...sites.map((entry) => chosen.find((surface) => surface.id === entry.surface)!),
+  ];
+  const areas = [...new Set(planned.map((surface) => surface.area))];
   for (const area of areas) {
-    const ids = new Set(reached.filter((entry) => entry.surface.area === area).map((entry) => entry.surface.id));
+    const ids = new Set(planned.filter((surface) => surface.area === area).map((surface) => surface.id));
     writeFileSync(
       join(out, `sheet-${slug(area)}.html`),
       sheet(
@@ -1013,12 +1121,13 @@ async function main(): Promise<void> {
   if (lessonCaptures.length > 0) writeFileSync(join(out, 'sheet-lessons.html'), sheet('Lessons', lessonCaptures));
   for (const condition of conditions) {
     const name = conditionName(condition);
-    const planned =
+    const count =
       reached.filter((entry) => conditionsFor(entry.surface).some((c) => conditionName(c) === name)).length +
+      sites.filter((entry) => conditionName(entry.condition) === name).length +
       lessons.flatMap((lesson) => lesson.kinds).filter((kind) => lessonConditions(kind).some((c) => conditionName(c) === name)).length;
     const got = captures.filter((capture) => capture.condition === name).length;
     const missed = failed.filter((entry) => entry.reason.startsWith(`${name}: `));
-    console.log(`  ${name}: ${got} of ${planned} planned captured, ${missed.length} failed`);
+    console.log(`  ${name}: ${got} of ${count} planned captured, ${missed.length} failed`);
     for (const entry of missed) console.log(`    failed: ${entry.surface}: ${entry.reason.slice(name.length + 2)}`);
   }
   const defects = captures.reduce((total, capture) => total + capture.defects.length, 0);
