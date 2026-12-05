@@ -106,6 +106,9 @@ and version when the release is cut (see `RELEASING.md`).
 - In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
   PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
   lesson has a worked example that follows one car wash scan by scan.
+- The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
+  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
+  the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
 
 ### Breaking changes
 
