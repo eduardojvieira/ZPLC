@@ -16,7 +16,9 @@
  * element, in an inert subtree (`blocked`), or that its clippers and the window hide, is left out and listed under `unchecked` in
  * the manifest instead.
  *   message-key        a word on screen that is a key of the catalogue
- *   wrong-language     a text that is a string of the other language's catalogue and of no string of its own
+ *   wrong-language     a text that is a string of the other language's catalogue and of no string of its own; text inside
+ *                      code, kbd or samp (identifiers, keys, program output) is not prose and is not checked (Monaco is not
+ *                      measured at all)
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
  *   focus              a control that Tab reaches and that looks the same with the keyboard focus
  *   scene-framing      the 3D view's opening camera draws part of the scene outside the canvas
@@ -242,10 +244,19 @@ function foreign(catalogs: Catalogs, locale: 'en' | 'es'): Foreign {
   byLocale.set(locale, found);
   return found;
 }
+/** The tag of a measured element: the first word of the last part of its name (measurement.ts). */
+const tagOf = (element: ElementMeasure) => /^[a-z][a-z0-9-]*/.exec(element.name.slice(element.name.lastIndexOf(' > ') + 3))?.[0] ?? '';
+const CODE_TAGS = new Set(['code', 'kbd', 'samp']);
+const inCode = (elements: ElementMeasure[], element: ElementMeasure): boolean => {
+  for (let at: ElementMeasure | undefined = element; at; at = at.parent === null ? undefined : elements[at.parent])
+    if (CODE_TAGS.has(tagOf(at))) return true;
+  return false;
+};
 const wrongLanguage: Detector = ({ elements, locale }, catalogs) => {
   const { exact, templates } = foreign(catalogs, locale);
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
   return elements
+    .filter((element) => !inCode(elements, element))
     .filter(({ text }) => text && !own.has(text) && (exact.has(text) || templates.some((pattern) => pattern.test(text))))
     .map((element) => ({
       kind: 'wrong-language',
