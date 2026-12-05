@@ -4,7 +4,7 @@
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
 import { useConfigEditors } from './useConfigEditors';
-import { useIDEStore } from './useIDEStore';
+import { registerUnsavedSource, useIDEStore } from './useIDEStore';
 
 export type SaveAllResult = { saved: number; failed: readonly string[] };
 export type SaveAllParticipant = () => Promise<SaveAllResult>;
@@ -65,10 +65,28 @@ export function offerPlantMapSave(offer: PlantMapSave): () => void {
   };
 }
 
+// The offered map is a modified document like the others: Save all writes it through the same writer, and the guards name it.
+registerSaveAllParticipant(async () => {
+  const offer = plantMapSave;
+  if (!offer) return { saved: 0, failed: [] };
+  try {
+    await offer.save();
+    return { saved: 1, failed: [] };
+  } catch {
+    return { saved: 0, failed: [offer.name] };
+  }
+});
+registerUnsavedSource({
+  has: () => plantMapSave !== null,
+  names: () => (plantMapSave ? [plantMapSave.name] : []),
+  discard: () => void (plantMapSave = null),
+});
+
 /**
  * Save when the active document is a configuration editor (FLW-005: Save saves the active document): the project configuration
  * through `saveProjectConfig` (also from the project Settings view), the plant map through its editor's own writer. Null when no
- * configuration editor is active, so Save is the active file's; 'nothing' when that configuration has nothing unsaved. A scene being edited is saved before this is asked.
+ * configuration editor is active, so Save is the active file's; 'nothing' when that configuration has nothing unsaved. A scene
+ * being edited is saved before this is asked.
  */
 export async function saveActiveConfiguration(): Promise<{ name: string; saved: boolean } | 'nothing' | null> {
   // The project Settings view edits the project configuration and outranks a configuration tab, as in the editor area.

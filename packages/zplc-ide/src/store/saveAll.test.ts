@@ -144,5 +144,7 @@ describe('Save with a configuration editor active (FLW-005)', () => {
     expect(await saveActiveConfiguration()).toEqual({ name: 'zplc.json', saved: true });
     expect(calls).toEqual({ files: 0, config: 1 });
     expect(useIDEStore.getState().loadedFiles.get('a')?.isModified).toBe(true);
+    useIDEStore.setState({ showSettings: false });
+    expect(await saveActiveConfiguration()).toBeNull();
   });
 });
