@@ -213,6 +213,17 @@
     flex: 1;
     min-width: 0;
   }
+  /* The hint goes on its own line under the label: beside it, it squeezed the label until a word ran out (UXV spill). */
+  .ui-check {
+    flex-wrap: wrap;
+  }
+  .ui-check > .ui-hint {
+    flex-basis: 100%;
+    padding-inline-start: calc(16px + var(--gap-control));
+  }
+  .ui-switch > .ui-hint {
+    padding-inline-start: calc(30px + var(--gap-control));
+  }
   .ui-switch-box {
     appearance: none;
     position: relative;

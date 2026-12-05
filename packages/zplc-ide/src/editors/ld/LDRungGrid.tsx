@@ -38,6 +38,28 @@ import { PowerRail, VerticalLink, BranchConnector, DropZone, RungHeader, RAIL_WI
 // =============================================================================
 
 const EMPTY_GRID: LDCell[][] = [];
+/** The narrowest an empty column is drawn when a rung is fitted to its view: room for the wire that crosses it. */
+const NARROW_CELL = 16;
+
+/**
+ * The left edge of every column and the right edge of the last one (`cols + 1` values, from 0). Every column is a full 80-px cell,
+ * unless `room` (the width the cells may take) is given and is narrower than that: then the columns where nothing is drawn (no
+ * element in any row, no branch over them, no vertical link at their edges) share what is left, down to `NARROW_CELL`. Nothing is
+ * scaled, so no text is drawn under its own size; a rung that still does not fit scrolls (UX-033).
+ */
+function columnEdges(rung: Pick<LDRung, 'grid' | 'branches' | 'verticalLinks'>, cols: number, room = 0): number[] {
+  const kept = Array.from({ length: cols }, (_, col) => (rung.grid ?? []).some((row) => row[col]?.element));
+  for (const branch of rung.branches ?? []) for (let col = branch.startCol; col <= branch.endCol; col++) kept[col] = true;
+  for (const link of rung.verticalLinks ?? []) [link.col - 1, link.col].forEach((col) => col >= 0 && col < cols && (kept[col] = true));
+  const free = kept.filter((keep) => !keep).length;
+  const narrow =
+    room > 0 && free > 0 && room < cols * CELL_WIDTH
+      ? Math.max(NARROW_CELL, Math.min(CELL_WIDTH, Math.floor((room - (cols - free) * CELL_WIDTH) / free)))
+      : CELL_WIDTH;
+  const edges = [0];
+  kept.forEach((keep) => edges.push(edges[edges.length - 1]! + (keep ? CELL_WIDTH : narrow)));
+  return edges;
+}
 
 // =============================================================================
 // Props
@@ -63,6 +85,8 @@ interface LDRungGridProps {
   onCursor?: (row: number, col: number) => void;
   /** Changes when the editor asks for the comment of the rung to be edited (Shift+F2). */
   commentRequest?: number;
+  /** A read-only figure (Learn): the empty columns narrow so the rung fits its view; the editor never sets it. */
+  fit?: boolean;
 }
 
 // =============================================================================
@@ -83,6 +107,7 @@ export default function LDRungGrid({
   cursor,
   onCursor,
   commentRequest,
+  fit = false,
 }: LDRungGridProps) {
   const [hoverCell, setHoverCell] = useState<{ col: number; row: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -124,10 +149,14 @@ export default function LDRungGrid({
 
   // Calculate dimensions
   const gridOffsetX = RAIL_WIDTH + PADDING;
-  const gridWidth = cols * CELL_WIDTH;
-  const totalWidth = RAIL_WIDTH + PADDING + gridWidth + PADDING + RAIL_WIDTH;
   // a rung is as wide as the view when the view is wider than its content (UX-033)
   const [viewRef, availableWidth] = useAvailableWidth();
+  const edges = columnEdges(gridRung, cols, fit ? availableWidth - 2 * gridOffsetX : 0);
+  const colX = (col: number): number => edges[col] ?? col * CELL_WIDTH;
+  const gridWidth = colX(cols);
+  // the shift of a part drawn from a column edge as if every column before it were a full cell
+  const shiftedOffset = (col: number): number => gridOffsetX + colX(col) - col * CELL_WIDTH;
+  const totalWidth = RAIL_WIDTH + PADDING + gridWidth + PADDING + RAIL_WIDTH;
   const drawnWidth = drawnRungWidth(totalWidth, availableWidth);
   const totalHeight = PADDING + rows * CELL_HEIGHT + PADDING;
 
@@ -328,8 +357,8 @@ export default function LDRungGrid({
         }
 
         if (shouldHaveWire) {
-          const x1 = gridOffsetX + colIdx * CELL_WIDTH;
-          const x2 = gridOffsetX + (colIdx + 1) * CELL_WIDTH;
+          const x1 = gridOffsetX + colX(colIdx);
+          const x2 = gridOffsetX + colX(colIdx + 1);
           const y = PADDING + rowIdx * CELL_HEIGHT + WIRE_Y;
 
           wires.push(
@@ -356,15 +385,30 @@ export default function LDRungGrid({
       <div ref={viewRef} className="overflow-x-auto relative">
         <svg width={drawnWidth} height={totalHeight} className="block" style={{ minWidth: totalWidth }}>
           {/* Background grid (subtle) */}
-          <LDGridBackground
-            rungId={rung.id}
-            x={gridOffsetX}
-            y={PADDING}
-            cellWidth={CELL_WIDTH}
-            cellHeight={CELL_HEIGHT}
-            width={gridWidth}
-            height={rows * CELL_HEIGHT}
-          />
+          {gridWidth === cols * CELL_WIDTH ? (
+            <LDGridBackground
+              rungId={rung.id}
+              x={gridOffsetX}
+              y={PADDING}
+              cellWidth={CELL_WIDTH}
+              cellHeight={CELL_HEIGHT}
+              width={gridWidth}
+              height={rows * CELL_HEIGHT}
+            />
+          ) : (
+            Array.from({ length: cols }, (_, col) => (
+              <LDGridBackground
+                key={col}
+                rungId={`${rung.id}-${col}`}
+                x={gridOffsetX + colX(col)}
+                y={PADDING}
+                cellWidth={colX(col + 1) - colX(col)}
+                cellHeight={CELL_HEIGHT}
+                width={colX(col + 1) - colX(col)}
+                height={rows * CELL_HEIGHT}
+              />
+            ))
+          )}
 
           {/* Left power rail */}
           <PowerRail side="left" x={RAIL_WIDTH / 2} height={totalHeight} rows={rows} />
@@ -409,7 +453,7 @@ export default function LDRungGrid({
             <BranchConnector
               key={`branch-${branch.id}`}
               branch={branch}
-              gridOffsetX={gridOffsetX}
+              gridOffsetX={shiftedOffset(branch.startCol)}
               readOnly={readOnly}
               onDelete={handleBranchDelete}
             />
@@ -423,7 +467,7 @@ export default function LDRungGrid({
                 col={link.col}
                 fromRow={link.fromRow}
                 toRow={link.toRow}
-                gridOffsetX={gridOffsetX}
+                gridOffsetX={shiftedOffset(link.col)}
                 position="start"
               />
             ))}
@@ -479,7 +523,7 @@ export default function LDRungGrid({
                     {cell.element.type === 'function' ? (
                       <LDFunctionBox
                         element={cell.element}
-                        x={colIdx}
+                        x={colX(colIdx) / CELL_WIDTH}
                         y={rowIdx}
                         selected={cell.element.id === selectedElementId}
                         energized={isElementEnergized(cell.element, rowIdx, colIdx)}
@@ -492,7 +536,7 @@ export default function LDRungGrid({
                     ) : (
                       <LDElement
                         element={cell.element}
-                        x={colIdx}
+                        x={colX(colIdx) / CELL_WIDTH}
                         y={rowIdx}
                         selected={cell.element.id === selectedElementId}
                         energized={isElementEnergized(cell.element, rowIdx, colIdx)}
