@@ -6,17 +6,19 @@
  * A pass of D-36 runs as several capture runs (one per condition, the lessons, the 3D set of scripts/plant/uxvSet.ts), each in its
  * own folder, so that a failure costs one run. The merge copies their pictures into one folder and writes what a single full run
  * would: one `manifest.json` (the union of the captures, unreached surfaces, notes and failed conditions; the defect summary and
- * the states no capture shows computed again over the union), one `sheet-<area>.html` per section of screens.md, `sheet-lessons.html`,
- * a sheet per area a run names itself (the 3D set), and `defects.md`, the reviewer's list of every measured defect. The manifest
+ * the states no capture shows computed again over the union), the sheets of sheets.ts (`sheet-<area>-NN.html` per section of
+ * screens.md, `sheet-lessons-NN.html`, the same per area a run names itself (the 3D set), at most 8 pictures each, under 8 MB with
+ * their pictures, and one `index.html` that links them in order), and `defects.md`, the reviewer's list of every measured defect. The manifest
  * also lists the source runs and the build they captured; runs of two builds, or one capture name in two runs, are an error.
- * The output folder follows the rule of capture.ts: inside a `.cache` folder, and an existing one must carry `.uxv-out`.
+ * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { assertSafeOut, buildSha, prepareOut, sheet, slug } from './capture';
+import { buildSha, prepareOut, slug } from './capture';
 import { defectSummary, manifestText, parseScreens, statesNotProduced, type CaptureRecord } from './manifest';
+import { assertFreshOut, writeIndex, writeSheets, type SheetItem, type WrittenSheet } from './sheets';
 
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
@@ -50,7 +52,7 @@ export function defectList(captures: CaptureRecord[]): string {
 }
 
 export function mergeRuns(runs: string[], out: string): { captures: CaptureRecord[]; build: string } {
-  assertSafeOut(out);
+  assertFreshOut(out);
   const manifests = runs.map((run) => JSON.parse(readFileSync(join(run, 'manifest.json'), 'utf8')) as RunManifest);
   const from = new Map<string, string>();
   manifests.forEach((manifest, at) => {
@@ -89,10 +91,17 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
       ? 'Lessons'
       : (capture.area ?? surfaces.find((surface) => surface.id === capture.surface)?.area ?? 'Other');
   const areas = [...new Set([...surfaces.map((surface) => surface.area), ...sorted.map(areaOf)])];
+  const item = (capture: CaptureRecord): SheetItem => ({
+    title: capture.name,
+    lines: capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
+    pictures: [{ src: capture.file, label: capture.condition }],
+  });
+  const sheets: WrittenSheet[] = [];
   for (const area of areas) {
     const shown = sorted.filter((capture) => areaOf(capture) === area);
-    if (shown.length > 0) writeFileSync(join(out, `sheet-${slug(area)}.html`), sheet(area, shown));
+    if (shown.length > 0) sheets.push(...writeSheets(out, `sheet-${slug(area)}`, area, shown.map(item)));
   }
+  writeIndex(out, `The captures of ${build}`, sheets);
   writeFileSync(join(out, 'defects.md'), defectList(sorted));
   return { captures: sorted, build };
 }

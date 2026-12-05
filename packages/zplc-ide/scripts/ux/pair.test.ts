@@ -69,8 +69,9 @@ describe('the same capture before and after a correction (UXV-008)', () => {
     expect(html).toContain('before/b.changed--open--x.png');
     expect(html).toContain('after/b.changed--open--x.png');
     expect(html).toMatch(/changed[^<]*16 pixels/);
-    expect(html).toContain('c.gone--open--x');
-    expect(html).toContain('d.new--open--x');
+    const index = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(index).toContain('c.gone--open--x');
+    expect(index).toContain('d.new--open--x');
     expect(existsSync(join(out, 'before', 'a.same--open--x.png'))).toBe(true);
     expect(existsSync(join(out, 'after', 'b.changed--open--x.png'))).toBe(true);
     expect(existsSync(join(out, '.uxv-out'))).toBe(true);
@@ -85,7 +86,9 @@ describe('the same capture before and after a correction (UXV-008)', () => {
 
     pairRuns(join(root, 'before'), join(root, 'after'), out);
 
-    const sheets = readdirSync(out).filter((file) => /^pair-\d+\.html$/.test(file)).sort();
+    const sheets = readdirSync(out)
+      .filter((file) => /^pair-\d+\.html$/.test(file))
+      .sort();
     expect(sheets).toEqual(['pair-01.html', 'pair-02.html', 'pair-03.html']);
     for (const sheet of sheets) expect(readFileSync(join(out, sheet), 'utf8').match(/<img /g)!.length).toBeLessThanOrEqual(8);
     const links = [...readFileSync(join(out, 'index.html'), 'utf8').matchAll(/href="([^"]+)"/g)].map((match) => match[1]);

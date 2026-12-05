@@ -103,7 +103,12 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
       record(`dialog.palette--open--${1000 + at}x900-light-en`, 'dialog.palette', 'open', `${1000 + at}x900-light-en`),
     );
     const lessons = Array.from({ length: 10 }, (_, at) =>
-      record(`lesson.ld-no-nc-contacts.reading--${1000 + at}x900-light-es`, 'lesson.ld-no-nc-contacts', 'shown', `${1000 + at}x900-light-es`),
+      record(
+        `lesson.ld-no-nc-contacts.reading--${1000 + at}x900-light-es`,
+        'lesson.ld-no-nc-contacts',
+        'shown',
+        `${1000 + at}x900-light-es`,
+      ),
     );
     const out = join(root, 'merged');
 
