@@ -17,7 +17,9 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'];
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', [...identity, ...args], { cwd, stdio: 'pipe' }).toString().trim();
+  execFileSync('git', [...identity, ...args], { cwd, stdio: 'pipe' })
+    .toString()
+    .trim();
 const write = (cwd: string, file: string, text: string | Uint8Array) => {
   mkdirSync(dirname(join(cwd, file)), { recursive: true });
   writeFileSync(join(cwd, file), text);
@@ -104,9 +106,7 @@ describe('checkCut', () => {
     write(cwd, PAGE, page('![The Plant view](/img/screens/plant-activity-en.png)').replace('says so', 'says it'));
     const result = checkCut(cwd, c, commitAll(cwd, 'captures and a text edit'));
     expect(result.ok).toBe(false);
-    expect(result.problems).toEqual([
-      `${PAGE}: a hunk changes more than a capture-pending marker and the line that shows its picture`,
-    ]);
+    expect(result.problems).toEqual([`${PAGE}: a hunk changes more than a capture-pending marker and the line that shows its picture`]);
   });
 
   it('stops on a marker replaced by a line that shows another picture', () => {
@@ -114,9 +114,7 @@ describe('checkCut', () => {
     captures(cwd, c);
     write(cwd, PAGE, page('![The Plant view](/img/screens/plant-map-editor-en.png)'));
     const result = checkCut(cwd, c, commitAll(cwd, 'wrong picture'));
-    expect(result.problems).toEqual([
-      `${PAGE}: a hunk changes more than a capture-pending marker and the line that shows its picture`,
-    ]);
+    expect(result.problems).toEqual([`${PAGE}: a hunk changes more than a capture-pending marker and the line that shows its picture`]);
   });
 
   it('stops on a picture of D that the manifest does not say was captured from C (guard b)', () => {
