@@ -33,10 +33,14 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
    markers, only the 20 `editors/*` (`--editors`) and the 4 `learn/lesson-checked-*` (`--learn`) have one
    (`capture-screenshots.ts:675-678`). The 8 `screens/*` (plant activity, plant map editor, Learn outline, Guide), the
    12 `whats-new/*` and the 4 `landing/plant-*` need their capture mode in C.
-3. Each source that shows a picture is ready to show it from one line: the JSX of the landing page and the Markdown pages
-   only need the marker swapped for an `<img>` or `![...](...)` line that names the file. A comment that explains a
-   marker (for example `docs/src/components/LandingPage/Learn.js:30`) is reworded or removed in C, and
-   `docs/static/img/whats-new/README.md` already says where the captured pictures come from.
+3. Each source that shows a picture is ready to show it from one line, so D only swaps each marker for at most one line
+   in one of the three forms `check-cut.ts` accepts, with nothing else on the line:
+   `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX (with
+   `useBaseUrl` already imported in C), or a data entry `<key>: '<picture>',` in the landing content. The code that
+   renders a data entry (the landing's `useBaseUrl` of the entry and its `<img>` elements, removed by 0fa55dbf4) is
+   restored in C. A comment that explains a marker (for example `docs/src/components/LandingPage/Learn.js:30`) is
+   reworded or removed in C, and `docs/static/img/whats-new/README.md` already says where the captured pictures come
+   from.
 
 ## 4. The steps
 
@@ -47,7 +51,7 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 | 3 | RCN-002: the journeys on the rehearsal installers, Linux under xvfb and Windows | agent | the journey report of each installer, no failure |
 | 4 | UXV-009, the final pass, whole, on the rehearsal installers (guard e) | agent, the owner reads the sheets | the sheets; a blocker gives a new C and the plan starts again at step 1 (RCN-005) |
 | 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C |
-| 6 | The capture run from a clean checkout of C (guard b) | agent | every capture command of precondition 2, en and es, light and dark where the page shows both; `manifest.json` names C with `worktreeClean: true` |
+| 6 | The capture run from a clean checkout of C (guard b) | agent | `bun run docs:screenshots` (the default run, which writes the manifest's `commit` and `productVersion`) and every capture command of precondition 2, en and es, light and dark where the page shows both; `manifest.json` names C with `worktreeClean: true` and records the version of C |
 | 7 | Make D: each marker removed or swapped for its picture line; `bun tools/docs/capture-screenshots.ts --check` (no `--allow-pending`) and `bun run check:docs` pass; one `docs:` commit on C, pushed | agent | D is pushed and written into the logbook |
 | 8 | Guards a and b: `bun tools/ci/release/check-cut.ts --candidate <C> --docs <D>` | agent, then owner | it prints `git diff --name-status C D` and `cut: D differs from C only in captures`, exit 0. Any `refused:` line stops the cut |
 | 9 | The pull request of C..D into `master`, merged without squash or rebase, so D itself reaches `master` | owner | D is on `master` with the hash checked at step 8 |
@@ -59,16 +63,23 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 ## 5. Guards
 
 - **a. D is only captures.** `tools/ci/release/check-cut.ts` (test `tools/ci/release/check-cut.test.ts`) lists
-  `git diff --name-status --no-renames C D` and refuses, naming each path, anything that is not a docs image
-  (`docs/static/img/**.png|webp|jpg`), the capture manifest, or a modified file under `docs/` whose every hunk only
-  removes `capture-pending:` markers (and blank lines) and adds at most lines that name the picture of a marker the same
-  hunk removes. It also refuses a D that does not descend from C. It runs at step 8; the owner can run it again before
-  step 10. It is not wired into a workflow: the tag run cannot know C, and the step is one command.
+  `git diff --name-status --no-renames C D`, from the root of the repository whatever the working folder, and refuses,
+  naming each path, anything that is not:
+  - a picture under `docs/static/img/` (`.png`, `.webp`, `.jpg`, `.jpeg`) whose bytes are a PNG, WebP or JPEG;
+  - the capture manifest;
+  - a modified text file under `docs/` whose every hunk removes only whole `capture-pending:` marker lines and blank
+    lines (ASCII spaces and tabs only), and adds blank lines and, per removed marker, at most one line in a form of
+    precondition 3 that shows that marker's picture.
+
+  A mode change, a type change (a symbolic link, a submodule), a binary file outside the pictures, and a D that does
+  not descend from C are refused too. It runs at step 8; the owner can run it again before step 10. It is not wired
+  into a workflow: the tag run cannot know C, and the step is one command.
 - **b. The manifest names C; the captures show 2.1.0.** The capture tool records `git rev-parse HEAD` and the version of
   the root `package.json` (`capture-screenshots.ts:378-384`, `:437`, `:514`, `:566`), and the application it captures is
   built from that checkout. So the capture run of step 6 runs on a clean checkout of C, which already says 2.1.0 (the
   rehearsal of step 2 refuses a version that differs from `package.json`, `resolve-release.ts:57-60`). `check-cut.ts`
-  refuses a picture of D that the manifest records from another commit, and a C whose version has a prerelease label.
+  refuses a picture of D that the manifest records from another commit, a manifest whose `productVersion` is not the
+  version of C's `package.json`, and a C whose version has a prerelease label.
 - **c.** Steps 3 and 5 run again on the installers of the draft (step 11), before the owner's first launch (step 12).
 - **d.** Section 6.
 - **e.** UXV-009 runs on the rehearsal installers of C (step 4), before the captures (step 6).
@@ -82,11 +93,13 @@ refuses to touch a published one (`release.yml:921-926`); every upload checks th
 
 A published tag never moves. The path:
 
-1. The draft of v2.1.0 is never published. The owner deletes the draft (the release only, keeping the tag), so it
-   cannot be published by mistake. The tag `v2.1.0` stays on D, unmoved, and names a version that was never released.
-2. If the failure is not in the code (a runner, an upload, a signing service), the owner may run `release.yml` again on
-   the same tag with the rehearsal unticked (`resolve-release.ts:63-66`); the run refreshes the same draft
-   (`release.yml:921-923`). Steps 11 and 12 then run again.
-3. If the failure is in the code, the fix goes through a branch and `master` as usual, and 2.1.1 is cut from it with
-   this same plan: C' with version 2.1.1, its rehearsal, UXV-009 on what the fix touches, the captures again from C'
-   (they must show 2.1.1), D', the tag `v2.1.1`. The CHANGELOG of 2.1.1 says that 2.1.0 was tagged and not published.
+1. The draft of v2.1.0 is not published, and the tag `v2.1.0` stays on D, unmoved.
+2. If the failure is not in the code (a runner, an upload, a signing service), the owner keeps the draft and runs
+   `release.yml` again on the same tag with the rehearsal unticked (`resolve-release.ts:63-66`). The run refreshes
+   that draft (`release.yml:921-923`); had the draft been deleted, it would create a new one (`release.yml:925`).
+   Steps 11 and 12 then run again on the new files.
+3. If the failure is in the code, the owner deletes the draft (the release only, keeping the tag), so it cannot be
+   published by mistake; `v2.1.0` then names a version that was never released. The fix goes through a branch and
+   `master` as usual, and 2.1.1 is cut from it with this same plan: C' with version 2.1.1, its rehearsal, UXV-009 on
+   what the fix touches, the captures again from C' (they must show 2.1.1), D', the tag `v2.1.1`. The CHANGELOG of
+   2.1.1 says that 2.1.0 was tagged and not published.
