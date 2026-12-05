@@ -133,7 +133,7 @@ describe('the plant edit session (SCN-008, PLS-005)', () => {
     expect(sceneToSave(undefined)).toBeNull();
   });
 
-  it('with project Settings shown over the plant document or map, Save is not the scene's; with Settings closed it is', () => {
+  it("with project Settings shown over the plant document or map, Save is not the scene's; with Settings closed it is", () => {
     const edit = usePlantEdit.getState;
     edit().begin({ scene: sceneOf('belt-to-sensor'), map: null }, 'project');
     edit().editor!.remove(edit().editor!.state().scene.parts[0]!.id);
