@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- A screen reader can tell the landmarks apart: each self-check question of a reading page is named by its question, the
+  plant sidebar is named **Plant sidebar** instead of a second **Plant**, and the title blocks of the reading page and the
+  Guide are no longer unnamed header landmarks.
 - Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
   _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
   a parts washer_ and _Three blocks for a spray booth in Ladder_.

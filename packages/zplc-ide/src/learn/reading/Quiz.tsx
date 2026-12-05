@@ -30,7 +30,7 @@ export function Quiz({ data }: { data: QuizData }) {
   return (
     <section
       data-reading-block="quiz"
-      aria-label={t('learnReading.quiz.label')}
+      aria-label={t('learnReading.quiz.label', { question: data.question })}
       className="my-4 rounded border border-[var(--border-color)] p-3"
     >
       <p id={questionId} className="font-semibold text-[var(--text-primary)]">
