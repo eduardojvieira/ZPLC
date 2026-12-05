@@ -22,6 +22,7 @@ const { PlantPanel } = await import('./PlantPanel');
 const { PlantActivityView } = await import('./PlantActivityView');
 const { usePlantChoice } = await import('./usePlantChoice');
 const { PlantDocument } = await import('../../shell/PlantDocument');
+const { saveProjectPlantMap } = await import('../persistence/sceneFiles');
 import { SCENE_INDEX } from '../../generated/sceneIndex';
 import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '../contracts';
 import type { PlantRenderer } from '../view/renderer';
@@ -1212,5 +1213,50 @@ describe('a scene picked in the Plant activity (plan-u3 P2)', () => {
     expect(useNotifications.getState().items).toHaveLength(1);
     view.unmount();
     expect(useNotifications.getState().items).toHaveLength(0);
+  });
+});
+
+describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-008)', () => {
+  const belt = sceneFiles('belt-to-sensor');
+  const saved = belt.map.replace('"BeltToSensor.Run"', '"BeltToSensor.RunSaved"');
+  // The project folder on disk: the project's own scene and its plant map, no saved scenes.
+  const project = () => {
+    const disk: Record<string, string> = { 'scene.json': belt.scene, 'plant-map.json': belt.map };
+    const root = {
+      name: 'A',
+      getDirectoryHandle: async () => Promise.reject(new DOMException('none', 'NotFoundError')),
+      getFileHandle: async (name: string) => ({
+        getFile: async () => ({ size: (disk[name] ?? '').length, text: async () => disk[name] ?? '' }),
+        createWritable: async () => ({ write: async (text: string) => void (disk[name] = text), close: async () => undefined }),
+      }),
+    } as unknown as FileSystemDirectoryHandle;
+    dom.patchStore(useIDEStore, { directoryHandle: root, loadedFiles: new Map() as never });
+    return root;
+  };
+  const runPoint = () => usePlantChoice.getState().shown?.map?.signals['Belt1.run']?.point;
+
+  it('stopped: after a map save the plant shown has the saved map', async () => {
+    const root = project();
+    const r = rig('ok', 'stopped');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
+    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
+  });
+
+  it('running: a map save does not rebuild the running plant; after Stop the plant shown has the saved map', async () => {
+    const root = project();
+    const r = rig('ok', 'running');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
+    const built = r.cores.length;
+    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.settle();
+    expect(r.cores.length).toBe(built);
+    expect(r.log.filter((line) => line.startsWith('dispose'))).toEqual([]);
+    expect(r.sessions.at(-1)!.stops).toBe(0);
+    expect(runPoint()).toBe('BeltToSensor.Run');
+    await dom.act(async () => r.sessions.at(-1)!.stop());
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
   });
 });
