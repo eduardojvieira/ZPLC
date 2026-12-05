@@ -22,7 +22,7 @@ afterEach(() => {
 
 const coilTransform = (container: HTMLElement) => container.querySelector('[data-ld-cell="0,7"] g[transform]')!.getAttribute('transform');
 
-describe('the Ladder editor keeps its 80-px cells in a narrow view (previous behaviour, UX-033)', () => {
+describe('the Ladder editor keeps its 80-px cells in a narrow view (previous behaviour of the rung width)', () => {
   for (const readOnly of [false, true]) {
     it(`a ${readOnly ? 'read-only' : 'editable'} editor rung stays as wide as its content and scrolls`, async () => {
       const { container } = dom.render(<LDRungGrid rung={rung} readOnly={readOnly} onChange={() => undefined} />);
