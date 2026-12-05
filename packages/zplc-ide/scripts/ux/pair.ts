@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util';
 import { prepareOut } from './capture';
 import { decodePng, diffPictures, withinRule, type PictureDiff } from './compare';
 import type { CaptureRecord } from './manifest';
-import { assertFreshOut, escapeHtml, writeIndex, writeSheets, type SheetItem } from './sheets';
+import { assertFilesUnder, assertFreshOut, escapeHtml, writeIndex, writeSheets, type SheetItem } from './sheets';
 
 const captures = (run: string) =>
   new Map((JSON.parse(readFileSync(join(run, 'manifest.json'), 'utf8')) as { captures: CaptureRecord[] }).captures.map((c) => [c.name, c]));
@@ -80,6 +80,7 @@ export function writePairSheets(
     };
   });
   writeIndex(out, 'Before and after', writeSheets(out, 'pair', 'Before and after', items), intro);
+  assertFilesUnder(out);
 }
 
 export function pairRuns(

@@ -162,7 +162,10 @@ export interface CaptureRecord {
   /** The 3D canvases in the picture, in picture pixels: the tolerance of compare.ts applies inside them. */
   canvases: Rect[];
   /** The texts and controls a person cannot see or reach (under a modal, inert, hidden by a scroller or the window), left out. */
-  unchecked: Array<{ where: string; reason: string }>;
+  /** Absent from a merged manifest, which keeps it in the side file `uncheckedIn` names. */
+  unchecked?: Array<{ where: string; reason: string }>;
+  /** In a merged manifest, the side file that holds `unchecked` instead (merge.ts), which is then left out of the record. */
+  uncheckedIn?: string;
 }
 
 export function captureRecord(

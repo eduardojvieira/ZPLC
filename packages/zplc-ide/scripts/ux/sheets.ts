@@ -86,6 +86,15 @@ export function writeIndex(out: string, title: string, sheets: WrittenSheet[], i
   writeFileSync(join(out, 'index.html'), page(`UXV: ${title}`, `<h1>${escapeHtml(title)}</h1>${intro}\n<ol>\n${rows.join('\n')}\n</ol>`));
 }
 
+/** Every file of `out` and of its folders under 8 MB, or an error that names each one that is not (owner rule 4 of L1254). */
+export function assertFilesUnder(out: string): void {
+  const over = readdirSync(out, { recursive: true, encoding: 'utf8' })
+    .map((file) => ({ file, bytes: statSync(join(out, file)).size }))
+    .filter(({ file, bytes }) => bytes >= MAX_SHEET_BYTES && statSync(join(out, file)).isFile());
+  if (over.length > 0)
+    throw new Error(over.map(({ file, bytes }) => `${file} is ${(bytes / 1024 / 1024).toFixed(1)} MB, at or over 8 MB`).join('; '));
+}
+
 /** Rule 1 of L1254: a tool writes only into a new or empty folder, under the rule of capture.ts; nothing is emptied or overwritten. */
 export function assertFreshOut(out: string): void {
   assertSafeOut(out);

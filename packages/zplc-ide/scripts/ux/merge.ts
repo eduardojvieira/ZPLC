@@ -11,7 +11,9 @@
  * their pictures, and one `index.html` that links them in order), and `defects.md`, the reviewer's list of every measured defect.
  * The manifest also lists the source runs and the build they captured, and every lesson capture carries its `module` (number and
  * title, from src/generated/lessonIndex.json) and `kind` (reading or exercise), which the lesson sheets show, in course order
- * (UXV-007). Runs of two builds, or one capture name in two runs, are an error.
+ * (UXV-007). Every file of the folder stays under 8 MB, the merge fails otherwise: the `unchecked` list of each capture, most of the
+ * bytes, is moved to `unchecked-<area>-NN.json` ({ capture name: list }), and the capture in manifest.json names that file in
+ * `uncheckedIn`. Runs of two builds, or one capture name in two runs, are an error.
  * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,9 +22,11 @@ import { parseArgs } from 'node:util';
 
 import { buildSha, prepareOut, slug } from './capture';
 import { defectSummary, manifestText, parseScreens, statesNotProduced, type CaptureRecord } from './manifest';
-import { assertFreshOut, writeIndex, writeSheets, type SheetItem, type WrittenSheet } from './sheets';
+import { assertFilesUnder, assertFreshOut, MAX_SHEET_BYTES, writeIndex, writeSheets, type SheetItem, type WrittenSheet } from './sheets';
 
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
+/** A side file is cut before this many bytes, leaving room under the 8 MB of a file for the indentation of its page. */
+const SIDE_FILE_BUDGET = MAX_SHEET_BYTES * 0.9;
 const LESSON_INDEX = join(import.meta.dir, '..', '..', 'src', 'generated', 'lessonIndex.json');
 
 interface LessonIndex {
@@ -95,17 +99,6 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   };
   captures.forEach((capture) => copyFileSync(join(from.get(capture.name)!, capture.file), join(out, capture.file)));
   const surfaces = parseScreens(readFileSync(SCREENS, 'utf8'));
-  writeFileSync(
-    join(out, 'manifest.json'),
-    manifestText(
-      captures,
-      unique(manifests.flatMap((manifest) => manifest.unreached ?? [])),
-      unique(manifests.flatMap((manifest) => manifest.failedConditions ?? [])),
-      notes,
-      statesNotProduced(surfaces, captures),
-      { sources: runs, build },
-    ),
-  );
   const sorted = [...captures].sort((a, b) => (a.name < b.name ? -1 : 1));
   // the areas in the order of screens.md, then the areas the runs name themselves; lessons on their own sheet as capture.ts does
   const areaOf = (capture: CaptureRecord) =>
@@ -130,6 +123,40 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   }
   writeIndex(out, `The captures of ${build}`, sheets);
   writeFileSync(join(out, 'defects.md'), defectList(sorted));
+  // the unchecked lists are most of the bytes: each area's in paged side files, and each capture points to its file
+  const pointers = new Map<string, string>();
+  for (const area of areas) {
+    let page: Record<string, CaptureRecord['unchecked']> = {};
+    let bytes = 0;
+    let number = 0;
+    const flush = () => {
+      if (Object.keys(page).length === 0) return;
+      const file = `unchecked-${slug(area)}-${String(++number).padStart(2, '0')}.json`;
+      writeFileSync(join(out, file), `${JSON.stringify(page, null, 2)}\n`);
+      for (const name of Object.keys(page)) pointers.set(name, file);
+      page = {};
+      bytes = 0;
+    };
+    for (const capture of sorted.filter((candidate) => areaOf(candidate) === area)) {
+      const size = JSON.stringify({ [capture.name]: capture.unchecked ?? [] }, null, 4).length;
+      if (bytes + size > SIDE_FILE_BUDGET) flush();
+      page[capture.name] = capture.unchecked ?? [];
+      bytes += size;
+    }
+    flush();
+  }
+  writeFileSync(
+    join(out, 'manifest.json'),
+    manifestText(
+      captures.map((capture) => ({ ...capture, unchecked: undefined, uncheckedIn: pointers.get(capture.name) })),
+      unique(manifests.flatMap((manifest) => manifest.unreached ?? [])),
+      unique(manifests.flatMap((manifest) => manifest.failedConditions ?? [])),
+      notes,
+      statesNotProduced(surfaces, captures),
+      { sources: runs, build },
+    ),
+  );
+  assertFilesUnder(out);
   return { captures: sorted, build };
 }
 
