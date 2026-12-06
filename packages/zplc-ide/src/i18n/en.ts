@@ -311,6 +311,7 @@ export const baseEn = {
   'errorBoundary.region.sidebar': 'Sidebar',
   'errorBoundary.region.editor': 'Editor',
   'errorBoundary.region.panel': 'Panel',
+  'errorBoundary.closeProject': 'Close project and discard changes',
   // Operational status bar
   'connection.disconnected': 'Not connected',
   'connection.simulation.native': 'Simulation',

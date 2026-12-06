@@ -313,6 +313,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'errorBoundary.region.sidebar': 'La barra lateral',
   'errorBoundary.region.editor': 'El editor',
   'errorBoundary.region.panel': 'El panel',
+  'errorBoundary.closeProject': 'Cerrar el proyecto y descartar los cambios',
   // Operational status bar
   'connection.disconnected': 'Sin conexión',
   'connection.simulation.native': 'Simulación',
