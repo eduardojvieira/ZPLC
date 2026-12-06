@@ -11,7 +11,7 @@ The plant has a home in each region of the workbench. The **Plant activity** of 
 
 ## The Plant activity
 
-Choose **Plant** on the activity rail, or run **Show the plant** from the command palette.
+Choose **Plant** on the activity rail, or run **Show the plant sidebar** from the command palette.
 
 {/* capture-pending: screens/plant-activity-en.png (U3-D2) */}
 

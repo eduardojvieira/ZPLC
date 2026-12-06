@@ -2581,7 +2581,7 @@
         {
           "id": "LNG-004.02",
           "title": "A breakpoint on a Ladder rung",
-          "title_es": "Un punto de interrupcion en un escalon de Ladder",
+          "title_es": "Un punto de interrupcion en un peldaño de Ladder",
           "boards": ["rpi_pico", "esp32s3_devkitc"],
           "given": "a Ladder diagram with a debug map",
           "when": "a breakpoint is set on a rung",
