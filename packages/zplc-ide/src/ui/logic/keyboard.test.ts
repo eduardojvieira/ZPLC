@@ -104,14 +104,20 @@ describe('focus trap (UX-025 stopgap: no escape from a dialog, no trap outside o
   });
 
   it('leaves Tab between controls to the browser', () => {
-    expect(trapTab(3, 1, false)).toEqual({ prevent: false, focus: 1 });
-    expect(trapTab(3, 1, true)).toEqual({ prevent: false, focus: 1 });
+    expect(trapTab(3, 1, false)).toEqual({ prevent: false, focus: -1 });
+    expect(trapTab(3, 1, true)).toEqual({ prevent: false, focus: -1 });
+  });
+
+  it('counts focus on something that is not a stop from its place: past the last stop it wraps, between stops it does not', () => {
+    expect(trapTab(3, 2.5, false)).toEqual({ prevent: true, focus: 0 });
+    expect(trapTab(3, -0.5, true)).toEqual({ prevent: true, focus: 2 });
+    expect(trapTab(3, 1.5, false)).toEqual({ prevent: false, focus: -1 });
   });
 
   it('pulls focus back in when it is outside the dialog, and holds it on the dialog when nothing can take focus', () => {
-    expect(trapTab(3, -1, false)).toEqual({ prevent: true, focus: 0 });
-    expect(trapTab(3, -1, true)).toEqual({ prevent: true, focus: 2 });
-    expect(trapTab(0, -1, false)).toEqual({ prevent: true, focus: -1 });
+    expect(trapTab(3, null, false)).toEqual({ prevent: true, focus: 0 });
+    expect(trapTab(3, null, true)).toEqual({ prevent: true, focus: 2 });
+    expect(trapTab(0, null, false)).toEqual({ prevent: true, focus: -1 });
   });
 });
 

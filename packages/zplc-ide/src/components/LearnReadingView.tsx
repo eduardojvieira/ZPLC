@@ -19,8 +19,7 @@ import { ReadingPage } from '../learn/reading/ReadingPage';
 import { lessonImageUrl } from '../learn/reading/lessonImages';
 import { parseReading } from '../learn/readingMarkdown';
 import { Button } from '../ui';
-
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+import { trapTabKey } from '../ui/logic/focusTrap';
 
 export function LearnReadingView() {
   const lessonId = useLearnUi((state) => state.reading);
@@ -86,22 +85,6 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
       if (leaving.current === 'panel') document.getElementById('learn-title')?.focus();
     };
   }, []);
-  // Focus stays inside the view: Tab wraps at its ends.
-  const trap = (event: React.KeyboardEvent): void => {
-    if (event.key !== 'Tab' || !root.current) return;
-    const items = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (!first || !last) return;
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   if (!entry) return null;
   return (
     <section
@@ -110,7 +93,7 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
       aria-modal="true"
       aria-labelledby="learn-reading-title"
       data-learn-reading={lessonId}
-      onKeyDown={trap}
+      onKeyDown={(event) => root.current && trapTabKey(root.current, event)}
       className={
         'absolute inset-0 z-40 overflow-y-auto bg-[var(--color-surface-900)] px-4 py-6 font-sans text-sm ' +
         'text-[var(--color-surface-200)]'
