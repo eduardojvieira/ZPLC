@@ -54,4 +54,29 @@ describe('a state route scrolls only the element’s own scrolling box, never th
     expect(shell.scrollTop).toBe(0);
     expect(windowScrolled).toBe(false);
   });
+
+  it('reveal scrolls a table inside a scrolling panel in both boxes, so the row ends in the window (the Watch rows)', async () => {
+    document.body.innerHTML =
+      '<div id="panel" style="overflow-y: auto"><div id="table" style="overflow-y: auto"><p id="row">row</p></div></div>';
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    const panel = document.getElementById('panel')!;
+    const table = document.getElementById('table')!;
+    // the panel shows 500 to 700; the table starts at 650 inside it and shows 100 px; the row is 300 px down the table
+    panel.getBoundingClientRect = () => rect(500, 200);
+    table.getBoundingClientRect = () => rect(650 - panel.scrollTop, 100);
+    document.getElementById('row')!.getBoundingClientRect = () => rect(950 - panel.scrollTop - table.scrollTop, 20);
+    for (const [element, scroll, client] of [
+      [panel, 600, 200],
+      [table, 400, 100],
+    ] as const) {
+      Object.defineProperty(element, 'scrollHeight', { value: scroll });
+      Object.defineProperty(element, 'clientHeight', { value: client });
+    }
+    const run = new Function(`return (async () => { ${routes.reveal(`document.getElementById('row')`, 'end')} })();`) as () => Promise<void>;
+    await run();
+    // the row's end on the table's end (970 - 750 = 220), then on the panel's end (750 - 700 = 50)
+    expect(table.scrollTop).toBe(220);
+    expect(panel.scrollTop).toBe(50);
+  });
 });
