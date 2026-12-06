@@ -52,6 +52,7 @@ import { CATALOGUE, catalogueCamera, catalogueKindCells, ITEMS } from './catalog
 import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
+import { electronFlags } from './launch';
 import { runUxvSet } from './uxvSet';
 import {
   assert,
@@ -117,24 +118,8 @@ async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>): Pro
     );
     assert(vite.exitCode === null, `Vite could not take port ${port}.`);
     const cdpPort = await freePort();
-    const flags = gpu
-      ? // A window covered by another one must keep drawing: Chromium otherwise stops its animation frames.
-        [
-          '--window-size=1920,1080',
-          '--disable-backgrounding-occluded-windows',
-          '--disable-renderer-backgrounding',
-          ...(uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
-        ]
-      : ['--headless', '--use-angle=swiftshader-webgl', '--use-gl=angle', '--enable-unsafe-swiftshader', `--zplc-smoke-port=${port}`];
     electron = Bun.spawn(
-      [
-        electronExecutable(),
-        ...flags,
-        '--lang=en-US',
-        `--remote-debugging-port=${cdpPort}`,
-        `--user-data-dir=${join(root, 'profile')}`,
-        '.',
-      ],
+      [electronExecutable(), ...electronFlags(gpu, { port, cdpPort, profile: join(root, 'profile'), uncapped }), '.'],
       {
         cwd: packageRoot,
         stdout: 'pipe',
