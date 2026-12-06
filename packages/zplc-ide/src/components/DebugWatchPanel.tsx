@@ -333,7 +333,8 @@ export function DebugWatchPanel({
         : 'bg-[var(--color-status-warning)]';
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-surface-800)] text-sm">
+    // At least the height of the tab, and taller when it needs: the tab scrolls, so the force banner never squeezes the list (F-092)
+    <div className="flex flex-col min-h-full bg-[var(--color-surface-800)] text-sm">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 bg-[var(--color-surface-700)] border-b border-[var(--color-surface-600)]">
         <div className="flex items-center gap-2">
