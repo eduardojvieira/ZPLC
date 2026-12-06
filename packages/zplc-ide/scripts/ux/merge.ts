@@ -43,6 +43,14 @@ export function withLesson(capture: CaptureRecord, index: LessonIndex): CaptureR
   const title = index.course.modules.find((module) => module.id === lesson.module)?.title.en ?? '';
   return { ...capture, module: { number: lesson.module, title }, kind: match[2] as 'reading' | 'exercise' };
 }
+/** F-073: what a 3D frame of scripts/plant/uxvSet.ts is, from its condition `<w>x<h>-<mode>-<quality>[-reduced-motion]`. */
+function frame3d(capture: CaptureRecord): string[] {
+  const match = /^(\d+x\d+)-(light|dark|high-contrast)-(low|medium|high)(-reduced-motion)?$/.exec(capture.condition);
+  if (!capture.surface.startsWith('plant3d.') || !match) return [];
+  const [, shape, mode, quality, reduced] = match;
+  const scene = capture.surface.slice('plant3d.'.length);
+  return [`scene ${scene}; shape ${shape}; quality ${quality}; display mode ${mode}; reduced motion ${reduced ? 'yes' : 'no'}`];
+}
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
 
 interface RunManifest {
@@ -111,6 +119,7 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
     title: capture.name,
     lines: [
       ...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []),
+      ...frame3d(capture),
       ...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
     ],
     pictures: [{ src: capture.file, label: capture.condition }],
