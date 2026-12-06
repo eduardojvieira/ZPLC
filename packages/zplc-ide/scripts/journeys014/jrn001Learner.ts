@@ -4,8 +4,9 @@
  * number in the message. Every action is a click, a key or typing on a visible control, found by its name; the editor is read from
  * its rendered lines (`support.ts`), so it runs on a packaged app too (ZPLC_JOURNEY_EXECUTABLE).
  *
- * ZPLC_JOURNEY_LOCALE=es first switches the language in Preferences, as a person does, and every expected text is read in that
- * language from the catalogue and the lesson index on disk (runner side; nothing is imported into the page).
+ * ZPLC_JOURNEY_LOCALE=es first switches the language in Preferences, as a person does (`persona.ts`), and every expected text is
+ * read in that language from the catalogue and the lesson index on disk (runner side; nothing is imported into the page). Under
+ * ZPLC_JOURNEY_CAPTURE every step leaves its picture and measurements (`stepCapture.ts`).
  *
  * Step 11, "passes the lessons before the first plant lesson", takes the shortest way the product and `learn/index.md` give: the
  * first lesson is passed, and the switch **Unlock all lessons** of the Learn home opens the rest. The six lessons of the prerequisite
@@ -15,17 +16,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { courseOrder } from '../../src/learn/course';
-import { translate, translatePlural } from '../../src/i18n/translate';
+import { translatePlural } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
-import { chooseOption, pressMod } from '../journeyKeys';
-import type { Journey } from '../journeys';
+import { pressMod } from '../journeyKeys';
+import type { Journey, JourneyContext } from '../journeys';
 import { holdPushButton, plantFacts } from '../journeys/plantSupport';
+import { persona, type Persona, type Ui } from './persona';
+import { stepShot } from './stepCapture';
 import { editorText, text } from './support';
 
-type Locale = 'en' | 'es';
-const LOCALE: Locale = process.env.ZPLC_JOURNEY_LOCALE === 'es' ? 'es' : 'en';
-const say = (key: string, values?: Record<string, string | number>) => translate(LOCALE, key, values);
+/** The person of this run: the language it works in, and the texts of the interface in the language shown. */
+let you: Persona;
+const say = (key: string, values?: Record<string, string | number>) => you.ui(key as Parameters<Ui>[0], values);
 const GUIDE = '[data-sidebar-kind="secondary"]';
 const inGuide = `document.querySelector(${JSON.stringify(GUIDE)})`;
 type Entry = (typeof LESSON_INDEX.lessons)[number];
@@ -40,20 +43,24 @@ const runButton = () => button(`${say('toolbar.run.label')} (F5)`, 'prefix');
 const pauseButton = () => button(`${say('toolbar.pause.label')} (F6)`, 'prefix');
 const welcome = (key: string) => button(say(key), 'contains');
 
-/** Runs one step; a failure names the step. */
-async function step(number: number, what: string, run: () => Promise<void>): Promise<void> {
+/** The picture and measurements of a step (or of a moment within it), under ZPLC_JOURNEY_CAPTURE. */
+const shot = (app: App, step: number | string, label: string) => stepShot(app, 1, step, label);
+
+/** Runs one step, then takes its picture; a failure names the step. */
+async function step(app: App, number: number, what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (error) {
     throw new Error(`Step ${number}: ${what}: ${error instanceof Error ? error.message : String(error)}`);
   }
+  await shot(app, number, what);
 }
 const check = (number: number, condition: unknown, message: string): void => assert(condition, `Step ${number}: ${message}`);
 
 /** The starting program of a lesson, read from its starter project on disk (runner side). */
 const starter = (entry: Entry) =>
   readFileSync(join(import.meta.dir, '..', '..', 'projects', entry.starter.project, entry.starter.program), 'utf8');
-const lessonText = (entry: Entry) => entry.text[LOCALE];
+const lessonText = (entry: Entry) => entry.text[you.locale];
 const stageBody = (entry: Entry, key: string) => lessonText(entry).stages.find((stage) => stage.key === key)!.body;
 const hint = (entry: Entry, level: number) => lessonText(entry).hints.find((item) => item.level === level)!.text;
 
@@ -63,10 +70,11 @@ async function learnHome(app: App): Promise<void> {
 const lessonState = (app: App, id: string) =>
   app.eval<string>(`document.querySelector('[data-learn-lesson="${id}"]')?.getAttribute('data-state') ?? ''`);
 
-/** From the reading page of a lesson to its workspace: Practice, then the Guide beside the editor. */
-async function practice(app: App, entry: Entry): Promise<string> {
+/** From the reading page of a lesson (its picture taken in step `number`) to its workspace: Practice, then the Guide beside it. */
+async function practice(app: App, entry: Entry, number: number): Promise<string> {
   await app.until('the reading page', async () => (await app.visible(css('[data-learn-reading]'))) || undefined, 30_000);
   const reading = await text(app, '[data-learn-reading]');
+  await shot(app, `${String(number).padStart(2, '0')}-reading`, `the reading page of ${lessonText(entry).title}`);
   const practiceLabel = await text(app, '[data-learn-reading-practice]');
   assert(
     practiceLabel.trim().toLowerCase() === say('learnReading.view.practice').toLowerCase(),
@@ -166,28 +174,19 @@ async function pressRun(app: App): Promise<void> {
     });
 }
 
-/** Switches the interface to Spanish in Preferences from the Welcome screen, and comes back to it. */
-async function switchToSpanish(app: App): Promise<void> {
-  await app.click(button(translate('en', 'welcome.preferences.open'), 'contains'), 'Preferences on the Welcome screen');
-  await app.until('Preferences', async () => (await app.visible(css('[data-app-preferences]'))) || undefined);
-  await chooseOption(app, '[data-app-preferences] select[data-setting="language"]', translate('en', 'preferences.language.es'));
-  await app.until('the interface in Spanish', async () => (await app.visible(button(translate('es', 'preferences.back')))) || undefined);
-  await app.click(button(translate('es', 'preferences.back')), 'Back to the start');
-  await app.until('the Welcome screen', async () => (await app.visible(welcome('welcome.learn.title'))) || undefined);
-}
-
-export async function followLearner(app: App): Promise<void> {
+export async function followLearner(app: App, { root }: Pick<JourneyContext, 'root'>): Promise<void> {
+  you = persona(app, root);
   const started = Date.now();
   const order = courseOrder(LESSON_INDEX);
   const first = order.find((lesson) => lesson.tracks.includes('simulation'))!;
   const plant = order.find((lesson) => lesson.module === 12)!;
-  if (LOCALE === 'es') await switchToSpanish(app);
+  await you.speakChosenLanguage(() => shot(app, 0, 'Preferences on the Welcome screen, the language of the run chosen'));
 
   // 1-2: the download and its checksum are made outside the application
   app.note('Step 1: not run: the installer is downloaded outside the application');
   app.note('Step 2: not run: the download is checked against SHA256SUMS outside the application');
 
-  await step(3, 'the Welcome screen', async () => {
+  await step(app, 3, 'the Welcome screen', async () => {
     for (const key of ['welcome.open.title', 'welcome.new.title', 'welcome.learn.title'])
       check(3, await app.visible(welcome(key)), `the Welcome screen has no ${say(key)}.`);
     check(
@@ -197,7 +196,7 @@ export async function followLearner(app: App): Promise<void> {
     );
   });
 
-  await step(4, 'Learn opens the Learn home', async () => {
+  await step(app, 4, 'Learn opens the Learn home', async () => {
     await app.click(welcome('welcome.learn.title'), 'Learn on the Welcome screen');
     await learnHome(app);
     check(4, !(await app.visible(css('[role="toolbar"]'))), 'a project is open with the Learn home.');
@@ -213,25 +212,25 @@ export async function followLearner(app: App): Promise<void> {
   });
 
   let reading = '';
-  await step(5, 'Start the course makes and opens the workspace of the first lesson', async () => {
+  await step(app, 5, 'Start the course makes and opens the workspace of the first lesson', async () => {
     const start = await text(app, '[data-learn-continue]');
     const expected = say('learn.home.continue.fresh', { title: lessonText(first).title });
     check(5, start.includes(expected), `the Learn home offers ${JSON.stringify(start)}, not ${JSON.stringify(expected)}.`);
     await app.click(css('[data-learn-continue]'), 'Start the course on the Learn home');
-    reading = await practice(app, first);
+    reading = await practice(app, first, 5);
     check(5, await app.visible(css('[role="toolbar"]')), 'the workspace did not open.');
     check(5, (await editorText(app)).startsWith('PROGRAM'), 'the editor shows no program.');
   });
 
   const half = /HalfPeriod : TIME := (T#\d+ms)/;
-  await step(6, 'the first lesson: its objective and the value to change', async () => {
+  await step(app, 6, 'the first lesson: its objective and the value to change', async () => {
     const guide = await text(app, GUIDE);
     check(6, guide.includes(stageBody(first, 'objective')), `the Guide does not show the objective:\n${guide}`);
     check(6, reading.length > 0, 'the reading page was empty.');
     check(6, (await editorText(app)).match(half)?.[1] === 'T#2000ms', 'the starter does not set HalfPeriod to T#2000ms.');
   });
 
-  await step(7, 'Build options, then Compile', async () => {
+  await step(app, 7, 'Build options, then Compile', async () => {
     await app.click(button(say('toolbar.build.label')), 'Build options on the toolbar');
     await app.click(
       `[...document.querySelectorAll('[role="menuitem"]')]` +
@@ -253,13 +252,13 @@ export async function followLearner(app: App): Promise<void> {
     check(7, reported.includes(built), `Output does not say the program was built: ${reported.slice(-400)}`);
   });
 
-  await step(8, 'Run (F5) runs the simulation with no Connect', async () => {
+  await step(app, 8, 'Run (F5) runs the simulation with no Connect', async () => {
     check(8, !(await app.visible(button(say('workbench.terminal.connect')))), 'the toolbar offers Connect in a simulation.');
     await pressRun(app);
   });
 
   const lamp = `${first.starter.program.split('/').at(-1)!.split('.')[0]}.Lamp`;
-  await step(9, 'Watch shows the lamp turn on and off', async () => {
+  await step(app, 9, 'Watch shows the lamp turn on and off', async () => {
     await openWatch(app);
     check(9, (await text(app, '[data-faceplate]')).includes(say('faceplate.title')), 'the faceplate is not named Live I/O.');
     const seen = new Set<boolean>();
@@ -274,7 +273,7 @@ export async function followLearner(app: App): Promise<void> {
     );
   });
 
-  await step(10, 'edit, save and Check: the lesson is complete', async () => {
+  await step(app, 10, 'edit, save and Check: the lesson is complete', async () => {
     // the starter as it is on disk: while the program runs, the editor draws live values after its lines
     const program = starter(first).replace(half, 'HalfPeriod : TIME := T#500ms');
     await writeProgram(app, program);
@@ -282,10 +281,11 @@ export async function followLearner(app: App): Promise<void> {
     const graded = await pressCheck(app);
     check(10, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
     check(10, graded.failures.trim() === '', `Check lists failed assertions: ${graded.failures}`);
+    await shot(app, '10-check', 'the Guide grades the first lesson: passed');
     const [, scenario, count] = /scenario is named (\w+) and contains (\d+)/.exec(
       first.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint,
     )!;
-    const sentence = translatePlural(LOCALE, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
+    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
     check(10, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     // ponytail: the run of this lesson is stopped before the next lesson: left running, Run in the plant lesson fails (INVALID_STATE)
     await app.click(button(say('toolbar.stop.label'), 'prefix'), 'Stop on the toolbar');
@@ -295,7 +295,7 @@ export async function followLearner(app: App): Promise<void> {
     check(10, (await lessonState(app, first.id)) === 'passed', `the Learn home shows ${first.id} as ${await lessonState(app, first.id)}.`);
   });
 
-  await step(11, 'the lessons before the first plant lesson', async () => {
+  await step(app, 11, 'the lessons before the first plant lesson', async () => {
     check(
       11,
       (await lessonState(app, plant.id)) === 'locked',
@@ -316,8 +316,8 @@ export async function followLearner(app: App): Promise<void> {
 
   const path = (LESSON_INDEX.course.paths ?? []).find((item) => item.id === 'plant-st')!;
   const pathRegion = `[data-learn-path="${path.id}"]`;
-  await step(12, `the path ${path.title.en} on the Learn home`, async () => {
-    const title = path.title[LOCALE];
+  await step(app, 12, `the path ${path.title.en} on the Learn home`, async () => {
+    const title = path.title[you.locale];
     check(12, (await text(app, `${pathRegion} summary`)).includes(title), `the Learn home has no path named ${title}.`);
     await app.click(css(`${pathRegion} summary`), `the path ${title}`);
     const next = say('learnReading.path.continue', { title: lessonText(plant).title });
@@ -326,13 +326,13 @@ export async function followLearner(app: App): Promise<void> {
     check(12, shown.trim() === next, `the path offers ${JSON.stringify(shown)}, not ${JSON.stringify(next)}.`);
   });
 
-  await step(13, 'the first plant lesson opens its workspace', async () => {
+  await step(app, 13, 'the first plant lesson opens its workspace', async () => {
     await app.click(css(`${pathRegion} [data-learn-path-continue]`), 'Continue the path');
-    await practice(app, plant);
+    await practice(app, plant, 13);
     check(13, (await editorText(app)).includes('PROGRAM BeltToSensor'), 'the editor does not show the program of the lesson.');
   });
 
-  await step(14, 'the plant beside the program', async () => {
+  await step(app, 14, 'the plant beside the program', async () => {
     const panel = '[data-plant-panel]';
     await app.until('the Plant document', async () => (await app.visible(css(panel))) || undefined, 30_000);
     check(14, (await editorText(app)).includes('PROGRAM BeltToSensor'), 'the program is not beside the plant.');
@@ -350,7 +350,7 @@ export async function followLearner(app: App): Promise<void> {
     await app.until(`${press} in the plant`, async () => (await app.visible(button(press))) || undefined);
   });
 
-  await step(15, 'the program of the lesson', async () => {
+  await step(app, 15, 'the program of the lesson', async () => {
     const [declared, statements] = /^Declare (.+?) in VAR, then write (.+)$/
       .exec(plant.text.en.hints.find((item) => item.level === 2)!.text)!
       .slice(1);
@@ -363,7 +363,7 @@ export async function followLearner(app: App): Promise<void> {
     await save(app);
   });
 
-  await step(16, 'Run: the box rides the belt and the belt stops at the far sensor', async () => {
+  await step(app, 16, 'Run: the box rides the belt and the belt stops at the far sensor', async () => {
     await pressRun(app);
     await holdPushButton(app, 'StartButton', 'pointer', 300);
     // the facts of the plant, in the words of the interface: which sensor is active, and how many boxes came and fell
@@ -380,20 +380,21 @@ export async function followLearner(app: App): Promise<void> {
     await app.until('the belt to stop', async () => (await outputValue(app, 'BeltToSensor.Run')) === false || undefined, 30_000);
   });
 
-  await step(17, 'Check passes the scenario of the scene', async () => {
+  await step(app, 17, 'Check passes the scenario of the scene', async () => {
     const graded = await pressCheck(app);
     check(17, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
+    await shot(app, '17-check', 'the Guide grades the first plant lesson: passed, its plant running');
     const [, scenario, count] = /scenario is named ([\w-]+) and contains (\d+)/.exec(
       plant.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint,
     )!;
-    const sentence = translatePlural(LOCALE, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
+    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
     check(17, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);
     check(17, (await lessonState(app, plant.id)) === 'passed', `the Learn home shows ${plant.id} as ${await lessonState(app, plant.id)}.`);
   });
 
-  app.note(`the journey took ${((Date.now() - started) / 1000).toFixed(1)} s (${LOCALE})`);
+  app.note(`the journey took ${((Date.now() - started) / 1000).toFixed(1)} s (${you.locale})`);
 }
 
 export const journeysJrn001Learner: Journey[] = [

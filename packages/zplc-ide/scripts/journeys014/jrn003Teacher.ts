@@ -3,8 +3,9 @@
  * 3: Teacher"), each checked under its number, with the actions of a person only: clicks, keys and typing on visible controls,
  * found by their names, and no module of the development server, so it runs on a packaged app too.
  *
- * ZPLC_JOURNEY_LOCALE=es walks it in Spanish: the language is chosen in Preferences first, and every expected text comes from
- * the catalogues of the interface and the Spanish pages of the documentation. The "second computer" of steps 10 and 11 is a
+ * ZPLC_JOURNEY_LOCALE=es walks it in Spanish: the language is chosen in Preferences first (`persona.ts`), and every expected text
+ * comes from the catalogues of the interface and the Spanish pages of the documentation. Under ZPLC_JOURNEY_CAPTURE every step
+ * leaves its picture and measurements (`stepCapture.ts`). The "second computer" of steps 10 and 11 is a
  * second application on a user-data folder, persistence folder and HOME of its own.
  *
  * Steps 1 and 2 (the download and its checksum) happen before the application starts: the run begins at the installed app.
@@ -13,16 +14,22 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { trustedDevelopmentRendererUrl } from '../../electron/security';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
-import { translate } from '../../src/i18n/translate';
 import { buildCourseView, courseOrder } from '../../src/learn/course';
 import { assert, packageRoot, smokeVitePort } from '../run-desktop-smoke';
 import { button, css, journeyExecutable, launchApp, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey } from '../journeys';
+import { journeyLocale, persona, type Persona, type Ui } from './persona';
+import { stepShot } from './stepCapture';
 
-type Key = Parameters<typeof translate>[1];
-const locale: 'en' | 'es' = process.env.ZPLC_JOURNEY_LOCALE === 'es' ? 'es' : 'en';
-const t = (key: Key, values?: Record<string, string | number>) => translate(locale, key, values);
+type Key = Parameters<Ui>[0];
+const locale = journeyLocale();
+/** The person on the first computer: the texts of the interface in the language it shows. */
+let you: Persona;
+const t: Ui = (key, values) => you.ui(key, values);
+/** The picture and measurements of a step on either computer, under ZPLC_JOURNEY_CAPTURE. */
+const shot = (app: App, step: number, label: string) => stepShot(app, 3, step, label);
+const welcomeShot = (app: App) => () => shot(app, 0, 'Preferences on the Welcome screen, the language of the run chosen');
 const repository = join(packageRoot, '..', '..');
 const docsPage = (path: string) =>
   readFileSync(join(repository, 'docs', locale === 'es' ? 'i18n/es/docusaurus-plugin-content-docs/current' : 'docs', path), 'utf8');
@@ -39,22 +46,6 @@ const stateOf = (app: App, id: string) =>
 const switchNamed = (name: string) =>
   `[...document.querySelectorAll('${HOME} [role="switch"], ${HOME} input[type="checkbox"]')].find((el) => ` +
   `(el.labels?.[0]?.textContent ?? el.getAttribute('aria-label') ?? '').includes(${JSON.stringify(name)}))`;
-
-/** Step 3 under ZPLC_JOURNEY_LOCALE=es: Preferences on the Welcome screen, Language, Español, back to the start. */
-async function chooseSpanish(app: App): Promise<void> {
-  await app.click(button(translate('en', 'welcome.preferences.open')), 'Preferences on the Welcome screen');
-  // the field named Language (its name changes to Idioma as soon as Español is chosen)
-  const select = `document.querySelector('select[data-setting="language"]')`;
-  await app.until('the Language field', async () => (await app.visible(select)) || undefined);
-  assert(
-    (await app.eval<string>(`${select}?.labels?.[0]?.textContent?.trim() ?? ''`)) === translate('en', 'preferences.language'),
-    'Step 3: Preferences has no field named Language.',
-  );
-  await app.click(`${select}.labels[0]`, 'the Language label');
-  for (let step = 0; step < 4 && (await app.eval<string>(`${select}.value`)) !== 'es'; step++) await app.press('ArrowDown');
-  await app.until('Preferences in Spanish', async () => (await app.visible(button(translate('es', 'preferences.back')))) || undefined);
-  await app.click(button(translate('es', 'preferences.back')), 'Volver al inicio');
-}
 
 /** A lesson with a reading page opens on it: Practice closes it and opens the workbench, as a reader does. */
 async function practice(app: App, id: string): Promise<void> {
@@ -82,7 +73,7 @@ async function secondComputer(root: string, runtime: string) {
   const harness = executable
     ? { vitePort: 0, rendererUrl: '', runtime, output: [], executable }
     : { vitePort, rendererUrl: trustedDevelopmentRendererUrl(vitePort), runtime, output: [] };
-  return launchApp(harness, other, { HOME: home });
+  return { ...(await launchApp(harness, other, { HOME: home })), root: other };
 }
 
 export const journeysJrn003Teacher: Journey[] = [
@@ -94,10 +85,8 @@ export const journeysJrn003Teacher: Journey[] = [
     run: async (app, { root, runtime }) => {
       app.note('Steps 1 and 2 (download, checksum) come before the app starts: the run begins at the installed app.');
       await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
-      if (locale === 'es') {
-        await app.until('the Welcome screen', async () => (await app.visible(button('Preferences'))) || undefined, 30_000);
-        await chooseSpanish(app);
-      }
+      you = persona(app, root, locale);
+      await you.speakChosenLanguage(welcomeShot(app));
       const view = buildCourseView(LESSON_INDEX, null, { locale, unlockAll: false });
 
       // 3. Learn on the Welcome screen: the Learn home lists the modules, each with its level and its time.
@@ -117,6 +106,7 @@ export const journeysJrn003Teacher: Journey[] = [
         modules === view.modules.length && missingMeta.length === 0,
         `Step 3: the Learn home lists ${modules} of ${view.modules.length} modules; without level and time: ${missingMeta.join(' | ')}`,
       );
+      await shot(app, 3, 'the Learn home lists the modules, each with its level and its time');
 
       // 4. What the course holds, as learn/index.md gives it: the lessons, the three levels and the paths.
       const index = docsPage('learn/index.md');
@@ -137,6 +127,7 @@ export const journeysJrn003Teacher: Journey[] = [
           `${JSON.stringify(view.paths.filter((path) => !index.includes(path.title)).map((path) => path.title))} nowhere, ` +
           'or a level is missing.',
       );
+      await shot(app, 4, 'the lessons, the three levels and the paths on the Learn home');
 
       // 5. The outline to hand out: the Course outline page of the documentation, which a browser prints; educators.md sends the
       // teacher there. The page lists every module of the course the home shows.
@@ -147,6 +138,7 @@ export const journeysJrn003Teacher: Journey[] = [
         educators.includes('./course-outline.md') && notInOutline.length === 0,
         `Step 5: educators.md does not send the teacher to the course outline page, or it lacks ${notInOutline.join(', ')}.`,
       );
+      await shot(app, 5, 'the Learn home beside the course outline of the documentation');
 
       // 6. A path for the class: its region opens on the home, lists its lessons, and offers to start it.
       const path = view.paths[0]!;
@@ -166,6 +158,7 @@ export const journeysJrn003Teacher: Journey[] = [
         `Step 6: the path shows ${pathLessons} of ${path.lessons.length} lessons, does not offer to start at ${firstOfPath}, ` +
           `or educators.md does not say how a class takes it.`,
       );
+      await shot(app, 6, 'a path for the class, open with its lessons');
 
       // 7. Classroom: hide reference solutions. The home announces it; the lesson then offers no solution and says why.
       await app.click(switchNamed(t('learn.home.hideSolutions')), t('learn.home.hideSolutions'));
@@ -188,6 +181,7 @@ export const journeysJrn003Teacher: Journey[] = [
         !(await app.visible(css(`${GUIDE} [data-learn-show-solution]`))),
         'Step 7: the Guide offers the reference solution while the classroom setting is on.',
       );
+      await shot(app, 7, 'the Guide of the lesson without its solution, in the classroom setting');
 
       // 8. The learner works: the program in the editor (pasted, saved), Check, a pass; then Export progress on the Learn home.
       await app.until(
@@ -225,6 +219,7 @@ export const journeysJrn003Teacher: Journey[] = [
         document_.kind === 'zplc-learn-progress' && document_.lessons[FIRST]?.state === 'passed',
         `Step 8: the exported file does not hold the passed lesson: ${JSON.stringify(document_).slice(0, 300)}`,
       );
+      await shot(app, 8, 'the lesson passed and the progress exported, on the Learn home');
 
       // 9. The teacher checks the file with the command of educators.md: a line per lesson, then ok.
       const verify = Bun.spawnSync([process.execPath, 'tools/ci/learn-educator.ts', 'verify', exported], { cwd: repository });
@@ -235,16 +230,15 @@ export const journeysJrn003Teacher: Journey[] = [
           lines.at(-1) === 'ok: no grade record disagrees with the lesson hashes',
         `Step 9: learn-educator verify answered ${verify.exitCode}: ${verify.stdout.toString()}${verify.stderr.toString()}`,
       );
+      await shot(app, 9, 'the progress file verified by the teacher (the Learn home unchanged)');
 
       // 10. The second computer: a lesson of its own started there, then Import progress and the file.
       const second = await secondComputer(root, runtime);
       try {
         const other = second.app;
         await other.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
-        if (locale === 'es') {
-          await other.until('the Welcome screen', async () => (await other.visible(button('Preferences'))) || undefined, 30_000);
-          await chooseSpanish(other);
-        }
+        // the same person on the other computer: its own app, switched to the language of the run the same way
+        await persona(other, second.root, locale).speakChosenLanguage();
         await openLearnHome(other);
         const ladder = view.paths[0]!;
         const ladderFirst = ladder.lessons[0]!.id;
@@ -269,6 +263,7 @@ export const journeysJrn003Teacher: Journey[] = [
           'Progress imported and merged',
           async () => (await homeText(other)).includes(t('learn.progressImportedAndMerged')) || undefined,
         );
+        await shot(other, 10, 'the second computer: its own lesson started, the progress imported and merged');
 
         // 11. The lessons of the learner show as passed there, and what that computer had is kept (the import merges).
         await other.until('the imported lesson passed', async () => (await stateOf(other, FIRST)) === 'passed' || undefined);
@@ -283,6 +278,7 @@ export const journeysJrn003Teacher: Journey[] = [
           `Step 11: after the import the lesson of the second computer is ${await stateOf(other, ladderFirst)}, the paths show ` +
             `the imported lesson as ${JSON.stringify(inPath)}, or the home does not count one lesson passed.`,
         );
+        await shot(other, 11, 'the second computer: the imported lesson passed, its own lesson kept');
       } finally {
         await second.stop();
       }

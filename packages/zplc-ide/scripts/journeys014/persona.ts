@@ -101,10 +101,22 @@ export function persona(app: App, root: string, locale: JourneyLocale = journeyL
     palette,
     async speakChosenLanguage(whileShown) {
       if (locale === shown) return;
-      const welcome = await app.visible(css('[data-welcome-preferences]'));
+      // the app first: the Welcome screen, or the workbench of a project already open
+      const welcome =
+        (await app.until(
+          'the Welcome screen or the workbench',
+          async () =>
+            (await app.visible(css('[data-welcome-preferences]')))
+              ? 'welcome'
+              : (await app.visible(css('[role="toolbar"]'))) && 'workbench',
+          30_000,
+        )) === 'welcome';
       if (welcome) await app.click(css('[data-welcome-preferences]'), 'Preferences on the Welcome screen');
       else await palette('file.preferences', 'command.file.preferences');
       await app.until('the language of Preferences', async () => (await app.visible(css('[data-setting="language"]'))) || undefined);
+      // the person finds the field by its name: Language, in the language shown until now
+      const name = await app.eval<string>(`document.querySelector('[data-setting="language"]')?.labels?.[0]?.textContent?.trim() ?? ''`);
+      if (name !== ui('preferences.language')) throw new Error(`Preferences has no field named ${ui('preferences.language')}: ${name}`);
       await chooseOption(app, '[data-setting="language"]', translate(locale, `preferences.language.${locale}`));
       const heading = translate(locale, 'preferences.heading');
       await app.until(

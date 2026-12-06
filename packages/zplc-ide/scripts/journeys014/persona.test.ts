@@ -79,7 +79,7 @@ describe('a text on screen is traced back to its catalogue key', () => {
 });
 
 describe('a project opens the same way on the development host and on the packaged app', () => {
-  test('from Recent projects: the folder put first in the recent projects of the profile, the window loaded again, its entry clicked', async () => {
+  test('from Recent projects: the folder put first in the recent projects, the window loaded again, its entry clicked', async () => {
     const root = mkdtempSync(join(tmpdir(), 'persona-'));
     const project = mkdtempSync(join(root, 'project-'));
     mkdirSync(join(root, 'profile'));
