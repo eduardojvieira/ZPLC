@@ -38,7 +38,7 @@ const editorInput = `${inEditor} && (el.matches('textarea') || el.getAttribute('
 
 /** Everything one language run needs to say in the words of the interface, from the same catalogs the app reads. */
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const words = (language: Language) => {
+export const words = (language: Language) => {
   const t = (key: string, values?: Record<string, string | number>) => translate(language, key, values);
   return {
     t,
