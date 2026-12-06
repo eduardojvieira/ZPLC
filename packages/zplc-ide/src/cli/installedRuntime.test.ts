@@ -65,7 +65,9 @@ describe('the zplc_runtime an installer puts beside its zplc-mcp', () => {
     const root = tree(['zplc/resources/zplc-mcp/zplc-mcp', 'zplc/resources/native-runtime/zplc_runtime']);
     try {
       chmodSync(join(root, 'zplc/resources/native-runtime/zplc_runtime'), 0o644);
-      expect(installedRuntimeBinary(join(root, 'zplc/resources/zplc-mcp/zplc-mcp'), 'linux')).toBeNull();
+      // A Windows host has no execute bit: chmod 0o644 leaves X_OK passing there, so only a POSIX host can show the refusal.
+      if (process.platform !== 'win32')
+        expect(installedRuntimeBinary(join(root, 'zplc/resources/zplc-mcp/zplc-mcp'), 'linux')).toBeNull();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
