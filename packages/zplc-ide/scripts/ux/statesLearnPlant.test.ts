@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { plan } from './capture';
 import { parseScreens } from './manifest';
-import { ROUTES as BASE, SESSION, SIMULATE, stateReason as baseReason } from './routes';
+import { ROUTES as BASE, SESSION, stateReason as baseReason } from './routes';
 import { duplicatePictures, LEARN_PLANT_ROUTES, ROUTES, SAME_PICTURE, stateReason } from './statesLearnPlant';
 
 const surfaces = parseScreens(
@@ -65,11 +65,12 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
   it('runs a program only in the native simulator and stops the one it started outside a launch of its own', () => {
     for (const surface of ['editor.plant', 'activity.plant']) {
       expect(one(surface, 'running').lesson).toEqual({ id: 'plant-belt-to-sensor', stage: 'exercise' });
-      expect(one(surface, 'running').script).toContain(SIMULATE);
-      expect(one(surface, 'running').after).toContain('run("debug.stop")');
+      expect(one(surface, 'running').script).toContain("run('build.compile')");
+      expect(one(surface, 'running').after).toContain("run('debug.stop')");
     }
     for (const state of ['live', 'an input set']) expect(one('plant.faceplate', state).script).toContain(SESSION);
     expect(one('editor.plant', 'schematic').noGl).toBe(true);
+    expect(one('activity.plant', 'running').gl).toBe(true);
   });
 
   it('says why the Guide is not pictured while it checks', () => {

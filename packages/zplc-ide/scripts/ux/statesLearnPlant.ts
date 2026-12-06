@@ -3,7 +3,7 @@
  * answered and its try-it running, the plant document running and in schematic, the Plant activity with a scene and running, the
  * scene editor with its parts, a part selected and unbound signals, the faceplate live and with an input set, and the board track in
  * the window. Each route reaches its state as a person does, under the safety rules of routes.ts: a program runs only in the native
- * POSIX simulator (SIMULATE, SESSION), a board is chosen as a preference and Web Serial is never used, nothing is deployed or forced.
+ * POSIX simulator (SESSION), a board is chosen as a preference and Web Serial is never used, nothing is deployed or forced.
  *
  * Also the check that two captures of different names are never the same picture (duplicatePictures), unless the group is listed in
  * SAME_PICTURE with its reason.
@@ -13,10 +13,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { LessonKind } from './manifest';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, SIMULATE, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import { PLANT_LESSON, ROUTES as BASE, SESSION, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
-export type LearnPlantRoute = Route & { lesson?: { id: string; stage: LessonKind } };
+export type LearnPlantRoute = Route & {
+  lesson?: { id: string; stage: LessonKind };
+  /** A surface without a 3D canvas of its own taken in the launch with software GL, where a bound scene runs. */
+  gl?: boolean;
+};
 
 const js = JSON.stringify;
 /**
@@ -29,8 +33,8 @@ const inView = (selector: string) =>
   `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
   `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
-const scrollTo = (selector: string, block = 'center') =>
-  `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)} }); ` +
+const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>
+  `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)}, inline: ${js(inline)} }); ` +
   `await new Promise((r) => requestAnimationFrame(() => r(true)));`;
 const locale = `const { translate } = await import('/src/i18n/translate.ts'); const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
 
@@ -40,8 +44,23 @@ const READING_LESSON = 'ld-no-nc-contacts';
 const SCENE_LESSON = 'plant-belt-to-sensor';
 /** The values that move while a program runs, hidden in the main launch as volatileStyleFor hides them in the simulation launches. */
 const MOVING =
-  '[data-output-hidden], [data-plant-scans], [data-signal="value"] text, text[data-signal="value"] { visibility: hidden !important; }';
+  '[data-output-hidden], [data-plant-scans], [data-plant-slowdown], [data-signal="value"] text, text[data-signal="value"] ' +
+  '{ visibility: hidden !important; }';
 const hideMoving = `let s = document.getElementById('uxv-moving'); if (!s) { s = document.createElement('style'); s.id = 'uxv-moving'; document.head.append(s); } s.textContent = ${js(MOVING)};`;
+/**
+ * A scene bound to the program runs it in step with the plant (the session reads paused between steps), so a run is seen by the
+ * command bar's Pause and the native connection, not by SIMULATE's running state. Build and Run, each through the guard.
+ */
+const SCENE_RUNS = `${present('[data-command="debug.pause"]:not([disabled])')} && ${present('[data-connection="simulation-native"]')}`;
+const RUN_SCENE = page(
+  `const built = await run('build.compile'); if (built !== 'ran') return built; ` +
+    `const { getCommandState } = await import('/src/commands/bus.ts'); ` +
+    `if (!(await until(() => getCommandState().compiled, 12000))) return 'the build did not finish'; ` +
+    `const ran = await run('debug.run'); if (ran !== 'ran') return ran; ` +
+    `if (!(await until(() => ${SCENE_RUNS}, 12000))) { await run('debug.stop'); return 'the run is not the native simulation'; } ` +
+    `${hideMoving} return 'ran';`,
+);
+const STOP_SCENE = page(`await run('debug.stop'); document.getElementById('uxv-moving')?.remove();`);
 
 /** Web Serial is counted from here on (journey 62): the board track never uses it. */
 const countSerial =
@@ -70,20 +89,21 @@ const editScene = (rest: string) =>
       `${rest} return 'ran';`,
   );
 const PART_LIST = '[role="region"] [data-part]';
+const BINDING = '[role="region"] [data-plant-signal-list] tbody tr td:last-child';
 const endEdit = page(`document.querySelector('[data-plant-edit-done]')?.click(); await new Promise((r) => setTimeout(r, 200));`);
 
 /** The faceplate of the plant lesson in the Watch tab, with `focus` scrolled into the panel. */
 const WATCH = '[role="tabpanel"][aria-labelledby="console-tab-watch"] [data-faceplate]';
-const faceplate = (focus: string, rest = '') =>
+const faceplate = (focus: string, rest = '', block = 'center') =>
   page(
     `const started = await (${SESSION}); if (started !== 'ran') return started; ` +
       `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
       `if (ide.isConsoleCollapsed) ide.toggleConsole(); ide.setActiveConsoleTab('watch'); ` +
       `if (!(await until(() => document.querySelector(${js(`${WATCH} [data-input] [data-input-value]`)})?.textContent.match(/TRUE|FALSE/), ` +
-      `20000))) return 'the faceplate reads no input'; ${rest} ${scrollTo(focus)} return 'ran';`,
+      `20000))) return 'the faceplate reads no input'; ${rest} ${scrollTo(focus, block)} return 'ran';`,
   );
 const START = `${WATCH} [data-input="MotorPlant.Start"] [role="switch"]`;
-/** Live: the last input and the first output, side by side around the Outputs heading. */
+/** Live: the last input and the first output, the first output scrolled to the bottom of the panel. */
 const LAST_INPUT = `${WATCH} tr[data-input]:last-of-type`;
 const FIRST_OUTPUT = `${WATCH} tr[data-output]`;
 
@@ -164,10 +184,9 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
   {
     surface: 'plant.editor',
     state: 'unbound signals',
-    script: editScene(scrollTo('[role="region"] [data-plant-signal-list]')),
-    marker:
-      `${inView('[data-plant-editor]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` +
-      `document.querySelector('[role="region"] [data-plant-signal-list] tbody').textContent.includes('○')`,
+    // the binding column, the last of the table, is scrolled into the sidebar: the marks of the unbound signals show
+    script: editScene(scrollTo(BINDING, 'center', 'end')),
+    marker: `${inView('[data-plant-editor]')} && ${inView(BINDING)} && document.querySelector(${js(BINDING)}).textContent.includes('○')`,
     after: endEdit,
   },
 
@@ -185,29 +204,27 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     marker: `${inView('[data-plant-document] [data-plant-schematic]')} && !document.querySelector('[data-plant-document] [data-plant-failure]')`,
   },
   // the plant document of a scene lesson bound to its starter running in the native simulator (3D, software GL); nothing is
-  // pressed, so the scene holds still for the picture once its first box has landed
+  // pressed, so no box is emitted and the scene holds still for the picture
   {
     surface: 'editor.plant',
     state: 'running',
     lesson: { id: SCENE_LESSON, stage: 'exercise' },
-    script: page(
-      `const ran = await (${SIMULATE}); if (ran !== 'ran') return ran; const shown = await run('view.plant'); if (shown !== 'ran') return shown; ` +
-        `${hideMoving} return 'ran';`,
-    ),
-    marker: `${inView('[data-plant-document] [data-plant-canvas]')} && !document.querySelector('[data-plant-unbound]') && ${present('[data-connection="simulation-native"]')}`,
-    after: page(`await run("debug.stop"); document.getElementById('uxv-moving')?.remove();`),
+    command: 'view.plant',
+    script: RUN_SCENE,
+    marker: `${inView('[data-plant-document] [data-plant-canvas]')} && ${SCENE_RUNS}`,
+    after: STOP_SCENE,
   },
-  // the Plant activity of a scene lesson while its starter runs in the native simulator: the signals of the scene, bound
+  // the Plant activity of that scene lesson while it runs: its scene and signals, bound (3D launch: the plant runs only there)
   {
     surface: 'activity.plant',
     state: 'running',
     lesson: { id: SCENE_LESSON, stage: 'exercise' },
-    noGl: true,
-    script: page(`const ran = await (${SIMULATE}); if (ran !== 'ran') return ran; ${hideMoving} return run('view.showPlant');`),
+    gl: true,
+    command: 'view.plant',
+    script: page(`const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; return run('view.showPlant');`),
     marker:
-      `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` +
-      `${present('[data-connection="simulation-native"]')}`,
-    after: page(`await run("debug.stop"); document.getElementById('uxv-moving')?.remove();`),
+      `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` + SCENE_RUNS,
+    after: STOP_SCENE,
   },
   // the Plant activity with the fixture's scene open in the plant document
   {
@@ -237,7 +254,7 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     surface: 'plant.faceplate',
     state: 'live',
     launch: 'lesson',
-    script: faceplate(LAST_INPUT),
+    script: faceplate(FIRST_OUTPUT, '', 'end'),
     marker: `${inView(LAST_INPUT)} && ${inView(FIRST_OUTPUT)}`,
   },
   // an input set from the faceplate: Start turned on and read back by the program (the pending and applied marks have gone)

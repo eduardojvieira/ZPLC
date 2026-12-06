@@ -329,6 +329,8 @@ interface Plan {
   wait?: number;
   /** A GL surface taken in the launch without software GL (its view without WebGL 2, VIS-006). */
   noGl?: boolean;
+  /** Another surface taken in the launch with software GL. */
+  gl?: boolean;
   after?: string;
 }
 
@@ -1228,7 +1230,8 @@ async function main(): Promise<void> {
     const ofGroup = (group: { kind: Launch; gl?: 'software' }) =>
       reached.filter(
         (entry) =>
-          (entry.launch ?? 'main') === group.kind && (GL_SURFACES.has(entry.surface.id) && !entry.noGl) === (group.gl === 'software'),
+          (entry.launch ?? 'main') === group.kind &&
+          ((GL_SURFACES.has(entry.surface.id) && !entry.noGl) || entry.gl === true) === (group.gl === 'software'),
       );
     // the lessons whose exercise opens the 3D view go to the launch with software GL, the others to the shared workbench
     const withScene = new Set(index.lessons.filter(lessonNeedsGl).map((lesson) => lesson.id));
