@@ -24,7 +24,7 @@ import { SaveSceneButton, SceneChooser } from './SceneChooser';
 import { catalogue } from '../core/catalogue';
 import { markSceneSaved, usePlantEdit } from '../editSession';
 import { usePlantChoice } from './usePlantChoice';
-import { schematicFor } from '../schematic/schematic';
+import { LABEL_FONT_PX, schematicFor } from '../schematic/schematic';
 import { describePlant, sceneTitle } from '../text/describe';
 import type { DisplayPrefs } from '../view/displayModes';
 import { qualityLevels, type QualityLevel } from '../view/quality';
@@ -113,7 +113,14 @@ function Schematic({ scene }: { scene: PlantSceneFile }) {
         />
       ))}
       {model.labels.map((label) => (
-        <text key={`${label.x}:${label.y}:${label.text}`} x={label.x} y={label.y} fontSize={14} fill="currentColor">
+        <text
+          key={`${label.x}:${label.y}:${label.text}`}
+          x={label.x}
+          y={label.y}
+          fontSize={LABEL_FONT_PX}
+          textAnchor="middle"
+          fill="currentColor"
+        >
           {label.text}
         </text>
       ))}
