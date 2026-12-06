@@ -11,7 +11,7 @@ import { assert } from '../run-desktop-smoke';
 import { button, css, NotRunnablePackaged, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey } from '../journeys';
-import { persona, matchesTemplate, type Persona, type Ui } from './persona';
+import { keysOf, persona, matchesTemplate, type Persona, type Ui } from './persona';
 import { stepShot } from './stepCapture';
 import { text } from './support';
 import type { Wire } from './mcpClient';
@@ -128,15 +128,67 @@ async function setPrompt(app: App, prompt: string): Promise<void> {
 }
 
 /** Opens the Assistant in the secondary sidebar from its command, and takes the mode with its button. */
-async function inMode(app: App, you: Persona, mode: 'ask' | 'edit' | 'debug'): Promise<void> {
+/**
+ * Runs in the page (injected as source): each notification that lies over a mode button of the Assistant (the element at the centre
+ * of the button is inside it), with its kind, status, title, box and the buttons it covers.
+ */
+export function noticesOverModes(): Array<{
+  kind: string;
+  status: string;
+  title: string;
+  rect: Record<string, number>;
+  covered: string[];
+}> {
+  const modes = [...document.querySelectorAll('[id^="agent-mode-"]')];
+  return [...document.querySelectorAll('[data-notification]')]
+    .map((notice) => {
+      const b = notice.getBoundingClientRect();
+      const covered = modes
+        .filter((mode) => {
+          const r = mode.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return hit !== null && notice.contains(hit);
+        })
+        .map((mode) => mode.id);
+      return {
+        kind: notice.getAttribute('data-notification') ?? '',
+        status: notice.getAttribute('data-status') ?? '',
+        title: notice.querySelector('p')?.textContent?.trim() ?? '',
+        rect: { x: b.x, y: b.y, width: b.width, height: b.height },
+        covered,
+      };
+    })
+    .filter((notice) => notice.covered.length > 0);
+}
+
+/** How long the journey lets a notice that covers a mode button stand before a person closes it. */
+const NOTICE_WAIT_MS = 25_000;
+
+async function inMode(
+  app: App,
+  you: Persona,
+  mode: 'ask' | 'edit' | 'debug',
+  covered: (label: string, evidence: Record<string, unknown>) => Promise<void>,
+): Promise<void> {
   if (!(await app.visible(css(assistant())))) await you.palette('view.agent', 'command.view.agent');
   await app.until('the Assistant view', async () => (await app.visible(css(assistant()))) || undefined);
   const choice = css(`#agent-mode-${mode}`);
   // a person closes a notice that lies over the button (seen in es: the notice of the failed test over Ask); the table says so
   const close = css('[data-notification] > div:first-child > button[aria-label]');
   if (!(await app.clickable(choice)) && (await app.clickable(close))) {
-    app.note(`a notice covered the ${mode} mode of the Assistant: closed`);
-    await app.click(close, 'the close button of the notice');
+    // the evidence of the overlap (UXV-004): which notice, its key, its box, what it covers, and that it still does after 25 s
+    const started = Date.now();
+    while (Date.now() - started < NOTICE_WAIT_MS && !(await app.clickable(choice))) await Bun.sleep(500);
+    const waited = Date.now() - started;
+    if (await app.clickable(choice)) app.note(`a notice covered the ${mode} mode of the Assistant and went away after ${waited} ms`);
+    else {
+      const notices = (await app.eval<Awaited<ReturnType<typeof noticesOverModes>>>(`(${noticesOverModes.toString()})()`)).map(
+        (notice) => ({ ...notice, keys: keysOf(notice.title, you.locale) }),
+      );
+      await covered(`a notice still over the ${mode} mode of the Assistant after ${waited} ms`, { notices, coveringForMs: waited });
+      app.note(`a notice covered the ${mode} mode of the Assistant for ${waited} ms: closed`);
+      await app.click(close, 'the close button of the notice');
+    }
   }
   await app.click(choice, `the ${mode} mode`);
 }
@@ -190,10 +242,11 @@ export const journeysJrn005Assistant: Journey[] = [
         const you = persona(app);
         ui = you.ui;
         const shot = (step: number, label: string) => stepShot(app, 4, step, label);
+        // the language first, on the Welcome screen: nothing on screen is then written in another language
+        await you.speakChosenLanguage(() => shot(0, 'Preferences on the Welcome screen, the language of the run chosen'));
         await you.openFolder(project);
         await shot(1, 'the project open');
-        await you.speakChosenLanguage();
-        if (you.locale !== 'en') await shot(2, 'Preferences with the language of the run chosen');
+        const say = (english: string, spanish: string) => (you.locale === 'es' ? spanish : english);
 
         // 1. setup: no provider, so no Assistant; Preferences takes an endpoint on this computer and no key
         await you.palette('file.preferences', 'command.file.preferences');
@@ -239,9 +292,14 @@ export const journeysJrn005Assistant: Journey[] = [
           60_000,
         );
         await shot(5, 'the failed scenario in the test results, with Explain this failure');
+        // the scripted model answers in the language of the request, as a model asked in Spanish does
         model.enqueue(
-          'The belt never ran: BeltToSensor.Run stays FALSE, so the box from fact:count:EyeFar never reached the far sensor. ' +
-            'Look at what turns Run on after the start button (StartButton.pressed).',
+          say(
+            'The belt never ran: BeltToSensor.Run stays FALSE, so the box from fact:count:EyeFar never reached the far sensor. ' +
+              'Look at what turns Run on after the start button (StartButton.pressed).',
+            'La cinta nunca arrancó: BeltToSensor.Run queda en FALSE, así que la caja de fact:count:EyeFar nunca llegó al sensor ' +
+              'lejano. Revise qué activa Run después del pulsador de arranque (StartButton.pressed).',
+          ),
         );
         await app.click(button(ui('assistant.explainFailure')), 'Explain this failure');
         await app.until(
@@ -250,7 +308,7 @@ export const journeysJrn005Assistant: Journey[] = [
         );
         assert((await text(app, assistant())).includes('belt-to-sensor'), 'The chip does not name the failed scenario.');
         await sendRequest(app);
-        const explained = await answerShown(app, 'The belt never ran');
+        const explained = await answerShown(app, say('The belt never ran', 'La cinta nunca arrancó'));
         assert(explained.includes('fact:count:EyeFar'), 'The visible answer is not the scripted one.');
         await shot(6, 'the Assistant explains the failed scenario in Debug');
         const debug = model.chatRequests().at(-1)!;
@@ -269,16 +327,24 @@ export const journeysJrn005Assistant: Journey[] = [
             // the chip may be gone already; a packaged app's refusal must still end the journey as not runnable
             if (error instanceof NotRunnablePackaged) throw error;
           });
-        await inMode(app, you, 'ask');
-        model.enqueue('Add a latch: Run := (Run OR Start) AND NOT EyeFar; and pulse Emit when Start rises.');
-        await setPrompt(app, 'And what would turn the belt on?');
+        await inMode(app, you, 'ask', (label, evidence) => stepShot(app, 4, '06-notice', label, undefined, evidence));
+        model.enqueue(
+          say(
+            'Add a latch: Run := (Run OR Start) AND NOT EyeFar; and pulse Emit when Start rises.',
+            'Agregue un enclavamiento: Run := (Run OR Start) AND NOT EyeFar; y dé un pulso a Emit cuando Start sube.',
+          ),
+        );
+        await setPrompt(app, say('And what would turn the belt on?', '¿Y qué pondría en marcha la cinta?'));
         await sendRequest(app);
-        await answerShown(app, 'Add a latch');
+        await answerShown(app, say('Add a latch', 'Agregue un enclavamiento'));
         await shot(7, 'the follow-up answered in Ask');
         const follow = model.chatRequests().at(-1)!;
         assertRequest(follow, { mode: 'ask', historyTurns: 2, locale: you.locale });
         const turns = (follow.body.messages as Wire[]).slice(1, -1);
-        assert(turns[1].content.includes('The belt never ran'), 'The follow-up does not carry the earlier answer.');
+        assert(
+          turns[1].content.includes(say('The belt never ran', 'La cinta nunca arrancó')),
+          'The follow-up does not carry the earlier answer.',
+        );
 
         // 4 and 5. Edit in a textual and in a graphical language, each in a project of its own (another project, another
         // conversation): the proposal is reviewed as a difference, saved by a person, and its scenario then passes.
@@ -290,14 +356,14 @@ export const journeysJrn005Assistant: Journey[] = [
             file: 'src/FirstBlink.st',
             solution: solutionSt,
             test: 'FirstBlink',
-            answer: 'The program toggles the lamp every half second.',
+            answer: say('The program toggles the lamp every half second.', 'El programa conmuta la lámpara cada medio segundo.'),
           },
           {
             folder: ldProject,
             file: 'src/AlarmLatchLd.ld.json',
             solution: solutionLd,
             test: 'AlarmLatchLd',
-            answer: 'The rungs latch the alarm until it is acknowledged.',
+            answer: say('The rungs latch the alarm until it is acknowledged.', 'Los peldaños enclavan la alarma hasta que se la reconoce.'),
           },
         ]) {
           await you.closeProject();
@@ -306,9 +372,10 @@ export const journeysJrn005Assistant: Journey[] = [
           await shot(next++, `${step.file} open in its editor`);
           const disk = () => readFileSync(join(step.folder, step.file), 'utf8');
           const before = disk();
-          await inMode(app, you, 'edit');
+          const after = String(next - 1).padStart(2, '0');
+          await inMode(app, you, 'edit', (label, evidence) => stepShot(app, 4, `${after}-notice`, label, undefined, evidence));
           model.enqueue(JSON.stringify({ answer: step.answer, changes: [{ path: step.file, content: step.solution }] }));
-          await setPrompt(app, 'Write the program of the goal in the comment.');
+          await setPrompt(app, say('Write the program of the goal in the comment.', 'Escriba el programa del objetivo del comentario.'));
           await sendRequest(app);
           await answerShown(app, step.answer);
           await shot(next++, `the Assistant proposes a change to ${step.file} in Edit`);

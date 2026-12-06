@@ -185,10 +185,10 @@ export const journeysJrn005Mcp: Journey[] = [
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
         const you = persona(app);
         const shot = (step: number, label: string) => stepShot(app, 5, step, label);
+        // the language first, on the Welcome screen: nothing on screen is then written in another language
+        await you.speakChosenLanguage(() => shot(0, 'Preferences on the Welcome screen, the language of the run chosen'));
         await you.openFolder(st);
         await shot(1, 'the lesson workspace open');
-        await you.speakChosenLanguage();
-        if (you.locale !== 'en') await shot(2, 'Preferences with the language of the run chosen');
         await you.openFileInEditor('src/BeltToSensor.st');
         const starterText = await app.until('the program in the editor', async () => (await editorText(app)) || undefined);
         assert(

@@ -75,7 +75,7 @@ export interface Persona {
   /** A text of the catalogue in the language the interface shows now: English until the person switched it. */
   ui: Ui;
   /** Under es, opens Preferences (from the Welcome screen, or from the palette) and chooses Español; under en it does nothing. */
-  speakChosenLanguage(): Promise<void>;
+  speakChosenLanguage(whileShown?: () => Promise<void>): Promise<void>;
   /** Runs a command from the palette by its title in the language shown. */
   palette(command: string, titleKey: Key): Promise<void>;
   openFolder(folder: string): Promise<void>;
@@ -92,7 +92,7 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
     locale,
     ui,
     palette,
-    async speakChosenLanguage() {
+    async speakChosenLanguage(whileShown) {
       if (locale === shown) return;
       const welcome = await app.visible(css('[data-welcome-preferences]'));
       if (welcome) await app.click(css('[data-welcome-preferences]'), 'Preferences on the Welcome screen');
@@ -106,6 +106,7 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
           (await app.eval<string>(`document.querySelector('#app-preferences-heading')?.textContent ?? ''`)) === heading || undefined,
       );
       shown = locale;
+      await whileShown?.();
       if (!welcome) return;
       await app.click(css('[data-preferences-back]'), 'Back to the Welcome screen');
       await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
