@@ -20,7 +20,7 @@ import { getDefaultPorts } from '../../models/fbd';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { splitFBIdentifier } from './fbLabel';
-import { fitLabel, LABEL_FONT_SIZE, MAX_LABEL } from './ldLabels';
+import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
 import { SIGNAL_PAINT, sampleTone, signalMark, type SignalTone } from '../../theme/signalTone';
 
@@ -39,12 +39,15 @@ const CELL_WIDTH = 80;
 const CELL_HEIGHT = 60;
 const WIRE_Y = CELL_HEIGHT / 2;
 /** A function block's box: nearly the whole cell, four rows of 11 px text 13 px apart (UXV F-032). */
-const FB_BOX_WIDTH = 70;
+const FB_BOX_WIDTH = 76;
 const FB_BOX_HEIGHT = 56;
 const FB_BOX_X = (CELL_WIDTH - FB_BOX_WIDTH) / 2;
 const FB_BOX_Y = (CELL_HEIGHT - FB_BOX_HEIGHT) / 2;
 const FB_ROWS = 4;
 const FB_ROW = 13;
+/** Text starts 3 px inside the inner edge of the stroke. */
+const FB_TEXT_LEFT = FB_BOX_X + (FB_BOX_WIDTH - BOX_TEXT_ROOM) / 2;
+const FB_TEXT_RIGHT = FB_TEXT_LEFT + BOX_TEXT_ROOM;
 const STROKE_WIDTH = 2;
 /** Power flow is a heavier wire as well as a green one: the line says it where the colour cannot (UX-009). */
 const ENERGIZED_STROKE_WIDTH = 3;
@@ -149,13 +152,15 @@ const markedValue = (tone: SignalTone, text: string): string => [signalMark(tone
  * The live value of an element in a small badge. Its border and text take the state's tokens; an unread value is dashed.
  */
 function ValueBadge({ x, y, tone, text }: { x: number; y: number; tone: SignalTone; text: string }) {
-  const label = markedValue(tone, text);
-  // 11 px monospace, the text floor, is about 7 px a character
+  const mark = signalMark(tone);
+  const label = markedValue(tone, fitValue(text, MAX_LABEL - (mark ? mark.length + 1 : 0)));
+  // 11 px monospace, the text floor, is about 7 px a character; the badge stays inside its own cell
   const width = Math.max(14, label.length * 7 + 6);
+  const left = Math.max(0, Math.min(x, CELL_WIDTH - 1 - width));
   return (
     <g data-signal={tone}>
       <rect
-        x={x}
+        x={left}
         y={y}
         width={width}
         height={14}
@@ -166,7 +171,7 @@ function ValueBadge({ x, y, tone, text }: { x: number; y: number; tone: SignalTo
         rx={2}
       />
       <text
-        x={x + width / 2}
+        x={left + width / 2}
         y={y + 7}
         fill={SIGNAL_PAINT[tone].fg}
         fontSize={LABEL_FONT_SIZE}
@@ -175,7 +180,7 @@ function ValueBadge({ x, y, tone, text }: { x: number; y: number; tone: SignalTo
         dominantBaseline="middle"
         fontFamily="monospace"
       >
-        <title>{tone}</title>
+        <title>{`${tone} ${text}`}</title>
         {label}
       </text>
     </g>
@@ -249,7 +254,7 @@ function ContactSymbol({ type, variable, selected, energized, valueDisplay, valu
       )}
 
       {/* Live value indicator (top right corner) */}
-      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={boxY - 2} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />
@@ -334,7 +339,7 @@ function CoilSymbol({ type, variable, selected, energized, valueDisplay, valueTo
       )}
 
       {/* Live value indicator (top right of coil) */}
-      {valueDisplay && <ValueBadge x={centerX + radius} y={centerY - radius - 2} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={centerX + radius + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />
@@ -364,15 +369,20 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
   const ports = fbType ? getDefaultPorts(fbType, projectBlocks) : { inputs: [], outputs: [] };
   const showsOutputValues = Boolean(debugValues && instance && ports.outputs.length > 0);
   // Offline the type and the instance take up to two rows each. In debug every output takes a row of its own, its name and its
-  // value side by side: the type keeps one row and the instance its row while two outputs or fewer leave room (UXV F-032).
-  const typeLines = showsOutputValues ? [fitLabel(fbType || 'FB')] : splitFBIdentifier(fbType || 'FB');
-  const instanceLines = showsOutputValues
-    ? ports.outputs.length + 2 <= FB_ROWS
-      ? [fitLabel(instance || '')]
-      : []
-    : splitFBIdentifier(instance || '').slice(0, 2);
-  const outputs = showsOutputValues ? ports.outputs.slice(0, FB_ROWS - typeLines.length - instanceLines.length) : [];
-  const used = typeLines.length + instanceLines.length + outputs.length;
+  // value side by side: the type and the instance keep a row each while two outputs or fewer leave room, and share one,
+  // `C1:CTUD`, for three. A block with more outputs than three rows shows the first two and `+N`, the count of the others,
+  // which its accessible name and its tooltip list with their values (UXV F-032).
+  const merged = showsOutputValues && ports.outputs.length > 2;
+  const typeLines = merged
+    ? [fitLabel(`${instance}:${fbType || 'FB'}`)]
+    : showsOutputValues
+      ? [fitLabel(fbType || 'FB')]
+      : splitFBIdentifier(fbType || 'FB');
+  const instanceLines = merged ? [] : showsOutputValues ? [fitLabel(instance || '')] : splitFBIdentifier(instance || '').slice(0, 2);
+  const outputRows = FB_ROWS - typeLines.length - instanceLines.length;
+  const outputs = showsOutputValues ? (ports.outputs.length > outputRows ? ports.outputs.slice(0, outputRows - 1) : ports.outputs) : [];
+  const others = showsOutputValues ? ports.outputs.slice(outputs.length) : [];
+  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 ? 1 : 0);
   const rowY = (row: number) => FB_BOX_Y + 11 + (row + Math.floor((FB_ROWS - used) / 2)) * FB_ROW;
   const headerRows = typeLines.length + instanceLines.length;
 
@@ -381,6 +391,11 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
     if (!debugValues || !instance) return undefined;
     return debugValues.get(`${instance}.${portName}`);
   };
+  /** Ports and their values as a person reads them whole: `Q = ● T, ET = 1.5s`. */
+  const portValues = (list: readonly { name: string }[]) =>
+    list
+      .map((port) => `${port.name} = ${markedValue(sampleTone(getPortDebug(port.name)), formatValue(getPortDebug(port.name)))}`)
+      .join(', ');
 
   return (
     <g>
@@ -413,8 +428,9 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
           fontWeight="bold"
           textAnchor="middle"
           fontFamily="monospace"
+          {...(merged && line !== `${instance}:${fbType}` ? { 'aria-label': `${instance}:${fbType}` } : {})}
         >
-          {index === 0 && <title>{fbType || t('editors.ld.fb')}</title>}
+          {index === 0 && <title>{merged ? `${instance}:${fbType}` : fbType || t('editors.ld.fb')}</title>}
           {line}
         </text>
       ))}
@@ -438,11 +454,7 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
       {/* Output port values: a row each, under the header */}
       {showsOutputValues && (
         <g>
-          <title>
-            {ports.outputs
-              .map((port) => `${port.name} = ${markedValue(sampleTone(getPortDebug(port.name)), formatValue(getPortDebug(port.name)))}`)
-              .join(', ')}
-          </title>
+          <title>{portValues(ports.outputs)}</title>
           <line
             x1={FB_BOX_X + 2}
             y1={rowY(headerRows - 1) + 3}
@@ -454,17 +466,27 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
           {outputs.map((port, index) => {
             const info = getPortDebug(port.name);
             const tone = sampleTone(info);
-            const value = markedValue(tone, formatValue(info));
-            // the name and the value share the row's ten characters, a space between them
-            const name = fitLabel(port.name, Math.max(3, MAX_LABEL - 1 - value.length));
+            const mark = signalMark(tone);
+            const shownValue = formatValue(info);
+            const whole = markedValue(tone, shownValue);
+            // the name and the value share the row; a number is never cut, it takes the E notation (fitValue)
+            const name = fitLabel(port.name, Math.max(3, ROW_PAIR - whole.length));
+            const value = markedValue(tone, fitValue(shownValue, ROW_PAIR - name.length - (mark ? mark.length + 1 : 0)));
             const y = rowY(headerRows + index);
             return (
               <g key={port.name}>
-                <text x={FB_BOX_X + 2} y={y} fill={COLORS.textDim} fontSize={LABEL_FONT_SIZE} fontFamily="monospace">
+                <text
+                  x={FB_TEXT_LEFT}
+                  y={y}
+                  fill={COLORS.textDim}
+                  fontSize={LABEL_FONT_SIZE}
+                  fontFamily="monospace"
+                  {...(name === port.name ? {} : { 'aria-label': port.name })}
+                >
                   {name}
                 </text>
                 <text
-                  x={FB_BOX_X + FB_BOX_WIDTH - 2}
+                  x={FB_TEXT_RIGHT}
                   y={y}
                   fill={SIGNAL_PAINT[tone].fg}
                   data-signal={tone}
@@ -472,12 +494,27 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
                   fontWeight="bold"
                   textAnchor="end"
                   fontFamily="monospace"
+                  {...(value === whole ? {} : { 'aria-label': whole })}
                 >
-                  {fitLabel(value, MAX_LABEL - 1 - name.length)}
+                  {value}
                 </text>
               </g>
             );
           })}
+          {others.length > 0 && (
+            <text
+              x={FB_TEXT_LEFT}
+              y={rowY(headerRows + outputs.length)}
+              fill={COLORS.textDim}
+              fontSize={LABEL_FONT_SIZE}
+              fontFamily="monospace"
+              aria-label={portValues(others)}
+              data-ld-more-outputs=""
+            >
+              <title>{portValues(others)}</title>
+              {`+${others.length}`}
+            </text>
+          )}
         </g>
       )}
     </g>

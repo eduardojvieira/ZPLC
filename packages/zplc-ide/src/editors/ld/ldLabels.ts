@@ -10,3 +10,24 @@ export const MAX_LABEL = 10;
  */
 export const fitLabel = (name: string, max = MAX_LABEL): string =>
   name.length > max ? `${name.slice(0, Math.ceil((max - 1) / 2))}…${name.slice(name.length - Math.floor((max - 1) / 2))}` : name;
+
+/**
+ * A live value as it fits its room. A number is never cut, which would show another number: one too long is written in the E
+ * notation of an IEC REAL literal, as many digits as fit (`12285000` in five characters is `1.2E7`). Other text is cut as a name.
+ */
+export function fitValue(text: string, max: number): string {
+  if (text.length <= max || !/^-?\d+(\.\d+)?$/.test(text)) return fitLabel(text, max);
+  const value = Number(text);
+  const written = (digits: number) => value.toExponential(digits).replace('e+', 'E').replace('e-', 'E-');
+  for (let digits = Math.min(max, 20); digits > 0; digits -= 1) if (written(digits).length <= max) return written(digits);
+  // the shortest exact-order form, even when it is wider than the room: a wrong number is worse than a tight one
+  return written(0);
+}
+
+/** A box's inner room for text: 3 px from each inner edge of a 76 px box, and 3 px at least between two texts of a row. */
+export const BOX_TEXT_ROOM = 70;
+export const BOX_TEXT_GAP = 3;
+/** Monospace characters of 11 px text, 0.602 em each, that fit `width` px. */
+export const charactersIn = (width: number): number => Math.floor(width / (LABEL_FONT_SIZE * 0.602));
+/** The characters two texts of one row share: 10 in the 70 px room. */
+export const ROW_PAIR = charactersIn(BOX_TEXT_ROOM - BOX_TEXT_GAP);
