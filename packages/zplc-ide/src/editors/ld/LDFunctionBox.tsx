@@ -4,7 +4,10 @@
  *
  * The left wire is EN, the power that reaches the box, and the right wire is ENO, the power that leaves it. Online they take the
  * state the debug map gives them (LNG-006), so a comparison that fails shows power on its left wire and none on its right.
- * The box fits the 80x60 cell of the grid; a name too long for it is cut and shown whole in its tooltip.
+ * The box fits the 80x60 cell of the grid, every text at the 11 px floor (UXV F-032): the name on top, then one row for each
+ * operand down the left side and the output on a row of its own at the right. A box with more than three of them sets its operands
+ * in a narrow column and the output beside them. A name too long for its room keeps its start and its end and is shown whole in its
+ * tooltip.
  */
 
 import { ldFunctionLabel, ldFunctionPins, ldFunctionSpec } from '../../models/ldSupport';
@@ -12,14 +15,21 @@ import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
 import { SIGNAL_PAINT } from '../../theme/signalTone';
 import { CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
+import { fitLabel, LABEL_FONT_SIZE, MAX_LABEL } from './ldLabels';
 
 const BOX_WIDTH = 70;
-const BOX_HEIGHT = 54;
+const BOX_HEIGHT = 56;
 const BOX_X = (CELL_WIDTH - BOX_WIDTH) / 2;
 const BOX_Y = (CELL_HEIGHT - BOX_HEIGHT) / 2;
 const STROKE_WIDTH = 2;
 const ENERGIZED_STROKE_WIDTH = 3;
-const MAX_NAME = 7;
+/** Three rows of 11 px text 12 px apart under the name. */
+const ROWS = 3;
+const ROW = 12;
+const rowY = (row: number) => BOX_Y + 27 + row * ROW;
+/** In the narrow layout an operand keeps five characters and the output four, a space between them. */
+const NARROW_OPERAND = 5;
+const NARROW_OUTPUT = MAX_LABEL - 1 - NARROW_OPERAND;
 
 export interface LDFunctionBoxProps {
   element: LDElementModel;
@@ -41,9 +51,6 @@ export interface LDFunctionBoxProps {
 /** A value read online as the box shows it; one that was not read is a question mark. */
 const valueText = (value: Reading): string =>
   value === undefined ? '?' : typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value);
-
-/** An operand or output as it fits the box. */
-const clip = (text: string): string => (text.length > MAX_NAME ? `${text.slice(0, MAX_NAME - 1)}…` : text);
 
 const wireOf = (energized: boolean | undefined) => ({
   color: energized ? SIGNAL_PAINT.true.border : COLORS.wire,
@@ -72,6 +79,12 @@ export default function LDFunctionBox({
   const right = wireOf(energizedOut);
   const label = ldFunctionLabel(element);
   const selectable = Boolean(onClick);
+  const narrow = operands.length + (element.output ? 1 : 0) > ROWS;
+  // a narrow box with more operands than rows shows the first two and an ellipsis row; the tooltip and the label hold them all
+  const shownOperands = narrow && operands.length > ROWS ? operands.slice(0, ROWS - 1) : operands;
+  const hiddenOperands = operands.slice(shownOperands.length);
+  const operandRoom = narrow ? NARROW_OPERAND : MAX_LABEL;
+  const outputRow = narrow ? Math.min(1, shownOperands.length) : operands.length;
 
   return (
     <g transform={`translate(${x * CELL_WIDTH}, ${y * CELL_HEIGHT})`} data-ld-function={element.functionName}>
@@ -100,41 +113,53 @@ export default function LDFunctionBox({
         x={CELL_WIDTH / 2}
         y={BOX_Y + 11}
         fill={stroke}
-        fontSize={10}
+        fontSize={LABEL_FONT_SIZE}
         fontWeight="bold"
         textAnchor="middle"
-        fontFamily="sans-serif"
+        fontFamily="monospace"
         data-ld-function-name=""
       >
-        {element.functionName ?? '?'}
+        {fitLabel(element.functionName ?? '?')}
       </text>
       <line x1={BOX_X + 2} y1={BOX_Y + 15} x2={BOX_X + BOX_WIDTH - 2} y2={BOX_Y + 15} stroke={COLORS.wire} strokeWidth={0.5} />
-      {operands.map((operand, index) => (
+      {shownOperands.map((operand, index) => (
         <text
           key={pin(index)}
-          x={BOX_X + 4}
-          y={BOX_Y + 26 + index * 10}
+          x={BOX_X + 2}
+          y={rowY(index)}
           fill={operand === '' ? COLORS.wire : COLORS.textDim}
-          fontSize={8}
+          fontSize={LABEL_FONT_SIZE}
           fontFamily="monospace"
           data-ld-operand={pin(index)}
         >
           <title>{live && pin(index) in live ? `${operand} = ${valueText(live[pin(index)])}` : operand}</title>
-          {operand === '' ? '—' : live && pin(index) in live ? clip(valueText(live[pin(index)])) : clip(operand)}
+          {operand === '' ? '—' : fitLabel(live && pin(index) in live ? valueText(live[pin(index)]) : operand, operandRoom)}
         </text>
       ))}
+      {hiddenOperands.length > 0 ? (
+        <text
+          x={BOX_X + 2}
+          y={rowY(ROWS - 1)}
+          fill={COLORS.textDim}
+          fontSize={LABEL_FONT_SIZE}
+          fontFamily="monospace"
+          data-ld-operand-more=""
+        >
+          <title>{hiddenOperands.join(', ')}</title>…
+        </text>
+      ) : null}
       {element.output ? (
         <text
-          x={BOX_X + BOX_WIDTH - 4}
-          y={BOX_Y + 26 + (Math.max(operands.length, 1) - 1) * 5}
+          x={BOX_X + BOX_WIDTH - 2}
+          y={rowY(outputRow)}
           fill={COLORS.text}
-          fontSize={8}
+          fontSize={LABEL_FONT_SIZE}
           fontFamily="monospace"
           textAnchor="end"
           data-ld-output=""
         >
           <title>{live && 'OUT' in live ? `${element.output} = ${valueText(live.OUT)}` : element.output}</title>
-          {live && 'OUT' in live ? clip(valueText(live.OUT)) : clip(element.output)}
+          {fitLabel(live && 'OUT' in live ? valueText(live.OUT) : element.output, narrow ? NARROW_OUTPUT : MAX_LABEL)}
         </text>
       ) : null}
       {/* foreignObject overlay for selection, keyboard and drag, as the other elements have */}

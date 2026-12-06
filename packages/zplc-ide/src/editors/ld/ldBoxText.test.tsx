@@ -73,7 +73,12 @@ const sample = (value: unknown, type: string) => ({
   error: null,
 });
 
-const block = (fbType: string, instance: string, debugValues?: DebugValuesMap, projectBlocks?: Parameters<typeof LDElement>[0]['projectBlocks']) =>
+const block = (
+  fbType: string,
+  instance: string,
+  debugValues?: DebugValuesMap,
+  projectBlocks?: Parameters<typeof LDElement>[0]['projectBlocks'],
+) =>
   renderToStaticMarkup(
     <svg>
       <LDElement
@@ -92,6 +97,7 @@ describe('UXV-004 F-032 the text of a Ladder function box', () => {
     expectReadableBox(fn('GT', ['Valve_Out1A', '100']));
     expectReadableBox(fn('LIMIT', ['MinLevel', 'Level', 'MaxLevel'], 'Clamped'));
     expectReadableBox(fn('ADD', ['Level', '3'], 'Sum', { IN1: 12, OUT: 15 }));
+    expectReadableBox(fn('MUX', ['Selector', 'First', 'Second', 'Third'], 'Chosen'));
   });
 
   it('keeps the first and the last characters of an operand too long for its row', () => {

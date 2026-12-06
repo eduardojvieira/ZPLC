@@ -30,11 +30,11 @@ describe('LD variable labels', () => {
     }
   });
 
-  it('UXV-004 a variable name too long for the cell is cut with an ellipsis and readable whole in its accessible name', () => {
+  it('UXV-004 a variable name too long for the cell keeps its start and its end and is readable whole in its accessible name', () => {
     for (const type of ['contact_no', 'coil'] as const) {
       const markup = draw({ type, variable: 'FillRequest' });
-      const label = texts(markup).find((text) => text.text.startsWith('FillReq'));
-      expect(label?.text).toBe('FillReque…');
+      const label = texts(markup).find((text) => text.text.startsWith('FillR'));
+      expect(label?.text).toBe('FillR…uest');
       expect(label?.label).toBe('FillRequest');
       expect(markup).toContain('<title>FillRequest</title>');
     }

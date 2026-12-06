@@ -119,6 +119,9 @@ and version when the release is cut (see `RELEASING.md`).
 - The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
   11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
   the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
+- Every text of a Ladder function box and function block is at the 11 px floor too, in the editor and in **Learn**: one
+  operand a row, the output on a row of its own, and in debug each output's name and value side by side on one row. A
+  name too long for its room keeps its start and its end (`Valve…ut1A`), so two names that differ near the end stay apart.
 
 ### Breaking changes
 
