@@ -1,1 +1,61 @@
-{}
+{
+  "JRN-003": [
+    {
+      "kind": "manual",
+      "ref": "docs/docs/getting-started/index.md",
+      "test": "Going on to hardware: journey 2, 14 steps, about 45 minutes",
+      "note": "The documented time target and step count of journey 2 (en and es), summed from its parts with the install at about 5 minutes (getting-started/install.md)."
+    },
+    {
+      "kind": "manual",
+      "ref": "docs/docs/guides/ai-and-mcp.md",
+      "test": "Journey 5, 17 steps, about 30 minutes",
+      "note": "The documented time target and step count of journey 5 (en and es), summed from its parts with the install at about 5 minutes."
+    },
+    {
+      "kind": "manual",
+      "ref": "docs/docs/ide/ai-privacy.md",
+      "test": "Journey 4, 15 steps, about 30 minutes",
+      "note": "The documented time target and step count of journey 4 (en and es), summed from its parts with the install at about 5 minutes."
+    },
+    {
+      "kind": "manual",
+      "ref": "docs/docs/learn/educators.md",
+      "test": "From a clean install to a class: journey 3, 11 steps, about 45 minutes",
+      "note": "The documented time target and step count of journey 3 (en and es), summed from its parts with the install at about 5 minutes."
+    },
+    {
+      "kind": "manual",
+      "ref": "docs/docs/learn/index.md",
+      "test": "From the install to the first plant lesson: journey 1, 17 steps, about 2 hours 15 minutes",
+      "note": "The documented time target and step count of journey 1 (en and es): 5 + 10 + 100 + 20 minutes by the course outline, about 35 with Unlock all lessons. Walked and summarised in specs/014-zplc-2-1-release-quality/journeys.md on 2026-12-06."
+    }
+  ],
+  "JRN-005": [
+    {
+      "kind": "journey",
+      "ref": "packages/zplc-ide/scripts/journeys014/jrn001Learner.ts",
+      "test": "Golden journey 1, the Learner, passes the first lesson and the first plant lesson with its plant running",
+      "note": "Automated journey 1 of spec 014, registered with proves JRN-005; run on dev and on the packaged Linux app, en and es (journeys.md)."
+    },
+    {
+      "kind": "journey",
+      "ref": "packages/zplc-ide/scripts/journeys014/jrn003Teacher.ts",
+      "test": "Golden journey 3, the Teacher: the course, a path, hidden solutions, a checked progress file on a second computer (JRN-005)",
+      "partial": true,
+      "note": "Automated journey 3 of spec 014, registered with partly JRN-005: steps 3 to 11; the native Save and Open dialogs are answered by the runner."
+    },
+    {
+      "kind": "journey",
+      "ref": "packages/zplc-ide/scripts/journeys014/jrn005Assistant.ts",
+      "test": "JRN-005 Journey 4 the Assistant, on a scripted local model, explains a failed scenario and saves reviewed ST and LD changes",
+      "note": "Automated journey 4 of spec 014, registered with proves JRN-005, on a scripted loopback model (PASS 6.8 s on the packaged app)."
+    },
+    {
+      "kind": "journey",
+      "ref": "packages/zplc-ide/scripts/journeys014/jrn005Mcp.ts",
+      "test": "JRN-005 Journey 5 a scripted agent over MCP reads, writes ST and LD, runs, debugs, and Studio follows",
+      "note": "Automated journey 5 of spec 014, registered with proves JRN-005 (PASS 7.0 s on the packaged app)."
+    }
+  ]
+}

@@ -16,13 +16,13 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ## Qué puede hacer ahora
 
-- **Ejecutar su programa contra una planta.** Una planta es un modelo de una máquina pequeña (cintas, sensores, botones,
+- **Ejecutar su programa contra una planta.** Una planta es un modelo de una máquina pequeña (cintas, sensores, pulsadores,
   lámparas, empujadores, un tanque, manipuladores) que se abre como un documento junto al programa, en una vista 3D. Su
   programa lee sus sensores y maneja sus salidas, y ambos avanzan con un mismo reloj. Usted puede editar una escena,
   conectar sus señales con sus variables en el mapa de la planta, y deshacer y rehacer esas ediciones desde el menú
   Edición.
 - **Aprender con más lecciones y rutas.** Aprender tiene lecciones nuevas en texto estructurado y en escalera, una ruta
-  nueva, _Texto estructurado desde cero_, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
+  nueva, _Texto estructurado desde cero_, que recorre 33 de sus lecciones, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
   ella.
 - **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
   con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista las piezas y las señales
@@ -45,6 +45,14 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   salida `BOOL` de una instancia de bloque, como `C1.QU`.
 - Cada función del compilador es un bloque, incluidas las 240 conversiones de tipo, de modo que un `REAL` se convierte con
   un bloque como `REAL_TO_INT`. `MUX` acepta hasta ocho entradas.
+- El editor de escalera y las figuras de escalera de Aprender dibujan los nombres de las variables y cada texto de un
+  bloque de función con el mínimo de texto de 11 px. Un nombre demasiado largo para su celda termina en puntos
+  suspensivos y se puede leer completo en su información emergente; en un bloque de función conserva su inicio y su final
+  (`Valve…ut1A`). Un bloque de función dibuja cada operando, y en depuración un bloque dibuja el nombre y el valor de cada
+  salida uno al lado del otro, con su instancia y su tipo (`C1:CTUD`) arriba. Un número en vivo se escribe completo o en
+  notación E (`1.2E7`).
+- En los editores SFC y FBD, una tecla pulsada justo después de insertar un paso (S) o de mover el cursor ya no se
+  pierde: S y luego F2 nombra el paso nuevo de inmediato.
 
 ### Texto estructurado
 
@@ -52,6 +60,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   con un mensaje que las nombra: `CONCAT` de un número, una función de cadena con un número equivocado de argumentos, `<`
   o `>` entre dos cadenas, entre otras. Esto corrige una falla que tenía 2.0.1; consulte
   [Pasar desde 2.0](#pasar-desde-20).
+- La llamada a una función que no existe se informa como una función que no existe, con a lo sumo tres de los nombres
+  válidos más cercanos, los estándar y los suyos. 2.0 la informaba como "it is not a string".
 - `SEL` y `MUX` de dos cadenas, y el resultado `STRING` de un método, se pueden guardar en un `STRING`.
 - `NOT` de un literal entero sin tipo toma el ancho de su contexto, como `AND`, `OR` y `XOR`: `NOT(1)` en un `DWORD` da
   `16#FFFFFFFE`, donde 2.0 daba 0.
@@ -60,20 +70,68 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### Ejecución y depuración
 
-- En un proyecto con planta, Ejecutar después de Detener vuelve a iniciar el programa en lugar de terminar en una falla. La
-  planta sigue desde donde estaba, y **Reiniciar planta** devuelve la escena a su estado inicial.
+- En un proyecto con planta, Ejecutar después de Detener vuelve a iniciar el programa en lugar de terminar en una falla.
+  Detener no es Reiniciar: como en una placa, el programa empieza una ejecución nueva con los valores que tenían sus
+  variables, `RETAIN` y las demás por igual, mientras la planta sigue desde donde estaba. ZPLC muestra un aviso con
+  **Reiniciar la planta** cuando la escena no está en su estado inicial, y **Reiniciar la planta** la devuelve a él. Ejecutar
+  después de una falla empieza con un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados. El reloj
+  del programa sigue desde donde estaba, así que un temporizador en marcha mide un ciclo más en lugar de terminar de
+  golpe. Paso a paso sobre una planta detenida o en falla prepara una ejecución nueva de la misma manera y ejecuta su
+  primer ciclo.
+- Ejecutar pulsado mientras la compilación todavía está en curso espera esa compilación y luego ejecuta; ya no inicia una
+  segunda compilación que se detenía con "The project could not be opened", y una compilación fallida muestra su propio
+  error.
+- Una simulación pertenece al proyecto que la inició: abrir otro proyecto o una lección detiene el programa que el
+  proyecto anterior dejó en ejecución, como lo hace Detener, así que Ejecutar en el proyecto nuevo ya no se detiene con
+  "INVALID_STATE".
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
   los mismos forzados que la tabla de observación.
 - Con una planta abierta y Ejecutar pulsado, el panel de E/S en vivo ya no dice que la simulación está en pausa.
-- Una escena que usted editó y no guardó cuenta como trabajo sin guardar al cerrar el proyecto o la ventana.
+
+### La planta
+
+- Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
+  guardarla, **Comprobar** de la lección pregunta primero, y la exportación del archivo del proyecto se niega hasta que
+  se guarda.
+- **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita. Los botones Deshacer y Rehacer del
+  documento de la planta ya no están.
+- La planta 3D dibuja cada superficie con todos sus mapas de textura, cualquiera sea el que se carga último, y una vista
+  cerrada mientras carga no deja ningún renderizador detrás.
+- En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
+  el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
+  repetición del laboratorio se divide en columnas según el ancho de su panel, un veredicto de prueba pone su indicador
+  de límite debajo de la frase cuando no caben juntos, y los tipos de puerto y la pista de un monitor de bloque de
+  función se leen con contraste suficiente.
+- Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
+  `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
+- En español, la actividad **Planta**, los hechos de la planta y los rótulos de la vista 3D y del mapa de la planta
+  nombran en español una escena incluida o el piso vacío, el aviso que aparece cuando la vista 3D no puede iniciarse
+  (sin WebGL 2) da su motivo en español, y los encuadres de cámara de una escena incluida se nombran en español. El
+  archivo de la escena conserva cada nombre tal como se guardó. Algunos mensajes en español del editor de la planta, del
+  panel de la planta, de la página de bienvenida y de la vista vacía de la planta ahora tratan de "usted".
 
 ### Aprender
 
+- La página Aprender indica el camino desde la instalación hasta la primera lección con planta: la página de lectura y
+  Practicar, el valor que la primera lección pide cambiar, Ejecutar sin Conectar en una simulación, dónde están las rutas
+  con planta en el inicio de Aprender, las siete lecciones anteriores a la primera lección con planta, y un tiempo
+  objetivo de unas dos horas y media.
 - **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
-  aserciones, sin salir de la Guía.
+  aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
+  pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
 - La etapa Reflexione queda bloqueada hasta que la lección se aprueba o usted elige ver la solución.
 - Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
   oculta en la Guía.
+- El contador de lecciones de la Guía cuenta el curso como lo hace el inicio de Aprender: 113 lecciones, una lección
+  ofrecida en texto estructurado y en escalera contada una vez, en lugar de 127.
+- Las lecciones del tanque del módulo 13 que no tenían página de lectura (el escalado de nivel y el tanque temporizado en
+  escalera, el lazo PID en texto estructurado y en FBD) ahora tienen una, con la máquina, un ejemplo resuelto y un
+  cuestionario, y la lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
+- Los peldaños de escalera de una página de lectura y de su laboratorio de prueba caben en su columna: las celdas vacías
+  se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.
+- Los títulos largos de módulos y de lecciones en el índice del curso se ajustan en lugar de terminar en "…", las
+  respuestas largas de un cuestionario se ajustan dentro de su recuadro, y la pista de un interruptor de encendido y
+  apagado queda bajo su rótulo.
 
 ### El entorno de trabajo
 
@@ -81,11 +139,54 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - En macOS, Ir atrás e Ir adelante son `Ctrl+-` y `Ctrl+Shift+-`; Windows y Linux conservan `Alt+Left` y `Alt+Right`.
 - Con el movimiento reducido activado en el sistema, el Inspector y la Guía se abren y permanecen abiertos.
 - Las listas desplegables toman la altura de control de la densidad elegida.
+- Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás. **Guardar
+  todo** guarda también las conexiones de un mapa de la planta editado fuera de la edición de una escena, y al cerrar el
+  proyecto o la ventana se pregunta por ellas.
+- `Ctrl+S` en un campo aplica primero lo que se escribió en él; un valor que el campo rechaza no se guarda, y se le
+  indica cuál es el campo. `Ctrl+S` guarda con el foco en un campo del Inspector o de un formulario, y con un editor de
+  configuración activo (tareas, E/S, el mapa de la planta) Guardar guarda esa configuración, no el programa.
+- Un comando elegido en la paleta se ejecuta de inmediato, y **Enfocar el otro grupo** mueve el foco de inmediato, de
+  modo que una tecla pulsada justo después ya no escribe en el editor que dejaron.
+- La fila de la paleta que muestra la actividad Planta de la barra lateral es ahora **Mostrar la barra lateral de la
+  planta**; **Mostrar la planta** sigue abriendo la planta junto al programa.
+- Las notificaciones se ubican a la izquierda de los botones de división y de maximizar, y con el Asistente, el
+  Inspector o la Guía abiertos se ubican a la izquierda de ese panel, de modo que ya no los cubren.
+- Cuando la barra de herramientas falla, su error ocupa una fila y la barra de actividades queda en la ventana. Las
+  respuestas sobre pestañas sin guardar están traducidas, una discrepancia de despliegue se lee mejor en el tema oscuro, y
+  las respuestas de un diálogo que no caben en una fila pasan a una segunda.
+- El rótulo de un botón más ancho que su lugar, como **Comprobar los enclavamientos declarados** en Pruebas, se ajusta en
+  lugar de salirse del panel. El selector de vistas de la barra lateral derecha y la fila de etapas de la lección en la
+  Guía se ajustan cuando la barra lateral es estrecha, la barra **Comprobar** de la Guía queda en pantalla a 1366 por
+  768, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del nombre del programa.
+- Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el idioma de
+  la aplicación, y la vista del controlador muestra también en ese idioma la hora de su última actualización.
+
+### Teclado y lector de pantalla
+
+- Tab y Shift+Tab ya no salen de la página de lectura de una lección, ni de ningún diálogo, desde un grupo de opciones
+  como las respuestas de un cuestionario: el foco da la vuelta dentro de él. Shift+Tab desde el título de una página de
+  lectura va a **Practicar**, y el diálogo del puerto serie se abre con el foco en el puerto seleccionado.
+- **Ctrl+Alt+C** pulsado justo después de un comando que muestra una vista deja el foco en la barra de comandos, y
+  pulsado en la barra de comandos vuelve a donde usted estaba justo antes, también cuando Ejecutar movió el foco a
+  **Pausar**.
+- Después de **Ejecutar**, **Pausar** o **Conectar** con el teclado, una paleta de comandos o un diálogo abierto mientras
+  la acción estaba en curso conserva el foco.
+- Un lector de pantalla distingue los puntos de referencia: cada pregunta de autoevaluación de una página de lectura se
+  nombra por su pregunta, la barra lateral de la planta se llama **Barra lateral de la planta**, y los bloques de título
+  de la página de lectura y de la Guía ya no son puntos de referencia de encabezado sin nombre.
+
+### El sitio de documentación
+
+- En español, la barra de navegación muestra "ZPLC" completo a 1024 px, y el cuadro de búsqueda, la página de búsqueda,
+  el nombre del modo de color, los títulos de las advertencias y el rótulo de los enlaces que abren una pestaña nueva se
+  leen en español.
 
 ### IA y MCP
 
 - El panel MCP escribe en la configuración de su cliente la ruta completa del `zplc-mcp` que incluye el instalador. La
-  descarga separada se mantiene.
+  descarga separada se mantiene. Ese `zplc-mcp` encuentra el simulador instalado junto a él, de modo que un agente
+  conectado desde **Conectar un agente de IA (MCP)** ejecuta escenarios y sesiones de depuración, y **Ejecutar la
+  autocomprobación** dice que está listo, sin configurar `ZPLC_NATIVE_SIM_BIN`.
 - `workspace_write` escribe programas, `zplc.json`, escenarios y archivos de la planta solo después de que pasan la
   comprobación que ejecuta `workspace_check_write`; ninguna herramienta borra ni renombra un archivo.
 - Seis herramientas `debug_*` ejecutan una sesión de depuración privada: dos sesiones como máximo, cada una detenida tras
@@ -103,10 +204,17 @@ archivos del proyecto.
 1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa ahora detiene la
    compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
    `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
-   nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método.
+   nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método. Un
+   `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`.
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
-   `mode: "full"`.
+   `mode: "full"`. `mode: "full"` no acepta ninguna otra opción: una llamada que agrega `signals`, `watchSignals`,
+   `limit`, `fromSample`, `fromMs`, `toMs` o `includeInputs` se rechaza con `MCP_INVALID_ARGUMENTS`.
+3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`, o que calcula
+   con uno: el valor cambia y la compilación no da ningún error. El `INT` de `LEN`, `FIND` y `STRCMP` se convierte ahora
+   como lo hace una variable `INT`, y el `DINT` de `UPTIME` y `CYCLE_TIME` como lo hace una variable `DINT`. En 2.0 el
+   entero se guardaba como los bits de un `REAL`, así que `r := LEN(s)` daba un valor cercano a cero. Un programa que
+   dependía de ese valor ya estaba mal.
 
 La lista completa de cambios incompatibles, con qué escribir en lugar de cada forma, está bajo `Breaking changes` en
 `CHANGELOG.md`.

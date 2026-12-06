@@ -14,8 +14,8 @@ las notas de cada versión.
 
 ## La planta
 
-Una planta es un modelo de una máquina pequeña contra el que se ejecuta su programa: cintas, piezas, sensores, botones,
-lámparas, empujadores, elevadores, un tanque, manipuladores y estaciones. Su programa lee los sensores y los botones como
+Una planta es un modelo de una máquina pequeña contra el que se ejecuta su programa: cintas, piezas, sensores, pulsadores,
+lámparas, empujadores, elevadores, un tanque, manipuladores y estaciones. Su programa lee los sensores y los pulsadores como
 entradas y maneja el resto como salidas, y la planta y el programa avanzan con un mismo reloj. La planta se abre como un
 documento junto al programa, en una vista 3D que dibuja lo que calculó el modelo de la planta; una lección se califica con
 el modelo, nunca con la imagen.
@@ -38,7 +38,7 @@ Aprender contiene ahora 113 lecciones en 20 módulos, en inglés y en español, 
 estructurado o escalera), y cuatro rutas:
 
 - _Diagrama de escalera desde cero_, para quien nunca programó un PLC.
-- _Texto estructurado desde cero_, nueva en 2.1, con cada lección en texto estructurado: desde qué es un PLC hasta una
+- _Texto estructurado desde cero_, nueva en 2.1, que recorre 33 de sus lecciones, cada una en texto estructurado: desde qué es un PLC hasta una
   máquina pequeña escrita a partir de su descripción, pasando por funciones de usuario, bucles, estructuras, variables
   globales y cadenas.
 - _Texto estructurado con plantas simuladas_ y _Diagrama de escalera con plantas simuladas_, donde cada
@@ -64,7 +64,8 @@ lista todas las lecciones.
 - **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario de la pieza seleccionada de una
   escena.
 - **El menú Edición.** **Editar la planta** y **Terminar de editar la planta** están en el menú Edición y en la paleta de
-  comandos.
+  comandos. Los botones Deshacer y Rehacer del documento de la planta ya no están: **Deshacer** y **Rehacer** del menú
+  Edición actúan sobre la escena.
 
 {/* capture-pending: whats-new/guide-es.png (PUB-003) */}
 
@@ -79,7 +80,8 @@ En el diagrama de bloques de función y en el diagrama de escalera, cada funció
 ## IA y agentes
 
 - **`zplc-mcp` en el instalador.** El instalador de cada sistema incluye ahora el servidor MCP, y el panel MCP escribe su
-  ruta completa en la configuración de su cliente. La descarga separada se mantiene.
+  ruta completa en la configuración de su cliente. La descarga separada se mantiene. Encuentra el simulador instalado
+  junto a él, de modo que un agente ejecuta escenarios y sesiones de depuración sin configurar `ZPLC_NATIVE_SIM_BIN`.
 - **Escritura de archivos por MCP.** Un agente escribe programas en los cinco lenguajes, `zplc.json`, escenarios y
   archivos de la planta solo después de que pasan la misma comprobación que ejecuta `workspace_check_write`; un archivo
   rechazado queda como estaba, y ninguna herramienta borra ni renombra un archivo.
@@ -113,6 +115,9 @@ todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-
    lugar.
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
    traza completa, llame a `trace_get` con `mode: "full"`.
+3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
+   cambia y la compilación no da ningún error. Ahora se convierten como lo hace una variable `INT` (`LEN`, `FIND`,
+   `STRCMP`) o `DINT` (`UPTIME`, `CYCLE_TIME`); en 2.0, `r := LEN(s)` daba un valor cercano a cero.
 
 La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 

@@ -3572,7 +3572,7 @@
     {"kind":"unit","ref":"scripts/release/release-notes.test.ts","test":"labels a firmware image with the evidence level of its board and claims no launch (REL-022)"},
     {"kind":"unit","ref":"scripts/release/release-notes.test.ts","test":"says which firmware job to read when the run published no firmware image (REL-022)"},
     {"kind":"unit","ref":"scripts/release/run-results.test.ts","test":"labels a firmware image with the evidence level of its board, from the manifest that travels with it (REL-022)"},
-    {"kind":"gate","ref":"docs/docs/tutorials/first-board.md","test":"The pipeline has not made a release yet","note":"Needs a hosted run of the release pipeline whose release carries the prebuilt runtime firmware of every board in the manifest, named, checksummed, attested and labelled with its evidence level. The tests check the naming and the manifest code, not a release the pipeline made."}
+    {"kind":"gate","ref":"docs/docs/tutorials/first-board.md","test":"none has yet been flashed and run on a board","note":"Needs a hosted run of the release pipeline whose release carries the prebuilt runtime firmware of every board in the manifest, named, checksummed, attested and labelled with its evidence level. The tests check the naming and the manifest code, not a release the pipeline made."}
   ],
   "REL-023": [
     {"kind":"unit","ref":"scripts/release/firmware-images.test.ts","test":"what a build says (REL-022, REL-023)"},

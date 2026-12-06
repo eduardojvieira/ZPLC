@@ -8,7 +8,17 @@ import { setupDom } from '../../src/test/dom';
 import type { App } from '../journeyApp';
 import { decodePng } from '../ux/compare';
 import type { ElementMeasure } from '../ux/measurement';
-import { classifyDifference, coverage, journeysReport, pageBoxes, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
+import {
+  classifyDifference,
+  coverage,
+  journeysReport,
+  liveFaults,
+  pageBoxes,
+  stepShot,
+  SURFACES,
+  surfacesIn,
+  type StepRecord,
+} from './stepCapture';
 
 await setupDom();
 
@@ -342,7 +352,8 @@ describe('the elements live by nature are found on the page', () => {
       <div class="monaco-editor"><div class="cursor"></div><span class="inline-debug-value-true">Lamp=TRUE</span></div>
       <canvas data-plant-canvas></canvas>
       <button id="console-tab-trace">Trace <span>12</span></button>
-      <div data-faceplate><table><tr data-output="FirstBlink.Lamp"><td>Lamp</td><td>TRUE</td></tr></table></div>
+      <div data-faceplate><table><tr><th>Name</th><th>Value</th></tr>
+        <tr data-output="FirstBlink.Lamp"><td>Lamp</td><td>TRUE</td></tr></table></div>
       <section><div data-status-line><span data-status-item>Simulation</span>
         <span data-status-item><span role="status">Running slower than real time</span></span></div></section>
       <div id="editor-panel" style="overflow: auto">Preferences of this computer</div>`;
@@ -365,6 +376,10 @@ describe('the elements live by nature are found on the page', () => {
         'endpoint of the scripted model',
       ]);
       expect(live[0]!.rect).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+      // a live element keeps its text, so that only its changing values may differ: a table row by row, cell by cell
+      expect(live.find((box) => box.name === 'operational status')?.text).toBe('Running slower than real time');
+      expect(live.find((box) => box.name === 'Live I/O values')?.text).toBe('Name | Value / Lamp | TRUE');
+      expect(live.find((box) => box.name === 'endpoint of the scripted model')?.text).toBe('http://127.0.0.1:39139');
       expect(landmarks.map((box) => box.name)).toEqual(['.monaco-editor', '[data-plant-canvas]', '#editor-panel', '[data-status-line]']);
       // a landmark keeps its text, so a region can be traced to a text that differs between two pictures
       expect(landmarks.find((box) => box.name === '#editor-panel')?.text).toBe('Preferences of this computer');
@@ -375,6 +390,87 @@ describe('the elements live by nature are found on the page', () => {
     } finally {
       Element.prototype.getBoundingClientRect = real;
     }
+  });
+});
+
+describe('a live element may differ only in its changing values', () => {
+  const at = { x: 0, y: 0, width: 40, height: 10 };
+  const lit = decodePng(png(120, 60, 0, [{ x: 0, y: 0, width: 60, height: 30, level: 200 }]));
+  const status = (text: string) => [{ name: 'operational status', rect: at, text }];
+  test('the status line may change its numbers, not its words: the other words are a state', () => {
+    expect(liveFaults(lit, status('Running 10 ms'), lit, status('Running 12 ms'))).toEqual([]);
+    expect(liveFaults(lit, status('Running'), lit, status('Running slower than real time'))).toEqual([
+      { kind: 'state', rect: at, text: 'state of operational status: "Running" and "Running slower than real time"' },
+    ]);
+    expect(liveFaults(lit, status('Stopped'), lit, status('Running'))).toEqual([
+      { kind: 'state', rect: at, text: 'state of operational status: "Stopped" and "Running"' },
+    ]);
+  });
+
+  test('the Live I/O table may change its values, not its rows, names or columns', () => {
+    const table = (text: string) => [{ name: 'Live I/O values', rect: at, text }];
+    expect(liveFaults(lit, table('Name | Value / Lamp | TRUE'), lit, table('Name | Value / Lamp | FALSE'))).toEqual([]);
+    expect(liveFaults(lit, table('Name | Value / Lamp | TRUE'), lit, table('Name | Value'))).toEqual([
+      { kind: 'state', rect: at, text: 'state of Live I/O values: "Name | Value / Lamp | #" and "Name | Value"' },
+    ]);
+  });
+
+  test('only the Value column of the Live I/O table is masked: another address is a state', () => {
+    const head = 'Output | Type | Address | Value / ';
+    const table = (row: string) => [{ name: 'Live I/O values', rect: at, text: `${head}${row}` }];
+    expect(liveFaults(lit, table('Lamp | BOOL | %QX0.0 | FALSE'), lit, table('Lamp | BOOL | %QX0.0 | TRUE'))).toEqual([]);
+    expect(liveFaults(lit, table('Lamp | BOOL | %QX0.0 | FALSE'), lit, table('Lamp | BOOL | %QX0.1 | TRUE'))).toEqual([
+      {
+        kind: 'state',
+        rect: at,
+        text: `state of Live I/O values: "${head}Lamp | BOOL | %QX0.0 | #" and "${head}Lamp | BOOL | %QX0.1 | #"`,
+      },
+    ]);
+  });
+
+  test('an IEC address is never masked, in any live text', () => {
+    const values = (text: string) => [{ name: 'inline live values', rect: at, text }];
+    expect(liveFaults(lit, values('%QX0.0 = 1'), lit, values('%QX0.0 = 0'))).toEqual([]);
+    expect(liveFaults(lit, values('%QX0.0 = 1'), lit, values('%IW2 = 1'))).toEqual([
+      { kind: 'text', rect: at, text: 'text of inline live values: "%QX0.0 = #" and "%IW2 = #"' },
+    ]);
+  });
+
+  test('a live element shown in one run only is a state, and any other live text that differs in words is a text', () => {
+    const clock = (text: string) => [{ name: 'Output clock', rect: at, text }];
+    expect(liveFaults(lit, clock('[11:00:01]'), lit, clock('[11:00:07]'))).toEqual([]);
+    expect(liveFaults(lit, clock('[11:00:01]'), lit, clock('Opened'))).toEqual([
+      { kind: 'text', rect: at, text: 'text of Output clock: "[#]" and "Opened"' },
+    ]);
+    expect(liveFaults(lit, status('Running'), lit, [])).toEqual([
+      { kind: 'state', rect: at, text: 'state of operational status: shown in the first run only' },
+    ]);
+  });
+
+  test('a 3D canvas must not be blank in either run', () => {
+    const blank = decodePng(png(120, 60, 30));
+    const canvas = [{ name: '3D canvas', rect: { x: 0, y: 0, width: 120, height: 60 } }];
+    expect(liveFaults(lit, canvas, lit, canvas)).toEqual([]);
+    expect(liveFaults(lit, canvas, blank, canvas)).toEqual([
+      { kind: 'state', rect: canvas[0]!.rect, text: 'state of 3D canvas: blank in the second run (variance 0)' },
+    ]);
+  });
+});
+
+describe('a 3D canvas blank in both runs is a state, even when the two pictures are the same', () => {
+  test('a same row with a blank canvas is a state with the canvas of each run', () => {
+    const folder = cacheFolder('blank');
+    const canvas = { name: '3D canvas', rect: { x: 0, y: 0, width: 4, height: 4 } };
+    for (const run of ['dev-en', 'packaged-en']) {
+      mkdirSync(join(folder, run), { recursive: true });
+      writeFileSync(join(folder, run, 'j1-s16.png'), png(4, 4, 30));
+      const captures = [step('j1-s16', ['plant-running'], { live: [canvas] })];
+      writeFileSync(join(folder, run, 'manifest.json'), JSON.stringify({ captures }));
+    }
+    expect(journeysReport(folder)).toMatchObject({ same: 0, state: 1 });
+    expect(readFileSync(join(folder, 'differences.md'), 'utf8')).toMatch(
+      /\| j1-s16 .*\| state: \(0,0 4x4\) state of 3D canvas: blank in the first run \(variance 0\); .*blank in the second run/m,
+    );
   });
 });
 
@@ -397,11 +493,23 @@ describe('the report sets each step of the development host against the same ste
   function run(folder: string, pictures: Record<string, number>, defects: Record<string, string> = {}) {
     mkdirSync(folder, { recursive: true });
     for (const [name, level] of Object.entries(pictures)) writeFileSync(join(folder, `${name}.png`), png(4, 4, level));
-    const captures = Object.keys(pictures).map((name) =>
+    const captures = Object.entries(pictures).map(([name, level]) =>
       step(name, name === 'j4-s01' ? ['preferences'] : [], {
         defects: defects[name] ? [{ kind: 'contrast', where: defects[name]!, detail: '1.2 to 1' }] : [],
         // the clock of j5-s03 covers its whole picture; j4-s02 has a button there and nothing live
-        live: name === 'j5-s03' ? [{ name: 'Output clock', rect: { x: 0, y: 0, width: 4, height: 4 } }] : [],
+        live:
+          name === 'j5-s03'
+            ? [{ name: 'Output clock', rect: { x: 0, y: 0, width: 4, height: 4 }, text: `[11:00:0${level % 10}]` }]
+            : name === 'j1-s17'
+              ? [
+                  {
+                    name: 'operational status',
+                    rect: { x: 0, y: 0, width: 4, height: 4 }, // the status line of j1-s17 reads another state in the packaged app
+                    text: folder.includes('packaged') ? 'Running slower than real time' : 'Running',
+                  },
+                ]
+              : [],
+        settle: { settled: !(name === 'j4-s03' && folder.endsWith('packaged-en')), pictures: 3, ms: 900 },
         boxes: [{ name: 'button[data-save]', rect: { x: 0, y: 0, width: 4, height: 4 } }],
       }),
     );
@@ -412,19 +520,28 @@ describe('the report sets each step of the development host against the same ste
     const folder = cacheFolder('trial');
     run(
       join(folder, 'dev-en'),
-      { 'j4-s01': 100, 'j4-s02': 100, 'j4-s03': 100, 'j5-s01': 100, 'j5-s03': 100 },
+      { 'j1-s17': 100, 'j4-s01': 100, 'j4-s02': 100, 'j4-s03': 100, 'j5-s01': 100, 'j5-s03': 100 },
       { 'j4-s02': 'button[data-dev]' },
     );
     run(
       join(folder, 'packaged-en'),
-      { 'j4-s01': 100, 'j4-s02': 180, 'j4-s03': 101, 'j5-s02': 100, 'j5-s03': 120 },
+      { 'j1-s17': 110, 'j4-s01': 100, 'j4-s02': 180, 'j4-s03': 101, 'j5-s02': 100, 'j5-s03': 120 },
       { 'j4-s02': 'button[data-packaged]' },
     );
     run(join(folder, 'dev-en-repeat'), { 'j4-s01': 100, 'j4-s02': 140, 'j5-s01': 100 });
 
     const result = journeysReport(folder);
 
-    expect(result).toMatchObject({ same: 1, live: 1, rasterization: 1, toExplain: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
+    expect(result).toMatchObject({
+      same: 1,
+      live: 1,
+      rasterization: 1,
+      state: 1,
+      toExplain: 1,
+      onlyOne: 2,
+      notSettled: 1,
+      notRun: ['dev-es', 'packaged-es'],
+    });
     const report = readFileSync(join(folder, 'differences.md'), 'utf8');
     expect(report).toContain('| j4-s01 | step j4-s01 | same |');
     const row = report.split('\n').find((line) => line.startsWith('| j4-s02 | step j4-s02 |'))!;
@@ -436,18 +553,36 @@ describe('the report sets each step of the development host against the same ste
       // the cause of each region, and whether the same region also differs between two development runs
       'to explain: (0,0 4x4) to explain: up to 80 of 255 on 16 pixels, also differs dev vs dev |',
     ]);
-    expect(report).toMatch(/\| j4-s03 .*\| rasterization: \(0,0 4x4\) rasterization: at most 1 of 255 on 16 pixels, invisible \|$/m);
+    // a step whose page did not hold still is flagged, never silently compared
+    expect(report).toMatch(
+      new RegExp(
+        '\\| j4-s03 .*\\| not settled after 8 s in packaged; ' +
+          'rasterization: \\(0,0 4x4\\) rasterization: at most 1 of 255 on 16 pixels, invisible \\|$',
+        'm',
+      ),
+    );
+    // a live element whose words differ is no longer live: a state, with its crop
+    expect(report).toMatch(
+      /\| j1-s17 .*\| state: \(0,0 4x4\) state of operational status: "Running" and "Running slower than real time" \|$/m,
+    );
     // every region of a difference has its crop (dev, packaged, their difference) on a sheet of at most 8
     expect(readdirSync(join(folder, 'crops')).sort()).toEqual([
       'en-01.html',
+      'en-j1-s17-1.png',
       'en-j4-s02-1.png',
       'en-j4-s03-1.png',
+      // a live row has its crop too
+      'en-j5-s03-1.png',
       'index.html',
       'repeat-01.html',
       'repeat-j4-s02-1.png',
     ]);
     expect(report).toContain('| j5-s03 | step j5-s03 | differs: 16 pixels');
     expect(report).toMatch(/\| j5-s03 .*\| live: Output clock \|$/m);
+    // a state, a text, a presence or a layout is drawn in the tone of a change; rasterization in the neutral one
+    const sheet = readFileSync(join(folder, 'crops', 'en-01.html'), 'utf8');
+    expect(sheet).toMatch(/<section class="changed"><h2>j1-s17 region 1 of 1<\/h2>/);
+    expect(sheet).toMatch(/<section class="same"><h2>j4-s03 region 1 of 1<\/h2>/);
     expect(report).toContain('| j5-s01 | step j5-s01 | only in dev |');
     expect(report).toContain('| j5-s02 | step j5-s02 | only in packaged |');
     expect(report).toContain('dev-es and packaged-es: not captured');
@@ -463,7 +598,8 @@ describe('the report sets each step of the development host against the same ste
       readdirSync(join(folder, 'pairs-en'))
         .filter((file) => file.endsWith('.html'))
         .sort(),
-    ).toEqual(['index.html', 'pair-01.html']);
+      // six steps that both runs hold, two pictures each: more than 8 pictures take a second sheet
+    ).toEqual(['index.html', 'pair-01.html', 'pair-02.html']);
 
     expect(() => journeysReport(folder)).toThrow('already holds a report');
   });

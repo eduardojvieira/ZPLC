@@ -54,15 +54,20 @@ interface SecondaryViewState {
   choice: { view: SecondaryView; lesson: unknown } | null;
   /** The compact shell has no room for the secondary sidebar: its current view is offered in place of the primary one. */
   inPrimary: boolean;
+  /** The sidebar's width on screen in pixels, 0 when hidden: the notification stack stands left of it (UXV F-067). */
+  width: number;
   show: (view: SecondaryView) => void;
   setInPrimary: (inPrimary: boolean) => void;
+  setWidth: (width: number) => void;
 }
 
 export const useSecondaryView = create<SecondaryViewState>((set) => ({
   choice: null,
   inPrimary: false,
+  width: 0,
   show: (view) => set({ choice: { view, lesson: useLearnUi.getState().workspace } }),
   setInPrimary: (inPrimary) => set({ inPrimary }),
+  setWidth: (width) => set({ width: Math.round(width) }),
 }));
 
 /** The Assistant exists only while an AI provider is configured and enabled (spec 013 section 4.3). */
