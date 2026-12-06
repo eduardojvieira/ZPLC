@@ -13,6 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { LessonKind } from './manifest';
+import { translate } from '../../src/i18n/translate';
 import { PLANT_LESSON, ROUTES as BASE, SESSION, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
@@ -267,6 +268,10 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     hold: true,
     script: page(
       `await (${simulatorCommand('debug.stop')}); ` +
+        // the held page loads nothing more: what is still loading (the Plant tab's editor) is waited for first
+        `const loading = ${js((['en', 'es'] as const).map((locale) => translate(locale, 'workbench.editor.loading')))}; ` +
+        `await until(() => ![...document.querySelectorAll('body *')].some((e) => e.children.length === 0 && ` +
+        `loading.includes(e.textContent.trim())), 30000); ` +
         `const press = await until(() => { const b = document.querySelector('[data-learn-check]'); ` +
         `return b && !b.disabled ? b : null; }, 30000); ` +
         // the page stops itself the moment Checking has been painted (the harness listens as a debugger): the round trip of a
