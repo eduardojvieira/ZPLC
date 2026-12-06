@@ -47,8 +47,10 @@ const opening = (key: string) => {
   return `(document.documentElement.lang.startsWith('es') ? ${js(cut('es'))} : ${js(cut('en'))})`;
 };
 /** The element is there and in the window, as markerOf of capture.ts reads it: at least 40 px of each side shows. */
-const shown = (selector: string) =>
-  `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
+const shown = (selector: string) => shownAt(`document.querySelector(${js(selector)})`);
+/** The element of `element`, an expression, is there and in the window. */
+const shownAt = (element: string) =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
   `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
   `return b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40); })()`;
 
@@ -82,7 +84,9 @@ const WATCH =
   `if (!(await until(() => ${js(WATCHED)}.every((name) => { const v = row(name)?.children[1]?.innerText.trim(); ` +
   `return v && v !== '...'; }), 15000))) return 'the watched variables never showed a value'; ` +
   `${reveal(`row('HighAlarm')`, 'end')} `;
-const FORCE_BOX = `document.querySelector('input[aria-label="Force Setpoint"]')`;
+/** The Force box of Setpoint, by its name in the language of the capture ("Force Setpoint", "Forzar Setpoint"). */
+const FORCE_INPUT = `('input[aria-label="' + ${word('workbench.watch.forcePath', { path: 'Setpoint' })} + '"]')`;
+const FORCE_BOX = `document.querySelector(${FORCE_INPUT})`;
 /** The Force box of the Watch row, as journey 68 ticks it: only while the status line names the native simulation. */
 const FORCE =
   `if (!document.querySelector('[data-connection="simulation-native"]')) return 'refused: a force only in the native simulation'; ` +
@@ -206,7 +210,7 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'forced',
     launch: 'simulation',
     script: withRunning(`${WATCH} ${FORCED}`),
-    marker: `${FORCE_BOX}?.checked === true && ${shown('input[aria-label="Force Setpoint"]')}`,
+    marker: `${FORCE_BOX}?.checked === true && ${shownAt(FORCE_BOX)}`,
     after: RELEASE,
   },
   // the force of the Watch row, in the status line
