@@ -41,7 +41,7 @@ Two more paths follow the plant lessons of modules 12 to 19: _Structured Text on
 
 On the Learn home the paths are under **Learning paths**. Open one and choose **Continue the path**: it starts the first lesson of the path that is not passed yet. The first lesson of _Structured Text on simulated plants_ is _Move a box to a sensor_; when its workspace opens, the **Plant** document opens by itself beside the program, with the 3D view of its belt.
 
-In the full course that lesson waits for seven lessons, its chain of prerequisites in the [course outline](./course-outline.md): _Your first blink in simulation_ (10 minutes), _Scan cycle and one-scan memory_ (10), _TON oscillator and output feedback_ (20, in Ladder), _Boolean logic: a two-hand control with a guard_ (15), _Seal-in in Ladder: a motor that holds itself on_ (20, in Ladder), _Latching an alarm: set and reset, and which one wins_ (15) and _Safe motor start-stop_ (20): 110 minutes by the times of the outline. **Unlock all lessons** opens it at once.
+In the full course that lesson waits for its chain of prerequisites in the [course outline](./course-outline.md): _Your first blink in simulation_ (10 minutes), _Scan cycle and one-scan memory_ (10), _TON oscillator and output feedback_ (20, in Ladder), _Boolean logic: a two-hand control with a guard_ (15), _Seal-in in Ladder: a motor that holds itself on_ (20, in Ladder), _Latching an alarm: set and reset, and which one wins_ (15) and _Safe motor start-stop_ (20): 110 minutes by the times of the outline. **Unlock all lessons** opens it at once.
 
 ## Take the course
 
@@ -53,7 +53,7 @@ Every lesson offers two levels of hint, and ZPLC records each level you open. Th
 
 ## Your first blink, without hardware
 
-The first lesson ends in a blinking output in simulation. Its starter, `src/FirstBlink.st`, already blinks `Lamp`, but `HalfPeriod : TIME := T#2000ms` keeps it two seconds in each state, and the lesson asks for half a second. The guide takes you through it: **Objective** names the file and the speed, **Predict** asks for `Lamp` at 250, 750, 1250 and 1550 ms, **Edit** has you change `T#2000ms` to `T#500ms`, save and press **Check**, **Run** has you watch the lamp, **Observe** reads the trace of the run, and **Reflect** opens once the lesson is passed.
+The first lesson ends in a blinking output in simulation. Its starter, `src/FirstBlink.st`, already blinks `Lamp`, but `HalfPeriod : TIME := T#2000ms` keeps it two seconds in each state, and the lesson asks for half a second. The guide leads you through it: **Objective** names the file and the speed, **Predict** asks for `Lamp` at 250, 750, 1250 and 1550 ms, **Edit** has you change `T#2000ms` to `T#500ms`, save and press **Check**, **Run** has you watch the lamp, **Observe** reads the trace of the run, and **Reflect** opens once the lesson is passed.
 
 To see it run, choose **Build** and then **Compile** on the toolbar, and wait until the **Output** tab reports the build. Then press **Run** (F5). A simulation has no **Connect**: **Run** saves the project, builds it when the build is out of date and starts the program. Open the **Watch** tab: the [**Live I/O** faceplate](./faceplate.md) lists the outputs of the program, and the lamp of the lesson turns on and off.
 
