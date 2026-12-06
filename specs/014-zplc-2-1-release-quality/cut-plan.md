@@ -83,10 +83,10 @@ the update feed answer, DevFaultProbe, the WebGL journeys' own window) ends `NOT
 <reason>` in the journey report and in the capture's `manifest.json`. It is never skipped in silence. The packaged app still
 refuses those hooks.
 
-Run from a checkout of C, in `packages/zplc-ide`, after `bun install --frozen-lockfile`. `ZPLC_JOURNEY_ONLY=JRN-005` selects the
-automated journeys 4 and 5 of D-30. Journeys 1 and 3 get their automated form before C (precondition 4), and journey 2 is walked at the bench
-(JRN-006). On the local Linux build of 2026-12-06 journeys 4 and 5 passed (journey 5 reads the editor from its rendered lines,
-`journeys014/support.ts`).
+Run from a checkout of C, in `packages/zplc-ide`, after `bun install --frozen-lockfile`. The automated golden journeys are
+`Golden journey 1, the Learner`, `Golden journey 3, the Teacher`, and `JRN-005 Journey 4` and `JRN-005 Journey 5` of D-30
+(`scripts/journeys014/`); `ZPLC_JOURNEY_ONLY=JRN-005` selects journeys 3, 4 and 5, and journey 2 is walked at the bench
+(JRN-006). On the local Linux build of 2026-12-06 the four passed on the packaged app, in en and es.
 
 Linux, under xvfb (the AppImage of the rehearsal or the draft, extracted; a local `electron-builder --linux dir` gives
 `dist-electron/linux-unpacked/zplc` instead):
@@ -97,9 +97,14 @@ export ZPLC_JOURNEY_EXECUTABLE=$PWD/squashfs-root/zplc ZPLC_NATIVE_SIM_BIN=<zplc
 # step 3 and step 11
 HOME=$(mktemp -d) ZPLC_PERSIST_ROOT=$(mktemp -d) ZPLC_JOURNEY_ONLY=JRN-005 \
   env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1200x24" bun run smoke:journeys
-# step 4
-HOME=$(mktemp -d) ZPLC_PERSIST_ROOT=$(mktemp -d) \
-  env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1200x24" bun run capture:uxv --out <repository>/.cache/claude-ux-review/uxv-009-<C>
+# step 4: every step of journeys 1, 3, 4 and 5, per locale, into one new run folder; then the same in development and the report
+run=<repository>/.cache/claude-ux-review/uxv-009-<C>
+for loc in en es; do for j in "Golden journey 1" "Golden journey 3" "JRN-005 Journey 4" "JRN-005 Journey 5"; do
+  HOME=$(mktemp -d) ZPLC_PERSIST_ROOT=$(mktemp -d) ZPLC_JOURNEY_CAPTURE=$run/packaged-$loc ZPLC_JOURNEY_LOCALE=$loc \
+    ZPLC_JOURNEY_ONLY="$j" env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1200x24" bun run smoke:journeys
+done; done
+# the same loop without ZPLC_JOURNEY_EXECUTABLE into $run/dev-en, $run/dev-es and $run/dev-en-repeat, then:
+bun run capture:journeys-report $run     # writes $run/differences.md, the pair sheets and crops/
 ```
 
 Windows, PowerShell (the setup of the rehearsal or the draft, installed silently into a folder of its own, as `release.yml` does):
@@ -111,16 +116,20 @@ $env:ZPLC_JOURNEY_EXECUTABLE = Join-Path $target 'zplc.exe'
 $env:ZPLC_NATIVE_SIM_BIN = '<zplc_runtime.exe>'
 $env:ZPLC_PERSIST_ROOT = (New-Item -ItemType Directory (Join-Path $env:TEMP "zplc-persist-$(Get-Random)")).FullName
 $env:ZPLC_JOURNEY_ONLY = 'JRN-005'; bun run smoke:journeys          # step 3 and step 11
-Remove-Item Env:ZPLC_JOURNEY_ONLY; bun run capture:uxv --out <repository>\.cache\claude-ux-review\uxv-009-<C>   # step 4
+# step 4: the loop of the Linux block, with $env:ZPLC_JOURNEY_CAPTURE, $env:ZPLC_JOURNEY_LOCALE and $env:ZPLC_JOURNEY_ONLY
 ```
 
-On a packaged app the capture reaches today only the surfaces whose route needs no page script: the trial of 2026-12-06 on
-a local Linux build took `shell.welcome`, `shell.commandBar` (idle) and `shell.activityRail` at `1440x900-light-en`, and
-listed the two other states of `shell.commandBar` as not runnable. That subset is not UXV-009 evidence (S-24): it loads no
-editor, lesson or plant. Step 4 captures every step of journeys 1, 3, 4 and 5 on the installers, with routes that stop
-importing `/src`; the packaged app's guard against the hooks stays as it is. The rest of the surfaces are captured in
-development on C. The known limit for 2.2 is capture routes that drive the app without development modules, so the whole set
-runs packaged.
+`capture:uxv` on a packaged app reaches only the surfaces whose route needs no page script (`shell.welcome`,
+`shell.commandBar` idle, `shell.activityRail` in the trial of 2026-12-06). That subset is not UXV-009 evidence (S-24): it loads
+no editor, lesson or plant. Step 4 is the per-step capture above (`scripts/journeys014/stepCapture.ts`): the journeys inject the
+detectors of `scripts/ux` as source and import nothing from `/src`, and the packaged app's guard against the hooks stays as it
+is. The report compares each step with the same step in development and gives every changed region a cause (live values,
+antialias, rasterization, scrollbar, state, text, presence, layout) with its crop; nothing is left unexplained, and a build
+difference a user would see is a finding. The trial of 2026-12-06 (`jrn-steps-864a37505-run2`, explained in
+`explained-aa7fa3fd6.md`) covered the seven surfaces; the one difference caused by the build is expected: Preferences shows the `zplc-mcp` config
+preview packaged and the missing-command line in development, which carries no `zplc-mcp`. The rest of the surfaces are
+captured in development on C. The known limit for 2.2 is capture routes that drive the app without development modules, so the
+whole set runs packaged.
 
 ## 5. Guards
 

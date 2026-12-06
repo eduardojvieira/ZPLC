@@ -15,7 +15,9 @@ import { assert } from '../run-desktop-smoke';
 import { css, journeyExecutable, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import { connectMcp, type McpClient } from './mcpClient';
-import { closeProject, editorText, openFileInEditor, openFolder, runTests, text } from './support';
+import { persona, type Persona } from './persona';
+import { stepShot } from './stepCapture';
+import { editorText, text } from './support';
 
 const PROJECTS = join(import.meta.dir, '..', '..', 'projects');
 /** The two lessons of the belt to the sensor, found by the project they start from. */
@@ -27,10 +29,10 @@ const solution = (lesson: typeof ST_LESSON) => readFileSync(join(PROJECTS, lesso
 const HARDWARE = /flash|deploy|force|serial|shell|upload|run_stop/;
 
 /** The notice Studio shows for a file that was replaced from outside, by its words in the region of such notices. */
-const noticeFor = (app: App, name: string) =>
+const noticeFor = (app: App, you: Persona, name: string) =>
   app.until(
     `the notice that names ${name}`,
-    async () => ((await app.text()).includes(`Updated outside ZPLC: ${name}`) ? true : undefined),
+    async () => ((await app.text()).includes(you.ui('studio.notice.externalUpdated', { name })) ? true : undefined),
     30_000,
   );
 
@@ -202,13 +204,19 @@ export const journeysJrn005Mcp: Journey[] = [
       const clients: McpClient[] = [];
       try {
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
-        await openFolder(app, st);
-        await openFileInEditor(app, 'src/BeltToSensor.st');
+        const you = persona(app, root);
+        const shot = (step: number, label: string) => stepShot(app, 5, step, label);
+        // the language first, on the Welcome screen: nothing on screen is then written in another language
+        await you.speakChosenLanguage(() => shot(0, 'Preferences on the Welcome screen, the language of the run chosen'));
+        await you.openFolder(st);
+        await shot(1, 'the lesson workspace open');
+        await you.openFileInEditor('src/BeltToSensor.st');
         const starterText = await app.until('the program in the editor', async () => (await editorText(app)) || undefined);
         assert(
           starterText.includes('Goal: a press of the start button'),
           `Studio does not show the starter program: ${starterText.slice(0, 200)}`,
         );
+        await shot(3, 'the starter program in the text editor');
 
         if (command) assertInstalledServerReady(command, st);
 
@@ -280,27 +288,30 @@ export const journeysJrn005Mcp: Journey[] = [
           async () => ((await editorText(app)) === goal ? true : undefined),
           30_000,
         );
-        await noticeFor(app, 'BeltToSensor.st');
+        await noticeFor(app, you, 'BeltToSensor.st');
+        await shot(4, 'the program the agent wrote, followed by the editor with its notice');
 
         await passesWithTrace(first);
         await debugToABreakpoint(first, { file: 'src/BeltToSensor.st', line: 22 }, 'BeltToSensor.Run');
 
         // the person runs it in Studio
-        await runTests(app);
+        await you.runTests();
         await app.until(
           'the scenario to pass in Studio',
-          async () => ((await text(app, '[data-test-row]')).includes('Passed') ? true : undefined),
+          async () => ((await text(app, '[data-test-row]')).includes(you.ui('u2Tests.status.passed')) ? true : undefined),
           60_000,
         );
+        await shot(5, 'the scenario passes in Studio');
         first.close();
-        await closeProject(app);
+        await you.closeProject();
 
         // --- LD, over the 2026-07-28 envelope ---------------------------------------------------------------------
-        await openFolder(app, ld);
-        await openFileInEditor(app, 'src/BeltToSensor.ld.json');
+        await you.openFolder(ld);
+        await you.openFileInEditor('src/BeltToSensor.ld.json');
         const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
         await app.until('the Ladder editor', async () => (await app.visible(css('[data-ld-toolbox]'))) || undefined);
         assert((await rungs()) === 0, 'The starter diagram already has rungs.');
+        await shot(6, 'the empty starter diagram in the Ladder editor');
 
         const second = await connectMcp('2026-07-28', { workspace: ld, userData, env, command });
         clients.push(second);
@@ -334,16 +345,18 @@ export const journeysJrn005Mcp: Journey[] = [
           `workspace_write of the diagram: ${JSON.stringify(drawn.body).slice(0, 300)}`,
         );
         await app.until('the rungs the agent drew to appear in the editor', async () => ((await rungs()) === 4 ? true : undefined), 30_000);
-        await noticeFor(app, 'BeltToSensor.ld.json');
+        await noticeFor(app, you, 'BeltToSensor.ld.json');
+        await shot(7, 'the rungs the agent drew, in the Ladder editor with its notice');
 
         await passesWithTrace(second);
         await debugToABreakpoint(second, { file: 'src/BeltToSensor.ld.json', element: 'rung:rung_3' }, 'BeltToSensor.Run');
-        await runTests(app);
+        await you.runTests();
         await app.until(
           'the Ladder scenario to pass in Studio',
-          async () => ((await text(app, '[data-test-row]')).includes('Passed') ? true : undefined),
+          async () => ((await text(app, '[data-test-row]')).includes(you.ui('u2Tests.status.passed')) ? true : undefined),
           60_000,
         );
+        await shot(8, 'the Ladder scenario passes in Studio');
       } finally {
         for (const client of clients) client.close();
       }
