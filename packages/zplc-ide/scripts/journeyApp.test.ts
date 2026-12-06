@@ -126,3 +126,26 @@ describe('a reload of the window', () => {
     expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
   });
 });
+
+describe('a reload before a recent project is clicked', () => {
+  test('an evaluate that meets the navigation of the reload is asked again, never the reason a wait gives up', async () => {
+    // the first look at the window lands while the old document goes away; the next one sees the Welcome screen drawn
+    let looks = 0;
+    const page = { errors: [] as string[], command: async () => undefined };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) return undefined as T;
+      if (++looks === 1) throw new Error('Runtime.evaluate: Inspected target navigated or closed');
+      return true as T;
+    };
+    // a wait that gives up at the first error, so the tolerance must be drawWindow's own
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 5; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(looks).toBe(2);
+  });
+});
