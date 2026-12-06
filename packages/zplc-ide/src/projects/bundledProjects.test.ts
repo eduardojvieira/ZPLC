@@ -226,10 +226,21 @@ describe('bundled example projects', () => {
 
   // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime.
   // nightly-quality 47613945745: the workspace runner's own 30 s deadline then did, so every testsRun passes a scaled one too.
+  // A test's timeout is its last argument: alone on the line before the closing parenthesis, or after the body on one line.
+  const bareTimeouts = (text: string) => text.match(/^\s*\d[\d_]*\s*,?\s*$|\}\s*,\s*\d[\d_]*\s*\)/gm) ?? [];
+
+  it('finds a bare timeout after any test body, and not a lone number that is no timeout', () => {
+    const bare = '30_000';
+    expect(bareTimeouts(`it('x', body, ${bare});`)).toHaveLength(1);
+    expect(bareTimeouts(`it('x', () => {}, ${bare});`)).toHaveLength(1);
+    expect(bareTimeouts(`  async () => {},\n  ${bare},\n);`)).toHaveLength(1);
+    expect(bareTimeouts(`const sizes = [\n  ${bare},\n  4096,\n];`)).toEqual([]);
+    expect(bareTimeouts(`  scaleTime(${bare}),\n);`)).toEqual([]);
+  });
+
   it('gives every test and every testsRun of this file a timeout scaled to the system, never a bare number', () => {
     const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
-    // A test's timeout is its last argument: alone on a line before the closing parenthesis, or right after the body.
-    expect(source.match(/^\s*\d[\d_]*\s*,?\s*$|\}\s*,\s*\d[\d_]*\s*\)/gm) ?? []).toEqual([]);
+    expect(bareTimeouts(source)).toEqual([]);
     expect(source.match(/timeoutMs:\s*\d/g) ?? []).toEqual([]);
     expect(source.match(/\btestsRun\((?!.*timeoutMs: scaleTime\().*$/gm) ?? []).toEqual([]);
   });
