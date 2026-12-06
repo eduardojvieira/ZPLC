@@ -31,11 +31,11 @@ const captures = (run: string, only?: string[]) => {
   };
   const records = manifest.captures.filter((c) => !only || only.includes(c.name));
   return new Map(
-    records.flatMap((c) => [
-      [c.name, c] as const,
-      ...Array.from({ length: (manifest.parts?.[c.name] ?? 1) - 1 }, (_, at) => {
+    records.flatMap((c): Array<[string, CaptureRecord]> => [
+      [c.name, c],
+      ...Array.from({ length: (manifest.parts?.[c.name] ?? 1) - 1 }, (_, at): [string, CaptureRecord] => {
         const name = `${c.name}--part-${at + 2}`;
-        return [name, { ...c, name, file: `${name}.png`, canvases: [] }] as const;
+        return [name, { ...c, name, file: `${name}.png`, canvases: [] }];
       }),
     ]),
   );
@@ -128,9 +128,14 @@ export function pairRuns(
 }
 
 if (import.meta.main) {
-  const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' }, only: { type: 'string', multiple: true } }, allowPositionals: true });
+  const { values, positionals } = parseArgs({
+    args: Bun.argv.slice(2),
+    options: { out: { type: 'string' }, only: { type: 'string', multiple: true } },
+    allowPositionals: true,
+  });
   const [before, after] = positionals;
-  if (!before || !after || !values.out) throw new Error('usage: bun scripts/ux/pair.ts <before run> <after run> --out <folder> [--only <capture name>]...');
+  if (!before || !after || !values.out)
+    throw new Error('usage: bun scripts/ux/pair.ts <before run> <after run> --out <folder> [--only <capture name>]...');
   const out = resolve(values.out);
   const result = pairRuns(resolve(before), resolve(after), out, values.only);
   console.log(
