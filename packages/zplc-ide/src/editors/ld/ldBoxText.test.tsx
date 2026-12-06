@@ -2,18 +2,31 @@ import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
+import { getDefaultPorts } from '../../models/fbd';
 import LDElement, { CELL_HEIGHT, CELL_WIDTH, type DebugValuesMap } from './LDElement';
 import LDFunctionBox from './LDFunctionBox';
-import { LABEL_FONT_SIZE, MAX_LABEL } from './ldLabels';
+import { LABEL_FONT_SIZE } from './ldLabels';
+
+/** The width of a character of 11 px monospace text (0.602 em). */
+const CHARACTER = 6.62;
 
 /** The `<text>` elements of a markup: position, anchor, size and the characters a person sees (titles left out). */
 const texts = (markup: string) =>
   [...markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)].map(([, attributes, inner]) => {
     const attribute = (name: string) => new RegExp(` ${name}="([^"]*)"`).exec(attributes!)?.[1];
+    const text = inner!.replace(/<title>.*?<\/title>/g, '').replace(/<[^>]+>/g, '');
+    const x = Number(attribute('x'));
+    const width = [...text].length * CHARACTER;
+    const anchor = attribute('text-anchor') ?? 'start';
+    const left = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
     return {
+      x,
       y: Number(attribute('y')),
       size: Number(attribute('font-size')),
-      text: inner!.replace(/<title>.*?<\/title>/g, '').replace(/<[^>]+>/g, ''),
+      label: attribute('aria-label'),
+      text,
+      left,
+      right: left + width,
     };
   });
 
@@ -25,8 +38,8 @@ const boxOf = (markup: string) => {
 };
 
 /**
- * Every text of a block at the floor, every row inside the box and clear of the next row, and no row holding more monospace
- * characters than the box is wide (6.6 px a character at 11 px, a space between the two texts of a row).
+ * Every text of a block at the floor, every row inside the box and clear of the next row, every text at least 2 px inside the
+ * inner edge of the stroke, and the texts of one row at least 3 px apart.
  */
 const expectReadableBox = (markup: string) => {
   const box = boxOf(markup);
@@ -36,18 +49,26 @@ const expectReadableBox = (markup: string) => {
     expect(text.size).toBeGreaterThanOrEqual(LABEL_FONT_SIZE);
     expect(text.y - 9).toBeGreaterThanOrEqual(box.y + 1);
     expect(text.y + 3).toBeLessThanOrEqual(box.y + box.height - 1);
+    expect(text.left).toBeGreaterThanOrEqual(box.x + 3);
+    expect(text.right).toBeLessThanOrEqual(box.x + box.width - 3);
   }
   const rows = [...new Set(all.map((text) => text.y))].sort((a, b) => a - b);
   rows.slice(1).forEach((row, index) => expect(row - rows[index]!).toBeGreaterThanOrEqual(12));
   for (const row of rows) {
-    const onRow = all.filter((text) => text.y === row);
-    const characters = onRow.reduce((sum, text) => sum + [...text.text].length, onRow.length - 1);
-    expect(characters).toBeLessThanOrEqual(MAX_LABEL);
+    const onRow = all.filter((text) => text.y === row).sort((a, b) => a.left - b.left);
+    onRow.slice(1).forEach((text, index) => expect(text.left - onRow[index]!.right).toBeGreaterThanOrEqual(3));
   }
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(CELL_WIDTH);
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(CELL_HEIGHT);
+};
+
+/** A number as a person reads it: never cut in its middle, either whole or in E notation within a tenth of the value. */
+const expectHonestNumber = (shown: string, value: number) => {
+  expect(shown).not.toContain('…');
+  expect(shown).toMatch(/^-?\d+(\.\d+)?(E-?\d+)?$/);
+  expect(Math.abs(Number(shown) - value)).toBeLessThanOrEqual(Math.abs(value) / 10);
 };
 
 const fn = (functionName: string, operands: string[], output?: string, pins?: Record<string, Reading>) =>
@@ -139,6 +160,93 @@ describe('UXV-004 F-032 the text of a Ladder function block', () => {
         </svg>,
       );
       for (const text of texts(markup)) expect(text.size).toBeGreaterThanOrEqual(LABEL_FONT_SIZE);
+    }
+  });
+});
+
+describe('UXV-004 F-032 review: nothing the base showed is hidden', () => {
+  const operandTexts = (markup: string) =>
+    [...markup.matchAll(/data-ld-operand="[^"]+"[^>]*>(?:<title>[^<]*<\/title>)?([^<]*)</g)].map(([, text]) => text);
+
+  it('draws every operand of a REPLACE and of a MUX as visible text, up to the nine operands a MUX takes', () => {
+    const cases: Array<[string, string[]]> = [
+      ['REPLACE', ['Text', 'Insert', 'Len', 'Pos']],
+      ['MUX', ['K', 'First', 'Second', 'Third', 'Fourth']],
+      ['MUX', ['K', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8']],
+    ];
+    for (const [name, operands] of cases) {
+      const markup = fn(name, operands, 'Result');
+      expectReadableBox(markup);
+      const shown = operandTexts(markup);
+      expect(shown).toHaveLength(operands.length);
+      shown.forEach((text, index) => expect(text).toBe(operands[index]!.length <= 3 ? operands[index]! : text));
+      for (const text of shown) expect(text).not.toBe('…');
+      expect(markup).toContain('data-ld-output=""');
+    }
+  });
+
+  it('keeps the shipped LIMIT names whole: operands and output', () => {
+    for (const [operands, output] of [
+      [['0.0', 'FillCmd', '100.0'], 'FillCmd'],
+      [['0', 'Wanted', '3000'], 'Rpm'],
+      [['0', 'Quot', '100'], 'Level'],
+    ] as Array<[string[], string]>) {
+      const markup = fn('LIMIT', operands, output);
+      expectReadableBox(markup);
+      const shown = texts(markup).map((text) => text.text);
+      for (const name of [...operands, output]) expect(shown).toContain(name);
+    }
+  });
+
+  it('shows the instance of a CTUD in debug, and every output of a block with more outputs than rows is accounted for', () => {
+    const ctud = new Map([
+      ['C1.QU', sample(true, 'BOOL')],
+      ['C1.QD', sample(false, 'BOOL')],
+      ['C1.CV', sample(4, 'INT')],
+    ]) as DebugValuesMap;
+    const markup = block('CTUD', 'C1', ctud);
+    expectReadableBox(markup);
+    expect(texts(markup).some((text) => text.text.includes('C1'))).toBe(true);
+    expect(texts(markup).some((text) => text.text.includes('CTUD'))).toBe(true);
+
+    const fifo = block('FIFO', 'Queue', new Map([['Queue.FULL', sample(true, 'BOOL')]]) as DebugValuesMap);
+    expectReadableBox(fifo);
+    const outputs = getDefaultPorts('FIFO').outputs.map((port) => port.name);
+    const shown = texts(fifo);
+    const drawn = outputs.filter((name) => shown.some((text) => text.text === name));
+    const more = shown.find((text) => /^\+\d+$/.test(text.text));
+    expect(drawn.length + Number(more?.text.slice(1) ?? 0)).toBe(outputs.length);
+    if (more) for (const name of outputs.filter((output) => !drawn.includes(output))) expect(more.label).toContain(name);
+  });
+
+  it('never cuts a live number in its middle: a function box operand, a block output and a contact badge', () => {
+    const boxed = texts(fn('MUX', ['K', 'First', 'Second', 'Third', 'Fourth'], 'Result', { IN0: 12285000 }));
+    expectHonestNumber(boxed.find((text) => text.label?.includes('12285000') || /^[\d.E]+$/.test(text.text))!.text, 12285000);
+    const counter = block('CTU', 'C1', new Map([['C1.CV', sample(12345678901, 'DINT')]]) as DebugValuesMap);
+    expectReadableBox(counter);
+    expectHonestNumber(texts(counter).find((text) => /^[\d.E]+$/.test(text.text) && text.text !== '1')!.text, 12345678901);
+  });
+
+  it('keeps a live-value badge inside its own cell', () => {
+    for (const type of ['contact_no', 'coil'] as const) {
+      for (const value of [sample(true, 'BOOL'), sample(12285000, 'DINT')]) {
+        const markup = renderToStaticMarkup(
+          <svg>
+            <LDElement
+              element={{ id: 'e1', type, variable: 'Start', row: 0, col: 0 } as LDElementModel}
+              x={0}
+              y={0}
+              debugValues={new Map([['Start', value]]) as DebugValuesMap}
+            />
+          </svg>,
+        );
+        const badge = /<rect([^>]*fill="var\(--color-surface-800\)"[^>]*)>/.exec(markup)![1]!;
+        const number = (name: string) => Number(new RegExp(` ${name}="([^"]*)"`).exec(badge)![1]);
+        expect(number('x')).toBeGreaterThanOrEqual(0);
+        expect(number('y')).toBeGreaterThanOrEqual(0);
+        expect(number('x') + number('width')).toBeLessThanOrEqual(CELL_WIDTH);
+        expect(number('y') + number('height')).toBeLessThanOrEqual(CELL_HEIGHT);
+      }
     }
   });
 });
