@@ -45,6 +45,10 @@
     line-height: var(--line-height-tight);
     /* A label wider than its container wraps rather than running out of it (UXV-004); a short label stays on one line. */
     overflow-wrap: break-word;
+    /* In a flex row the button keeps its one-line width and the text beside it wraps first; only a container narrower than
+       the label makes it wrap (UXV F-057). A class on the button (flex-1, w-full) still overrides both. */
+    flex-shrink: 0;
+    max-width: 100%;
     cursor: pointer;
     transition:
       background-color var(--motion-fast) ease,
