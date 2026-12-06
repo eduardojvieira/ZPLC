@@ -61,4 +61,3 @@ describe('the replay of a recorded plant trace (LRN-018, LRN-020) in a DOM', () 
     expect(region.className).toMatch(/(?:^|\s)@\S+:grid-cols-/);
   });
 });
-

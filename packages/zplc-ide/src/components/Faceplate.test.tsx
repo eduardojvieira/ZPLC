@@ -236,4 +236,3 @@ describe('the faceplate in a narrow panel (UXV-004)', () => {
     expect(html.match(/min-w-\[\d+px\]/g) ?? []).toEqual([]);
   });
 });
-
