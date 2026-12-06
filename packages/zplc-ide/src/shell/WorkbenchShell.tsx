@@ -136,32 +136,14 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   const lessonOpen = lessonWorkspace !== null && lessonWorkspace.session === projectSession;
   const lessonStarting = useLearnUi((s) => s.starting);
   const handledLesson = useRef<string | null>(null);
-  const hiddenForLesson = useRef(false);
-  const settingPrimary = useRef(false);
-  useEffect(
-    () =>
-      useShellLayout.subscribe((state, before) => {
-        if (state.primaryVisible !== before.primaryVisible && !settingPrimary.current) hiddenForLesson.current = false;
-      }),
-    [],
-  );
   useEffect(() => {
     const layout = useShellLayout.getState();
-    const setPrimary = (visible: boolean) => {
-      settingPrimary.current = true;
-      layout.setPrimaryVisible(visible);
-      settingPrimary.current = false;
-    };
     if (lessonOpen && lessonWorkspace.lessonId !== handledLesson.current) {
       handledLesson.current = lessonWorkspace.lessonId;
-      if (layout.activityView === 'learn' && layout.primaryVisible && density !== 'compact' && !layout.maximised) {
-        setPrimary(false);
-        hiddenForLesson.current = true;
-      }
+      if (layout.activityView === 'learn' && density !== 'compact' && !layout.maximised) layout.hidePrimaryForLesson();
     } else if (!lessonOpen && !lessonStarting) {
       handledLesson.current = null;
-      if (hiddenForLesson.current) setPrimary(true);
-      hiddenForLesson.current = false;
+      layout.showPrimaryAfterLesson();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on the lesson opening and closing only, so the rail can open it again
   }, [lessonOpen, lessonWorkspace, lessonStarting]);

@@ -93,6 +93,11 @@ interface MaximiseState {
   /** Not saved: a window always opens with its regions shown. */
   maximised: boolean;
   restoreTo: MaximiseRestore | null;
+  /**
+   * The lesson layout hid the primary sidebar (XR-10) and the person has not changed it since. Not saved, and like a maximised
+   * document what is saved is the sidebar shown: the hide is the lesson's, not the person's choice.
+   */
+  lessonHidPrimary: boolean;
 }
 
 interface ShellActions {
@@ -107,14 +112,25 @@ interface ShellActions {
   setSecondaryVisible: (visible: boolean) => void;
   togglePrimary: () => void;
   toggleSecondary: () => void;
+  /** Hides the primary sidebar for a lesson (XR-10); any other change to it makes it the person's again. */
+  hidePrimaryForLesson: () => void;
+  /** Leaving the lesson: shows the primary sidebar if the lesson hid it and the person has not changed it since. */
+  showPrimaryAfterLesson: () => void;
   /** The shell's own fields back to the defaults, and not maximised; nothing else. */
   reset: () => void;
 }
+
+// A change of the primary sidebar by anyone but the lesson is the person's own: the lesson no longer owns the hide.
+const primaryTo =
+  (primaryVisible: boolean) =>
+  (state: ShellState): Partial<ShellState & MaximiseState> =>
+    state.primaryVisible === primaryVisible ? {} : { primaryVisible, lessonHidPrimary: false };
 
 export const useShellLayout = create<ShellState & MaximiseState & ShellActions>((set, get) => ({
   ...read(),
   maximised: false,
   restoreTo: null,
+  lessonHidPrimary: false,
   maximise: (consoleCollapsed) =>
     set((state) =>
       state.maximised
@@ -137,20 +153,23 @@ export const useShellLayout = create<ShellState & MaximiseState & ShellActions>(
     });
     return restoreTo;
   },
-  showActivity: (activityView) => set({ activityView, primaryVisible: true }),
+  showActivity: (activityView) => set((state) => ({ activityView, ...primaryTo(true)(state) })),
   setNavigatorMode: (navigatorMode) => set({ navigatorMode }),
-  setPrimaryVisible: (primaryVisible) => set({ primaryVisible }),
+  setPrimaryVisible: (primaryVisible) => set(primaryTo(primaryVisible)),
   setSecondaryVisible: (secondaryVisible) => set({ secondaryVisible }),
-  togglePrimary: () => set((state) => ({ primaryVisible: !state.primaryVisible })),
+  togglePrimary: () => set((state) => primaryTo(!state.primaryVisible)(state)),
   toggleSecondary: () => set((state) => ({ secondaryVisible: !state.secondaryVisible })),
-  reset: () => set({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null }),
+  hidePrimaryForLesson: () => set((state) => (state.primaryVisible ? { primaryVisible: false, lessonHidPrimary: true } : state)),
+  showPrimaryAfterLesson: () => set((state) => (state.lessonHidPrimary ? { primaryVisible: true, lessonHidPrimary: false } : state)),
+  reset: () => set({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false }),
 }));
 
 // Saved as it changes; a window that cannot store (a private window, a full quota) keeps the choice for the session.
 useShellLayout.subscribe((state) => {
   try {
-    // A maximised document is a state of the moment: what is saved is what the sidebars return to.
-    storage()?.setItem(SHELL_STATE_KEY, serializeShellState(state.restoreTo ? { ...state, ...state.restoreTo } : state));
+    // A maximised document and a lesson's hide are states of the moment: what is saved is what the sidebars return to.
+    const saved = { ...state, ...state.restoreTo, ...(state.lessonHidPrimary && { primaryVisible: true }) };
+    storage()?.setItem(SHELL_STATE_KEY, serializeShellState(saved));
   } catch {
     /* not remembered */
   }

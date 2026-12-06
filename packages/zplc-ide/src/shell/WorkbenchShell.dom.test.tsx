@@ -17,7 +17,7 @@ const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
 
 afterEach(() => {
-  useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
+  useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
 });
 
 /** Gives the group and panels real pixel sizes (the group `groupWidth` wide, changeable) and a ResizeObserver the test flushes by hand. */
@@ -401,7 +401,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     useShellLayout.getState().showActivity('learn');
   };
   const mount = async () => {
-    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
+    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
     dom.render(<WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />);
     await dom.settle();
   };
