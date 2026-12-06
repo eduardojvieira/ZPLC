@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 
-import { ROUTES, COMMANDS, refusal } from './routes';
+import { ROUTES, COMMANDS, page, refusal } from './routes';
 
 const simulate = { mode: 'simulate', modified: 0 };
 
 describe('one allow-list for every command a capture runs (AGENTS.md rule 8)', () => {
   it('names the simulate-only commands and the command that only asks', () => {
-    expect([...COMMANDS.simulate].sort()).toEqual(['build.compile', 'debug.pause', 'debug.reset', 'debug.run', 'debug.stop']);
+    expect([...COMMANDS.simulate].sort()).toEqual(['build.compile', 'debug.pause', 'debug.run', 'debug.stop']);
     expect([...COMMANDS.asksOnly]).toEqual(['file.closeProject']);
   });
 
@@ -39,5 +39,10 @@ describe('one allow-list for every command a capture runs (AGENTS.md rule 8)', (
         unguarded: 0,
       });
     }
+  });
+
+  it('hands the page the guard as plain script, so that it parses there', () => {
+    expect(() => new Function(`return ${page("return run('view.plant');")}`)).not.toThrow();
+    expect(page('')).toContain('runs only in the native simulation');
   });
 });

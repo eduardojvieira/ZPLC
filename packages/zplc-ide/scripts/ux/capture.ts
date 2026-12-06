@@ -49,11 +49,13 @@ import {
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
 import {
+  COMMANDS,
   COVERED,
   PLANT_LESSON,
   ROUTES,
   SEQUENTIAL,
   STUB_RELEASE,
+  page,
   UNREACHED,
   simulatorCommand,
   stateReason,
@@ -67,14 +69,10 @@ const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
 
 /**
- * The only commands a capture may run (AGENTS.md rule 8): they show a view, open a configuration editor or a dialog, or move
- * through a lesson. Anything else (build, save, delete, rename, deploy, connect, run, debug, grade, assistant connections) is refused.
+ * A command a default plan names runs only when it is a view command of the capture allow-list (`COMMANDS` in routes.ts). Every
+ * command, a plan's or a route's, runs through the guard of that list: simulate-only commands only in the native simulation.
  */
-const ALLOWED = new RegExp(
-  '^(view\\.|help\\.|project\\.(settings|tasks|io|network|communication|target|plantMap|newProgram)$|file\\.(new|preferences)$|' +
-    'build\\.generateSt$|learn\\.guide\\.(next|back)$)',
-);
-export const isNever = (command: string): boolean => !ALLOWED.test(command);
+export const isNever = (command: string): boolean => !new RegExp(COMMANDS.views).test(command);
 
 /** The file the tool writes in a folder it made, so that a later run knows the folder is its own. */
 export const OUT_MARKER = '.uxv-out';
@@ -142,11 +140,11 @@ const SPECIAL: Record<
   // the navigator hosts the dialog; where the primary sidebar is hidden (the compact shell) it is shown first, as a click on its rail would
   'dialog.explorer': {
     state: 'normal',
-    script:
-      `(async () => { const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
-      `useShellLayout.getState().showActivity('project'); useShellLayout.getState().setPrimaryVisible(true); ` +
-      `const { runCommand } = await import('/src/commands/bus.ts'); ` +
-      `return runCommand('project.newProgram', { respectEnabled: true }); })()`,
+    script: page(
+      `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
+        `useShellLayout.getState().showActivity('project'); useShellLayout.getState().setPrimaryVisible(true); ` +
+        `return run('project.newProgram');`,
+    ),
   },
   'activity.plant.group': { command: 'view.showProject', state: 'scenes' },
   // the Assistant exists only while a provider is configured: the store the view reads says one is (no request is made)
@@ -788,11 +786,7 @@ async function captureCondition(
         `if (b && !b.disabled) b.click(); return true; })()`,
     );
   const run = async (command: string): Promise<string> =>
-    isNever(command)
-      ? 'refused'
-      : app.eval<string>(
-          `import('/src/commands/bus.ts').then(({ runCommand }) => runCommand(${JSON.stringify(command)}, { respectEnabled: true }))`,
-        );
+    isNever(command) ? 'refused' : app.eval<string>(page(`return run(${JSON.stringify(command)});`));
   const openFile = async (path: string): Promise<string> =>
     app.eval<string>(
       `(async () => { const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const state = useIDEStore.getState(); ` +

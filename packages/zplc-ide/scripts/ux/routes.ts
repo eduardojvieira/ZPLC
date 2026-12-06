@@ -48,13 +48,46 @@ export const PLANT_LESSON = 'motor-plant-feedback';
 export const STUB_RELEASE = { tag_name: 'v9.9.9', html_url: 'https://github.com/eduardojvieira/ZPLC/releases/tag/v9.9.9' };
 
 const js = JSON.stringify;
-/** A page script: an async body with `until(expression)` (polls for 30 s) and `click(selector)`; it answers 'ran' or a reason. */
+
+/**
+ * Every command a capture may run (AGENTS.md rule 8), in one list the guard checks before each run. `views` show a view, open a
+ * configuration editor or a dialog, or move through a lesson. `simulate` compile for a run, run, pause and stop, and only while the
+ * run target is the native simulation. `asksOnly` closes the project only to make its guard ask, so it runs only with two modified
+ * files, when the guard asks instead of closing. Anything else (save, delete, rename, deploy, connect, force, assistant connections)
+ * is refused.
+ */
+export const COMMANDS = {
+  views:
+    '^(view\\.|help\\.|project\\.(settings|tasks|io|network|communication|target|plantMap|newProgram)$|file\\.(new|preferences)$|' +
+    'build\\.generateSt$|learn\\.guide\\.(next|back)$)',
+  simulate: ['build.compile', 'debug.run', 'debug.pause', 'debug.stop'],
+  asksOnly: ['file.closeProject'],
+};
+type CommandList = { views: string; simulate: readonly string[]; asksOnly: readonly string[] };
+
+/** Why the guard refuses `command`, or null when it may run. Self-contained: the page runs its source. */
+export function refusal(command: string, state: { mode: string; modified: number }, list: CommandList): string | null {
+  if (list.simulate.includes(command)) return state.mode === 'simulate' ? null : `refused: ${command} runs only in the native simulation`;
+  if (list.asksOnly.includes(command))
+    return state.modified >= 2 ? null : `refused: ${command} runs only with two modified files, when its guard asks`;
+  return new RegExp(list.views).test(command) ? null : `refused: ${command} is not in the allow-list`;
+}
+
+/**
+ * A page script: an async body with `until(expression)` (polls for 30 s), `click(selector)`, `button(text)` and `run(command)`, the
+ * only way a capture runs a command: through the guard. It answers 'ran' or a reason.
+ */
 export const page = (body: string): string =>
   `(async () => { const until = async (test, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { ` +
   `try { const v = await test(); if (v) return v; } catch {} await new Promise((r) => setTimeout(r, 200)); } return null; }; ` +
   `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; ` +
   `}; ` +
   `const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === text && !b.disabled); ` +
+  `const run = async (command) => { const { runCommand, getCommandState } = await import('/src/commands/bus.ts'); ` +
+  `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
+  `const modified = [...useIDEStore.getState().loadedFiles.values()].filter((file) => file.isModified).length; ` +
+  `const why = (${refusal.toString()})(command, { mode: getCommandState().mode, modified }, ${js(COMMANDS)}); ` +
+  `return why ?? runCommand(command, { respectEnabled: true }); }; ` +
   `${body} })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 
@@ -63,24 +96,17 @@ const present = (selector: string) => `Boolean(document.querySelector(${js(selec
  * status line shows afterwards must be the native simulation, or the run is stopped and the route fails.
  */
 export const SIMULATE = page(
-  `const { runCommand, getCommandState } = await import('/src/commands/bus.ts'); ` +
-    `if (getCommandState().mode !== 'simulate') return 'refused: the run target is not the simulation'; ` +
-    `if (runCommand('build.compile', { respectEnabled: true }) !== 'ran') return 'the build did not run'; ` +
+  `const { getCommandState } = await import('/src/commands/bus.ts'); ` +
+    `const compiled = await run('build.compile'); if (compiled !== 'ran') return compiled; ` +
     `if (!(await until(() => getCommandState().compiled, 12000))) return 'the build did not finish'; ` +
-    `if (getCommandState().mode !== 'simulate') return 'refused: the run target is not the simulation'; ` +
-    `if (runCommand('debug.run', { respectEnabled: true }) !== 'ran') return 'Run did not run'; ` +
+    `const ran = await run('debug.run'); if (ran !== 'ran') return ran; ` +
     `const native = await until(() => document.querySelector('[data-connection="simulation-native"]') && ` +
     `getCommandState().vmState === 'running', 12000); ` +
-    `if (!native) { runCommand('debug.stop', { respectEnabled: true }); return 'the run is not the native simulation'; } ` +
+    `if (!native) { await run('debug.stop'); return 'the run is not the native simulation'; } ` +
     `return 'ran';`,
 );
 /** Pause, Stop: the session commands of the simulator, run only while the run target is the simulation. */
-export const simulatorCommand = (command: 'debug.pause' | 'debug.stop'): string =>
-  page(
-    `const { runCommand, getCommandState } = await import('/src/commands/bus.ts'); ` +
-      `if (getCommandState().mode !== 'simulate') return 'refused: the run target is not the simulation'; ` +
-      `return runCommand(${js(command)}, { respectEnabled: true });`,
-  );
+export const simulatorCommand = (command: 'debug.pause' | 'debug.stop'): string => page(`return run(${js(command)});`);
 
 /** Replaces the text of the open Monaco editor without saving it, as typing does: its tab shows it modified. */
 const typeInEditor = (text: string) =>
@@ -316,7 +342,7 @@ export const ROUTES: Route[] = [
         `2, 10000); ` +
         // the guard asks only while files are modified; with none it would close the project, so it is not asked then
         `if (!dirty) return 'fewer than two modified files: the guard would not ask'; ` +
-        `const { runCommand } = await import('/src/commands/bus.ts'); return runCommand('file.closeProject', { respectEnabled: true });`,
+        `return run('file.closeProject');`,
     ),
     marker: `document.querySelectorAll('[role="alertdialog"] [data-unsaved-changes-dialog] li').length >= 2`,
     after: escapeDialog,
@@ -343,10 +369,7 @@ export const ROUTES: Route[] = [
     surface: 'plant.live',
     state: 'live',
     launch: 'lesson',
-    script: page(
-      `const s = await (${SIMULATE}); if (s !== 'ran') return s; const { runCommand } = await import('/src/commands/bus.ts'); ` +
-        `return runCommand('view.plant', { respectEnabled: true });`,
-    ),
+    script: page(`const s = await (${SIMULATE}); if (s !== 'ran') return s; return run('view.plant');`),
   },
   {
     surface: 'learn.result',
