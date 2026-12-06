@@ -127,6 +127,10 @@ and version when the release is cut (see `RELEASING.md`).
 - In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
   start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
   Spanish. Only the screen changes: the scene file keeps every name as it was saved.
+- In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
+  **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
+  so the **Scenario** list shows its whole name. A test verdict puts its boundary badge below the sentence when both do
+  not fit, and the port types and the hint of a function-block monitor read with enough contrast.
 
 ### Breaking changes
 
