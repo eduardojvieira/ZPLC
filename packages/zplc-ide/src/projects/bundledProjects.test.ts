@@ -223,6 +223,12 @@ describe('bundled example projects', () => {
     expect(projectNames.length).toBeGreaterThanOrEqual(15);
   });
 
+  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime
+  it('gives every test of this file a timeout scaled to the system, never a bare number', () => {
+    const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+    expect(source.match(/(?:^|[,(])\s*\d[\d_]{3,}\s*,?\s*\)?;?\s*$/gm) ?? []).toEqual([]);
+  });
+
   for (const name of projectNames) {
     describe(name, () => {
       it('has a manifest that validates against zplc.schema.json', () => {
