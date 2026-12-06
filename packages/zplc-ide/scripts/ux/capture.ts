@@ -48,6 +48,7 @@ import {
   type Surface,
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
+import { SCENE_BOUNDS } from './sceneBounds';
 import {
   COMMANDS,
   COVERED,
@@ -471,8 +472,11 @@ export function sheet(area: string, captures: CaptureRecord[]): string {
   );
 }
 
-/** The editor tabs, the layout and the results panel of the open workbench, to go back to before each surface. */
-const BASELINE = `(async () => {
+/**
+ * The editor tabs, the layout, the results panel and the watch list of the open workbench, to go back to before each surface: a
+ * picture must not depend on the routes before it (UXV-003; the Instance monitor of editor.fbInstance adds its ports to the watch).
+ */
+export const BASELINE = `(async () => {
   const { useShellLayout } = await import('/src/store/useShellLayout.ts');
   const { useIDEStore } = await import('/src/store/useIDEStore.ts');
   const plain = (state) => Object.fromEntries(Object.entries(state).filter(([, value]) => typeof value !== 'function'));
@@ -481,9 +485,10 @@ const BASELINE = `(async () => {
     tabs: [...document.querySelectorAll('[id^="editor-tab-"]')].map((tab) => tab.id),
     layout: JSON.parse(JSON.stringify(plain(useShellLayout.getState()))),
     console: { activeConsoleTab: ide.activeConsoleTab, isConsoleCollapsed: ide.isConsoleCollapsed },
+    watch: [...ide.debug.watchVariables],
   };
 })()`;
-const RESET = (baseline: unknown) => `(async (baseline) => {
+export const RESET = (baseline: unknown) => `(async (baseline) => {
   const { useShellLayout } = await import('/src/store/useShellLayout.ts');
   const { useIDEStore } = await import('/src/store/useIDEStore.ts');
   // close every editor tab the open workbench did not have, with the close button beside it
@@ -498,6 +503,8 @@ const RESET = (baseline: unknown) => `(async (baseline) => {
   useSecondaryView.setState({ choice: null, inPrimary: false });
   useShellLayout.setState(baseline.layout);
   useIDEStore.setState(baseline.console);
+  useIDEStore.getState().clearWatchVariables();
+  for (const path of baseline.watch) useIDEStore.getState().addWatchVariable(path);
   await new Promise((resolve) => requestAnimationFrame(() => resolve(true)));
   for (const element of document.querySelectorAll('*'))
     if (element.scrollTop !== 0 || element.scrollLeft !== 0) element.scrollTo(0, 0);
@@ -728,6 +735,8 @@ async function captureCondition(
       throw new Error(`the 3D canvas never showed the scene in the picture of ${name}: ${facts} ${logged}`);
     }
     writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64'));
+    // where the camera of the picture draws the whole scene, for the framing detector (sceneBounds.ts)
+    if (hasCanvas) for (const why of await app.eval<string[]>(SCENE_BOUNDS)) notes.push(`${name}: the 3D scene is not measured: ${why}`);
     const page = await collect(false);
     const textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
     // the focus pass last, after the picture: focusing can open a tooltip. A key first (Shift, which closes nothing), so that
@@ -1057,6 +1066,20 @@ export async function runConditions(
   return result;
 }
 
+/**
+ * The conditions of a run: every Studio surface has the same covering set, and one launch per condition holds every surface in it.
+ * Without a Studio surface (`studio` false), the conditions a lesson is captured in, and those of the documentation site's pages
+ * chosen, so that a run of the site alone still takes its dark and high-contrast conditions.
+ */
+export function runConditionsOf(chosen: Surface[], studio: boolean): Condition[] {
+  const wanted = new Map<string, Condition>();
+  const surfaces = studio ? chosen : chosen.filter((surface) => sitePlan([surface]).length > 0);
+  const lessons = studio ? [] : [...lessonConditions('reading'), ...lessonConditions('exercise')];
+  for (const condition of [...lessons, ...surfaces.flatMap((surface) => conditionsFor(surface))])
+    if (!wanted.has(conditionName(condition))) wanted.set(conditionName(condition), condition);
+  return [...wanted.values()];
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
@@ -1143,18 +1166,7 @@ async function main(): Promise<void> {
   writeFileSync(fixtures.notArchive, 'this file is not a project archive\n');
   writeFileSync(fixtures.feed, JSON.stringify(STUB_RELEASE));
 
-  // every Studio surface has the same covering set; one launch per condition holds every surface in it
-  const seen = new Set<string>();
-  let conditions = chosen
-    .flatMap((surface) => conditionsFor(surface))
-    .filter((condition) => !seen.has(conditionName(condition)) && seen.add(conditionName(condition)));
-  // only lessons: just the conditions a lesson is captured in
-  if (reached.length === 0) {
-    const wanted = new Map(
-      ([...lessonConditions('reading'), ...lessonConditions('exercise')] as Condition[]).map((c) => [conditionName(c), c]),
-    );
-    conditions = [...wanted.values()];
-  }
+  let conditions = runConditionsOf(chosen, reached.length > 0);
   if (values.condition) conditions = conditions.filter((condition) => values.condition!.includes(conditionName(condition)));
   // one Vite server for the whole run, as run-journeys.ts has; every condition launches its own Electron against it
   const { startHarness } = await import('../journeyApp');

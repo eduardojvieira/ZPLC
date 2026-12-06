@@ -134,10 +134,18 @@ const typeInEditor = (text: string) =>
   `e.getDomNode()?.offsetParent)?.getModel(), 10000); ` +
   `if (!model) return 'no editor'; ` +
   `model.setValue(model.getValue() + ${js(text)});`;
-const notify = (items: Array<{ kind: string; status: string; title: string; details: string }>) =>
+/**
+ * Raises notifications as the app does: each title is the catalogue key of a real notification (Toolbar.tsx, deployFlow.ts,
+ * useProjectTests.ts), translated in the page into the language of the capture.
+ */
+const notify = (items: Array<{ kind: string; status: string; key: string; details: string }>) =>
   page(
     `const { useNotifications } = await import('/src/store/notifications.ts'); useNotifications.getState().clear(); ` +
-      `for (const item of ${js(items)}) useNotifications.getState().report(item); return 'ran';`,
+      `const { translate } = await import('/src/i18n/translate.ts'); ` +
+      `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en'; ` +
+      `for (const item of ${js(items)}) useNotifications.getState().report({ kind: item.kind, status: item.status, ` +
+      `details: item.details, title: translate(locale, item.key) }); ` +
+      `return 'ran';`,
   );
 const clearNotifications = page(
   `const { useNotifications } = await import('/src/store/notifications.ts'); useNotifications.getState().clear();`,
@@ -253,7 +261,7 @@ export const ROUTES: Route[] = [
   {
     surface: 'shell.notifications',
     state: 'one',
-    script: notify([{ kind: 'build', status: 'warning', title: 'Blinky built with 1 warning', details: 'problems' }]),
+    script: notify([{ kind: 'deploy', status: 'warning', key: 'notices.deploy.refused', details: 'output' }]),
     marker: `document.querySelectorAll('[data-notification]').length === 1`,
     after: clearNotifications,
   },
@@ -261,9 +269,9 @@ export const ROUTES: Route[] = [
     surface: 'shell.notifications',
     state: 'many',
     script: notify([
-      { kind: 'build', status: 'warning', title: 'Blinky built with 1 warning', details: 'problems' },
-      { kind: 'tests', status: 'cancelled', title: 'Tests cancelled', details: 'tests' },
-      { kind: 'connection', status: 'error', title: 'The simulator stopped', details: 'output' },
+      { kind: 'deploy', status: 'warning', key: 'notices.deploy.refused', details: 'output' },
+      { kind: 'tests', status: 'cancelled', key: 'notices.tests.cancelled', details: 'tests' },
+      { kind: 'connection', status: 'error', key: 'toolbarMsg.connectionFailed2', details: 'output' },
     ]),
     marker: `document.querySelectorAll('[data-notification]').length === 3`,
     after: clearNotifications,
@@ -271,7 +279,7 @@ export const ROUTES: Route[] = [
   {
     surface: 'shell.notifications',
     state: 'error',
-    script: notify([{ kind: 'build', status: 'error', title: 'The build failed: 2 errors', details: 'problems' }]),
+    script: notify([{ kind: 'build', status: 'error', key: 'toolbarMsg.buildFailed', details: 'problems' }]),
     marker: present('[data-notification][data-status="error"]'),
     after: clearNotifications,
   },

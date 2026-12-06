@@ -132,6 +132,15 @@ and version when the release is cut (see `RELEASING.md`).
 - In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
   start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
   Spanish. Only the screen changes: the scene file keeps every name as it was saved.
+- In the sequential function chart and function block diagram editors, a key typed right after inserting a step (S) or
+  moving the cursor is no longer lost: the canvas keeps the focus until the new element takes it, so S then F2 names the
+  new step at once.
+- In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
+  **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
+  so the **Scenario** list shows its whole name. A test verdict puts its boundary badge below the sentence when both do
+  not fit, and the port types and the hint of a function-block monitor read with enough contrast.
+- On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
+  search page, color mode name, admonition titles and new-tab link label read in Spanish.
 
 ### Breaking changes
 

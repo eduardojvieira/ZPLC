@@ -275,7 +275,9 @@ a {
   padding-inline: var(--zplc-gutter);
 }
 
+/* the brand keeps its width: the theme lets it shrink, and at 1024 px the Spanish labels cut "ZPLC" to "ZP…" */
 .navbar__brand {
+  flex-shrink: 0;
   margin-right: var(--zplc-space-6);
 }
 

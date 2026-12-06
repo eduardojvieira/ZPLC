@@ -131,6 +131,10 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       const selected = nodes.filter((node) => node.selected);
       if (selected.length === 1 && !prompt) {
         const id = selected[0]!.id;
+        // A node that loses the cursor can blur to the body while the canvas is rebuilt, before a frame gives the focus to the new
+        // one, and a key typed in that gap is lost: the canvas takes the focus now, in the handler of the key (nightly 47592425973)
+        const holder = document.activeElement?.closest('.react-flow__node');
+        if (holder && holder.getAttribute('data-id') !== id && wrapperRef.current?.contains(holder)) wrapperRef.current.focus();
         // The list that was just answered is still being removed in the first frame, and the canvas draws a new node hidden
         // until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds.
         const focus = (attempt: number) =>

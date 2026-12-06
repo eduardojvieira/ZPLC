@@ -4,7 +4,7 @@
  * its measures and defects. Nothing in it depends on the clock or the machine, so one page measured twice gives one text.
  */
 import { detectDefects, visibleRect, type Defect } from './detectors';
-import { lessonIdentifiers } from './identifiers';
+import { lessonIdentifiers, lessonNames } from './identifiers';
 import type { Measurement, Rect } from './measurement';
 
 export interface Surface {
@@ -177,6 +177,7 @@ export function captureRecord(
   canvases: Rect[] = [],
 ): CaptureRecord {
   const controls = measurement.elements.filter((element) => element.control && !element.disabled);
+  const lesson = surface.startsWith('lesson.') ? surface.slice('lesson.'.length).replace(/\.(reading|exercise)$/, '') : null;
   return {
     name,
     surface,
@@ -189,13 +190,22 @@ export function captureRecord(
       texts: measurement.elements.filter((element) => element.text).length,
       focusChecked: controls.filter((element) => element.focusRing !== null).length,
       focusUnchecked: controls.filter((element) => element.focusRing === null).length,
-      scene: measurement.scene === null ? 'none' : measurement.scene === 'unmeasured' ? 'unmeasured' : 'measured',
+      scene:
+        measurement.scene === null
+          ? 'none'
+          : measurement.scene === 'unmeasured'
+            ? 'unmeasured'
+            : measurement.scene.bounds === null
+              ? 'empty'
+              : 'measured',
     },
     // a lesson's own identifiers are words of neither language (lesson.<id>, or lesson.<id>.<kind>)
+    // only the documentation site is a document the window scrolls through; an app surface is judged by its window
     defects: detectDefects(
-      measurement,
+      surface.startsWith('site.') ? measurement : { ...measurement, page: undefined },
       undefined,
-      surface.startsWith('lesson.') ? lessonIdentifiers(surface.slice('lesson.'.length).replace(/\.(reading|exercise)$/, '')) : undefined,
+      lesson === null ? undefined : lessonIdentifiers(lesson),
+      lesson === null ? undefined : lessonNames(lesson),
     ),
     canvases,
     unchecked: measurement.elements

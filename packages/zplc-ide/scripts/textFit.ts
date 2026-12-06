@@ -5,7 +5,8 @@
  * It reports, one line each:
  * - clip: text cut by an ancestor that hides its overflow, without an ellipsis on the text's own box;
  * - spill: text that runs out of its box, or out of an ancestor's box, into whatever is next to it;
- * - word: a word broken across two lines because its box is narrower than the word;
+ * - word: a word broken across two lines because its box is narrower than the word, outside code, kbd and samp (a path, a URI or a
+ *   hash there is not a word and may wrap anywhere);
  * - control: a select, or a field's value or placeholder, wider than the room its padding and arrow leave (4 px of tolerance);
  * - scroll: the page itself (the root element) wider than the window, or a container that scrolls sideways, other than the
  *   deliberate scroll strips named by `scrollStrips` (selectors) and a pre or code block, which scrolls its code on its own
@@ -146,7 +147,7 @@ export function findTextOutOfBox(scrollStrips: string[]): string[] {
 
     // A word broken across two lines.
     const raw = node.textContent ?? '';
-    if (lines.length > 1 && raw.length < 300) {
+    if (lines.length > 1 && raw.length < 300 && !parent.closest('code, kbd, samp')) {
       const letter = document.createRange();
       let top: number | undefined;
       for (let index = 0; index < raw.length; index++) {

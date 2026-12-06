@@ -192,16 +192,20 @@ function InputRow({
   const locked = disabled || owned;
   const unread = row.value === null;
   return (
-    <tr data-input={input.path} className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-200)]">
-      <th scope="row" className="px-2 py-1 font-medium">
+    <tr data-input={input.path} className={ROW}>
+      <th scope="row" className={ROW_HEAD}>
         {input.path}
       </th>
-      <td className="px-2 py-1">{input.type}</td>
-      <td className="px-2 py-1 tabular-nums">{inputAddressLabel(input)}</td>
-      <td className="px-2 py-1 tabular-nums" data-input-value>
+      <td className={CELL} data-label={t('faceplate.colType')}>
+        {input.type}
+      </td>
+      <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colAddress')}>
+        {inputAddressLabel(input)}
+      </td>
+      <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colValue')} data-input-value>
         <Value type={input.type} value={row.value} forced={row.forced} t={t} />
       </td>
-      <td className="px-2 py-1">
+      <td className={CELL} data-label={t('faceplate.colSet')}>
         {input.type === 'BOOL' ? (
           <span className="inline-flex items-center gap-1">
             <Button
@@ -221,7 +225,7 @@ function InputRow({
           <NumberControl row={row} disabled={locked} onSet={(value) => onSet(input, value)} />
         )}
       </td>
-      <td className="px-2 py-1">
+      <td className={CELL} data-label={t('faceplate.colState')}>
         {row.plantFed && (
           <Tooltip content={t('u3Faceplate.fromPlantHint')}>
             <span tabIndex={0} data-from-plant="true" className="mr-2 text-[var(--color-accent-yellow)]">
@@ -236,7 +240,7 @@ function InputRow({
         )}
         <StateCell phase={row.phase} />
       </td>
-      <td className="px-2 py-1">
+      <td className={CELL} data-label={t('faceplate.colForce')}>
         <Checkbox
           label={t('faceplate.forceLabel', { name: input.name })}
           hideLabel
@@ -250,8 +254,18 @@ function InputRow({
   );
 }
 
-const TABLE_HEAD = 'border-b border-[var(--color-surface-700)] text-[var(--color-surface-400)]';
+const TABLE_HEAD = 'border-b border-[var(--color-surface-700)] text-[var(--color-surface-400)] @max-2xl:sr-only';
 const TH = 'px-2 py-1 font-medium';
+// Narrower than 42rem (a plant panel is 317-354 px), each row stacks: its name, then one line per cell led by the column name,
+// so Set, State and Force are reached without a sideways scroll. The column headers stay for a screen reader, and the drawn
+// column name has empty alternative text (`/ ""`) so it is not read a second time.
+const TABLE = 'w-full text-left text-xs @max-2xl:block';
+const BODY = '@max-2xl:block';
+const ROW = 'border-b border-[var(--color-surface-700)] text-[var(--color-surface-200)] @max-2xl:block @max-2xl:py-1';
+const ROW_HEAD = 'px-2 py-1 font-medium @max-2xl:block @max-2xl:break-all';
+const CELL =
+  'px-2 py-1 @max-2xl:flex @max-2xl:flex-wrap @max-2xl:items-center @max-2xl:gap-x-2 @max-2xl:before:w-20 ' +
+  "@max-2xl:before:shrink-0 @max-2xl:before:text-[var(--text-muted)] @max-2xl:before:content-[attr(data-label)_/_'']";
 
 // `relative` keeps the visually hidden words of the values inside this section: positioned against the window they would
 // lengthen the page whenever the panel is scrolled, and scrolling a control into view would then scroll the page.
@@ -281,7 +295,7 @@ export function Faceplate({
     <section
       aria-label={t('faceplate.title')}
       data-faceplate
-      className="relative mb-3 border border-[var(--color-surface-700)] bg-[var(--color-surface-900)] p-2"
+      className="@container relative mb-3 border border-[var(--color-surface-700)] bg-[var(--color-surface-900)] p-2"
     >
       <h3 className="text-xs font-medium text-[var(--color-surface-100)]">{t('faceplate.title')}</h3>
       <p className="mt-1 text-xs text-[var(--color-surface-400)]">{t('faceplate.intro')}</p>
@@ -299,7 +313,7 @@ export function Faceplate({
             </p>
           ) : (
             <div className="mt-1 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
+              <table className={TABLE}>
                 <caption className="sr-only">{t('faceplate.inputsCaption')}</caption>
                 <thead className={TABLE_HEAD}>
                   <tr>
@@ -326,7 +340,7 @@ export function Faceplate({
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={BODY}>
                   {inputs.map((row) => (
                     <InputRow key={row.input.path} row={row} disabled={disabled} onSet={onSet} onHold={onHold} onForce={onForce} />
                   ))}
@@ -341,7 +355,7 @@ export function Faceplate({
             </p>
           ) : (
             <div className="mt-1 overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-xs">
+              <table className={TABLE}>
                 <caption className="sr-only">{t('faceplate.outputsCaption')}</caption>
                 <thead className={TABLE_HEAD}>
                   <tr>
@@ -359,19 +373,19 @@ export function Faceplate({
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={BODY}>
                   {outputs.map((row) => (
-                    <tr
-                      key={row.output.path}
-                      data-output={row.output.path}
-                      className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-200)]"
-                    >
-                      <th scope="row" className="px-2 py-1 font-medium">
+                    <tr key={row.output.path} data-output={row.output.path} className={ROW}>
+                      <th scope="row" className={ROW_HEAD}>
                         {row.output.path}
                       </th>
-                      <td className="px-2 py-1">{row.output.type}</td>
-                      <td className="px-2 py-1 tabular-nums">{outputAddressLabel(row.output)}</td>
-                      <td className="px-2 py-1 tabular-nums" data-output-value>
+                      <td className={CELL} data-label={t('faceplate.colType')}>
+                        {row.output.type}
+                      </td>
+                      <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colAddress')}>
+                        {outputAddressLabel(row.output)}
+                      </td>
+                      <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colValue')} data-output-value>
                         <Value type={row.output.type} value={row.value} forced={row.forced} t={t} />
                       </td>
                     </tr>

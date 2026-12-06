@@ -67,15 +67,18 @@ export function TestVerdict({
     ok === false ? 'text-[var(--color-accent-red)]' : ok ? 'text-[var(--color-accent-green)]' : 'text-[var(--color-accent-yellow)]';
   return (
     <section data-test-verdict data-verdict={ok === null ? 'unfinished' : ok ? 'passed' : 'failed'} className="space-y-3">
-      <div className="flex items-start gap-2">
-        <Icon size={16} className={`${tone} mt-0.5 flex-shrink-0`} aria-hidden="true" />
-        <p
-          data-test-verdict-sentence
-          {...(live ? { role: 'status', 'aria-live': 'polite' as const } : {})}
-          className="min-w-0 font-medium text-[var(--color-surface-100)]"
-        >
-          {sentence}
-        </p>
+      {/* The badge wraps under the sentence when both do not fit: squeezed beside it, a word of the sentence spilled its box. */}
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="flex min-w-0 flex-[1_1_auto] items-start gap-2">
+          <Icon size={16} className={`${tone} mt-0.5 flex-shrink-0`} aria-hidden="true" />
+          <p
+            data-test-verdict-sentence
+            {...(live ? { role: 'status', 'aria-live': 'polite' as const } : {})}
+            className="min-w-0 font-medium text-[var(--color-surface-100)]"
+          >
+            {sentence}
+          </p>
+        </div>
         {boundary && (
           <span className="ml-auto shrink-0">
             <BoundaryBadge boundary={boundary} />
