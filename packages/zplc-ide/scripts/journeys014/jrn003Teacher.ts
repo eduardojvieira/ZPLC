@@ -134,7 +134,8 @@ export const journeysJrn003Teacher: Journey[] = [
           paths.length === view.paths.length &&
           view.paths.every((path) => paths.includes(path.title) && index.includes(path.title)),
         `Step 4: the home shows the paths ${JSON.stringify(paths)}; learn/index.md names ` +
-          `${JSON.stringify(view.paths.filter((path) => !index.includes(path.title)).map((path) => path.title))} nowhere, or a level is missing.`,
+          `${JSON.stringify(view.paths.filter((path) => !index.includes(path.title)).map((path) => path.title))} nowhere, ` +
+          'or a level is missing.',
       );
 
       // 5. The outline to hand out: the Course outline page of the documentation, which a browser prints; educators.md sends the
@@ -179,13 +180,10 @@ export const journeysJrn003Teacher: Journey[] = [
       await practice(app, FIRST);
       await app.until('the Guide of the lesson', async () => (await app.visible(css(`${GUIDE} [data-learn-check]`))) || undefined, 30_000);
       const guideText = () => app.eval<string>(`document.querySelector('${GUIDE}')?.innerText ?? ''`);
-      await app.until('the classroom notice in the Guide', async () => {
-        if ((await guideText()).includes(t('learn.solutionsHidden'))) return true;
-        // the notice sits with the hints: go on to the next stage, as a reader does
-        const next = `[...document.querySelectorAll('${GUIDE} button')].find((el) => /^(Next|Siguiente)/.test(el.textContent?.trim() ?? ''))`;
-        if (await app.clickable(next)) await app.click(next, 'the next stage');
-        return undefined;
-      });
+      await app.until(
+        'the classroom notice in the Guide',
+        async () => (await guideText()).includes(t('learn.solutionsHidden')) || undefined,
+      );
       assert(
         !(await app.visible(css(`${GUIDE} [data-learn-show-solution]`))),
         'Step 7: the Guide offers the reference solution while the classroom setting is on.',
