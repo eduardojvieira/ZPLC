@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { browserApp, closeBrowserApp, type BrowserApp } from '../../test/browser';
+import type { SidebarCase } from './sidebarHarness';
+
+// UXV-004 (F-086, F-087): the Plant activity fits the primary sidebar at its narrowest, 270 px, in headless Chromium over the real
+// kit CSS: the signals table and the rows of the parts list wrap instead of running out of the sidebar or scrolling it sideways.
+setDefaultTimeout(180_000);
+afterAll(closeBrowserApp);
+
+const HARNESS = `import('/src/plant/ui/sidebarHarness.tsx')`;
+const SCENES = join(import.meta.dir, '..', '..', '..', 'plant-scenes');
+const shipped = (key: string) => ({
+  key,
+  scene: readFileSync(join(SCENES, key, 'scene.json'), 'utf8'),
+  map: readFileSync(join(SCENES, key, 'plant-map.json'), 'utf8'),
+});
+
+interface Fit {
+  scrolls: boolean;
+  spills: string[];
+  rows: number;
+}
+
+/** Mounts the activity and says whether the sidebar scrolls sideways and which texts run out of it. */
+async function fit(app: BrowserApp, c: SidebarCase): Promise<Fit> {
+  await app.reload();
+  await app.eval(`${HARNESS}.then((h) => { h.mountSidebar(${JSON.stringify(c)}); return true; })`);
+  await app.until('the signals table', `document.querySelectorAll('#sidebar-harness [data-plant-signal-list] tbody tr').length > 0`);
+  return await app.eval<Fit>(
+    `(() => { const box = document.getElementById('sidebar-harness'); const edge = box.getBoundingClientRect(); ` +
+      `const spills = [...box.querySelectorAll('th, td, button, p, h3')].filter((e) => { const r = e.getBoundingClientRect(); ` +
+      `return r.right > edge.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.trim()); ` +
+      `return { scrolls: box.scrollWidth > box.clientWidth + 1, spills, ` +
+      `rows: box.querySelectorAll('[data-plant-signal-list] tbody tr').length }; })()`,
+  );
+}
+
+describe('the Plant activity in the primary sidebar (UXV-004)', () => {
+  for (const language of ['en', 'es'] as const) {
+    test(`F-086 F-087 the parts and the signals of a scene being edited fit 270 px (${language})`, async () => {
+      const app = await browserApp();
+      const result = await fit(app, { ...shipped('two-axis-assembly'), width: 270, language, editing: true });
+      expect(result.rows).toBeGreaterThan(0);
+      expect({ scrolls: result.scrolls, spills: result.spills }).toEqual({ scrolls: false, spills: [] });
+    });
+
+    test(`F-086 the bound signals of a scene fit 270 px (${language})`, async () => {
+      const app = await browserApp();
+      const result = await fit(app, { ...shipped('belt-to-sensor'), width: 270, language, editing: false });
+      expect(result.rows).toBeGreaterThan(0);
+      expect({ scrolls: result.scrolls, spills: result.spills }).toEqual({ scrolls: false, spills: [] });
+    });
+  }
+});
