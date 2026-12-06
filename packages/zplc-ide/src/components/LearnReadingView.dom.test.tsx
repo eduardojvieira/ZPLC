@@ -118,6 +118,36 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(buttons[0]!)).toBe(true);
   });
 
+  it('LRN-039 Shift+Tab from the first control wraps to the last', async () => {
+    const { user } = await open(WITH.id);
+    const buttons = dom.within(dialog()!).getAllByRole('button');
+    buttons[0]!.focus();
+    await user.tab({ shift: true });
+    expect(isFocused(buttons[buttons.length - 1]!)).toBe(true);
+  });
+
+  it('LRN-039 Tab and Shift+Tab never leave the view from a radio group or a link at its end', async () => {
+    const QUIZ =
+      "```quiz\nquestion: What is read at rest?\noptions:\n  - { text: 'TRUE', correct: true, feedback: 'Yes.' }\n" +
+      "  - { text: 'FALSE', feedback: 'No.' }\n```";
+    (WITH as { reading?: unknown }).reading = { ...PAGE, en: `## Hello page\n\nSee [the guide](https://example.com).\n\n${QUIZ}` };
+    const { user } = await open(WITH.id);
+    const view = dialog()!;
+    const starts = [dom.within(view).getByRole('radio', { name: 'TRUE' }), dom.within(view).getByRole('link', { name: 'the guide' })];
+    for (const start of starts) {
+      for (let step = 1; step < 8; step += 1) {
+        start.focus();
+        for (let press = 0; press < step; press += 1) await user.tab();
+        expect(view.contains(document.activeElement)).toBe(true);
+      }
+      start.focus();
+      for (let press = 0; press < 8; press += 1) {
+        await user.tab({ shift: true });
+        expect(view.contains(document.activeElement)).toBe(true);
+      }
+    }
+  });
+
   it('LRN-039 the lesson panel offers Read again, which reopens the page', async () => {
     const { user } = await open(WITH.id);
     await user.keyboard('{Escape}');

@@ -67,6 +67,29 @@ describe('Dialog (UX-001) in a DOM', () => {
     }
   });
 
+  it('keeps Tab inside the dialog from a roving radio group that ends it', async () => {
+    const { user } = dom.render(
+      <>
+        <Button>Behind</Button>
+        <Dialog open onClose={() => undefined} title="Pick one">
+          <input aria-label="Name" />
+          <div role="radiogroup" aria-label="Choice">
+            <Button role="radio" aria-checked tabIndex={0}>
+              One
+            </Button>
+            <Button role="radio" aria-checked={false} tabIndex={-1}>
+              Two
+            </Button>
+          </div>
+        </Dialog>
+      </>,
+    );
+    const dialog = dom.screen.getByRole('dialog');
+    dom.screen.getByRole('radio', { name: 'One' }).focus();
+    await user.tab();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
   it('a press on the scrim closes it', async () => {
     const { user } = dom.render(<Host />);
     await user.click(dom.screen.getByRole('button', { name: 'Open dialog' }));
