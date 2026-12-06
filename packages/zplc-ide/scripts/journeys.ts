@@ -130,7 +130,7 @@ async function unlockAllLessons(app: App): Promise<void> {
     `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
       `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
   );
-  await app.cdp.command('Page.reload');
+  await app.reload();
   await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
   // A page that was just reloaded has no focused element until the window has the focus again; a keyboard journey starts from there.
   await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -2058,7 +2058,7 @@ export const JOURNEYS: Journey[] = [
       );
 
       // 7. The window starts again: the progress is read back, the next lesson is open, Continue offers it.
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until('the Welcome screen', async () => (await app.visible(button('Learn', 'prefix'))) || undefined);
       await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
       await app.until(
@@ -4717,7 +4717,7 @@ export const JOURNEYS: Journey[] = [
       // What the page has fetched, as modules (the development host serves each one by its path). The page keeps the first
       // 250 resources unless told otherwise, so it is told to keep every one and loaded again from a clean start.
       await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(100000);' });
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until('the Welcome screen again', async () => (await app.eval<string | null>(WELCOME_TITLE)) === 'ZPLC' || undefined);
       const fetched = () => app.eval<string[]>(`performance.getEntriesByType('resource').map((entry) => entry.name)`);
       const has = async (pattern: RegExp) => (await fetched()).some((name) => pattern.test(name));
@@ -5967,7 +5967,7 @@ export const JOURNEYS: Journey[] = [
       assert((await serialUses()) === 0, `Learn used Web Serial ${await serialUses()} times.`);
 
       // 4. The choice is kept after a restart.
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until('the Welcome screen', async () => (await app.visible(button('Learn', 'prefix'))) || undefined);
       await countSerial();
       await app.click(button('Learn', 'prefix'), 'the Learn button on the Welcome screen');
@@ -6124,7 +6124,7 @@ export const JOURNEYS: Journey[] = [
           `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
             `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
         );
-        await app.cdp.command('Page.reload');
+        await app.reload();
         journeyLocale = 'es';
       }
       try {
@@ -6330,7 +6330,7 @@ export const JOURNEYS: Journey[] = [
           `window.__zplcBlocked = []; document.addEventListener('securitypolicyviolation', (event) => ` +
           `window.__zplcBlocked.push(event.blockedURI));`,
       });
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until(
         'the Welcome screen, loaded offline',
         async () => (await app.visible(button('Learn', 'prefix'))) || undefined,
@@ -7659,7 +7659,7 @@ export const JOURNEYS: Journey[] = [
         `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
           `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
       );
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until('the Welcome screen in Spanish', async () => (await app.visible(button('Abrir proyecto', 'contains'))) || undefined);
       const welcome = await app.eval<string>('document.body.innerText');
       assert(
@@ -8191,7 +8191,7 @@ export const JOURNEYS: Journey[] = [
           `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
             `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
         );
-        await app.cdp.command('Page.reload');
+        await app.reload();
       }
       // after a reload the old document answers for a moment: wait for the Preferences button and, in Spanish, the translated button
       const welcome = () =>
@@ -8225,7 +8225,7 @@ export const JOURNEYS: Journey[] = [
         );
       await themed();
       // the window starts again in the chosen theme, as it would on the next launch, so every view is created in it
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await welcome();
       await themed();
 
@@ -8282,7 +8282,7 @@ export const JOURNEYS: Journey[] = [
           `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
             `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
         );
-        await app.cdp.command('Page.reload');
+        await app.reload();
       }
       await app.until(
         `the Welcome screen in ${locale}`,
@@ -8345,7 +8345,7 @@ export const JOURNEYS: Journey[] = [
           `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
             `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
         );
-        await app.cdp.command('Page.reload');
+        await app.reload();
         journeyLocale = 'es';
       }
       try {
@@ -8499,7 +8499,7 @@ export const JOURNEYS: Journey[] = [
           `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
             `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
         );
-        await app.cdp.command('Page.reload');
+        await app.reload();
       }
       app.answer(project);
       await app.click(button(translate(board ?? 'en', 'welcome.open.title'), 'contains'), 'the Open project button');
@@ -8573,7 +8573,7 @@ export const JOURNEYS: Journey[] = [
               `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
                 `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
             );
-            await app.cdp.command('Page.reload');
+            await app.reload();
           }
           await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
           app.answer(project);

@@ -43,7 +43,7 @@ export const journeysW3: Journey[] = [
         `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
           `stored.settings ?? stored; target.unlockAllLessons = true; localStorage.setItem(key, JSON.stringify(stored)); })()`,
       );
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
       await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
       await app.cdp.command('Page.bringToFront');
