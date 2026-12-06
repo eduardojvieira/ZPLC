@@ -839,7 +839,10 @@ describe('Run while Build is building (JRN-008) in a DOM', () => {
 
   it('JRN-008 Run during a build that fails shows the error of that build', async () => {
     const failure = { code: 'UNKNOWN_IDENTIFIER', message: 'Undeclared variable Speed', path: 'src/main.st', line: 3, column: 2 };
-    const { compile, release } = await desktopProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { compile, release } = await desktopProject({
+      ok: false,
+      evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] },
+    });
     const { controller, calls } = simulatorController();
     const { user } = dom.render(<Toolbar debugController={controller} />);
     await startBuild(user);
