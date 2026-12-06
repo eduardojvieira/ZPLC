@@ -91,11 +91,12 @@ export function CloseProjectModal({ isOpen, busy, onConfirm, onSave, onCancel, i
   return (
     <AlertDialog
       open={isOpen}
-      title={t('closeProject.title')}
+      title={t('closeGuard.title.close')}
       description={t('closeProject.body')}
-      cancelLabel={t('closeProject.continue')}
-      secondary={{ label: t('closeProject.discard'), destructive: true, onSelect: onConfirm }}
-      actionLabel={busy ? t('common.saving') : t('closeProject.saveAll')}
+      size="md"
+      cancelLabel={t('common.cancel')}
+      secondary={{ label: t('closeGuard.discard.close'), destructive: true, onSelect: onConfirm }}
+      actionLabel={busy ? t('common.saving') : t('closeGuard.save.close')}
       busy={busy}
       onAction={onSave}
       onCancel={onCancel}

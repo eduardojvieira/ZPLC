@@ -208,7 +208,7 @@ describe('creation from the navigator (SHL-013)', () => {
     hasUnsavedChanges.mockReturnValue(true);
     dom.act(() => void runCommand('file.closeProject'));
     expect(closeProject).toHaveBeenCalledTimes(1);
-    await user.click(dom.screen.getByRole('button', { name: dom.t('closeProject.continue') }));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
     expect(closeProject).toHaveBeenCalledTimes(1);
     expect(dom.screen.queryByRole('alertdialog')).toBeNull();
   });

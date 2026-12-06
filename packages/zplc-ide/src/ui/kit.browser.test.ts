@@ -75,7 +75,7 @@ describe('the kit in a narrow container (UXV-004)', () => {
         app,
         360,
         `<div class="ui-dialog-footer">` +
-          ['Continue editing', 'Discard changes and close', 'Save all and close']
+          ['Cancel', 'Discard and close', 'Save all and close']
             .map((label) => `<button class="ui-button" data-variant="secondary" data-size="md">${label}</button>`)
             .join('') +
           '</div>',
