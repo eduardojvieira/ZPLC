@@ -134,6 +134,8 @@ and version when the release is cut (see `RELEASING.md`).
   **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
   so the **Scenario** list shows its whole name. A test verdict puts its boundary badge below the sentence when both do
   not fit, and the port types and the hint of a function-block monitor read with enough contrast.
+- On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
+  search page, color mode name, admonition titles and new-tab link label read in Spanish.
 
 ### Breaking changes
 
