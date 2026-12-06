@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PartView, PlantSceneFile } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
+import { scaleTime } from '../../../test/platformTime';
 import { snapshotBounds } from '../geometry';
 import { FAMILIES, modelBounds, MODELS, partModel, sensorMount } from './index';
 import { beltToSensor } from './models.fixtures';
@@ -39,6 +40,8 @@ describe('composed part models (VIS-014)', () => {
       expect(twice(pieces)).toEqual([]);
   });
 
+  // It builds a plant core for each of the 21 scenes: 38.3 s on the hosted macOS runner (nightly-quality 47592425973), over the
+  // scaled default of 37.5 s, so it carries its own bound.
   it('VIS-014 no model of a part of the 21 reference scenes draws two pieces in one place', async () => {
     for (const id of readdirSync(SCENES).sort()) {
       const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
@@ -53,7 +56,7 @@ describe('composed part models (VIS-014)', () => {
         core.dispose();
       }
     }
-  });
+  }, scaleTime(60_000));
 
   it('VIS-017 the bounds of the scene hold every piece: legs and posts down to the floor, the beam to its end', async () => {
     const v = await plant.views();
