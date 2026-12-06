@@ -9,6 +9,8 @@
  *   smallest and the largest), at 1280 by 720: each quality level in light, each display mode at medium, and reduced motion.
  * - Every frame is measured as UXV-004 asks (XR-20): does the opening camera hold the scene whole (sceneHold)? A frame that does
  *   not is a `scene-framing` defect of the run.
+ * - The colour scenes (XR-21): colour-separation (red and blue items) and tank-level-control (a stack light), at 1280 by 720, in dark
+ *   and in high contrast at medium, so a reviewer can tell whether colour still carries its meaning there.
  * - Software rendering: every frame of the tool is drawn by SwiftShader, so the whole set is software-rendered; a software GPU starts
  *   at the level chooseInitialQuality gives it (low), which is the low frame of each reduced scene. The manifest says so in a note.
  */
@@ -29,6 +31,7 @@ export const SHAPES: ReadonlyArray<readonly [number, number]> = [
   [1920, 1080],
 ];
 export const REDUCED_SCENES: readonly string[] = [SHIPPED.smallest, SHIPPED.largest];
+export const COLOUR_SCENES: readonly string[] = ['colour-separation', 'tank-level-control'];
 export const UXV_3D_AREA = 'The 3D view: scenes and conditions';
 const STATE = 'working';
 const SOFTWARE_LEVEL = chooseInitialQuality({ webgl2: true, rendererString: 'Google SwiftShader', maxTextureSize: 8192 });
@@ -54,7 +57,10 @@ export function uxvShots(scenes: readonly string[]): UxvShot[] {
       ...(['light', 'dark', 'high-contrast'] as const).map((mode) => shot(scene, 1280, 720, mode, 'medium')),
       shot(scene, 1280, 720, 'light', 'medium', true),
     ]);
-  return [...new Map([...all, ...reduced].map((entry) => [entry.name, entry])).values()];
+  const colour = scenes
+    .filter((scene) => COLOUR_SCENES.includes(scene))
+    .flatMap((scene) => (['dark', 'high-contrast'] as const).map((mode) => shot(scene, 1280, 720, mode, 'medium')));
+  return [...new Map([...all, ...reduced, ...colour].map((entry) => [entry.name, entry])).values()];
 }
 
 /** A pixel is the scene when a channel differs from the floor (the median colour of the frame) by more than this. */
@@ -109,17 +115,21 @@ function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
   return { scene, defects: hold.held ? [] : [{ kind: 'scene-framing', where: 'the opening camera', detail }] };
 }
 
-/** Draws every shot with `shoot` (a PNG data URL back); a shot that throws is recorded as not reached and the run goes on. */
+/**
+ * Draws every shot with `shoot` (a PNG data URL back), or only those `only` keeps; a shot that throws is recorded as not reached and
+ * the run goes on.
+ */
 export async function runUxvSet(
   scenes: readonly string[],
   out: string,
   shoot: (spec: ShotSpec) => Promise<string>,
   log: (line: string) => void = () => undefined,
+  only: (shot: UxvShot) => boolean = () => true,
 ): Promise<{ captures: CaptureRecord[]; failed: Array<{ surface: string; reason: string }> }> {
   prepareOut(out);
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
-  for (const { name, scene, condition, spec } of uxvShots(scenes)) {
+  for (const { name, scene, condition, spec } of uxvShots(scenes).filter(only)) {
     let png: string;
     try {
       png = await shoot(spec);
