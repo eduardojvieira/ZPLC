@@ -5429,9 +5429,9 @@ export const JOURNEYS: Journey[] = [
 
       await flip('SensorWest', 'FALSE', 'TRUE');
       await flip('Enable', 'FALSE', 'TRUE');
-      await app.click(css('input[aria-label="Value of Setpoint"]'));
+      await app.click(css('input[aria-label="Value of Plant.Setpoint"]'));
       await app.type('1234');
-      await app.click(button('Set Setpoint'));
+      await app.click(button('Set Plant.Setpoint'));
       await patiently(
         'Setpoint to read 1234',
         async () =>
@@ -7898,7 +7898,7 @@ export const JOURNEYS: Journey[] = [
       await outputIs('Lamp', 'FALSE');
 
       // The switch, with the pointer: the change shows as pending or applied beside the input and the output follows the scan.
-      await app.click(button('Gate: FALSE'));
+      await app.click(button('Panel.Gate: FALSE'));
       await patiently(
         'the change of Gate to be shown',
         async () => (await app.visible(css('[data-input="Panel.Gate"] [data-input-phase]'))) || undefined,
@@ -7911,21 +7911,21 @@ export const JOURNEYS: Journey[] = [
       await outputIs('Lamp', 'FALSE');
 
       // The push button, with the pointer: TRUE while it is held and FALSE when it is let go.
-      const { x, y } = await centre('button[aria-label="Hold Bell"]');
+      const { x, y } = await centre('button[aria-label="Hold Panel.Bell"]');
       await app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
       await app.cdp.command('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
       await outputIs('Ring', 'TRUE');
       await app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
       await outputIs('Ring', 'FALSE');
       // The push button, with the keyboard alone: Space held and let go.
-      await focus('button[aria-label="Hold Bell"]');
+      await focus('button[aria-label="Hold Panel.Bell"]');
       await key('keyDown');
       await outputIs('Ring', 'TRUE');
       await key('keyUp');
       await outputIs('Ring', 'FALSE');
 
       // The slider of a 16-bit integer, with the keyboard: its type gives the range, so End is the top of the range.
-      await focus('input[aria-label="Slider for Dial"]');
+      await focus('input[aria-label="Slider for Panel.Dial"]');
       await app.press('End');
       await outputIs('Echo', '32767');
       await app.press('Home');
@@ -7934,8 +7934,8 @@ export const JOURNEYS: Journey[] = [
       await outputIs('Echo', '-32767');
 
       // A 32-bit input has no slider (its type gives no range to point at) and a number box with Set, typed with the keyboard.
-      assert(!(await app.visible(css('input[aria-label="Slider for Scale"]'))), 'A DINT should have no slider.');
-      await focus('input[aria-label="Value of Scale"]');
+      assert(!(await app.visible(css('input[aria-label="Slider for Panel.Scale"]'))), 'A DINT should have no slider.');
+      await focus('input[aria-label="Value of Panel.Scale"]');
       await app.type('100000');
       await app.press('Enter');
       await outputIs('Total', '100000');
@@ -7953,9 +7953,9 @@ export const JOURNEYS: Journey[] = [
         );
         throw new Error(`${error.message}: the faceplate says "${await reason()}"; the toolbar has ${toolbar}`);
       });
-      assert(!(await app.clickable(button('Gate: FALSE'))), 'The switch should be disabled while the simulation is not running.');
+      assert(!(await app.clickable(button('Panel.Gate: FALSE'))), 'The switch should be disabled while the simulation is not running.');
       assert(
-        !(await app.clickable(css('button[aria-label="Hold Bell"]'))),
+        !(await app.clickable(css('button[aria-label="Hold Panel.Bell"]'))),
         'The push button should be disabled while the simulation is not running.',
       );
     },
