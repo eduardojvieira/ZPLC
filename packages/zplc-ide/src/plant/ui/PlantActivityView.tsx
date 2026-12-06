@@ -21,6 +21,9 @@ import { SceneChooser } from './SceneChooser';
 import { sceneTitle } from '../text/describe';
 import { refValue, useProjectSceneTexts, useProjectScenes } from './usePlantSession';
 
+/** The cells of the signals table: a little air between the columns, every cell read from its top. */
+const CELLS = '[&_:is(th,td)]:py-0.5 [&_:is(th,td)]:pr-2 [&_:is(th,td)]:align-top';
+
 /** A signal or program point that may break after each `.` or `_` and nowhere else (UXV F-086: never inside a word). */
 const breakable = (text: string) => text.split(/(?<=[._])/).flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
 
@@ -119,10 +122,7 @@ export function PlantActivityView() {
         ) : (
           // Two columns, so it fits the sidebar at its narrowest (UXV F-086): the type and the direction go under the name, and a
           // long name or point breaks after a `.` or `_`, never inside a word.
-          <table
-            data-plant-signal-list
-            className="w-full text-left text-[length:var(--font-size-label)] [&_:is(th,td)]:py-0.5 [&_:is(th,td)]:pr-2 [&_:is(th,td)]:align-top"
-          >
+          <table data-plant-signal-list className={`w-full text-left text-[length:var(--font-size-label)] ${CELLS}`}>
             <thead>
               <tr>
                 <th scope="col">{t('plant.activity.colSignal')}</th>
