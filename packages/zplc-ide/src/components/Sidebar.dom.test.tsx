@@ -68,6 +68,8 @@ describe('Explorer (UX-012, IDE-004) in a DOM', () => {
     // the toolbar grows with a wrapped name rather than holding a fixed height that would cut its second line
     expect(toolbar.className).not.toMatch(/(^|\s)h-10(\s|$)/);
     expect(toolbar.className).toContain('min-h-10');
+    // it breaks after an underscore, between the words of the name, before it breaks inside a word
+    expect(name.innerHTML).toBe('ld_<wbr>alarm_<wbr>latch_<wbr>starter');
   });
 
   it('a click on a file opens it and a click on a folder toggles it', async () => {
