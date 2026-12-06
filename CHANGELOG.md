@@ -167,6 +167,9 @@ and version when the release is cut (see `RELEASING.md`).
   search page, color mode name, admonition titles and new-tab link label read in Spanish.
 - After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
   flight keeps the focus; otherwise the focus moves to the bar's control as before.
+- The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
+  configured. In 2.0 it was the **Agent** tab of the panel under the editor.
+- With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
 
 ### Breaking changes
 
