@@ -593,12 +593,20 @@ describe('the glossary in the Spanish docs and catalogue', () => {
       'docs/i18n/es/x.md:4: "starter" (starter, use "proyecto inicial")',
     ]);
   });
-  test('a term marked docs:false is checked in the lessons only', () =>
-    expect(
-      docsGlossaryProblems(page('Pulse el botón Ejecutar.\n'), [
-        { concept: 'push button', en: 'push button', es: 'pulsador', forbidden: { en: [], es: ['botón'] }, docs: false },
-      ]),
-    ).toEqual([]));
+  test('a term marked docs:false is checked in the lessons only', () => {
+    const terms = [{ concept: 'push button', en: 'push button', es: 'pulsador', forbidden: { en: [], es: ['botón'] }, docs: false }];
+    expect(docsGlossaryProblems(page('Pulse el botón Ejecutar.\n'), terms)).toEqual([]);
+    const lessonText = { text: { en: text(), es: text({ summary: 'Pulse el botón de marcha.' }, 'Pulse Comprobar.') } };
+    expect(offending(base([lesson('a', lessonText)], { terms }))).toEqual(['a:glossary']);
+  });
+  test('"escalón" in its step sense is allowed, the ladder rung is not (glossary-terms.json)', () => {
+    const terms = (JSON.parse(readFileSync(new URL('./glossary-terms.json', import.meta.url), 'utf8')) as { terms: Term[] }).terms;
+    expect(docsGlossaryProblems(page('La respuesta al escalón de un PID, con una entrada en escalón.\n'), terms)).toEqual([]);
+    expect(docsGlossaryProblems(page('Un escalón de consigna.\n'), terms)).toEqual([]);
+    expect(docsGlossaryProblems(page('Abra el escalón 3 del programa.\n'), terms)).toEqual([
+      'docs/i18n/es/x.md:1: "escalón" (rung, use "peldaño")',
+    ]);
+  });
   test('a pending page passes while its word occurs, and must leave the list once it is gone', () => {
     const pending = [{ page: 'docs/i18n/es/x.md', word: 'programa inicial', source: 'src/x.ts' }];
     const problems = docsGlossaryProblems(page('El programa inicial.\n'), [starter]);
