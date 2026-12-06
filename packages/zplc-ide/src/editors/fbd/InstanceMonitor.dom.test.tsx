@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { isFocused, setupDom, stubProjectLoader } from '../../test/dom';
+import { CONTRAST_PAIRS, THEME_IDS, contrastResults } from '../../theme/tokens';
 
 const dom = await setupDom();
 await stubProjectLoader();
@@ -49,5 +50,22 @@ describe('Function-block instance monitor (UX-001, UX-025) in a DOM', () => {
     }
     expect(dom.screen.getByText(dom.t('editors.fbd.offline'))).toBeTruthy();
     expect(isFocused(document.body)).toBe(false);
+  });
+
+  // UXV F-043: the type captions and the auto-added hint were coloured with --color-surface-500, a rule token (2.12:1).
+  it('colours the port types and the auto-added hint with a text token that reads at 4.5:1 on the dialog in every theme', () => {
+    dom.render(<InstanceMonitor instanceName="Timer1" blockType="TON" onClose={() => undefined} />);
+    const quiet = [...dom.screen.getAllByText('BOOL'), dom.screen.getByText(dom.t('editors.fbd.autoAdded'))];
+    for (const element of quiet) {
+      const fg = /text-\[var\((--[\w-]+)\)\]/.exec(element.className)?.[1];
+      const failing = THEME_IDS.flatMap((theme) =>
+        ['--color-surface-700', '--color-surface-800'].filter((bg) => {
+          const declared = CONTRAST_PAIRS.some((pair) => pair.fg === fg && pair.bg === bg);
+          const ok = contrastResults(theme).some(({ pair, ok: holds }) => pair.fg === fg && pair.bg === bg && holds);
+          return !declared || !ok;
+        }),
+      );
+      expect({ text: element.textContent, fg, failing }).toEqual({ text: element.textContent, fg, failing: [] });
+    }
   });
 });

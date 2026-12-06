@@ -130,6 +130,10 @@ and version when the release is cut (see `RELEASING.md`).
 - In the sequential function chart and function block diagram editors, a key typed right after inserting a step (S) or
   moving the cursor is no longer lost: the canvas keeps the focus until the new element takes it, so S then F2 names the
   new step at once.
+- In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
+  **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
+  so the **Scenario** list shows its whole name. A test verdict puts its boundary badge below the sentence when both do
+  not fit, and the port types and the hint of a function-block monitor read with enough contrast.
 
 ### Breaking changes
 

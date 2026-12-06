@@ -211,3 +211,36 @@ describe('one owner per input on the faceplate (PLS-007, LNK-006)', () => {
     expect(tag(html, HOLD)).toContain('disabled=""');
   });
 });
+
+/** UXV F-045: in a 317-354 px plant panel the input table was 640 px wide, so Set, State and Force sat behind a sideways scroll. */
+describe('the faceplate in a narrow panel (UXV-004)', () => {
+  const tables = (html: string) =>
+    [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map(([table]) => ({
+      headers: [...table.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map((match) => match[1]),
+      rows: [...table.matchAll(/<tr data-(?:input|output)=[\s\S]*?<\/tr>/g)].map(([tr]) =>
+        [...tr.matchAll(/<td[^>]*>/g)].map(([td]) => /data-label="([^"]*)"/.exec(td)?.[1]),
+      ),
+    }));
+
+  it('names its column on every cell, so a row that stacks in a narrow panel still says what Set, State and Force are', () => {
+    const html = render({ inputs: [row(), row({ input: { path: 'Plant.Setpoint', type: 'INT' } })], outputs: [outputRow()] });
+    const [inputs, outputs] = tables(html);
+    for (const table of [inputs!, outputs!]) {
+      expect(table.rows.length).toBeGreaterThan(0);
+      for (const cells of table.rows) expect(cells).toEqual(table.headers.slice(1));
+    }
+  });
+
+  it('draws the column name of a stacked cell as visual-only text, so a screen reader does not hear it on top of the header', () => {
+    const html = render({ inputs: [row()], outputs: [outputRow()] });
+    const labelled = [...html.matchAll(/<td[^>]*data-label="[^"]*"[^>]*>/g)].map(([td]) => /class="([^"]*)"/.exec(td)?.[1] ?? '');
+    expect(labelled.length).toBeGreaterThan(0);
+    // `content: attr(data-label) / ""`: the empty alternative text keeps the label out of the accessible name.
+    for (const classes of labelled) expect(classes).toMatch(/content-\[attr\(data-label\)_\/_(?:''|&#x27;&#x27;)\]/);
+  });
+
+  it('gives no table a fixed width wider than the panel, so every column and Force are reached without a sideways scroll', () => {
+    const html = render({ inputs: [row()], outputs: [outputRow()] });
+    expect(html.match(/min-w-\[\d+px\]/g) ?? []).toEqual([]);
+  });
+});
