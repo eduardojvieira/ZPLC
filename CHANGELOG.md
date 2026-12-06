@@ -24,7 +24,7 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
-- Notifications start under the document tabs, so they no longer cover the split and Maximise buttons. When the
+- Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the
   toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
   region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
   button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
