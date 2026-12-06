@@ -266,6 +266,43 @@ describe('a difference is traced to the elements under its changed pixels, and l
     });
   });
 
+  // an edge between a black half and a white half, its pixels of the border drawn grey, as text and borders are smoothed
+  const edge = (border: number, blocks: Block[] = []) =>
+    decodePng(
+      png(120, 60, 0, [
+        { x: 61, y: 0, width: 59, height: 60, level: 255 },
+        { x: 60, y: 0, width: 1, height: 60, level: border },
+        ...blocks,
+      ]),
+    );
+
+  test('a border pixel of an edge drawn a little lighter or darker is antialias, its region traced as any other', () => {
+    expect(classifyDifference(edge(100), edge(140), [], boxes)).toEqual({
+      kind: 'antialias',
+      live: [],
+      regions: [{ rect: { x: 60, y: 0, width: 1, height: 60 }, under: 'main' }],
+    });
+  });
+
+  test('the same small change in a flat area, or a large change on the edge, is to explain', () => {
+    expect(classifyDifference(edge(100), edge(100, [{ x: 20, y: 20, width: 1, height: 1, level: 40 }]), [], boxes)).toMatchObject({
+      kind: 'to explain',
+      regions: [{ rect: { x: 20, y: 20, width: 1, height: 1 }, under: 'main' }],
+    });
+    expect(classifyDifference(edge(100), edge(250), [], boxes)).toMatchObject({ kind: 'to explain' });
+  });
+
+  test('antialias next to a change to explain does not hide it: the whole difference is to explain', () => {
+    const both = edge(140, [{ x: 20, y: 20, width: 1, height: 1, level: 40 }]);
+    expect(classifyDifference(edge(100), both, [], boxes)).toMatchObject({
+      kind: 'to explain',
+      regions: [
+        { rect: { x: 60, y: 0, width: 1, height: 60 }, under: 'main' },
+        { rect: { x: 20, y: 20, width: 1, height: 1 }, under: 'main' },
+      ],
+    });
+  });
+
   test('identical pictures have nothing to classify', () => {
     expect(classifyDifference(picture(), picture(), [clock], boxes)).toEqual({ kind: 'same' });
   });

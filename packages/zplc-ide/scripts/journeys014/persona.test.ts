@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { setupDom } from '../../src/test/dom';
 import type { App } from '../journeyApp';
@@ -22,14 +26,14 @@ describe('the persona of the golden journeys speaks the language of the run', ()
   });
 
   test('the expected texts come from the catalogue of the language the interface shows', async () => {
-    const english = persona(untouchable, 'en');
+    const english = persona(untouchable, '/no-root', 'en');
     expect(english.ui('welcome.open.title')).toBe('Open project');
     // an English run switches nothing
     await english.speakChosenLanguage();
     expect(english.ui('u2Tests.runOne', { id: 'belt-to-sensor' })).toBe('Run belt-to-sensor');
 
     // a Spanish run speaks English until it has switched the language in Preferences
-    const spanish = persona(untouchable, 'es');
+    const spanish = persona(untouchable, '/no-root', 'es');
     expect(spanish.locale).toBe('es');
     expect(spanish.ui('welcome.open.title')).toBe('Open project');
   });
@@ -71,5 +75,32 @@ describe('a text on screen is traced back to its catalogue key', () => {
     expect(keysOf('Una prueba falló una comprobación', 'es')).toContain('notices.tests.assertion');
     expect(keysOf('La conexión funciona (12 ms).', 'es')).toEqual(['assistant.test.ok']);
     expect(keysOf('La conexión funciona (12 ms).', 'en')).toEqual([]);
+  });
+});
+
+describe('a project opens the same way on the development host and on the packaged app', () => {
+  test('from Recent projects: the folder put first in the recent projects of the profile, the window loaded again, its entry clicked', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'persona-'));
+    const project = mkdtempSync(join(root, 'project-'));
+    mkdirSync(join(root, 'profile'));
+    const kept = { id: 'k', path: '/elsewhere', lastOpenedAt: 1 };
+    writeFileSync(join(root, 'profile', 'zplc-recent-projects.v1.json'), JSON.stringify({ schemaVersion: 1, projects: [kept] }));
+    const done: string[] = [];
+    const app = {
+      cdp: { command: async (method: string) => void done.push(method) },
+      answer: () => {
+        throw new Error('the persona used the folder dialog hook');
+      },
+      click: async (target: string) => void done.push(target),
+      until: async () => true,
+      visible: async () => true,
+      note: () => undefined,
+    } as unknown as App;
+    await persona(app, root, 'en').openFolder(project);
+    const id = createHash('sha256').update(realpathSync(project), 'utf8').digest('hex');
+    const recent = JSON.parse(readFileSync(join(root, 'profile', 'zplc-recent-projects.v1.json'), 'utf8'));
+    expect(recent.projects.map((entry: { id: string }) => entry.id)).toEqual([id, 'k']);
+    expect(done[0]).toBe('Page.reload');
+    expect(done[1]).toContain(`[data-recent-project="${id}"] button`);
   });
 });
