@@ -8,7 +8,7 @@ import { setupDom } from '../../src/test/dom';
 import type { App } from '../journeyApp';
 import { decodePng } from '../ux/compare';
 import type { ElementMeasure } from '../ux/measurement';
-import { classifyDifference, coverage, journeysReport, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
+import { classifyDifference, coverage, journeysReport, pageBoxes, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
 
 await setupDom();
 
@@ -268,6 +268,33 @@ describe('a difference is traced to the elements under its changed pixels, and l
 
   test('identical pictures have nothing to classify', () => {
     expect(classifyDifference(picture(), picture(), [clock], boxes)).toEqual({ kind: 'same' });
+  });
+});
+
+describe('the elements live by nature are found on the page', () => {
+  test('the time of an Output line, the latency, the caret, the 3D canvas and the endpoint of the scripted model are live', () => {
+    document.body.innerHTML = `
+      <div data-output-level="normal"><div><label>Detailed output</label><span data-output-hidden>1 hidden</span></div>
+        <div><svg></svg><span>[11:00:01]</span><span>Opened project</span></div></div>
+      <div data-assistant-settings><input value="http://127.0.0.1:39139"><input value="mock-plc-1"><p role="status">The connection works (21 ms).</p></div>
+      <div class="monaco-editor"><div class="cursor"></div></div><canvas data-plant-canvas></canvas>`;
+    const real = Element.prototype.getBoundingClientRect;
+    // happy-dom has no layout: every element gets a box
+    Element.prototype.getBoundingClientRect = () => ({ x: 1, y: 2, width: 3, height: 4 }) as DOMRect;
+    try {
+      const { live, landmarks } = pageBoxes();
+      expect(live.map((box) => box.name)).toEqual([
+        'Output clock',
+        'connection time',
+        'editor caret',
+        '3D canvas',
+        'endpoint of the scripted model',
+      ]);
+      expect(live[0]!.rect).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+      expect(landmarks.map((box) => box.name)).toEqual(['.monaco-editor', '[data-plant-canvas]']);
+    } finally {
+      Element.prototype.getBoundingClientRect = real;
+    }
   });
 });
 
