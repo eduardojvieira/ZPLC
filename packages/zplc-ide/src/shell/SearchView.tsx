@@ -133,7 +133,8 @@ export function SearchView() {
                         className="h-auto w-full justify-start gap-2 py-0.5 pl-5 pr-2 text-left font-mono"
                       >
                         <span className="text-[var(--color-surface-400)] tabular-nums">{place(match) ?? match.line}</span>
-                        <span className="truncate">
+                        {/* The whole line, wrapped: a cut line could hide its match (UXV F-089). */}
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           {match.text.slice(0, match.start)}
                           <mark>{match.text.slice(match.start, match.start + match.length)}</mark>
                           {match.text.slice(match.start + match.length)}
