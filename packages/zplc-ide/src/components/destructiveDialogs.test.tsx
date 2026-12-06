@@ -35,7 +35,7 @@ describe('UX-020 destructive file and project actions use the alert dialog', () 
     expect(labels(out)).toEqual(['Cancel', 'Delete folder']);
   });
 
-  it('UX-020 closing a project with unsaved changes offers cancel, discard and save as an alert dialog (UXV F-078)', () => {
+  it('UX-020 closing a project with unsaved changes offers continue, discard and save as an alert dialog', () => {
     const out = renderToStaticMarkup(<CloseProjectModal isOpen busy={false} onConfirm={noop} onSave={noop} onCancel={noop} />);
     expect(out).toContain('role="alertdialog"');
     expect(labels(out)).toEqual(['Cancel', 'Discard and close', 'Save all and close']);
