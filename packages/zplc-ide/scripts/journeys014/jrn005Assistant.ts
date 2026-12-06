@@ -131,7 +131,14 @@ async function setPrompt(app: App, prompt: string): Promise<void> {
 async function inMode(app: App, you: Persona, mode: 'ask' | 'edit' | 'debug'): Promise<void> {
   if (!(await app.visible(css(assistant())))) await you.palette('view.agent', 'command.view.agent');
   await app.until('the Assistant view', async () => (await app.visible(css(assistant()))) || undefined);
-  await app.click(css(`#agent-mode-${mode}`), `the ${mode} mode`);
+  const choice = css(`#agent-mode-${mode}`);
+  // a person closes a notice that lies over the button (seen in es: the notice of the failed test over Ask); the table says so
+  const close = css('[data-notification] > div:first-child > button[aria-label]');
+  if (!(await app.clickable(choice)) && (await app.clickable(close))) {
+    app.note(`a notice covered the ${mode} mode of the Assistant: closed`);
+    await app.click(close, 'the close button of the notice');
+  }
+  await app.click(choice, `the ${mode} mode`);
 }
 
 /** Reviews the proposal and waits for the review document to accept it, with its difference shown and nothing written. */
