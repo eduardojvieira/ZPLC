@@ -247,4 +247,11 @@ describe('interface budget of the U3 surfaces (plan-u3 Task Q1)', () => {
       "en lesson 1366x768: the plant document's toolbar was not on screen",
     ]);
   });
+
+  it('sets every U3 target in the shipped targets file, so --check judges the lesson (owner: after the visual wave)', async () => {
+    const shipped = (await Bun.file(new URL('./interfaceBudget.targets.json', import.meta.url)).json()) as BudgetTargets;
+    expect(Object.keys(shipped.lesson ?? {}).sort()).toEqual(
+      ['checkShown', 'guideControls', 'plantToolbarControls', 'plantToolbarRunControls', 'railItems'].sort(),
+    );
+  });
 });
