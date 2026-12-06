@@ -138,6 +138,18 @@ describe('each step of a golden journey is captured and measured', () => {
     expect(app.scripts.filter((script) => script.includes('jrn-step-still')).length).toBe(3 * 2);
   });
 
+  test('a step waits for the page to hold still: pictures are taken until two in a row show the same', async () => {
+    const folder = cacheFolder('dev-en');
+    const app = fakeApp([]);
+    const pictures = [png(4, 4, 90), png(4, 4, 120), png(4, 4, 120)];
+    app.cdp.command = (async () => ({ data: (pictures.shift() ?? png(4, 4, 120)).toString('base64') })) as App['cdp']['command'];
+    await stepShot(app, 4, 1, 'the project open', { ZPLC_JOURNEY_CAPTURE: folder });
+    expect(pictures).toHaveLength(0);
+    const [record] = (JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as { captures: StepRecord[] }).captures;
+    expect(record!.settle).toMatchObject({ settled: true, pictures: 3 });
+    expect(decodePng(readFileSync(join(folder, 'j4-s01.png'))).data[0]).toBe(120);
+  });
+
   test('a step already captured in the folder is refused: a run never overwrites a picture', async () => {
     const folder = cacheFolder('dev-en');
     const env = { ZPLC_JOURNEY_CAPTURE: folder };
@@ -315,21 +327,36 @@ describe('the elements live by nature are found on the page', () => {
         <div><svg></svg><span>[11:00:01]</span><span>Opened project</span></div></div>
       <div data-assistant-settings><input value="http://127.0.0.1:39139"><input value="mock-plc-1">
         <p role="status">The connection works (21 ms).</p></div>
-      <div class="monaco-editor"><div class="cursor"></div></div><canvas data-plant-canvas></canvas>`;
+      <div class="monaco-editor"><div class="cursor"></div><span class="inline-debug-value-true">Lamp=TRUE</span></div>
+      <canvas data-plant-canvas></canvas>
+      <button id="console-tab-trace">Trace <span>12</span></button>
+      <section><div data-status-line><span role="status"><span>Running slower than real time</span></span></div></section>
+      <div id="editor-panel" style="overflow: auto">Preferences of this computer</div>`;
     const real = Element.prototype.getBoundingClientRect;
     // happy-dom has no layout: every element gets a box
     Element.prototype.getBoundingClientRect = () => ({ x: 1, y: 2, width: 3, height: 4 }) as DOMRect;
+    const panel = document.getElementById('editor-panel')!;
+    Object.defineProperties(panel, { scrollHeight: { value: 1890 }, clientHeight: { value: 700 }, scrollTop: { value: 40 } });
     try {
-      const { live, landmarks } = pageBoxes();
+      const { live, landmarks, scrolls } = pageBoxes();
       expect(live.map((box) => box.name)).toEqual([
         'Output clock',
         'connection time',
         'editor caret',
         '3D canvas',
+        'inline live values',
+        'Trace sample count',
+        'operational status',
         'endpoint of the scripted model',
       ]);
       expect(live[0]!.rect).toEqual({ x: 1, y: 2, width: 3, height: 4 });
-      expect(landmarks.map((box) => box.name)).toEqual(['.monaco-editor', '[data-plant-canvas]']);
+      expect(landmarks.map((box) => box.name)).toEqual(['.monaco-editor', '[data-plant-canvas]', '#editor-panel', '[data-status-line]']);
+      // a landmark keeps its text, so a region can be traced to a text that differs between two pictures
+      expect(landmarks.find((box) => box.name === '#editor-panel')?.text).toBe('Preferences of this computer');
+      // and an element that scrolls keeps its scroll, so a scrollbar that differs is read from both pages
+      expect(scrolls).toEqual([
+        { name: 'div#editor-panel', rect: { x: 1, y: 2, width: 3, height: 4 }, top: 40, height: 1890, client: 700 },
+      ]);
     } finally {
       Element.prototype.getBoundingClientRect = real;
     }
@@ -368,13 +395,21 @@ describe('the report sets each step of the development host against the same ste
 
   test('one row per step says same or differs with its measure, the detector records of each run and an explanation to write', () => {
     const folder = cacheFolder('trial');
-    run(join(folder, 'dev-en'), { 'j4-s01': 100, 'j4-s02': 100, 'j5-s01': 100, 'j5-s03': 100 }, { 'j4-s02': 'button[data-dev]' });
-    run(join(folder, 'packaged-en'), { 'j4-s01': 100, 'j4-s02': 180, 'j5-s02': 100, 'j5-s03': 120 }, { 'j4-s02': 'button[data-packaged]' });
+    run(
+      join(folder, 'dev-en'),
+      { 'j4-s01': 100, 'j4-s02': 100, 'j4-s03': 100, 'j5-s01': 100, 'j5-s03': 100 },
+      { 'j4-s02': 'button[data-dev]' },
+    );
+    run(
+      join(folder, 'packaged-en'),
+      { 'j4-s01': 100, 'j4-s02': 180, 'j4-s03': 101, 'j5-s02': 100, 'j5-s03': 120 },
+      { 'j4-s02': 'button[data-packaged]' },
+    );
     run(join(folder, 'dev-en-repeat'), { 'j4-s01': 100, 'j4-s02': 140, 'j5-s01': 100 });
 
     const result = journeysReport(folder);
 
-    expect(result).toMatchObject({ same: 1, live: 1, toExplain: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
+    expect(result).toMatchObject({ same: 1, live: 1, rasterization: 1, toExplain: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
     const report = readFileSync(join(folder, 'differences.md'), 'utf8');
     expect(report).toContain('| j4-s01 | step j4-s01 | same |');
     const row = report.split('\n').find((line) => line.startsWith('| j4-s02 | step j4-s02 |'))!;
@@ -383,7 +418,18 @@ describe('the report sets each step of the development host against the same ste
       'contrast button[data-dev]',
       'contrast button[data-packaged]',
       '(0,0 4x4) under button[data-save]',
-      'to explain |',
+      // the cause of each region, and whether the same region also differs between two development runs
+      'to explain: (0,0 4x4) to explain: up to 80 of 255 on 16 pixels; also differs dev vs dev |',
+    ]);
+    expect(report).toMatch(/\| j4-s03 .*\| rasterization: \(0,0 4x4\) rasterization: at most 1 of 255 on 16 pixels, invisible \|$/m);
+    // every region of a difference has its crop (dev, packaged, their difference) on a sheet of at most 8
+    expect(readdirSync(join(folder, 'crops')).sort()).toEqual([
+      'en-01.html',
+      'en-j4-s02-1.png',
+      'en-j4-s03-1.png',
+      'index.html',
+      'repeat-01.html',
+      'repeat-j4-s02-1.png',
     ]);
     expect(report).toContain('| j5-s03 | step j5-s03 | differs: 16 pixels');
     expect(report).toMatch(/\| j5-s03 .*\| live: Output clock \|$/m);
@@ -393,7 +439,7 @@ describe('the report sets each step of the development host against the same ste
     // two development runs of one build differ where the content is live: shown, never hidden
     expect(report).toContain('## Run to run: dev-en against dev-en-repeat');
     expect(report).toMatch(
-      /\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain \|/,
+      /\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain: \(0,0 4x4\) to explain: up to 40 of 255 on 16 pixels \|/,
     );
     // the coverage of the seven, with what is missing
     expect(report).toContain('| preferences | j4-s01 |');
