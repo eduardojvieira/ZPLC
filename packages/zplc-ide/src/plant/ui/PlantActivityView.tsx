@@ -117,13 +117,15 @@ export function PlantActivityView() {
         {signals.length === 0 ? (
           <p>{t('plant.activity.noSignals')}</p>
         ) : (
-          // Fits the sidebar at its narrowest (UXV F-086): a long name or point breaks after a `.` or `_`, a word never.
-          <table data-plant-signal-list className="w-full text-left text-[length:var(--font-size-label)]">
+          // Two columns, so it fits the sidebar at its narrowest (UXV F-086): the type and the direction go under the name, and a
+          // long name or point breaks after a `.` or `_`, never inside a word.
+          <table
+            data-plant-signal-list
+            className="w-full text-left text-[length:var(--font-size-label)] [&_:is(th,td)]:py-0.5 [&_:is(th,td)]:pr-2 [&_:is(th,td)]:align-top"
+          >
             <thead>
               <tr>
                 <th scope="col">{t('plant.activity.colSignal')}</th>
-                <th scope="col">{t('plant.activity.colType')}</th>
-                <th scope="col">{t('plant.activity.colDirection')}</th>
                 <th scope="col">{t('plant.activity.colBinding')}</th>
               </tr>
             </thead>
@@ -131,11 +133,19 @@ export function PlantActivityView() {
               {signals.map((signal) => {
                 const point = bound[signal.name]?.point;
                 const io = point === undefined ? undefined : [...ioMap.inputs, ...ioMap.outputs].find((entry) => entry.path === point);
+                const direction = signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor');
                 return (
                   <tr key={signal.name} data-signal={signal.name}>
-                    <th scope="row">{breakable(signal.name)}</th>
-                    <td>{signal.type}</td>
-                    <td>{signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor')}</td>
+                    <th scope="row">
+                      {breakable(signal.name)}
+                      <span className="block font-normal text-[var(--text-tertiary)]">
+                        <span className="sr-only">{t('plant.activity.colType')} </span>
+                        {signal.type}
+                        {' · '}
+                        <span className="sr-only">{t('plant.activity.colDirection')} </span>
+                        {direction}
+                      </span>
+                    </th>
                     <td>
                       <BindingState signal={signal} point={point} found={io?.type} />
                     </td>

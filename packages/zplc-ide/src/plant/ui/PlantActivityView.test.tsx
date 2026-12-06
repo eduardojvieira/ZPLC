@@ -65,9 +65,12 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
     const rows = [...table.querySelectorAll('tbody tr')];
     expect(rows.length).toBeGreaterThan(0);
     const first = rows[0]!;
-    expect(first.querySelectorAll('td')[0]!.textContent).toMatch(/BOOL|INT|REAL/);
-    expect(['Command', 'Sensor']).toContain(first.querySelectorAll('td')[1]!.textContent!);
-    expect(first.querySelectorAll('td')[2]!.textContent).toContain(dom.t('plantEditor.unbound'));
+    // UXV F-086: the type and the direction are under the name (the row header), the binding is the one data cell.
+    const heading = first.querySelector('th[scope="row"]')!.textContent!;
+    expect(heading).toMatch(/BOOL|INT|REAL/);
+    expect(heading).toMatch(/Command|Sensor/);
+    expect(first.querySelectorAll('td')).toHaveLength(1);
+    expect(first.querySelector('td')!.textContent).toContain(dom.t('plantEditor.unbound'));
     view.unmount();
     showScene(true);
     const bound = dom.render(<PlantActivityView />);
