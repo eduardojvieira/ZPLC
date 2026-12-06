@@ -13,6 +13,8 @@
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import type { NewConsoleEntry } from '../store/consoleEntries';
 import { t } from '../i18n';
+import { useAppSettings } from '../store/useAppSettings';
+import { useIDEStore } from '../store/useIDEStore';
 
 export type BreakpointSyncTarget = Pick<IDebugAdapter, 'clearBreakpoints' | 'setBreakpoint'>;
 
@@ -97,9 +99,9 @@ export function describeBreakpointSyncFailure(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   // native_runtime_session.c refuses every breakpoint.* request while more than one task is configured.
   if (message.includes('requires an unambiguous task')) {
-    return 'the runtime accepts breakpoints only in a program with one task, and this program has several';
+    return t('debugger.breakpointsOneTask');
   }
-  return `the runtime refused them (${message})`;
+  return t('debugger.breakpointsRefused', { message });
 }
 
 export interface BreakpointSyncReportSinks {
@@ -111,14 +113,27 @@ export interface BreakpointSyncReportSinks {
  * Tell the owner what a round did. Only a round that sent something speaks: a skipped one changed
  * nothing, a stale one belongs to an adapter that is gone. With no dots there is nothing to be inactive.
  */
+/** Stops the reason of the last round from following the language; a new round replaces it. */
+let followLanguage: (() => void) | undefined;
+
 export function reportBreakpointSync(outcome: BreakpointSyncOutcome | null, sinks: BreakpointSyncReportSinks): void {
   if (!outcome?.sent) return;
+  followLanguage?.();
+  followLanguage = undefined;
   if (!outcome.error || outcome.pcs.length === 0) {
     sinks.setBreakpointsInactiveReason(null);
     return;
   }
-  const reason = describeBreakpointSyncFailure(outcome.error);
+  const error = outcome.error;
+  let reason = describeBreakpointSyncFailure(error);
   sinks.setBreakpointsInactiveReason(reason);
+  // UXV F-091: the kept reason is said again in the new language, while the store still holds the one this round set.
+  followLanguage = useAppSettings.subscribe((state, previous) => {
+    if (state.settings.language === previous.settings.language) return;
+    if (useIDEStore.getState().debug.breakpointsInactiveReason !== reason) return;
+    reason = describeBreakpointSyncFailure(error);
+    sinks.setBreakpointsInactiveReason(reason);
+  });
   sinks.addConsoleEntry({
     type: 'warning',
     message: t('debugger.breakpointsInactive', { reason }),

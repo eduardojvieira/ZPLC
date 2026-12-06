@@ -101,7 +101,7 @@ function reportViewState(editor: MonacoEditor.editor.IStandaloneCodeEditor): voi
 
 export function CodeEditor({ fileId, content, language, onChange, readOnly = false }: CodeEditorProps): React.ReactElement {
   const { effectiveTheme } = useTheme();
-  const { t } = useT();
+  const { t, locale } = useT();
   const editorRef = useRef<MonacoEditor.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   // Decorations belong to a model, and each open file keeps its own model.
@@ -331,7 +331,20 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
 
     // Apply decorations
     decorationsRef.current.set(model, editor.deltaDecorations(decorationsRef.current.get(model) ?? [], newDecorations));
-  }, [breakpoints, breakpointsInactiveReason, currentLine, debugMap, editorReady, fileId, fileName, isCurrentFile, isPaused, modelPath]);
+    // `locale`: the hover text is in the interface language, so a language switch redraws it (UXV F-091).
+  }, [
+    breakpoints,
+    breakpointsInactiveReason,
+    currentLine,
+    debugMap,
+    editorReady,
+    fileId,
+    fileName,
+    isCurrentFile,
+    isPaused,
+    locale,
+    modelPath,
+  ]);
 
   // A kept model can be older than the store (the file changed while its tab was hidden): bring it up to date when shown.
   useEffect(() => {

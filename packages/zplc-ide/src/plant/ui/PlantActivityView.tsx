@@ -21,12 +21,19 @@ import { SceneChooser } from './SceneChooser';
 import { sceneTitle } from '../text/describe';
 import { refValue, useProjectSceneTexts, useProjectScenes } from './usePlantSession';
 
+/** The cells of the signals table: a little air between the columns, every cell read from its top. */
+const CELLS = '[&_:is(th,td)]:py-0.5 [&_:is(th,td)]:pr-2 [&_:is(th,td)]:align-top';
+
+/** A signal or program point that may break after each `.` or `_` and nowhere else (UXV F-086: never inside a word). */
+const breakable = (text: string) => text.split(/(?<=[._])/).flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
+
 /** What a signal's binding is, said in words and marked by a glyph (VIS-003: never colour alone). */
 function BindingState({ signal, point, found }: { signal: PlantSignalDef; point: string | undefined; found: string | undefined }) {
   const { t } = useT();
   if (point === undefined) return <>{'○ ' + t('plantEditor.unbound')}</>;
-  if (found !== undefined && found !== signal.type) return <>{'⚠ ' + t('plant.activity.mismatch', { point, found, type: signal.type })}</>;
-  return <>{'● ' + t('plantEditor.bound', { point })}</>;
+  if (found !== undefined && found !== signal.type)
+    return <>{breakable('⚠ ' + t('plant.activity.mismatch', { point, found, type: signal.type }))}</>;
+  return <>{breakable('● ' + t('plantEditor.bound', { point }))}</>;
 }
 
 export function PlantActivityView() {
@@ -113,12 +120,12 @@ export function PlantActivityView() {
         {signals.length === 0 ? (
           <p>{t('plant.activity.noSignals')}</p>
         ) : (
-          <table data-plant-signal-list>
+          // Two columns, so it fits the sidebar at its narrowest (UXV F-086): the type and the direction go under the name, and a
+          // long name or point breaks after a `.` or `_`, never inside a word.
+          <table data-plant-signal-list className={`w-full text-left text-[length:var(--font-size-label)] ${CELLS}`}>
             <thead>
               <tr>
                 <th scope="col">{t('plant.activity.colSignal')}</th>
-                <th scope="col">{t('plant.activity.colType')}</th>
-                <th scope="col">{t('plant.activity.colDirection')}</th>
                 <th scope="col">{t('plant.activity.colBinding')}</th>
               </tr>
             </thead>
@@ -126,11 +133,19 @@ export function PlantActivityView() {
               {signals.map((signal) => {
                 const point = bound[signal.name]?.point;
                 const io = point === undefined ? undefined : [...ioMap.inputs, ...ioMap.outputs].find((entry) => entry.path === point);
+                const direction = signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor');
                 return (
                   <tr key={signal.name} data-signal={signal.name}>
-                    <th scope="row">{signal.name}</th>
-                    <td>{signal.type}</td>
-                    <td>{signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor')}</td>
+                    <th scope="row">
+                      {breakable(signal.name)}
+                      <span className="block font-normal text-[var(--text-tertiary)]">
+                        <span className="sr-only">{t('plant.activity.colType')} </span>
+                        {signal.type}
+                        {' · '}
+                        <span className="sr-only">{t('plant.activity.colDirection')} </span>
+                        {direction}
+                      </span>
+                    </th>
                     <td>
                       <BindingState signal={signal} point={point} found={io?.type} />
                     </td>

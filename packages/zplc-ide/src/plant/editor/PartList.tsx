@@ -85,7 +85,8 @@ export function PartList(props: PartListProps) {
             const note = `${idPrefix}plant-editor-problems-${p.id}`;
             return (
               <li key={p.id} data-part={p.id} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
+                {/* Wraps in a narrow sidebar (UXV F-087): the actions go under the part instead of running out. */}
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant={p.id === selection ? 'primary' : 'secondary'}
                     aria-pressed={p.id === selection}

@@ -223,7 +223,7 @@ export function EditorGroup({
         </div>
         <p className="text-[var(--color-surface-100)] text-lg font-medium">{PLC_LANGUAGES[lang as PLCLanguage]?.fullName || lang}</p>
         <p className="text-[var(--color-surface-400)] text-sm mt-1">{message}</p>
-        {activeFile && <p className="text-[var(--color-surface-500)] text-xs mt-3 font-mono">{activeFile.name}</p>}
+        {activeFile && <p className="text-[var(--text-tertiary)] text-xs mt-3 font-mono">{activeFile.name}</p>}
       </div>
     </div>
   );

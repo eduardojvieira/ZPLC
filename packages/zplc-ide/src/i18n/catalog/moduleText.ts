@@ -62,6 +62,10 @@ export const moduleTextEn = {
   'archive.invalid-request': 'The request was not valid. Try again.',
   'debugger.breakpointsInactive':
     'Breakpoints are not active: {reason}. The dots stay in the editor, but the program will not stop at them.',
+  'debugger.breakpointsOneTask': 'the runtime accepts breakpoints only in a program with one task, and this program has several',
+  'debugger.breakpointsRefused': 'the runtime refused them ({message})',
+  'debugger.breakpointAt': 'Breakpoint at line {line}',
+  'debugger.breakpointAtInactive': 'Breakpoint at line {line} is not active: {reason}',
   'debugger.stepUnavailable': 'Step unavailable',
   'debugger.resumeUnavailable': 'Resume unavailable',
   'debugger.pauseUnavailable': 'Pause unavailable',
@@ -378,6 +382,10 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'archive.invalid-request': 'La solicitud no era válida. Inténtelo de nuevo.',
   'debugger.breakpointsInactive':
     'Los puntos de interrupción no están activos: {reason}. Los puntos permanecen en el editor, pero el programa no se detendrá en ellos.',
+  'debugger.breakpointsOneTask': 'el runtime acepta puntos de interrupción solo en un programa con una tarea, y este programa tiene varias',
+  'debugger.breakpointsRefused': 'el runtime los rechazó ({message})',
+  'debugger.breakpointAt': 'Punto de interrupción en la línea {line}',
+  'debugger.breakpointAtInactive': 'El punto de interrupción de la línea {line} no está activo: {reason}',
   'debugger.stepUnavailable': 'Paso no disponible',
   'debugger.resumeUnavailable': 'Reanudar no disponible',
   'debugger.pauseUnavailable': 'Pausa no disponible',

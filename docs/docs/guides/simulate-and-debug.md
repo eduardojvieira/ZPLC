@@ -62,6 +62,8 @@ END_PROGRAM
 
 A breakpoint can also sit on an Instruction List line, a Ladder rung, an FBD block, and an SFC step or transition. The debug map relates the machine instructions to the element you edited.
 
+Breakpoints need a program with one task. In a project with more than one task the runtime refuses them: the dots stay hollow and **Output** says that the runtime accepts breakpoints only in a program with one task.
+
 ## 3. What each control keeps
 
 | Control              | Output image                      | Forces  | The cycle                                                         |

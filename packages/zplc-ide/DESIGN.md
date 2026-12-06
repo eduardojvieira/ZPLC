@@ -208,7 +208,7 @@ The Guide is the lesson in the secondary sidebar. From the top: the header (titl
 
 ### Plant activity and plant map
 
-The Plant view of the rail holds the scene chooser, the parts catalogue while a scene is edited, and the signals of the scene as a table whose binding column is a glyph and words (○ not bound, ● bound, ⚠ type mismatch), never colour alone. The plant map is a configuration editor of the editor area: the signals with Bind and Unbind, the problems of the map as buttons that focus their row (also published to the Problems tab under Plant), Create declarations, and Save the plant map. An input that a running plant sets is marked "From the plant" in the faceplate and the Watch table; the faceplate sets it by hand only once it is forced.
+The Plant view of the rail holds the scene chooser, the parts catalogue while a scene is edited, and the signals of the scene as a table whose binding column is a glyph and words (○ not bound, ● bound, ⚠ type mismatch), never colour alone; the type and the direction sit under the name, so the table fits the sidebar at its narrowest, and a name or a program point breaks only after a `.` or `_`. The plant map is a configuration editor of the editor area: the signals with Bind and Unbind, the problems of the map as buttons that focus their row (also published to the Problems tab under Plant), Create declarations, and Save the plant map. An input that a running plant sets is marked "From the plant" in the faceplate and the Watch table; the faceplate sets it by hand only once it is forced.
 
 ### Active tab and selection
 
