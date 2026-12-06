@@ -57,8 +57,8 @@ describe('the error of a failed region (UXV F-042, F-055)', () => {
     await openAt(app, 1366, 768, 'es');
     await app.eval(`window.dispatchEvent(new CustomEvent('zplc:inject-render-fault', { detail: 'Toolbar' })); true`);
     await app.until('the toolbar error', `document.querySelector('[data-region-error="Toolbar"]') !== null`);
-    const text = await app.eval<string>(`document.querySelector('[data-region-error="Toolbar"]').innerText`);
-    expect(text).toContain('La barra de herramientas dejó de funcionar');
-    expect(text).not.toContain('Toolbar');
+    // The first paragraph is the product's own text; the second is the message of the injected (development-only) fault.
+    const title = await app.eval<string>(`document.querySelector('[data-region-error="Toolbar"] p').textContent`);
+    expect(title).toBe('La barra de herramientas dejó de funcionar');
   });
 });

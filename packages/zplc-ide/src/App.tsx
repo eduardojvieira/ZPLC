@@ -212,7 +212,7 @@ function App() {
       <ActionConfirmHost />
       <UpdateNoticeBanner />
       {/* Unified Toolbar */}
-      <ErrorBoundary region="Toolbar">
+      <ErrorBoundary region="Toolbar" inline>
         <DevFaultProbe region="Toolbar" />
         <Toolbar debugController={debugController} />
       </ErrorBoundary>
