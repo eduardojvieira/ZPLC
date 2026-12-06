@@ -11,7 +11,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Plus, Search, X, Trash2, Eye, AlertTriangle, LoaderCircle } from 'lucide-react';
 import { SIGNAL_TEXT_CLASS, signalTone } from '../theme/signalTone';
 import { useIDEStore } from '../store/useIDEStore';
-import { buildDebugWatchRows } from './debugWatchRows';
+import { buildDebugWatchRows, type WatchRowError } from './debugWatchRows';
 import { WATCH_FORCE_STATE, type WatchVariable } from '../runtime/debugAdapter';
 import { confirmForce, confirmForceChange, confirmRelease, confirmReleaseAll, proceedAfterConfirmation } from './physicalActions';
 import {
@@ -39,6 +39,12 @@ function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, f
   if (state === WATCH_FORCE_STATE.FORCED) return t('panel.watch.forceHint.forced');
   if (!forceable) return t('panel.watch.forceHint.waiting');
   return t('panel.watch.forceHint.force');
+}
+
+/** Why a row has no value, in the language of the interface. */
+function rowErrorText(t: ReturnType<typeof useT>['t'], error: WatchRowError, path: string): string {
+  if (error === 'notFound') return t('panel.watch.error.notFound', { path });
+  return t(error === 'noPath' ? 'panel.watch.error.noPath' : 'panel.watch.error.noDebugMap');
 }
 
 /**
@@ -547,7 +553,7 @@ export function DebugWatchPanel({
                       ) : result.loading ? (
                         <span className="text-[var(--color-surface-400)]">...</span>
                       ) : result.error ? (
-                        <Tooltip content={result.error}>
+                        <Tooltip content={rowErrorText(t, result.error, path)}>
                           <span tabIndex={0} className={`${SIGNAL_TEXT_CLASS.fault} text-xs`}>
                             {result.exists ? '???' : t('workbench.watch.notAvailable')}
                           </span>
