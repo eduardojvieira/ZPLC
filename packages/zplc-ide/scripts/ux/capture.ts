@@ -1028,6 +1028,28 @@ export interface ConditionRun {
   parts?: Record<string, number>;
 }
 
+const firstLine = (error: unknown) => (error instanceof Error ? error.message : String(error)).split('\n')[0];
+
+/**
+ * One launch group other than the shared workbench (F-063): a launch that fails is started once more, on a fresh profile (each
+ * captureCondition makes its own), before its surfaces and lessons are marked failed; the notes say it was relaunched and why.
+ */
+export async function captureGroup(what: string, planned: string[], launch: () => Promise<ConditionRun>): Promise<ConditionRun> {
+  let note: string;
+  try {
+    return await launch();
+  } catch (error) {
+    note = `${what} was relaunched once with a fresh profile: ${firstLine(error)}`;
+  }
+  try {
+    const run = await launch();
+    return { ...run, notes: [note, ...(run.notes ?? [])] };
+  } catch (error) {
+    const reason = `${what} failed: ${firstLine(error)}`;
+    return { captures: [], failed: planned.map((surface) => ({ surface, reason })), notes: [note], parts: {} };
+  }
+}
+
 export interface RunResult {
   captures: CaptureRecord[];
   /** The pages pictured in parts, by capture name. */
@@ -1199,20 +1221,15 @@ async function main(): Promise<void> {
           const mine = ofGroup(group).filter(inCondition);
           const first = group.kind === 'main' && !group.gl;
           if (mine.length === 0 && lessonsOf(group).length === 0) continue;
-          try {
-            const one = await captureCondition(condition, mine, surfaces, fixtures, out, { harness, scratch }, lessonsOf(group), group);
-            all.captures.push(...one.captures);
-            all.failed.push(...one.failed);
-            all.notes!.push(...(one.notes ?? []));
-            Object.assign(all.parts!, one.parts ?? {});
-          } catch (error) {
-            // the shared workbench failing is the condition failing; another launch failing fails only its own surfaces
-            if (first) throw error;
-            const what = group.gl ? 'the launch with software GL' : `the ${group.kind} launch`;
-            const reason = `${what} failed: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`;
-            all.failed.push(...mine.map((entry) => ({ surface: entry.surface.id, reason })));
-            all.failed.push(...lessonsOf(group).map((lesson) => ({ surface: `lesson.${lesson.id}`, reason })));
-          }
+          const launch = () => captureCondition(condition, mine, surfaces, fixtures, out, { harness, scratch }, lessonsOf(group), group);
+          // the shared workbench failing is the condition failing; another launch failing fails only its own surfaces
+          const what = group.gl ? 'the launch with software GL' : `the ${group.kind} launch`;
+          const planned = [...mine.map((entry) => entry.surface.id), ...lessonsOf(group).map((lesson) => `lesson.${lesson.id}`)];
+          const one = first ? await launch() : await captureGroup(what, planned, launch);
+          all.captures.push(...one.captures);
+          all.failed.push(...one.failed);
+          all.notes!.push(...(one.notes ?? []));
+          Object.assign(all.parts!, one.parts ?? {});
         }
         if (site) {
           const pages = await captureSite(sites, surfaces, condition, site.url, out, scratch);
