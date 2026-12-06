@@ -56,9 +56,10 @@ suma de verificación está en `SHA256SUMS` y el nivel de evidencia de la placa,
 notas de la versión. Los instaladores llevan las imágenes de la Raspberry Pi Pico y
 de la ESP32-S3: en ZPLC, abra **Configuración del proyecto**, **Destino**, elija la placa, y
 ZPLC muestra el archivo, su SHA-256, dónde está y los pasos para grabarlo. ZPLC
-solo las muestra: usted graba (paso 2). La canalización todavía no ha publicado una versión, así que ese camino no está ejercitado,
-por lo que debe compilar el firmware desde el código fuente con el script del repositorio, que envuelve el mismo `west build` y la misma
-comprobación de tamaño que el trabajo de integración continua.
+solo las muestra: usted graba (paso 2). Cada versión desde ZPLC 2.0.0 lleva estas imágenes ([Placas y
+versiones](../release-notes/index.md#placas-y-versiones)); ninguna se ha grabado ni ejecutado todavía en una placa. Para
+compilar el firmware usted mismo, use el script del repositorio, que envuelve el mismo `west build` y la misma comprobación
+de tamaño que el trabajo de integración continua.
 
 Prepare el espacio de trabajo de Zephyr una vez (unos 6,6 GB, o unos 15 GB con el SDK de Zephyr y las salidas de compilación; vea
 [Pruebas de firmware](../development/firmware-testing.md#preparación-única)), y
