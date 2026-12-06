@@ -327,7 +327,9 @@ describe('the report sets each step of the development host against the same ste
     expect(report).toContain('dev-es and packaged-es: not captured');
     // two development runs of one build differ where the content is live: shown, never hidden
     expect(report).toContain('## Run to run: dev-en against dev-en-repeat');
-    expect(report).toMatch(/\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain \|/);
+    expect(report).toMatch(
+      /\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain \|/,
+    );
     // the coverage of the seven, with what is missing
     expect(report).toContain('| preferences | j4-s01 |');
     expect(report).toContain('| assistant | MISSING |');
