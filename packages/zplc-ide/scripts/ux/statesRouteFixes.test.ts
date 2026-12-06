@@ -4,6 +4,7 @@ import { translate } from '../../src/i18n/translate';
 import * as capture from './capture';
 import { page } from './routes';
 import { EDITOR_ROUTES } from './statesEditor';
+import { LEARN_PLANT_ROUTES as LEARN_PLANT } from './statesLearnPlant';
 
 const route = (surface: string, state: string) => EDITOR_ROUTES.find((entry) => entry.surface === surface && entry.state === state)!;
 
