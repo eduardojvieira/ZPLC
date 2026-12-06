@@ -1,14 +1,22 @@
 import { useEffect, useRef } from 'react';
 import type { usePanelCallbackRef } from 'react-resizable-panels';
+import { onLayoutSizesReset } from '../utils/layoutStorage';
 
 /**
  * Keeps a collapsible panel and the visibility flag that stands for it the same, whichever one the user changed. A panel is shown
- * again at the width it had when it was hidden, or at the default 280 px if it never had one. The width is kept here, not left to
- * the library: it reopens at the size it remembers from a collapse, but forgets that size when the panel registers again (its
- * `defaultSize` follows the flag), and then reopens at minSize (UXV F-076).
+ * again at the width it had when it was hidden, or at the default 280 px if it never had one, or after Reset layout (SHL-015). The
+ * width is kept here, not left to the library: it reopens at the size it remembers from a collapse, but forgets that size when the
+ * panel registers again (its `defaultSize` follows the flag), and then reopens at minSize (UXV F-076).
  */
 export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0], visible: boolean): void {
   const width = useRef<number | null>(null);
+  useEffect(
+    () =>
+      onLayoutSizesReset(() => {
+        width.current = null;
+      }),
+    [],
+  );
   useEffect(() => {
     if (!panel) return;
     if (visible && panel.isCollapsed()) {
