@@ -118,15 +118,12 @@ async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>): Pro
     );
     assert(vite.exitCode === null, `Vite could not take port ${port}.`);
     const cdpPort = await freePort();
-    electron = Bun.spawn(
-      [electronExecutable(), ...electronFlags(gpu, { port, cdpPort, profile: join(root, 'profile'), uncapped }), '.'],
-      {
-        cwd: packageRoot,
-        stdout: 'pipe',
-        stderr: 'pipe',
-        env: { ...process.env, NODE_ENV: 'development', ZPLC_PERSIST_ROOT: join(root, 'persist') },
-      },
-    );
+    electron = Bun.spawn([electronExecutable(), ...electronFlags(gpu, { port, cdpPort, profile: join(root, 'profile'), uncapped }), '.'], {
+      cwd: packageRoot,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...process.env, NODE_ENV: 'development', ZPLC_PERSIST_ROOT: join(root, 'persist') },
+    });
     drain(electron, output, 'electron');
     const target = await waitFor('the application window', async () => {
       const targets = (await fetch(`http://${HOST}:${cdpPort}/json/list`)

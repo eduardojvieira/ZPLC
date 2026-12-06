@@ -166,9 +166,9 @@ if (import.meta.main) {
   if (!values.out || positionals.length === 0) throw new Error('usage: bun scripts/ux/merge.ts --out <folder> <run>...');
   const out = resolve(values.out);
   // F-073: a pass is the surfaces, the lessons and the 3D set; a run of capture:uxv-3d that drew nothing is no 3D set
-  const frames3d = positionals.flatMap(
-    (run) => (JSON.parse(readFileSync(join(resolve(run), 'manifest.json'), 'utf8')) as RunManifest).captures,
-  ).filter((capture) => capture.surface.startsWith('plant3d.')).length;
+  const frames3d = positionals
+    .flatMap((run) => (JSON.parse(readFileSync(join(resolve(run), 'manifest.json'), 'utf8')) as RunManifest).captures)
+    .filter((capture) => capture.surface.startsWith('plant3d.')).length;
   if (frames3d === 0) {
     console.error('merge:uxv: the runs hold no frame of the 3D set: run capture:uxv-3d and pass its folder; nothing was merged');
     process.exit(1);
