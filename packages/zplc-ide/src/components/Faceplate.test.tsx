@@ -218,7 +218,7 @@ describe('the faceplate in a narrow panel (UXV-004)', () => {
     [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map(([table]) => ({
       headers: [...table.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map((match) => match[1]),
       rows: [...table.matchAll(/<tr data-(?:input|output)=[\s\S]*?<\/tr>/g)].map(([tr]) =>
-        [...tr.matchAll(/<td[^>]*?(?:data-label="([^"]*)")?[^>]*>/g)].map((match) => match[1]),
+        [...tr.matchAll(/<td[^>]*>/g)].map(([td]) => /data-label="([^"]*)"/.exec(td)?.[1]),
       ),
     }));
 
