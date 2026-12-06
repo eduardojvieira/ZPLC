@@ -144,8 +144,7 @@ repository.
   panel. The view switch of the right sidebar and the row of lesson steps in the Guide wrap when the sidebar is narrow,
   the Guide's **Check** bar stays on screen at 1366 by 768, and a narrow Ladder editor moves **Fit to view** and **Add
   rung** under the program name.
-- After a crash, the offer to restore modified files shows when each file was kept in the language of the application,
-  and the controller view shows its last update time in that language too.
+- After a crash, the offer to restore modified files shows when each file was kept in the language of the application.
 
 ### Keyboard and screen reader
 

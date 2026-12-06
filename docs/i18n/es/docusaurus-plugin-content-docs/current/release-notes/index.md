@@ -159,7 +159,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   Guía se ajustan cuando la barra lateral es estrecha, la barra **Comprobar** de la Guía queda en pantalla a 1366 por
   768, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del nombre del programa.
 - Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el idioma de
-  la aplicación, y la vista del controlador muestra también en ese idioma la hora de su última actualización.
+  la aplicación.
 
 ### Teclado y lector de pantalla
 

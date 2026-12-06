@@ -43,8 +43,7 @@ and version when the release is cut (see `RELEASING.md`).
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the
-  application, and its whole line can be read. The controller view shows its last update time in the language of the
-  application too.
+  application, and its whole line can be read.
 - Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the
   toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
   region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
