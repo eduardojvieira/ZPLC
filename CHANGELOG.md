@@ -124,6 +124,9 @@ and version when the release is cut (see `RELEASING.md`).
   draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
   written whole or in E notation (`1.2E7`). A name too long for its room keeps its start and its end (`Valve…ut1A`), so
   two names that differ near the end stay apart.
+- In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
+  start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
+  Spanish. Only the screen changes: the scene file keeps every name as it was saved.
 
 ### Breaking changes
 

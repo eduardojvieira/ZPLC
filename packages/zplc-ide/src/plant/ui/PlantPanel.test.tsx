@@ -182,7 +182,7 @@ function rig(mode: 'ok' | 'unavailable' = 'ok', initialState: PlantSession['stat
     },
     async loadRenderer(_canvas, _scene, options) {
       renderer.options.push(options);
-      return mode === 'ok' ? fake : { unavailable: 'WebGL 2 is not available' };
+      return mode === 'ok' ? fake : { unavailable: 'WebGL 2 is not available', cause: 'noWebgl2' as const };
     },
     async shippedScene(id) {
       return sceneFiles(id);
@@ -343,6 +343,17 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
       expect(shown).toContain(dom.tFor(locale)('plant.panel.showSchematic'));
       view.unmount();
     }
+  });
+
+  it('UXV F-034 the VIS-006 alert tells why in the chosen language and still offers the schematic', async () => {
+    const r = rig('unavailable');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />, { locale: 'es' });
+    await dom.waitFor(() => expect(document.querySelector('[data-plant-failure="unavailable"]')).toBeTruthy());
+    const es = dom.tFor('es');
+    const alert = document.querySelector('[data-plant-failure]')?.textContent ?? '';
+    expect(alert).toContain(es('plant.panel.unavailable', { reason: es('plant.panel.noWebgl2') }));
+    expect(alert).not.toContain('WebGL 2 is not available');
+    expect(dom.screen.getByRole('button', { name: es('plant.panel.showSchematic') })).toBeTruthy();
   });
 
   it('PLT-016 the slowdown message is shown and announced once per change', async () => {
@@ -622,6 +633,21 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     await dom.waitFor(() => expect(document.querySelector('[data-command="view.fitPlantScene"]')).toBeTruthy());
     expect([place('[data-plant-reset]'), before('[data-plant-reset]')]).toEqual(reset);
     expect([place('[data-plant-edit-scene]'), before('[data-plant-edit-scene]')]).toEqual(edit);
+  });
+
+  it('UXV F-038 a shipped camera preset is named in the chosen language and still sets the stored preset', async () => {
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />, { locale: 'es' });
+    const es = dom.tFor('es');
+    const select = () => dom.screen.getByLabelText(es('plant.panel.camera')) as HTMLSelectElement;
+    await dom.waitFor(() => expect(select().disabled).toBe(false));
+    const option = [...select().options].find((o) => o.value === 'Overview')!;
+    expect(option.textContent).toBe(es('plant.camera.overview'));
+    expect(option.textContent).not.toBe('Overview');
+    await dom.act(async () => {
+      dom.fireEvent.change(select(), { target: { value: 'Overview' } });
+    });
+    expect(r.renderer.presets).toEqual(['Overview']);
   });
 
   it('VIS-002 the keyboard moves the camera and the preset chooser sets a preset', async () => {

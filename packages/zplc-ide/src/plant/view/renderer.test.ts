@@ -49,6 +49,7 @@ describe('renderer', () => {
     const { canvas } = fakeCanvas(null);
     const r = createRenderer(canvas, scene, { quality: 'low' }, {} as typeof THREE);
     expect('unavailable' in r && r.unavailable.length > 0).toBe(true);
+    expect('cause' in r && r.cause).toBe('noWebgl2');
     const lazy = await loadRenderer(canvas, scene, { quality: 'low' });
     expect('unavailable' in lazy).toBe(true);
   });

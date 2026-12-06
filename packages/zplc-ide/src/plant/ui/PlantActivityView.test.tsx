@@ -165,6 +165,17 @@ describe('the Plant activity (PLS-005, PLS-006, SCN-016)', () => {
     expect(dom.screen.queryByRole('alert')).toBeNull();
   });
 
+  it('UXV F-033 the scene heading names a shipped scene in the chosen language; a saved name stays as stored', () => {
+    showScene(true);
+    const view = dom.render(<PlantActivityView />, { locale: 'es' });
+    const heading = () => dom.screen.getAllByRole('heading', { level: 3 })[0]?.textContent;
+    expect(heading()).toBe(dom.tFor('es')('plant.activity.sceneName', { name: 'Cinta hasta un sensor' }));
+    view.unmount();
+    usePlantChoice.getState().show({ panel: 'test', key: 'mine', scene: { ...scene, name: 'My line' }, map });
+    dom.render(<PlantActivityView />, { locale: 'es' });
+    expect(heading()).toBe(dom.tFor('es')('plant.activity.sceneName', { name: 'My line' }));
+  });
+
   it('the Plant sidebar region is told apart from the plant document region, empty or with a scene', () => {
     const names = () => dom.screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'));
     const empty = dom.render(<PlantActivityView />);

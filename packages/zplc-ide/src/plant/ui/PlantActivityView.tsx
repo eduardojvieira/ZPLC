@@ -18,6 +18,7 @@ import { PartList } from '../editor/PartList';
 import { usePlantEdit } from '../editSession';
 import { usePlantChoice } from './usePlantChoice';
 import { SceneChooser } from './SceneChooser';
+import { sceneTitle } from '../text/describe';
 import { refValue, useProjectSceneTexts, useProjectScenes } from './usePlantSession';
 
 /** What a signal's binding is, said in words and marked by a glyph (VIS-003: never colour alone). */
@@ -67,7 +68,9 @@ export function PlantActivityView() {
   const locale = currentLocale();
   return (
     <div role="region" aria-label={t('plant.activity.region')} className="flex flex-col gap-4 p-2">
-      {shown && <h3>{t('plant.activity.sceneName', { name: (state?.scene ?? shown.scene).name })}</h3>}
+      {shown && (
+        <h3>{t('plant.activity.sceneName', { name: sceneTitle((state?.scene ?? shown.scene).name, locale === 'es' ? 'es' : 'en') })}</h3>
+      )}
       <SceneChooser
         value={sceneKey}
         rootScene={rootScene}

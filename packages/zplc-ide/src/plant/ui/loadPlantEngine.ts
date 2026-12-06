@@ -3,15 +3,11 @@
  * The panel asks for the engine when a scene opens; a test gives the panel a fake one instead.
  */
 import type { PlantCore, PlantSceneFile } from '../contracts';
-import type { PlantRenderer, RendererOptions } from '../view/renderer';
+import type { PlantRenderer, RendererOptions, RendererUnavailable } from '../view/renderer';
 
 export interface PlantEngine {
   createPlantCore(scene: PlantSceneFile): Promise<PlantCore>;
-  loadRenderer(
-    canvas: HTMLCanvasElement,
-    scene: PlantSceneFile,
-    options: RendererOptions,
-  ): Promise<PlantRenderer | { unavailable: string }>;
+  loadRenderer(canvas: HTMLCanvasElement, scene: PlantSceneFile, options: RendererOptions): Promise<PlantRenderer | RendererUnavailable>;
   /** The text of a shipped scene and of its plant map (`plant-scenes/<id>/`), or undefined for an id that is not shipped. */
   shippedScene(id: string): Promise<{ scene: string; map: string } | undefined>;
 }

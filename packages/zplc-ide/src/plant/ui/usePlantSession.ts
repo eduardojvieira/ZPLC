@@ -18,6 +18,7 @@ import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from
 import { parseScene } from '../core/scene';
 import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
+import type { RendererUnavailable } from '../view/renderer';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
 
 /** `project` is the `scene.json` at the project root, `file` a scene of `<project>/scenes/`, `empty` the empty floor of SCN-016. */
@@ -135,7 +136,8 @@ export interface SnapshotFeed {
 }
 
 /** What the canvas reports about the view (VIS-006), and the limits it judges by: 3 s without a restored context, 5 s under 30 fps. */
-export type CanvasFailure = { kind: 'unavailable'; reason: string } | { kind: 'lost' } | { kind: 'slow' };
+export type CanvasFailure =
+  { kind: 'unavailable'; cause: RendererUnavailable['cause']; detail?: string } | { kind: 'lost' } | { kind: 'slow' };
 export interface CanvasTiming {
   lostMs: number;
   slowMs: number;

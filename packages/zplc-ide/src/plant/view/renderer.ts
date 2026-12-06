@@ -35,6 +35,18 @@ import { MAP_NAMES, textureUrl, TILE_M, type MapName } from './textures';
 type Three = typeof THREE_NS;
 export type ContextEvent = 'lost' | 'restored' | 'unavailable';
 
+/**
+ * Why the 3D view cannot be built (VIS-006): `unavailable` is the English text for logs and tests, `cause` names the catalogue
+ * message the panel shows, `detail` is the error text of the graphics or loader failure, as thrown.
+ */
+export interface RendererUnavailable {
+  unavailable: string;
+  cause: 'noWebgl2' | 'noContext' | 'notLoaded';
+  detail?: string;
+}
+
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 export interface PlantRenderer {
   readonly webgl2: boolean;
   setSnapshot(snapshot: PlantSnapshot): void;
@@ -350,9 +362,9 @@ export function createRenderer(
   options: RendererOptions,
   THREE: Three,
   addons: RendererAddons = {},
-): PlantRenderer | { unavailable: string } {
+): PlantRenderer | RendererUnavailable {
   const probe = options.quality ? null : probeGpu();
-  if (probe && !probe.webgl2) return { unavailable: 'WebGL 2 is not available' };
+  if (probe && !probe.webgl2) return { unavailable: 'WebGL 2 is not available', cause: 'noWebgl2' };
   let quality: QualityLevel = options.quality ?? (probe ? chooseInitialQuality(probe) : 'medium');
 
   let gl: WebGL2RenderingContext | null = null;
@@ -361,13 +373,14 @@ export function createRenderer(
   } catch {
     gl = null;
   }
-  if (!gl) return { unavailable: 'WebGL 2 is not available' };
+  if (!gl) return { unavailable: 'WebGL 2 is not available', cause: 'noWebgl2' };
 
   let renderer: THREE_NS.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, context: gl });
   } catch (error) {
-    return { unavailable: `The graphics context could not be created: ${error instanceof Error ? error.message : String(error)}` };
+    const detail = errorText(error);
+    return { unavailable: `The graphics context could not be created: ${detail}`, cause: 'noContext', detail };
   }
 
   let palette: Palette = paletteFor({ mode: 'light', reducedMotion: false });
@@ -1209,7 +1222,7 @@ export async function loadRenderer(
   canvas: HTMLCanvasElement,
   scene: PlantSceneFile,
   options: RendererOptions = {},
-): Promise<PlantRenderer | { unavailable: string }> {
+): Promise<PlantRenderer | RendererUnavailable> {
   try {
     const [THREE, { RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([
       import('three'),
@@ -1217,9 +1230,10 @@ export async function loadRenderer(
       import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     ]);
     // Two renderers on one canvas share one GL context: making the late one leaves that context in a state the other does not know of.
-    if (options.signal?.aborted) return { unavailable: 'The 3D view was closed before it loaded' };
+    if (options.signal?.aborted) return { unavailable: 'The 3D view was closed before it loaded', cause: 'notLoaded' };
     return createRenderer(canvas, scene, options, THREE, { RoomEnvironment, RoundedBoxGeometry });
   } catch (error) {
-    return { unavailable: `The 3D view could not be loaded: ${error instanceof Error ? error.message : String(error)}` };
+    const detail = errorText(error);
+    return { unavailable: `The 3D view could not be loaded: ${detail}`, cause: 'notLoaded', detail };
   }
 }
