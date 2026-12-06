@@ -128,6 +128,23 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     if (lessonBeside && density !== 'compact' && !useShellLayout.getState().maximised) useShellLayout.getState().setSecondaryVisible(true);
   }, [lessonBeside, density]);
 
+  // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
+  // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;
+  // the compact shell keeps it, as it holds the Guide there. Leaving the lesson brings it back.
+  const lessonOpen = lessonWorkspace !== null && lessonWorkspace.session === projectSession;
+  const hiddenForLesson = useRef(false);
+  useEffect(() => {
+    const layout = useShellLayout.getState();
+    if (lessonOpen && layout.activityView === 'learn' && layout.primaryVisible && density !== 'compact' && !layout.maximised) {
+      hiddenForLesson.current = true;
+      layout.setPrimaryVisible(false);
+    } else if (!lessonOpen && hiddenForLesson.current) {
+      hiddenForLesson.current = false;
+      layout.setPrimaryVisible(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the lesson opening and closing only, so the rail can open it again
+  }, [lessonOpen]);
+
   // A window as narrow as the minimum has no room for the secondary sidebar (UX-023); it can be shown again from the View menu.
   useEffect(() => {
     if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);

@@ -302,7 +302,7 @@ describe('WorkbenchShell sidebar widths', () => {
     expect(panel.size).toBe(340);
   });
 
-  it('UXV F-076 shows a hidden sidebar again at its width before, 280 px, not at its 200 px minimum when the library forgot it', async () => {
+  it('UXV F-076 shows a hidden sidebar again at 280 px, not at its 200 px minimum, when the library forgot its width', async () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
