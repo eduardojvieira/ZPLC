@@ -233,10 +233,6 @@ export const journeysJrn005Mcp: Journey[] = [
       const env = { ZPLC_NATIVE_SIM_BIN: runtime };
       const clients: McpClient[] = [];
       try {
-        // on a packaged app, the zplc-mcp the installer carries runs scenarios on its own runtime (journey 5, step 13)
-        const server = installedMcp();
-        if (server) await installedServerRunsScenarios(server, st);
-
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
         await openFolder(app, st);
         await openFileInEditor(app, 'src/BeltToSensor.st');
@@ -245,6 +241,10 @@ export const journeysJrn005Mcp: Journey[] = [
           starterText.includes('Goal: a press of the start button'),
           `Studio does not show the starter program: ${starterText.slice(0, 200)}`,
         );
+
+        // on a packaged app, the zplc-mcp the installer carries runs scenarios on its own runtime (journey 5, step 13)
+        const server = installedMcp();
+        if (server) await installedServerRunsScenarios(server, st);
 
         const first = await connectMcp('2025-11-25', { workspace: st, userData, env });
         clients.push(first);
