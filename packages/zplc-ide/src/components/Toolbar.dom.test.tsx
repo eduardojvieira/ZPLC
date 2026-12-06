@@ -771,8 +771,8 @@ describe('The simulation belongs to the project that started it (JRN-008) in a D
     const { controller, calls } = runningSimulator();
     const { user } = dom.render(<Toolbar debugController={controller} />);
     expect(stopButton()).toBeTruthy();
-    openProject(BUILD_OK);
     useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    openProject(BUILD_OK);
     await dom.waitFor(() => expect(calls).toEqual(['stop']));
     await user.click(await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.run.label')) }));
     await dom.waitFor(() => expect(calls).toEqual(['stop', 'loadProgram', 'start']));

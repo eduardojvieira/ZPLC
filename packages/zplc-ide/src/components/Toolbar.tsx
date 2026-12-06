@@ -1088,8 +1088,28 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   const handleStop = async () => {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    await stopTransport(transport);
+  };
+
+  // The simulation belongs to the project that started it (JRN-008): every change of the open project (open, a lesson's
+  // copy, new) moves projectSession, and the simulation the old project left running stops as Stop stops it. The store
+  // calls this before React repaints, so the transport is still the old project's, a plant session included. A close
+  // unmounts the bar, whose cleanup above ends the whole session (FLW-008): a stop racing that disconnect would only fail.
+  const stopTransportRef = useRef<(target: typeof transport) => Promise<void>>(async () => undefined);
+  useEffect(
+    () =>
+      useIDEStore.subscribe((state, previous) => {
+        if (state.projectSession === previous.projectSession || !state.isProjectOpen) return;
+        if (executionModeRef.current !== EXECUTION_MODE.SIMULATE) return;
+        const running = activeTransport(controllerRef.current);
+        if (running.state === 'running' || running.state === 'paused' || running.state === 'held') void stopTransportRef.current(running);
+      }),
+    [],
+  );
+
+  const stopTransport = async (target: typeof transport) => {
     try {
-      await transport.stop();
+      await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
       addConsoleEntry({
@@ -1099,6 +1119,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
       });
     }
   };
+  useEffect(() => {
+    stopTransportRef.current = stopTransport;
+  });
 
   const stepOnce = async () => {
     try {
