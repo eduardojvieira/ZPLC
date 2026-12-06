@@ -245,9 +245,9 @@ lazo) o manual.
   que está a su lado: un botón arriba a la derecha del documento, la barra de herramientas o la insignia de simulación.
   Descarte el aviso para llegar al control. Un lugar fijo para las notificaciones queda para 2.2. Evidencia: host
   (capturas de pantalla en desarrollo y de la aplicación empaquetada en Linux).
-- En español los proyectos iniciales conservan su nombre en inglés, como "Rack starter" y "Motor Plant starter", en la
-  barra de título: el nombre de un proyecto es suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2.
-  Evidencia: host (visto en capturas de pantalla, no medido).
+- En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
+  suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
+  pantalla, no medido).
 - En el modo de E/S de planta ZPLC lee los conteos de tramas tardías y rechazadas de la placa y todavía no los muestra;
   el tiempo de respuesta de la planta se muestra en la barra de estado. Queda para 2.2. Es el enunciado de un límite, no
   una medición: no se midió ninguna placa.
