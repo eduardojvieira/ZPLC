@@ -175,6 +175,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
   configured. In 2.0 it was the **Agent** tab of the panel under the editor.
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
+- With a value forced, the **Watch** list keeps the forced row in view under the force banner: scroll the panel to
+  reach it. Before, the banner left the list a few pixels tall and the forced row could not be seen.
 
 ### Breaking changes
 
