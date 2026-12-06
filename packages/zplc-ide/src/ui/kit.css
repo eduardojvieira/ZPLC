@@ -54,6 +54,12 @@
       background-color var(--motion-fast) ease,
       border-color var(--motion-fast) ease;
   }
+  /* In a row made of buttons only buttons can give way: a full row lets them shrink and wrap their labels instead of running
+     out of it (UXV F-060). A row with flex-wrap still moves a button to the next line first. */
+  .ui-button:has(~ .ui-button),
+  .ui-button ~ .ui-button {
+    flex-shrink: 1;
+  }
   .ui-button:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--button-bg-hover);
   }

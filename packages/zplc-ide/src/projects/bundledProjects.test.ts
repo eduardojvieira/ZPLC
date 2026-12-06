@@ -224,10 +224,25 @@ describe('bundled example projects', () => {
     expect(projectNames.length).toBeGreaterThanOrEqual(15);
   });
 
-  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime
-  it('gives every test of this file a timeout scaled to the system, never a bare number', () => {
+  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime.
+  // nightly-quality 47613945745: the workspace runner's own 30 s deadline then did, so every testsRun passes a scaled one too.
+  // A test's timeout is its last argument: after the body before the closing parenthesis, or alone on the line before it.
+  const bareTimeouts = (text: string) => text.match(/,\s*\d[\d_]{3,}\s*\)|^\s*\d[\d_]{3,}\s*,?\s*\n\s*\)/gm) ?? [];
+
+  it('finds a bare timeout after any test body, and not a lone number that is no timeout', () => {
+    const bare = '30_000';
+    expect(bareTimeouts(`it('x', body, ${bare});`)).toHaveLength(1);
+    expect(bareTimeouts(`it('x', () => {}, ${bare});`)).toHaveLength(1);
+    expect(bareTimeouts(`  async () => {},\n  ${bare},\n);`)).toHaveLength(1);
+    expect(bareTimeouts(`const sizes = [\n  ${bare},\n  4096,\n];`)).toEqual([]);
+    expect(bareTimeouts(`  scaleTime(${bare}),\n);`)).toEqual([]);
+  });
+
+  it('gives every test and every testsRun of this file a timeout scaled to the system, never a bare number', () => {
     const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
-    expect(source.match(/(?:^|[,(])\s*\d[\d_]{3,}\s*,?\s*\)?;?\s*$/gm) ?? []).toEqual([]);
+    expect(bareTimeouts(source)).toEqual([]);
+    expect(source.match(/timeoutMs:\s*\d/g) ?? []).toEqual([]);
+    expect(source.match(/\btestsRun\((?!.*timeoutMs: scaleTime\().*$/gm) ?? []).toEqual([]);
   });
 
   for (const name of projectNames) {
@@ -258,7 +273,7 @@ describe('bundled example projects', () => {
         (usesCommunicationBlocks(rootOf(name)) ? itNativeLoopback : itNative)(
           'passes every scenario under tests/ on the native runtime',
           async () => {
-            const result = await withNativeRuntime(() => testsRun(rootOf(name)));
+            const result = await withNativeRuntime(() => testsRun(rootOf(name), { timeoutMs: scaleTime(30_000) }));
             expect(result.evidence.diagnostics).toEqual([]);
             expect(result.ok).toBe(true);
           },

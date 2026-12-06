@@ -102,6 +102,16 @@ interface ToolbarProps {
   debugController: ReturnType<typeof useDebugController>;
 }
 
+/**
+ * Moves the focus to a control of the bar after a keyboard action, unless the user moved it elsewhere meanwhile (a palette or
+ * dialog that opened): it moves when the focus is still where the action started, on nothing, or on the bar.
+ */
+function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
+  const active = document.activeElement;
+  const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
+  if (button && !moved) button.focus();
+}
+
 // =============================================================================
 // Main Component
 // =============================================================================
@@ -163,6 +173,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const pendingConnectionFocusRef = useRef<boolean | null>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
   const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);
+  // Where the focus was when the action that asked for a focus move started (focusIfStillOnBar).
+  const focusOriginRef = useRef<Element | null>(null);
   const uploadInFlightRef = useRef(false);
 
   const buildMenu = useDropdownMenu();
@@ -204,7 +216,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   useEffect(() => {
     if (isConnecting || pendingConnectionFocusRef.current !== isConnected) return;
     pendingConnectionFocusRef.current = null;
-    requestAnimationFrame(() => connectionButtonRef.current?.focus());
+    requestAnimationFrame(() => focusIfStillOnBar(connectionButtonRef.current, focusOriginRef.current));
   }, [isConnected, isConnecting]);
 
   useEffect(() => {
@@ -213,7 +225,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
-    requestAnimationFrame(() => executionButtonRef.current?.focus());
+    requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current, focusOriginRef.current));
   }, [isPaused, isRunning, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
@@ -686,6 +698,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy) return;
 
     pendingConnectionFocusRef.current = !isConnected;
+    focusOriginRef.current = document.activeElement;
     setIsConnecting(true);
     const notices = useNotifications.getState();
     const operation = notices.begin({
@@ -954,6 +967,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     startedInRef.current = useIDEStore.getState().projectSession;
     setIsRunPreparing(true);
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
+    focusOriginRef.current = document.activeElement;
     const notices = useNotifications.getState();
     try {
       const outcome = await runSequence(
@@ -982,6 +996,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
     // A board: the plan is `run` alone, and the program is on the board already.
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
+    focusOriginRef.current = document.activeElement;
     try {
       await transport.run();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.executionStarted'), step: true, source: 'runtime' });
@@ -1027,6 +1042,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handlePause = async (keyboardInitiated = false) => {
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = keyboardInitiated ? 'paused' : null;
+    focusOriginRef.current = document.activeElement;
     try {
       await transport.pause();
       addConsoleEntry({
@@ -1056,6 +1072,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       return;
     }
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
+    focusOriginRef.current = document.activeElement;
     try {
       await transport.run();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.resumed'), step: true, source: 'runtime' });
