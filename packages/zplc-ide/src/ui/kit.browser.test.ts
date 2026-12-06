@@ -22,7 +22,8 @@ async function fit(app: BrowserApp, width: number, html: string): Promise<Fit> {
     `(() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:${width}px;` +
       `overflow:auto;z-index:9999'; box.innerHTML = ${JSON.stringify(html)}; document.body.append(box); const edge = ` +
       `box.getBoundingClientRect(); const spills = [...box.querySelectorAll('button')].filter((b) => { const r = ` +
-      `b.getBoundingClientRect(); return r.right > edge.right + 0.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => ` +
+      `b.getBoundingClientRect(); return r.left < edge.left - 0.5 || r.right > edge.right + 0.5 || ` +
+      `b.scrollWidth > b.clientWidth + 1; }).map((b) => ` +
       `b.textContent.trim()); const result = { scrolls: box.scrollWidth > box.clientWidth + 1, spills }; box.remove(); return result; })()`,
   );
 }
@@ -49,6 +50,35 @@ describe('the kit in a narrow container (UXV-004)', () => {
         133,
         `<div><button class="ui-button w-full justify-start gap-2 px-3 py-1.5 text-left" data-variant="ghost" data-size="sm">` +
           `<span>&gt;</span><span>#</span><span class="text-xs font-medium">Process control</span></button></div>`,
+      ),
+    ).toEqual({ scrolls: false, spills: [] });
+  });
+
+  test('a button keeps its label on one line beside text that could wrap instead (UXV F-057)', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.ld.json', language: 'LD', content: BLINKY });
+    // The header row of the project settings at 1024 by 768 in Spanish: the description beside the button wraps, the button does not.
+    const lines = await app.eval<{ button: number; plain: number }>(
+      `(() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:720px'; ` +
+        `box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;` +
+        `align-items:center;gap:12px"><div style="width:40px;height:40px"></div><div><h1>Configuración</h1><p>Configure el destino ` +
+        `de hardware, la red y las opciones de comunicación del proyecto que se guardan en zplc.json</p></div></div>` +
+        `<button class="ui-button" data-variant="primary" data-size="sm">Guardar configuración</button></div>` +
+        `<button class="ui-button" data-variant="primary" data-size="sm">Guardar</button>'; document.body.append(box); ` +
+        `const [a, b] = box.querySelectorAll('.ui-button'); const r = { button: a.offsetHeight, plain: b.offsetHeight }; ` +
+        `box.remove(); return r; })()`,
+    );
+    expect(lines.button).toBe(lines.plain);
+    // A dialog footer whose answers do not fit on one row puts them on two, inside the dialog (dialog.unsaved, many files).
+    expect(
+      await fit(
+        app,
+        360,
+        `<div class="ui-dialog-footer">` +
+          ['Continue editing', 'Discard changes and close', 'Save all and close']
+            .map((label) => `<button class="ui-button" data-variant="secondary" data-size="md">${label}</button>`)
+            .join('') +
+          '</div>',
       ),
     ).toEqual({ scrolls: false, spills: [] });
   });

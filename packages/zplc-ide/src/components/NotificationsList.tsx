@@ -49,9 +49,12 @@ export function NotificationList({
   const { t } = useT();
   if (items.length === 0) return null;
   return (
+    // The stack stands beside the document's group actions, which end the tab row and are at most 4 rem wide, and is 20 rem
+    // wide so that it clears the actions of a centred page at 1920 px (UXV F-041). Under the tab row its Details button would
+    // land on the editor canvas instead.
     <section
       aria-label={t('notifications.label')}
-      className="pointer-events-none fixed right-4 top-24 z-50 flex w-[22.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2"
+      className="pointer-events-none fixed right-[4.5rem] top-24 z-50 flex w-80 max-w-[calc(100vw-5.5rem)] flex-col gap-2"
     >
       {items.map((entry) => {
         const panelKey = PANEL_NAMES[entry.details];

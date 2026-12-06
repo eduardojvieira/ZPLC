@@ -307,6 +307,11 @@ export const baseEn = {
   'closeGuard.discard.close': 'Discard and close',
   'closeGuard.discard.reload': 'Discard and reload',
   'errorBoundary.stopped': '{region} stopped working',
+  'errorBoundary.region.toolbar': 'Toolbar',
+  'errorBoundary.region.sidebar': 'Sidebar',
+  'errorBoundary.region.editor': 'Editor',
+  'errorBoundary.region.panel': 'Panel',
+  'errorBoundary.closeProject': 'Close project and discard changes',
   // Operational status bar
   'connection.disconnected': 'Not connected',
   'connection.simulation.native': 'Simulation',

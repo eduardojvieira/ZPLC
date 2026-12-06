@@ -82,6 +82,16 @@ describe('UX-019 deploy dialog', () => {
     expect(out).toContain('data-deploy-problems');
   });
 
+  it('UXV F-047 writes a mismatch in the text colour of the dialog and keeps the danger colour on its icon', () => {
+    const wrong: DeployFacts = { ...facts, device: { ...facts.device!, boardProfile: 'rpi_pico/rp2040' } };
+    const out = body(deployRequest(wrong, { running: true }));
+    const cell = /data-status="mismatch"[\s\S]*?(<td class="[^"]*whitespace-nowrap[^"]*">[\s\S]*?<\/td>)/.exec(out)?.[1] ?? '';
+    expect(cell).toContain('Does not match');
+    // --tone-danger-fg on the danger row measured 3.99:1 in the dark theme; --overlay-fg is the dialog's text token (DESIGN.md)
+    expect(cell).toMatch(/<td class="[^"]*text-\[var\(--overlay-fg\)\][^"]*">/);
+    expect(cell).toMatch(/<svg[^>]*class="[^"]*text-\[var\(--tone-danger-fg\)\]/);
+  });
+
   it('UX-019 explains a refusal by admission above the table, in an alert', () => {
     const request = deployRequest(facts, { running: false, refusal: 'Program was built for contract draft 6, this runtime is draft 7' });
     const out = body(request);

@@ -16,10 +16,19 @@ const STATUS: Record<
     icon: LucideIcon;
     text: 'deploy.status.match' | 'deploy.status.mismatch' | 'deploy.status.unreported' | 'deploy.status.info';
     tone: string;
+    /** Colour of the icon when it differs from the text. */
+    iconTone?: string;
   }
 > = {
   match: { icon: Check, text: 'deploy.status.match', tone: 'text-[var(--tone-success-fg)]' },
-  mismatch: { icon: AlertTriangle, text: 'deploy.status.mismatch', tone: 'font-semibold text-[var(--tone-danger-fg)]' },
+  // On the danger row the danger red measured 3.99:1 in the dark theme (UXV F-047): the words take the text colour of the dialog,
+  // the icon keeps the red (3:1 is its bar as a graphic), and the row, the icon and the bold weight still mark the mismatch.
+  mismatch: {
+    icon: AlertTriangle,
+    text: 'deploy.status.mismatch',
+    tone: 'font-semibold text-[var(--overlay-fg)]',
+    iconTone: 'text-[var(--tone-danger-fg)]',
+  },
   unreported: { icon: Minus, text: 'deploy.status.unreported', tone: 'text-[var(--text-secondary)]' },
   info: { icon: Minus, text: 'deploy.status.info', tone: 'text-[var(--text-secondary)]' },
 };
@@ -71,7 +80,7 @@ export function DeployDialogBody({ comparison, refusal = null }: { comparison: D
                 <td className={`${cell} break-all`}>{row.device}</td>
                 <td className={`${cell} whitespace-nowrap ${status.tone}`}>
                   <span className="inline-flex items-center gap-1">
-                    <Icon size={ICON_SIZES.sm} aria-hidden="true" />
+                    <Icon size={ICON_SIZES.sm} aria-hidden="true" className={status.iconTone} />
                     <span>{tr(status.text)}</span>
                   </span>
                 </td>

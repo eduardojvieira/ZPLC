@@ -50,6 +50,8 @@ export const workbenchEn = {
   'workbench.editor.redoTitle': 'Redo visual edit (Ctrl+Shift+Z)',
   'workbench.editor.redo': 'Redo',
   'workbench.editor.unsavedTab': 'Unsaved changes in this tab',
+  'workbench.editor.unsavedTab.save': 'Save and close',
+  'workbench.editor.unsavedTab.discard': 'Discard and close',
   'workbench.generated.titleAssembly': 'Generated ZPLC assembly',
   'workbench.generated.titleStructuredText': 'Generated structured text (from {language})',
   'workbench.generated.descriptionAssembly':
@@ -210,6 +212,8 @@ export const workbenchEs: Record<keyof typeof workbenchEn, string> = {
   'workbench.editor.redoTitle': 'Rehacer la edición visual (Ctrl+Mayús+Z)',
   'workbench.editor.redo': 'Rehacer',
   'workbench.editor.unsavedTab': 'Cambios sin guardar en esta pestaña',
+  'workbench.editor.unsavedTab.save': 'Guardar y cerrar',
+  'workbench.editor.unsavedTab.discard': 'Descartar y cerrar',
   'workbench.generated.titleAssembly': 'Ensamblador ZPLC generado',
   'workbench.generated.titleStructuredText': 'Texto estructurado generado (desde {language})',
   'workbench.generated.descriptionAssembly':
