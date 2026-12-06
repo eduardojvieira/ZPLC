@@ -31,6 +31,8 @@ The control depends on the type of the input.
 | A number of 8 or 16 bits (`SINT`, `INT`, `BYTE`, `WORD` ...) | A slider over the range of the type, and a number box with **Set**.                                                                                 | Arrow keys step by one, Home and End go to the ends of the range; type a value in the box and press Enter. |
 | A wider number (`DINT`, `REAL` ...)                          | A number box with **Set**. Its type gives no range to slide over.                                                                                   | Type a value and press Enter.                                                                              |
 
+A screen reader names every control of a row (**Force**, the switch, **Hold**, the slider, the number box and **Set**) by the full path of its input.
+
 The **Force** box holds an input at its value until you clear it. A force carries up to 32 bits, so an input wider than that can be set but not forced; the row says so.
 
 ## When a change reaches the program

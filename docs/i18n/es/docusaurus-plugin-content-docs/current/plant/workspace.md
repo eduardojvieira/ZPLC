@@ -11,7 +11,7 @@ La planta tiene un lugar en cada región del entorno de trabajo. La **actividad 
 
 ## La actividad Planta
 
-Elija **Planta** en la barra de actividades, o ejecute **Mostrar la planta** desde la paleta de comandos.
+Elija **Planta** en la barra de actividades, o ejecute **Mostrar la barra lateral de la planta** desde la paleta de comandos.
 
 {/* capture-pending: screens/plant-activity-es.png (U3-D2) */}
 
@@ -44,7 +44,7 @@ El mapa de la planta es lo que enlaza cada señal de la escena con una variable 
 
 ## El Inspector de una pieza
 
-Mientras usted edita una escena, seleccionar una pieza muestra **Pieza de la planta** en el Inspector, con sus **Ajustes de la pieza**: **Nombre**, **Posición X (m)**, **Posición Z (m)**, **Rotación (grados)** y un campo para cada ajuste de la pieza. Es la única sección del Inspector que usted puede editar; todo lo demás es de solo lectura. Un valor fuera de su rango se rechaza en su campo y la escena conserva su último valor válido. Mientras la planta corre, el formulario está desactivado y dice por qué: la escena solo se puede editar con la planta detenida.
+Mientras usted edita una escena, seleccionar una pieza muestra **Pieza de la planta** en el Inspector, con sus **Ajustes de la pieza**: **Nombre**, **Posición X (m)**, **Posición Z (m)**, **Rotación (grados)** y un campo para cada ajuste de la pieza. Es la única sección del Inspector que usted puede editar; todo lo demás es de solo lectura. Un valor fuera de su rango se rechaza en su campo y la escena conserva su último valor válido. Mientras la planta corre, el formulario está desactivado y dice por qué: "La escena solo se puede editar con la planta detenida. Detenga la planta para editarla."
 
 ## El menú Edición
 
