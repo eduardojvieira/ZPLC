@@ -13,7 +13,7 @@ ZPLC encuentra cosas en un proyecto de tres maneras: **Buscar** encuentra texto,
 
 ## Buscar en el proyecto
 
-Elija **Buscar** en la barra de actividades, o pulse `Ctrl+Mayús+F` (**Buscar en el proyecto**). La búsqueda lee el texto de los archivos de texto estructurado y de lista de instrucciones, y los nombres, variables, comentarios y expresiones de los diagramas de escalera, de bloques de función y de diagrama funcional secuencial, con los cambios sin guardar. Distinguir mayúsculas de minúsculas es una opción. Las coincidencias se listan por archivo, cada una con su lugar en palabras, por ejemplo "LD rung 'rung_1', cell 0,0" o "Tabla de variables, fila 'StartPB'".
+Elija **Buscar** en la barra de actividades, o pulse `Ctrl+Mayús+F` (**Buscar en el proyecto**). La búsqueda lee el texto de los archivos de texto estructurado y de lista de instrucciones, y los nombres, variables, comentarios y expresiones de los diagramas de escalera, de bloques de función y de diagrama funcional secuencial, con los cambios sin guardar. Distinguir mayúsculas de minúsculas es una opción. Las coincidencias se listan por archivo, cada una con su lugar en palabras, por ejemplo "Peldaño LD 'rung_1', celda 0,0" o "Tabla de variables, fila 'StartPB'".
 
 Al elegir una coincidencia se abre su archivo en ese lugar. En un archivo de texto el cursor va a la línea; en un diagrama se selecciona el elemento, como al abrir un problema. Sin coincidencias, la vista dice cuántos archivos buscó.
 
@@ -32,7 +32,7 @@ Las referencias se abren en el modo **Referencias** de la vista Buscar, que tien
 | Parte    | Valores                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Lenguaje | ST, IL, LD, FBD, SFC, Mapeo de E/S, Tabla de observación o Escenario de prueba                                                    |
-| Lugar    | Una línea, un escalón, un bloque, una transición, una fila del mapeo de E/S o de la tabla de observación, o un paso de una prueba |
+| Lugar    | Una línea, un peldaño, un bloque, una transición, una fila del mapeo de E/S o de la tabla de observación, o un paso de una prueba |
 | Rol      | Declaración, Escritura, Uso, o Dirección para la dirección a la que está asignada una variable                                    |
 
 Al elegir un uso se abre, con el elemento seleccionado en un diagrama. Un nombre que el proyecto no declara se informa como tal, y un nombre sin usos dice "No se encontraron usos de" y el nombre. Una lista muy larga muestra los primeros usos y lo indica.
@@ -59,4 +59,4 @@ Sobre un documento que pertenece al proyecto, la barra de ubicación muestra dó
 
 ## Qué está verificado
 
-Nivel de evidencia: simulación en esta computadora. `packages/zplc-ide/src/shell/projectSearch.test.ts`, `packages/zplc-ide/src/refs/addresses.test.ts`, `packages/zplc-ide/src/refs/referenceIndex.test.ts`, `packages/zplc-ide/src/refs/ReferencesPanel.dom.test.tsx` y `packages/zplc-ide/src/components/PlaceBar.dom.test.tsx` cubren la búsqueda, las direcciones, el índice, la lista y la barra de ubicación. Recorridos de `bun run test:journeys` buscan y listan en la aplicación real las referencias de una variable usada en un escalón, un bloque y una transición, abren cada una, van a su definición y retroceden y avanzan con el teclado. La ventana se midió solo en Linux.
+Nivel de evidencia: simulación en esta computadora. `packages/zplc-ide/src/shell/projectSearch.test.ts`, `packages/zplc-ide/src/refs/addresses.test.ts`, `packages/zplc-ide/src/refs/referenceIndex.test.ts`, `packages/zplc-ide/src/refs/ReferencesPanel.dom.test.tsx` y `packages/zplc-ide/src/components/PlaceBar.dom.test.tsx` cubren la búsqueda, las direcciones, el índice, la lista y la barra de ubicación. Recorridos de `bun run test:journeys` buscan y listan en la aplicación real las referencias de una variable usada en un peldaño, un bloque y una transición, abren cada una, van a su definición y retroceden y avanzan con el teclado. La ventana se midió solo en Linux.

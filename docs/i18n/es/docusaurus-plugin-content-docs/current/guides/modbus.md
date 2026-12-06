@@ -120,8 +120,8 @@ La comprobación de la documentación ejecuta este programa en el runtime nativo
 
 El bloque sigue el único handshake de los doce bloques de comunicación ([Bloques de función de comunicación](../runtime/communication-function-blocks.md#el-handshake)):
 
-- Un flanco de subida de `EN` hace una solicitud. Mientras `EN` sigue en TRUE después del resultado, el resultado se mantiene y nada se repite. Deje que `EN` baje un ciclo para pedir de nuevo.
-- Una solicitud en curso termina aunque `EN` baje, y un flanco de subida mientras `BUSY` es TRUE no inicia nada.
+- Un flanco ascendente de `EN` hace una solicitud. Mientras `EN` sigue en TRUE después del resultado, el resultado se mantiene y nada se repite. Deje que `EN` baje un ciclo para pedir de nuevo.
+- Una solicitud en curso termina aunque `EN` baje, y un flanco ascendente mientras `BUSY` es TRUE no inicia nada.
 - Solo el runtime escribe `BUSY`, `DONE`, `ERROR` y `STATUS`. Llame al bloque en cada ciclo, porque solo avanza cuando se lo llama.
 - Una solicitud corre fuera del ciclo. El cliente espera como máximo el doble del tiempo límite configurado, y el bloque informa `ERROR` con `STATUS` 2 a más tardar `(2 x tiempo límite + 100 ms) x 8` después de la solicitud: 8,8 s con el tiempo límite por defecto de 500 ms.
 - `COUNT` es 1. Una solicitud de más registros o bobinas se rechaza con `STATUS` 6.

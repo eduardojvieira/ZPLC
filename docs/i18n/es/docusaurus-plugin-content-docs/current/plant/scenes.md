@@ -9,7 +9,7 @@ tags: [plant, scenes, generated]
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes. Do not edit. >>> */}
 
-ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, un programa inicial, un escenario, un programa de referencia que pasa el escenario y un texto en inglés y en español. El escenario corre en el entorno de ejecución nativo y comprueba salidas del programa y hechos de la planta. El nombre de un hecho empieza con `fact:`, como `fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no. Cada escena tiene su propia página, generada de sus archivos.
+ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, un proyecto inicial, un escenario, un programa de referencia que pasa el escenario y un texto en inglés y en español. El escenario corre en el entorno de ejecución nativo y comprueba salidas del programa y hechos de la planta. El nombre de un hecho empieza con `fact:`, como `fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no. Cada escena tiene su propia página, generada de sus archivos.
 
 | Escena | Duración del escenario | Piezas |
 | --- | --- | --- |

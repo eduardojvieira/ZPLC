@@ -8,6 +8,8 @@ import {
   GROWS_EXCEPTIONS,
   TABLE_FILE,
   check,
+  DOCS_PENDING,
+  docsGlossaryCheck,
   docsGlossaryProblems,
   loadSpanishTexts,
   evaluate,
@@ -568,8 +570,45 @@ describe('the glossary in the Spanish docs and catalogue', () => {
         [starter],
       ),
     ).toEqual([]));
+  test('a quoted English test title and a {placeholder} are not prose', () =>
+    expect(
+      docsGlossaryProblems(
+        [
+          { path: 'docs/i18n/es/x.md', text: '  - a.test.ts: the starter runs: `bun test`\n' },
+          { path: 'packages/zplc-ide/src/i18n/es.ts ld.at', text: 'peldaño {rung}' },
+        ],
+        [
+          { ...starter, forbidden: { en: [], es: ['starter'] } },
+          { concept: 'rung', en: 'rung', es: 'peldaño', forbidden: { en: [], es: ['rung'] } },
+        ],
+      ),
+    ).toEqual([]));
+  test('in generated text an English term is a quotation of its source, a Spanish synonym still fails', () => {
+    const generated =
+      '{/* >>> GENERATED (x.ts): y. Do not edit. >>> */}\nThe starter. El programa inicial.\n' +
+      '{/* <<< END GENERATED: y <<< */}\nThe starter.\n';
+    const terms = [{ ...starter, forbidden: { en: [], es: ['starter', 'programa inicial'] } }];
+    expect(docsGlossaryProblems(page(generated), terms)).toEqual([
+      'docs/i18n/es/x.md:2: "programa inicial" (starter, use "proyecto inicial")',
+      'docs/i18n/es/x.md:4: "starter" (starter, use "proyecto inicial")',
+    ]);
+  });
+  test('a term marked docs:false is checked in the lessons only', () =>
+    expect(
+      docsGlossaryProblems(page('Pulse el botón Ejecutar.\n'), [
+        { concept: 'push button', en: 'push button', es: 'pulsador', forbidden: { en: [], es: ['botón'] }, docs: false },
+      ]),
+    ).toEqual([]));
+  test('a pending page passes while its word occurs, and must leave the list once it is gone', () => {
+    const pending = [{ page: 'docs/i18n/es/x.md', word: 'programa inicial', source: 'src/x.ts' }];
+    const problems = docsGlossaryProblems(page('El programa inicial.\n'), [starter]);
+    expect(docsGlossaryCheck(problems, pending)).toEqual([]);
+    expect(docsGlossaryCheck([], pending)).toEqual([
+      'glossary-terms.json docsPending: "programa inicial" no longer occurs on docs/i18n/es/x.md: remove the entry',
+    ]);
+  });
   test('the real Spanish docs pages and the Spanish catalogue use no forbidden synonym', () => {
     const { input } = loadInput();
-    expect(docsGlossaryProblems(loadSpanishTexts(), input.terms)).toEqual([]);
+    expect(docsGlossaryCheck(docsGlossaryProblems(loadSpanishTexts(), input.terms), DOCS_PENDING)).toEqual([]);
   });
 });
