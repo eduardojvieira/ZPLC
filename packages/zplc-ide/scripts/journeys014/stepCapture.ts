@@ -314,8 +314,20 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
   };
 }
 
-/** What a live element may change from run to run: a number, a time, a count, TRUE or FALSE. Its other words may not. */
-const VALUE = /\b(?:TRUE|FALSE)\b|\d+(?:[.,:]\d+)*/g;
+/**
+ * What a live element may change from run to run: a number, a time, a count, TRUE or FALSE. Its other words may not, and an IEC
+ * address (%QX0.1, %IW2) is matched first so that it is kept whole: another address is another element, not another value.
+ */
+const VALUE = /(%[IQM][XBWDL]?\d+(?:\.\d+)*)|\b(?:TRUE|FALSE)\b|\d+(?:[.,:]\d+)*/g;
+const masked = (text: string) => text.replace(VALUE, (match, address: string | undefined) => address ?? '#');
+/** The header of the Value column of the Live I/O faceplate, in both languages. */
+const VALUE_COLUMN = new Set((['en', 'es'] as const).map((locale) => translate(locale, 'faceplate.colValue')));
+/** The Live I/O table masks its Value column only (the column its header row names); every other cell stays as read. */
+const maskedTable = (text: string) => {
+  const rows = text.split(' / ').map((row) => row.split(' | '));
+  const column = rows[0]?.findIndex((cell) => VALUE_COLUMN.has(cell)) ?? -1;
+  return rows.map((row, at) => row.map((cell, i) => (at > 0 && i === column ? masked(cell) : cell)).join(' | ')).join(' / ');
+};
 /** The live elements whose other words are a state of the program or the plant, not a text. */
 const STATES = new Set(['operational status', 'Live I/O values', '3D canvas', 'Trace sample count']);
 /** A 3D canvas whose brightness varies less than this (a variance, in levels squared) is blank: one colour, no scene drawn. */
@@ -357,7 +369,8 @@ export function liveFaults(a: Png, liveA: Box[], b: Png, liveB: Box[]): LiveFaul
         faults.push({ kind: 'state', rect: (p ?? q)!.rect, text: `state of ${name}: shown in the ${p ? 'first' : 'second'} run only` });
         continue;
       }
-      const [x, y] = [(p.text ?? '').replace(VALUE, '#'), (q.text ?? '').replace(VALUE, '#')];
+      const mask = name === 'Live I/O values' ? maskedTable : masked;
+      const [x, y] = [mask(p.text ?? ''), mask(q.text ?? '')];
       if (x !== y)
         faults.push({ kind, rect: union(p.rect, q.rect), text: `${kind} of ${name}: ${JSON.stringify(x)} and ${JSON.stringify(y)}` });
       if (name !== '3D canvas') continue;
@@ -556,6 +569,9 @@ const records = (defects: Defect[] | undefined) =>
   defects === undefined ? 'not captured' : defects.length === 0 ? 'none' : defects.map((d) => `${d.kind} ${d.where}`).join('; ');
 const measure = (text: string) => (text.startsWith('changed: ') ? `differs: ${text.slice('changed: '.length)}` : 'same');
 const SHOWN_REGIONS = 8;
+/** A step that shows a 3D canvas: its pictures are read even when they are the same, since a canvas blank in both is no scene. */
+const hasCanvas = (...records: Array<StepRecord | undefined>) =>
+  records.some((record) => record?.live?.some((box) => box.name === '3D canvas'));
 /** Says which run of a pair did not hold still before its picture, or nothing when both did. */
 const unsettled = (a: StepRecord | undefined, b: StepRecord | undefined, labels: [string, string]) => {
   const runs = [a, b].flatMap((record, at) => (record?.settle?.settled === false ? [labels[at]!] : []));
@@ -591,9 +607,10 @@ function explain(
   const pictureA = decodePng(readFileSync(join(runA, a.file)));
   const pictureB = decodePng(readFileSync(join(runB, b.file)));
   const found = classifyDifference(pictureA, pictureB, [...(a.live ?? []), ...(b.live ?? [])], a.boxes ?? b.boxes ?? []);
-  if (found.kind === 'same') return { kind: 'to explain', regions: 'no pixel differs', explanation: 'to explain', rects: [] };
   // a live element differs only in its values; any other change of it is a state or a text, with its crop, never live
   const faults = liveFaults(pictureA, a.live ?? [], pictureB, b.live ?? []);
+  if (found.kind === 'same' && faults.length === 0)
+    return { kind: 'to explain', regions: 'no pixel differs', explanation: 'to explain', rects: [] };
   const facts = (record: StepRecord) => ({ boxes: record.boxes ?? [], scrolls: record.scrolls ?? [] });
   const crop = (rect: Rect, title: string, lines: string[], kind: RowKind) => {
     if (!crops) return;
@@ -618,7 +635,7 @@ function explain(
     );
     return { kind: 'live', regions: '', explanation: `live: ${found.elements.join(', ')}`, rects: [] };
   }
-  const regions = found.kind === 'live' ? [] : found.regions;
+  const regions = found.kind === 'live' || found.kind === 'same' ? [] : found.regions;
   const changes = [
     ...regions.map(({ rect, under }) => ({
       rect,
@@ -646,7 +663,7 @@ function explain(
   }
   // a live element that broke its rule is a change above, not live content
   const broken = new Set(changes.slice(regions.length).map(({ under }) => under));
-  const live = (found.kind === 'live' ? found.elements : found.live).filter((name) => !broken.has(name));
+  const live = (found.kind === 'live' ? found.elements : found.kind === 'same' ? [] : found.live).filter((name) => !broken.has(name));
   if (live.length > 0) shown.push(`also live: ${live.join(', ')}`);
   const listed = changes
     .slice(0, SHOWN_REGIONS)
@@ -709,9 +726,9 @@ export function journeysReport(folder: string): {
     const crops: Crops = { out: cropsOut, prefix: 'repeat', labels: ['dev-en', 'dev-en-repeat'], items: [] };
     for (const name of [...verdicts.keys()].sort()) {
       const { same, text } = verdicts.get(name)!;
-      const found = same
-        ? { regions: '', explanation: '', rects: [] }
-        : explain(join(folder, 'dev-en'), first.get(name)!, repeat, second.get(name)!, crops);
+      const read = !same || hasCanvas(first.get(name), second.get(name));
+      const explained = read ? explain(join(folder, 'dev-en'), first.get(name)!, repeat, second.get(name)!, crops) : undefined;
+      const found = same && !explained?.rects.length ? { regions: '', explanation: '', rects: [] } : explained!;
       repeatRects.set(name, found.rects);
       const flag = unsettled(first.get(name), second.get(name), ['dev-en', 'dev-en-repeat']);
       repeatRows.push(`| ${name} | ${cell(measure(text))} | ${cell(found.regions)} | ${cell(flagged(flag, found.explanation))} |`);
@@ -768,7 +785,7 @@ export function journeysReport(folder: string): {
       if (flag && verdict) counts.notSettled++;
       let found = { regions: '', explanation: 'to explain' };
       if (!verdict) counts.onlyOne++;
-      else if (verdict.same) {
+      else if (verdict.same && !(hasCanvas(a, b) && explain(dev, a!, packaged, b!).rects.length > 0)) {
         counts.same++;
         found = { regions: '', explanation: '' };
       } else {
