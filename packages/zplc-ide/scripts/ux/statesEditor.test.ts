@@ -123,3 +123,20 @@ describe('XR-02 the project of the simulation launch', () => {
     }
   });
 });
+
+describe('the routes of the Tests activity and of the breakpoint show their own state (UXV baseline failures)', () => {
+  it('the breakpoint goes on a statement of MotorPlant.st that runs on every scan, not one inside a branch never taken', async () => {
+    const { breakpointLine } = await import('./statesEditor');
+    const source = readFileSync(join(import.meta.dir, '..', '..', 'projects', 'motor_plant', 'src', 'MotorPlant.st'), 'utf8');
+    const line = breakpointLine(source);
+    expect(source.split('\n')[line - 1]).toBe('Command := Requested;');
+    expect(route('editor.st', 'breakpoint')?.script).toContain(breakpointLine.toString());
+  });
+
+  it('the failed Tests activity is taken after the failed Test results, with the results panel closed, so the two pictures differ', () => {
+    const order = (surface: string, state: string) =>
+      EDITOR_ROUTES.findIndex((entry) => entry.surface === surface && entry.state === state);
+    expect(order('results.tests', 'failed')).toBeLessThan(order('activity.tests', 'failed'));
+    expect(route('activity.tests', 'failed')?.script).toContain('if (!ide.isConsoleCollapsed) ide.toggleConsole();');
+  });
+});
