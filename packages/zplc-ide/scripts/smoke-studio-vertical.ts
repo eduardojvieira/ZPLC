@@ -2672,23 +2672,23 @@ async function main(): Promise<void> {
         `false }; })()`,
     )) as { dialog: string | null; project: boolean };
     assert(
-      closeDialog.dialog?.includes('Discard unsaved changes?'),
+      closeDialog.dialog?.includes('Unsaved changes before you close'),
       `Unsaved close confirmation did not open: ${JSON.stringify(closeDialog)}`,
     );
     assert(
       (await page().evaluate(
         `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return dialog?.textContent?.includes('Changes to this ` +
           `project will be lost when it closes.') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() ` +
-          `=== 'Continue editing') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Save all ` +
-          `and close') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Discard changes ` +
-          `and close'); })()`,
+          `=== 'Cancel') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Save all ` +
+          `and close') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Discard and ` +
+          `close'); })()`,
       )) === true,
       'Unsaved close confirmation must explain the loss and offer save, discard and cancel',
     );
     assert(
       (await page().evaluate(
         `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return ` +
-          `Boolean(dialog?.contains(document.activeElement)) && document.activeElement?.textContent?.trim() === 'Continue editing'; })()`,
+          `Boolean(dialog?.contains(document.activeElement)) && document.activeElement?.textContent?.trim() === 'Cancel'; })()`,
       )) === true,
       'An alert dialog must start with focus on Cancel, inside the dialog',
     );
@@ -2700,12 +2700,12 @@ async function main(): Promise<void> {
     );
     await press('Tab');
     assert(
-      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Continue editing'`)) === true,
+      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Cancel'`)) === true,
       'Tab must wrap inside the dialog',
     );
     await press('Tab');
     assert(
-      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Discard changes and close'`)) === true,
+      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Discard and close'`)) === true,
       'Tab must stay within the dialog controls',
     );
     await press('Escape');
@@ -2720,7 +2720,7 @@ async function main(): Promise<void> {
     await waitFor('unsaved close confirmation reopened', async () =>
       (await page().evaluate(`document.querySelector('[role="alertdialog"]') ? true : undefined`)) === true ? true : undefined,
     );
-    await click('Discard changes and close');
+    await click('Discard and close');
     await waitFor('explicit unsaved project discard', async () =>
       (await page().evaluate(
         `!document.querySelector('[role="alertdialog"]') && window.__zplcSmoke.getState?.().isProjectOpen === false ? true : undefined`,
