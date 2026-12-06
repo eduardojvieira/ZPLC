@@ -152,6 +152,8 @@ export interface App {
   text(): Promise<string>;
   /** Records a step the journey needed that a user should not need (shown in the table). */
   note(text: string): void;
+  /** Loads the window again and waits for the Welcome screen, as drawWindow does. */
+  reload(): Promise<void>;
   /** Renderer errors logged since the page settled. */
   readonly errors: string[];
   /** How many page targets (windows) the application has open now, from the DevTools endpoint. */
@@ -220,6 +222,50 @@ const bounded = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
 const LOAD_PATIENCE = 3;
 
 /**
+ * Waits for the window to draw the Welcome screen, after loading it again when `reload` is set. Chromium aborts every request in
+ * flight when an interface of the host comes or goes (a container that restarts adds and drops one), and a window whose modules
+ * died with its load never draws. As BrowserApp.reload() does, a load that met that change is started again, twice at most, and
+ * the table notes it; a load that fails any other way waits out the bound. The launch and every journey reload share this.
+ */
+export async function drawWindow(
+  page: { errors: string[]; command(method: string): Promise<unknown> },
+  until: App['until'],
+  evaluate: <T>(expression: string) => Promise<T>,
+  note: (line: string) => void,
+  reload: boolean,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const seen = page.errors.length;
+    if (reload || attempt > 1) {
+      // the old document answers for a moment after Page.reload: a mark on it keeps it from passing for the new one
+      await evaluate('window.__zplcReplaced = true').catch(() => undefined);
+      await page.command('Page.reload');
+    }
+    const outcome = await until('real preload bridge and Welcome screen', async () => {
+      if (
+        await evaluate<boolean>(
+          `Boolean(!window.__zplcReplaced && window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`,
+        )
+      )
+        return 'drawn';
+      const aborted = page.errors.slice(seen).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
+      return aborted && attempt < 3 ? 'aborted' : undefined;
+    }).catch(async (error: Error) => {
+      // A window that never drew says why only in its own log: name what it shows and the last renderer errors.
+      const shown = await evaluate<string>(
+        `JSON.stringify({ url: location.href, readyState: document.readyState, h1: document.querySelector('h1')?.textContent ?? null })`,
+      ).catch((reason: Error) => reason.message);
+      throw new Error(
+        `${error.message} (load ${attempt} of at most 3); the window: ${shown}; ${page.errors.length} renderer errors: ` +
+          `${[...new Set(page.errors)].slice(-5).join(' | ')}`,
+      );
+    });
+    if (outcome === 'drawn') return;
+    note(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
+  }
+}
+
+/**
  * Connects to a renderer target over the DevTools protocol and builds the `App` a journey drives: the same real clicks,
  * keys and text insertion for the development host and for a packaged application.
  */
@@ -279,30 +325,7 @@ async function connectApp(
     } while (Date.now() - started < limit.ms);
     throw timedOut(description, limit, last);
   };
-  // Chromium aborts every request in flight when an interface of the host comes or goes (a container that restarts adds and
-  // drops one), and a window whose modules died with its load never draws. As BrowserApp.reload() does, a load that met that
-  // change is started again, twice at most, and the table notes it; a load that fails any other way waits out the bound.
-  for (let attempt = 1; ; attempt++) {
-    const seen = page.errors.length;
-    const outcome = await until('real preload bridge and Welcome screen', async () => {
-      if (await evaluate<boolean>(`Boolean(window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`))
-        return 'drawn';
-      const aborted = page.errors.slice(seen).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
-      return aborted && attempt < 3 ? 'aborted' : undefined;
-    }).catch(async (error: Error) => {
-      // A window that never drew says why only in its own log: name what it shows and the last renderer errors.
-      const shown = await evaluate<string>(
-        `JSON.stringify({ url: location.href, readyState: document.readyState, h1: document.querySelector('h1')?.textContent ?? null })`,
-      ).catch((reason: Error) => reason.message);
-      throw new Error(
-        `${error.message} (load ${attempt} of at most 3); the window: ${shown}; ${page.errors.length} renderer errors: ` +
-          `${[...new Set(page.errors)].slice(-5).join(' | ')}`,
-      );
-    });
-    if (outcome === 'drawn') break;
-    notes.push(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
-    await page.command('Page.reload');
-  }
+  await drawWindow(page, until, evaluate, (line) => notes.push(line), false);
   page.errors.splice(0);
   page.errorDetails.splice(0); // the headless bootstrap diagnostics are asserted by run-desktop-smoke.ts
   /** The folder a packaged app's journey answered for the next native dialog: only the Welcome screen's Open project can take it. */
@@ -328,7 +351,7 @@ async function connectApp(
     const kept = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { projects: Array<{ path: string }> }).projects : [];
     const projects = [{ id, path: real, lastOpenedAt: Date.now() }, ...kept.filter((entry) => entry.path !== real)];
     writeFileSync(file, JSON.stringify({ schemaVersion: 1, projects }));
-    await page.command('Page.reload');
+    await app.reload();
     await app.click(css(`[data-recent-project="${id}"] button`), `the recent project ${basename(real)}`);
     app.note('a folder was opened from Recent projects: the packaged app has no folder dialog hook');
   };
@@ -414,6 +437,7 @@ async function connectApp(
     note: (text) => {
       if (!notes.includes(text)) notes.push(text);
     },
+    reload: () => drawWindow(page, until, evaluate, (line) => app.note(line), true),
     clickable: async (target) => (await evaluate<unknown>(centre(target))) !== null,
     visible: async (target) =>
       await evaluate<boolean>(
