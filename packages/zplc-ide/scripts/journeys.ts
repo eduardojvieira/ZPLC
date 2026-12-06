@@ -1072,6 +1072,9 @@ const diagramEdit: ChainSpec['edit'] = async (app, project) => {
   return async () => (await nodes()) === before + 1;
 };
 
+/** The step that S just inserted holds the focus, so that F2 reaches it (nightly-quality 47592425973, macOS journey 64e). */
+const newStepFocused = `Boolean(document.activeElement?.matches('.react-flow__node-step.selected'))`;
+
 /** Sequential function chart: a transition and a step below LED_OFF (journey 28h). */
 const chartEdit: ChainSpec['edit'] = async (app, project) => {
   await openDiagram(app, 'src/main.sfc.json', '.react-flow__node');
@@ -1084,6 +1087,7 @@ const chartEdit: ChainSpec['edit'] = async (app, project) => {
   await answerSearchList(app, 'LED_Output', 'LED_Output');
   await app.press('S');
   await app.until('a step after the transition', async () => (await nodes()) === before + 2 || undefined);
+  await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
   await app.press('F2');
   await answerSearchList(app, 'Hold');
   await app.click(saveButton, 'the Save button');
@@ -3926,6 +3930,7 @@ export const JOURNEYS: Journey[] = [
             .catch((e: Error) => `(unreadable: ${e.message})`);
           throw new Error(`${error.message}; after S (${before} nodes at the start) the editor says ${screen}`);
         });
+      await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
       await app.press('F2');
       await answerSearchList(app, 'Hold');
 
