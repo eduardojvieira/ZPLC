@@ -73,7 +73,8 @@ describe('a state route scrolls only the element’s own scrolling box, never th
       Object.defineProperty(element, 'scrollHeight', { value: scroll });
       Object.defineProperty(element, 'clientHeight', { value: client });
     }
-    const run = new Function(`return (async () => { ${routes.reveal(`document.getElementById('row')`, 'end')} })();`) as () => Promise<void>;
+    const row = routes.reveal(`document.getElementById('row')`, 'end');
+    const run = new Function(`return (async () => { ${row} })();`) as () => Promise<void>;
     await run();
     // the row's end on the table's end (970 - 750 = 220), then on the panel's end (750 - 700 = 50)
     expect(table.scrollTop).toBe(220);
