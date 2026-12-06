@@ -12,6 +12,7 @@ const { useNotifications } = await import('../store/notifications');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
+const { runCommand } = await import('../commands/bus');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
@@ -376,6 +377,47 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       expect(document.activeElement).toBe(paletteInput);
     } finally {
       paletteInput.remove();
+    }
+  });
+
+  it('FLW-001 F5 typed in the editor moves the focus to Pause once the program runs, as before', async () => {
+    openProject(BUILD_OK, { modified: true });
+    const { controller } = simulatorController();
+    const editor = document.createElement('textarea');
+    editor.setAttribute('aria-label', 'editor');
+    document.body.appendChild(editor);
+    try {
+      dom.render(<Toolbar debugController={controller} />);
+      editor.focus();
+      runCommand('debug.run');
+      const pause = await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) });
+      await dom.waitFor(() => expect((pause as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('FLW-003 Connect typed in the editor moves the focus to the connection button when nothing else took it', async () => {
+    openProject(BUILD_OK, { board: 'rpi_pico' });
+    const { controller } = simulatorController();
+    const editor = document.createElement('textarea');
+    editor.setAttribute('aria-label', 'editor');
+    document.body.appendChild(editor);
+    try {
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      await chooseBoard(user);
+      editor.focus();
+      runCommand('online.connect');
+      const disconnect = await dom.screen.findByRole('button', { name: dom.t('toolbar.disconnect') });
+      await dom.waitFor(() => expect((disconnect as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') }));
+    } finally {
+      editor.remove();
     }
   });
 
