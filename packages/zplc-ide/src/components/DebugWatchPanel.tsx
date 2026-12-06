@@ -247,7 +247,7 @@ export function DebugWatchPanel({
         await setValue(cell.address, coerced, cell.type, cell.maxLength);
       }
     } catch {
-      setForceChangeError('Force change could not be confirmed. Verify device state before operating.');
+      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
     }
   };
 
@@ -306,7 +306,7 @@ export function DebugWatchPanel({
       if (!(await proceedAfterConfirmation(device, () => (nextForced ? confirmForce(path, draftValue) : confirmRelease(path))))) return;
       await toggleForceValue(path, address, draftValue, type, nextForced, maxLength);
     } catch {
-      setForceChangeError('Force change could not be confirmed. Verify device state before operating.');
+      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
     }
   };
 
@@ -318,7 +318,7 @@ export function DebugWatchPanel({
     try {
       await clearAllForcedValues();
     } catch {
-      setReleaseError('Force release could not be confirmed. Reconnect and verify before operating.');
+      setReleaseError(t('panel.watch.releaseUnconfirmed'));
     } finally {
       setReleaseBusy(false);
     }

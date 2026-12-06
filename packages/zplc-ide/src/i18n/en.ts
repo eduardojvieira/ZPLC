@@ -544,6 +544,8 @@ export const baseEn = {
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',
+  'panel.watch.forceChangeUnconfirmed': 'Force change could not be confirmed. Verify device state before operating.',
+  'panel.watch.releaseUnconfirmed': 'Force release could not be confirmed. Reconnect and verify before operating.',
   'panel.inspector.empty.title': 'No file selected',
   'panel.inspector.empty.description': 'Choose a file in the project explorer to see its details.',
   'panel.inspector.empty.action': 'Show the project explorer',

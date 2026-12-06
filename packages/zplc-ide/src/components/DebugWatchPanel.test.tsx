@@ -9,6 +9,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
+const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
 
 const DEBUG_MAP: DebugMap = {
   version: '1.0.0',
@@ -179,8 +180,10 @@ describe('the force errors of the Watch speak the language of the interface', ()
       forcedValues: new Map([['Start', { path: 'Start', address: 0, type: 'BOOL', bytesHex: '00', state: WATCH_FORCE_STATE.FORCED }]]),
     });
     const es = dom.tFor('es');
+    const unmount = mountConfirmHost();
     const { user } = dom.render(
       <DebugWatchPanel
+        hasActiveSerialSession
         clearAllForcedValues={async () => {
           throw new Error('lost');
         }}
@@ -189,8 +192,12 @@ describe('the force errors of the Watch speak the language of the interface', ()
       />,
       { locale: 'es' },
     );
+    // a release on a device is asked first (UX-020)
     await user.click(dom.screen.getByRole('button', { name: es('workbench.watch.releaseAll') }));
+    await dom.waitFor(() => expect(currentConfirmation()?.actionLabel).toBe(es('confirm.releaseAll.action')));
+    answerConfirmation(true);
     await dom.waitFor(() => expect(dom.screen.getByText(es('panel.watch.releaseUnconfirmed'))).toBeTruthy());
     expect(es('panel.watch.releaseUnconfirmed')).not.toBe(dom.t('panel.watch.releaseUnconfirmed'));
+    unmount();
   });
 });
