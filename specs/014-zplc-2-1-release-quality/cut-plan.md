@@ -64,6 +64,52 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 | 12 | The owner's first launch: the first-run check on a real Mac and a real Windows machine, and the records of gate 6 on the draft's firmware images (REL-016, HIL-009, `handoff.md` row 9) | owner | the records exist |
 | 13 | Publication: the owner publishes the draft | owner | `deploy-docs.yml` builds the site from the tag (`:9-11`, `:111`) and `update-channels.yml` runs (`:13-14`); the site is checked at its public address (PUB-005) |
 
+### Usage: the journeys and the capture on an installer (steps 3, 4 and 11)
+
+`ZPLC_JOURNEY_EXECUTABLE=<the executable of the unpacked app>` makes `bun run smoke:journeys` and `bun run capture:uxv` start
+that app through `launchPackagedApp` (`packages/zplc-ide/scripts/journeyApp.ts`) instead of Vite and Electron. The private
+profile, the CDP port and `ZPLC_JOURNEY_ONLY` work as in a development run. A folder the journey opens is reached from Recent
+projects. What needs the development server (a page script that imports `/src`) or a dev-only hook (the folder dialog answer,
+the update feed answer, DevFaultProbe, the WebGL journeys' own window) ends `NOT POSSIBLE ... not runnable on a packaged app:
+<reason>` in the journey report and in the capture's `manifest.json`. It is never skipped in silence. The packaged app still
+refuses those hooks.
+
+Run from a checkout of C, in `packages/zplc-ide`, after `bun install --frozen-lockfile`. `ZPLC_JOURNEY_ONLY=JRN-005` selects the
+automated journeys 4 and 5 of D-30. Journeys 1 and 3 have no automated form yet (JRN-005), and journey 2 is walked at the bench
+(JRN-006). On the local Linux build of 2026-12-06 journey 4 passed; journey 5 was not runnable, because it reads the editor
+through `/src/components/monacoRuntime.ts` (`journeys014/support.ts`).
+
+Linux, under xvfb (the AppImage of the rehearsal or the draft, extracted; a local `electron-builder --linux dir` gives
+`dist-electron/linux-unpacked/zplc` instead):
+
+```sh
+./zplc-2.1.0-linux-x64.AppImage --appimage-extract    # writes squashfs-root/
+export ZPLC_JOURNEY_EXECUTABLE=$PWD/squashfs-root/zplc ZPLC_NATIVE_SIM_BIN=<zplc_runtime>
+# step 3 and step 11
+HOME=$(mktemp -d) ZPLC_PERSIST_ROOT=$(mktemp -d) ZPLC_JOURNEY_ONLY=JRN-005 \
+  env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1200x24" bun run smoke:journeys
+# step 4
+HOME=$(mktemp -d) ZPLC_PERSIST_ROOT=$(mktemp -d) \
+  env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1200x24" bun run capture:uxv --out <repository>/.cache/claude-ux-review/uxv-009-<C>
+```
+
+Windows, PowerShell (the setup of the rehearsal or the draft, installed silently into a folder of its own, as `release.yml` does):
+
+```powershell
+$target = Join-Path $env:TEMP 'zplc-candidate'
+Start-Process .\zplc-2.1.0-win-x64-setup-unsigned.exe -ArgumentList '/S', "/D=$target" -Wait
+$env:ZPLC_JOURNEY_EXECUTABLE = Join-Path $target 'zplc.exe'
+$env:ZPLC_NATIVE_SIM_BIN = '<zplc_runtime.exe>'
+$env:ZPLC_PERSIST_ROOT = (New-Item -ItemType Directory (Join-Path $env:TEMP "zplc-persist-$(Get-Random)")).FullName
+$env:ZPLC_JOURNEY_ONLY = 'JRN-005'; bun run smoke:journeys          # step 3 and step 11
+Remove-Item Env:ZPLC_JOURNEY_ONLY; bun run capture:uxv --out <repository>\.cache\claude-ux-review\uxv-009-<C>   # step 4
+```
+
+On a packaged app the capture reaches only the surfaces whose route needs no page script: the trial of 2026-12-06 on a local
+Linux build took `shell.welcome`, `shell.commandBar` (idle) and `shell.activityRail` at `1440x900-light-en`, and listed the
+two other states of `shell.commandBar` as not runnable. The rest of UXV-009 stays a development capture of C until the routes
+drive the app without `/src` modules.
+
 ## 5. Guards
 
 - **a. D is only captures.** `tools/ci/release/check-cut.ts` (test `tools/ci/release/check-cut.test.ts`) lists
