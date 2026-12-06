@@ -83,3 +83,30 @@ export async function checkForUpdate({
     return unavailable;
   }
 }
+
+/**
+ * The check as the main process runs it. A host that is not packaged may answer it from a test file (the UXV capture); a packaged
+ * build never does, and its archive does not hold the module that reads the file, so the module is imported only when not packaged.
+ */
+export async function checkForUpdateInHost({
+  isPackaged,
+  env,
+  currentVersion,
+  fetch,
+}: {
+  isPackaged: boolean;
+  env: Record<string, string | undefined>;
+  currentVersion: string;
+  fetch: UpdateFetch;
+}): Promise<UpdateCheckResult> {
+  if (!isPackaged) {
+    const { readUpdateFeedHook } = await import('./devFolderDialogHook.js');
+    const stubbed = readUpdateFeedHook(isPackaged, env);
+    if (stubbed !== undefined)
+      return checkForUpdate({
+        currentVersion,
+        fetch: async () => ({ ok: stubbed !== null, status: stubbed === null ? 404 : 200, text: async () => stubbed ?? '' }),
+      });
+  }
+  return checkForUpdate({ currentVersion, fetch });
+}
