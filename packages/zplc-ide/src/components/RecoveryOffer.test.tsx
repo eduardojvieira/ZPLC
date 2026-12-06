@@ -24,7 +24,7 @@ describe('the line of a file offered after a crash (UXV F-061)', () => {
   it('writes the kept date in Spanish and lets the whole line be read', () => {
     setLanguage('es');
     const line = keptLine(render());
-    expect(line?.[1]).toContain('conservado a las');
+    expect(line?.[1]).toContain('conservado el');
     expect(line?.[1]).toMatch(/dic/);
     expect(line?.[1]).not.toMatch(/Dec/);
     expect(line?.[0]).not.toContain('truncate');
@@ -33,7 +33,7 @@ describe('the line of a file offered after a crash (UXV F-061)', () => {
   it('keeps the English line in English', () => {
     setLanguage('en');
     const line = keptLine(render());
-    expect(line?.[1]).toContain('kept at');
+    expect(line?.[1]).toContain('kept on');
     expect(line?.[1]).toMatch(/Dec/);
     expect(line?.[0]).not.toContain('truncate');
   });

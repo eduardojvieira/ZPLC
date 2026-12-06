@@ -11,7 +11,7 @@ import { adoptRecovered } from '../store/recoveryPersistence';
 import { discardRecovery, listRecovery } from '../ipc/recoveryBridge';
 import { projectRootId } from '../ipc/projectFilesHandles';
 import { fileTreeFileId, findFileInTree, readFileContent } from '../utils/fileSystem';
-import { formatKeptAt, offerRows, type OfferRow } from '../utils/recoveryOffer';
+import { keptAtLine, offerRows, type OfferRow } from '../utils/recoveryOffer';
 import { Button } from '../ui';
 import { Modal } from './Modal';
 
@@ -127,9 +127,7 @@ export function RecoveryOfferRow({ row, onRestore, onDiscard }: { row: OfferRow;
     >
       <div className="min-w-0">
         <p className="text-sm font-medium [overflow-wrap:anywhere] text-[var(--color-surface-100)]">{row.name}</p>
-        <p className="text-xs [overflow-wrap:anywhere] text-[var(--color-surface-400)]">
-          {t('recovery.keptAt', { path: row.path, time: formatKeptAt(row.savedAt, locale) })}
-        </p>
+        <p className="text-xs [overflow-wrap:anywhere] text-[var(--color-surface-400)]">{keptAtLine(row.path, row.savedAt, locale)}</p>
       </div>
       <div className="flex shrink-0 gap-2">
         <Button aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>

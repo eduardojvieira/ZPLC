@@ -404,6 +404,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'recovery.title': 'Recuperar cambios sin guardar',
   'recovery.intro': `${PRODUCT_NAME} no se cerró correctamente la última vez. Estos archivos tenían cambios sin guardar. Restaurar devuelve los cambios al editor, todavía sin guardar; Descartar los elimina.`,
   'recovery.keptAt': '{path} · conservado a las {time}',
+  'recovery.keptOn': '{path} · conservado el {date}',
   'recovery.discardLabel': 'Descartar {name}',
   'recovery.restore': 'Restaurar',
   'recovery.restoreLabel': 'Restaurar {name}',
