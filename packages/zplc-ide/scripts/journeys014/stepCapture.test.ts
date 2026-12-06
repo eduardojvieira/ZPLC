@@ -6,15 +6,22 @@ import { deflateSync } from 'node:zlib';
 
 import { setupDom } from '../../src/test/dom';
 import type { App } from '../journeyApp';
+import { decodePng } from '../ux/compare';
 import type { ElementMeasure } from '../ux/measurement';
-import { coverage, journeysReport, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
+import { classifyDifference, coverage, journeysReport, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
 
 await setupDom();
 
-/** A PNG of one grey level (8 bits RGBA, filter 0). */
-function png(width: number, height: number, level: number): Buffer {
+type Block = { x: number; y: number; width: number; height: number; level: number };
+/** A PNG of one grey level with blocks of other levels (8 bits RGBA, filter 0). */
+function png(width: number, height: number, level: number, blocks: Block[] = []): Buffer {
   const raw = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set([level, level, level, 255], y * (width * 4 + 1) + 1 + x * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const block = blocks.find((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
+      const shade = block?.level ?? level;
+      raw.set([shade, shade, shade, 255], y * (width * 4 + 1) + 1 + x * 4);
+    }
   const chunk = (type: string, body: Buffer) => {
     const head = Buffer.alloc(8);
     head.writeUInt32BE(body.length, 0);
@@ -71,6 +78,11 @@ function fakeApp(seen: string[]): App & { scripts: string[] } {
         return { viewport: { width: 1440, height: 900 }, locale: 'es', elements: [paleText], scene: null };
       if (expression.includes('function findTextOutOfBox')) return [];
       if (expression.includes('function surfacesIn')) return seen;
+      if (expression.includes('function pageBoxes'))
+        return {
+          live: [{ name: 'Output clock', rect: { x: 0, y: 800, width: 60, height: 16 } }],
+          landmarks: [{ name: '.monaco-editor', rect: { x: 300, y: 100, width: 800, height: 500 } }],
+        };
       if (expression.includes('[data-plant-canvas]')) return [];
       return undefined;
     },
@@ -96,11 +108,13 @@ describe('each step of a golden journey is captured and measured', () => {
     const env = { ZPLC_JOURNEY_CAPTURE: folder, ZPLC_JOURNEY_LOCALE: 'es' };
     await stepShot(app, 4, 2, 'the assistant set up in Preferences', env);
     await stepShot(app, 5, 11, 'the rungs the agent drew', { ...env, ZPLC_JOURNEY_EXECUTABLE: '/opt/zplc/zplc' });
+    const notice = { title: 'Una prueba falló una comprobación', keys: ['notices.tests.assertion'], covered: ['agent-mode-ask'] };
+    await stepShot(app, 4, '06-notice', 'a notice over the Ask mode', env, { notice });
 
-    expect(readdirSync(folder).sort()).toEqual(['j4-s02.png', 'j5-s11.png', 'manifest.json']);
+    expect(readdirSync(folder).sort()).toEqual(['j4-s02.png', 'j4-s06-notice.png', 'j5-s11.png', 'manifest.json']);
     const { captures } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as { captures: StepRecord[] };
-    expect(captures).toHaveLength(2);
-    const [first, second] = captures;
+    expect(captures).toHaveLength(3);
+    const [first, second, third] = captures;
     expect(first).toMatchObject({
       name: 'j4-s02',
       file: 'j4-s02.png',
@@ -115,8 +129,13 @@ describe('each step of a golden journey is captured and measured', () => {
     expect(first!.commit).toMatch(/^[0-9a-f]{40}$|^unknown$/);
     expect(first!.defects.some((defect) => defect.kind === 'contrast' && defect.where === 'p[data-pale]')).toBe(true);
     expect(second).toMatchObject({ name: 'j5-s11', journey: 5, step: 11, build: 'packaged' });
+    // the boxes a difference is traced to: what is live by nature, and every measured element and landmark of the page
+    expect(first!.live).toEqual([{ name: 'Output clock', rect: { x: 0, y: 800, width: 60, height: 16 } }]);
+    expect(first!.boxes).toContainEqual({ name: 'p[data-pale]', rect: paleText.rect });
+    expect(first!.boxes).toContainEqual({ name: '.monaco-editor', rect: { x: 300, y: 100, width: 800, height: 500 } });
+    expect(third).toMatchObject({ name: 'j4-s06-notice', step: '06-notice', evidence: { notice } });
     // the motion style of a capture is taken away again: the journey goes on with the page as it was
-    expect(app.scripts.filter((script) => script.includes('jrn-step-still')).length).toBe(2 * 2);
+    expect(app.scripts.filter((script) => script.includes('jrn-step-still')).length).toBe(3 * 2);
   });
 
   test('a step already captured in the folder is refused: a run never overwrites a picture', async () => {
@@ -198,7 +217,58 @@ const step = (name: string, surfaces: string[], extra: Partial<StepRecord> = {})
   surfaces,
   defects: [],
   canvases: [],
+  live: [],
+  boxes: [],
   ...extra,
+});
+
+describe('a difference is traced to the elements under its changed pixels, and live content is told apart', () => {
+  const picture = (blocks: Block[] = []) => decodePng(png(120, 60, 200, blocks));
+  const clock = { name: 'Output clock', rect: { x: 0, y: 40, width: 30, height: 12 } };
+  const boxes = [
+    { name: 'main', rect: { x: 0, y: 0, width: 120, height: 60 } },
+    { name: 'button[data-save]', rect: { x: 60, y: 5, width: 20, height: 10 } },
+  ];
+
+  test('changed pixels all inside live elements are live, named by those elements', () => {
+    expect(classifyDifference(picture(), picture([{ x: 2, y: 42, width: 8, height: 6, level: 0 }]), [clock], boxes)).toEqual({
+      kind: 'live',
+      elements: ['Output clock'],
+    });
+  });
+
+  test('any changed pixel outside them is to explain, with each region and the smallest element that holds it', () => {
+    const changed = picture([
+      { x: 2, y: 42, width: 8, height: 6, level: 0 },
+      { x: 62, y: 7, width: 5, height: 4, level: 0 },
+      { x: 100, y: 30, width: 3, height: 3, level: 90 },
+    ]);
+    expect(classifyDifference(picture(), changed, [clock], boxes)).toEqual({
+      kind: 'to explain',
+      live: ['Output clock'],
+      regions: [
+        { rect: { x: 62, y: 7, width: 5, height: 4 }, under: 'button[data-save]' },
+        { rect: { x: 100, y: 30, width: 3, height: 3 }, under: 'main' },
+      ],
+    });
+  });
+
+  test('a region no measured element holds is said so, and pictures of different sizes are to explain', () => {
+    expect(classifyDifference(picture(), picture([{ x: 62, y: 7, width: 2, height: 2, level: 0 }]), [], [])).toEqual({
+      kind: 'to explain',
+      live: [],
+      regions: [{ rect: { x: 62, y: 7, width: 2, height: 2 }, under: 'no measured element' }],
+    });
+    expect(classifyDifference(picture(), decodePng(png(10, 10, 200)), [], boxes)).toEqual({
+      kind: 'to explain',
+      live: [],
+      regions: [{ rect: { x: 0, y: 0, width: 120, height: 60 }, under: 'the pictures differ in size' }],
+    });
+  });
+
+  test('identical pictures have nothing to classify', () => {
+    expect(classifyDifference(picture(), picture(), [clock], boxes)).toEqual({ kind: 'same' });
+  });
 });
 
 describe('the coverage of the seven surfaces over the journeys', () => {
@@ -223,6 +293,9 @@ describe('the report sets each step of the development host against the same ste
     const captures = Object.keys(pictures).map((name) =>
       step(name, name === 'j4-s01' ? ['preferences'] : [], {
         defects: defects[name] ? [{ kind: 'contrast', where: defects[name]!, detail: '1.2 to 1' }] : [],
+        // the clock of j5-s03 covers its whole picture; j4-s02 has a button there and nothing live
+        live: name === 'j5-s03' ? [{ name: 'Output clock', rect: { x: 0, y: 0, width: 4, height: 4 } }] : [],
+        boxes: [{ name: 'button[data-save]', rect: { x: 0, y: 0, width: 4, height: 4 } }],
       }),
     );
     writeFileSync(join(folder, 'manifest.json'), `${JSON.stringify({ captures }, null, 2)}\n`);
@@ -230,13 +303,13 @@ describe('the report sets each step of the development host against the same ste
 
   test('one row per step says same or differs with its measure, the detector records of each run and an explanation to write', () => {
     const folder = cacheFolder('trial');
-    run(join(folder, 'dev-en'), { 'j4-s01': 100, 'j4-s02': 100, 'j5-s01': 100 }, { 'j4-s02': 'button[data-dev]' });
-    run(join(folder, 'packaged-en'), { 'j4-s01': 100, 'j4-s02': 180, 'j5-s02': 100 }, { 'j4-s02': 'button[data-packaged]' });
+    run(join(folder, 'dev-en'), { 'j4-s01': 100, 'j4-s02': 100, 'j5-s01': 100, 'j5-s03': 100 }, { 'j4-s02': 'button[data-dev]' });
+    run(join(folder, 'packaged-en'), { 'j4-s01': 100, 'j4-s02': 180, 'j5-s02': 100, 'j5-s03': 120 }, { 'j4-s02': 'button[data-packaged]' });
     run(join(folder, 'dev-en-repeat'), { 'j4-s01': 100, 'j4-s02': 140, 'j5-s01': 100 });
 
     const result = journeysReport(folder);
 
-    expect(result).toMatchObject({ same: 1, differs: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
+    expect(result).toMatchObject({ same: 1, live: 1, toExplain: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
     const report = readFileSync(join(folder, 'differences.md'), 'utf8');
     expect(report).toContain('| j4-s01 | step j4-s01 | same |');
     const row = report.split('\n').find((line) => line.startsWith('| j4-s02 | step j4-s02 |'))!;
@@ -244,14 +317,17 @@ describe('the report sets each step of the development host against the same ste
       'differs: 16 pixels outside the 3D canvases (up to 80 of 255), 0 inside',
       'contrast button[data-dev]',
       'contrast button[data-packaged]',
+      '(0,0 4x4) under button[data-save]',
       'to explain |',
     ]);
+    expect(report).toContain('| j5-s03 | step j5-s03 | differs: 16 pixels');
+    expect(report).toMatch(/\| j5-s03 .*\| live: Output clock \|$/m);
     expect(report).toContain('| j5-s01 | step j5-s01 | only in dev |');
     expect(report).toContain('| j5-s02 | step j5-s02 | only in packaged |');
     expect(report).toContain('dev-es and packaged-es: not captured');
     // two development runs of one build differ where the content is live: shown, never hidden
     expect(report).toContain('## Run to run: dev-en against dev-en-repeat');
-    expect(report).toMatch(/\| j4-s02 \| differs: 16 pixels outside the 3D canvases/);
+    expect(report).toMatch(/\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain \|/);
     // the coverage of the seven, with what is missing
     expect(report).toContain('| preferences | j4-s01 |');
     expect(report).toContain('| assistant | MISSING |');

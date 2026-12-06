@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
+import { setupDom } from '../../src/test/dom';
 import type { App } from '../journeyApp';
-import { journeyLocale, matchesTemplate, persona } from './persona';
+import { editorLoaded, journeyLocale, keysOf, matchesTemplate, persona } from './persona';
+
+await setupDom();
 
 /** An application that fails the test the moment a step touches it. */
 const untouchable = new Proxy({} as App, {
@@ -36,5 +39,37 @@ describe('the persona of the golden journeys speaks the language of the run', ()
     expect(matchesTemplate('Prueba: La conexión funciona (7 ms). Listo', 'La conexión funciona ({ms} ms).')).toBe(true);
     expect(matchesTemplate('The connection works (12 ms).', 'La conexión funciona ({ms} ms).')).toBe(false);
     expect(matchesTemplate('La conexión funciona ( ms).', 'La conexión funciona ({ms} ms).')).toBe(false);
+  });
+});
+
+describe('a program counts as open once its editor has finished loading', () => {
+  const page = (html: string, path: string) => {
+    document.body.innerHTML = html;
+    return editorLoaded(document, path);
+  };
+  const tab = (path: string) => `<div role="tab" id="editor-tab-file:${path}" aria-selected="true"></div>`;
+  const panel = (inside: string) => `<div id="editor-panel">${inside}</div>`;
+  const loading = '<div role="status">Cargando el editor…</div>';
+  const lines = (text: string) => `<div class="monaco-editor"><div class="view-line">${text}</div></div>`;
+
+  test('a text program is open when its lines show and nothing says the editor is loading', () => {
+    expect(page(tab('src/FirstBlink.st') + panel(lines('PROGRAM FirstBlink')), 'src/FirstBlink.st')).toBe(true);
+    expect(page(tab('src/FirstBlink.st') + panel(loading), 'src/FirstBlink.st')).toBe(false);
+    expect(page(tab('src/FirstBlink.st') + panel(lines('&nbsp;')), 'src/FirstBlink.st')).toBe(false);
+    expect(page(tab('src/Other.st') + panel(lines('PROGRAM Other')), 'src/FirstBlink.st')).toBe(false);
+  });
+
+  test('a diagram is open when its editor shows, even with no rung yet', () => {
+    expect(page(tab('src/Belt.ld.json') + panel('<div data-ld-toolbox></div>'), 'src/Belt.ld.json')).toBe(true);
+    expect(page(tab('src/Mix.fbd.json') + panel('<div class="react-flow"></div>'), 'src/Mix.fbd.json')).toBe(true);
+    expect(page(tab('src/Belt.ld.json') + panel(loading), 'src/Belt.ld.json')).toBe(false);
+  });
+});
+
+describe('a text on screen is traced back to its catalogue key', () => {
+  test('a plain text and a text with a value both find their key in the language shown', () => {
+    expect(keysOf('Una prueba falló una comprobación', 'es')).toContain('notices.tests.assertion');
+    expect(keysOf('La conexión funciona (12 ms).', 'es')).toEqual(['assistant.test.ok']);
+    expect(keysOf('La conexión funciona (12 ms).', 'en')).toEqual([]);
   });
 });
