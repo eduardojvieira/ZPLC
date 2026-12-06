@@ -605,8 +605,8 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
           title={t('workbench.editor.unsavedTab')}
           items={unsavedSceneNames()}
           busy={savingTab}
-          saveLabel="Save and close"
-          discardLabel="Discard and close"
+          saveLabel={t('workbench.editor.unsavedTab.save')}
+          discardLabel={t('workbench.editor.unsavedTab.discard')}
           onChoice={(choice) => void answerPlantClose(choice)}
         />
       )}
@@ -615,8 +615,8 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
           title={t('workbench.editor.unsavedTab')}
           items={[getFile(unsavedTabId)?.name ?? unsavedTabId]}
           busy={savingTab}
-          saveLabel="Save and close"
-          discardLabel="Discard and close"
+          saveLabel={t('workbench.editor.unsavedTab.save')}
+          discardLabel={t('workbench.editor.unsavedTab.discard')}
           onChoice={(choice) => void answerUnsavedTab(choice)}
         />
       )}
