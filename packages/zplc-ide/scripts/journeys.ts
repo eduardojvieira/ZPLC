@@ -1072,6 +1072,9 @@ const diagramEdit: ChainSpec['edit'] = async (app, project) => {
   return async () => (await nodes()) === before + 1;
 };
 
+/** The step that S just inserted holds the focus, so that F2 reaches it (nightly-quality 47592425973, macOS journey 64e). */
+const newStepFocused = `Boolean(document.activeElement?.matches('.react-flow__node-step.selected'))`;
+
 /** Sequential function chart: a transition and a step below LED_OFF (journey 28h). */
 const chartEdit: ChainSpec['edit'] = async (app, project) => {
   await openDiagram(app, 'src/main.sfc.json', '.react-flow__node');
@@ -1084,6 +1087,7 @@ const chartEdit: ChainSpec['edit'] = async (app, project) => {
   await answerSearchList(app, 'LED_Output', 'LED_Output');
   await app.press('S');
   await app.until('a step after the transition', async () => (await nodes()) === before + 2 || undefined);
+  await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
   await app.press('F2');
   await answerSearchList(app, 'Hold');
   await app.click(saveButton, 'the Save button');
@@ -3926,6 +3930,7 @@ export const JOURNEYS: Journey[] = [
             .catch((e: Error) => `(unreadable: ${e.message})`);
           throw new Error(`${error.message}; after S (${before} nodes at the start) the editor says ${screen}`);
         });
+      await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
       await app.press('F2');
       await answerSearchList(app, 'Hold');
 
@@ -5396,6 +5401,20 @@ export const JOURNEYS: Journey[] = [
       const patiently = <T>(description: string, check: () => Promise<T | undefined | false> | T | undefined | false) =>
         app.until(description, check, 45_000);
       const switchFor = (name: string, state: 'TRUE' | 'FALSE') => button(`${name}: ${state}`);
+      // A click lands on a point measured just before it, and the panel can move in between (nightly-quality 47592425973, macOS):
+      // the switch is clicked again while it still shows the old state. It sets the state opposite to the one it shows, so a second
+      // click that lands is harmless; one click every 2 s leaves the runtime time to answer the first.
+      const flip = async (name: string, from: 'TRUE' | 'FALSE', to: 'TRUE' | 'FALSE') => {
+        let clicked = 0;
+        await patiently(`${name} to read ${to}`, async () => {
+          if (await app.visible(switchFor(name, to))) return true;
+          if (Date.now() - clicked >= 2_000 && (await app.visible(switchFor(name, from)))) {
+            clicked = Date.now();
+            await app.click(switchFor(name, from));
+          }
+          return undefined;
+        });
+      };
 
       await openFolder(app, folder);
       const built = await compile(app);
@@ -5408,10 +5427,8 @@ export const JOURNEYS: Journey[] = [
         await patiently(`${name} in the simulation inputs`, async () => (await app.visible(css(`[data-input="${name}"]`))) || undefined);
       }
 
-      await app.click(switchFor('SensorWest', 'FALSE'));
-      await patiently('SensorWest to read TRUE', async () => (await app.visible(switchFor('SensorWest', 'TRUE'))) || undefined);
-      await app.click(switchFor('Enable', 'FALSE'));
-      await patiently('Enable to read TRUE', async () => (await app.visible(switchFor('Enable', 'TRUE'))) || undefined);
+      await flip('SensorWest', 'FALSE', 'TRUE');
+      await flip('Enable', 'FALSE', 'TRUE');
       await app.click(css('input[aria-label="Value of Setpoint"]'));
       await app.type('1234');
       await app.click(button('Set Setpoint'));
@@ -5429,8 +5446,7 @@ export const JOURNEYS: Journey[] = [
       );
 
       // Setting one input leaves the others alone: clearing the bit of SensorWest does not clear Enable or Setpoint.
-      await app.click(switchFor('SensorWest', 'TRUE'));
-      await patiently('SensorWest to read FALSE', async () => (await app.visible(switchFor('SensorWest', 'FALSE'))) || undefined);
+      await flip('SensorWest', 'TRUE', 'FALSE');
       assert(await app.visible(switchFor('Enable', 'TRUE')), 'Clearing SensorWest changed Enable.');
       assert(
         (await app.eval<string>(`document.querySelector('[data-input="Plant.Setpoint"] [data-input-value]')?.textContent ?? ''`)) ===
