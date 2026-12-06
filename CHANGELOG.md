@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
+  first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
+  seven lessons before the first plant lesson, and a time target of about two and a half hours.
 - The lesson counter of the Guide now counts the course as the Learn home does: 113 lessons, a lesson offered in
   Structured Text and in Ladder counted once, instead of 127.
 - Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
