@@ -304,7 +304,11 @@ export function Console({ debugController }: ConsoleProps) {
               {nativeTrace.length === 0 ? (
                 <CommandEmptyState
                   title={t('panel.trace.empty.title')}
-                  description={t('panel.trace.empty.description')}
+                  description={t('panel.trace.empty.description', {
+                    step: t('toolbar.step.label'),
+                    run: t('command.debug.run'),
+                    pause: t('command.debug.pause'),
+                  })}
                   actions={['debug.step', 'online.connect']}
                   region="trace"
                 />

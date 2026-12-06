@@ -522,7 +522,8 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.problems.earlierBuild':
     'Los archivos cambiaron fuera de ZPLC después de la última compilación. Compile de nuevo para ver sus problemas.',
   'panel.trace.empty.title': 'Aún no hay muestras de traza',
-  'panel.trace.empty.description': 'Avance un ciclo de la simulación nativa POSIX para recoger muestras de traza.',
+  'panel.trace.empty.description':
+    'Avance un ciclo de la simulación nativa POSIX para recoger muestras de traza. «{step}» funciona mientras el programa está cargado y no se está ejecutando, por ejemplo después de {run} y luego {pause}.',
   'panel.watch.empty.title': 'No hay variables vigiladas',
   'panel.watch.empty.description': 'Agregue una variable para seguir su valor mientras el programa se ejecuta.',
   'panel.watch.empty.action': 'Agregar una variable',

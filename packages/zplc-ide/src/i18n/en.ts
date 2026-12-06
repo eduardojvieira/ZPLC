@@ -517,7 +517,8 @@ export const baseEn = {
   'panel.problems.empty.unchecked': 'Compile the project to check it for problems.',
   'panel.problems.earlierBuild': 'The files changed outside ZPLC after the last build. Build again to see its problems.',
   'panel.trace.empty.title': 'No trace samples yet',
-  'panel.trace.empty.description': 'Step the native POSIX simulation to collect trace samples.',
+  'panel.trace.empty.description':
+    'Step the native POSIX simulation to collect trace samples. {step} works while the program is loaded and not running, for example after {run} and then {pause}.',
   'panel.watch.empty.title': 'No variables watched',
   'panel.watch.empty.description': 'Add a variable to follow its value while the program runs.',
   'panel.watch.empty.action': 'Add a variable',
