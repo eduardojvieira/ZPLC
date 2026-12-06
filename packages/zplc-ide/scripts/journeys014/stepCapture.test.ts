@@ -402,6 +402,9 @@ describe('a live element may differ only in its changing values', () => {
     expect(liveFaults(lit, status('Running'), lit, status('Running slower than real time'))).toEqual([
       { kind: 'state', rect: at, text: 'state of operational status: "Running" and "Running slower than real time"' },
     ]);
+    expect(liveFaults(lit, status('Stopped'), lit, status('Running'))).toEqual([
+      { kind: 'state', rect: at, text: 'state of operational status: "Stopped" and "Running"' },
+    ]);
   });
 
   test('the Live I/O table may change its values, not its rows, names or columns', () => {
@@ -409,6 +412,27 @@ describe('a live element may differ only in its changing values', () => {
     expect(liveFaults(lit, table('Name | Value / Lamp | TRUE'), lit, table('Name | Value / Lamp | FALSE'))).toEqual([]);
     expect(liveFaults(lit, table('Name | Value / Lamp | TRUE'), lit, table('Name | Value'))).toEqual([
       { kind: 'state', rect: at, text: 'state of Live I/O values: "Name | Value / Lamp | #" and "Name | Value"' },
+    ]);
+  });
+
+  test('only the Value column of the Live I/O table is masked: another address is a state', () => {
+    const head = 'Output | Type | Address | Value / ';
+    const table = (row: string) => [{ name: 'Live I/O values', rect: at, text: `${head}${row}` }];
+    expect(liveFaults(lit, table('Lamp | BOOL | %QX0.0 | FALSE'), lit, table('Lamp | BOOL | %QX0.0 | TRUE'))).toEqual([]);
+    expect(liveFaults(lit, table('Lamp | BOOL | %QX0.0 | FALSE'), lit, table('Lamp | BOOL | %QX0.1 | TRUE'))).toEqual([
+      {
+        kind: 'state',
+        rect: at,
+        text: `state of Live I/O values: "${head}Lamp | BOOL | %QX0.0 | #" and "${head}Lamp | BOOL | %QX0.1 | #"`,
+      },
+    ]);
+  });
+
+  test('an IEC address is never masked, in any live text', () => {
+    const values = (text: string) => [{ name: 'inline live values', rect: at, text }];
+    expect(liveFaults(lit, values('%QX0.0 = 1'), lit, values('%QX0.0 = 0'))).toEqual([]);
+    expect(liveFaults(lit, values('%QX0.0 = 1'), lit, values('%IW2 = 1'))).toEqual([
+      { kind: 'text', rect: at, text: 'text of inline live values: "%QX0.0 = #" and "%IW2 = #"' },
     ]);
   });
 
@@ -430,6 +454,23 @@ describe('a live element may differ only in its changing values', () => {
     expect(liveFaults(lit, canvas, blank, canvas)).toEqual([
       { kind: 'state', rect: canvas[0]!.rect, text: 'state of 3D canvas: blank in the second run (variance 0)' },
     ]);
+  });
+});
+
+describe('a 3D canvas blank in both runs is a state, even when the two pictures are the same', () => {
+  test('a same row with a blank canvas is a state with the canvas of each run', () => {
+    const folder = cacheFolder('blank');
+    const canvas = { name: '3D canvas', rect: { x: 0, y: 0, width: 4, height: 4 } };
+    for (const run of ['dev-en', 'packaged-en']) {
+      mkdirSync(join(folder, run), { recursive: true });
+      writeFileSync(join(folder, run, 'j1-s16.png'), png(4, 4, 30));
+      const captures = [step('j1-s16', ['plant-running'], { live: [canvas] })];
+      writeFileSync(join(folder, run, 'manifest.json'), JSON.stringify({ captures }));
+    }
+    expect(journeysReport(folder)).toMatchObject({ same: 0, state: 1 });
+    expect(readFileSync(join(folder, 'differences.md'), 'utf8')).toMatch(
+      /\| j1-s16 .*\| state: \(0,0 4x4\) state of 3D canvas: blank in the first run \(variance 0\); .*blank in the second run/m,
+    );
   });
 });
 
