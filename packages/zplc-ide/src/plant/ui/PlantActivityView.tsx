@@ -113,7 +113,8 @@ export function PlantActivityView() {
         {signals.length === 0 ? (
           <p>{t('plant.activity.noSignals')}</p>
         ) : (
-          <table data-plant-signal-list>
+          // Fits the sidebar at its narrowest (UXV F-086): a long name or point breaks anywhere, a column word never does.
+          <table data-plant-signal-list className="w-full text-left text-[length:var(--font-size-label)]">
             <thead>
               <tr>
                 <th scope="col">{t('plant.activity.colSignal')}</th>
@@ -128,10 +129,12 @@ export function PlantActivityView() {
                 const io = point === undefined ? undefined : [...ioMap.inputs, ...ioMap.outputs].find((entry) => entry.path === point);
                 return (
                   <tr key={signal.name} data-signal={signal.name}>
-                    <th scope="row">{signal.name}</th>
+                    <th scope="row" className="[overflow-wrap:anywhere]">
+                      {signal.name}
+                    </th>
                     <td>{signal.type}</td>
                     <td>{signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor')}</td>
-                    <td>
+                    <td className="[overflow-wrap:anywhere]">
                       <BindingState signal={signal} point={point} found={io?.type} />
                     </td>
                   </tr>
