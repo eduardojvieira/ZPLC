@@ -102,6 +102,13 @@ interface ToolbarProps {
   debugController: ReturnType<typeof useDebugController>;
 }
 
+/** A frame later the user may be in a palette or dialog: move the focus only if it is still on the bar or on nothing. */
+function focusIfStillOnBar(button: HTMLButtonElement | null) {
+  const active = document.activeElement;
+  if (!button || (active && active !== document.body && !button.closest('[role="toolbar"]')?.contains(active))) return;
+  button.focus();
+}
+
 // =============================================================================
 // Main Component
 // =============================================================================
@@ -204,7 +211,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   useEffect(() => {
     if (isConnecting || pendingConnectionFocusRef.current !== isConnected) return;
     pendingConnectionFocusRef.current = null;
-    requestAnimationFrame(() => connectionButtonRef.current?.focus());
+    requestAnimationFrame(() => focusIfStillOnBar(connectionButtonRef.current));
   }, [isConnected, isConnecting]);
 
   useEffect(() => {
@@ -213,7 +220,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
-    requestAnimationFrame(() => executionButtonRef.current?.focus());
+    requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current));
   }, [isPaused, isRunning, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
