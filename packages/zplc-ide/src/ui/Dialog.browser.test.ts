@@ -131,3 +131,40 @@ describe('what the inset leaves as it was (previous behaviour)', () => {
     expect(flush.band).toBe(flush.dialog);
   });
 });
+
+// UXV F-078 (XR-13): the two variants of the unsaved-changes question (close a tab, close the project) have the same title and the
+// same word for staying, and their three answers stand on one row at the D-36 widths, the smallest in Spanish included.
+describe('the unsaved-changes question (UXV F-078)', () => {
+  const ask = (variant: 'tab' | 'project') =>
+    `Promise.all([import('/src/store/useIDEStore.ts'), import('/src/commands/bus.ts')]).then(([{ useIDEStore }, { runCommand }]) => ` +
+    `{ useIDEStore.getState().updateFileContent('f1', 'PROGRAM Main\\nEND_PROGRAM\\n\\n'); ` +
+    (variant === 'project'
+      ? `runCommand('file.closeProject'); `
+      : `document.querySelector('[id^="editor-tab-"]')?.parentElement?.querySelector('button:not([role="tab"])')?.click(); `) +
+    `return true; })`;
+  const READ = `(() => { const d = document.querySelector('[role="alertdialog"]'); const buttons = [...d.querySelectorAll('.ui-dialog-footer ` +
+    `button')]; return { title: d.querySelector('.ui-dialog-title').textContent, stay: buttons[0].textContent, rows: new ` +
+    `Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size }; })()`;
+  for (const [width, height, locale] of [
+    [1024, 768, 'es'],
+    [1024, 768, 'en'],
+    [1366, 768, 'es'],
+    [1440, 900, 'es'],
+    [1440, 900, 'en'],
+    [1920, 1080, 'es'],
+  ] as const)
+    test(`both variants ask the same way, on one row, at ${width} by ${height} in ${locale}`, async () => {
+      const app = await browserApp();
+      const seen: Array<{ title: string; stay: string; rows: number }> = [];
+      for (const variant of ['tab', 'project'] as const) {
+        await openAt(app, width, height, locale);
+        await app.eval(ask(variant));
+        await app.until(variant, `document.querySelector('[role="alertdialog"] [data-unsaved-changes-dialog] li') !== null`);
+        seen.push(await app.eval(READ));
+      }
+      expect(seen[0].rows).toBe(1);
+      expect(seen[1].rows).toBe(1);
+      expect(seen[1].title).toBe(seen[0].title);
+      expect(seen[1].stay).toBe(seen[0].stay);
+    });
+});
