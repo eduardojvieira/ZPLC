@@ -121,7 +121,7 @@ and version when the release is cut (see `RELEASING.md`).
   the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
 - In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
   start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
-  Spanish. A scene or a camera preset you named keeps the name you gave it.
+  Spanish. Only the screen changes: the scene file keeps every name as it was saved.
 
 ### Breaking changes
 
