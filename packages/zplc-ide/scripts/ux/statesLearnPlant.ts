@@ -13,7 +13,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { LessonKind } from './manifest';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, page, reveal, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import {
+  PLANT_LESSON,
+  ROUTES as BASE,
+  SESSION,
+  page,
+  reveal,
+  shownAt,
+  simulatorCommand,
+  stateReason as baseReason,
+  type Route,
+} from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
 export type LearnPlantRoute = Route & {
@@ -24,14 +34,10 @@ export type LearnPlantRoute = Route & {
 
 const js = JSON.stringify;
 /**
- * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), as markerOf asks, and the middle
- * of that part is the element itself, not a scroller that clips it or a panel over it.
+ * True when the element shows: inside the window and every box that clips it, as markerOf asks, and the middle of that part is the
+ * element itself, not a panel over it (shownAt of routes.ts).
  */
-const inView = (selector: string) =>
-  `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
-  `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
-  `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
+const inView = (selector: string) => shownAt(`document.querySelector(${js(selector)})`, true);
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 /** The element scrolled into its own scrolling box, never the window (reveal of routes.ts). */
 const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>

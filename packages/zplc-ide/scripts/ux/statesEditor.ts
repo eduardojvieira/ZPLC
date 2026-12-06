@@ -13,7 +13,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { translate } from '../../src/i18n/translate';
-import { page, reveal, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
+import { page, reveal, SESSION, shownAt, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
 
 const js = JSON.stringify;
 const FIXTURE = join(import.meta.dir, 'fixtures', 'editor-states');
@@ -46,13 +46,8 @@ const opening = (key: string) => {
   const cut = (locale: 'en' | 'es') => translate(locale, key).split('{')[0]!.trim();
   return `(document.documentElement.lang.startsWith('es') ? ${js(cut('es'))} : ${js(cut('en'))})`;
 };
-/** The element is there and in the window, as markerOf of capture.ts reads it: at least 40 px of each side shows. */
+/** The element is there, in the window and in every box that clips it, as markerOf of capture.ts reads it (shownAt of routes.ts). */
 const shown = (selector: string) => shownAt(`document.querySelector(${js(selector)})`);
-/** The element of `element`, an expression, is there and in the window. */
-const shownAt = (element: string) =>
-  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
-  `return b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40); })()`;
 
 /** The session of the simulation launch, started by the route (F-066) and running: a pause before it is resumed. */
 const RUNNING = page(
