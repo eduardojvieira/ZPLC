@@ -5,7 +5,16 @@ import { SCENE_INDEX } from '../../src/generated/sceneIndex';
 import type { PlantSceneFile } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
-import { colourProblems, colourWords, OUTLINE_MIN, PAIR_MIN, statePairs, stateProblems, type ColourRecord, type StateRecord } from './e1Checks';
+import {
+  colourProblems,
+  colourWords,
+  OUTLINE_MIN,
+  PAIR_MIN,
+  statePairs,
+  stateProblems,
+  type ColourRecord,
+  type StateRecord,
+} from './e1Checks';
 import missingStateKindsScene from './missingStateKinds.scene.json';
 
 const MODES: readonly DisplayMode[] = ['light', 'dark', 'high-contrast'];

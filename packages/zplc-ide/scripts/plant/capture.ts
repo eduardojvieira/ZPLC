@@ -50,7 +50,7 @@ import { SCENE_INDEX } from '../../src/generated/sceneIndex';
 import { assertSafeOut } from '../ux/capture';
 import { CATALOGUE, catalogueCamera, catalogueKindCells, ITEMS } from './catalogueStates';
 import type { ColourRecord, StateRecord } from './e1Checks';
-import { colourProblems, stateProblems } from './e1Checks';
+import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
 import { runUxvSet, type UxvShot } from './uxvSet';
@@ -411,31 +411,6 @@ async function checkStates(page: Cdp): Promise<void> {
   if (result.missing.length) console.log(`  in no shipped scene: ${result.missing.join(', ')}`);
   console.log(`  ${problems.length} problems (records: ${join(out, 'states.json')})`);
   assert(problems.length === 0, problems.join('\n'));
-}
-
-/** The colour words the lessons and scenes name for items ("red workpiece", "pieza azul", `"accepts": "blue"`), in English. */
-function colourWords(texts: readonly string[]): string[] {
-  const en = 'red|blue|green|yellow|orange|white|black|grey|gray|purple|brown|pink|violet|cyan|amber';
-  const es: Record<string, string> = {
-    roj: 'red',
-    azul: 'blue',
-    verde: 'green',
-    amarill: 'yellow',
-    blanc: 'white',
-    negr: 'black',
-    gris: 'grey',
-    naranj: 'orange',
-  };
-  const words = new Set<string>();
-  const noun = 'workpieces?|box(?:es)?|items?|parts?|lids?|bases?|crates?|cartons?|ones|pieces?';
-  for (const text of texts) {
-    for (const m of text.matchAll(new RegExp(`\\b(${en})(?: and (${en}))? (?:${noun})\\b`, 'gi')))
-      for (const w of [m[1], m[2]]) if (w) words.add(w.toLowerCase());
-    for (const m of text.matchAll(new RegExp(`"(?:colour|accepts|target)"\\s*:\\s*"(${en})"`, 'gi'))) words.add(m[1]!.toLowerCase());
-    for (const m of text.matchAll(/\b(?:piezas?|cajas?|tapas?|bases?) (roj|azul|verde|amarill|blanc|negr|gris|naranj)\w*/gi))
-      words.add(es[m[1]!.toLowerCase()]!);
-  }
-  return [...words].sort();
 }
 
 async function checkColours(page: Cdp): Promise<void> {

@@ -11,7 +11,10 @@ function stub() {
     direction: 'command',
     type: 'BOOL',
   }));
-  const stage = { core: { signals, apply: (values: Record<string, boolean | number>) => applied.push(values) }, run: async () => undefined };
+  const stage = {
+    core: { signals, apply: (values: Record<string, boolean | number>) => applied.push(values) },
+    run: async () => undefined,
+  };
   return { stage: stage as unknown as Stage, applied };
 }
 
