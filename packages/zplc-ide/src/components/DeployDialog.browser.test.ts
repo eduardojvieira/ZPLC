@@ -19,7 +19,8 @@ const ROWS = `(() => {
   const at = (row) => { const cell = row.firstElementChild; const range = document.createRange(); range.selectNodeContents(cell);
     const text = [...range.getClientRects()].filter((r) => r.width > 0)[0]; const r = cell.getBoundingClientRect();
     return { left: text.left, y: (r.top + r.bottom) / 2 }; };
-  return { tinted: at(document.querySelector('[data-status="mismatch"]')), plain: at(document.querySelector('[data-deploy-dialog] thead tr')) };
+  const plain = document.querySelector('[data-deploy-dialog] thead tr');
+  return { tinted: at(document.querySelector('[data-status="mismatch"]')), plain: at(plain) };
 })()`;
 
 describe('the deploy dialog in a browser', () => {
