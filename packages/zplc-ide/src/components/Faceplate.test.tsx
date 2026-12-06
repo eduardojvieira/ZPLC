@@ -177,6 +177,29 @@ describe('the live I/O faceplate (LRN-017)', () => {
   });
 });
 
+describe('the controls of inputs that share a name across programs', () => {
+  it('names every control by the full path the row shows, so two programs that both declare Big can be told apart', () => {
+    const declared = (pou: string, name: string, type: 'BOOL' | 'INT') =>
+      row({
+        input: { path: `${pou}.${name}`, pou, name, type, size: type === 'BOOL' ? 1 : 2, address: 4, bitOffset: undefined },
+        value: type === 'BOOL' ? false : 3,
+      });
+    const html = render({
+      inputs: [declared('Mixer', 'Big', 'BOOL'), declared('Oven', 'Big', 'BOOL'), declared('Mixer', 'Level', 'INT'), declared('Oven', 'Level', 'INT')],
+    });
+    for (const pou of ['Mixer', 'Oven']) {
+      expect(html).toContain(`aria-label="Force input ${pou}.Big"`);
+      expect(html).toContain(`aria-label="${pou}.Big: FALSE"`);
+      expect(html).toContain(`aria-label="Hold ${pou}.Big"`);
+      expect(html).toContain(`aria-label="Slider for ${pou}.Level"`);
+      expect(html).toContain(`aria-label="Value of ${pou}.Level"`);
+      expect(html).toContain(`aria-label="Set ${pou}.Level"`);
+    }
+    const labels = [...html.matchAll(/<(?:input|button)[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
 describe('one owner per input on the faceplate (PLS-007, LNK-006)', () => {
   const tag = (html: string, pattern: RegExp) => html.match(pattern)?.[0] ?? '';
   const SWITCH = /<button[^>]*role="switch"[^>]*>/;
