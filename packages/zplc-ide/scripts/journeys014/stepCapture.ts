@@ -100,15 +100,20 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[] } {
     '#editor-panel',
     '[data-status-line]',
   ];
-  const all = (name: string, selector: string): Box[] =>
-    [...document.querySelectorAll(selector)]
+  const boxesOf = (name: string, elements: Element[]): Box[] =>
+    elements
       .map((element) => {
         const b = element.getBoundingClientRect();
         return { name, rect: { x: b.x, y: b.y, width: b.width, height: b.height } };
       })
       .filter((box) => box.rect.width > 0 && box.rect.height > 0);
+  const all = (name: string, selector: string) => boxesOf(name, [...document.querySelectorAll(selector)]);
+  // the scripted model of journey 4 listens on a free port of this computer, another one in each run (proven by dev-en-repeat)
+  const endpoint = [...document.querySelectorAll<HTMLInputElement>('[data-assistant-settings] input')].filter((input) =>
+    /^http:\/\/127\.0\.0\.1:\d+/.test(input.value),
+  );
   return {
-    live: LIVE.flatMap(([name, selector]) => all(name, selector)),
+    live: [...LIVE.flatMap(([name, selector]) => all(name, selector)), ...boxesOf('endpoint of the scripted model', endpoint)],
     landmarks: LANDMARKS.flatMap((selector) => all(selector, selector)),
   };
 }
