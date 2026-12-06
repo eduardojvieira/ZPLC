@@ -29,7 +29,8 @@ import { detectDefects, type Defect } from '../ux/detectors';
 import { collectMeasurement, type Measurement, type Rect } from '../ux/measurement';
 import { decodePng, type Png } from '../ux/compare';
 import { pairVerdicts, writePairSheets } from '../ux/pair';
-import { assertFreshOut } from '../ux/sheets';
+import { causeOf, encodePng, triptych, type FactBox, type Scroll } from '../ux/regionCause';
+import { assertFreshOut, writeIndex, writeSheets, type SheetItem } from '../ux/sheets';
 import { journeyLocale, type JourneyLocale } from './persona';
 
 /** The seven surfaces the four journeys must show at least once between them (owner L1366 item 2). */
@@ -44,11 +45,8 @@ export const SURFACES = [
 ] as const;
 export type StepSurface = (typeof SURFACES)[number];
 
-/** An element of the page by its name, and its box in picture pixels. */
-export interface Box {
-  name: string;
-  rect: Rect;
-}
+/** An element of the page by its name, its box in picture pixels and, for a landmark, its visible text. */
+export type Box = FactBox;
 
 export interface StepRecord {
   /** `j<journey>-s<NN>` (or `j<journey>-s<NN>-<what>` for an extra picture of a step), the name pair.ts pairs the runs by. */
@@ -68,6 +66,10 @@ export interface StepRecord {
   live: Box[];
   /** Every measured element and landmark of the page: what a changed region is traced to. */
   boxes: Box[];
+  /** The elements that scroll, with how far and how high: a scrollbar that differs is read from them. */
+  scrolls?: Scroll[];
+  /** The page held still before its picture: how many pictures it took, in how long, and whether it did hold still. */
+  settle?: { settled: boolean; pictures: number; ms: number };
   /** What the journey saw at this step that a finding needs (a notice over a control, and so on). */
   evidence?: Record<string, unknown>;
 }
@@ -77,12 +79,17 @@ export interface StepRecord {
  * time of an Output line, the measured latency of the connection test, the caret of an editor, the 3D canvas), and the landmarks a
  * changed region is traced to where the measurement skips (editors, diagrams, canvases) or groups (panels, regions).
  */
-export function pageBoxes(): { live: Box[]; landmarks: Box[] } {
+export function pageBoxes(): { live: Box[]; landmarks: Box[]; scrolls: Scroll[] } {
   const LIVE: Array<[string, string]> = [
     ['Output clock', '[data-output-level] > div > span:first-of-type:not([data-output-hidden])'],
     ['connection time', '[data-assistant-settings] p[role="status"]'],
     ['editor caret', '.monaco-editor .cursor'],
     ['3D canvas', '[data-plant-canvas]'],
+    // a running program: the values drawn after its lines, the samples the Trace counts, the state the status line reads (Running,
+    // or Running slower than real time when the computer is loaded)
+    ['inline live values', '.monaco-editor [class*="inline-debug-value"]'],
+    ['Trace sample count', '#console-tab-trace'],
+    ['operational status', '[data-status-line] [role="status"]'],
   ];
   const LANDMARKS = [
     '.monaco-editor',
@@ -98,6 +105,9 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[] } {
     '[data-sidebar-kind]',
     '[data-editor-group]',
     '#editor-panel',
+    '#editor-panel-second',
+    '[data-object-navigator]',
+    '[data-plant-document]',
     '[data-status-line]',
   ];
   const boxesOf = (name: string, elements: Element[]): Box[] =>
@@ -114,7 +124,30 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[] } {
   );
   return {
     live: [...LIVE.flatMap(([name, selector]) => all(name, selector)), ...boxesOf('endpoint of the scripted model', endpoint)],
-    landmarks: LANDMARKS.flatMap((selector) => all(selector, selector)),
+    landmarks: LANDMARKS.flatMap((selector) =>
+      [...document.querySelectorAll(selector)].flatMap((element) =>
+        boxesOf(selector, [element]).map((box) => ({
+          ...box,
+          text: ((element as HTMLElement).innerText ?? element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
+        })),
+      ),
+    ),
+    scrolls: [...document.querySelectorAll('*')]
+      .filter((element) => {
+        const style = getComputedStyle(element);
+        const overflow = style.overflowY || style.overflow;
+        return (overflow === 'auto' || overflow === 'scroll') && element.scrollHeight > element.clientHeight + 1;
+      })
+      .flatMap((element) => {
+        const data = [...element.attributes].find((attribute) => attribute.name.startsWith('data-'))?.name;
+        const name = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : data ? `[${data}]` : ''}`;
+        return boxesOf(name, [element]).map((box) => ({
+          ...box,
+          top: element.scrollTop,
+          height: element.scrollHeight,
+          client: element.clientHeight,
+        }));
+      }),
   };
 }
 
@@ -311,6 +344,9 @@ export function coverage(records: Array<Pick<StepRecord, 'name' | 'surfaces'>>):
 }
 
 const STILL_ID = 'jrn-step-still';
+/** How long a step waits for its page to hold still, and the time between two of its pictures. */
+const SETTLE_MS = 8_000;
+const SETTLE_STEP_MS = 300;
 const still = (on: boolean) =>
   on
     ? `(() => { const s = document.createElement('style'); s.id = '${STILL_ID}'; s.textContent = ${JSON.stringify(STILL)}; ` +
@@ -344,13 +380,37 @@ export async function stepShot(
   // motion and the caret stand still for the picture only (the rule of capture:uxv); the style is taken away right after
   await app.eval(still(true));
   let shot: { data: string };
+  let settle: NonNullable<StepRecord['settle']>;
   let page: Omit<Measurement, 'textOutOfBox'>;
   let textOutOfBox: string[];
   let surfaces: string[];
   let canvases: Rect[];
   let boxes: ReturnType<typeof pageBoxes>;
   try {
-    shot = (await app.cdp.command('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    // the page holds still first: a plant still loading, an editor still colouring its words or a notice still sliding in would
+    // make a picture of a moment, not of the step; live content (a clock, the 3D plant) may go on moving
+    const live = (await app.eval<ReturnType<typeof pageBoxes>>(`(${pageBoxes.toString()})()`))?.live ?? [];
+    const picture = async () => (await app.cdp.command('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    const started = Date.now();
+    shot = await picture();
+    settle = { settled: false, pictures: 1, ms: 0 };
+    while (Date.now() - started < SETTLE_MS) {
+      await Bun.sleep(SETTLE_STEP_MS);
+      const next = await picture();
+      settle.pictures++;
+      const kind = classifyDifference(
+        decodePng(Buffer.from(shot.data, 'base64')),
+        decodePng(Buffer.from(next.data, 'base64')),
+        live,
+        [],
+      ).kind;
+      shot = next;
+      if (kind === 'same' || kind === 'live' || kind === 'antialias') {
+        settle.settled = true;
+        break;
+      }
+    }
+    settle.ms = Date.now() - started;
     page = await app.eval(`(${collectMeasurement.toString()})(${JSON.stringify({ locale, focus: false })}, ${clippersOf.toString()})`);
     textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips(locale))})`);
     surfaces = await app.eval<string[]>(`(${surfacesIn.toString()})(document)`);
@@ -378,6 +438,8 @@ export async function stepShot(
     canvases,
     live: boxes.live,
     boxes: [...page.elements.map((element) => ({ name: element.name, rect: element.rect })), ...boxes.landmarks],
+    scrolls: boxes.scrolls ?? [],
+    settle,
     ...(evidence ? { evidence } : {}),
   };
   const manifest = manifestOf(folder);
@@ -391,27 +453,70 @@ const records = (defects: Defect[] | undefined) =>
   defects === undefined ? 'not captured' : defects.length === 0 ? 'none' : defects.map((d) => `${d.kind} ${d.where}`).join('; ');
 const measure = (text: string) => (text.startsWith('changed: ') ? `differs: ${text.slice('changed: '.length)}` : 'same');
 const SHOWN_REGIONS = 8;
-/** The regions cell and the explanation cell of a pair that differs, from the pictures and the boxes of both records. */
+/** The class of a row: the weightiest cause among its regions, in this order from the lightest. */
+const RANK = ['live', 'antialias', 'rasterization', 'shift', 'scrollbar', 'text', 'to explain'] as const;
+type RowKind = (typeof RANK)[number];
+const overlapping = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+/** Where the crops of a pair go: the folder, the prefix of their files and the items of their sheets. */
+interface Crops {
+  out: string;
+  prefix: string;
+  labels: [string, string];
+  items: SheetItem[];
+}
+/**
+ * The regions cell and the explanation cell of a pair that differs, from the pictures and the facts of both records: each region of
+ * changed pixels with its cause (regionCause.ts), and whether the same region also differs between two development runs (`repeat`).
+ * Each region leaves its crop (before, after, difference) in `crops`.
+ */
 function explain(
   runA: string,
   a: StepRecord,
   runB: string,
   b: StepRecord,
-): { kind: 'live' | 'antialias' | 'to explain'; regions: string; explanation: string } {
-  const found = classifyDifference(
-    decodePng(readFileSync(join(runA, a.file))),
-    decodePng(readFileSync(join(runB, b.file))),
-    [...(a.live ?? []), ...(b.live ?? [])],
-    a.boxes ?? b.boxes ?? [],
-  );
-  if (found.kind === 'live') return { kind: 'live', regions: '', explanation: `live: ${found.elements.join(', ')}` };
-  if (found.kind === 'same') return { kind: 'to explain', regions: 'no pixel differs', explanation: 'to explain' };
-  const text = found.regions
+  crops?: Crops,
+  repeat: Rect[] = [],
+): { kind: RowKind; regions: string; explanation: string; rects: Rect[] } {
+  const pictureA = decodePng(readFileSync(join(runA, a.file)));
+  const pictureB = decodePng(readFileSync(join(runB, b.file)));
+  const found = classifyDifference(pictureA, pictureB, [...(a.live ?? []), ...(b.live ?? [])], a.boxes ?? b.boxes ?? []);
+  if (found.kind === 'live') return { kind: 'live', regions: '', explanation: `live: ${found.elements.join(', ')}`, rects: [] };
+  if (found.kind === 'same') return { kind: 'to explain', regions: 'no pixel differs', explanation: 'to explain', rects: [] };
+  const facts = (record: StepRecord) => ({ boxes: record.boxes ?? [], scrolls: record.scrolls ?? [] });
+  const causes = found.regions.map(({ rect, under }, at) => {
+    const cause =
+      found.kind === 'antialias'
+        ? { kind: 'antialias' as const, text: 'antialias: the soft border of an edge drawn a little apart' }
+        : causeOf(pictureA, pictureB, rect, facts(a), facts(b));
+    const twice = repeat.some((other) => overlapping(other, rect)) ? ', also differs dev vs dev' : '';
+    const text = `(${rect.x},${rect.y} ${rect.width}x${rect.height}) ${cause.text}${twice}`;
+    if (crops) {
+      const file = `${crops.prefix}-${a.name}-${at + 1}.png`;
+      writeFileSync(join(crops.out, file), encodePng(triptych(pictureA, pictureB, rect)));
+      crops.items.push({
+        title: `${a.name} region ${at + 1} of ${found.regions.length}`,
+        lines: [text, `under ${under}`],
+        pictures: [{ src: file, label: `${crops.labels[0]} | ${crops.labels[1]} | difference x8` }],
+        tone: cause.kind === 'to explain' ? 'changed' : 'same',
+      });
+    }
+    return { kind: cause.kind as RowKind, text };
+  });
+  const kind = causes.reduce<RowKind>((most, cause) => (RANK.indexOf(cause.kind) > RANK.indexOf(most) ? cause.kind : most), 'live');
+  const ordered = [...causes].sort((p, q) => RANK.indexOf(q.kind) - RANK.indexOf(p.kind));
+  const shown = ordered.slice(0, SHOWN_REGIONS).map((cause) => cause.text);
+  const rest = ordered.slice(SHOWN_REGIONS);
+  if (rest.length > 0) {
+    const tally = RANK.map((name) => [name, rest.filter((cause) => cause.kind === name).length] as const).filter(([, n]) => n > 0);
+    shown.push(`and ${rest.length} more regions: ${tally.map(([name, n]) => `${name} x${n}`).join(', ')}`);
+  }
+  if (found.live.length > 0) shown.push(`also live: ${found.live.join(', ')}`);
+  const regions = found.regions
     .slice(0, SHOWN_REGIONS)
     .map(({ rect, under }) => `(${rect.x},${rect.y} ${rect.width}x${rect.height}) under ${under}`);
-  if (found.regions.length > SHOWN_REGIONS) text.push(`and ${found.regions.length - SHOWN_REGIONS} more regions`);
-  if (found.live.length > 0) text.push(`also live: ${found.live.join(', ')}`);
-  return { kind: found.kind, regions: text.join('; '), explanation: found.kind };
+  if (found.regions.length > SHOWN_REGIONS) regions.push(`and ${found.regions.length - SHOWN_REGIONS} more regions`);
+  if (found.live.length > 0) regions.push(`also live: ${found.live.join(', ')}`);
+  return { kind, regions: regions.join('; '), explanation: `${kind}: ${shown.join('; ')}`, rects: found.regions.map(({ rect }) => rect) };
 }
 
 /** Writes `<folder>/differences.md` and the pair sheets of each locale; returns the counts of the rows by kind. */
@@ -419,6 +524,10 @@ export function journeysReport(folder: string): {
   same: number;
   live: number;
   antialias: number;
+  rasterization: number;
+  shift: number;
+  scrollbar: number;
+  text: number;
   toExplain: number;
   onlyOne: number;
   notRun: string[];
@@ -427,13 +536,39 @@ export function journeysReport(folder: string): {
   if (existsSync(report)) throw new Error(`${folder} already holds a report (differences.md): every run gets a new folder (L1254)`);
   const present = (run: string) => existsSync(join(folder, run, 'manifest.json'));
   const notRun = RUNS.filter((run) => !present(run));
-  const counts = { same: 0, live: 0, antialias: 0, toExplain: 0, onlyOne: 0 };
+  const counts = { same: 0, live: 0, antialias: 0, rasterization: 0, shift: 0, scrollbar: 0, text: 0, toExplain: 0, onlyOne: 0 };
+  const cropsOut = join(folder, 'crops');
+  assertFreshOut(cropsOut);
+  mkdirSync(cropsOut, { recursive: true });
+  const sheets: ReturnType<typeof writeSheets> = [];
+  // the regions that differ between two development runs, by step: a region found there too is run-to-run, not the build
+  const repeat = join(folder, 'dev-en-repeat');
+  const repeatRects = new Map<string, Rect[]>();
+  const hasRepeat = present('dev-en') && existsSync(join(repeat, 'manifest.json'));
+  const repeatRows: string[] = [];
+  if (hasRepeat) {
+    const { verdicts } = pairVerdicts(join(folder, 'dev-en'), repeat);
+    const first = new Map(manifestOf(join(folder, 'dev-en')).captures.map((c) => [c.name, c]));
+    const second = new Map(manifestOf(repeat).captures.map((c) => [c.name, c]));
+    const crops: Crops = { out: cropsOut, prefix: 'repeat', labels: ['dev-en', 'dev-en-repeat'], items: [] };
+    for (const name of [...verdicts.keys()].sort()) {
+      const { same, text } = verdicts.get(name)!;
+      const found = same
+        ? { regions: '', explanation: '', rects: [] }
+        : explain(join(folder, 'dev-en'), first.get(name)!, repeat, second.get(name)!, crops);
+      repeatRects.set(name, found.rects);
+      repeatRows.push(`| ${name} | ${cell(measure(text))} | ${cell(found.regions)} | ${cell(found.explanation)} |`);
+    }
+    sheets.push(...writeSheets(cropsOut, 'repeat', 'Crops: dev-en against dev-en-repeat', crops.items));
+  }
   const lines = [
     '# Golden journeys: each step on the development host against the packaged app',
     '',
     `Folder: ${folder}. Rule: compare.ts (every pixel outside the 3D canvases equal; inside, at most 2 of 255 on 0.1 %).`,
-    'A difference whose changed pixels are all inside elements live by nature is "live: <element>"; any other is "to explain",',
-    'with each region of changed pixels outside them and the element under it. The pictures are not masked.',
+    'A difference whose changed pixels are all inside elements live by nature is "live: <element>"; any other gives each region of',
+    'changed pixels outside them its cause (scripts/ux/regionCause.ts): rasterization, shift, scrollbar, text, or "to explain".',
+    'A region that also differs between two development runs says so. Each region has its crop in crops/ (dev | packaged |',
+    'difference x8, at most 8 a sheet). The pictures are not masked.',
     '',
   ];
   for (const locale of ['en', 'es'] as const) {
@@ -455,6 +590,7 @@ export function journeysReport(folder: string): {
       verdicts,
       `<p>dev-${locale} (before) against packaged-${locale} (after)</p>`,
     );
+    const crops: Crops = { out: cropsOut, prefix: locale, labels: [`dev-${locale}`, `packaged-${locale}`], items: [] };
     const devSteps = new Map(manifestOf(dev).captures.map((c) => [c.name, c]));
     const packagedSteps = new Map(manifestOf(packaged).captures.map((c) => [c.name, c]));
     lines.push(
@@ -475,45 +611,38 @@ export function journeysReport(folder: string): {
         counts.same++;
         found = { regions: '', explanation: '' };
       } else {
-        const classed = explain(dev, a!, packaged, b!);
+        // the run-to-run regions are those of dev-en against its repeat; in es the same step is the nearest evidence there is
+        const classed = explain(dev, a!, packaged, b!, crops, repeatRects.get(name));
         counts[classed.kind === 'to explain' ? 'toExplain' : classed.kind]++;
         found = classed;
       }
       lines.push(
         `| ${name} | ${cell((a ?? b)!.label)} | ${cell(text)} | ${cell(records(a?.defects))} | ${cell(records(b?.defects))} | ` +
-          `${cell(found.regions)} | ${found.explanation} |`,
+          `${cell(found.regions)} | ${cell(found.explanation)} |`,
       );
     }
+    sheets.push(...writeSheets(cropsOut, locale, `Crops: dev-${locale} against packaged-${locale}`, crops.items));
     lines.push(
       '',
       `${same.length} same, ${changed.length} differ, ${onlyBefore.length} only in dev, ${onlyAfter.length} only in packaged`,
       '',
     );
   }
-  const repeat = join(folder, 'dev-en-repeat');
-  if (present('dev-en') && existsSync(join(repeat, 'manifest.json'))) {
-    const { verdicts, changed } = pairVerdicts(join(folder, 'dev-en'), repeat);
-    const first = new Map(manifestOf(join(folder, 'dev-en')).captures.map((c) => [c.name, c]));
-    const second = new Map(manifestOf(repeat).captures.map((c) => [c.name, c]));
-    const row = (name: string) => {
-      const { same, text } = verdicts.get(name)!;
-      const found = same ? { regions: '', explanation: '' } : explain(join(folder, 'dev-en'), first.get(name)!, repeat, second.get(name)!);
-      return `| ${name} | ${cell(measure(text))} | ${cell(found.regions)} | ${found.explanation} |`;
-    };
+  if (hasRepeat)
     lines.push(
       '## Run to run: dev-en against dev-en-repeat',
       '',
-      'The same build captured twice on the development host: what differs here is live content (the 3D plant, a clock), listed,',
-      'not masked. A step that differs here can differ between dev and packaged for the same reason; it is still to explain.',
+      'The same build captured twice on the development host: what differs here is live content or run-to-run nondeterminism,',
+      'listed with its causes, not masked.',
       '',
       '| Step | Verdict | Regions | Class |',
       '| ---- | ------- | ------- | ----- |',
-      ...[...verdicts.keys()].sort().map(row),
+      ...repeatRows,
       '',
-      `${changed.length} of ${verdicts.size} steps differ between two development runs`,
+      `${repeatRows.filter((row) => !row.includes('| same |')).length} of ${repeatRows.length} steps differ between two development runs`,
       '',
     );
-  }
+  writeIndex(cropsOut, 'Crops of every changed region', sheets);
   const all = readdirSync(folder)
     .filter((run) => existsSync(join(folder, run, 'manifest.json')))
     .flatMap((run) => manifestOf(join(folder, run)).captures);
@@ -540,7 +669,8 @@ if (import.meta.main) {
   if (!folder) throw new Error('usage: bun run capture:journeys-report <folder with dev-en, packaged-en, dev-es, packaged-es>');
   const result = journeysReport(resolve(folder));
   console.log(
-    `${result.same} same, ${result.live} live, ${result.antialias} antialias, ${result.toExplain} to explain, ` +
+    `${result.same} same, ${result.live} live, ${result.antialias} antialias, ${result.rasterization} rasterization, ` +
+      `${result.shift} shift, ${result.scrollbar} scrollbar, ${result.text} text, ${result.toExplain} to explain, ` +
       `${result.onlyOne} in one run only` +
       `${result.notRun.length > 0 ? `; not captured: ${result.notRun.join(', ')}` : ''}; ${join(resolve(folder), 'differences.md')}`,
   );

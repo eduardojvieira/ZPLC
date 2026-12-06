@@ -419,7 +419,7 @@ describe('the report sets each step of the development host against the same ste
       'contrast button[data-packaged]',
       '(0,0 4x4) under button[data-save]',
       // the cause of each region, and whether the same region also differs between two development runs
-      'to explain: (0,0 4x4) to explain: up to 80 of 255 on 16 pixels; also differs dev vs dev |',
+      'to explain: (0,0 4x4) to explain: up to 80 of 255 on 16 pixels, also differs dev vs dev |',
     ]);
     expect(report).toMatch(/\| j4-s03 .*\| rasterization: \(0,0 4x4\) rasterization: at most 1 of 255 on 16 pixels, invisible \|$/m);
     // every region of a difference has its crop (dev, packaged, their difference) on a sheet of at most 8
@@ -438,9 +438,8 @@ describe('the report sets each step of the development host against the same ste
     expect(report).toContain('dev-es and packaged-es: not captured');
     // two development runs of one build differ where the content is live: shown, never hidden
     expect(report).toContain('## Run to run: dev-en against dev-en-repeat');
-    expect(report).toMatch(
-      /\| j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| \(0,0 4x4\) under button\[data-save\] \| to explain: \(0,0 4x4\) to explain: up to 40 of 255 on 16 pixels \|/,
-    );
+    const repeatRow = report.split('\n').find((line) => line.startsWith('| j4-s02 | differs: 16 pixels outside the 3D canvases'))!;
+    expect(repeatRow).toEndWith('| (0,0 4x4) under button[data-save] | to explain: (0,0 4x4) to explain: up to 40 of 255 on 16 pixels |');
     // the coverage of the seven, with what is missing
     expect(report).toContain('| preferences | j4-s01 |');
     expect(report).toContain('| assistant | MISSING |');
