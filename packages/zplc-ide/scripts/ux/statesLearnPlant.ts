@@ -241,9 +241,12 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     lesson: { id: SCENE_LESSON, stage: 'exercise' },
     gl: true,
     command: 'view.plant',
+    // in the compact layout (1024x768) the sidebar shows the lesson first: its switch is set to the activity, as a person clicks it
     script: page(
-      `const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; const shown = await run('view.showPlant'); ` +
-        `if (shown !== 'ran') return shown; await until(() => document.querySelector(${js(BINDING)})); ` +
+      `${locale} const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; const shown = await run('view.showPlant'); ` +
+        `if (shown !== 'ran') return shown; ` +
+        `document.querySelector(\`[role="group"][aria-label="\${translate(locale, 'shell.primary.secondaryView')}"] button\`)` +
+        `?.click(); await until(() => document.querySelector(${js(BINDING)})); ` +
         `${scrollTo(BINDING, 'nearest', 'end')} return 'ran';`,
     ),
     marker: `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView(BINDING)} && ${SCENE_RUNS}`,
