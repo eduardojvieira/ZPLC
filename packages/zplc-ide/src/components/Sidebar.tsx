@@ -101,7 +101,7 @@ function NewFileModal({ isOpen, onClose, fileName, language, onFileNameChange, o
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={t('newFile.title')} widthClass="max-w-md" showCloseButton={!isCreating}>
-      <div className="p-4 space-y-4">
+      <div className="space-y-4">
         <TextField
           id="new-file-name"
           ref={inputRef}

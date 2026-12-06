@@ -81,7 +81,7 @@ export function ImportArchive({ disabled = false }: { disabled?: boolean }) {
           title={t('importArchive.importAProjectArchive2')}
           widthClass="max-w-3xl"
         >
-          <div className="space-y-3 p-4" data-import-archive-dialog>
+          <div className="space-y-3" data-import-archive-dialog>
             <p className="text-sm text-[var(--color-surface-200)]">
               <span className="font-mono">{summary.fileName}</span>{' '}
               {t('importArchive.holds', {

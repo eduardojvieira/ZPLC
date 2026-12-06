@@ -99,3 +99,35 @@ describe('the left edge of a kit dialog (UXV F-062)', () => {
         expect(await app.eval<string[]>(EDGES)).toEqual([]);
       });
 });
+
+describe('what the inset leaves as it was (previous behaviour)', () => {
+  test('an alert dialog with no body ends at its description, and a flush body still runs from border to border', async () => {
+    const app = await browserApp();
+    await openAt(app, 1440, 900, 'en');
+    await app.eval(
+      `import('/src/store/actionConfirm.ts').then(({ confirmAction }) => { void confirmAction({ title: 'Stop the PLC?', description: ` +
+        `'It stops.', actionLabel: 'Stop', cancelLabel: 'Cancel' }); return true; })`,
+    );
+    await app.until('the alert dialog', `document.querySelector('[role="alertdialog"]') !== null`);
+    const empty = await app.eval<{ body: number; gap: number }>(
+      `(() => { const d = document.querySelector('[role="alertdialog"]'); const text = d.querySelector('.ui-dialog-description'); ` +
+        `const footer = d.querySelector('.ui-dialog-footer'); return { body: d.querySelector('.ui-dialog-body').offsetHeight, gap: ` +
+        `Math.round(footer.getBoundingClientRect().top - text.getBoundingClientRect().bottom) }; })()`,
+    );
+    expect(empty).toEqual({ body: 0, gap: 0 });
+    // The description itself carries the space below its text, so the footer border does not touch the sentence.
+    expect(
+      await app.eval<number>(
+        `(() => { const text = document.querySelector('[role="alertdialog"] .ui-dialog-description'); return ` +
+          `parseFloat(getComputedStyle(text).paddingBottom); })()`,
+      ),
+    ).toBe(12);
+    const flush = await app.eval<{ band: number; dialog: number }>(
+      `(() => { const box = document.createElement('div'); box.innerHTML = '<div class="ui-dialog" data-size="sm" style="position:fixed;` +
+        `left:0;top:0"><div class="ui-dialog-header"><h2 class="ui-dialog-title">T</h2></div><div class="ui-dialog-body" data-flush>` +
+        `<div class="band">band</div></div></div>'; document.body.append(box); const r = { band: box.querySelector('.band')` +
+        `.getBoundingClientRect().width, dialog: box.querySelector('.ui-dialog').clientWidth }; box.remove(); return r; })()`,
+    );
+    expect(flush.band).toBe(flush.dialog);
+  });
+});

@@ -146,7 +146,7 @@ export function ExternalChangePrompt() {
           widthClass="max-w-lg"
           showCloseButton={false}
         >
-          <div className="p-4" data-external-review={review.path}>
+          <div data-external-review={review.path}>
             <p className="text-sm text-[var(--color-surface-200)]">{t('studio.notice.reviewIntro')}</p>
             <Difference name={review.name} before={review.before} after={review.after} />
             <div className="mt-3 flex justify-end gap-2">
@@ -173,7 +173,7 @@ export function ExternalChangePrompt() {
         widthClass="max-w-lg"
         showCloseButton={false}
       >
-        <div className="p-4" data-external-change-prompt>
+        <div data-external-change-prompt>
           <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('externalChange.intro')}</p>
           <ul className="space-y-2">
             {conflicts.map((conflict) => {

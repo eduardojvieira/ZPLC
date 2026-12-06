@@ -35,7 +35,7 @@ export function SerialPortDialog({ rows, selectedPortId, refreshing, onSelect, o
   };
   return (
     <Modal isOpen onClose={onCancel} title={t('serialPort.title')} widthClass="max-w-xl" showCloseButton={false}>
-      <div className="p-4" data-serial-port-dialog>
+      <div data-serial-port-dialog>
         <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('serialPort.intro')}</p>
         {rows.length === 0 ? (
           <p

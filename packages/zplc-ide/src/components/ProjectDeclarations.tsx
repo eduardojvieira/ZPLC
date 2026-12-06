@@ -67,7 +67,6 @@ function AddLibraryDialog({ onClose }: { onClose: () => void }) {
       showCloseButton={!busy}
     >
       <form
-        className="p-4"
         onSubmit={(event) => {
           void submit(event);
         }}

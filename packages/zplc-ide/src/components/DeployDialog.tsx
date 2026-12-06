@@ -36,7 +36,7 @@ const STATUS: Record<
 export function DeployDialogBody({ comparison, refusal = null }: { comparison: DeployComparison; refusal?: string | null }) {
   const { t: tr } = useT();
   const problems = comparison.rows.filter((row) => row.message !== null);
-  const cell = 'border-b border-[var(--color-surface-700)] px-2 py-1.5 align-top';
+  const cell = 'border-b border-[var(--color-surface-700)] px-2 py-1.5 align-top first:pl-0 last:pr-0';
   return (
     <div className="space-y-3 text-sm text-[var(--text-primary)]" data-deploy-dialog>
       {refusal !== null && (

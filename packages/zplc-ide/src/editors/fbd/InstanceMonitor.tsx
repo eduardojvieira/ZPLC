@@ -135,6 +135,7 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
       description={<span className="font-mono">{instanceName}</span>}
       size="sm"
       closeButton={false}
+      flush
       footer={
         <>
           <p className="mr-auto text-[length:var(--font-size-caption)] text-[var(--text-muted)]">{t('editors.fbd.autoAdded')}</p>
