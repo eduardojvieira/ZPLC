@@ -155,3 +155,42 @@ describe('the hints of the Force boxes speak the language of the interface (F-09
     });
   }
 });
+
+describe('the force errors of the Watch speak the language of the interface', () => {
+  it('in Spanish a force change that fails says so in Spanish', async () => {
+    prepare();
+    const es = dom.tFor('es');
+    const { user } = dom.render(
+      <DebugWatchPanel
+        toggleForceValue={async () => {
+          throw new Error('lost');
+        }}
+        setValue={async () => {}}
+      />,
+      { locale: 'es' },
+    );
+    await user.click(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path: 'Stop' }) }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('alert').textContent).toBe(es('panel.watch.forceChangeUnconfirmed')));
+    expect(es('panel.watch.forceChangeUnconfirmed')).not.toBe(dom.t('panel.watch.forceChangeUnconfirmed'));
+  });
+
+  it('in Spanish a release of every force that fails says so in Spanish', async () => {
+    prepare({
+      forcedValues: new Map([['Start', { path: 'Start', address: 0, type: 'BOOL', bytesHex: '00', state: WATCH_FORCE_STATE.FORCED }]]),
+    });
+    const es = dom.tFor('es');
+    const { user } = dom.render(
+      <DebugWatchPanel
+        clearAllForcedValues={async () => {
+          throw new Error('lost');
+        }}
+        toggleForceValue={async () => {}}
+        setValue={async () => {}}
+      />,
+      { locale: 'es' },
+    );
+    await user.click(dom.screen.getByRole('button', { name: es('workbench.watch.releaseAll') }));
+    await dom.waitFor(() => expect(dom.screen.getByText(es('panel.watch.releaseUnconfirmed'))).toBeTruthy());
+    expect(es('panel.watch.releaseUnconfirmed')).not.toBe(dom.t('panel.watch.releaseUnconfirmed'));
+  });
+});
