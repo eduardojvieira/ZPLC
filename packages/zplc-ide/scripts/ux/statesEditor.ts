@@ -80,7 +80,8 @@ const WATCH =
   `if (![...useIDEStore.getState().debug.watchVariables].includes(path)) useIDEStore.getState().addWatchVariable(path); ` +
   `const row = (name) => [...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === name); ` +
   `if (!(await until(() => ${js(WATCHED)}.every((name) => { const v = row(name)?.children[1]?.innerText.trim(); ` +
-  `return v && v !== '...'; }), 15000))) return 'the watched variables never showed a value'; row('HighAlarm').scrollIntoView({ block: 'end' }); `;
+  `return v && v !== '...'; }), 15000))) return 'the watched variables never showed a value'; ` +
+  `row('HighAlarm').scrollIntoView({ block: 'end' }); `;
 const FORCE_BOX = `document.querySelector('input[aria-label="Force Setpoint"]')`;
 /** The Force box of the Watch row, as journey 68 ticks it: only while the status line names the native simulation. */
 const FORCE =
@@ -99,7 +100,8 @@ const RELEASE = page(
  */
 const STEADY =
   `const steady = await (${STEADY_PAUSE}); if (steady !== 'ran') return steady; ` +
-  `[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')?.scrollIntoView({ block: 'end' }); ` +
+  `[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')` +
+  `?.scrollIntoView({ block: 'end' }); ` +
   `return 'ran';`;
 /** The Force box ticked, then the steady pause. */
 const FORCED = `const forced = await (async () => { ${FORCE} })(); if (forced !== 'ran') return forced; ${STEADY}`;
@@ -142,7 +144,8 @@ const TYPE_ERROR = page(
     `const editor = await until(() => monacoEditor.getEditors().find((e) => e.getModel()?.uri.path.endsWith('main.st')), 10000); ` +
     `if (!editor) return 'no editor of main.st'; const model = editor.getModel(); ` +
     `if (!model.getValue().includes('UndeclaredValve')) { const lines = model.getLinesContent(); ` +
-    `const at = lines.findIndex((line) => line.trim() === 'LED_Output := LedState;'); if (at < 0) return 'main.st has no LED_Output line'; ` +
+    `const at = lines.findIndex((line) => line.trim() === 'LED_Output := LedState;'); ` +
+    `if (at < 0) return 'main.st has no LED_Output line'; ` +
     `model.pushEditOperations([], [{ range: { startLineNumber: at + 2, startColumn: 1, endLineNumber: at + 2, endColumn: 1 }, ` +
     `text: 'UndeclaredValve := TRUE;\\n' }], () => null); editor.revealLineInCenter(at + 2); } ` +
     `return (await until(() => monacoEditor.getModelMarkers({ resource: model.uri }).length > 0, 20000)) ? 'ran' : ` +
@@ -250,12 +253,11 @@ export const EDITOR_ROUTES: Route[] = [
     open: 'src/main.ld.json',
     script: fromBreakpoint(
       `const dot = await until(() => { const b = document.querySelector('[data-breakpoint-rung]'); return b && !b.disabled ? b : null; ` +
-        `}, 10000); if (!dot) return 'no breakpoint button on the first rung'; if (dot.getAttribute('aria-pressed') !== 'true') dot.click();`,
+        `}, 10000); if (!dot) return 'no breakpoint button on the first rung'; ` +
+        `if (dot.getAttribute('aria-pressed') !== 'true') dot.click();`,
     ),
     marker: `${shown('[data-breakpoint-rung][aria-pressed="true"]')} && Boolean(document.querySelector('[data-ld-rung-id].ring-2'))`,
-    after: page(
-      `await (${STOP}); for (const b of document.querySelectorAll('[data-breakpoint-rung][aria-pressed="true"]')) b.click();`,
-    ),
+    after: page(`await (${STOP}); for (const b of document.querySelectorAll('[data-breakpoint-rung][aria-pressed="true"]')) b.click();`),
   },
   // the values on the wires of the Mixer program: they stand still, so they show where the capture hides moving values
   {
@@ -311,19 +313,22 @@ export const EDITOR_ROUTES: Route[] = [
     script: page(
       `const ai = window.electronAPI?.aiProvider; if (!ai) return 'no provider bridge'; await ai.saveConfig(${js(LOOPBACK)}); ` +
         `${SHOW_ASSISTANT} await useAssistantProvider.getState().refresh(); ` +
-        `const prompt = await until(() => document.querySelector(${js(ASSISTANT.map((region) => `${region} textarea`).join(', '))}), 15000); ` +
+        `const prompt = await until(() => ` +
+        `document.querySelector(${js(ASSISTANT.map((region) => `${region} textarea`).join(', '))}), 15000); ` +
         `if (!prompt) return 'the Assistant has no prompt field'; ` +
         `Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(prompt, 'Why is HighAlarm on?'); ` +
         `prompt.dispatchEvent(new Event('input', { bubbles: true })); ` +
         `const send = await until(() => [...document.querySelectorAll('button')].find((b) => ` +
         `b.textContent.trim() === ${word('console.sendRequest')} && !b.disabled), 15000); ` +
         `if (!send) return 'Send is not enabled'; send.click(); ` +
-        `const answer = await until(() => document.querySelector(${js(ANSWER)}), 20000); if (!answer) return 'the request got no answer'; ` +
+        `const answer = await until(() => document.querySelector(${js(ANSWER)}), 20000); ` +
+        `if (!answer) return 'the request got no answer'; ` +
         `answer.scrollIntoView({ block: 'center' }); return 'ran';`,
     ),
     // the answer of the request, which says the provider could not be reached, in the window
     marker:
-      `(() => { const answer = document.querySelector(${js(ANSWER)}); if (!answer) return false; const b = answer.getBoundingClientRect(); ` +
+      `(() => { const answer = document.querySelector(${js(ANSWER)}); if (!answer) return false; ` +
+      `const b = answer.getBoundingClientRect(); ` +
       `return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight; })()`,
     after: page(
       `await window.electronAPI?.aiProvider?.saveConfig({ ...${js(LOOPBACK)}, enabled: false }); ` +
@@ -370,7 +375,8 @@ export const EDITOR_ROUTES: Route[] = [
       `const status = await window.electronAPI?.aiProvider?.getStatus(); ` +
         `if (status && status.configured === true && status.enabled === true) return 'a provider is configured'; ` +
         // the picture of the "normal" state before it said one is; the store is told the truth again
-        `const { useAssistantProvider } = await import('/src/shell/useSelection.ts'); useAssistantProvider.setState({ available: false }); ` +
+        `const { useAssistantProvider } = await import('/src/shell/useSelection.ts'); ` +
+        `useAssistantProvider.setState({ available: false }); ` +
         `return run('view.agent');`,
     ),
     marker: shown('[data-preferences-document] #assistant'),

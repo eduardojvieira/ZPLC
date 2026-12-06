@@ -39,12 +39,13 @@ const SHARE: Array<[string, string, string]> = [
 describe('XR-02 the editor share of the states the owner named', () => {
   it.each(SHARE)('plans %s in the state "%s" in the %s launch, with a marker of its own', (surface, state, launch) => {
     const planned = reached.filter((entry) => entry.surface.id === surface && entry.state === state);
-    expect(planned.map((entry) => entry.launch ?? 'main')).toEqual([launch]);
+    expect(planned.map((entry): string => entry.launch ?? 'main')).toEqual([launch]);
     expect(route(surface, state)?.marker?.length ?? 0).toBeGreaterThan(20);
   });
 
   it('starts the simulation itself in every route that needs a running program (F-066)', () => {
-    for (const [surface, state] of SHARE.filter(([, , launch]) => launch === 'simulation').filter(([, s]) => !/passed|failed|error/.test(s)))
+    const running = SHARE.filter(([, s, launch]) => launch === 'simulation' && !/passed|failed|error/.test(s));
+    for (const [surface, state] of running)
       expect([surface, state, route(surface, state)?.script?.includes(SESSION)]).toEqual([surface, state, true]);
   });
 
