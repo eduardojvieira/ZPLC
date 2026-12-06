@@ -154,6 +154,14 @@ This spec adds requirements; it removes none. It extends IDE-030 (the assistant 
 - Matching the look, the layouts or the content of another product (P17, SCN-003).
 - A redesign of the product website; only what OSS asks of the repository front page.
 - Known limit for 2.2, internal tooling (S-24): capture routes that drive the app without development modules, so the whole set runs packaged. In 2.1.0 the installers carry the steps of journeys 1, 3, 4 and 5 and the rest is captured in development (UXV-009).
+- For 2.2 (owner, 2026-12-06, logbook L1411 items 7 and 8; known limits of 2.1.0 under FIX-004):
+  - XR-17: the Terminal with the Simulation target offers the shared toolbar connection beside its own Connect, and the command bar has no Connect in simulation.
+  - XR-18: the small naming inconsistencies (the "Device" breadcrumb of Network and Target, "Save config" against "Save configuration", "Continue the path" with no lesson passed).
+  - XR-19: the fault and item controls under the 3D view of the plant lessons take more of the document than the plant.
+  - A fixed notification zone, so that notifications and floating notices cover no control (F-041, F-059, F-070).
+  - The names of the starter projects in Spanish (F-056).
+  - Fixing a path for a class (journey 3, step 6).
+  - Showing the late and rejected counts of the board in Plant I/O mode (journey 2, step 13).
 
 ## 6. Workstreams
 
