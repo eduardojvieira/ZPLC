@@ -52,6 +52,8 @@ export const SCENE_BOUNDS = `(async () => {
   const project = ${projectedScene.toString()};
   const why = [];
   for (const canvas of document.querySelectorAll('[data-plant-canvas]')) {
+    // the bounds of an earlier measure of a reused canvas: gone unless this measure writes them again
+    canvas.removeAttribute('data-plant-scene-bounds');
     const fiberKey = Object.keys(canvas).find((key) => key.startsWith('__reactFiber$'));
     let renderer = null;
     let props = null;
