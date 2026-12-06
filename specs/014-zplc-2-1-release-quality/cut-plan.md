@@ -45,6 +45,15 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
    `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
    are listed) and no picture while it is pending, as today (`tools/docs/landing_page.test.ts`). The Markdown pages
    take the Markdown image form.
+4. **Open: the owner's statement S-24 of 2026-12-06 (logbook L1366).** C waits for each of these:
+   - **The journey walk** (JRN-001, JRN-003, JRN-008): journeys 1, 3, 4 and 5 walked again against the documentation and
+     the packaged Linux app of the day, and journey 2 marked on its documentation (it is walked at the bench); each
+     journey with its documented time target and step count; every step still GAP or WRONG in `journeys.md` fixed.
+   - **The automated journeys 1 and 3** (JRN-005): written with a person's actions, with no `/src` import and no hook,
+     so they run on the installer. Journey 5 corrected.
+   - **The capture of every step of journeys 1, 3, 4 and 5**, en and es, on a packaged app, with the seven surfaces of
+     UXV-009 covered at least once. It runs on C's rehearsal installers at step 4; before C its routes run on a local
+     packaged build (assumption of the writer: the routes are what C must hold, the capture of C itself follows it).
 
 ## 4. The steps
 
@@ -53,8 +62,8 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 | 1 | Fix C: the commit of section 2, on the integration branch, pushed | agent, owner names C | `bun run check:versions` passes on C; C is written into the logbook |
 | 2 | Rehearsal of C: dispatch `release.yml` with `version` 2.1.0, `rehearsal` ticked, on the branch at C | owner | the run is green; it lists the pending captures in its summary (`--allow-pending`, `release.yml:96`) and publishes nothing (`scripts/release/resolve-release.ts:6-7`, `:63`); the installers are the `release-bundle-*-preview` artifacts (`release.yml:1190`, `:1319`, `:1456`) |
 | 3 | RCN-002: the journeys on the rehearsal installers, Linux under xvfb and Windows | agent | the journey report of each installer, no failure |
-| 4 | UXV-009, the final pass, whole, on the rehearsal installers (guard e) | agent, the owner reads the sheets | the sheets; a blocker gives a new C and the plan starts again at step 1 (RCN-005) |
-| 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C |
+| 4 | UXV-009, the final pass (guard e): whole in development on the exact sources of C, and every step of journeys 1, 3, 4 and 5, en and es, captured and measured (UXV-004) on the rehearsal installers of Windows, macOS and Linux, each compared with the same step in development | agent, the owner reads the sheets and checks the plant view on macOS by hand | the sheets and every difference between installer and development, each explained as a finding; a blocker gives a new C and the plan starts again at step 1 (RCN-005) |
+| 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C; what is signed says, surface by surface, whether it was seen on an installer, and on which systems, or only in development (D-34, S-24) |
 | 6 | The capture run from a clean checkout of C (guard b) | agent | `bun run docs:screenshots` (the default run, which writes the manifest's `commit` and `productVersion`) and every capture command of precondition 2, en and es, light and dark where the page shows both; `manifest.json` names C with `worktreeClean: true` and records the version of C |
 | 7 | Make D: each marker removed or swapped for its picture line; `bun tools/docs/capture-screenshots.ts --check` (no `--allow-pending`) and `bun run check:docs` pass; one `docs:` commit on C, pushed | agent | D is pushed and written into the logbook |
 | 8 | Guards a and b: `bun tools/ci/release/check-cut.ts --candidate <C> --docs <D>` | agent, then owner | it prints `git diff --name-status C D` and `cut: D differs from C only in captures`, exit 0. Any `refused:` line stops the cut |
@@ -75,7 +84,7 @@ the update feed answer, DevFaultProbe, the WebGL journeys' own window) ends `NOT
 refuses those hooks.
 
 Run from a checkout of C, in `packages/zplc-ide`, after `bun install --frozen-lockfile`. `ZPLC_JOURNEY_ONLY=JRN-005` selects the
-automated journeys 4 and 5 of D-30. Journeys 1 and 3 have no automated form yet (JRN-005), and journey 2 is walked at the bench
+automated journeys 4 and 5 of D-30. Journeys 1 and 3 get their automated form before C (precondition 4), and journey 2 is walked at the bench
 (JRN-006). On the local Linux build of 2026-12-06 journeys 4 and 5 passed (journey 5 reads the editor from its rendered lines,
 `journeys014/support.ts`).
 
@@ -105,10 +114,13 @@ $env:ZPLC_JOURNEY_ONLY = 'JRN-005'; bun run smoke:journeys          # step 3 and
 Remove-Item Env:ZPLC_JOURNEY_ONLY; bun run capture:uxv --out <repository>\.cache\claude-ux-review\uxv-009-<C>   # step 4
 ```
 
-On a packaged app the capture reaches only the surfaces whose route needs no page script: the trial of 2026-12-06 on a local
-Linux build took `shell.welcome`, `shell.commandBar` (idle) and `shell.activityRail` at `1440x900-light-en`, and listed the
-two other states of `shell.commandBar` as not runnable. The rest of UXV-009 stays a development capture of C until the routes
-drive the app without `/src` modules.
+On a packaged app the capture reaches today only the surfaces whose route needs no page script: the trial of 2026-12-06 on
+a local Linux build took `shell.welcome`, `shell.commandBar` (idle) and `shell.activityRail` at `1440x900-light-en`, and
+listed the two other states of `shell.commandBar` as not runnable. That subset is not UXV-009 evidence (S-24): it loads no
+editor, lesson or plant. Step 4 captures every step of journeys 1, 3, 4 and 5 on the installers, with routes that stop
+importing `/src`; the packaged app's guard against the hooks stays as it is. The rest of the surfaces are captured in
+development on C. The known limit for 2.2 is capture routes that drive the app without development modules, so the whole set
+runs packaged.
 
 ## 5. Guards
 
@@ -132,7 +144,14 @@ drive the app without `/src` modules.
   version of C's `package.json`, and a C whose version has a prerelease label.
 - **c.** Steps 3 and 5 run again on the installers of the draft (step 11), before the owner's first launch (step 12).
 - **d.** Section 6.
-- **e.** UXV-009 runs on the rehearsal installers of C (step 4), before the captures (step 6).
+- **e.** UXV-009, as the owner decided on 2026-12-06 (S-24, logbook L1366), at step 4, before the captures (step 6): whole
+  in development on the exact sources of C; and on the rehearsal installers of C (Windows, macOS, Linux), every step of
+  journeys 1, 3, 4 and 5, en and es, captured, measured (UXV-004) and compared with the same step in development, every
+  difference a finding to explain. Across the four journeys, at least once each: a text editor with a program, a graphical
+  editor, a reading with a figure, the Guide with a Check result, the plant with the scene running, Preferences and the
+  Assistant panel; a missing one is added as a step. The subset the tool reaches today (welcome, command bar, rail) does
+  not count. The packaged-app guard is not touched: routes stop importing `/src`, no hook is enabled. On macOS the plant
+  view is the owner's check by hand.
 
 ## 6. When the first launch fails with the tag pushed (guard d)
 
