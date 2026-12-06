@@ -6,6 +6,8 @@
  *   shift          the same drawing a few pixels away, found by moving one picture over the other
  *   scrollbar      a strip at the right edge of an element that scrolls: the two pages scrolled, or held, a different height
  *   text           an element over the region whose text differs between the two pages, quoted
+ *   presence       an element over the region that one page shows and the other does not (a notice, a section)
+ *   layout         an element over the region that sits elsewhere or has another size in the other page
  *   to explain     none of these: the largest change and the count of changed pixels, for a person to read
  *
  * `triptych` makes the crop a reader checks it with: before, after and their difference (amplified), side by side, zoomed.
@@ -34,7 +36,7 @@ export interface PageFacts {
   boxes: FactBox[];
   scrolls: Scroll[];
 }
-export type CauseKind = 'rasterization' | 'shift' | 'scrollbar' | 'text' | 'to explain';
+export type CauseKind = 'rasterization' | 'shift' | 'scrollbar' | 'layout' | 'presence' | 'text' | 'to explain';
 export interface Cause {
   kind: CauseKind;
   text: string;
@@ -56,6 +58,28 @@ const delta = (a: Png, b: Png, x: number, y: number, u = x, v = y): number => {
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const area = (rect: Rect) => rect.width * rect.height;
 const quote = (text: string) => JSON.stringify(text.replace(/\s+/g, ' ').trim().slice(0, 80));
+/** How far an element may sit from its twin in the other page and still be the same element. */
+const TWIN = 40;
+/** The element of the other page with the same name nearest to `box`, within TWIN pixels, or undefined. */
+const twinOf = (box: FactBox, others: FactBox[]): FactBox | undefined =>
+  others
+    .filter(
+      (other) => other.name === box.name && Math.abs(other.rect.x - box.rect.x) <= TWIN && Math.abs(other.rect.y - box.rect.y) <= TWIN,
+    )
+    .sort((p, q) => Math.hypot(p.rect.x - box.rect.x, p.rect.y - box.rect.y) - Math.hypot(q.rect.x - box.rect.x, q.rect.y - box.rect.y))[0];
+const round = (value: number) => Math.round(value * 10) / 10;
+const boxText = (rect: Rect) => `(${round(rect.x)},${round(rect.y)} ${round(rect.width)}x${round(rect.height)})`;
+const size = (rect: Rect) => `${round(rect.width)}x${round(rect.height)}`;
+/** The names an element list holds more often than the other one, each with the size of its first box. */
+const extra = (mine: FactBox[], theirs: FactBox[]) => {
+  const left = [...theirs];
+  return mine.filter((box) => {
+    const at = left.findIndex((other) => other.name === box.name);
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+};
 
 /** The offset that lays `a` over `b` inside the region (every changed pixel then within the invisible step), or undefined. */
 function shiftOf(a: Png, b: Png, rect: Rect): [number, number] | undefined {
@@ -103,9 +127,27 @@ export function causeOf(a: Png, b: Png, rect: Rect, factsA: PageFacts, factsB: P
     const other = (facts: PageFacts) => facts.scrolls.find((scroll) => scroll.name === name);
     const [sa, sb] = [other(factsA), other(factsB)];
     const read = (pick: (scroll: Scroll) => number) => `${sa ? pick(sa) : 'none'} and ${sb ? pick(sb) : 'none'}`;
+    // what the content holds in one page and not the other, inside the element that scrolls
+    const within = (facts: PageFacts) =>
+      facts.boxes.filter((box) => {
+        const scroll = (barA ?? barB)!.rect;
+        return box.rect.x >= scroll.x && box.rect.x < scroll.x + scroll.width && box.text === undefined;
+      });
+    const listed = (boxes: FactBox[]) =>
+      boxes
+        .slice(0, 3)
+        .map((box) => `${box.name} (${size(box.rect)})`)
+        .join(', ');
+    const [onlyA, onlyB] = [extra(within(factsA), within(factsB)), extra(within(factsB), within(factsA))];
+    const differs = [
+      onlyA.length > 0 ? `only in the first: ${listed(onlyA)}` : '',
+      onlyB.length > 0 ? `only in the second: ${listed(onlyB)}` : '',
+    ].filter(Boolean);
     return {
       kind: 'scrollbar',
-      text: `scrollbar of ${name}: scroll top ${read((s) => Math.round(s.top))}, content height ${read((s) => s.height)} px`,
+      text:
+        `scrollbar of ${name}: scroll top ${read((s) => Math.round(s.top))}, content height ${read((s) => s.height)} px` +
+        (differs.length > 0 ? `; ${differs.join('; ')}` : ''),
     };
   }
   // the smallest element over the region whose text is not the same on the two pages
@@ -119,6 +161,28 @@ export function causeOf(a: Png, b: Png, rect: Rect, factsA: PageFacts, factsB: P
   if (texts.length > 0) {
     const { box, twin } = texts[0]!;
     return { kind: 'text', text: `text of ${box.name}: ${quote(box.text!)} and ${quote(twin.text!)}` };
+  }
+  // an element over the region in one page only: the smallest of them
+  const alone = [
+    ...factsA.boxes.filter((box) => overlaps(box.rect, rect) && !twinOf(box, factsB.boxes)).map((box) => ['first', box] as const),
+    ...factsB.boxes.filter((box) => overlaps(box.rect, rect) && !twinOf(box, factsA.boxes)).map((box) => ['second', box] as const),
+  ].sort((p, q) => area(p[1].rect) - area(q[1].rect));
+  if (alone.length > 0) {
+    const [which, box] = alone[0]!;
+    return { kind: 'presence', text: `only in the ${which}: ${box.name}${box.text ? ` ${quote(box.text)}` : ''}` };
+  }
+  // an element over the region that sits elsewhere or has another size: the smallest of them
+  const moved = factsA.boxes
+    .filter((box) => overlaps(box.rect, rect))
+    .flatMap((box) => {
+      const twin = twinOf(box, factsB.boxes)!;
+      const apart = (['x', 'y', 'width', 'height'] as const).some((key) => Math.abs(box.rect[key] - twin.rect[key]) >= 0.5);
+      return apart ? [{ box, twin }] : [];
+    })
+    .sort((p, q) => area(p.box.rect) - area(q.box.rect));
+  if (moved.length > 0) {
+    const { box, twin } = moved[0]!;
+    return { kind: 'layout', text: `layout of ${box.name}: ${boxText(box.rect)} and ${boxText(twin.rect)}` };
   }
   const shift = shiftOf(a, b, rect);
   if (shift) return { kind: 'shift', text: `shift: the same drawing moved by (${shift[0]}, ${shift[1]}) px` };

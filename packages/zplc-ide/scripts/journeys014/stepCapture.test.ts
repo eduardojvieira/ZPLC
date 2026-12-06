@@ -342,7 +342,8 @@ describe('the elements live by nature are found on the page', () => {
       <div class="monaco-editor"><div class="cursor"></div><span class="inline-debug-value-true">Lamp=TRUE</span></div>
       <canvas data-plant-canvas></canvas>
       <button id="console-tab-trace">Trace <span>12</span></button>
-      <section><div data-status-line><span data-status-item>Simulation</span><span data-status-item><span role="status">Running slower than real time</span></span></div></section>
+      <section><div data-status-line><span data-status-item>Simulation</span>
+        <span data-status-item><span role="status">Running slower than real time</span></span></div></section>
       <div id="editor-panel" style="overflow: auto">Preferences of this computer</div>`;
     const real = Element.prototype.getBoundingClientRect;
     // happy-dom has no layout: every element gets a box

@@ -89,7 +89,7 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[]; scrolls: Scroll[] 
     // or Running slower than real time when the computer is loaded)
     ['inline live values', '.monaco-editor [class*="inline-debug-value"]'],
     ['Trace sample count', '#console-tab-trace'],
-    ['operational status', '[data-status-line] [role="status"]'],
+    ['operational status', '[data-status-line] > :not(:first-child)'],
   ];
   const LANDMARKS = [
     '.monaco-editor',
@@ -344,6 +344,17 @@ export function coverage(records: Array<Pick<StepRecord, 'name' | 'surfaces'>>):
 }
 
 const STILL_ID = 'jrn-step-still';
+/** What an editor or a plant shows while it loads, in both languages and as Monaco says it: a step waits it out. */
+const LOADING = [
+  ...(['en', 'es'] as const).flatMap((locale) => [translate(locale, 'workbench.editor.loading'), translate(locale, 'plant.panel.loading')]),
+  'Loading...',
+];
+/** Runs in the page (injected as source): whether an element with no child shows one of the loading texts. */
+export function loadingShown(texts: string[]): boolean {
+  return [...document.querySelectorAll('body *')].some(
+    (element) => element.children.length === 0 && texts.includes((element.textContent ?? '').trim()) && element.getClientRects().length > 0,
+  );
+}
 /** How long a step waits for its page to hold still, and the time between two of its pictures. */
 const SETTLE_MS = 8_000;
 const SETTLE_STEP_MS = 300;
@@ -405,7 +416,8 @@ export async function stepShot(
         [],
       ).kind;
       shot = next;
-      if (kind === 'same' || kind === 'live' || kind === 'antialias') {
+      const loading = await app.eval<boolean>(`(${loadingShown.toString()})(${JSON.stringify(LOADING)})`);
+      if ((kind === 'same' || kind === 'live' || kind === 'antialias') && !loading) {
         settle.settled = true;
         break;
       }
@@ -454,7 +466,7 @@ const records = (defects: Defect[] | undefined) =>
 const measure = (text: string) => (text.startsWith('changed: ') ? `differs: ${text.slice('changed: '.length)}` : 'same');
 const SHOWN_REGIONS = 8;
 /** The class of a row: the weightiest cause among its regions, in this order from the lightest. */
-const RANK = ['live', 'antialias', 'rasterization', 'shift', 'scrollbar', 'text', 'to explain'] as const;
+const RANK = ['live', 'antialias', 'rasterization', 'shift', 'layout', 'scrollbar', 'presence', 'text', 'to explain'] as const;
 type RowKind = (typeof RANK)[number];
 const overlapping = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 /** Where the crops of a pair go: the folder, the prefix of their files and the items of their sheets. */
@@ -527,6 +539,8 @@ export function journeysReport(folder: string): {
   rasterization: number;
   shift: number;
   scrollbar: number;
+  layout: number;
+  presence: number;
   text: number;
   toExplain: number;
   onlyOne: number;
@@ -536,7 +550,19 @@ export function journeysReport(folder: string): {
   if (existsSync(report)) throw new Error(`${folder} already holds a report (differences.md): every run gets a new folder (L1254)`);
   const present = (run: string) => existsSync(join(folder, run, 'manifest.json'));
   const notRun = RUNS.filter((run) => !present(run));
-  const counts = { same: 0, live: 0, antialias: 0, rasterization: 0, shift: 0, scrollbar: 0, text: 0, toExplain: 0, onlyOne: 0 };
+  const counts = {
+    same: 0,
+    live: 0,
+    antialias: 0,
+    rasterization: 0,
+    shift: 0,
+    scrollbar: 0,
+    layout: 0,
+    presence: 0,
+    text: 0,
+    toExplain: 0,
+    onlyOne: 0,
+  };
   const cropsOut = join(folder, 'crops');
   assertFreshOut(cropsOut);
   mkdirSync(cropsOut, { recursive: true });
@@ -670,7 +696,8 @@ if (import.meta.main) {
   const result = journeysReport(resolve(folder));
   console.log(
     `${result.same} same, ${result.live} live, ${result.antialias} antialias, ${result.rasterization} rasterization, ` +
-      `${result.shift} shift, ${result.scrollbar} scrollbar, ${result.text} text, ${result.toExplain} to explain, ` +
+      `${result.shift} shift, ${result.layout} layout, ${result.scrollbar} scrollbar, ${result.presence} presence, ` +
+      `${result.text} text, ${result.toExplain} to explain, ` +
       `${result.onlyOne} in one run only` +
       `${result.notRun.length > 0 ? `; not captured: ${result.notRun.join(', ')}` : ''}; ${join(resolve(folder), 'differences.md')}`,
   );
