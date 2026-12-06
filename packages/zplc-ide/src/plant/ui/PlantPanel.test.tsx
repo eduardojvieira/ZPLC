@@ -182,7 +182,7 @@ function rig(mode: 'ok' | 'unavailable' = 'ok', initialState: PlantSession['stat
     },
     async loadRenderer(_canvas, _scene, options) {
       renderer.options.push(options);
-      return mode === 'ok' ? fake : { unavailable: 'WebGL 2 is not available' };
+      return mode === 'ok' ? fake : { unavailable: 'WebGL 2 is not available', cause: 'noWebgl2' as const };
     },
     async shippedScene(id) {
       return sceneFiles(id);
@@ -343,6 +343,17 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
       expect(shown).toContain(dom.tFor(locale)('plant.panel.showSchematic'));
       view.unmount();
     }
+  });
+
+  it('UXV F-034 the VIS-006 alert tells why in the chosen language and still offers the schematic', async () => {
+    const r = rig('unavailable');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />, { locale: 'es' });
+    await dom.waitFor(() => expect(document.querySelector('[data-plant-failure="unavailable"]')).toBeTruthy());
+    const es = dom.tFor('es');
+    const alert = document.querySelector('[data-plant-failure]')?.textContent ?? '';
+    expect(alert).toContain(es('plant.panel.unavailable', { reason: es('plant.panel.noWebgl2') }));
+    expect(alert).not.toContain('WebGL 2 is not available');
+    expect(dom.screen.getByRole('button', { name: es('plant.panel.showSchematic') })).toBeTruthy();
   });
 
   it('PLT-016 the slowdown message is shown and announced once per change', async () => {
