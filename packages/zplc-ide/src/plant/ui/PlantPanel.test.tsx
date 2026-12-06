@@ -635,6 +635,21 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     expect([place('[data-plant-edit-scene]'), before('[data-plant-edit-scene]')]).toEqual(edit);
   });
 
+  it('UXV F-038 a shipped camera preset is named in the chosen language and still sets the stored preset', async () => {
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />, { locale: 'es' });
+    const es = dom.tFor('es');
+    const select = () => dom.screen.getByLabelText(es('plant.panel.camera')) as HTMLSelectElement;
+    await dom.waitFor(() => expect(select().disabled).toBe(false));
+    const option = [...select().options].find((o) => o.value === 'Overview')!;
+    expect(option.textContent).toBe(es('plant.camera.overview'));
+    expect(option.textContent).not.toBe('Overview');
+    await dom.act(async () => {
+      dom.fireEvent.change(select(), { target: { value: 'Overview' } });
+    });
+    expect(r.renderer.presets).toEqual(['Overview']);
+  });
+
   it('VIS-002 the keyboard moves the camera and the preset chooser sets a preset', async () => {
     const r = rig();
     dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
