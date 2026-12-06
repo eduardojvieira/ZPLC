@@ -31,7 +31,8 @@ and version when the release is cut (see `RELEASING.md`).
   toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
   region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
   button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
-  second one.
+  second one. Buttons side by side, such as Fit to view and Add rung in a narrow Ladder editor, wrap their labels
+  instead of running out of the editor.
 - The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
   view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the

@@ -83,6 +83,21 @@ describe('the kit in a narrow container (UXV-004)', () => {
     ).toEqual({ scrolls: false, spills: [] });
   });
 
+  test('a row of buttons that cannot wrap keeps every button inside it when the row is narrower than the labels (UXV F-060)', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.ld.json', language: 'LD', content: BLINKY });
+    // The Ladder editor header group (Fit to view, Add rung) and any other flex row made only of kit buttons, in Spanish.
+    const row = (labels: string[]) =>
+      `<div style="display:flex;align-items:center;gap:8px">` +
+      labels.map((label) => `<button class="ui-button" data-variant="secondary" data-size="sm">${label}</button>`).join('') +
+      '</div>';
+    expect(await fit(app, 180, row(['Ajustar a la vista', 'Agregar peldaño']))).toEqual({ scrolls: false, spills: [] });
+    expect(await fit(app, 240, row(['Continuar editando', 'Descartar los cambios', 'Guardar todo']))).toEqual({
+      scrolls: false,
+      spills: [],
+    });
+  });
+
   test('a toggle group with more options than fit on one line wraps them inside its container', async () => {
     const app = await browserApp();
     await app.open({ name: 'main.ld.json', language: 'LD', content: BLINKY });
