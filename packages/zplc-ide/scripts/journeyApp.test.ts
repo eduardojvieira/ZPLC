@@ -45,9 +45,7 @@ describe('what a packaged app cannot run is reported, never skipped', () => {
 
   test('a page script that imports modules from the development server, or raises the DevFaultProbe fault', () => {
     expect(packagedRefusal({ expression: BASELINE })).toContain('/src/store/useShellLayout.ts');
-    expect(packagedRefusal({ expression: `window.dispatchEvent(new CustomEvent('zplc:inject-render-fault'))` })).toContain(
-      'DevFaultProbe',
-    );
+    expect(packagedRefusal({ expression: `window.dispatchEvent(new CustomEvent('zplc:inject-render-fault'))` })).toContain('DevFaultProbe');
     expect(packagedRefusal({ expression: `document.querySelector('h1')` })).toBeUndefined();
     expect(packagedRefusal({ environment: { ZPLC_PERSIST_ROOT: '/tmp/x' } })).toBeUndefined();
   });

@@ -896,7 +896,8 @@ async function captureCondition(
     await still();
     // the baseline and its reset read the stores through the development server; a packaged app only gets the two Escapes
     const baseline = packaged ? undefined : await app.eval<unknown>(BASELINE);
-    if (packaged) notes.push(`${conditionName(condition)}: on the packaged app the workbench is not set back to its baseline between surfaces`);
+    if (packaged)
+      notes.push(`${conditionName(condition)}: on the packaged app the workbench is not set back to its baseline between surfaces`);
     const reset = async () => {
       for (let i = 0; i < 2; i++) await app.press('Escape');
       if (!packaged) await app.eval(RESET(baseline));

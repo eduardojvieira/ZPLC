@@ -192,7 +192,10 @@ function processesOfProfile(profile: string): number[] {
   return found;
 }
 
-/** A crash: SIGKILL on the process this runner started, no shutdown of any kind. Its helpers follow it; any that stay are ours by profile. */
+/**
+ * A crash: SIGKILL on the process this runner started, no shutdown of any kind. Its helpers follow it; any that stay are ours by
+ * profile.
+ */
 async function crashProfile(electron: OwnedProcess, profile: string): Promise<void> {
   electron.kill('SIGKILL');
   await electron.exited;
@@ -316,7 +319,9 @@ async function connectApp(
         `return Boolean(el && start && el === start.querySelector('button')); })()`,
     );
     if (folder === null || !isOpenProject)
-      throw new NotRunnablePackaged(`it answers a native file dialog (${description}) through ${DEV_ONLY_VARIABLE}, a test hook the packaged app refuses`);
+      throw new NotRunnablePackaged(
+        `it answers a native file dialog (${description}) through ${DEV_ONLY_VARIABLE}, a test hook the packaged app refuses`,
+      );
     const real = realpathSync(folder);
     const id = createHash('sha256').update(real, 'utf8').digest('hex');
     const file = join(packagedProfile!, 'zplc-recent-projects.v1.json');
