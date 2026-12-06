@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The lesson counter of the Guide now counts the course as the Learn home does: 113 lessons, a lesson offered in
+  Structured Text and in Ladder counted once, instead of 127.
 - Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
   quiz: the focus wraps inside it as it does from its last button. Shift+Tab from the title of a reading page now
   goes to the control before it (Practice) instead of the last control of the page, and the serial-port dialog now
