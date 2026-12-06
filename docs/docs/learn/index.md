@@ -63,7 +63,7 @@ Every lesson but one can be completed this way, with no board: the lesson index 
 
 The way of a learner, from the download to the first plant lesson passed with its plant running, has 17 steps: the [install](../getting-started/install.md) (download, check, first launch), **Learn**, the first lesson (start, read, build, run, watch, edit and check), the lessons before the plant, the plant path, and the plant lesson (start, the plant beside the program, write, run and check).
 
-The target is about 2 hours 30 minutes: about 10 minutes for the install, 10 for the first lesson, 100 for the six lessons between it and the plant lesson, and 20 for the plant lesson, by the times of the [course outline](./course-outline.md). With **Unlock all lessons** the way skips the six lessons, and the target is about 40 minutes. These are targets, not measurements of people.
+The target is about 2 hours 15 minutes: about 5 minutes for the install, 10 for the first lesson, 100 for the six lessons between it and the plant lesson, and 20 for the plant lesson, by the times of the [course outline](./course-outline.md). With **Unlock all lessons** the way skips the six lessons, and the target is about 35 minutes. These are targets, not measurements of people.
 
 ## Offline
 

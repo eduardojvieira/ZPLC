@@ -13,6 +13,9 @@ Esta página deja ZPLC en su computadora: qué archivo descargar, cómo comproba
 abre y cómo actualizarlo y quitarlo. ZPLC es una aplicación de escritorio para Windows, macOS y Linux. No hay una versión
 alojada ni para navegador.
 
+La instalación lleva unos 5 minutos: la descarga, la comprobación y el primer inicio. Todo recorrido de estas páginas que
+parte de una instalación limpia cuenta estos 5 minutos.
+
 ## Descarga
 
 Todo instalador es un archivo de una [versión de GitHub](https://github.com/eduardojvieira/ZPLC/releases). Busque la línea
