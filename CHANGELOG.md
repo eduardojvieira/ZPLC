@@ -141,6 +141,8 @@ and version when the release is cut (see `RELEASING.md`).
   not fit, and the port types and the hint of a function-block monitor read with enough contrast.
 - On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
   search page, color mode name, admonition titles and new-tab link label read in Spanish.
+- After **Run** by the keyboard, a command palette or dialog opened while the program was starting keeps the focus:
+  **Pause** takes it only when the focus is still on the command bar.
 
 ### Breaking changes
 
