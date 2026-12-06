@@ -1,0 +1,257 @@
+import { describe, expect, test } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+
+import { setupDom } from '../../src/test/dom';
+import type { App } from '../journeyApp';
+import type { ElementMeasure } from '../ux/measurement';
+import { coverage, journeysReport, stepShot, SURFACES, surfacesIn, type StepRecord } from './stepCapture';
+
+await setupDom();
+
+/** A PNG of one grey level (8 bits RGBA, filter 0). */
+function png(width: number, height: number, level: number): Buffer {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set([level, level, level, 255], y * (width * 4 + 1) + 1 + x * 4);
+  const chunk = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length, 0);
+    head.write(type, 4, 'ascii');
+    return Buffer.concat([head, body, Buffer.alloc(4)]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** A pale grey text on white: the contrast detector finds it. */
+const paleText: ElementMeasure = {
+  name: 'p[data-pale]',
+  parent: null,
+  rect: { x: 10, y: 10, width: 100, height: 20 },
+  scroll: { width: 100, height: 20 },
+  client: { width: 100, height: 20 },
+  overflowX: 'visible',
+  overflowY: 'visible',
+  textOverflow: 'clip',
+  lineClamp: false,
+  text: 'Open project',
+  readable: false,
+  color: [220, 220, 220, 1],
+  background: [255, 255, 255, 1],
+  fontSize: 13,
+  fontWeight: 400,
+  control: false,
+  disabled: false,
+  focusRing: null,
+  blocked: null,
+  clip: { x: 0, y: 0, width: 1440, height: 900 },
+  modal: false,
+  field: null,
+};
+
+/** A page that answers the scripts of a step capture: the picture, the measurement, the surfaces and the 3D canvases. */
+function fakeApp(seen: string[]): App & { scripts: string[] } {
+  const scripts: string[] = [];
+  return {
+    scripts,
+    cdp: { command: async () => ({ data: png(4, 4, 90).toString('base64') }) },
+    eval: async (expression: string) => {
+      scripts.push(expression);
+      if (expression.includes('function collectMeasurement'))
+        return { viewport: { width: 1440, height: 900 }, locale: 'es', elements: [paleText], scene: null };
+      if (expression.includes('function findTextOutOfBox')) return [];
+      if (expression.includes('function surfacesIn')) return seen;
+      if (expression.includes('[data-plant-canvas]')) return [];
+      return undefined;
+    },
+  } as unknown as App & { scripts: string[] };
+}
+
+const untouchable = new Proxy({} as App, {
+  get: (_, name) => () => {
+    throw new Error(`the capture touched the app (${String(name)})`);
+  },
+});
+
+const cacheFolder = (name: string) => join(mkdtempSync(join(tmpdir(), `jrn-steps-${name}-`)), '.cache', name);
+
+describe('each step of a golden journey is captured and measured', () => {
+  test('with ZPLC_JOURNEY_CAPTURE unset a step does nothing at all', async () => {
+    await stepShot(untouchable, 4, 1, 'the project open', {});
+  });
+
+  test('a step leaves its picture and one manifest record with what the detectors found and the surfaces seen', async () => {
+    const folder = cacheFolder('dev-es');
+    const app = fakeApp(['assistant', 'preferences']);
+    const env = { ZPLC_JOURNEY_CAPTURE: folder, ZPLC_JOURNEY_LOCALE: 'es' };
+    await stepShot(app, 4, 2, 'the assistant set up in Preferences', env);
+    await stepShot(app, 5, 11, 'the rungs the agent drew', { ...env, ZPLC_JOURNEY_EXECUTABLE: '/opt/zplc/zplc' });
+
+    expect(readdirSync(folder).sort()).toEqual(['j4-s02.png', 'j5-s11.png', 'manifest.json']);
+    const { captures } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as { captures: StepRecord[] };
+    expect(captures).toHaveLength(2);
+    const [first, second] = captures;
+    expect(first).toMatchObject({
+      name: 'j4-s02',
+      file: 'j4-s02.png',
+      journey: 4,
+      step: 2,
+      label: 'the assistant set up in Preferences',
+      locale: 'es',
+      build: 'dev',
+      surfaces: ['assistant', 'preferences'],
+      canvases: [],
+    });
+    expect(first!.commit).toMatch(/^[0-9a-f]{40}$|^unknown$/);
+    expect(first!.defects.some((defect) => defect.kind === 'contrast' && defect.where === 'p[data-pale]')).toBe(true);
+    expect(second).toMatchObject({ name: 'j5-s11', journey: 5, step: 11, build: 'packaged' });
+    // the motion style of a capture is taken away again: the journey goes on with the page as it was
+    expect(app.scripts.filter((script) => script.includes('jrn-step-still')).length).toBe(2 * 2);
+  });
+
+  test('a step already captured in the folder is refused: a run never overwrites a picture', async () => {
+    const folder = cacheFolder('dev-en');
+    const env = { ZPLC_JOURNEY_CAPTURE: folder };
+    await stepShot(fakeApp([]), 4, 1, 'the project open', env);
+    await expect(stepShot(fakeApp([]), 4, 1, 'the project open', env)).rejects.toThrow('j4-s01.png is already in');
+  });
+});
+
+describe('the seven surfaces a step shows are told apart by the page', () => {
+  const page = (html: string) => {
+    document.body.innerHTML = html;
+    return surfacesIn(document);
+  };
+  const tab = (id: string, selected = true) => `<div role="tab" id="editor-tab-${id}" aria-selected="${selected}"></div>`;
+  const lines = (text: string) => `<div class="monaco-editor"><div class="view-lines"><div class="view-line">${text}</div></div></div>`;
+
+  test('the text editor counts with a program in it, and not empty, nor a difference in the review document', () => {
+    expect(page(`${tab('file:src/FirstBlink.st')}${lines('PROGRAM FirstBlink')}`)).toEqual(['text-editor']);
+    expect(page(`${tab('file:src/Blink.il')}${lines('LD TRUE')}`)).toEqual(['text-editor']);
+    expect(page(`${tab('file:src/FirstBlink.st')}${lines('&nbsp;')}`)).toEqual([]);
+    expect(page(`${tab('review:changes')}<div class="monaco-diff-editor">${lines('PROGRAM FirstBlink')}</div>`)).toEqual([]);
+  });
+
+  test('a graphical editor is an open Ladder, FBD or SFC document', () => {
+    expect(page(`${tab('file:src/BeltToSensor.ld.json')}<div data-ld-toolbox></div>`)).toEqual(['graphical-editor']);
+    expect(page(`${tab('file:src/Mix.fbd.json')}<div class="react-flow"></div>`)).toEqual(['graphical-editor']);
+    expect(page(`${tab('file:src/Seq.sfc.json')}<div class="react-flow"></div>`)).toEqual(['graphical-editor']);
+    expect(page(`${tab('file:src/BeltToSensor.ld.json', false)}<div data-ld-toolbox></div>`)).toEqual([]);
+  });
+
+  test('a reading counts only with a figure on its page', () => {
+    expect(page('<div data-reading-page="ld-1"><figure data-reading-block="ld-figure"></figure></div>')).toEqual(['reading-figure']);
+    expect(page('<div data-reading-page="ld-1"><p>Text only</p></div>')).toEqual([]);
+  });
+
+  test('the Guide counts once a Check has a result, passed or failed', () => {
+    const guide = (grade: string) => `<aside data-sidebar-kind="secondary"><section data-learn-grade="${grade}"></section></aside>`;
+    expect(page(guide('passed'))).toEqual(['guide-check']);
+    expect(page(guide('failed'))).toEqual(['guide-check']);
+    expect(page(guide('none'))).toEqual([]);
+  });
+
+  test('the plant counts with its scene drawn and fed by a running program, not while it waits for Run or is edited', () => {
+    const plant = (inside: string, visible = 'true') =>
+      `<div data-plant-document data-visible="${visible}"><div data-plant-panel><canvas data-plant-canvas></canvas>${inside}</div></div>`;
+    expect(page(plant(''))).toEqual(['plant-running']);
+    expect(page(plant('<p data-plant-unbound>Waiting for Run</p>'))).toEqual([]);
+    expect(page(plant('<div data-plant-editor></div>'))).toEqual([]);
+    expect(page(plant('', 'false'))).toEqual([]);
+  });
+
+  test('Preferences count while their tab is the one shown, and the Assistant while its panel is in a sidebar', () => {
+    expect(page(`${tab('preferences')}<div data-preferences-document></div>`)).toEqual(['preferences']);
+    expect(page(`${tab('preferences', false)}<div data-preferences-document></div>`)).toEqual([]);
+    expect(page('<aside data-sidebar-kind="secondary"><div role="region"><button id="agent-mode-ask"></button></div></aside>')).toEqual([
+      'assistant',
+    ]);
+  });
+
+  test('a page that shows several surfaces lists each of them once, in the order of the seven', () => {
+    expect(
+      page(`${tab('preferences')}<div data-preferences-document></div><aside data-sidebar-kind="secondary">
+        <button id="agent-mode-ask"></button><section data-learn-grade="passed"></section></aside>`),
+    ).toEqual(['guide-check', 'preferences', 'assistant']);
+  });
+});
+
+const step = (name: string, surfaces: string[], extra: Partial<StepRecord> = {}): StepRecord => ({
+  name,
+  file: `${name}.png`,
+  journey: Number(name.slice(1, name.indexOf('-'))),
+  step: Number(name.slice(name.indexOf('-s') + 2)),
+  label: `step ${name}`,
+  locale: 'en',
+  build: 'dev',
+  commit: 'abc',
+  surfaces,
+  defects: [],
+  canvases: [],
+  ...extra,
+});
+
+describe('the coverage of the seven surfaces over the journeys', () => {
+  test('every surface lists the steps that show it, and the ones no step shows are missing', () => {
+    const result = coverage([
+      step('j4-s01', ['preferences']),
+      step('j4-s02', ['assistant', 'preferences']),
+      step('j5-s03', ['text-editor']),
+      step('j5-s03', ['text-editor'], { build: 'packaged' }),
+    ]);
+    expect(result.seen.preferences).toEqual(['j4-s01', 'j4-s02']);
+    expect(result.seen['text-editor']).toEqual(['j5-s03']);
+    expect(result.missing).toEqual(['graphical-editor', 'reading-figure', 'guide-check', 'plant-running']);
+    expect(coverage(SURFACES.map((surface, at) => step(`j1-s0${at}`, [surface]))).missing).toEqual([]);
+  });
+});
+
+describe('the report sets each step of the development host against the same step of the packaged app', () => {
+  function run(folder: string, pictures: Record<string, number>, defects: Record<string, string> = {}) {
+    mkdirSync(folder, { recursive: true });
+    for (const [name, level] of Object.entries(pictures)) writeFileSync(join(folder, `${name}.png`), png(4, 4, level));
+    const captures = Object.keys(pictures).map((name) =>
+      step(name, name === 'j4-s01' ? ['preferences'] : [], {
+        defects: defects[name] ? [{ kind: 'contrast', where: defects[name]!, detail: '1.2 to 1' }] : [],
+      }),
+    );
+    writeFileSync(join(folder, 'manifest.json'), `${JSON.stringify({ captures }, null, 2)}\n`);
+  }
+
+  test('one row per step says same or differs with its measure, the detector records of each run and an explanation to write', () => {
+    const folder = cacheFolder('trial');
+    run(join(folder, 'dev-en'), { 'j4-s01': 100, 'j4-s02': 100, 'j5-s01': 100 }, { 'j4-s02': 'button[data-dev]' });
+    run(join(folder, 'packaged-en'), { 'j4-s01': 100, 'j4-s02': 180, 'j5-s02': 100 }, { 'j4-s02': 'button[data-packaged]' });
+    run(join(folder, 'dev-en-repeat'), { 'j4-s01': 100, 'j4-s02': 140, 'j5-s01': 100 });
+
+    const result = journeysReport(folder);
+
+    expect(result).toMatchObject({ same: 1, differs: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
+    const report = readFileSync(join(folder, 'differences.md'), 'utf8');
+    expect(report).toContain('| j4-s01 | step j4-s01 | same |');
+    expect(report).toMatch(/\| j4-s02 \| step j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| contrast button\[data-dev\][^|]*\| contrast button\[data-packaged\][^|]*\| to explain \|/);
+    expect(report).toContain('| j5-s01 | step j5-s01 | only in dev |');
+    expect(report).toContain('| j5-s02 | step j5-s02 | only in packaged |');
+    expect(report).toContain('dev-es and packaged-es: not captured');
+    // two development runs of one build differ where the content is live: shown, never hidden
+    expect(report).toContain('## Run to run: dev-en against dev-en-repeat');
+    expect(report).toMatch(/\| j4-s02 \| differs: 16 pixels outside the 3D canvases/);
+    // the coverage of the seven, with what is missing
+    expect(report).toContain('| preferences | j4-s01 |');
+    expect(report).toContain('| assistant | MISSING |');
+    expect(existsSync(join(folder, 'pairs-en', 'index.html'))).toBe(true);
+    expect(readdirSync(join(folder, 'pairs-en')).filter((file) => file.endsWith('.html'))).toEqual(['index.html', 'pair-01.html']);
+
+    expect(() => journeysReport(folder)).toThrow('already holds a report');
+  });
+});
