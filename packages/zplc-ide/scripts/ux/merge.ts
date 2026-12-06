@@ -15,6 +15,7 @@
  * bytes, is moved to `unchecked-<area>-NN.json` ({ capture name: list }), and the capture in manifest.json names that file in
  * `uncheckedIn`. Runs of two builds, or one capture name in two runs, are an error.
  * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
+ * `merge:uxv` refuses runs that hold no frame of the 3D set (F-073): no capture:uxv-3d run, or one that drew nothing.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -41,6 +42,14 @@ export function withLesson(capture: CaptureRecord, index: LessonIndex): CaptureR
   if (!match || !lesson) return capture;
   const title = index.course.modules.find((module) => module.id === lesson.module)?.title.en ?? '';
   return { ...capture, module: { number: lesson.module, title }, kind: match[2] as 'reading' | 'exercise' };
+}
+/** F-073: what a 3D frame of scripts/plant/uxvSet.ts is, from its condition `<w>x<h>-<mode>-<quality>[-reduced-motion]`. */
+function frame3d(capture: CaptureRecord): string[] {
+  const match = /^(\d+x\d+)-(light|dark|high-contrast)-(low|medium|high)(-reduced-motion)?$/.exec(capture.condition);
+  if (!capture.surface.startsWith('plant3d.') || !match) return [];
+  const [, shape, mode, quality, reduced] = match;
+  const scene = capture.surface.slice('plant3d.'.length);
+  return [`scene ${scene}; shape ${shape}; quality ${quality}; display mode ${mode}; reduced motion ${reduced ? 'yes' : 'no'}`];
 }
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
 
@@ -108,10 +117,8 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   const areas = [...new Set([...surfaces.map((surface) => surface.area), ...sorted.map(areaOf)])];
   const item = (capture: CaptureRecord): SheetItem => ({
     title: capture.name,
-    lines: [
-      ...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []),
-      ...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
-    ],
+    facts: [...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []), ...frame3d(capture)],
+    lines: [...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`)],
     pictures: [{ src: capture.file, label: capture.condition }],
   });
   const sheets: WrittenSheet[] = [];
@@ -164,6 +171,14 @@ if (import.meta.main) {
   const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' } }, allowPositionals: true });
   if (!values.out || positionals.length === 0) throw new Error('usage: bun scripts/ux/merge.ts --out <folder> <run>...');
   const out = resolve(values.out);
+  // F-073: a pass is the surfaces, the lessons and the 3D set; a run of capture:uxv-3d that drew nothing is no 3D set
+  const frames3d = positionals
+    .flatMap((run) => (JSON.parse(readFileSync(join(resolve(run), 'manifest.json'), 'utf8')) as RunManifest).captures)
+    .filter((capture) => capture.surface.startsWith('plant3d.')).length;
+  if (frames3d === 0) {
+    console.error('merge:uxv: the runs hold no frame of the 3D set: run capture:uxv-3d and pass its folder; nothing was merged');
+    process.exit(1);
+  }
   const { captures, build } = mergeRuns(
     positionals.map((run) => resolve(run)),
     out,

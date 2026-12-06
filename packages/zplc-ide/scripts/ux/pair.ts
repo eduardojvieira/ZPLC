@@ -1,7 +1,10 @@
 /**
  * The same capture before and after a correction (spec 014 UXV-008):
  *
- *   bun scripts/ux/pair.ts <before run> <after run> --out <folder>        (bun run pair:uxv <before> <after> --out <folder>)
+ *   bun scripts/ux/pair.ts <before run> <after run> --out <folder> [--only <capture name>]...   (bun run pair:uxv ...)
+ *
+ * A page taken in parts (a lesson reading or exercise taller than the window) is paired part by part, `<name>--part-N`, so the
+ * part a reading fix changed is in the folder, changed first. `--only` keeps just the named captures and their parts.
  *
  * Writes `pair-NN.html` sheets in the folder (sheets.ts: at most 4 pairs, 8 pictures, each): for every capture name both runs
  * have, its before and after pictures side by side with the verdict of the rule of compare.ts (changed ones first), and one
@@ -17,8 +20,26 @@ import { decodePng, diffPictures, withinRule, type PictureDiff } from './compare
 import type { CaptureRecord } from './manifest';
 import { assertFilesUnder, assertFreshOut, escapeHtml, writeIndex, writeSheets, type SheetItem } from './sheets';
 
-const captures = (run: string) =>
-  new Map((JSON.parse(readFileSync(join(run, 'manifest.json'), 'utf8')) as { captures: CaptureRecord[] }).captures.map((c) => [c.name, c]));
+/**
+ * The captures of a run, each page taken in parts followed by its `--part-N` pictures (capture.ts takeParts), so the part of a
+ * long page that a fix changed is paired too; with `only`, just those capture names and their parts.
+ */
+const captures = (run: string, only?: string[]) => {
+  const manifest = JSON.parse(readFileSync(join(run, 'manifest.json'), 'utf8')) as {
+    captures: CaptureRecord[];
+    parts?: Record<string, number>;
+  };
+  const records = manifest.captures.filter((c) => !only || only.includes(c.name));
+  return new Map(
+    records.flatMap((c): Array<[string, CaptureRecord]> => [
+      [c.name, c],
+      ...Array.from({ length: (manifest.parts?.[c.name] ?? 1) - 1 }, (_, at): [string, CaptureRecord] => {
+        const name = `${c.name}--part-${at + 2}`;
+        return [name, { ...c, name, file: `${name}.png`, canvases: [] }];
+      }),
+    ]),
+  );
+};
 
 const verdict = (diff: PictureDiff) =>
   !diff.sameSize
@@ -28,9 +49,9 @@ const verdict = (diff: PictureDiff) =>
       : `changed: ${diff.outside} pixels outside the 3D canvases (up to ${diff.outsideMax} of 255), ${diff.inside} inside`;
 
 /** The verdict of the rule of compare.ts on each capture name both runs have, sorted. */
-export function pairVerdicts(before: string, after: string) {
-  const first = captures(before);
-  const second = captures(after);
+export function pairVerdicts(before: string, after: string, only?: string[]) {
+  const first = captures(before, only);
+  const second = captures(after, only);
   const names = [...first.keys()].filter((name) => second.has(name)).sort();
   const verdicts = new Map(
     names.map((name) => {
@@ -87,10 +108,11 @@ export function pairRuns(
   before: string,
   after: string,
   out: string,
+  only?: string[],
 ): { changed: string[]; same: string[]; onlyBefore: string[]; onlyAfter: string[] } {
   assertFreshOut(out);
-  const { verdicts, changed, same, onlyBefore, onlyAfter } = pairVerdicts(before, after);
-  const only = (title: string, list: string[]) =>
+  const { verdicts, changed, same, onlyBefore, onlyAfter } = pairVerdicts(before, after, only);
+  const listed = (title: string, list: string[]) =>
     list.length === 0 ? '' : `<h2>${title}</h2><ul>${list.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>`;
   writePairSheets(
     before,
@@ -100,17 +122,22 @@ export function pairRuns(
     verdicts,
     `<p>Before: ${escapeHtml(before)}<br>After: ${escapeHtml(after)}</p>` +
       `<p>${changed.length} changed, ${same.length} the same, ${onlyBefore.length} only before, ${onlyAfter.length} only after</p>` +
-      `${only('Only before', onlyBefore)}${only('Only after', onlyAfter)}`,
+      `${listed('Only before', onlyBefore)}${listed('Only after', onlyAfter)}`,
   );
   return { changed, same, onlyBefore, onlyAfter };
 }
 
 if (import.meta.main) {
-  const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' } }, allowPositionals: true });
+  const { values, positionals } = parseArgs({
+    args: Bun.argv.slice(2),
+    options: { out: { type: 'string' }, only: { type: 'string', multiple: true } },
+    allowPositionals: true,
+  });
   const [before, after] = positionals;
-  if (!before || !after || !values.out) throw new Error('usage: bun scripts/ux/pair.ts <before run> <after run> --out <folder>');
+  if (!before || !after || !values.out)
+    throw new Error('usage: bun scripts/ux/pair.ts <before run> <after run> --out <folder> [--only <capture name>]...');
   const out = resolve(values.out);
-  const result = pairRuns(resolve(before), resolve(after), out);
+  const result = pairRuns(resolve(before), resolve(after), out, values.only);
   console.log(
     `${result.changed.length} changed, ${result.same.length} the same, ${result.onlyBefore.length} only before, ` +
       `${result.onlyAfter.length} only after; ${join(out, 'index.html')}`,
