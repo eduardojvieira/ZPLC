@@ -39,19 +39,31 @@ If you would rather write code than draw rungs, take the Structured Text path, _
 
 Two more paths follow the plant lessons of modules 12 to 19: _Structured Text on simulated plants_ and _Ladder diagram on simulated plants_. A path carries each lesson in its own language only: a lesson that comes in two languages appears once in each path, in the language of that path, and the lessons that are only FBD, SFC or IL stay in their modules. In a path, a lesson opens when the lesson before it is passed. In the full course, passing either version of a two-language lesson opens what follows it.
 
+On the Learn home the paths are under **Learning paths**. Open one and choose **Continue the path**: it starts the first lesson of the path that is not passed yet. The first lesson of _Structured Text on simulated plants_ is _Move a box to a sensor_; when its workspace opens, the **Plant** document opens by itself beside the program, with the 3D view of its belt.
+
+In the full course that lesson waits for seven lessons, its chain of prerequisites in the [course outline](./course-outline.md): _Your first blink in simulation_ (10 minutes), _Scan cycle and one-scan memory_ (10), _TON oscillator and output feedback_ (20, in Ladder), _Boolean logic: a two-hand control with a guard_ (15), _Seal-in in Ladder: a motor that holds itself on_ (20, in Ladder), _Latching an alarm: set and reset, and which one wins_ (15) and _Safe motor start-stop_ (20): 110 minutes by the times of the outline. **Unlock all lessons** opens it at once.
+
 ## Take the course
 
 1. On the Welcome screen choose **Learn**. The Learn home opens with no project and no network, and lists the modules in order with their level, what each requires and how long it takes.
-2. Choose **Start the course**. ZPLC makes the workspace of the first lesson in its own folder and opens it. There is no folder to choose and no copy step. The lesson guide, in the secondary sidebar, stays beside the editor, also when you switch to the Project view, and the **Learn** activity of the rail shows the course outline when no lesson is open.
+2. Choose **Start the course**. The reading page of the first lesson opens; choose **Practice**. ZPLC makes the workspace of the first lesson in its own folder and opens it. There is no folder to choose and no copy step. The lesson guide, in the secondary sidebar, stays beside the editor, also when you switch to the Project view, and the **Learn** activity of the rail shows the course outline when no lesson is open.
 3. Work through the six stages of the lesson: Objective, Predict, Edit, Run, Observe and Reflect. Edit the workspace, save it and press **Check**. ZPLC runs your saved program against the scenario of the lesson, lists every assertion that failed with the time, the value it expected and the value it saw, and publishes the run to the **Test results** tab (**Details** → **Scenario evidence (recorded test result)**) without leaving the Guide. The lesson is complete when every assertion passed.
 
 Every lesson offers two levels of hint, and ZPLC records each level you open. The reference solution opens only on request, and your progress records that you saw it. A teacher can hide the solutions: see [Educators](./educators.md). A lesson stays locked until the lessons it requires are passed; to take them in any order, turn on **Unlock all lessons** in the home. The full description of what Learn does and keeps is in [ZPLC workbench](../ide/features.md#learn), and the [course glossary](./glossary.md) fixes the English and Spanish terms.
 
 ## Your first blink, without hardware
 
-The first lesson ends in a blinking output in simulation. When **Start the course** has opened it, choose **Build** and then **Compile** on the toolbar, then **Connect** and **Run**. **Run** stays disabled until the program is built. Open the **Watch** tab: the [**Live I/O** faceplate](./faceplate.md) lists the outputs of the program, and the lamp of the lesson turns on and off.
+The first lesson ends in a blinking output in simulation. Its starter, `src/FirstBlink.st`, already blinks `Lamp`, but `HalfPeriod : TIME := T#2000ms` keeps it two seconds in each state, and the lesson asks for half a second. The guide takes you through it: **Objective** names the file and the speed, **Predict** asks for `Lamp` at 250, 750, 1250 and 1550 ms, **Edit** has you change `T#2000ms` to `T#500ms`, save and press **Check**, **Run** has you watch the lamp, **Observe** reads the trace of the run, and **Reflect** opens once the lesson is passed.
+
+To see it run, choose **Build** and then **Compile** on the toolbar, and wait until the **Output** tab reports the build. Then press **Run** (F5). A simulation has no **Connect**: **Run** saves the project, builds it when the build is out of date and starts the program. Open the **Watch** tab: the [**Live I/O** faceplate](./faceplate.md) lists the outputs of the program, and the lamp of the lesson turns on and off.
 
 Every lesson but one can be completed this way, with no board: the lesson index refuses a foundation or intermediate lesson that cannot. The exception, _Verify my board_, exists to check a board. Evidence level: host. A scripted run of the application on the development host (journey 57 of `packages/zplc-ide/scripts/journeys.ts`) follows exactly these visible controls from a fresh profile and sees the output change. How long a person takes is not measured: that needs a timed test with first-time users.
+
+## From the install to the first plant lesson
+
+The way of a learner, from the download to the first plant lesson passed with its plant running, has 17 steps: the [install](../getting-started/install.md) (download, check, first launch), **Learn**, the first lesson (start, read, build, run, watch, edit and check), the lessons before the plant, the plant path, and the plant lesson (start, the plant beside the program, write, run and check).
+
+The target is about 2 hours 30 minutes: about 10 minutes for the install, 10 for the first lesson, 100 for the six lessons between it and the plant lesson, and 20 for the plant lesson, by the times of the [course outline](./course-outline.md). With **Unlock all lessons** the way skips the six lessons, and the target is about 40 minutes. These are targets, not measurements of people.
 
 ## Offline
 

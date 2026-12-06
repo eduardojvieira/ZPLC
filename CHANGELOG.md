@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
+  first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
+  seven lessons before the first plant lesson, and a time target of about two and a half hours.
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the
