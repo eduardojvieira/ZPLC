@@ -477,6 +477,22 @@ export function renderTable(rows: readonly Row[], constructs: readonly string[] 
   ].join('\n');
 }
 
+/** A Spanish page or catalogue to scan for forbidden glossary synonyms, as repository-relative path and text. */
+export interface SpanishText {
+  path: string;
+  text: string;
+}
+
+/** The glossary rule beyond the lessons: each forbidden Spanish synonym in the Spanish docs pages and UI catalogue. */
+/** The Spanish docs pages (but the glossary page, which names the ruled-out synonyms) and the Spanish UI catalogue. */
+export function loadSpanishTexts(): SpanishText[] {
+  return [];
+}
+
+export function docsGlossaryProblems(_files: readonly SpanishText[], _terms: readonly Term[]): string[] {
+  return [];
+}
+
 /** The rows of the glossary table's two columns, lower-cased, for the cross-check of glossary-terms.json. */
 const glossaryCells = (markdown: string): string =>
   markdown

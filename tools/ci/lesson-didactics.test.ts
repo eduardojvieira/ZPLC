@@ -8,6 +8,8 @@ import {
   GROWS_EXCEPTIONS,
   TABLE_FILE,
   check,
+  docsGlossaryProblems,
+  loadSpanishTexts,
   evaluate,
   hasWord,
   loadInput,
@@ -20,6 +22,7 @@ import {
   renderTable,
   starterProjectStatements,
   type Input,
+  type Term,
   type LessonFacts,
   type Rule,
 } from './lesson-didactics';
@@ -537,5 +540,36 @@ describe('the real tree', () => {
       const [id, rule] = entry.split(':') as [string, Rule | 'explainer'];
       expect({ entry, ok: rule === 'explainer' ? known.has(entry) : ids.has(id) && RULES.includes(rule) }).toEqual({ entry, ok: true });
     }
+  });
+});
+
+describe('the glossary in the Spanish docs and catalogue', () => {
+  const starter: Term = {
+    concept: 'starter',
+    en: 'starter',
+    es: 'proyecto inicial',
+    forbidden: { en: [], es: ['programa inicial'] },
+  };
+  const page = (text: string) => [{ path: 'docs/i18n/es/x.md', text }];
+
+  test('a docs page with "programa inicial" fails, naming the page, the line and the term to use', () =>
+    expect(docsGlossaryProblems(page('# Título\n\nAbra el programa inicial de la lección.\n'), [starter])).toEqual([
+      'docs/i18n/es/x.md:3: "programa inicial" (starter, use "proyecto inicial")',
+    ]));
+  test('the approved term passes', () =>
+    expect(docsGlossaryProblems(page('Abra el programa del proyecto inicial.\n'), [starter])).toEqual([]));
+  test('code, link targets, comments and front matter are not prose', () =>
+    expect(
+      docsGlossaryProblems(
+        page(
+          '---\ntitle: programa inicial\n---\n`programa inicial`\n[a](./programa inicial.md)\n{/* programa inicial */}\n' +
+            '<!-- programa inicial -->\n```st\nprograma inicial\n```\n',
+        ),
+        [starter],
+      ),
+    ).toEqual([]));
+  test('the real Spanish docs pages and the Spanish catalogue use no forbidden synonym', () => {
+    const { input } = loadInput();
+    expect(docsGlossaryProblems(loadSpanishTexts(), input.terms)).toEqual([]);
   });
 });
