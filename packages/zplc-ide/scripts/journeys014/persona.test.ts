@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { setupDom } from '../../src/test/dom';
-import type { App } from '../journeyApp';
+import { css, type App } from '../journeyApp';
 import { editorLoaded, journeyLocale, keysOf, matchesTemplate, persona } from './persona';
 
 await setupDom();
@@ -101,6 +101,6 @@ describe('a project opens the same way on the development host and on the packag
     const recent = JSON.parse(readFileSync(join(root, 'profile', 'zplc-recent-projects.v1.json'), 'utf8'));
     expect(recent.projects.map((entry: { id: string }) => entry.id)).toEqual([id, 'k']);
     expect(done[0]).toBe('Page.reload');
-    expect(done[1]).toContain(`[data-recent-project="${id}"] button`);
+    expect(done[1]).toBe(css(`[data-recent-project="${id}"] button`));
   });
 });

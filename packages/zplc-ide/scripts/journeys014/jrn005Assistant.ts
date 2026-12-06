@@ -239,7 +239,7 @@ export const journeysJrn005Assistant: Journey[] = [
         const solutionSt = readFileSync(join(PROJECTS, 'first_blink', 'src', 'FirstBlink.st'), 'utf8');
         const solutionLd = readFileSync(join(PROJECTS, 'ld_alarm_latch', 'src', 'AlarmLatchLd.ld.json'), 'utf8');
 
-        const you = persona(app);
+        const you = persona(app, root);
         ui = you.ui;
         const shot = (step: number, label: string) => stepShot(app, 4, step, label);
         // the language first, on the Welcome screen: nothing on screen is then written in another language

@@ -121,7 +121,56 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[] } {
 export type DifferenceClass =
   | { kind: 'same' }
   | { kind: 'live'; elements: string[] }
-  | { kind: 'to explain'; live: string[]; regions: Array<{ rect: Rect; under: string }> };
+  | { kind: 'antialias' | 'to explain'; live: string[]; regions: Array<{ rect: Rect; under: string }> };
+
+/** The largest change of a channel an antialiased pixel may show: a border drawn a little lighter or darker, not another colour. */
+const AA_DELTA = 64;
+const brightness = (picture: Png, x: number, y: number) => {
+  const at = (y * picture.width + x) * 4;
+  return picture.data[at]! * 0.29889531 + picture.data[at + 1]! * 0.58662247 + picture.data[at + 2]! * 0.11448223;
+};
+const sameColour = (picture: Png, x: number, y: number, u: number, v: number) => {
+  const [p, q] = [(y * picture.width + x) * 4, (v * picture.width + u) * 4];
+  return [0, 1, 2, 3].every((channel) => picture.data[p + channel] === picture.data[q + channel]);
+};
+/** Whether a pixel has more than two neighbours of its very colour (a pixel on the border of the picture counts one). */
+function manySiblings(picture: Png, x: number, y: number): boolean {
+  let same = x === 0 || y === 0 || x === picture.width - 1 || y === picture.height - 1 ? 1 : 0;
+  for (let v = Math.max(y - 1, 0); v <= Math.min(y + 1, picture.height - 1); v++)
+    for (let u = Math.max(x - 1, 0); u <= Math.min(x + 1, picture.width - 1); u++)
+      if ((u !== x || v !== y) && sameColour(picture, x, y, u, v) && ++same > 2) return true;
+  return false;
+}
+/**
+ * The antialiasing test of pixelmatch (Vysniauskas, "Anti-aliased pixel and intensity slope detector", 2009), without its package:
+ * the pixel lies between a darker and a lighter neighbour, has at most two neighbours of its own brightness, and its darkest or its
+ * lightest neighbour sits in a flat area (more than two neighbours of its colour) in both pictures: the soft border of an edge.
+ */
+function onEdge(picture: Png, other: Png, x: number, y: number): boolean {
+  let zeroes = x === 0 || y === 0 || x === picture.width - 1 || y === picture.height - 1 ? 1 : 0;
+  let [min, max, minX, minY, maxX, maxY] = [0, 0, 0, 0, 0, 0];
+  const centre = brightness(picture, x, y);
+  for (let v = Math.max(y - 1, 0); v <= Math.min(y + 1, picture.height - 1); v++)
+    for (let u = Math.max(x - 1, 0); u <= Math.min(x + 1, picture.width - 1); u++) {
+      if (u === x && v === y) continue;
+      const delta = brightness(picture, u, v) - centre;
+      if (delta === 0) {
+        if (++zeroes > 2) return false;
+      } else if (delta < min) [min, minX, minY] = [delta, u, v];
+      else if (delta > max) [max, maxX, maxY] = [delta, u, v];
+    }
+  if (min === 0 || max === 0) return false;
+  return (
+    (manySiblings(picture, minX, minY) && manySiblings(other, minX, minY)) ||
+    (manySiblings(picture, maxX, maxY) && manySiblings(other, maxX, maxY))
+  );
+}
+/** A changed pixel that is antialias: a small change of its channels, on the soft border of an edge in either picture. */
+function antialiased(a: Png, b: Png, x: number, y: number): boolean {
+  const at = (y * a.width + x) * 4;
+  for (let channel = 0; channel < 4; channel++) if (Math.abs(a.data[at + channel]! - b.data[at + channel]!) > AA_DELTA) return false;
+  return onEdge(a, b, x, y) || onEdge(b, a, x, y);
+}
 
 /** Pixels on a side of a cell of the grid changed pixels are grouped on; cells that touch make one region. */
 const CELL = 8;
@@ -143,7 +192,8 @@ function under(region: Rect, boxes: Box[]): string {
 
 /**
  * The class of a difference between two pictures of a step: `live` when every changed pixel is inside an element live by nature
- * (named), else `to explain` with each region of changed pixels outside them (touching cells of 8 px make one region) and the
+ * (named), `antialias` when every other changed pixel is the soft border of an edge drawn a little lighter or darker (`antialiased`),
+ * else `to explain` with each region of changed pixels outside them (touching cells of 8 px make one region) and the
  * element under it. Nothing is masked: the pictures are read as they are.
  */
 export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): DifferenceClass {
@@ -157,6 +207,7 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
   const cells = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
   const columns = Math.ceil(a.width / CELL);
   let changed = false;
+  let explained = true;
   for (let y = 0; y < a.height; y++)
     for (let x = 0; x < a.width; x++) {
       const at = (y * a.width + x) * 4;
@@ -173,6 +224,7 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
         liveHit.add(holder.name);
         continue;
       }
+      if (explained && !antialiased(a, b, x, y)) explained = false;
       const key = Math.floor(y / CELL) * columns + Math.floor(x / CELL);
       const cell = cells.get(key);
       if (!cell) cells.set(key, { x0: x, y0: y, x1: x, y1: y });
@@ -208,7 +260,11 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
     regions.push({ x: bounds.x0, y: bounds.y0, width: bounds.x1 - bounds.x0 + 1, height: bounds.y1 - bounds.y0 + 1 });
   }
   regions.sort((p, q) => p.y - q.y || p.x - q.x);
-  return { kind: 'to explain', live: elements, regions: regions.map((rect) => ({ rect, under: under(rect, boxes) })) };
+  return {
+    kind: explained ? 'antialias' : 'to explain',
+    live: elements,
+    regions: regions.map((rect) => ({ rect, under: under(rect, boxes) })),
+  };
 }
 
 /**
@@ -341,7 +397,7 @@ function explain(
   a: StepRecord,
   runB: string,
   b: StepRecord,
-): { kind: 'live' | 'to explain'; regions: string; explanation: string } {
+): { kind: 'live' | 'antialias' | 'to explain'; regions: string; explanation: string } {
   const found = classifyDifference(
     decodePng(readFileSync(join(runA, a.file))),
     decodePng(readFileSync(join(runB, b.file))),
@@ -355,16 +411,23 @@ function explain(
     .map(({ rect, under }) => `(${rect.x},${rect.y} ${rect.width}x${rect.height}) under ${under}`);
   if (found.regions.length > SHOWN_REGIONS) text.push(`and ${found.regions.length - SHOWN_REGIONS} more regions`);
   if (found.live.length > 0) text.push(`also live: ${found.live.join(', ')}`);
-  return { kind: 'to explain', regions: text.join('; '), explanation: 'to explain' };
+  return { kind: found.kind, regions: text.join('; '), explanation: found.kind };
 }
 
 /** Writes `<folder>/differences.md` and the pair sheets of each locale; returns the counts of the rows by kind. */
-export function journeysReport(folder: string): { same: number; live: number; toExplain: number; onlyOne: number; notRun: string[] } {
+export function journeysReport(folder: string): {
+  same: number;
+  live: number;
+  antialias: number;
+  toExplain: number;
+  onlyOne: number;
+  notRun: string[];
+} {
   const report = join(folder, 'differences.md');
   if (existsSync(report)) throw new Error(`${folder} already holds a report (differences.md): every run gets a new folder (L1254)`);
   const present = (run: string) => existsSync(join(folder, run, 'manifest.json'));
   const notRun = RUNS.filter((run) => !present(run));
-  const counts = { same: 0, live: 0, toExplain: 0, onlyOne: 0 };
+  const counts = { same: 0, live: 0, antialias: 0, toExplain: 0, onlyOne: 0 };
   const lines = [
     '# Golden journeys: each step on the development host against the packaged app',
     '',
@@ -413,7 +476,7 @@ export function journeysReport(folder: string): { same: number; live: number; to
         found = { regions: '', explanation: '' };
       } else {
         const classed = explain(dev, a!, packaged, b!);
-        counts[classed.kind === 'live' ? 'live' : 'toExplain']++;
+        counts[classed.kind === 'to explain' ? 'toExplain' : classed.kind]++;
         found = classed;
       }
       lines.push(
@@ -477,7 +540,8 @@ if (import.meta.main) {
   if (!folder) throw new Error('usage: bun run capture:journeys-report <folder with dev-en, packaged-en, dev-es, packaged-es>');
   const result = journeysReport(resolve(folder));
   console.log(
-    `${result.same} same, ${result.live} live, ${result.toExplain} to explain, ${result.onlyOne} in one run only` +
+    `${result.same} same, ${result.live} live, ${result.antialias} antialias, ${result.toExplain} to explain, ` +
+      `${result.onlyOne} in one run only` +
       `${result.notRun.length > 0 ? `; not captured: ${result.notRun.join(', ')}` : ''}; ${join(resolve(folder), 'differences.md')}`,
   );
 }

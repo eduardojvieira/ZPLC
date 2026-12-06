@@ -183,7 +183,7 @@ export const journeysJrn005Mcp: Journey[] = [
       const clients: McpClient[] = [];
       try {
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
-        const you = persona(app);
+        const you = persona(app, root);
         const shot = (step: number, label: string) => stepShot(app, 5, step, label);
         // the language first, on the Welcome screen: nothing on screen is then written in another language
         await you.speakChosenLanguage(() => shot(0, 'Preferences on the Welcome screen, the language of the run chosen'));

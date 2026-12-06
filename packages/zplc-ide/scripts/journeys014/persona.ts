@@ -8,6 +8,9 @@
  * every expected text through the catalogue of that language (src/i18n, read here on the runner side: nothing is imported into the
  * page). The steps are those of support.ts, which names its controls in English.
  */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { en } from '../../src/i18n/en';
 import { es } from '../../src/i18n/es';
 import { translate } from '../../src/i18n/translate';
@@ -84,7 +87,11 @@ export interface Persona {
   runTests(id?: string): Promise<void>;
 }
 
-export function persona(app: App, locale: JourneyLocale = journeyLocale()): Persona {
+/**
+ * The person of a journey on the app launched on `root` (its profile is `<root>/profile`, on the development host and on the packaged
+ * app alike), in the language of the run.
+ */
+export function persona(app: App, root: string, locale: JourneyLocale = journeyLocale()): Persona {
   let shown: JourneyLocale = 'en';
   const ui: Ui = (key, values) => translate(shown, key, values);
   const palette = (command: string, titleKey: Key) => runFromPalette(app, command, ui(titleKey));
@@ -111,9 +118,18 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
       await app.click(css('[data-preferences-back]'), 'Back to the Welcome screen');
       await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
     },
+    // the one way on both builds: from Recent projects, as a person who chose the folder earlier does (the packaged app has no folder
+    // dialog hook, so the development host takes this way too and both show the same steps)
     async openFolder(folder) {
-      app.answer(folder);
-      await app.click(button(ui('welcome.open.title'), 'contains'), 'the Open project button');
+      const real = realpathSync(folder);
+      const id = createHash('sha256').update(real, 'utf8').digest('hex');
+      const file = join(root, 'profile', 'zplc-recent-projects.v1.json');
+      const kept = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { projects: Array<{ path: string }> }).projects : [];
+      mkdirSync(join(root, 'profile'), { recursive: true });
+      const projects = [{ id, path: real, lastOpenedAt: Date.now() }, ...kept.filter((entry) => entry.path !== real)];
+      writeFileSync(file, JSON.stringify({ schemaVersion: 1, projects }));
+      await app.cdp.command('Page.reload');
+      await app.click(css(`[data-recent-project="${id}"] button`), `the recent project ${basename(real)}`);
       await app.until('the workbench', async () => (await app.visible(css('[role="toolbar"]'))) || undefined);
     },
     async closeProject() {
