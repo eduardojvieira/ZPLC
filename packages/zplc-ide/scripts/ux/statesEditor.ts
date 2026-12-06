@@ -241,10 +241,15 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'breakpoint',
     launch: 'lesson',
     open: 'src/MotorPlant.st',
-    script: fromBreakpoint(
-      `${LESSON_FILE} const line = file.content.split('\\n').findIndex((l) => /^[A-Za-z_]\\w*\\s*:=/.test(l.trim())) + 1; ` +
-        `if (line < 1) return 'MotorPlant.st has no statement'; useIDEStore.getState().clearBreakpoints(file.id); ` +
-        `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
+    // the run brings the plant tab forward where the editor area has one group (1024x768): the program's tab is chosen again
+    script: page(
+      `const stopped = await (${fromBreakpoint(
+        `${LESSON_FILE} const line = file.content.split('\\n').findIndex((l) => /^[A-Za-z_]\\w*\\s*:=/.test(l.trim())) + 1; ` +
+          `if (line < 1) return 'MotorPlant.st has no statement'; useIDEStore.getState().clearBreakpoints(file.id); ` +
+          `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
+      )}); if (stopped !== 'ran') return stopped; ` +
+        `[...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('MotorPlant.st'))?.click(); ` +
+        `return (await until(() => ${shown('.monaco-editor .current-line-highlight')}, 10000)) ? 'ran' : 'the paused line is not shown';`,
     ),
     marker: `${shown('.monaco-editor .current-line-highlight')} && ${shown('.monaco-editor [class*="breakpoint-glyph"]')}`,
     after: page(`await (${STOP}); ${LESSON_FILE} useIDEStore.getState().clearBreakpoints(file.id);`),
