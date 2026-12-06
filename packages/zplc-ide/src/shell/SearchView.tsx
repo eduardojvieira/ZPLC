@@ -130,12 +130,12 @@ export function SearchView() {
                           if (match.element) requestElementSelection(file.path, match.element);
                           void open(file.path, match.line, match.column);
                         }}
-                        className="h-auto w-full justify-start gap-2 py-0.5 pl-5 pr-2 text-left font-mono"
+                        className="h-auto w-full flex-wrap justify-start gap-x-2 py-0.5 pl-5 pr-2 text-left font-mono"
                       >
                         <span className="text-[var(--color-surface-400)] tabular-nums">{place(match) ?? match.line}</span>
                         {/* The whole line, wrapped: a cut line could hide its match (UXV F-089). It is source code, so it may
-                            break anywhere. */}
-                        <code className="min-w-0 [overflow-wrap:anywhere]">
+                            break anywhere; under a long place it takes a line of its own rather than a sliver beside it. */}
+                        <code className="min-w-0 flex-1 basis-[16ch] [overflow-wrap:anywhere]">
                           {match.text.slice(0, match.start)}
                           <mark>{match.text.slice(match.start, match.start + match.length)}</mark>
                           {match.text.slice(match.start + match.length)}
