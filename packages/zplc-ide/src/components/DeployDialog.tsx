@@ -71,7 +71,14 @@ export function DeployDialogBody({ comparison, refusal = null }: { comparison: D
                 key={row.id}
                 data-row={row.id}
                 data-status={row.status}
-                className={row.status === 'mismatch' ? 'bg-[var(--tone-danger-bg)]' : undefined}
+                // The tint reaches 8 px past the text edge on both sides as a shadow of the end cells, so the row keeps its inset
+                // while its text stays on the one left edge of the dialog.
+                className={
+                  row.status === 'mismatch'
+                    ? 'bg-[var(--tone-danger-bg)] [&>:first-child]:shadow-[-8px_0_0_var(--tone-danger-bg)] ' +
+                      '[&>:last-child]:shadow-[8px_0_0_var(--tone-danger-bg)]'
+                    : undefined
+                }
               >
                 <th scope="row" className={`${cell} font-medium`}>
                   {row.label}
