@@ -97,9 +97,9 @@ export function describeBreakpointSyncFailure(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   // native_runtime_session.c refuses every breakpoint.* request while more than one task is configured.
   if (message.includes('requires an unambiguous task')) {
-    return 'the runtime accepts breakpoints only in a program with one task, and this program has several';
+    return t('debugger.breakpointsOneTask');
   }
-  return `the runtime refused them (${message})`;
+  return t('debugger.breakpointsRefused', { message });
 }
 
 export interface BreakpointSyncReportSinks {
