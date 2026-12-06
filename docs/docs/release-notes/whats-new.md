@@ -36,7 +36,7 @@ Learn now holds 113 lessons in 20 modules, in English and Spanish, 14 of them in
 Ladder), and four paths:
 
 - _Ladder diagram from zero_, for someone who has never programmed a PLC.
-- _Structured Text from zero_, new in 2.1, every lesson in Structured Text: from what a PLC is to a small
+- _Structured Text from zero_, new in 2.1, through 33 of its lessons, every one in Structured Text: from what a PLC is to a small
   machine written from its description, through user functions, loops, structures, global variables and strings.
 - _Structured Text on simulated plants_ and _Ladder diagram on simulated plants_, where each
   program drives a scene of the plant and the lesson is checked against it.
@@ -57,6 +57,7 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
   problems of a scene are in the **Problems** tab under Plant, and selecting one selects its part.
 - **The Inspector.** The right sidebar holds the Inspector, with the form of the selected part of a scene.
 - **The Edit menu.** **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette.
+  The Undo and Redo buttons of the plant document are gone: **Undo** and **Redo** of the Edit menu act on the scene.
 
 {/* capture-pending: whats-new/guide-en.png (PUB-003) */}
 
@@ -70,7 +71,8 @@ In Function Block Diagram and Ladder, every function of the compiler is a block,
 ## AI and agents
 
 - **`zplc-mcp` in the installer.** The installer of each system now carries the MCP server, and the MCP panel writes its
-  full path into the configuration of your client. The separate download remains.
+  full path into the configuration of your client. The separate download remains. It finds the simulator installed
+  beside it, so an agent runs scenarios and debugging sessions without setting `ZPLC_NATIVE_SIM_BIN`.
 - **Writing files through MCP.** An agent writes programs in the five languages, `zplc.json`, scenarios and plant files
   only after they pass the same check `workspace_check_write` runs; a refused file is left as it was, and no tool deletes or
   renames a file.
@@ -100,6 +102,9 @@ yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../referen
    or `<` between two strings) now stops the build at its own line, and the message says what to write instead.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
    whole trace, call `trace_get` with `mode: "full"`.
+3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value
+   changes and the build gives no error. They now convert as an `INT` (`LEN`, `FIND`, `STRCMP`) or a `DINT` (`UPTIME`,
+   `CYCLE_TIME`) variable does; in 2.0, `r := LEN(s)` gave a value near zero.
 
 The full list of breaking changes is in `CHANGELOG.md`.
 

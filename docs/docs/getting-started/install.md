@@ -13,6 +13,9 @@ This page gets ZPLC onto your computer: which file to download, how to check it,
 you open it, and how to update and remove it. ZPLC is a desktop application for Windows, macOS and Linux. There is no
 hosted or browser version.
 
+The install takes about 5 minutes: the download, the check and the first launch. Every journey in these pages that
+starts from a clean install counts these 5 minutes.
+
 ## Download
 
 Every installer is a file of a [GitHub release](https://github.com/eduardojvieira/ZPLC/releases). Find the line of

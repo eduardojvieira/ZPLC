@@ -51,6 +51,8 @@ and version when the release is cut (see `RELEASING.md`).
   button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
   second one. Buttons side by side, such as Fit to view and Add rung in a narrow Ladder editor, wrap their labels
   instead of running out of the editor.
+- A notification no longer covers the side panel on the right: with the Assistant, the Inspector or the Guide open, it
+  stands to the left of that panel, so the Ask, Plan and Edit buttons stay in view while an error waits to be dismissed.
 - The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
   view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
@@ -165,6 +167,9 @@ and version when the release is cut (see `RELEASING.md`).
   search page, color mode name, admonition titles and new-tab link label read in Spanish.
 - After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
   flight keeps the focus; otherwise the focus moves to the bar's control as before.
+- The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
+  configured. In 2.0 it was the **Agent** tab of the panel under the editor.
+- With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
 
 ### Breaking changes
 
