@@ -353,6 +353,32 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
   });
 
+  it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {
+    openProject(BUILD_OK, { modified: true });
+    const { controller } = simulatorController();
+    // A palette opens while Run is still in flight (nightly-quality 47613945745, macOS journey 47): its input takes the focus.
+    const paletteInput = document.createElement('input');
+    paletteInput.setAttribute('aria-label', 'palette');
+    document.body.appendChild(paletteInput);
+    const started = (controller as unknown as { start: () => Promise<void> }).start;
+    (controller as unknown as { start: () => Promise<void> }).start = async () => {
+      await started();
+      paletteInput.focus();
+    };
+    try {
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      runButton().focus();
+      await user.keyboard('{Enter}');
+      const pause = await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) });
+      await dom.waitFor(() => expect((pause as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(paletteInput);
+    } finally {
+      paletteInput.remove();
+    }
+  });
+
   it('FLW-001 a build error stops Run: no simulator is started and the notice says which step stopped', async () => {
     openProject({ ok: false });
     const { controller, calls } = simulatorController();
