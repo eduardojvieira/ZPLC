@@ -36,7 +36,9 @@ const present = (selector: string) => `Boolean(document.querySelector(${js(selec
 const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>
   `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)}, inline: ${js(inline)} }); ` +
   `await new Promise((r) => requestAnimationFrame(() => r(true)));`;
-const locale = `const { translate } = await import('/src/i18n/translate.ts'); const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
+const locale =
+  `const { translate } = await import('/src/i18n/translate.ts'); ` +
+  `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
 
 /** The lesson of the reading states: an LD lesson whose reading has a try-it and a quiz (the sample of capture.ts). */
 const READING_LESSON = 'ld-no-nc-contacts';
@@ -46,7 +48,9 @@ const SCENE_LESSON = 'plant-belt-to-sensor';
 const MOVING =
   '[data-output-hidden], [data-plant-scans], [data-plant-slowdown], [data-signal="value"] text, text[data-signal="value"] ' +
   '{ visibility: hidden !important; }';
-const hideMoving = `let s = document.getElementById('uxv-moving'); if (!s) { s = document.createElement('style'); s.id = 'uxv-moving'; document.head.append(s); } s.textContent = ${js(MOVING)};`;
+const hideMoving =
+  `let s = document.getElementById('uxv-moving'); ` +
+  `if (!s) { s = document.createElement('style'); s.id = 'uxv-moving'; document.head.append(s); } s.textContent = ${js(MOVING)};`;
 /**
  * A scene bound to the program runs it in step with the plant (the session reads paused between steps), so a run is seen by the
  * command bar's Pause and the native connection, not by SIMULATE's running state. Build and Run, each through the guard.
@@ -80,7 +84,8 @@ const boardShown = (pressed: boolean) =>
 const editScene = (rest: string) =>
   page(
     `${locale} const opened = await run('view.plant'); if (opened !== 'ran') return opened; ` +
-      `const edit = await until(() => { const b = document.querySelector('[data-plant-edit-scene]'); return b && !b.disabled ? b : null; }, 60000); ` +
+      `const edit = await until(() => { const b = document.querySelector('[data-plant-edit-scene]'); ` +
+      `return b && !b.disabled ? b : null; }, 60000); ` +
       `if (!edit) return 'Edit scene is not enabled'; edit.click(); ` +
       `if (!(await until(() => document.querySelector('[data-plant-editor]')))) return 'the scene editor did not open'; ` +
       `const shown = await run('view.showPlant'); if (shown !== 'ran') return shown; ` +
@@ -99,7 +104,8 @@ const faceplate = (focus: string, rest = '', block = 'center') =>
     `const started = await (${SESSION}); if (started !== 'ran') return started; ` +
       `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
       `if (ide.isConsoleCollapsed) ide.toggleConsole(); ide.setActiveConsoleTab('watch'); ` +
-      `if (!(await until(() => document.querySelector(${js(`${WATCH} [data-input] [data-input-value]`)})?.textContent.match(/TRUE|FALSE/), ` +
+      `const value = () => document.querySelector(${js(`${WATCH} [data-input] [data-input-value]`)})?.textContent ?? ''; ` +
+      `if (!(await until(() => /TRUE|FALSE/.test(value()), ` +
       `20000))) return 'the faceplate reads no input'; ${rest} ${scrollTo(focus, block)} return 'ran';`,
   );
 const START = `${WATCH} [data-input="MotorPlant.Start"] [role="switch"]`;
@@ -113,14 +119,17 @@ const check = (wanted: 'passed' | 'failed', before = '') =>
     `await (${simulatorCommand('debug.stop')}); ${before} ` +
       `const grade = () => document.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade'); ` +
       `if (grade() !== ${js(wanted)}) { ` +
-      `const button = await until(() => { const b = document.querySelector('[data-learn-check]'); return b && !b.disabled ? b : null; }, 30000); ` +
+      `const button = await until(() => { const b = document.querySelector('[data-learn-check]'); ` +
+      `return b && !b.disabled ? b : null; }, 30000); ` +
       `if (!button) return 'Check is not enabled'; button.click(); ` +
-      `if (!(await until(() => grade() === ${js(wanted)} && !document.querySelector('[data-learn-check][aria-disabled="true"]'), 120000))) ` +
+      `const busy = () => document.querySelector('[data-learn-check][aria-disabled="true"]'); ` +
+      `if (!(await until(() => grade() === ${js(wanted)} && !busy(), 120000))) ` +
       `return 'the grade is ' + grade(); } ${scrollTo('[data-learn-grade]', 'start')} return 'ran';`,
   );
 /** The solution of the plant lesson typed over its starter, as a person who selects all and types does (journey 1, step 15). */
 const typeSolution =
-  `const { getFileContent } = await import('/src/utils/projectLoader.ts'); const solution = getFileContent('motor_plant', 'MotorPlant.st'); ` +
+  `const { getFileContent } = await import('/src/utils/projectLoader.ts'); ` +
+  `const solution = getFileContent('motor_plant', 'MotorPlant.st'); ` +
   `if (!solution) return 'no solution of the plant lesson'; ` +
   `const tab = await until(() => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('MotorPlant.st'))); ` +
   `if (!tab) return 'no MotorPlant.st tab'; tab.click(); ` +
@@ -201,7 +210,9 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
         `const option = await until(() => [...document.querySelectorAll('[data-plant-panel] [role="toolbar"] [role="group"] button')]` +
         `.find((b) => b.textContent.trim() === label), 30000); if (!option) return 'no Schematic switch'; option.click(); return 'ran';`,
     ),
-    marker: `${inView('[data-plant-document] [data-plant-schematic]')} && !document.querySelector('[data-plant-document] [data-plant-failure]')`,
+    marker:
+      `${inView('[data-plant-document] [data-plant-schematic]')} && ` +
+      `!document.querySelector('[data-plant-document] [data-plant-failure]')`,
   },
   // the plant document of a scene lesson bound to its starter running in the native simulator (3D, software GL); nothing is
   // pressed, so no box is emitted and the scene holds still for the picture
@@ -233,7 +244,8 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     noGl: true,
     script: page(
       `const opened = await run('view.plant'); if (opened !== 'ran') return opened; ` +
-        `if (!(await until(() => document.querySelector('[data-plant-document]')))) return 'no plant document'; return run('view.showPlant');`,
+        `if (!(await until(() => document.querySelector('[data-plant-document]')))) return 'no plant document'; ` +
+        `return run('view.showPlant');`,
     ),
     marker: `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')}`,
   },
@@ -283,10 +295,13 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
         `quiz.querySelector('[role="radio"]').click(); await new Promise((r) => setTimeout(r, 100)); ` +
         `const answer = [...quiz.querySelectorAll('button')].find((b) => b.getAttribute('role') !== 'radio'); ` +
         `if (!answer || answer.disabled) return 'no Check of the quiz'; answer.click(); ` +
-        `if (!(await until(() => quiz.querySelector('[data-quiz-result]')?.getAttribute('data-quiz-result')))) return 'the quiz did not answer'; ` +
+        `const result = () => quiz.querySelector('[data-quiz-result]')?.getAttribute('data-quiz-result'); ` +
+        `if (!(await until(result))) return 'the quiz did not answer'; ` +
         `${scrollTo('[data-reading-block="quiz"]')} return 'ran';`,
     ),
-    marker: `${inView('[data-reading-block="quiz"] [data-quiz-result]')} && ${present('[data-quiz-result="correct"], [data-quiz-result="incorrect"]')}`,
+    marker:
+      `${inView('[data-reading-block="quiz"] [data-quiz-result]')} && ` +
+      present('[data-quiz-result="correct"], [data-quiz-result="incorrect"]'),
   },
   {
     surface: 'learn.reading',
