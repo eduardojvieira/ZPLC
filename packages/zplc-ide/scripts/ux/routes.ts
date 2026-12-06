@@ -5,6 +5,8 @@
  * simulator only, after a check that the run target is the simulation, and the close guards only ask and are cancelled.
  */
 
+import { clippersOf } from '../textFit';
+
 /**
  * The launch a route needs. `main` is the open fixture workbench, reset between surfaces; the others are one Electron each, whose
  * routes run in order on one workbench (each builds on the one before): `recovery` starts on a profile that holds recent projects
@@ -91,6 +93,18 @@ export const page = (body: string): string =>
   `return why ?? runCommand(command, { respectEnabled: true }); }; ` +
   `${body} })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
+
+/**
+ * A page expression, true when the element of `element` (an expression) shows: at least 40 px of each side (or all of a smaller side)
+ * lies inside the window and inside every box that clips it (overflow auto, scroll, hidden or clip), so a row its scrolling box hides
+ * does not pass (F-092).
+ */
+export const shownAt = (element: string): string =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
+  `let l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
+  `for (const box of (${clippersOf.toString()})(e)) { if (box === e) continue; const c = box.getBoundingClientRect(); ` +
+  `l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); d = Math.min(d, c.bottom); } ` +
+  `return b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40); })()`;
 
 /**
  * A statement of a page script: scrolls `element` (an expression) into view inside each scrolling box above it (overflow auto or

@@ -62,6 +62,7 @@ import {
   STUB_RELEASE,
   page,
   reveal,
+  shownAt,
   UNREACHED,
   simulatorCommand,
   type Launch,
@@ -361,11 +362,8 @@ interface Plan {
 
 /** The page expression that is true when the surface shows; null for a surface the tool has no marker for. */
 export function markerOf(surface: string, locale: 'en' | 'es'): string | null {
-  // the element is there and in the window: at least 40 px of each side (or all of a smaller side) shows, not only an edge of it
-  const sel = (selector: string) =>
-    `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
-    `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
-    `return b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40); })()`;
+  // the element is there, in the window and in every box that clips it: at least 40 px of each side (or all of a smaller side) shows
+  const sel = (selector: string) => shownAt(`document.querySelector(${JSON.stringify(selector)})`);
   const tab = (view: string) => sel(`[id="editor-tab-${view}"][aria-selected="true"]`);
   const activity = (view: string) => sel(`[data-activity="${view}"][aria-current="true"]`);
   const secondary = (key: 'shell.secondary.inspector' | 'shell.secondary.assistant' | 'shell.secondary.lesson') =>
