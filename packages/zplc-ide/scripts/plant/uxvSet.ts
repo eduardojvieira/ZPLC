@@ -7,6 +7,8 @@
  * - Every shipped scene, in the order of the scene chooser, at each shape, light, medium, at work.
  * - The reduced set is the two scenes the plant bench and the frame-rate run measure (SHIPPED of journeys/plantSupport.ts: the
  *   smallest and the largest), at 1280 by 720: each quality level in light, each display mode at medium, and reduced motion.
+ * - Every frame is measured as UXV-004 asks (XR-20): does the opening camera hold the scene whole (sceneHold)? A frame that does
+ *   not is a `scene-framing` defect of the run.
  * - Software rendering: every frame of the tool is drawn by SwiftShader, so the whole set is software-rendered; a software GPU starts
  *   at the level chooseInitialQuality gives it (low), which is the low frame of each reduced scene. The manifest says so in a note.
  */
@@ -16,6 +18,8 @@ import { join } from 'node:path';
 import { chooseInitialQuality } from '../../src/plant/view/quality';
 import { SHIPPED } from '../journeys/plantSupport';
 import { buildSha, prepareOut, sheet, slug } from '../ux/capture';
+import { decodePng } from '../ux/compare';
+import type { Defect } from '../ux/detectors';
 import { manifestText, type CaptureRecord } from '../ux/manifest';
 import type { ShotSpec } from './shots';
 
@@ -53,6 +57,58 @@ export function uxvShots(scenes: readonly string[]): UxvShot[] {
   return [...new Map([...all, ...reduced].map((entry) => [entry.name, entry])).values()];
 }
 
+/** A pixel is the scene when a channel differs from the floor (the median colour of the frame) by more than this. */
+const NOT_FLOOR = 48;
+/** The scene is held whole when nothing of it is within this many pixels of an edge of the frame. */
+const EDGE = 4;
+
+/**
+ * UXV-004 on a 3D frame (XR-20), the measure of the reviewer's measure_3d.py: the box of what is not floor, its margins to the
+ * left, right, top and bottom of the frame, and whether the smallest of them keeps the scene off the edges. Null for a frame of
+ * floor only.
+ */
+export function sceneHold(file: Buffer): { held: boolean; margin: number; box: { l: number; r: number; t: number; b: number } } | null {
+  const { width, height, data } = decodePng(file);
+  const count = width * height;
+  // the median of each channel, as numpy's: the mean of the two middle values when the count is even
+  const floor = [0, 1, 2].map((channel) => {
+    const histogram = new Array<number>(256).fill(0);
+    for (let at = channel; at < data.length; at += 4) histogram[data[at]!]!++;
+    const nth = (n: number) => {
+      for (let value = 0, seen = 0; value < 256; value++) if ((seen += histogram[value]!) > n) return value;
+      return 255;
+    };
+    return (nth(Math.floor((count - 1) / 2)) + nth(Math.floor(count / 2))) / 2;
+  });
+  let left = width;
+  let right = -1;
+  let top = height;
+  let bottom = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4;
+      if ([0, 1, 2].every((c) => Math.abs(data[at + c]! - floor[c]!) <= NOT_FLOOR)) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  if (right < 0) return null;
+  const box = { l: left, r: width - 1 - right, t: top, b: height - 1 - bottom };
+  const margin = Math.min(box.l, box.r, box.t, box.b);
+  return { held: margin >= EDGE, margin, box };
+}
+
+/** What a run records of a frame for UXV-004: `measures.scene`, and the defect when the scene is not held whole. */
+function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
+  const hold = sceneHold(file);
+  if (!hold) return { scene: 'empty', defects: [] };
+  const scene = `${hold.held ? 'held' : 'not held'}, smallest margin ${hold.margin} px`;
+  const { l, r, t, b } = hold.box;
+  const detail = `the opening camera does not hold the scene whole: margins left ${l}, right ${r}, top ${t}, bottom ${b} px (under ${EDGE} is cut)`;
+  return { scene, defects: hold.held ? [] : [{ kind: 'scene-framing', where: 'the opening camera', detail }] };
+}
+
 /** Draws every shot with `shoot` (a PNG data URL back); a shot that throws is recorded as not reached and the run goes on. */
 export async function runUxvSet(
   scenes: readonly string[],
@@ -75,7 +131,9 @@ export async function runUxvSet(
       log(`  failed: ${name}`);
       continue;
     }
-    writeFileSync(join(out, `${name}.png`), Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));
+    const file = Buffer.from(png.slice(png.indexOf(',') + 1), 'base64');
+    writeFileSync(join(out, `${name}.png`), file);
+    const measured = sceneMeasure(file);
     log(`  ${name}.png`);
     captures.push({
       name,
@@ -84,8 +142,8 @@ export async function runUxvSet(
       condition,
       file: `${name}.png`,
       area: UXV_3D_AREA,
-      measures: { elements: 0, controls: 0, texts: 0, focusChecked: 0, focusUnchecked: 0, scene: 'unmeasured' },
-      defects: [],
+      measures: { elements: 0, controls: 0, texts: 0, focusChecked: 0, focusUnchecked: 0, scene: measured.scene },
+      defects: measured.defects,
       // the whole frame is the canvas: the tolerance of compare.ts for software GL applies to all of it
       canvases: [{ x: 0, y: 0, width: spec.width, height: spec.height }],
       unchecked: [],
