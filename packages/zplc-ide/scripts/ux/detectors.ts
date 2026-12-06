@@ -21,7 +21,8 @@
  *                      code, kbd or samp (identifiers, keys, program output) is not prose and is not checked (Monaco is not
  *                      measured at all). A short text (up to 3 words) is a label: it is judged whole, as it reads, except
  *                      that one equal to an identifier the lesson declares (identifiers.ts) is that identifier when it is
- *                      in the lesson's reading or a lesson table; in the app's chrome it is a label. In a sentence (4 words
+ *                      in the lesson's reading or a lesson table; in the app's chrome it is a label, except a program, POU or
+ *                      file name of the lesson's projects (the place bar shows `Rack` of src/Rack.st). In a sentence (4 words
  *                      or more) a declared identifier and an ALL-CAPS or CamelCase token are words of neither language: they
  *                      are taken out of the sentence and of the catalogue's strings alike before the two are compared
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
@@ -55,7 +56,13 @@ export interface Defect {
 
 export type Catalogs = Record<'en' | 'es', Readonly<Record<string, string>>>;
 
-type Detector = (measurement: Measurement, catalogs: Catalogs, identifiers?: ReadonlySet<string>) => Defect[];
+type Detector = (
+  measurement: Measurement,
+  catalogs: Catalogs,
+  identifiers?: ReadonlySet<string>,
+  /** The program, POU and file names of the lesson (identifiers.ts lessonNames): names wherever they show. */
+  names?: ReadonlySet<string>,
+) => Defect[];
 
 /** Pixels a box may differ by before it counts: subpixel layout rounds both ways. */
 const TOLERANCE = 1;
@@ -282,7 +289,7 @@ const inLessonContent = (elements: ElementMeasure[], element: ElementMeasure) =>
   ['td', 'th'].includes(tagOf(element)) ||
   ancestry(elements, element).some(({ name }) => /\[data-(reading-page|reading-block|learn-reading)\b/.test(name));
 const NO_IDENTIFIERS: ReadonlySet<string> = new Set();
-const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) => {
+const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers, names = NO_IDENTIFIERS) => {
   const raw = foreign(catalogs, locale);
   const words = identifiers ?? NO_IDENTIFIERS;
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
@@ -290,8 +297,9 @@ const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) =>
   const isForeign = (element: ElementMeasure) => {
     const { text } = element;
     if (!matches(raw, text)) return false;
-    // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content
-    if (text.trim().split(/\s+/).length < 4) return !(words.has(text.trim()) && inLessonContent(elements, element));
+    // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content, or a program or file name
+    if (text.trim().split(/\s+/).length < 4)
+      return !(names.has(text.trim()) || (words.has(text.trim()) && inLessonContent(elements, element)));
     // a sentence: compared again without the words of neither language, on both sides
     return matches(foreign(catalogs, locale, words), neutral(text, words));
   };
@@ -374,9 +382,11 @@ export function detectDefects(
   catalogs: Catalogs = { en, es },
   /** The identifiers of the lesson on screen (identifiers.ts), for wrong-language. */
   identifiers?: ReadonlySet<string>,
+  /** Its program, POU and file names (identifiers.ts lessonNames), which are names in the app's chrome too. */
+  names?: ReadonlySet<string>,
 ): Defect[] {
   const key = (defect: Defect) => `${defect.kind}\u0000${defect.where}\u0000${defect.detail}`;
   return Object.values(detectors)
-    .flatMap((detect) => detect(measurement, catalogs, identifiers))
+    .flatMap((detect) => detect(measurement, catalogs, identifiers, names))
     .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }

@@ -3,6 +3,10 @@
  * the variables of the programs of its starter and solution projects (the VAR blocks of ST and IL, the `variables` of an LD or
  * FBD JSON), and in its reading, in either language, the VAR blocks of its ST and IL code and every inline code span that is one
  * identifier. "Start" in "Start enciende el ventilador" is then the input, not English.
+ *
+ * The names of its projects' programs (`lessonNames`: each file of src without its extensions, and every PROGRAM, FUNCTION_BLOCK
+ * and FUNCTION it declares) are identifiers too, and the app shows them in its chrome as names (the place bar, the tabs), so
+ * the detector reads them as names there as well: `Rack` of src/Rack.st is the program, not the English label.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,6 +50,19 @@ const programNames = (project: string): string[] => {
   });
 };
 
+/** The program and file names of a project: src/Rack.st gives Rack, PROGRAM Rack gives Rack. */
+const pouNames = (project: string): string[] => {
+  const src = join(IDE, 'projects', project, 'src');
+  if (!existsSync(src)) return [];
+  return readdirSync(src).flatMap((file) => {
+    const text = /\.(st|il)$/i.test(file) ? readFileSync(join(src, file), 'utf8').replace(/\(\*[\s\S]*?\*\)/g, ' ') : '';
+    return [
+      file.slice(0, file.indexOf('.') > 0 ? file.indexOf('.') : file.length),
+      ...[...text.matchAll(/\b(?:PROGRAM|FUNCTION_BLOCK|FUNCTION)\s+([A-Za-z_]\w*)/g)].map((match) => match[1]!),
+    ];
+  });
+};
+
 const readingNames = (markdown: string): string[] => [
   ...[...markdown.matchAll(/```(?:st|il)\n([\s\S]*?)```/g)].flatMap((fence) => declaredInText(fence[1]!)),
   ...[...markdown.matchAll(/(?<!`)`([A-Za-z_]\w*)`(?!`)/g)].map((span) => span[1]!),
@@ -53,20 +70,32 @@ const readingNames = (markdown: string): string[] => [
 
 let lessons: Lesson[] | undefined;
 const cache = new Map<string, ReadonlySet<string>>();
+const namesCache = new Map<string, ReadonlySet<string>>();
+const lessonOf = (id: string): Lesson | undefined => {
+  lessons ??= (JSON.parse(readFileSync(join(IDE, 'src', 'generated', 'lessonIndex.json'), 'utf8')) as { lessons: Lesson[] }).lessons;
+  return lessons.find((candidate) => candidate.id === id);
+};
+const projectsOf = (lesson: Lesson | undefined): string[] =>
+  lesson ? [lesson.starter?.project, lesson.solution?.project].filter((project): project is string => Boolean(project)) : [];
+
+/** The program, POU and file names of the lesson's projects. */
+export function lessonNames(id: string): ReadonlySet<string> {
+  const known = namesCache.get(id);
+  if (known) return known;
+  const names = new Set(projectsOf(lessonOf(id)).flatMap(pouNames));
+  namesCache.set(id, names);
+  return names;
+}
 
 export function lessonIdentifiers(id: string): ReadonlySet<string> {
   const known = cache.get(id);
   if (known) return known;
-  lessons ??= (JSON.parse(readFileSync(join(IDE, 'src', 'generated', 'lessonIndex.json'), 'utf8')) as { lessons: Lesson[] }).lessons;
-  const lesson = lessons.find((candidate) => candidate.id === id);
-  const names = new Set(
-    lesson
-      ? [
-          ...[lesson.starter?.project, lesson.solution?.project].flatMap((project) => (project ? programNames(project) : [])),
-          ...[lesson.reading?.en ?? '', lesson.reading?.es ?? ''].flatMap(readingNames),
-        ]
-      : [],
-  );
+  const lesson = lessonOf(id);
+  const names = new Set([
+    ...projectsOf(lesson).flatMap(programNames),
+    ...lessonNames(id),
+    ...(lesson ? [lesson.reading?.en ?? '', lesson.reading?.es ?? ''].flatMap(readingNames) : []),
+  ]);
   cache.set(id, names);
   return names;
 }
