@@ -225,7 +225,8 @@ const LOAD_PATIENCE = 3;
  * Waits for the window to draw the Welcome screen, after loading it again when `reload` is set. Chromium aborts every request in
  * flight when an interface of the host comes or goes (a container that restarts adds and drops one), and a window whose modules
  * died with its load never draws. As BrowserApp.reload() does, a load that met that change is started again, twice at most, and
- * the table notes it; a load that fails any other way waits out the bound. The launch and every journey reload share this.
+ * the table notes it; a load that fails any other way waits out the bound. The launch and every journey reload share this, so
+ * a click that follows a reload (a recent project) starts on the new document.
  */
 export async function drawWindow(
   page: { errors: string[]; command(method: string): Promise<unknown> },
@@ -242,12 +243,14 @@ export async function drawWindow(
       await page.command('Page.reload');
     }
     const outcome = await until('real preload bridge and Welcome screen', async () => {
-      if (
-        await evaluate<boolean>(
-          `Boolean(!window.__zplcReplaced && window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`,
-        )
-      )
-        return 'drawn';
+      // a look that lands while the old document goes away is not an answer: it is asked again, and never becomes the last error
+      const drawn = await evaluate<boolean>(
+        `Boolean(!window.__zplcReplaced && window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`,
+      ).catch((error: Error) => {
+        if (error.message.includes('Inspected target navigated or closed')) return false;
+        throw error;
+      });
+      if (drawn) return 'drawn';
       const aborted = page.errors.slice(seen).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
       return aborted && attempt < 3 ? 'aborted' : undefined;
     }).catch(async (error: Error) => {
