@@ -352,7 +352,7 @@ const holds = (outer: Rect, inner: Rect) =>
   inner.x + inner.width <= outer.x + outer.width + TOLERANCE &&
   inner.y + inner.height <= outer.y + outer.height + TOLERANCE;
 const sceneFraming: Detector = ({ scene }) =>
-  scene && scene !== 'unmeasured' && !holds(scene.canvas, scene.bounds)
+  scene && scene !== 'unmeasured' && scene.bounds && !holds(scene.canvas, scene.bounds)
     ? [
         {
           kind: 'scene-framing',

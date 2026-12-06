@@ -71,9 +71,10 @@ export interface Measurement {
   textOutOfBox: string[];
   /**
    * The 3D view, when the capture shows it: the canvas, and the box the opening camera draws the whole scene in. Null when the
-   * capture has no 3D view, `unmeasured` when it has one but the page does not say where the scene is drawn.
+   * capture has no 3D view, `unmeasured` when it has one but the page does not say where the scene is drawn; `bounds` is null for
+   * an empty scene (nothing to hold).
    */
-  scene: { canvas: Rect; bounds: Rect } | null | 'unmeasured';
+  scene: { canvas: Rect; bounds: Rect | null } | null | 'unmeasured';
 }
 
 export interface CollectOptions {
@@ -312,10 +313,13 @@ export function collectMeasurement(options: CollectOptions, clippersOf: (box: El
   if (plant && shown(plant)) {
     const bounds = plant.getAttribute('data-plant-scene-bounds');
     const box = plant.getBoundingClientRect();
-    const parsed = bounds ? (JSON.parse(bounds) as Rect) : null;
-    scene = parsed
-      ? { canvas: { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) }, bounds: parsed }
-      : 'unmeasured';
+    scene =
+      bounds === null
+        ? 'unmeasured'
+        : {
+            canvas: { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) },
+            bounds: JSON.parse(bounds) as Rect | null,
+          };
   }
 
   const root = document.scrollingElement ?? document.documentElement;

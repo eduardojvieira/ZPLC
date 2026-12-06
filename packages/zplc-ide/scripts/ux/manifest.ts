@@ -190,7 +190,14 @@ export function captureRecord(
       texts: measurement.elements.filter((element) => element.text).length,
       focusChecked: controls.filter((element) => element.focusRing !== null).length,
       focusUnchecked: controls.filter((element) => element.focusRing === null).length,
-      scene: measurement.scene === null ? 'none' : measurement.scene === 'unmeasured' ? 'unmeasured' : 'measured',
+      scene:
+        measurement.scene === null
+          ? 'none'
+          : measurement.scene === 'unmeasured'
+            ? 'unmeasured'
+            : measurement.scene.bounds === null
+              ? 'empty'
+              : 'measured',
     },
     // a lesson's own identifiers are words of neither language (lesson.<id>, or lesson.<id>.<kind>)
     defects: detectDefects(

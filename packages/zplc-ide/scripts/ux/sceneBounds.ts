@@ -74,14 +74,16 @@ export const SCENE_BOUNDS = `(async () => {
       snapshot = core.snapshot();
       if (typeof core.dispose === 'function') core.dispose();
     }
-    const bounds = snapshot && snapshotBounds(snapshot);
     const box = canvas.getBoundingClientRect();
-    if (!bounds || box.width <= 0 || box.height <= 0) {
-      why.push(bounds ? 'the canvas has no size' : 'an empty scene');
+    if (!snapshot || box.width <= 0 || box.height <= 0) {
+      why.push(snapshot ? 'the canvas has no size' : 'no snapshot of the plant');
       continue;
     }
+    // an empty floor (a lesson that builds its scene) has no box: written as null, nothing to hold
+    const bounds = snapshotBounds(snapshot);
     const rect = { x: box.x, y: box.y, width: box.width, height: box.height };
-    canvas.setAttribute('data-plant-scene-bounds', JSON.stringify(project(renderer.cameraState(), bounds, rect, FOV_DEG)));
+    const drawn = bounds && project(renderer.cameraState(), bounds, rect, FOV_DEG);
+    canvas.setAttribute('data-plant-scene-bounds', JSON.stringify(drawn));
   }
   return why;
 })()`;
