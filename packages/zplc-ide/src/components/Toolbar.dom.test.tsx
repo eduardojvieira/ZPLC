@@ -789,6 +789,33 @@ describe('The simulation belongs to the project that started it (JRN-008) in a D
     await user.click(await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.run.label')) }));
     await dom.waitFor(() => expect(calls).toEqual(['stop', 'loadProgram', 'start']));
   });
+
+  /** A board that runs: the session of the shared debug controller is a serial one, whatever the bar's target says. */
+  const runningBoard = () => {
+    const board = simulatorController({ state: 'running', session: true });
+    (board.controller as unknown as { adapter: unknown }).adapter = { connected: true, type: 'serial' };
+    return board;
+  };
+
+  it('JRN-008 a project change leaves a running board alone: no call reaches its adapter', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = runningBoard();
+    dom.render(<Toolbar debugController={controller} />);
+    useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    await dom.settle();
+    expect(calls).toEqual([]);
+  });
+
+  it('JRN-008 a bar mounted again (target Simulation by default) leaves a connected board alone on a project change', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = runningBoard();
+    const first = dom.render(<Toolbar debugController={controller} />);
+    first.unmount();
+    dom.render(<Toolbar debugController={controller} />);
+    useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    await dom.settle();
+    expect(calls).toEqual([]);
+  });
 });
 
 describe('Run while Build is building (JRN-008) in a DOM', () => {
@@ -855,6 +882,37 @@ describe('Run while Build is building (JRN-008) in a DOM', () => {
     expect(JSON.stringify(notices())).not.toContain(dom.t('toolbarMsg.savedWorkspaceCouldNot'));
     expect(compile).toHaveBeenCalledTimes(1);
     expect(calls).toEqual([]);
+  });
+
+  it('JRN-008 Run after an edit made while a build runs waits for that build, then builds the edited program', async () => {
+    const { compile, release } = await desktopProject(BUILD_OK);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await startBuild(user);
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(1));
+    useIDEStore.setState({ compilerRunId: useIDEStore.getState().compilerRunId + 1 }); // an edit: that build is out of date
+    await user.click(runButton());
+    await dom.settle();
+    expect(compile).toHaveBeenCalledTimes(1);
+    release();
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(2));
+    release();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+    expect(notices().filter((n) => n.kind === 'run' && n.status === 'error')).toEqual([]);
+  });
+
+  it('JRN-008 Build pressed during the build of Run waits for it, with no second build', async () => {
+    const { compile, release } = await desktopProject(BUILD_OK);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(runButton());
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(1));
+    runCommand('build.compile');
+    await dom.settle();
+    release();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(notices())).not.toContain(dom.t('toolbarMsg.savedWorkspaceCouldNot'));
   });
 
   it('JRN-008 Build alone, and Run with no build in progress, still build once each', async () => {
