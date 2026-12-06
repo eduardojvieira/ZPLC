@@ -57,7 +57,19 @@ export const words = (language: Language) => {
     paletteLearn: t('command.view.showLearn'),
     buildOk: new RegExp(escape(t('toolbarMsg.buildSucceeded'))),
     buildFailed: new RegExp(escape(t('toolbarMsg.buildFailed'))),
-    running: new RegExp(`^${escape(t('toolbarMsg.status.running'))}$`),
+    // Run announces its flow (runSequence.ts: "Ejecutando", "Ejecutando en simulación", ...) and the status word ("En ejecución").
+    running: new RegExp(
+      `^(${[
+        'toolbarMsg.status.running',
+        'toolbarMsg.status.runningRebuild',
+        'studio.flow.step.run',
+        'studio.flow.step.runPlant',
+        'studio.flow.done.run',
+        'studio.flow.done.runPlant',
+      ]
+        .map((key) => escape(t(key)))
+        .join('|')})$`,
+    ),
   };
 };
 
