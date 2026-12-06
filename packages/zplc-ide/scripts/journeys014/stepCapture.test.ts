@@ -250,7 +250,7 @@ describe('the report sets each step of the development host against the same ste
     expect(report).toContain('| preferences | j4-s01 |');
     expect(report).toContain('| assistant | MISSING |');
     expect(existsSync(join(folder, 'pairs-en', 'index.html'))).toBe(true);
-    expect(readdirSync(join(folder, 'pairs-en')).filter((file) => file.endsWith('.html'))).toEqual(['index.html', 'pair-01.html']);
+    expect(readdirSync(join(folder, 'pairs-en')).filter((file) => file.endsWith('.html')).sort()).toEqual(['index.html', 'pair-01.html']);
 
     expect(() => journeysReport(folder)).toThrow('already holds a report');
   });
