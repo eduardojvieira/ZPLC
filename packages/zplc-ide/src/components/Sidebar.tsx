@@ -21,7 +21,7 @@ import {
   Database,
   TriangleAlert,
 } from 'lucide-react';
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useSidebarState } from '../store/regionSubscriptions';
 import { PLC_LANGUAGES, type PLCLanguage, type FileTreeNode } from '../types';
@@ -508,11 +508,17 @@ export function Sidebar() {
         className="min-h-10 py-1 flex items-center justify-between gap-2 px-3 border-b border-[var(--color-surface-600)]"
         aria-label={t('explorer.actions')}
       >
-        {/* A long project name wraps, even with no space in it, so it reads whole in a narrow sidebar (UXV-004 F-069). */}
+        {/* A long project name wraps so it reads whole in a narrow sidebar: after an underscore, a dot or a dash first, inside a
+            word only when one part alone is wider than the sidebar (UXV-004 F-069). */}
         <div className="min-w-0 flex items-center gap-2">
           <FolderOpen size={16} className="shrink-0 text-[var(--color-accent-yellow)]" />
           <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] text-[var(--color-surface-100)]">
-            {projectName || t('explorer.project')}
+            {(projectName || t('explorer.project')).split(/(?<=[_.-])/).map((part, index) => (
+              <Fragment key={index}>
+                {index > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))}
           </span>
         </div>
         <div className="flex items-center gap-1">
