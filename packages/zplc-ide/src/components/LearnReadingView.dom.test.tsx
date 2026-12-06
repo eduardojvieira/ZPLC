@@ -118,7 +118,7 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(buttons[0]!)).toBe(true);
   });
 
-  it('LRN-039 Shift+Tab from the first control wraps to the last', async () => {
+  it('Shift+Tab from the first control wraps to the last', async () => {
     const { user } = await open(WITH.id);
     const buttons = dom.within(dialog()!).getAllByRole('button');
     buttons[0]!.focus();
@@ -126,7 +126,7 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(buttons[buttons.length - 1]!)).toBe(true);
   });
 
-  it('LRN-039 Tab and Shift+Tab never leave the view from a radio group at its end', async () => {
+  it('Tab and Shift+Tab never leave the view from a radio group at its end', async () => {
     const QUIZ =
       "```quiz\nquestion: What is read at rest?\noptions:\n  - { text: 'TRUE', correct: true, feedback: 'Yes.' }\n" +
       "  - { text: 'FALSE', feedback: 'No.' }\n```";

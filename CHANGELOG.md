@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
+  quiz: the focus wraps inside it as it does from its last button.
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the

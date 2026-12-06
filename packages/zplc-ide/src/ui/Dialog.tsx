@@ -12,19 +12,9 @@ import { X } from 'lucide-react';
 import { ICON_SIZES } from '../theme/tokens';
 import { Button } from './Button';
 import { cx } from './cx';
-import { trapTab } from './logic/focusTrap';
+import { tabStops, trapTabKey } from './logic/focusTrap';
 import { Portal } from './Portal';
 import { registerModal } from './modalStack';
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), ' +
-  '[tabindex]:not([tabindex="-1"])';
-
-function focusables(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (element) => element.getAttribute('aria-hidden') !== 'true' && element.offsetParent !== null,
-  );
-}
 
 export type DialogSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -78,8 +68,8 @@ export function Dialog({
     // The control the caller asked for, then one marked data-autofocus, then the first control of the content (the header's
     // close button is the last resort: a person who opened a form wants to type in it).
     const body = dialog.querySelector<HTMLElement>('.ui-dialog-body');
-    const [inBody] = body ? focusables(body) : [];
-    const [first] = focusables(dialog);
+    const [inBody] = body ? tabStops(body) : [];
+    const [first] = tabStops(dialog);
     (initialFocus?.current ?? dialog.querySelector<HTMLElement>('[data-autofocus]') ?? inBody ?? first ?? dialog).focus();
 
     // On the document, not on the dialog: focus is on the page after a click on the scrim or on non-focusable text.
@@ -90,12 +80,7 @@ export function Dialog({
         onCloseRef.current();
         return;
       }
-      if (event.key !== 'Tab') return;
-      const list = focusables(dialog);
-      const move = trapTab(list.length, list.indexOf(document.activeElement as HTMLElement), event.shiftKey);
-      if (!move.prevent) return;
-      event.preventDefault();
-      (move.focus < 0 ? dialog : list[move.focus]).focus();
+      trapTabKey(dialog, event);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
