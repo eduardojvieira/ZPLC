@@ -17,6 +17,10 @@ export interface SchematicModel {
   labels: readonly { x: number; y: number; text: string }[];
 }
 
+/** The size of a label in drawing units, and the width of its text by a generous estimate (no font metrics outside a page). */
+export const LABEL_FONT_PX = 14;
+export const labelWidth = (text: string) => text.length * LABEL_FONT_PX * 0.62;
+
 const PX_PER_M = 100;
 const MARGIN = 40;
 const MIN_SIDE_M = 0.4;

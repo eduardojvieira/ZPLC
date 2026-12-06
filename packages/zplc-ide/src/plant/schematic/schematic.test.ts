@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { PartDefinition, PlantSceneFile } from '../contracts';
-import { createCatalogue } from '../core/catalogue';
-import { schematicFor } from './schematic';
+import { catalogue as shipped, createCatalogue } from '../core/catalogue';
+import '../core/plantCore'; // registers the shipped parts in `shipped`
+import { parseScene } from '../core/scene';
+import { LABEL_FONT_PX, labelWidth, schematicFor } from './schematic';
 
 const def = (id: string, snap: [number, number, number][] = []): PartDefinition => ({
   id,
@@ -61,5 +65,47 @@ describe('schematic', () => {
   it('VIS-007 a part missing from the catalogue still draws as a marker', () => {
     const s = schematicFor(scene([part('z', 'unknown', 0, 0)]), cat);
     expect(s.shapes).toHaveLength(1);
+  });
+});
+
+const PACKAGE = join(import.meta.dir, '..', '..', '..');
+/** Every scene the product ships: the scene library and the scenes of the projects and lessons. */
+const SHIPPED_SCENES = [
+  ...new Bun.Glob('plant-scenes/*/scene.json').scanSync(PACKAGE),
+  ...new Bun.Glob('projects/**/{scene.json,*.scene.json}').scanSync(PACKAGE),
+].sort();
+
+describe('schematic labels (UXV F-088)', () => {
+  it('F-088 no two part labels overlap in any shipped scene', () => {
+    expect(SHIPPED_SCENES.length).toBeGreaterThan(20);
+    const overlaps: string[] = [];
+    for (const file of SHIPPED_SCENES) {
+      const parsed = parseScene(readFileSync(join(PACKAGE, file), 'utf8'));
+      if ('problems' in parsed) continue;
+      const { labels } = schematicFor(parsed.scene, shipped);
+      const box = (l: (typeof labels)[number]) => ({
+        left: l.x - labelWidth(l.text) / 2,
+        right: l.x + labelWidth(l.text) / 2,
+        top: l.y - LABEL_FONT_PX,
+        bottom: l.y,
+      });
+      for (let i = 0; i < labels.length; i++)
+        for (let j = i + 1; j < labels.length; j++) {
+          const [a, b] = [box(labels[i]!), box(labels[j]!)];
+          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+            overlaps.push(`${relative(PACKAGE, join(PACKAGE, file))}: ${labels[i]!.text} / ${labels[j]!.text}`);
+        }
+    }
+    expect(overlaps).toEqual([]);
+  });
+
+  it('F-088 a label lies inside the drawing', () => {
+    const s = schematicFor(scene([part('b1', 'belt', 0, 0), part('s1', 'sensor', 0.1, 0)]), cat);
+    for (const l of s.labels) {
+      expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
+      expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(s.width);
+      expect(l.y - LABEL_FONT_PX).toBeGreaterThanOrEqual(0);
+      expect(l.y).toBeLessThanOrEqual(s.height);
+    }
   });
 });
