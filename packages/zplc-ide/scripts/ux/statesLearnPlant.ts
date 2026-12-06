@@ -232,9 +232,12 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     lesson: { id: SCENE_LESSON, stage: 'exercise' },
     gl: true,
     command: 'view.plant',
-    script: page(`const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; return run('view.showPlant');`),
-    marker:
-      `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` + SCENE_RUNS,
+    script: page(
+      `const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; const shown = await run('view.showPlant'); ` +
+        `if (shown !== 'ran') return shown; await until(() => document.querySelector(${js(BINDING)})); ` +
+        `${scrollTo(BINDING, 'nearest', 'end')} return 'ran';`,
+    ),
+    marker: `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView(BINDING)} && ${SCENE_RUNS}`,
     after: STOP_SCENE,
   },
   // the Plant activity with the fixture's scene open in the plant document
