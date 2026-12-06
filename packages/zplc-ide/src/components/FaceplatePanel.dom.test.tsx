@@ -8,6 +8,7 @@ await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { FaceplatePanel } = await import('./FaceplatePanel');
 const { registerPlantTransport } = await import('../store/useTransport');
+const { announcementsSnapshot, resetAnnouncements } = await import('../utils/announce');
 
 const DEBUG_MAP = {
   version: '1.0.0',
@@ -51,11 +52,11 @@ const inputSwitch = () => document.querySelector('[data-faceplate] [data-input="
 let unregister = () => {};
 afterEach(() => unregister());
 
-function open(vmState: string) {
+function open(vmState: string, debugMap: DebugMap = DEBUG_MAP, control = controller(vmState)) {
   dom.patchStore(useIDEStore, {
-    debug: { ...useIDEStore.getState().debug, mode: 'simulate', debugMap: DEBUG_MAP, forcedValues: new Map(), forcesUnconfirmed: false },
+    debug: { ...useIDEStore.getState().debug, mode: 'simulate', debugMap, forcedValues: new Map(), forcesUnconfirmed: false },
   } as never);
-  return dom.render(<FaceplatePanel controller={controller(vmState)} />);
+  return dom.render(<FaceplatePanel controller={control} />);
 }
 
 describe('The faceplate agrees with the status rail about running (spec 014, found by V-P7)', () => {
@@ -90,5 +91,36 @@ describe('The faceplate agrees with the status rail about running (spec 014, fou
       view.unmount();
       unregister();
     }
+  });
+});
+
+describe('The faceplate announces an applied input by its full path', () => {
+  it('two programs that both declare Big: the announcement names Oven.Big, not Big', async () => {
+    const big = (bitOffset: number) => ({
+      type: 'PROGRAM',
+      entryPoint: 0,
+      vars: { Big: { addr: 0x0, type: 'BOOL', region: 'IPI', size: 1, bitOffset, tags: {} } },
+      sourceMap: [],
+      breakpoints: [],
+    });
+    const map = { ...DEBUG_MAP, pou: { Mixer: big(0), Oven: big(1) } } as unknown as DebugMap;
+    const memory = new Uint8Array(16);
+    const control = {
+      adapter: {
+        connected: true,
+        type: 'native',
+        peek: async (address: number, length: number) => memory.slice(address, address + length),
+        setValue: async (address: number, bytes: Uint8Array) => memory.set(bytes, address),
+      },
+      vmState: 'running',
+      debugCapabilities: { features: { 'simulation-inputs': { status: 'supported' } } },
+      toggleForceValue: async () => undefined,
+    } as never;
+    resetAnnouncements();
+    open('running', map, control);
+    const oven = () => document.querySelector('[data-input="Oven.Big"] button[role="switch"]') as HTMLButtonElement;
+    await dom.waitFor(() => expect(oven().disabled).toBe(false));
+    oven().click();
+    await dom.waitFor(() => expect(announcementsSnapshot().polite.message).toContain('Oven.Big is TRUE'));
   });
 });
