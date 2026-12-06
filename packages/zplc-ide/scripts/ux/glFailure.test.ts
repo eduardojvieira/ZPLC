@@ -38,6 +38,10 @@ describe('the lessons whose exercise opens the 3D view, and the view without Web
     expect(lessonNeedsGl({})).toBe(false);
   });
 
+  test('UXV-003 an empty live region (role alert with no text) is not an error next to the canvas', () => {
+    expect(glFailure('lesson.plant-build-belt-scene', { hasCanvas: true, alerts: ['', ''], text: 'Objective' }, true)).toBeNull();
+  });
+
   test('UXV-003 a lesson page that shows the 3D view fails without its canvas, as a 3D surface does', () => {
     expect(
       glFailure('lesson.plant-build-belt-scene', { hasCanvas: false, alerts: ['WebGL 2 is not available'], text: '' }, true),
