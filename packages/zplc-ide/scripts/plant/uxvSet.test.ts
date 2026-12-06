@@ -52,8 +52,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
   test('XR-21 the reduced set adds colour-separation and tank-level-control in dark and in high contrast', () => {
     const names = uxvShots(SCENE_INDEX.map((scene) => scene.id)).map((shot) => shot.name);
     for (const scene of ['colour-separation', 'tank-level-control'])
-      for (const mode of ['dark', 'high-contrast'])
-        expect(names).toContain(`plant3d.${scene}--working--1280x720-${mode}-medium`);
+      for (const mode of ['dark', 'high-contrast']) expect(names).toContain(`plant3d.${scene}--working--1280x720-${mode}-medium`);
     expect(names.filter((name) => /colour-separation|tank-level-control/.test(name))).toHaveLength(2 * 3 + 2 * 2);
   });
 

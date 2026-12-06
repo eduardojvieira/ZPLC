@@ -111,7 +111,7 @@ function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
   if (!hold) return { scene: 'empty', defects: [] };
   const scene = `${hold.held ? 'held' : 'not held'}, smallest margin ${hold.margin} px`;
   const { l, r, t, b } = hold.box;
-  const detail = `the opening camera does not hold the scene whole: margins left ${l}, right ${r}, top ${t}, bottom ${b} px (under ${EDGE} is cut)`;
+  const detail = `the scene is not held whole: margins left ${l}, right ${r}, top ${t}, bottom ${b} px (under ${EDGE} is cut)`;
   return { scene, defects: hold.held ? [] : [{ kind: 'scene-framing', where: 'the opening camera', detail }] };
 }
 
