@@ -156,6 +156,15 @@ describe('the measured defects of a capture (UXV-004)', () => {
     expect(detectors.offscreen!(site, catalogs).map((d) => d.where)).toEqual(['button@10,3300', 'button@1500,2500']);
     // the app's window does not scroll: below it is offscreen, as before
     expect(detectors.offscreen!(page([button(10, 2500)]), catalogs).map((d) => d.where)).toEqual(['button@10,2500']);
+    // only the docs site is a scrolling document: an app surface whose root scrolls still has its controls judged by the window
+    const condition = { width: 1440, height: 900, theme: 'light', locale: 'en', density: 'comfortable' } as const;
+    const tall = page([button(10, 2500)], { page: { top: 0, height: 3200 } });
+    const offscreenOf = (surface: string) =>
+      captureRecord(`${surface}--normal--1440x900-light-en`, surface, 'normal', condition, tall).defects.filter(
+        (d) => d.kind === 'offscreen',
+      );
+    expect(offscreenOf('editor.settings').map((d) => d.where)).toEqual(['button@10,2500']);
+    expect(offscreenOf('site.docs')).toEqual([]);
   });
 
   test('UXV-004 a message key on screen is a defect', () => {
@@ -288,6 +297,19 @@ describe('the measured defects of a capture (UXV-004)', () => {
     ]);
     // a lesson without that name: the chrome's "Rack" is the English label
     expect(record('lesson.capstone-packing-station').map((defect) => defect.where)).toContain(placeBar);
+    // a name is a name only where the app shows names (the place bar, an editor tab) and in the lesson's content; elsewhere in the
+    // chrome a label equal to it (the camera preset "Rack") is still the English label
+    const names = new Set(['Rack']);
+    const chrome = page(
+      [
+        element({ name: 'div[data-plant-toolbar] > button', text: 'Rack' }),
+        element({ name: 'div > button#editor-tab-src/Rack.st', text: 'Rack' }),
+        element({ name: placeBar, text: 'Rack' }),
+        element({ name: 'div[data-reading-page] > p', text: 'Rack' }),
+      ],
+      { locale: 'es' },
+    );
+    expect(detectors.wrongLanguage!(chrome, catalogs, names, names).map((d) => d.where)).toEqual(['div[data-plant-toolbar] > button']);
   });
 
   test('UXV-004 text contrast under 4.5 to 1, or under 3 to 1 for large text, is a defect', () => {
