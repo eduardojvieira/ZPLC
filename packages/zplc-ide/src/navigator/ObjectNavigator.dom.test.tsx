@@ -326,4 +326,46 @@ describe('the Plant group of the navigator (PLS-011)', () => {
     dom.render(withPlant(plantModel([{ key: 'scene:root', label: 'scene.json', ref: { kind: 'project' } as never }])));
     expect(dom.within(group('plant')).queryByRole('button', { name: dom.t('plant.activity.add') })).toBeNull();
   });
+
+  it('UXV F-080 the Plant group heading is drawn like its siblings: the same button, chevron and count, and it folds', async () => {
+    let toggled: string | undefined;
+    const items = [
+      { key: 'scene:root', label: 'scene.json', ref: { kind: 'project' } as never },
+      { key: 'plant-map', ref: { kind: 'project' } as never },
+    ];
+    const { user } = dom.render(
+      <ObjectNavigatorView
+        groups={groupsOf(true)}
+        collapsed={new Set()}
+        onToggle={(id) => {
+          toggled = id;
+        }}
+        onOpen={() => undefined}
+        plant={plantModel(items)}
+      />,
+    );
+    const heading = (id: string) => group(id).querySelector<HTMLElement>(':scope > div > button[aria-expanded]');
+    const tasks = heading('tasks')!;
+    const plant = heading('plant');
+    expect(plant).not.toBeNull();
+    expect(plant!.className).toBe(tasks.className);
+    expect(plant!.getAttribute('aria-expanded')).toBe('true');
+    expect(plant!.querySelector('svg')).not.toBeNull();
+    expect(plant!.textContent).toBe(`${dom.t('navigator.group.plant')}2`);
+    await user.click(plant!);
+    expect(toggled).toBe('plant');
+  });
+
+  it('UXV F-080 a folded Plant group hides its items, as a folded sibling does', () => {
+    dom.render(
+      <ObjectNavigatorView
+        groups={groupsOf(true)}
+        collapsed={new Set(['plant'] as never)}
+        onToggle={() => undefined}
+        onOpen={() => undefined}
+        plant={plantModel([{ key: 'scene:root', label: 'scene.json', ref: { kind: 'project' } as never }])}
+      />,
+    );
+    expect(dom.within(group('plant')).queryByText('scene.json')).toBeNull();
+  });
 });
