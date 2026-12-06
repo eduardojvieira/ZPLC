@@ -131,13 +131,23 @@ export function collectMeasurement(options: CollectOptions, clippersOf: (box: El
         .map(Number);
       return p.some(Number.isNaN) ? null : [p[0]!, p[1]!, p[2]!, p.length > 3 ? p[3]! : 1];
     }
+    // a translucent colour-mix computes to `color(srgb r g b / a)`: its channels are read as numbers, as rgba() is
+    const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(value);
+    if (srgb) {
+      const p = srgb[1]!
+        .split(/[\s/]+/)
+        .filter(Boolean)
+        .map(Number);
+      if (p.length >= 3 && !p.some(Number.isNaN)) return [p[0]! * 255, p[1]! * 255, p[2]! * 255, p.length > 3 ? p[3]! : 1];
+    }
     if (!pen || value === '' || value === 'none') return null;
     pen.clearRect(0, 0, 1, 1);
     pen.fillStyle = '#010203';
     pen.fillStyle = value;
     pen.fillRect(0, 0, 1, 1);
+    // getImageData gives the channels unpremultiplied already: dividing them by the alpha again made a translucent colour white
     const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data as unknown as Colour;
-    return a === 0 ? [0, 0, 0, 0] : [Math.min(255, (r * 255) / a), Math.min(255, (g * 255) / a), Math.min(255, (b * 255) / a), a / 255];
+    return a === 0 ? [0, 0, 0, 0] : [r, g, b, a / 255];
   };
   const over = (top: Colour, bottom: Colour): Colour => {
     const a = top[3] + bottom[3] * (1 - top[3]);
