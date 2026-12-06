@@ -35,6 +35,9 @@ and version when the release is cut (see `RELEASING.md`).
   quiz: the focus wraps inside it as it does from its last button. Shift+Tab from the title of a reading page now
   goes to the control before it (Practice) instead of the last control of the page, and the serial-port dialog now
   opens with the focus on the selected port.
+- The `zplc-mcp` that the installer carries finds the simulator installed beside it, so an agent connected from
+  **Connect an AI agent (MCP)** runs scenarios and debugging sessions, and **Run self-check** says it is ready, without
+  setting `ZPLC_NATIVE_SIM_BIN`.
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the

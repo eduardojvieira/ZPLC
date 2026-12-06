@@ -39,6 +39,7 @@ Entering the mode is a physical operation: the outputs of a board are decided by
 - **AI and MCP never start it.** The MCP server has no tool that enters, feeds or mirrors a plant, and a test checks that. An agent may run a scene scenario headless against a simulated runtime, which touches no board.
 - **The command only asks.** **Feed the board from the plant** (the Online menu and a button of the plant document) is available only in hardware mode, with a connected board whose firmware offers the `PLANT` capability and a plant loaded that no simulation is driving. It opens the confirmation and starts nothing. Cancel is the default choice of the dialog, and nothing is built or sent to the board until you confirm. **Stop feeding the board** is honoured at any time, also while the mode is still starting: the board exits as soon as it answers the entry. When the project or the plant changes, ZPLC sends the exit to the board in the same way. When you disconnect the board, ZPLC closes the connection before it can send the exit, so the board ends the mode itself by its timeout (`TIMEOUT`) and leaves its program stopped with the outputs safe. When ZPLC closes, it sends the exit as far as the window allows; if the exit does not go out, the same timeout ends the mode. A connected board whose firmware cannot be fed, or a project with no compiled program, shows the action disabled with the reason beside it.
 - **The status bar shows it.** While the mode starts or runs, the status bar shows a third state of its own, different from Simulation and from Board: **Plant I/O mode starting**, then **Plant I/O mode**, with **Mirroring on** while mirroring is on. Its details show **Plant response time**, the last and the worst round trip, or **Not measured yet**. If the mode does not start or ends, the bar goes back to Board and the plant document says why.
+- **The plant moves under the board.** While the mode runs, the plant follows the wall clock and reads the output image of the board, so the plant document moves under the program on the board as it does under a simulation.
 
 The firmware enters the mode only inside an open session of the device link, and only while the program is running.
 
@@ -52,7 +53,7 @@ The mode is a capability that the firmware offers on the control link: the `PLAN
 ## What the outputs of the board do
 
 - **They stay safe while the mode is on.** The pins of the board hold their documented safe level while the board is fed from the plant. The output image still carries what your program writes, and the plant reads it.
-- **Mirroring is a second decision.** A person may turn mirroring on for the session, and only then do the pins follow the output image. It is off every time the mode starts.
+- **Mirroring is a second decision.** A person may turn mirroring on for the session, and only then do the pins follow the output image. It is off every time the mode starts. While the mode runs, the plant document shows the checkbox **Mirror the outputs on the board**, which turns it on and off, and the button **Stop feeding the board**.
 - **The exchange does not delay the scan.** The scan takes the plant values without waiting for the link, and a scan that finds no new frame is counted as late and shown.
 
 ## How the mode ends
@@ -99,7 +100,7 @@ On every exchange ZPLC measures two times, over the last 200 exchanges:
 - the **round trip**, from sending a frame to reading its response (the last value, the median, the 95th percentile and the worst);
 - the **gap**, between two responses in a row (the last value and the worst).
 
-It also shows the late and rejected counts the board reports. A late count that grows is normal when the board scans faster than frames arrive: it is information, not an error.
+The board also reports its late and rejected counts with every response. ZPLC reads them but does not show them yet. A late count that grows is normal when the board scans faster than frames arrive: it is information, not an error.
 
 A sensor pulse shorter than the gap between two frames can fall between them, and one scan of margin covers the latch. ZPLC warns while the mode runs when the worst gap plus one scan is longer than the shortest pulse of the scene: "The shortest pulse of this scene is \{sceneMs\} ms, but the link can leave \{worstGapMs\} ms between two frames with a scan of \{scanMs\} ms. A pulse can be missed on this connection." The status bar shows the last and the worst round trip while the mode runs.
 
@@ -109,7 +110,7 @@ The same rule decides which scenes may offer the hardware track: the shortest pu
 
 For a scene, the board needs only the connection to ZPLC: a USB serial cable to the computer. The inputs that the plant map binds need nothing on their terminals, because the plant supplies them. The outputs stay safe, so a lamp or a relay wired to an output does not follow the plant unless you turn mirroring on.
 
-No lesson offers the hardware track through plant I/O mode today. Every scene lesson is simulation only and says why. When a lesson offers it, its page says what to connect for that lesson, and a check on the board is labelled as a hardware result, as in the [hardware track](../learn/hardware-track.md).
+No lesson offers the hardware track through plant I/O mode today. Every scene lesson is simulation only and says why. A scene can still feed a board outside a lesson: open a project that has a `scene.json` and a `plant-map.json`, for example the folder of a scene lesson, which is an ordinary project, choose the board in **Project settings**, **Target**, build it for the board and send it with **Deploy**. While the mode runs, ZPLC warns when a pulse of the scene can be missed on the link (see [the latency and the pulse warning](#the-latency-and-the-pulse-warning)). No scene is qualified for a board yet. When a lesson offers it, its page says what to connect for that lesson, and a check on the board is labelled as a hardware result, as in the [hardware track](../learn/hardware-track.md).
 
 ## What is not claimed
 

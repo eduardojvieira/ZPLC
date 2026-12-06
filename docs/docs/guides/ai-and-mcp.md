@@ -11,6 +11,8 @@ tags: [how-to, ai, mcp, safety]
 
 `zplc-mcp` is a local server of the Model Context Protocol. It lets an AI assistant inspect one project, read and write the source of its programs, compile it, run its scenario tests, debug it in a simulation of its own and read the evidence, so the assistant works from what the build and the simulator say and not from a guess. It runs on your computer and talks to the assistant over standard input and output. It opens no network port and no serial port.
 
+From a clean install to a program an agent wrote, running in ZPLC under its plant, the path has 17 steps: the three of [the install](../getting-started/install.md), getting `zplc-mcp` and connecting the agent (sections 1 and 2), the agent's work (section 3) and what you see and run in ZPLC (section 4). Plan on about 30 minutes: 5 for the install, 5 to connect the agent, about 15 for the agent to read, write, build, test and debug, and 5 to review and run.
+
 :::danger The assistant cannot touch a machine
 No tool of the server forces a value, changes RUN/STOP, flashes a board, deploys a program, opens a serial port or runs a shell on hardware or on a session a person runs (AGENTS.md rule 8). Those actions stay in ZPLC, where a person chooses them. An agent may set inputs and step only a simulator that is private to it, one the server starts for that agent alone; that is not a force, and it never reaches your simulator or your controller. The tools that are not read-only are `workspace_write`, which writes project files inside the folder, the six `debug_` tools of the private simulation, and `firmware_build`, which runs a local cross-build and stops there.
 :::
@@ -147,6 +149,8 @@ Ask for what a tool returns, so every claim of the assistant has a result behind
 2. Compile and run the scenarios yourself, or ask for `compiler_check` and `tests_run` and read the diagnostics.
 3. For a change that moves an output, read the [safety page](../safety-and-limitations.md) and ask for `safety_check`, which checks the coverage of the incompatible outputs the project declares, before the change goes near a board.
 4. Put a program on a board only from ZPLC, where a person chooses the action.
+
+**See it in ZPLC.** With the same folder open in ZPLC, a file the agent writes appears by itself, and a notice names it: "Updated outside ZPLC: BeltToSensor.st". A new `scene.json` or `plant-map.json` reloads the plant view. The plant moves only under a program its plant map binds: `plant-map.json` ties each signal of the scene to a program point (`zplc://formats/plant-map` and [the plant map](../reference/plant-map-file.md)), so an agent that writes a new program also writes or updates that map. Then press **Run** (F5): the simulation runs the program and the plant document moves under it.
 
 AI inside ZPLC reads the open program and a project summary, and proposes a change set of up to four files that you review and save. It also proposes editor actions and display settings that you apply with a click. A multi-file save has no rollback. All of that is on [AI, privacy and human review](../ide/ai-privacy.md).
 

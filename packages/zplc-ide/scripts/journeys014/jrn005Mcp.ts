@@ -3,14 +3,16 @@
  * workspace, reads the project, the plant, the lesson and a format, checks and writes a program in a textual and in a
  * graphical language, runs the scenario, reads its trace, debugs it in a private simulation with a breakpoint, and Studio,
  * which has the same folder open, shows each file the agent wrote (AIX-012). The client speaks both protocol eras of the
- * server: the initialize handshake of 2025-11-25 and the per-request envelope of 2026-07-28. No model, no network.
+ * server: the initialize handshake of 2025-11-25 and the per-request envelope of 2026-07-28. No model, no network. On a
+ * packaged app (ZPLC_JOURNEY_EXECUTABLE) the server is the `zplc-mcp` the installer carries, started without
+ * ZPLC_NATIVE_SIM_BIN.
  */
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { assert } from '../run-desktop-smoke';
-import { css, type App } from '../journeyApp';
+import { css, journeyExecutable, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import { connectMcp, type McpClient } from './mcpClient';
 import { persona, type Persona } from './persona';
@@ -33,6 +35,22 @@ const noticeFor = (app: App, you: Persona, name: string) =>
     async () => ((await app.text()).includes(you.ui('studio.notice.externalUpdated', { name })) ? true : undefined),
     30_000,
   );
+
+/** The zplc-mcp the packaged app carries (electron-builder `extraResources`), or undefined on a development run. */
+function installedMcp(): string | undefined {
+  const executable = journeyExecutable();
+  if (!executable) return undefined;
+  const resources = process.platform === 'darwin' ? join(dirname(executable), '..', 'Resources') : join(dirname(executable), 'resources');
+  return join(resources, 'zplc-mcp', process.platform === 'win32' ? 'zplc-mcp.exe' : 'zplc-mcp');
+}
+
+/** The installed zplc-mcp says it is ready with no ZPLC_NATIVE_SIM_BIN: it finds the runtime its installer put beside it. */
+function assertInstalledServerReady(server: string, workspace: string): void {
+  const env = { ...process.env };
+  delete env.ZPLC_NATIVE_SIM_BIN;
+  const report = JSON.parse(Bun.spawnSync([server, '--workspace', workspace, '--self-check'], { env }).stdout.toString() || '{}');
+  assert(report.ready === true, `The installed zplc-mcp is not ready: ${JSON.stringify(report.problems ?? report).slice(0, 400)}`);
+}
 
 async function layOut(root: string): Promise<{ userData: string; st: string; ld: string }> {
   const userData = join(root, 'agent-user-data');
@@ -179,7 +197,10 @@ export const journeysJrn005Mcp: Journey[] = [
     partly: ['AIX-001', 'AIX-002', 'AIX-011', 'AIX-012', 'AIX-013', 'AIX-014'],
     run: async (app, { root, runtime }) => {
       const { userData, st, ld } = await layOut(root);
-      const env = { ZPLC_NATIVE_SIM_BIN: runtime };
+      // on a packaged app every step goes through the zplc-mcp the installer carries, as a person starts it at step 6: with no
+      // ZPLC_NATIVE_SIM_BIN, so it runs the runtime installed beside it; a development run starts the source entry
+      const command = installedMcp();
+      const env = command ? { ZPLC_NATIVE_SIM_BIN: undefined } : { ZPLC_NATIVE_SIM_BIN: runtime };
       const clients: McpClient[] = [];
       try {
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
@@ -197,7 +218,9 @@ export const journeysJrn005Mcp: Journey[] = [
         );
         await shot(3, 'the starter program in the text editor');
 
-        const first = await connectMcp('2025-11-25', { workspace: st, userData, env });
+        if (command) assertInstalledServerReady(command, st);
+
+        const first = await connectMcp('2025-11-25', { workspace: st, userData, env, command });
         clients.push(first);
         assert(
           first.hello.protocolVersion === '2025-11-25' && first.hello.serverInfo.name === 'zplc-local',
@@ -290,7 +313,7 @@ export const journeysJrn005Mcp: Journey[] = [
         assert((await rungs()) === 0, 'The starter diagram already has rungs.');
         await shot(6, 'the empty starter diagram in the Ladder editor');
 
-        const second = await connectMcp('2026-07-28', { workspace: ld, userData, env });
+        const second = await connectMcp('2026-07-28', { workspace: ld, userData, env, command });
         clients.push(second);
         assert(
           second.hello.supportedVersions.includes('2026-07-28'),
