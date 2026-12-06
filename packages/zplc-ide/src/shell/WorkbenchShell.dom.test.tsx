@@ -240,7 +240,11 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
   });
 });
 
-/** A stand-in for the panel handle as react-resizable-panels 4.21 behaves: expand() reopens at the remembered size, else at minSize. */
+/**
+ * A stand-in for the panel handle as react-resizable-panels 4.21 behaves: expand() reopens at the remembered size, else at minSize.
+ * `forget()` is what the library does when the panel registers again (its `defaultSize` prop changes with the visibility flag): the
+ * remembered size is dropped, so the next expand() gives minSize (UXV F-076, seen in Electron at 1440x900).
+ */
 function fakePanel(minSize: number) {
   let size = 0;
   let remembered: number | undefined;
@@ -250,6 +254,10 @@ function fakePanel(minSize: number) {
     get size() {
       return size;
     },
+    forget: () => {
+      remembered = undefined;
+    },
+    getSize: () => ({ inPixels: size, asPercentage: 0 }),
     isCollapsed: () => size === 0,
     collapse: () => {
       remembered = size;
@@ -290,6 +298,32 @@ describe('WorkbenchShell sidebar widths', () => {
     view.rerender(<Collapsible panel={panel} visible />);
     await dom.settle();
     expect(panel.size).toBe(340);
+  });
+
+  it('UXV F-076 shows a hidden sidebar again at its width before, 280 px, not at its 200 px minimum when the library forgot it', async () => {
+    const panel = fakePanel(200);
+    const view = dom.render(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    expect(panel.size).toBe(280);
+    view.rerender(<Collapsible panel={panel} visible={false} />);
+    await dom.settle();
+    panel.forget();
+    view.rerender(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    expect(panel.size).toBe(280);
+  });
+
+  it('UXV F-076 keeps the width the person gave it across a hide and a show when the library forgot it', async () => {
+    const panel = fakePanel(200);
+    const view = dom.render(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    panel.resize('360px'); // the user drags the separator
+    view.rerender(<Collapsible panel={panel} visible={false} />);
+    await dom.settle();
+    panel.forget();
+    view.rerender(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    expect(panel.size).toBe(360);
   });
 });
 
