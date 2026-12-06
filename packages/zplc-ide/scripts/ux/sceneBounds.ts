@@ -75,8 +75,10 @@ export const SCENE_BOUNDS = `(async () => {
       if (typeof core.dispose === 'function') core.dispose();
     }
     const box = canvas.getBoundingClientRect();
-    if (!snapshot || box.width <= 0 || box.height <= 0) {
-      why.push(snapshot ? 'the canvas has no size' : 'no snapshot of the plant');
+    // a canvas with no size is not shown (a reading behind the lesson's document): measurement.ts gives it no scene
+    if (box.width <= 0 || box.height <= 0) continue;
+    if (!snapshot) {
+      why.push('no snapshot of the plant');
       continue;
     }
     // an empty floor (a lesson that builds its scene) has no box: written as null, nothing to hold
