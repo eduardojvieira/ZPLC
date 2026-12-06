@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { nativeSimulatorReady } from '../mcp/resources';
-import { withInstalledRuntime } from './installedRuntime';
+import { installedRuntimeBinary, withInstalledRuntime } from './installedRuntime';
 
 /** A fake installed tree: the files an installer puts there, empty, under $TMPDIR. */
 function tree(files: string[]): string {
@@ -56,6 +56,41 @@ describe('the zplc_runtime an installer puts beside its zplc-mcp', () => {
     try {
       for (const execPath of ['bin/bun', 'loose/zplc-mcp', 'bare/resources/zplc-mcp/zplc-mcp'])
         expect(withInstalledRuntime({}, join(root, execPath), 'linux').ZPLC_NATIVE_SIM_BIN).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a runtime that is not executable, except on Windows where only the file is checked', () => {
+    const root = tree(['zplc/resources/zplc-mcp/zplc-mcp', 'zplc/resources/native-runtime/zplc_runtime']);
+    try {
+      chmodSync(join(root, 'zplc/resources/native-runtime/zplc_runtime'), 0o644);
+      expect(installedRuntimeBinary(join(root, 'zplc/resources/zplc-mcp/zplc-mcp'), 'linux')).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    const windows = tree(['ZPLC/resources/zplc-mcp/zplc-mcp.exe', 'ZPLC/resources/native-runtime/zplc_runtime.exe']);
+    try {
+      chmodSync(join(windows, 'ZPLC/resources/native-runtime/zplc_runtime.exe'), 0o644);
+      expect(installedRuntimeBinary(join(windows, 'ZPLC/resources/zplc-mcp/zplc-mcp.exe'), 'win32')).toBe(
+        join(windows, 'ZPLC/resources/native-runtime/zplc_runtime.exe'),
+      );
+    } finally {
+      rmSync(windows, { recursive: true, force: true });
+    }
+  });
+
+  it('matches the executable name in any letter case on Windows only', () => {
+    const root = tree([
+      'ZPLC/resources/ZPLC-MCP/ZPLC-MCP.EXE',
+      'ZPLC/resources/native-runtime/zplc_runtime.exe',
+      'Z/resources/ZPLC-MCP/ZPLC-MCP',
+    ]);
+    try {
+      expect(installedRuntimeBinary(join(root, 'ZPLC/resources/ZPLC-MCP/ZPLC-MCP.EXE'), 'win32')).toBe(
+        join(root, 'ZPLC/resources/native-runtime/zplc_runtime.exe'),
+      );
+      expect(installedRuntimeBinary(join(root, 'Z/resources/ZPLC-MCP/ZPLC-MCP'), 'linux')).toBeNull();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
