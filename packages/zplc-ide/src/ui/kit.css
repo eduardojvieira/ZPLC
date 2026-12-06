@@ -396,6 +396,8 @@
   }
   .ui-dialog-footer {
     display: flex;
+    /* Answers that do not fit on one row go on the next one, each label on one line (UXV F-057). */
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--gap-control);
     padding: 12px 16px;
