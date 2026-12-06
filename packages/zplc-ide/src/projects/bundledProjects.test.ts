@@ -224,10 +224,14 @@ describe('bundled example projects', () => {
     expect(projectNames.length).toBeGreaterThanOrEqual(15);
   });
 
-  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime
-  it('gives every test of this file a timeout scaled to the system, never a bare number', () => {
+  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime.
+  // nightly-quality 47613945745: the workspace runner's own 30 s deadline then did, so every testsRun passes a scaled one too.
+  it('gives every test and every testsRun of this file a timeout scaled to the system, never a bare number', () => {
     const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
-    expect(source.match(/(?:^|[,(])\s*\d[\d_]{3,}\s*,?\s*\)?;?\s*$/gm) ?? []).toEqual([]);
+    // A test's timeout is its last argument: alone on a line before the closing parenthesis, or right after the body.
+    expect(source.match(/^\s*\d[\d_]*\s*,?\s*$|\}\s*,\s*\d[\d_]*\s*\)/gm) ?? []).toEqual([]);
+    expect(source.match(/timeoutMs:\s*\d/g) ?? []).toEqual([]);
+    expect(source.match(/\btestsRun\((?!.*timeoutMs: scaleTime\().*$/gm) ?? []).toEqual([]);
   });
 
   for (const name of projectNames) {
