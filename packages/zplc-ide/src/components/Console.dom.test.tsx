@@ -135,9 +135,9 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
             useIDEStore.getState().addConsoleEntry({ type: 'info', message: `Line ${n}`, source: 'compiler', step: true });
           useIDEStore.setState({
             compilerMessages: Array.from({ length: useIDEStore.getState().compilerMessages.length + count }, (_, n) => ({
-              id: `m${n}`,
-              severity: 'error' as const,
+              type: 'error' as const,
               message: `Problem ${n}`,
+              timestamp: new Date(0),
               file: 'src/main.st',
               line: n + 1,
               column: 1,
