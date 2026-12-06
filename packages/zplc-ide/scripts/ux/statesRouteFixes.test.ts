@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { translate } from '../../src/i18n/translate';
 import * as capture from './capture';
+import { page } from './routes';
 import { EDITOR_ROUTES } from './statesEditor';
 
 const route = (surface: string, state: string) => EDITOR_ROUTES.find((entry) => entry.surface === surface && entry.state === state)!;
@@ -9,8 +10,8 @@ const route = (surface: string, state: string) => EDITOR_ROUTES.find((entry) => 
 /** The states a capture in Spanish or at 1024x768 did not reach (UXV route fix S2), each fixed in its route, not in the product. */
 describe('a state is reached in every condition, Spanish and 1024x768 included (UXV route fix S2)', () => {
   it('runs a route script that takes longer than one CDP call: started in the page, its answer read until it comes', async () => {
-    const page = globalThis as unknown as Record<string, unknown>;
-    page.window = globalThis;
+    const scope = globalThis as unknown as Record<string, unknown>;
+    scope.window = globalThis;
     // one call of the protocol gives up after 40 ms, as Runtime.evaluate gives up after 30 s; the script takes 150 ms
     const evaluate = (expression: string) =>
       Promise.race([
@@ -22,6 +23,18 @@ describe('a state is reached in every condition, Spanish and 1024x768 included (
     expect(await capture.runRoute(evaluate, `Promise.resolve('no Force box')`, { every: 10 })).toBe('no Force box');
     expect(await capture.runRoute(evaluate, `Promise.reject(new Error('boom'))`, { every: 10 })).toBe('threw boom');
     expect(await capture.runRoute(evaluate, `new Promise(() => {})`, { every: 10, bound: 60 })).toContain('still running');
+  });
+
+  it('gives up a wait of a route script on time while the capture holds the page clock still (CLOCK)', async () => {
+    const real = globalThis.Date;
+    try {
+      (0, eval)(capture.CLOCK);
+      const script = page(`const found = await until(() => false, 300); return found === null ? 'gave up' : 'found';`);
+      const answer = await Promise.race([(0, eval)(script) as Promise<string>, Bun.sleep(3000).then(() => 'never gave up')]);
+      expect(answer).toBe('gave up');
+    } finally {
+      globalThis.Date = real;
+    }
   });
 
   it('finds the Force box of the Watch row by its name in the language of the capture', () => {
