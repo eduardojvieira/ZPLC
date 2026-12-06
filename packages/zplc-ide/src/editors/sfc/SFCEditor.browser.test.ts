@@ -79,6 +79,24 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     expect(await app.liveText()).toContain('Step_1');
   });
 
+  // nightly-quality 47592425973 (macOS journey 64e): the focused node blurred to the body when s inserted a step, and a key typed
+  // before a later frame gave the focus to the new step went nowhere. F2 is sent the moment the focus leaves the canvas, if it does.
+  test('s then F2 at once opens the name box of the new step: the focus never leaves the canvas in between', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'trans_on_to_off');
+    await app.eval(
+      `(() => { const key = (key, code) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', ` +
+        `{ key, code, bubbles: true, cancelable: true })); let sent = false; const f2 = () => { if (sent) return; sent = true; ` +
+        `key('F2', 'F2'); }; const gap = (event) => { if (event.relatedTarget === null) queueMicrotask(f2); }; ` +
+        `document.addEventListener('focusout', gap, { capture: true, once: true }); key('s', 'KeyS'); ` +
+        `setTimeout(() => { document.removeEventListener('focusout', gap, { capture: true }); ` +
+        `requestAnimationFrame(() => requestAnimationFrame(f2)); }, 50); return true; })()`,
+    );
+    const box = await app.axNode('combobox', /^Name of step Step_1/);
+    expect(box.focused).toBe(true);
+  });
+
   test('F2 names the selected step in a named box and Enter writes the name into the file', async () => {
     const app = await browserApp();
     await openBlinky(app);
