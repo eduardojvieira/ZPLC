@@ -217,10 +217,11 @@ export function LabPanel({ presentation }: LabPanelProps) {
 
   const current = labSampleIndex(index, scene.samples.length);
   const sample = scene.samples[current]!;
+  // The columns follow the panel's own width: a window breakpoint split a narrow Plant tab and squeezed the Scenario select.
   return (
-    <div>
+    <div className="@container">
       <section
-        className="grid gap-3 p-3 text-sm text-[var(--text-secondary)] lg:grid-cols-[minmax(0,1fr)_14rem]"
+        className="grid gap-3 p-3 text-sm text-[var(--text-secondary)] @3xl:grid-cols-[minmax(0,1fr)_14rem]"
         aria-label={t('lab.labRecordedScenario')}
       >
         <div className="min-w-0">
