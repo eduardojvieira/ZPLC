@@ -211,3 +211,29 @@ describe('one owner per input on the faceplate (PLS-007, LNK-006)', () => {
     expect(tag(html, HOLD)).toContain('disabled=""');
   });
 });
+
+/** UXV F-045: in a 317-354 px plant panel the input table was 640 px wide, so Set, State and Force sat behind a sideways scroll. */
+describe('the faceplate in a narrow panel (UXV-004)', () => {
+  const tables = (html: string) =>
+    [...html.matchAll(/<table[\s\S]*?<\/table>/g)].map(([table]) => ({
+      headers: [...table.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map((match) => match[1]),
+      rows: [...table.matchAll(/<tr data-(?:input|output)=[\s\S]*?<\/tr>/g)].map(([tr]) =>
+        [...tr.matchAll(/<td[^>]*?(?:data-label="([^"]*)")?[^>]*>/g)].map((match) => match[1]),
+      ),
+    }));
+
+  it('names its column on every cell, so a row that stacks in a narrow panel still says what Set, State and Force are', () => {
+    const html = render({ inputs: [row(), row({ input: { path: 'Plant.Setpoint', type: 'INT' } })], outputs: [outputRow()] });
+    const [inputs, outputs] = tables(html);
+    for (const table of [inputs!, outputs!]) {
+      expect(table.rows.length).toBeGreaterThan(0);
+      for (const cells of table.rows) expect(cells).toEqual(table.headers.slice(1));
+    }
+  });
+
+  it('gives no table a fixed width wider than the panel, so every column and Force are reached without a sideways scroll', () => {
+    const html = render({ inputs: [row()], outputs: [outputRow()] });
+    expect(html.match(/min-w-\[\d+px\]/g) ?? []).toEqual([]);
+  });
+});
+

@@ -51,4 +51,14 @@ describe('the replay of a recorded plant trace (LRN-018, LRN-020) in a DOM', () 
     expect(dom.screen.getByText(dom.t('lab.recordedNativePosixHost'))).toBeTruthy();
     expect(dom.screen.queryByRole('button', { name: dom.t('console.runHostScenarios') })).toBeNull();
   });
+
+  // UXV F-044: a window breakpoint split the lab into two columns inside a narrow Plant tab, so the Scenario select read "Arrar".
+  it('splits into columns by its own width and not the window width, so the Scenario select keeps its text in a narrow tab', () => {
+    dom.render(<LabPanel presentation={motorRun} />);
+    const region = dom.screen.getByRole('region', { name: dom.t('lab.labRecordedScenario') });
+    expect(region.className.match(/(?:^|\s)(?:sm|md|lg|xl|2xl):\S+/g) ?? []).toEqual([]);
+    expect(region.closest('.\\@container')).not.toBeNull();
+    expect(region.className).toMatch(/(?:^|\s)@\S+:grid-cols-/);
+  });
 });
+
