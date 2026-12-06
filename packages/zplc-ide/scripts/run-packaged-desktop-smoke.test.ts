@@ -178,7 +178,7 @@ function asarWith(body: string): Uint8Array {
   return bytes;
 }
 
-test('VF-008 the packaged archive holds neither test hook variable: the folder dialog answer nor the update feed answer', () => {
+test('the packaged archive holds neither test hook variable: the folder dialog answer nor the update feed answer', () => {
   expect([...DEV_ONLY_VARIABLES]).toEqual(['ZPLC_SMOKE_FOLDER_ANSWER_FILE', 'ZPLC_SMOKE_UPDATE_ANSWER_FILE']);
   expect(() => assertAsarHasNoDevOnlyCode(asarWith('const ok = 1;'))).not.toThrow();
   for (const variable of DEV_ONLY_VARIABLES)
