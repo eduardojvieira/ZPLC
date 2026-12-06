@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección necesita un botón de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen. Complétela en Simulación, donde un cable roto no cuesta nada y se puede repetir.
+La lección necesita un pulsador de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen. Complétela en Simulación, donde un cable roto no cuesta nada y se puede repetir.
 
 {/* <<< END GENERATED: learn/lessons/ld-no-nc-contacts <<< */}
 

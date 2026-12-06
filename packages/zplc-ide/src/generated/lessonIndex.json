@@ -20,7 +20,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a stop button wired normally closed and a broken wire, which the simulation applies as a signal and the learner boards do not provide.",
-            "es": "La lección necesita un botón de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen."
+            "es": "La lección necesita un pulsador de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen."
           },
           "instead": {
             "en": "Complete it in Simulation, where a broken wire costs nothing and can be repeated.",
