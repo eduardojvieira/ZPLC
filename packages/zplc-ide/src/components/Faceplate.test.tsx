@@ -86,14 +86,14 @@ describe('the live I/O faceplate (LRN-017)', () => {
       ],
     });
     expect(html).toContain('role="switch"');
-    expect(html).toContain('aria-label="SensorWest: FALSE"');
-    expect(html).toContain('aria-label="Hold SensorWest"');
+    expect(html).toContain('aria-label="Plant.SensorWest: FALSE"');
+    expect(html).toContain('aria-label="Hold Plant.SensorWest"');
     expect(html).toContain('type="range"');
     expect(html).toContain('min="-32768"');
     expect(html).toContain('max="32767"');
-    expect(html).toContain('aria-label="Slider for Setpoint"');
-    expect(html).toContain('aria-label="Value of Setpoint"');
-    expect(html).toContain('aria-label="Set Setpoint"');
+    expect(html).toContain('aria-label="Slider for Plant.Setpoint"');
+    expect(html).toContain('aria-label="Value of Plant.Setpoint"');
+    expect(html).toContain('aria-label="Set Plant.Setpoint"');
   });
 
   it('gives a wide number and a REAL a number box only, because their type gives no range to point at', () => {
@@ -104,8 +104,8 @@ describe('the live I/O faceplate (LRN-017)', () => {
       ],
     });
     expect(html).not.toContain('type="range"');
-    expect(html).toContain('aria-label="Value of Big"');
-    expect(html).toContain('aria-label="Value of Gain"');
+    expect(html).toContain('aria-label="Value of Plant.Big"');
+    expect(html).toContain('aria-label="Value of Plant.Gain"');
   });
 
   it('says in words that a change is pending until the next scan and then applied, with a glyph and not by colour alone', () => {
@@ -173,7 +173,35 @@ describe('the live I/O faceplate (LRN-017)', () => {
     });
     expect(html).toContain('checked=""');
     expect(html).toContain('A force carries up to 32 bits');
-    expect(html).toContain('aria-label="Force input Big"');
+    expect(html).toContain('aria-label="Force input Plant.Big"');
+  });
+});
+
+describe('the controls of inputs that share a name across programs', () => {
+  it('names every control by the full path the row shows, so two programs that both declare Big can be told apart', () => {
+    const declared = (pou: string, name: string, type: 'BOOL' | 'INT') =>
+      row({
+        input: { path: `${pou}.${name}`, pou, name, type, size: type === 'BOOL' ? 1 : 2, address: 4, bitOffset: undefined },
+        value: type === 'BOOL' ? false : 3,
+      });
+    const html = render({
+      inputs: [
+        declared('Mixer', 'Big', 'BOOL'),
+        declared('Oven', 'Big', 'BOOL'),
+        declared('Mixer', 'Level', 'INT'),
+        declared('Oven', 'Level', 'INT'),
+      ],
+    });
+    for (const pou of ['Mixer', 'Oven']) {
+      expect(html).toContain(`aria-label="Force input ${pou}.Big"`);
+      expect(html).toContain(`aria-label="${pou}.Big: FALSE"`);
+      expect(html).toContain(`aria-label="Hold ${pou}.Big"`);
+      expect(html).toContain(`aria-label="Slider for ${pou}.Level"`);
+      expect(html).toContain(`aria-label="Value of ${pou}.Level"`);
+      expect(html).toContain(`aria-label="Set ${pou}.Level"`);
+    }
+    const labels = [...html.matchAll(/<(?:input|button)[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });
 

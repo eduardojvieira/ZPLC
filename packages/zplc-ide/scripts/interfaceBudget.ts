@@ -446,7 +446,12 @@ async function runLesson(locale: Locale): Promise<LessonSample[]> {
       async () => (await app.visible(css('[data-sidebar-kind="secondary"] [data-learn-check]'))) || undefined,
       45_000,
     );
-    await app.until('the plant document', async () => (await app.visible(css('[data-plant-panel] [role="toolbar"]'))) || undefined, 45_000);
+    // Camera and Fit scene join the toolbar only once the scene is ready: count after Fit scene shows, not after the bar does
+    await app.until(
+      'the plant scene',
+      async () => (await app.visible(css('[data-plant-panel] [data-command="view.fitPlantScene"]'))) || undefined,
+      45_000,
+    );
     for (const viewport of VIEWPORTS) {
       await app.cdp.command('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
       await app.until(
