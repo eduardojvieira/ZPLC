@@ -106,6 +106,15 @@ export const SIMULATE = page(
     `return 'ran';`,
 );
 /**
+ * The session a route needs, started by the route itself (F-066) so that it does not depend on a route before it: SIMULATE when no
+ * session runs or is paused, nothing otherwise. A paused session is left paused: the routes after the pause picture it so.
+ */
+export const SESSION = page(
+  `const { getCommandState } = await import('/src/commands/bus.ts'); ` +
+    `if (['running', 'paused'].includes(getCommandState().vmState)) return 'ran'; return await (${SIMULATE});`,
+);
+const withSession = (rest: string) => page(`const started = await (${SESSION}); if (started !== 'ran') return started; ${rest}`);
+/**
  * Pause where the picture is the same each run (UXV-003): the fixture is a blinker, so the pause lands in its off phase (LED_Output
  * and OffTimer.Q false), or Run resumes and it tries again. The elapsed time of the timer still differs; the capture hides it.
  */
@@ -381,16 +390,16 @@ export const ROUTES: Route[] = [
     surface: 'shell.commandBar',
     state: 'running',
     launch: 'simulation',
-    script: page(`const s = await (${SIMULATE}); if (s !== 'ran') return s; return run('project.settings');`),
+    script: withSession(`return run('project.settings');`),
   },
-  { surface: 'shell.status', state: 'running', launch: 'simulation' },
+  { surface: 'shell.status', state: 'running', launch: 'simulation', script: SESSION },
   // the settings tab of the running picture stays in front of an open file: its tab is clicked
   {
     surface: 'editor.ld',
     state: 'online values',
     launch: 'simulation',
     open: 'src/main.ld.json',
-    script: page(
+    script: withSession(
       `const tab = await until(() => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.trim() === 'main.ld'), ` +
         `5000); if (!tab) return 'the main.ld tab is missing'; tab.click(); return await (${STEADY_PAUSE});`,
     ),
@@ -399,13 +408,13 @@ export const ROUTES: Route[] = [
     surface: 'plant.faceplate',
     state: 'live',
     launch: 'simulation',
-    script: page(
+    script: withSession(
       `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
         `if (ide.isConsoleCollapsed) ide.toggleConsole(); ide.setActiveConsoleTab('watch'); return 'ran';`,
     ),
     marker: present('[data-faceplate]'),
   },
-  { surface: 'shell.commandBar', state: 'paused', launch: 'simulation', script: STEADY_PAUSE },
+  { surface: 'shell.commandBar', state: 'paused', launch: 'simulation', script: withSession(`return await (${STEADY_PAUSE});`) },
 
   // the plant lesson of journey 52 in the native simulator, then its grade (learn.check runs the lesson's tests in it)
   {
