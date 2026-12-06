@@ -58,21 +58,20 @@ import {
   COMMANDS,
   COVERED,
   PLANT_LESSON,
-  ROUTES as BASE_ROUTES,
   SEQUENTIAL,
   STUB_RELEASE,
   page,
   UNREACHED,
   simulatorCommand,
-  stateReason,
   type Launch,
   type Route,
 } from './routes';
 import { captureSite, serveSite, sitePlan } from './site';
 import { EDITOR_ROUTES, statesProject, writeStatesFixture } from './statesEditor';
+import { duplicatePictures, ROUTES as BASE_ROUTES, stateReason } from './statesLearnPlant';
 import type { Harness } from '../journeyApp';
 
-/** The routes of routes.ts, then those of each share of XR-02 (statesEditor.ts). */
+/** The routes of routes.ts and statesLearnPlant.ts, then those of statesEditor.ts (XR-02). */
 const ROUTES = [...BASE_ROUTES, ...EDITOR_ROUTES];
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
@@ -176,8 +175,6 @@ const SPECIAL: Record<
   'learn.tryIt': { lesson: { id: LESSON_SAMPLE, stage: 'reading' }, state: 'idle' },
   'secondary.guide': { lesson: { id: LESSON_SAMPLE, stage: 'exercise' }, state: 'a stage' },
   'learn.exercise': { lesson: { id: LESSON_SAMPLE, stage: 'exercise' }, state: 'a stage' },
-  // plant.edit is pending in the command registry: the Edit scene button of the 3D view is the way in
-  'plant.editor': { command: 'view.plant', click: '[data-plant-edit-scene]', state: 'parts' },
 };
 /**
  * The state each surface really shows with the fixture (Blinky open, one output, the assembler scene, nothing run, a fresh profile),
@@ -335,6 +332,8 @@ interface Plan {
   wait?: number;
   /** A GL surface taken in the launch without software GL (its view without WebGL 2, VIS-006). */
   noGl?: boolean;
+  /** Another surface taken in the launch with software GL. */
+  gl?: boolean;
   after?: string;
 }
 
@@ -936,6 +935,11 @@ async function captureCondition(
             failed.push({ surface: plan.surface.id, reason: `${plan.command} did not run after the lesson` });
             continue;
           }
+          const done = plan.script ? await app.eval<string>(plan.script) : 'ran';
+          if (done !== 'ran') {
+            failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
+            continue;
+          }
           await still();
           await takeIfShowing(plan);
           continue;
@@ -1231,7 +1235,8 @@ async function main(): Promise<void> {
     const ofGroup = (group: { kind: Launch; gl?: 'software' }) =>
       reached.filter(
         (entry) =>
-          (entry.launch ?? 'main') === group.kind && (GL_SURFACES.has(entry.surface.id) && !entry.noGl) === (group.gl === 'software'),
+          (entry.launch ?? 'main') === group.kind &&
+          ((GL_SURFACES.has(entry.surface.id) && !entry.noGl) || entry.gl === true) === (group.gl === 'software'),
       );
     // the lessons whose exercise opens the 3D view go to the launch with software GL, the others to the shared workbench
     const withScene = new Set(index.lessons.filter(lessonNeedsGl).map((lesson) => lesson.id));
@@ -1271,6 +1276,7 @@ async function main(): Promise<void> {
     await stop();
   }
   const { captures, failed, failedConditions, notes, parts } = run;
+  failed.push(...duplicatePictures(out));
   const notReached = [...unreached, ...failed];
   notes.push(...covered.map((entry) => entry.note));
   const notProduced = statesNotProduced(chosen, captures);

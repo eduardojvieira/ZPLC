@@ -40,7 +40,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
     ['dialog.importArchive', ['normal', 'error']],
     ['learn.result', ['failed']],
     ['learn.lab', ['replay']],
-    ['plant.faceplate', ['live']],
+    ['plant.faceplate', ['live', 'an input set']],
     ['plant.live', ['live']],
     ['shell.boundaryBadge', ['simulation']],
     ['shell.notifications', ['one', 'many', 'error']],
@@ -65,7 +65,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   it('runs the simulator and the close guards in launches of their own; the deploy question is always answered No after', () => {
     for (const id of ['plant.live', 'learn.result', 'shell.boundaryBadge', 'learn.lab'])
       expect(routed(id).every((entry) => entry.launch === 'lesson')).toBe(true);
-    expect(routed('plant.faceplate')[0]!.launch).toBe('simulation');
+    expect(routed('plant.faceplate').every((entry) => entry.launch === 'lesson')).toBe(true);
     expect(routed('dialog.deploy').every((entry) => (entry.launch ?? 'main') === 'main' && Boolean(entry.after))).toBe(true);
     expect(routed('dialog.unsaved').every((entry) => entry.launch === 'unsaved')).toBe(true);
     expect(routed('shell.recovery')[0]!.launch).toBe('recovery');
