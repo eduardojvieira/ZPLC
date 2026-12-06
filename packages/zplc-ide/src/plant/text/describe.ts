@@ -30,7 +30,7 @@ export function sceneTitle(name: string, locale: 'en' | 'es'): string {
  */
 export function describePlant(snapshot: PlantSnapshot, scene: PlantSceneFile, locale: 'en' | 'es'): { text: string; key: string } {
   const { t, tn } = translatorFor(locale);
-  const parts = [t('plant.text.summary', { scene: sceneTitle(scene.name, locale), count: snapshot.items.length })];
+  const parts = [tn('plant.text.summary', snapshot.items.length, { scene: sceneTitle(scene.name, locale) })];
   // position:<kind>:<index> facts are positions and cell:<Name>:<c>:<l> a boolean per rack cell (the count is `stored`): never told.
   const facts = Object.entries(snapshot.facts).filter(
     ([k, v]) =>
@@ -67,7 +67,7 @@ export function describePlant(snapshot: PlantSnapshot, scene: PlantSceneFile, lo
     }
     const [kind, name] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
     if (kind === 'delivered' && k.includes(':')) parts.push(t('plant.text.delivered', { name, count: String(v) }));
-    else if (kind === 'count' && k.includes(':')) parts.push(t('plant.text.count', { name, count: String(v) }));
+    else if (kind === 'count' && k.includes(':')) parts.push(tn('plant.text.count', Number(v), { name }));
     else if ((kind === 'picked' || kind === 'placed' || kind === 'drops') && k.includes(':'))
       parts.push(t(`plant.text.${kind}`, { name, count: String(v) }));
     else if (kind === 'highs' && k.includes(':')) parts.push(tn('plant.text.highs', Number(v), { name }));

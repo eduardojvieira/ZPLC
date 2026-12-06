@@ -83,7 +83,7 @@ export function EntryNameDialog({
       widthClass="max-w-md"
       showCloseButton={!busy}
     >
-      <form className="p-4" onSubmit={submit} data-entry-dialog>
+      <form onSubmit={submit} data-entry-dialog>
         {folders && (
           <Select
             id="entry-folder"
@@ -147,7 +147,7 @@ export function MoveDialog({
       widthClass="max-w-md"
       showCloseButton={!busy}
     >
-      <form className="p-4" onSubmit={submit} data-entry-dialog>
+      <form onSubmit={submit} data-entry-dialog>
         <Select
           id="entry-folder"
           label={t('dialog.moveTo')}
@@ -199,7 +199,7 @@ export function DeleteFolderDialog({
       {modifiedFiles.length > 0 && (
         <div className="text-sm text-[var(--color-accent-yellow)]">
           <p>{t('dialog.deleteFolder.unsaved')}</p>
-          <ul className="mt-1 list-disc pl-5">
+          <ul className="mt-1 list-inside list-disc">
             {modifiedFiles.map((file) => (
               <li key={file}>{file}</li>
             ))}

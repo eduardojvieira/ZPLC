@@ -123,7 +123,7 @@ Evidence level: host. `packages/zplc-ide/electron/projectArchiveZip.test.ts` cov
 
 ## Closing with unsaved changes
 
-ZPLC never drops a modified file without asking. Closing a modified tab, closing the project, closing the window and quitting each ask to save, discard or cancel; **Cancel** and Escape keep everything as it was, and a save that fails keeps the file open and modified. Closing the project offers **Save all and close**, **Discard changes and close** and **Continue editing**. The reload shortcuts (`Ctrl+R`, `Ctrl+Shift+R`, `Cmd+R`) are absent from a packaged build.
+ZPLC never drops a modified file without asking. Closing a modified tab, closing the project, closing the window and quitting each ask to save, discard or cancel; **Cancel** and Escape keep everything as it was, and a save that fails keeps the file open and modified. A tab and the project ask the same question, **Unsaved changes before you close**, with **Cancel**, **Discard and close** and **Save and close** for a tab or **Save all and close** for the project. The reload shortcuts (`Ctrl+R`, `Ctrl+Shift+R`, `Cmd+R`) are absent from a packaged build.
 
 ## Recovering unsaved work
 

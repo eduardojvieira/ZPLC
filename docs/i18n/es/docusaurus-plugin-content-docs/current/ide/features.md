@@ -123,7 +123,7 @@ Nivel de evidencia: host. `packages/zplc-ide/electron/projectArchiveZip.test.ts`
 
 ## Cerrar con cambios sin guardar
 
-ZPLC nunca descarta un archivo modificado sin preguntar. Cerrar una pestaña modificada, cerrar el proyecto, cerrar la ventana y salir de la aplicación preguntan cada uno si guardar, descartar o cancelar; **Cancelar** y Escape lo dejan todo como estaba, y un guardado que falla mantiene el archivo abierto y modificado. Cerrar el proyecto ofrece **Guardar todo y cerrar**, **Descartar los cambios y cerrar** y **Seguir editando**. Los atajos de recarga (`Ctrl+R`, `Ctrl+Mayús+R`, `Cmd+R`) no existen en una compilación empaquetada.
+ZPLC nunca descarta un archivo modificado sin preguntar. Cerrar una pestaña modificada, cerrar el proyecto, cerrar la ventana y salir de la aplicación preguntan cada uno si guardar, descartar o cancelar; **Cancelar** y Escape lo dejan todo como estaba, y un guardado que falla mantiene el archivo abierto y modificado. Una pestaña y el proyecto hacen la misma pregunta, **Cambios sin guardar antes de cerrar**, con **Cancelar**, **Descartar y cerrar** y **Guardar y cerrar** para una pestaña o **Guardar todo y cerrar** para el proyecto. Los atajos de recarga (`Ctrl+R`, `Ctrl+Mayús+R`, `Cmd+R`) no existen en una compilación empaquetada.
 
 ## Recuperar trabajo sin guardar
 
