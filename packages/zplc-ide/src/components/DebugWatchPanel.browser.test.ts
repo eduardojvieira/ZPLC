@@ -82,7 +82,8 @@ describe('the word after a forced Watch value speaks the language of the interfa
       await app.eval(SEED);
       await app.until('the forced row', `document.querySelector('[data-forced="true"]') !== null`);
       const after = await app.eval<string>(
-        `(() => { const value = document.querySelector('[data-forced="true"]'); const content = getComputedStyle(value, '::after').content; ` +
+        `(() => { const value = document.querySelector('[data-forced="true"]'); ` +
+          `const content = getComputedStyle(value, '::after').content; ` +
           `return content.replace(/attr\\(([\\w-]+)\\)/g, (_, name) => JSON.stringify(value.getAttribute(name) ?? '')); })()`,
       );
       // the computed content is a list of strings; joined, it is the text the value shows after it
