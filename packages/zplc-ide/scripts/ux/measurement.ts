@@ -60,6 +60,11 @@ export interface ElementMeasure {
 
 export interface Measurement {
   viewport: { width: number; height: number };
+  /**
+   * The span the window scrolls over, from the top of the window: a document taller than the window (the docs site) reaches from
+   * `top` to `top + height`. Absent where the page does not scroll (the app's window): then it is the window.
+   */
+  page?: { top: number; height: number };
   locale: 'en' | 'es';
   elements: ElementMeasure[];
   /** The lines of `textFit.findTextOutOfBox` for the same page: clip, spill, word, control and scroll. */
@@ -313,5 +318,13 @@ export function collectMeasurement(options: CollectOptions, clippersOf: (box: El
       : 'unmeasured';
   }
 
-  return { viewport: { width: innerWidth, height: innerHeight }, locale: options.locale, elements, scene };
+  const root = document.scrollingElement ?? document.documentElement;
+  const scrollsDown = !['hidden', 'clip'].includes(style(root).overflowY) && root.scrollHeight > innerHeight;
+  return {
+    viewport: { width: innerWidth, height: innerHeight },
+    ...(scrollsDown ? { page: { top: round(-root.scrollTop), height: root.scrollHeight } } : {}),
+    locale: options.locale,
+    elements,
+    scene,
+  };
 }

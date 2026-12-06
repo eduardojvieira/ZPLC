@@ -10,7 +10,8 @@
  *                      and the arrow, by more than 4 px
  *   overlap            the visible parts of two controls cross by more than 1 px each way, unless one is inside the other or
  *                      only one of them is in an open modal
- *   offscreen          the part of a control its clippers let show is not wholly inside the window
+ *   offscreen          the part of a control its clippers let show is not wholly inside the window; below or above it, a page
+ *                      that scrolls (the docs site) reaches it by scrolling, so there it must be inside the page's height
  *
  * overlap, offscreen, control, contrast and focus judge only what a person can see and reach: an element under a modal or another
  * element, in an inert subtree (`blocked`), or that its clippers and the window hide, is left out and listed under `unchecked` in
@@ -168,8 +169,10 @@ const overlap: Detector = (measurement) => {
   return found;
 };
 
-const offscreen: Detector = ({ elements, viewport }) =>
-  elements
+const offscreen: Detector = ({ elements, viewport, page }) => {
+  const top = page ? Math.min(0, page.top) : 0;
+  const bottom = page ? Math.max(viewport.height, page.top + page.height) : viewport.height;
+  return elements
     .filter(({ control, blocked, rect, clip }) => {
       if (!control || blocked) return false;
       // a clipper as large as the window is the page's frame: past it is outside the window, which is what this judges
@@ -178,9 +181,9 @@ const offscreen: Detector = ({ elements, viewport }) =>
       if (!part) return false; // its scroller hides it
       return (
         part.x < -TOLERANCE ||
-        part.y < -TOLERANCE ||
+        part.y < top - TOLERANCE ||
         part.x + part.width > viewport.width + TOLERANCE ||
-        part.y + part.height > viewport.height + TOLERANCE
+        part.y + part.height > bottom + TOLERANCE
       );
     })
     .map(({ name, rect }) => ({
@@ -188,6 +191,7 @@ const offscreen: Detector = ({ elements, viewport }) =>
       where: name,
       detail: `at ${rect.x},${rect.y} size ${rect.width} by ${rect.height} in a ${viewport.width} by ${viewport.height} window`,
     }));
+};
 
 /** A file name or a domain ends in one of these, which a message key never does. */
 const FILE_END = /^(st|il|ld|fbd|sfc|json|md|txt|png|svg|ts|tsx|js|csv|exe|dmg|zip|com|org|net|io|dev|html|css|yml|yaml|zplc)$/i;
