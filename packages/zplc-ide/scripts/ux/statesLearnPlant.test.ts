@@ -27,7 +27,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
     ['editor.plant', 'running', 'main'],
     ['editor.plant', 'schematic', 'main'],
     ['activity.plant', 'normal', 'main'],
-    ['activity.plant', 'running', 'lesson'],
+    ['activity.plant', 'running', 'main'],
     ['plant.editor', 'parts', 'main'],
     ['plant.editor', 'a part selected', 'main'],
     ['plant.editor', 'unbound signals', 'main'],
@@ -56,21 +56,19 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
       // journey 62: a choice touches no board, Web Serial is never used
       expect(entry.marker).toContain('__serialUses === 0');
     }
-    expect(one('plant.faceplate', 'live').marker).toContain('[data-faceplate] [data-input]');
-    expect(one('plant.faceplate', 'live').marker).toContain('[data-faceplate] [data-output]');
+    expect(one('plant.faceplate', 'live').marker).toContain('[data-faceplate] tr[data-input]');
+    expect(one('plant.faceplate', 'live').marker).toContain('[data-faceplate] tr[data-output]');
     expect(one('plant.editor', 'parts').script).toContain('view.showPlant');
     expect(one('plant.editor', 'parts').marker).toContain('[data-part]');
   });
 
   it('runs a program only in the native simulator and stops the one it started outside a launch of its own', () => {
-    expect(one('editor.plant', 'running').lesson).toEqual({ id: 'motor-plant-feedback', stage: 'exercise' });
-    expect(one('editor.plant', 'running').script).toContain(SIMULATE);
-    expect(one('editor.plant', 'running').after).toContain('run("debug.stop")');
-    for (const [surface, state] of [
-      ['plant.faceplate', 'live'],
-      ['activity.plant', 'running'],
-    ] as const)
-      expect(one(surface, state).script).toContain(SESSION);
+    for (const surface of ['editor.plant', 'activity.plant']) {
+      expect(one(surface, 'running').lesson).toEqual({ id: 'plant-belt-to-sensor', stage: 'exercise' });
+      expect(one(surface, 'running').script).toContain(SIMULATE);
+      expect(one(surface, 'running').after).toContain('run("debug.stop")');
+    }
+    for (const state of ['live', 'an input set']) expect(one('plant.faceplate', state).script).toContain(SESSION);
     expect(one('editor.plant', 'schematic').noGl).toBe(true);
   });
 

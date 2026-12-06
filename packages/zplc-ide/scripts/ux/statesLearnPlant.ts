@@ -19,11 +19,15 @@ import { PLANT_LESSON, ROUTES as BASE, SESSION, SIMULATE, page, simulatorCommand
 export type LearnPlantRoute = Route & { lesson?: { id: string; stage: LessonKind } };
 
 const js = JSON.stringify;
-/** True when the element shows in the window: at least 40 px of each side (or all of a smaller side), as markerOf asks. */
+/**
+ * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), as markerOf asks, and the middle
+ * of that part is the element itself, not a scroller that clips it or a panel over it.
+ */
 const inView = (selector: string) =>
   `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
-  `return b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40); })()`;
+  `const l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
+  `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
+  `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 const scrollTo = (selector: string, block = 'center') =>
   `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)} }); ` +
@@ -32,6 +36,8 @@ const locale = `const { translate } = await import('/src/i18n/translate.ts'); co
 
 /** The lesson of the reading states: an LD lesson whose reading has a try-it and a quiz (the sample of capture.ts). */
 const READING_LESSON = 'ld-no-nc-contacts';
+/** The first lesson with a 3D scene (journey 1, steps 14 to 17): its starter runs in the native simulator with the scene bound. */
+const SCENE_LESSON = 'plant-belt-to-sensor';
 /** The values that move while a program runs, hidden in the main launch as volatileStyleFor hides them in the simulation launches. */
 const MOVING =
   '[data-output-hidden], [data-plant-scans], [data-signal="value"] text, text[data-signal="value"] { visibility: hidden !important; }';
@@ -66,17 +72,20 @@ const editScene = (rest: string) =>
 const PART_LIST = '[role="region"] [data-part]';
 const endEdit = page(`document.querySelector('[data-plant-edit-done]')?.click(); await new Promise((r) => setTimeout(r, 200));`);
 
-/** The faceplate of the plant lesson in the Watch tab, scrolled so that its inputs and outputs show. */
-const faceplate = (rest: string) =>
+/** The faceplate of the plant lesson in the Watch tab, with `focus` scrolled into the panel. */
+const WATCH = '[role="tabpanel"][aria-labelledby="console-tab-watch"] [data-faceplate]';
+const faceplate = (focus: string, rest = '') =>
   page(
     `const started = await (${SESSION}); if (started !== 'ran') return started; ` +
       `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
       `if (ide.isConsoleCollapsed) ide.toggleConsole(); ide.setActiveConsoleTab('watch'); ` +
-      `if (!(await until(() => document.querySelector('[data-faceplate] [data-input] [data-input-value]')?.textContent.match(/TRUE|FALSE/), ` +
-      `20000))) return 'the faceplate reads no input'; ${rest} ${scrollTo('[data-faceplate]', 'start')} return 'ran';`,
+      `if (!(await until(() => document.querySelector(${js(`${WATCH} [data-input] [data-input-value]`)})?.textContent.match(/TRUE|FALSE/), ` +
+      `20000))) return 'the faceplate reads no input'; ${rest} ${scrollTo(focus)} return 'ran';`,
   );
-const START = '[data-input="MotorPlant.Start"] [role="switch"]';
-const faceplateShown = `${inView('[data-faceplate] [data-input]')} && ${inView('[data-faceplate] [data-output]')}`;
+const START = `${WATCH} [data-input="MotorPlant.Start"] [role="switch"]`;
+/** Live: the last input and the first output, side by side around the Outputs heading. */
+const LAST_INPUT = `${WATCH} tr[data-input]:last-of-type`;
+const FIRST_OUTPUT = `${WATCH} tr[data-output]`;
 
 /** The Guide of the plant lesson after Check: the program stopped first, then Check pressed as a person presses it. */
 const check = (wanted: 'passed' | 'failed', before = '') =>
@@ -175,12 +184,12 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     ),
     marker: `${inView('[data-plant-document] [data-plant-schematic]')} && !document.querySelector('[data-plant-document] [data-plant-failure]')`,
   },
-  // the plant document of the plant lesson bound to its program running in the native simulator (3D, software GL); the motor is
-  // not started, so the scene holds still for the picture
+  // the plant document of a scene lesson bound to its starter running in the native simulator (3D, software GL); nothing is
+  // pressed, so the scene holds still for the picture once its first box has landed
   {
     surface: 'editor.plant',
     state: 'running',
-    lesson: { id: PLANT_LESSON, stage: 'exercise' },
+    lesson: { id: SCENE_LESSON, stage: 'exercise' },
     script: page(
       `const ran = await (${SIMULATE}); if (ran !== 'ran') return ran; const shown = await run('view.plant'); if (shown !== 'ran') return shown; ` +
         `${hideMoving} return 'ran';`,
@@ -188,10 +197,23 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     marker: `${inView('[data-plant-document] [data-plant-canvas]')} && !document.querySelector('[data-plant-unbound]') && ${present('[data-connection="simulation-native"]')}`,
     after: page(`await run("debug.stop"); document.getElementById('uxv-moving')?.remove();`),
   },
+  // the Plant activity of a scene lesson while its starter runs in the native simulator: the signals of the scene, bound
+  {
+    surface: 'activity.plant',
+    state: 'running',
+    lesson: { id: SCENE_LESSON, stage: 'exercise' },
+    noGl: true,
+    script: page(`const ran = await (${SIMULATE}); if (ran !== 'ran') return ran; ${hideMoving} return run('view.showPlant');`),
+    marker:
+      `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` +
+      `${present('[data-connection="simulation-native"]')}`,
+    after: page(`await run("debug.stop"); document.getElementById('uxv-moving')?.remove();`),
+  },
   // the Plant activity with the fixture's scene open in the plant document
   {
     surface: 'activity.plant',
     state: 'normal',
+    noGl: true,
     script: page(
       `const opened = await run('view.plant'); if (opened !== 'ran') return opened; ` +
         `if (!(await until(() => document.querySelector('[data-plant-document]')))) return 'no plant document'; return run('view.showPlant');`,
@@ -200,7 +222,7 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
   },
 
   // the plant lesson (journey 52), opened again from the Learn home: its Guide graded by Check on the starter (failed), then on the
-  // solution typed over it (passed); then, in the native simulator, the Plant activity while it runs and the faceplate
+  // solution typed over it (passed); then the faceplate of the program in the native simulator
   { surface: 'secondary.guide', state: 'failed', launch: 'lesson', lesson: GUIDE, script: check('failed'), marker: guideGraded('failed') },
   {
     surface: 'secondary.guide',
@@ -210,32 +232,27 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     script: check('passed', typeSolution),
     marker: guideGraded('passed'),
   },
-  {
-    surface: 'activity.plant',
-    state: 'running',
-    launch: 'lesson',
-    script: page(
-      `const started = await (${SESSION}); if (started !== 'ran') return started; const { getCommandState } = await import('/src/commands/bus.ts'); ` +
-        `if (getCommandState().vmState === 'paused') await run('debug.run'); const opened = await run('view.plant'); if (opened !== 'ran') return opened; ` +
-        `return run('view.showPlant');`,
-    ),
-    marker:
-      `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView('[role="region"] [data-plant-signal-list]')} && ` +
-      `${present('[data-connection="simulation-native"]')}`,
-  },
   // XR-03: the faceplate of a program with inputs and outputs, both in the window
-  { surface: 'plant.faceplate', state: 'live', launch: 'lesson', script: faceplate(''), marker: faceplateShown },
+  {
+    surface: 'plant.faceplate',
+    state: 'live',
+    launch: 'lesson',
+    script: faceplate(LAST_INPUT),
+    marker: `${inView(LAST_INPUT)} && ${inView(FIRST_OUTPUT)}`,
+  },
+  // an input set from the faceplate: Start turned on and read back by the program (the pending and applied marks have gone)
   {
     surface: 'plant.faceplate',
     state: 'an input set',
     launch: 'lesson',
     script: faceplate(
+      START,
       `const start = await until(() => document.querySelector(${js(START)})); if (!start) return 'no Start switch'; ` +
         `if (start.getAttribute('aria-checked') !== 'true') start.click(); ` +
         `if (!(await until(() => document.querySelector(${js(START)})?.getAttribute('aria-checked') === 'true' && ` +
-        `!document.querySelector('[data-faceplate] [data-input-phase]'), 15000))) return 'Start was not applied';`,
+        `!document.querySelector(${js(`${WATCH} [data-input-phase]`)}), 15000))) return 'Start was not applied';`,
     ),
-    marker: `${faceplateShown} && document.querySelector(${js(START)})?.getAttribute('aria-checked') === 'true'`,
+    marker: `${inView(START)} && document.querySelector(${js(START)})?.getAttribute('aria-checked') === 'true'`,
     after: page(`const start = document.querySelector(${js(START)}); if (start?.getAttribute('aria-checked') === 'true') start.click();`),
   },
 
