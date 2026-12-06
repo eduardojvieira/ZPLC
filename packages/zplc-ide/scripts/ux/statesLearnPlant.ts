@@ -267,8 +267,9 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     hold: true,
     script: page(
       `await (${simulatorCommand('debug.stop')}); ` +
-        `const button = await until(() => { const b = document.querySelector('[data-learn-check]'); return b && !b.disabled ? b : null; }, 30000); ` +
-        `if (!button) return 'Check is not enabled'; button.click(); ` +
+        `const press = await until(() => { const b = document.querySelector('[data-learn-check]'); ` +
+        `return b && !b.disabled ? b : null; }, 30000); ` +
+        `if (!press) return 'Check is not enabled'; press.click(); ` +
         `return (await until(() => document.querySelector('[data-learn-check][aria-disabled="true"]'), 10000)) ? 'ran' : 'not checking';`,
     ),
     marker: inView('[data-learn-check][aria-disabled="true"]'),
