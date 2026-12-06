@@ -1180,8 +1180,8 @@ const FORMAT_INTRO: Record<FormatId, L10n> = {
       `contacts read from the left, and the last column holds a coil or a function block. A function box (${code('MOVE')}, ` +
       `${code('ADD')}, ${code('GT')}...) computes into a variable.`,
     es:
-      `Un programa de diagrama de escalera es un archivo JSON ${code('src/*.ld.json')}: sus variables y sus escalones. Cada ` +
-      `escalón es una rejilla de celdas; los contactos leen desde la izquierda, y la última columna lleva una bobina o un bloque de ` +
+      `Un programa de diagrama de escalera es un archivo JSON ${code('src/*.ld.json')}: sus variables y sus peldaños. Cada ` +
+      `peldaño es una rejilla de celdas; los contactos leen desde la izquierda, y la última columna lleva una bobina o un bloque de ` +
       `función. Una caja de función (${code('MOVE')}, ${code('ADD')}, ${code('GT')}...) calcula hacia una variable.`,
   },
   fbd: {
@@ -1242,7 +1242,7 @@ const FORMAT_INTRO: Record<FormatId, L10n> = {
 const FORMAT_EXAMPLE_TITLES: Record<string, L10n> = {
   'Start/stop latch, a TON timer rung and a MOVE to a display': {
     en: 'Start/stop latch, a TON timer rung and a MOVE to a display',
-    es: 'Enclavamiento de marcha y paro, un escalón con temporizador TON y un MOVE a un visualizador',
+    es: 'Enclavamiento de marcha y paro, un peldaño con temporizador TON y un MOVE a un visualizador',
   },
   'AND of two inputs into a TON, written to an output': {
     en: 'AND of two inputs into a TON, written to an output',
@@ -1284,7 +1284,7 @@ const FORMAT_KEY_TITLES: Record<string, L10n> = {
   contactTypes: { en: 'Contact types', es: 'Tipos de contacto' },
   coilTypes: { en: 'Coil types', es: 'Tipos de bobina' },
   functions: { en: 'Functions of a function box', es: 'Funciones de una caja de función' },
-  functionBlocks: { en: 'Function blocks of a rung', es: 'Bloques de función de un escalón' },
+  functionBlocks: { en: 'Function blocks of a rung', es: 'Bloques de función de un peldaño' },
   specialBlocks: { en: 'Special blocks', es: 'Bloques especiales' },
   standardBlocks: { en: 'Standard blocks', es: 'Bloques estándar' },
   qualifiers: { en: 'Action qualifiers', es: 'Calificadores de acción' },

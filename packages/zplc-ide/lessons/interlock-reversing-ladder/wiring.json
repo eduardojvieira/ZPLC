@@ -7,7 +7,7 @@
       "channel": "DI0",
       "label": {
         "en": "Forward button",
-        "es": "Botón de avance"
+        "es": "Pulsador de avance"
       }
     },
     {
@@ -16,7 +16,7 @@
       "channel": "DI1",
       "label": {
         "en": "Reverse button",
-        "es": "Botón de retroceso"
+        "es": "Pulsador de retroceso"
       }
     },
     {
@@ -25,7 +25,7 @@
       "channel": "DI2",
       "label": {
         "en": "Stop button",
-        "es": "Botón de parada"
+        "es": "Pulsador de parada"
       }
     },
     {
