@@ -33,10 +33,10 @@ describe('the deploy dialog in a browser', () => {
     const rows = await app.eval<{ tinted: { left: number; y: number }; plain: { left: number; y: number } }>(ROWS);
     expect(Math.abs(rows.tinted.left - rows.plain.left)).toBeLessThanOrEqual(1);
     const pixel = async (x: number, y: number) => {
-      const shot = await app.cdp.command<{ data: string }>('Page.captureScreenshot', {
+      const shot = (await app.cdp.command('Page.captureScreenshot', {
         format: 'png',
         clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1, scale: 1 },
-      });
+      })) as { data: string };
       return [...decodePng(Buffer.from(shot.data, 'base64')).data.slice(0, 3)].join(',');
     };
     // 4 px before the text: the tint of the mismatch row, not the dialog background beside the untinted header.
