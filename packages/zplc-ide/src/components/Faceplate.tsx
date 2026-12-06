@@ -257,14 +257,15 @@ function InputRow({
 const TABLE_HEAD = 'border-b border-[var(--color-surface-700)] text-[var(--color-surface-400)] @max-2xl:sr-only';
 const TH = 'px-2 py-1 font-medium';
 // Narrower than 42rem (a plant panel is 317-354 px), each row stacks: its name, then one line per cell led by the column name,
-// so Set, State and Force are reached without a sideways scroll. The column headers stay for a screen reader.
+// so Set, State and Force are reached without a sideways scroll. The column headers stay for a screen reader, and the drawn
+// column name has empty alternative text (`/ ""`) so it is not read a second time.
 const TABLE = 'w-full text-left text-xs @max-2xl:block';
 const BODY = '@max-2xl:block';
 const ROW = 'border-b border-[var(--color-surface-700)] text-[var(--color-surface-200)] @max-2xl:block @max-2xl:py-1';
 const ROW_HEAD = 'px-2 py-1 font-medium @max-2xl:block @max-2xl:break-all';
 const CELL =
   'px-2 py-1 @max-2xl:flex @max-2xl:flex-wrap @max-2xl:items-center @max-2xl:gap-x-2 @max-2xl:before:w-20 ' +
-  '@max-2xl:before:shrink-0 @max-2xl:before:text-[var(--text-muted)] @max-2xl:before:content-[attr(data-label)]';
+  "@max-2xl:before:shrink-0 @max-2xl:before:text-[var(--text-muted)] @max-2xl:before:content-[attr(data-label)_/_'']";
 
 // `relative` keeps the visually hidden words of the values inside this section: positioned against the window they would
 // lengthen the page whenever the panel is scrolled, and scrolling a control into view would then scroll the page.
