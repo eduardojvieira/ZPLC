@@ -77,9 +77,10 @@ export function FaceplatePanel({
           pending.current = settled.pending;
           for (const path of settled.applied) {
             setPhase(path, 'applied');
-            const name = ioMap.inputs.find((input) => input.path === path)?.name ?? path;
             const held = read.get(path);
-            announce(t('faceplate.announceApplied', { name, value: typeof held === 'boolean' ? (held ? 'TRUE' : 'FALSE') : String(held) }));
+            announce(
+              t('faceplate.announceApplied', { name: path, value: typeof held === 'boolean' ? (held ? 'TRUE' : 'FALSE') : String(held) }),
+            );
             setTimeout(() => {
               if (!pending.current.has(path)) setPhase(path, 'idle');
             }, APPLIED_MS);
