@@ -1,4 +1,7 @@
-/** Modbus server and client settings of the project's communication. */
+/**
+ * Modbus server and client settings of the project's communication. Every field has a visible label above it, as in the MQTT form:
+ * a filled field still says what it is (UXV F-079).
+ */
 
 import type { CommunicationConfig, ModbusClientConfig } from '../../types';
 import { getBoardNetworkType } from '../../config/boardProfiles';
@@ -44,24 +47,21 @@ export function ModbusSettings({
           max={247}
           value={modbus.unitId}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, unitId: parseInt(e.target.value, 10) || 1 } })}
-          placeholder={t('modbus.unitId')}
-          aria-label={t('modbus.unitId')}
+          label={t('modbus.unitId')}
         />
         <NumberField
           min={1}
           max={65535}
           value={modbus.tcpPort}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, tcpPort: parseInt(e.target.value, 10) || 502 } })}
-          placeholder={t('mqtt.port')}
           disabled={!modbus.enabled || !modbus.tcpEnabled}
-          aria-label={t('mqtt.port')}
+          label={t('mqtt.port')}
         />
         <NumberField
           min={1}
           value={modbus.pollIntervalMs}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, pollIntervalMs: parseInt(e.target.value, 10) || 100 } })}
-          placeholder={t('modbus.pollMs')}
-          aria-label={t('modbus.pollMs')}
+          label={t('modbus.pollMs')}
         />
       </div>
       <div className="grid grid-cols-3 gap-3 mt-2">
@@ -70,12 +70,11 @@ export function ModbusSettings({
           max={1000000}
           value={modbus.rtuBaud}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, rtuBaud: parseInt(e.target.value, 10) || 19200 } })}
-          placeholder={t('modbus.rtuBaud')}
           disabled={!modbus.enabled || !modbus.rtuEnabled}
-          aria-label={t('modbus.rtuBaud')}
+          label={t('modbus.rtuBaud')}
         />
         <Select
-          aria-label={t('modbus.rtuParity')}
+          label={t('modbus.rtuParity')}
           value={modbus.rtuParity}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, rtuParity: e.target.value as typeof modbus.rtuParity } })}
           disabled={!modbus.enabled || !modbus.rtuEnabled}
@@ -109,8 +108,7 @@ export function ModbusSettings({
           onChange={(e) =>
             updateCommunication({ modbus: { ...modbus, client: { ...modbusClient, rtuClientSlaveId: parseInt(e.target.value, 10) || 1 } } })
           }
-          placeholder={t('modbus.rtuSlaveId')}
-          aria-label={t('modbus.rtuSlaveId')}
+          label={t('modbus.rtuSlaveId')}
         />
         <NumberField
           min={1}
@@ -120,8 +118,7 @@ export function ModbusSettings({
               modbus: { ...modbus, client: { ...modbusClient, rtuClientPollMs: parseInt(e.target.value, 10) || 100 } },
             })
           }
-          placeholder={t('modbus.rtuPollMs')}
-          aria-label={t('modbus.rtuPollMs')}
+          label={t('modbus.rtuPollMs')}
         />
         <Checkbox
           checked={modbusClient.tcpClientEnabled}
@@ -131,8 +128,7 @@ export function ModbusSettings({
         <TextField
           value={modbusClient.tcpClientHost}
           onChange={(e) => updateCommunication({ modbus: { ...modbus, client: { ...modbusClient, tcpClientHost: e.target.value } } })}
-          placeholder={t('modbus.tcpHost')}
-          aria-label={t('modbus.tcpHost')}
+          label={t('modbus.tcpHost')}
         />
       </div>
       <div className="grid grid-cols-4 gap-3 mt-2">
@@ -143,8 +139,7 @@ export function ModbusSettings({
           onChange={(e) =>
             updateCommunication({ modbus: { ...modbus, client: { ...modbusClient, tcpClientPort: parseInt(e.target.value, 10) || 502 } } })
           }
-          placeholder={t('modbus.tcpClientPort')}
-          aria-label={t('modbus.tcpClientPort')}
+          label={t('modbus.tcpClientPort')}
         />
         <NumberField
           min={1}
@@ -153,8 +148,7 @@ export function ModbusSettings({
           onChange={(e) =>
             updateCommunication({ modbus: { ...modbus, client: { ...modbusClient, tcpClientUnitId: parseInt(e.target.value, 10) || 1 } } })
           }
-          placeholder={t('modbus.tcpUnitId')}
-          aria-label={t('modbus.tcpUnitId')}
+          label={t('modbus.tcpUnitId')}
         />
         <NumberField
           min={1}
@@ -164,8 +158,7 @@ export function ModbusSettings({
               modbus: { ...modbus, client: { ...modbusClient, tcpClientPollMs: parseInt(e.target.value, 10) || 100 } },
             })
           }
-          placeholder={t('modbus.tcpPollMs')}
-          aria-label={t('modbus.tcpPollMs')}
+          label={t('modbus.tcpPollMs')}
         />
         <NumberField
           min={1}
@@ -175,8 +168,7 @@ export function ModbusSettings({
               modbus: { ...modbus, client: { ...modbusClient, tcpClientTimeoutMs: parseInt(e.target.value, 10) || 500 } },
             })
           }
-          placeholder={t('modbus.tcpTimeoutMs')}
-          aria-label={t('modbus.tcpTimeoutMs')}
+          label={t('modbus.tcpTimeoutMs')}
         />
       </div>
     </div>
