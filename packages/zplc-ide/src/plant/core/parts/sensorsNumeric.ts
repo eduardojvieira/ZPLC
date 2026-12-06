@@ -296,7 +296,7 @@ const lightArray: RuntimePartDefinition = {
       'm, 0 a beams * pitchM) es el borde superior de la pieza más alta que corta un haz, en pasos de pitchM (0,20, 0,30 y 0,40 para las ' +
       'tres cajas con el 0,05 m por defecto; una tapa sobre una base lee la parte superior de la tapa), 0 cuando ningún haz está ' +
       'cortado; ' +
-      'detect (BOOL) es VERDADERO mientras algún haz esté cortado. Hecho: count (flancos de subida de detect). Fallas: readingStuck ' +
+      'detect (BOOL) es VERDADERO mientras algún haz esté cortado. Hecho: count (flancos ascendentes de detect). Fallas: readingStuck ' +
       'mantiene la lectura, readingOffset suma un paso.',
   },
   runtime: lightArrayRuntime,

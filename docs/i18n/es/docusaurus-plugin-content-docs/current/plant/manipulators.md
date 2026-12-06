@@ -62,7 +62,7 @@ Una pieza se toma cuando se cumple todo lo siguiente.
 
 - **Es una pieza de la planta**: una caja, una tarima, una tapa o una base.
 - **Su masa es a lo sumo `maxLoadKg`.** Una pieza más pesada nunca se toma. El paletizador de capas aplica el límite al total de la capa.
-- **No se mueve**: su velocidad relativa a la placa es a lo sumo 0,05 m/s. Un agarre sobre una pieza en movimiento **falla**. Un programa que cierra la pinza sobre una caja que viaja en una cinta debe detener antes la caja, por ejemplo con una cuchilla de tope.
+- **No se mueve**: su velocidad relativa a la placa es a lo sumo 0,05 m/s. Un agarre sobre una pieza en movimiento **falla**. Un programa que cierra la pinza sobre una caja que viaja en una cinta debe detener antes la caja, por ejemplo con un tope retráctil.
 - **Está al alcance.** Una placa de _vacío_ toma una pieza cuya cara superior está entre 0,005 m por encima y 0,02 m por debajo de la cara inferior de la placa, con el centro de la placa sobre la huella de la pieza. Una _pinza de mordazas_ toma una pieza cuyo centro está a menos de 0,05 m del centro de la placa (o dentro de la placa, si es más ancha) y cuya cara superior está de 0 a 0,25 m bajo la placa, una vez cerradas las mordazas. Las mordazas tardan 0,3 s en cerrarse.
 
 Cuando varias piezas están al alcance, la pinza toma la más cercana en el plano horizontal (las que están a menos de 1 mm entre sí cuentan como igual de cercanas), luego la más alta y luego la de menor identificador. El manipulador de dos ejes y el pórtico sujetan una pieza. El paletizador de capas sujeta hasta `columns * rows` piezas.

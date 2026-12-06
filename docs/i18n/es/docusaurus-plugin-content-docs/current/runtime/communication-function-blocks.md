@@ -16,13 +16,13 @@ Todos los bloques empiezan con los mismos cinco pines.
 
 | Pin      | Dirección | Significado                                              |
 | -------- | --------- | -------------------------------------------------------- |
-| `EN`     | Entrada   | Un flanco de subida inicia una solicitud.                |
+| `EN`     | Entrada   | Un flanco ascendente inicia una solicitud.               |
 | `BUSY`   | Salida    | `TRUE` desde la solicitud hasta su resultado.            |
 | `DONE`   | Salida    | `TRUE` cuando la solicitud terminó sin error.            |
 | `ERROR`  | Salida    | `TRUE` cuando la solicitud falló; `STATUS` dice por qué. |
 | `STATUS` | Salida    | El código de estado de la última solicitud.              |
 
-Un **bloque de solicitud** hace una solicitud por cada flanco de subida de `EN`: los cuatro bloques Modbus, `MQTT_PUBLISH`, `AZURE_DPS_PROV`, `AZURE_EG_PUB`, `AWS_FLEET_PROV` y `SPB_REBIRTH`. Un **bloque de servicio** informa un estado en cada ciclo: `MQTT_CONNECT`, `MQTT_SUBSCRIBE` y `AZURE_C2D_RECV`.
+Un **bloque de solicitud** hace una solicitud por cada flanco ascendente de `EN`: los cuatro bloques Modbus, `MQTT_PUBLISH`, `AZURE_DPS_PROV`, `AZURE_EG_PUB`, `AWS_FLEET_PROV` y `SPB_REBIRTH`. Un **bloque de servicio** informa un estado en cada ciclo: `MQTT_CONNECT`, `MQTT_SUBSCRIBE` y `AZURE_C2D_RECV`.
 
 ### Bloques de solicitud
 
@@ -38,11 +38,11 @@ handler   .  S  p  p  R  .  .  .  .  .  S  p     S inicio, p consulta aún pendi
 
 Los valores son los que lee el programa después de llamar al bloque en ese ciclo. Del ciclo 6 al 8 el resultado se mantiene y no se llama al manejador.
 
-- **Un flanco de subida, una solicitud.** Mientras `EN` sigue en `TRUE` después del resultado, el resultado se mantiene y nada se repite. Un `EN` sostenido no envía un segundo mensaje, no aprovisiona por segunda vez ni escribe un segundo valor. Para repetir la solicitud, deje que `EN` baje al menos un ciclo y súbalo otra vez.
-- **Una solicitud en curso termina.** Si `EN` baja mientras `BUSY` es `TRUE`, la solicitud igual termina y su resultado se muestra durante un ciclo, así que un pulso de un ciclo sirve como disparador. Un flanco de subida mientras `BUSY` es `TRUE` no inicia nada.
+- **Un flanco ascendente, una solicitud.** Mientras `EN` sigue en `TRUE` después del resultado, el resultado se mantiene y nada se repite. Un `EN` sostenido no envía un segundo mensaje, no aprovisiona por segunda vez ni escribe un segundo valor. Para repetir la solicitud, deje que `EN` baje al menos un ciclo y súbalo otra vez.
+- **Una solicitud en curso termina.** Si `EN` baja mientras `BUSY` es `TRUE`, la solicitud igual termina y su resultado se muestra durante un ciclo, así que un pulso de un ciclo sirve como disparador. Un flanco ascendente mientras `BUSY` es `TRUE` no inicia nada.
 - **`EN` en `FALSE` borra `DONE` y `ERROR`.** `STATUS` conserva el código de la última solicitud hasta que empiece la siguiente.
 - **`COMM_RESET` devuelve el bloque a reposo.** `EN`, `BUSY`, `DONE`, `ERROR` y `STATUS` pasan a 0, una solicitud pendiente se suelta y su resultado tardío se descarta en lugar de llegar al siguiente bloque que pida.
-- **El resultado puede llegar en el mismo ciclo** del flanco de subida, sin `BUSY` alguno, cuando la solicitud no necesita espera.
+- **El resultado puede llegar en el mismo ciclo** del flanco ascendente, sin `BUSY` alguno, cuando la solicitud no necesita espera.
 - **Llame al bloque en cada ciclo.** Solo avanza cuando se lo llama.
 
 ### Bloques de servicio
@@ -100,7 +100,7 @@ Estos bloques leen y escriben un dispositivo remoto sin mapeo automático implí
 ### MQTT
 
 - `MQTT_CONNECT` informa el estado de la sesión MQTT que abre la configuración del dispositivo. `CONNECTED` es `TRUE` mientras está activa. El bloque no abre la sesión.
-- `MQTT_PUBLISH` publica `PAYLOAD` en `TOPIC` una vez por cada flanco de subida. `DONE` significa que el cliente aceptó el mensaje para enviarlo. No se espera el acuse de un mensaje QoS 1 o 2.
+- `MQTT_PUBLISH` publica `PAYLOAD` en `TOPIC` una vez por cada flanco ascendente. `DONE` significa que el cliente aceptó el mensaje para enviarlo. No se espera el acuse de un mensaje QoS 1 o 2.
 - `MQTT_SUBSCRIBE` mantiene una suscripción a `TOPIC` y entrega sus mensajes en `PAYLOAD`, con `VALID` durante un ciclo cada uno.
 
 ### Nube

@@ -4,7 +4,7 @@
  * that is not in KNOWN_GAPS, and on a listed gap that now passes, so the list can only shrink.
  *
  *   bun run smoke:journeys                      all journeys
- *   ZPLC_JOURNEY_ONLY=breakpoint bun run ...    the journeys whose name contains the text (no exit judgement)
+ *   ZPLC_JOURNEY_ONLY=breakpoint bun run ...    the journeys whose name contains the text, judged like a full run
  *   ZPLC_JOURNEY_SHARD=k/n bun run ...          shard k of n: journey i of the list runs in shard (i mod n) + 1; the shards together
  *                                               run every journey once, each shard is judged like a full run, and it lists what it ran
  *   ZPLC_JOURNEY_SHOTS=<dir> bun run ...        also save a screenshot of the screen where a journey failed
@@ -82,6 +82,20 @@ export function judge(
       problems.push(`"${name}" ${outcome.status === 'fail' ? 'failed' : 'is not possible'} and is not a known gap`);
   }
   return problems;
+}
+
+/**
+ * What fails a run: every journey it ran is judged, a selection of ZPLC_JOURNEY_ONLY included (cut steps 3 and 11 read the exit),
+ * with the exemptions of KNOWN_GAPS and of the platform; a pattern that selected nothing fails too.
+ */
+export function runProblems(
+  results: Array<{ name: string; outcome: Pick<Outcome, 'status'> }>,
+  only: string | undefined,
+  knownGaps: Record<string, string>,
+  platformLimits: Record<string, string>,
+): string[] {
+  if (only !== undefined && results.length === 0) return [`No journey matches ZPLC_JOURNEY_ONLY=${only}`];
+  return judge(results, knownGaps, platformLimits);
 }
 
 /** The journeys of the run, in their fixed order: the shards are positions in this list. */
@@ -389,7 +403,7 @@ async function main(): Promise<void> {
   const limits = PLATFORM_NOT_POSSIBLE[process.platform] ?? {};
   for (const { name, outcome } of results)
     if (outcome.status === 'not-possible' && limits[name]) console.log(`\nNOT MEASURED on ${process.platform}: ${name}: ${limits[name]}`);
-  const problems = only ? [] : judge(results, KNOWN_GAPS, limits);
+  const problems = runProblems(results, only, KNOWN_GAPS, limits);
   if (problems.length > 0) {
     console.error(`\n${problems.join('\n')}`);
     process.exit(1);

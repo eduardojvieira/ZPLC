@@ -992,7 +992,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-### LNG-004.02 Un punto de parada en un escalon de Ladder
+### LNG-004.02 Un punto de parada en un peldaño de Ladder
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/compiler/debugElements.ts:38` annotateDebugMapElements; `packages/zplc-ide/src/compiler/debugElements.ts:126` breakpointLineElement
