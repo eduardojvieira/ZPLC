@@ -2,6 +2,7 @@
  * The notification list (IDE-021): what the model of `store/notifications.ts` looks like on screen. Presentational only (no
  * store), so it renders in a test without a window.
  */
+import type { CSSProperties } from 'react';
 import { AlertCircle, CheckCircle, CircleSlash, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 
 import type { AppNotification, NotificationStatus } from '../store/notifications';
@@ -39,10 +40,13 @@ function Icon({ status }: { status: NotificationStatus }) {
 
 export function NotificationList({
   items,
+  rightInset = 0,
   onOpenDetails,
   onDismiss,
 }: {
   items: AppNotification[];
+  /** The width in pixels of what stands at the window's right edge (the secondary sidebar), which the stack keeps clear of. */
+  rightInset?: number;
   onOpenDetails: (tab: ConsoleTab) => void;
   onDismiss: (id: string) => void;
 }) {
@@ -51,10 +55,15 @@ export function NotificationList({
   return (
     // The stack stands beside the document's group actions, which end the tab row and are at most 4 rem wide, and is 20 rem
     // wide so that it clears the actions of a centred page at 1920 px (UXV F-041). Under the tab row its Details button would
-    // land on the editor canvas instead.
+    // land on the editor canvas instead. The group actions end where the secondary sidebar begins, so the stack moves left by
+    // that sidebar's width (`rightInset`) and never covers the Assistant, the Inspector or the Guide (UXV F-067).
     <section
       aria-label={t('notifications.label')}
-      className="pointer-events-none fixed right-[4.5rem] top-24 z-50 flex w-80 max-w-[calc(100vw-5.5rem)] flex-col gap-2"
+      style={{ '--notice-inset': `${rightInset}px` } as CSSProperties}
+      className={
+        'pointer-events-none fixed right-[calc(4.5rem+var(--notice-inset))] top-24 z-50 flex w-80 ' +
+        'max-w-[calc(100vw-5.5rem-var(--notice-inset))] flex-col gap-2'
+      }
     >
       {items.map((entry) => {
         const panelKey = PANEL_NAMES[entry.details];

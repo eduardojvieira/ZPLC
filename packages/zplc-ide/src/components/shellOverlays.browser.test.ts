@@ -64,10 +64,13 @@ describe('the notification stack beside a secondary sidebar (UXV F-067)', () => 
         `document.querySelector('[data-notification]') !== null && ` +
           `(document.querySelector('[data-sidebar-kind="secondary"]')?.getBoundingClientRect().width ?? 0) > 100`,
       );
+      // The panel library reports a new size from a ResizeObserver, a frame after the layout that the condition above reads.
+      await app.eval(`new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))`);
       const layout = await app.eval<{ covered: string[]; right: number }>(
         `(() => { const own = document.querySelector('[data-notification]').closest('section'); ` +
           `const stack = own.getBoundingClientRect(); const side = document.querySelector('[data-sidebar-kind="secondary"]'); ` +
-          `const covered = [...side.querySelectorAll('button, [role="tab"], input, select, textarea')].filter((b) => ` +
+          `const covered = [...document.querySelectorAll('button, [role="tab"], input, select, textarea')].filter((b) => ` +
+          `!own.contains(b)).filter((b) => ` +
           `{ const r = b.getBoundingClientRect(); return r.width > 0 && r.left < ` +
           `stack.right && r.right > stack.left && r.top < stack.bottom && r.bottom > stack.top; })` +
           `.map((b) => b.getAttribute('aria-label') ?? b.textContent); ` +
