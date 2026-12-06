@@ -305,8 +305,8 @@ export function collectMeasurement(options: CollectOptions, clippersOf: (box: El
     else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
-  // ponytail: the 3D view does not say where it draws the scene yet; a product hook (a data attribute with the projected box)
-  // turns `unmeasured` into the measure the framing detector judges.
+  // where the 3D view draws the whole scene: the capture writes it on the canvas before it measures (sceneBounds.ts); without it the
+  // scene is `unmeasured`
   const plant = document.querySelector('[data-plant-canvas]');
   let scene: Measurement['scene'] = null;
   if (plant && shown(plant)) {

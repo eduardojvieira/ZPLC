@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { FOV_DEG, fitCamera, type Bounds, type CameraState } from '../../src/plant/view/camera';
 import { detectors } from './detectors';
-import { projectedScene } from './sceneBounds';
+import { SCENE_BOUNDS, projectedScene } from './sceneBounds';
 import type { Measurement } from './measurement';
 
 const bounds: Bounds = { min: [-2, 0, -1], max: [2, 1.5, 1] };
@@ -31,5 +31,7 @@ describe('the opening camera of a 3D view, measured where the scene is drawn (UX
     expect(framing({ ...fitted, distance: fitted.distance / 2 }).map((defect) => defect.kind)).toEqual(['scene-framing']);
     // a corner behind the camera is not drawn in the canvas at all
     expect(framing({ ...fitted, distance: 0.5 }).map((defect) => defect.kind)).toEqual(['scene-framing']);
+    // the page runs the same projection as source
+    expect(() => new Function(`return ${SCENE_BOUNDS}`)).not.toThrow();
   });
 });

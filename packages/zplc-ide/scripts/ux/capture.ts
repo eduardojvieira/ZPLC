@@ -48,6 +48,7 @@ import {
   type Surface,
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
+import { SCENE_BOUNDS } from './sceneBounds';
 import {
   COMMANDS,
   COVERED,
@@ -734,6 +735,8 @@ async function captureCondition(
       throw new Error(`the 3D canvas never showed the scene in the picture of ${name}: ${facts} ${logged}`);
     }
     writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64'));
+    // where the camera of the picture draws the whole scene, for the framing detector (sceneBounds.ts)
+    if (hasCanvas) await app.eval<number>(SCENE_BOUNDS);
     const page = await collect(false);
     const textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
     // the focus pass last, after the picture: focusing can open a tooltip. A key first (Shift, which closes nothing), so that
