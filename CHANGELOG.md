@@ -24,6 +24,9 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- After a crash, the offer to restore modified files shows when each file was kept in the language of the
+  application, and its whole line can be read. The controller view shows its last update time in the language of the
+  application too.
 - Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the
   toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
   region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
@@ -142,6 +145,8 @@ and version when the release is cut (see `RELEASING.md`).
   not fit, and the port types and the hint of a function-block monitor read with enough contrast.
 - On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
   search page, color mode name, admonition titles and new-tab link label read in Spanish.
+- After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
+  flight keeps the focus; otherwise the focus moves to the bar's control as before.
 
 ### Breaking changes
 

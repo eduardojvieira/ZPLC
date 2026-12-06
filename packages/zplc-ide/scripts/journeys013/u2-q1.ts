@@ -59,21 +59,25 @@ async function choose(app: App, query: string, group?: string): Promise<void> {
   else await app.press('Enter');
 }
 
-/** The editor holds the program: the run that follows must save it first (FLW-006). */
-async function breakProgram(app: App): Promise<void> {
+/** Opens the program and returns the edit that breaks it: the run that follows must save it first (FLW-006). */
+async function programBreaker(app: App): Promise<() => Promise<boolean>> {
   await choose(app, 'Conveyor.st', 'files');
-  const program = `monaco.editor.getEditors().map((e) => e.getModel()).find((m) => m?.getValue().includes('BeltCommand := Requested'))`;
+  const program =
+    "monaco.editor.getEditors().map((e) => e.getModel()).find((m) => /BeltCommand := (Requested|FALSE;)/.test(m?.getValue() ?? ''))";
   await app.until(
     'the program in the editor',
     async () =>
       (await app.eval<boolean>(`(async () => { const monaco = await ${MONACO_MODULE}; return Boolean(${program}); })()`)) || undefined,
   );
-  const broken = await app.eval<boolean>(
-    `(async () => { const monaco = await ${MONACO_MODULE}; const model = ${program}; const text = model.getValue(); ` +
-      `const next = text.replace('BeltCommand := Requested AND NOT Faulted;', 'BeltCommand := FALSE;'); model.setValue(next); ` +
-      `return next !== text; })()`,
-  );
-  assert(broken, 'The journey could not edit the program in the editor');
+  // Idempotent: the editor can hand back the file's text over an edit made before it was ready (as in U2-T2), so the wait
+  // below applies it again until the run sees it (nightly-quality 47613945745, Windows).
+  return () =>
+    app.eval<boolean>(
+      `(async () => { const monaco = await ${MONACO_MODULE}; const model = ${program}; if (!model) return false; ` +
+        `const text = model.getValue(); if (text.includes('BeltCommand := FALSE;')) return true; ` +
+        `const next = text.replace('BeltCommand := Requested AND NOT Faulted;', 'BeltCommand := FALSE;'); model.setValue(next); ` +
+        `return next !== text; })()`,
+    );
 }
 
 /** Journeys of task U2-Q1 (plan-u2.md): the closing path of milestone U2, once, in the real application. */
@@ -103,10 +107,13 @@ export const journeysU2Q1: Journey[] = [
       );
 
       // break the program, run all: the run saves it and a test fails
-      await breakProgram(app);
-      await app.until('the earlier result to be older than the sources', async () =>
-        (await rowStatus(app, paths[1]!)).includes('Older than the sources') ? true : undefined,
-      );
+      const breakProgram = await programBreaker(app);
+      assert(await breakProgram(), 'The journey could not edit the program in the editor');
+      await app.until('the earlier result to be older than the sources', async () => {
+        if ((await rowStatus(app, paths[1]!)).includes('Older than the sources')) return true;
+        await breakProgram();
+        return undefined;
+      });
       await app.click(button('Run all'), 'Run all');
       await app.until(
         'a test to fail on the broken program',
