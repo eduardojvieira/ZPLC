@@ -7276,7 +7276,7 @@ export const JOURNEYS: Journey[] = [
         });
       await reach(
         'the switch of Start',
-        `el.getAttribute('role') === 'switch' && /^Start/.test(el.getAttribute('aria-label') ?? el.textContent ?? '')`,
+        `el.getAttribute('role') === 'switch' && /(^|\\.)Start\\b/.test(el.getAttribute('aria-label') ?? el.textContent ?? '')`,
         'Tab',
         10,
       );
