@@ -34,11 +34,11 @@ import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
-function forceHint(state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
-  if (forcesUnconfirmed) return 'Force state unconfirmed. Reconnect and verify before operating.';
-  if (state === WATCH_FORCE_STATE.FORCED) return 'Forced until cleared';
-  if (!forceable) return 'Waiting for the first value of this variable';
-  return 'Force current value';
+function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
+  if (forcesUnconfirmed) return t('workbench.watch.forceUnconfirmed');
+  if (state === WATCH_FORCE_STATE.FORCED) return t('panel.watch.forceHint.forced');
+  if (!forceable) return t('panel.watch.forceHint.waiting');
+  return t('panel.watch.forceHint.force');
 }
 
 /**
@@ -596,7 +596,7 @@ export function DebugWatchPanel({
                       {result.forceEntry?.state === WATCH_FORCE_STATE.UNCONFIRMED ? (
                         <span className="font-medium text-[var(--color-accent-yellow)]">{t('workbench.watch.unconfirmed')}</span>
                       ) : (
-                        <Tooltip content={forceHint(result.forceEntry?.state, forcesUnconfirmed, forceable)}>
+                        <Tooltip content={forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable)}>
                           <Checkbox
                             label={t('workbench.watch.forcePath', { path })}
                             hideLabel
