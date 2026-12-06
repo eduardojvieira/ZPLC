@@ -262,7 +262,7 @@ describe('bundled example projects', () => {
         (usesCommunicationBlocks(rootOf(name)) ? itNativeLoopback : itNative)(
           'passes every scenario under tests/ on the native runtime',
           async () => {
-            const result = await withNativeRuntime(() => testsRun(rootOf(name)));
+            const result = await withNativeRuntime(() => testsRun(rootOf(name), { timeoutMs: scaleTime(30_000) }));
             expect(result.evidence.diagnostics).toEqual([]);
             expect(result.ok).toBe(true);
           },
