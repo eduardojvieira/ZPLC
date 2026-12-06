@@ -46,8 +46,7 @@ and version when the release is cut (see `RELEASING.md`).
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the
-  application, and its whole line can be read. The controller view shows its last update time in the language of the
-  application too.
+  application, and its whole line can be read.
 - Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the
   toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
   region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
@@ -250,6 +249,27 @@ are accepted as before.
   machine has no WebGL 2 (manual evidence).
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
   from a client outside ZPLC. This is a decision of this release, not a measurement.
+- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
+  beside it: a button at the top right of the document, the toolbar or the simulation badge. Dismiss the notice
+  to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures in development
+  and of the packaged application on Linux).
+- In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
+  title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
+  host (seen in screen captures, not measured).
+- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them yet; the plant response
+  time is shown in the status bar. Left to 2.2. This is a statement of a limit, not a measurement: no board was measured.
+- A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
+  and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
+- The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
+  Evidence: host (read in the code; the screen captures find no way to open it).
+- With the Simulation target, the Terminal says "Use the shared connection from the toolbar" beside its own
+  **Connect**, while in simulation the toolbar has no **Connect**. Left to 2.2. Evidence: host (screen captures).
+- A few names differ for the same thing: the breadcrumb of Network and Target says "Device" and Plant map has none,
+  Project settings says **Save config** where the editors say **Save configuration**, and the Learn home offers
+  **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
+- In the plant lessons, the document under the 3D view lists the fault controls and the item controls before the status
+  line, so in the fault lessons they take more room than the plant. Left to 2.2. Evidence: host (screen captures of the
+  packaged application on Linux).
 
 ### Details for contributors
 
