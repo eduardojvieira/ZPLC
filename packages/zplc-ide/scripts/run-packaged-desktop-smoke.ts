@@ -116,6 +116,8 @@ export function isReloadOrDevToolsAccelerator(accelerator: string): boolean {
 
 /** What exists only in a build made for the suite (VF-008): a released installer contains none of it. */
 export const DEV_ONLY_VARIABLE = 'ZPLC_SMOKE_FOLDER_ANSWER_FILE';
+/** Every variable of a test hook that only a build made for the suite reads: the folder dialog answer and the update feed answer. */
+export const DEV_ONLY_VARIABLES = [DEV_ONLY_VARIABLE, 'ZPLC_SMOKE_UPDATE_ANSWER_FILE'] as const;
 const DEV_ONLY_MODULE = /(^|\/)devFolderDialogHook\.js(\.map)?$/;
 
 /** The archive of the app inside an unpacked package, given the executable that discoverPackagedExecutable found. */
@@ -147,10 +149,9 @@ export function listAsarFiles(asar: Uint8Array): string[] {
 export function assertAsarHasNoDevOnlyCode(asar: Uint8Array): void {
   const modules = listAsarFiles(asar).filter((file) => DEV_ONLY_MODULE.test(file));
   assert(modules.length === 0, `Packaged app.asar contains the dev-only folder dialog hook module: ${modules.join(', ')}`);
-  assert(
-    !Buffer.from(asar.buffer, asar.byteOffset, asar.byteLength).includes(DEV_ONLY_VARIABLE),
-    `Packaged app.asar contains ${DEV_ONLY_VARIABLE}: the folder dialog test hook shipped.`,
-  );
+  const bytes = Buffer.from(asar.buffer, asar.byteOffset, asar.byteLength);
+  for (const variable of DEV_ONLY_VARIABLES)
+    assert(!bytes.includes(variable), `Packaged app.asar contains ${variable}: a test hook of the suite shipped.`);
 }
 
 async function freePort(): Promise<number> {

@@ -119,6 +119,11 @@ and version when the release is cut (see `RELEASING.md`).
 - The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
   11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
   the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
+- Every text of a Ladder function box and function block is at the 11 px floor too, in the editor and in **Learn**. A
+  function box draws every operand, one a row or in two or three columns for a REPLACE or a MUX, and in debug a block
+  draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
+  written whole or in E notation (`1.2E7`). A name too long for its room keeps its start and its end (`Valve…ut1A`), so
+  two names that differ near the end stay apart.
 - In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
   start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
   Spanish. Only the screen changes: the scene file keeps every name as it was saved.

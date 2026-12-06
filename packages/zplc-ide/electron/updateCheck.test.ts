@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   UPDATE_CHECK_LIMITS,
   UPDATE_CHECK_URL,
   checkForUpdate,
+  checkForUpdateInHost,
   compareVersions,
   parseLatestRelease,
   type UpdateFetch,
@@ -126,5 +130,54 @@ describe('update check (IDE-010)', () => {
     expect(parseUpdateCheckResult({ status: 'unavailable', current: '2.0.0' })).not.toBeNull();
     expect(parseUpdateCheckResult({ status: 'other' })).toBeNull();
     expect(parseUpdateCheckResult(null)).toBeNull();
+  });
+});
+
+describe('the update check of the host and the feed stub of the capture harness', () => {
+  const stubbed = { tag_name: 'v9.9.9', html_url: 'https://github.com/eduardojvieira/ZPLC/releases/tag/v9.9.9' };
+  const withStub = async (isPackaged: boolean, env: Record<string, string | undefined>) => {
+    const asked: string[] = [];
+    const result = await checkForUpdateInHost({
+      isPackaged,
+      env,
+      currentVersion: '2.1.0',
+      fetch: async (url, init) => {
+        asked.push(url);
+        return answer(release('v2.0.0'))(url, init);
+      },
+    });
+    return { result, asked };
+  };
+
+  it('a packaged build asks the real feed even when the variable names a stub', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'zplc-update-stub-'));
+    const file = join(folder, 'feed.json');
+    writeFileSync(file, JSON.stringify(stubbed));
+    try {
+      const { result, asked } = await withStub(true, { ZPLC_SMOKE_UPDATE_ANSWER_FILE: file });
+      expect(asked).toEqual([UPDATE_CHECK_URL]);
+      expect(result.status).toBe('current');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('a development host without the variable asks the real feed', async () => {
+    const { result, asked } = await withStub(false, {});
+    expect(asked).toEqual([UPDATE_CHECK_URL]);
+    expect(result.status).toBe('current');
+  });
+
+  it('a development host under the harness reads the stubbed answer and never asks the network', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'zplc-update-stub-'));
+    const file = join(folder, 'feed.json');
+    writeFileSync(file, JSON.stringify(stubbed));
+    try {
+      const { result, asked } = await withStub(false, { ZPLC_SMOKE_UPDATE_ANSWER_FILE: file });
+      expect(asked).toEqual([]);
+      expect(result).toEqual({ status: 'available', current: '2.1.0', latest: '9.9.9', url: stubbed.html_url });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
