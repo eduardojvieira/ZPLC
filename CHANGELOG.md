@@ -127,6 +127,8 @@ and version when the release is cut (see `RELEASING.md`).
 - In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
   start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
   Spanish. Only the screen changes: the scene file keeps every name as it was saved.
+- On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
+  search page, color mode name, admonition titles and new-tab link label read in Spanish.
 
 ### Breaking changes
 
