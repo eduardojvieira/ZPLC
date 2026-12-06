@@ -35,7 +35,7 @@ Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra
 
 **Practicar** cierra la página de lectura y prepara el entorno de trabajo para el ejercicio; si el proyecto de la lección aún no está abierto, primero lo abre. Esa preparación es la **disposición de la lección**:
 
-- el programa inicial de la lección se abre en el área del editor;
+- el programa del proyecto inicial de la lección se abre en el área del editor;
 - el documento de la planta se abre a su lado cuando la lección tiene una planta o una escena;
 - la barra lateral secundaria muestra la guía, salvo cuando la ventana mide 1100 píxeles de ancho o menos, o mientras el editor está maximizado.
 

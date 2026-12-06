@@ -112,7 +112,7 @@ Un nodo Sparkplug B publica `NBIRTH` después de conectarse, con número de secu
 
 ## Use los bloques de función en su lugar
 
-`MQTT_CONNECT` informa el estado de la sesión que abre la configuración del dispositivo (no la abre). `MQTT_PUBLISH` envía un mensaje a un tema por cada flanco de subida de `EN`. `MQTT_SUBSCRIBE` mantiene una suscripción y entrega sus mensajes.
+`MQTT_CONNECT` informa el estado de la sesión que abre la configuración del dispositivo (no la abre). `MQTT_PUBLISH` envía un mensaje a un tema por cada flanco ascendente de `EN`. `MQTT_SUBSCRIBE` mantiene una suscripción y entrega sus mensajes.
 
 ```st runnable expect="Failed=TRUE Code=3" scans=3 scan_ms=10
 PROGRAM Alarm
@@ -132,7 +132,7 @@ La comprobación de la documentación ejecuta este programa en el runtime nativo
 
 Los bloques siguen el único handshake de los doce bloques de comunicación ([Bloques de función de comunicación](../runtime/communication-function-blocks.md#el-handshake)):
 
-- `MQTT_PUBLISH` envía un mensaje por cada flanco de subida de `EN`. Mientras `EN` sigue en TRUE después del resultado, el resultado se mantiene y no se envía nada más. Deje que `EN` baje un ciclo para enviar otro. Una solicitud en curso termina aunque `EN` baje.
+- `MQTT_PUBLISH` envía un mensaje por cada flanco ascendente de `EN`. Mientras `EN` sigue en TRUE después del resultado, el resultado se mantiene y no se envía nada más. Deje que `EN` baje un ciclo para enviar otro. Una solicitud en curso termina aunque `EN` baje.
 - `DONE` significa que el cliente aceptó el mensaje para enviarlo. No se espera el acuse de un mensaje QoS 1 o 2.
 - Una publicación sin resultado a los 5 s es `ERROR` con `STATUS` 2, y un resultado tardío se descarta. Un mensaje que estaba encolado cuando cayó la sesión se marca como fallido y no se envía en la sesión siguiente.
 - `MQTT_CONNECT`, `MQTT_SUBSCRIBE` y `AZURE_C2D_RECV` son bloques de servicio. Mientras `EN` es TRUE informan el estado de la sesión en cada ciclo, y una sesión perdida es `ERROR` con `STATUS` 4 en el ciclo siguiente a aquel en que el cliente lo detecta (dentro del intervalo de keep-alive en una pérdida silenciosa). `VALID` de `MQTT_SUBSCRIBE` es TRUE durante exactamente un ciclo por cada mensaje nuevo, y `PAYLOAD` conserva el último.

@@ -10,6 +10,7 @@ import {
   PLATFORM_NOT_POSSIBLE,
   selectJourneys,
   shardJourneys,
+  runProblems,
 } from './run-journeys';
 import { bypassingWaits } from './journeysWaitScan';
 import { CAP_MARGIN_MS, JOURNEY_TIME_FACTOR, journeyFactor, scaleWait, waitBound, waitFor, waiting } from './journeyTiming';
@@ -235,5 +236,45 @@ describe('the cap of one journey', () => {
     expect(
       layoutLine({ inner: [1440, 900], dpr: 1, primaryVisible: true, secondaryVisible: false, primary: 280, secondary: 0, group: 1100 }),
     ).toBe('  layout 1440x900@1 primary(visible)=280 secondary(hidden)=0 group=1100');
+  });
+});
+
+describe('the verdict of a run with ZPLC_JOURNEY_ONLY (cut steps 3 and 11 rely on its exit)', () => {
+  const notPossible = { status: 'not-possible' } as const;
+  test('a selected journey that fails or is not possible fails the run', () => {
+    expect(runProblems([{ name: 'a', outcome: fail }], 'a', {}, {})).toEqual(['"a" failed and is not a known gap']);
+    expect(runProblems([{ name: 'a', outcome: notPossible }], 'a', {}, {})).toEqual(['"a" is not possible and is not a known gap']);
+  });
+
+  test('a selected known gap or platform limit keeps its exemption', () => {
+    expect(runProblems([{ name: 'known gap', outcome: fail }], 'known', gaps, {})).toEqual([]);
+    expect(runProblems([{ name: 'b', outcome: notPossible }], 'b', {}, { b: 'no WebGL 2' })).toEqual([]);
+  });
+
+  test('a selection whose journeys all pass exits clean', () => {
+    expect(
+      runProblems(
+        [
+          { name: 'a', outcome: pass },
+          { name: 'ab', outcome: pass },
+        ],
+        'a',
+        {},
+        {},
+      ),
+    ).toEqual([]);
+  });
+
+  test('a pattern that selects nothing fails with the pattern named', () => {
+    expect(runProblems([], 'nothing', {}, {})).toEqual(['No journey matches ZPLC_JOURNEY_ONLY=nothing']);
+  });
+
+  test('a full run is judged as before', () => {
+    const results = [
+      { name: 'a', outcome: pass },
+      { name: 'known gap', outcome: pass },
+      { name: 'c', outcome: fail },
+    ];
+    expect(runProblems(results, undefined, gaps, {})).toEqual(judge(results, gaps, {}));
   });
 });

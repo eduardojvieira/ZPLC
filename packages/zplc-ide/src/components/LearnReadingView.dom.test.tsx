@@ -118,6 +118,39 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(buttons[0]!)).toBe(true);
   });
 
+  it('Shift+Tab from the first control wraps to the last', async () => {
+    const { user } = await open(WITH.id);
+    const buttons = dom.within(dialog()!).getAllByRole('button');
+    buttons[0]!.focus();
+    await user.tab({ shift: true });
+    expect(isFocused(buttons[buttons.length - 1]!)).toBe(true);
+  });
+
+  it('Tab and Shift+Tab never leave the view from a radio group at its end', async () => {
+    const QUIZ =
+      "```quiz\nquestion: What is read at rest?\noptions:\n  - { text: 'TRUE', correct: true, feedback: 'Yes.' }\n" +
+      "  - { text: 'FALSE', feedback: 'No.' }\n```";
+    (WITH as { reading?: unknown }).reading = { ...PAGE, en: `## Hello page\n\n${QUIZ}` };
+    const { user } = await open(WITH.id);
+    const view = dialog()!;
+    // The page's own links are text (readingMarkdown), so the radio group of a quiz is what can end it.
+    const radio = dom.within(view).getByRole('radio', { name: 'TRUE' });
+    for (const shift of [false, true]) {
+      radio.focus();
+      for (let press = 0; press < 8; press += 1) {
+        await user.tab({ shift });
+        expect(view.contains(document.activeElement)).toBe(true);
+      }
+    }
+    // Check is disabled until an answer is chosen, so TRUE is the last stop: Tab wraps to Back, Shift+Tab reaches Practice.
+    radio.focus();
+    await user.tab();
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.back') }))).toBe(true);
+    radio.focus();
+    await user.tab({ shift: true });
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.practice') }))).toBe(true);
+  });
+
   it('LRN-039 the lesson panel offers Read again, which reopens the page', async () => {
     const { user } = await open(WITH.id);
     await user.keyboard('{Escape}');

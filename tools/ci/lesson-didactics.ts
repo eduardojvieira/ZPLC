@@ -15,7 +15,10 @@
 //               whole words, any case, both languages
 //   order       in courseOrder no lesson comes before the lesson that explains an idea it practises (tools/ci/lesson-ideas.json)
 //   glossary    no learner text uses a synonym the glossary rules out (tools/ci/glossary-terms.json: one term per concept and language);
-//               a forbidden word right before a {{ui:<key>}} placeholder names a Studio control ("el botón {{ui:learn.check}}")
+//               a forbidden word right before a {{ui:<key>}} placeholder names a Studio control ("el botón {{ui:learn.check}}").
+//               The same rule covers the Spanish docs pages and the Spanish UI catalogue (docsGlossaryProblems), but for a term
+//               marked `"docs": false`, an English term inside generated text (it quotes English sources) and a phrase of the
+//               term's `allowed` list, where the word has another meaning ("respuesta al escalón")
 //   reading-parts  each reading page that exists has an image or a timing, ld-figure or ld-try block, a quiz block and the level-2
 //               headings "Worked example" and "Common mistakes" ("Ejemplo resuelto", "Errores comunes") (CRS-014)
 //   answer      for ST and IL, the candidates are each code line the solution adds to the starter (a line of one word such as VAR
@@ -45,9 +48,10 @@
 // "User FUNCTION" is `user-function`, "AND, OR, XOR, NOT on BYTE, WORD, DWORD" is `and-or-xor-not-on-byte-word-dword`.
 // The baseline (tools/ci/lesson-didactics-baseline.json) is the ratchet: today's known offences. A fixed lesson must leave it.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 import { learnEn, learnEs } from '../../packages/zplc-ide/src/i18n/catalog/learn';
+import { es } from '../../packages/zplc-ide/src/i18n/es';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course';
 import { uiLabel, type LessonText } from '../../packages/zplc-ide/src/learn/lessonPackage';
 import { tablesOf } from '../../packages/zplc-ide/scripts/learn/signal-table';
@@ -61,6 +65,7 @@ const TERMS_FILE = join(import.meta.dir, 'glossary-terms.json');
 const EXCEPTIONS_FILE = join(import.meta.dir, 'lesson-answer-exceptions.json');
 const GROWS_EXCEPTIONS_FILE = join(import.meta.dir, 'lesson-grows-exceptions.json');
 const MATRIX_FILE = join(ROOT, 'specs/012-zplc-2-1-plant-simulation/course-l7-support.md');
+const SPANISH_DOCS = 'docs/i18n/es/docusaurus-plugin-content-docs/current';
 const GLOSSARY_PAGES = {
   en: join(ROOT, 'docs/docs/learn/glossary.md'),
   es: join(ROOT, 'docs/i18n/es/docusaurus-plugin-content-docs/current/learn/glossary.md'),
@@ -110,6 +115,10 @@ export interface Term {
   forbidden: { en: string[]; es: string[] };
   /** false: the glossary page has no row for it yet, so its terms are not cross-checked against the page. */
   glossary?: boolean;
+  /** false: the docs and the catalogue use a forbidden word for another concept, so only the lessons are checked for it. */
+  docs?: boolean;
+  /** Phrases of the docs where a forbidden word means another concept ("respuesta al escalón": a step, not a rung). */
+  allowed?: { es?: string[] };
 }
 export interface Ideas {
   ideas: Record<string, { explainedBy: string }>;
@@ -477,6 +486,88 @@ export function renderTable(rows: readonly Row[], constructs: readonly string[] 
   ].join('\n');
 }
 
+/** A Spanish page or catalogue to scan for forbidden glossary synonyms, as repository-relative path and text. */
+export interface SpanishText {
+  path: string;
+  text: string;
+}
+
+/** The Spanish docs pages (but the glossary page, which names the ruled-out synonyms) and the Spanish UI catalogue. */
+export function loadSpanishTexts(): SpanishText[] {
+  const docs = join(ROOT, SPANISH_DOCS);
+  const pages = readdirSync(docs, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.mdx?$/.test(file))
+    .map((file) => join(docs, file))
+    .filter((file) => file !== GLOSSARY_PAGES.es)
+    .sort()
+    .map((file) => ({ path: relative(ROOT, file).split(sep).join('/'), text: readFileSync(file, 'utf8') }));
+  const catalogue = Object.entries(es).map(([key, value]) => ({ path: `packages/zplc-ide/src/i18n/es.ts ${key}`, text: value }));
+  return [...pages, ...catalogue];
+}
+
+/** The glossary rule beyond the lessons: each forbidden Spanish synonym in the Spanish docs pages and UI catalogue. */
+export function docsGlossaryProblems(files: readonly SpanishText[], terms: readonly Term[]): string[] {
+  return files.flatMap((file) => {
+    const generated = generatedLines(file.text);
+    return docsProse(file.text)
+      .split('\n')
+      .flatMap((line, index) =>
+        terms
+          .filter((term) => term.docs !== false)
+          .flatMap((term) =>
+            term.forbidden.es
+              .filter((word) => hasWord(withoutAllowed(line, term), word) && !(generated.has(index) && isEnglishTerm(word, term)))
+              .map((word) => `${file.path}:${index + 1}: "${word}" (${term.concept}, use "${term.es}")`),
+          ),
+      );
+  });
+}
+
+/** The line without the phrases where a forbidden word has another meaning (`allowed`: "respuesta al escalón" is a step). */
+const withoutAllowed = (line: string, term: Term): string =>
+  (term.allowed?.es ?? []).reduce((rest, phrase) => rest.replace(new RegExp(escape(phrase), 'giu'), ' '), line);
+
+/** A forbidden Spanish synonym that is the English term itself ("scan", "rungs"), not a Spanish word ("ciclo de scan"). */
+const isEnglishTerm = (word: string, term: Term): boolean => word.toLowerCase().startsWith(term.en.split(' ')[0]!.toLowerCase());
+
+/**
+ * The 0-based lines a generator wrote: between the GENERATED markers, or the whole page when its front matter is tagged
+ * `generated`. A generated reference quotes the English comments of its source, so an English term there is a quotation.
+ */
+const generatedLines = (markdown: string): Set<number> => {
+  const lines = markdown.split('\n');
+  const frontMatter = /^---\n([\s\S]*?)\n---\n/.exec(markdown)?.[1] ?? '';
+  if (/^tags:.*\bgenerated\b/m.test(frontMatter) && !lines.some((line) => line.includes('>>> GENERATED'))) {
+    return new Set(lines.keys());
+  }
+  const inside = new Set<number>();
+  let open = false;
+  lines.forEach((line, index) => {
+    if (line.includes('>>> GENERATED')) open = true;
+    if (open) inside.add(index);
+    if (line.includes('<<< END GENERATED')) open = false;
+  });
+  return inside;
+};
+
+/**
+ * The prose of a page, line for line: front matter, fenced code, inline code, link targets, comments, a quoted test title
+ * (`- name.test.ts: title`, kept in English) and a `{placeholder}` become blank, so a code identifier, a file name or a
+ * note to the author is not read as a word.
+ */
+const docsProse = (markdown: string): string => {
+  const blank = (match: string): string => match.replace(/[^\n]/g, ' ');
+  return markdown
+    .replace(/^---\n[\s\S]*?\n---\n/, blank)
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, blank)
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, blank)
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/`[^`\n]*`/g, blank)
+    .replace(/\]\([^)\n]*\)/g, blank)
+    .replace(/^(\s*- )[\w.-]+\.test\.tsx?: .*$/gm, blank)
+    .replace(/\{[\w.]+\}/g, blank);
+};
+
 /** The rows of the glossary table's two columns, lower-cased, for the cross-check of glossary-terms.json. */
 const glossaryCells = (markdown: string): string =>
   markdown
@@ -651,7 +742,7 @@ if (import.meta.main) {
   const { input, glossary, problems: loading, matrix } = loadInput();
   const rows = evaluate(input);
   const constructs = unexplainedConstructs(matrix, input.ideas);
-  const mapping = [...loading, ...mappingProblems(input, glossary)];
+  const mapping = [...loading, ...mappingProblems(input, glossary), ...docsGlossaryProblems(loadSpanishTexts(), input.terms)];
   if (flag === '--write') {
     writeFileSync(TABLE_FILE, renderTable(rows, constructs));
     console.log(`wrote ${TABLE_FILE}`);

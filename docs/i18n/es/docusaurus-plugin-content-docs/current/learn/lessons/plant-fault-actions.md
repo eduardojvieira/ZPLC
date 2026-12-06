@@ -43,7 +43,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección provoca un sensor atascado en una planta simulada con una transferencia de cadenas y tres contenedores; una placa del estudiante no tiene esa planta, y la escena la aporta junto con la acción de fallo. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
+La lección provoca un sensor atascado en una planta simulada con una transferencia de cadenas y tres contenedores; una placa del estudiante no tiene esa planta, y la escena la aporta junto con la acción de falla. Complétela en Simulación, donde la escena y sus piezas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-fault-actions <<< */}
 

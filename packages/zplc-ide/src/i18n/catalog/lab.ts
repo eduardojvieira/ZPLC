@@ -119,7 +119,7 @@ export const labEs: Record<keyof typeof labEn, string> = {
   'plant.mappingOption': '{plant} · {lesson}',
   'plant.unavailable.noSimulation': 'Inicie la simulación para ejecutar una planta en lazo cerrado.',
   'plant.unavailable.noMapping':
-    'Ninguna asignación de planta corresponde al programa cargado. Abra una lección que nombre una planta y ejecute su programa inicial.',
+    'Ninguna asignación de planta corresponde al programa cargado. Abra una lección que nombre una planta y ejecute su proyecto inicial.',
   'plant.play': 'Reanudar',
   'plant.pause': 'Pausar la planta',
   'plant.step': 'Avanzar un ciclo',
