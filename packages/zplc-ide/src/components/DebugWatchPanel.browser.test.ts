@@ -1,0 +1,71 @@
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { browserApp, closeBrowserApp } from '../test/browser';
+
+// With a force held, the force banner took the room of the Watch list at the default height of the results panel: its
+// scrolling box was 9 px tall and no scroll brought the forced row into view (F-092). Only a browser engine lays it out.
+setDefaultTimeout(180_000);
+afterAll(closeBrowserApp);
+
+const ST = 'PROGRAM Motor\nVAR Start : BOOL; END_VAR\nEND_PROGRAM\n';
+
+/** One watched variable, Start, forced to FALSE in a simulation. */
+const SEED =
+  `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ ` +
+  `isConsoleCollapsed: false, activeConsoleTab: 'watch', debug: { ...s.debug, mode: 'simulate', debugMap: { version: '1.0.0', ` +
+  `programName: 'Motor', compilerVersion: '1.5.0', generatedAt: '2026-03-16T00:00:00Z', pou: { Motor: { type: 'PROGRAM', ` +
+  `entryPoint: 0, vars: { Start: { addr: 0, type: 'BOOL', region: 'IPI', size: 1, bitOffset: 0, tags: {} } }, sourceMap: [], ` +
+  `breakpoints: [] } }, memoryLayout: { ipiBase: 0, ipiSize: 4096, opiBase: 4096, opiSize: 4096, workBase: 8192, workSize: 8192, ` +
+  `retainBase: 16384, retainSize: 4096, codeBase: 20480, codeSize: 128 } }, watchVariables: ['Start'], ` +
+  `liveValues: new Map([['Start', false]]), forcedValues: new Map([['Start', { path: 'Start', address: 0, type: 'BOOL', ` +
+  `bytesHex: '00', state: 'forced' }]]), forcesUnconfirmed: false } }); return true; })`;
+
+/**
+ * Where the forced row of the Watch table, or its force box, lies outside a box that clips it (an ancestor with overflow other than
+ * visible, less the sticky head of the table) or outside the window, once the row was scrolled into view; empty when both show.
+ */
+const clipped = (): string[] => {
+  const row = document.querySelector('[data-forced="true"]')?.closest('tr');
+  const box = row?.querySelector('input[type="checkbox"]');
+  if (!row || !box) return ['no forced row'];
+  row.scrollIntoView({ block: 'nearest' });
+  const views: Array<{ name: string; top: number; bottom: number }> = [{ name: 'window', top: 0, bottom: innerHeight }];
+  for (let e = row.parentElement; e; e = e.parentElement) {
+    if (getComputedStyle(e).overflowY === 'visible') continue;
+    const at = e.getBoundingClientRect();
+    const head = e.querySelector('thead')?.getBoundingClientRect();
+    const covered = head && head.top <= at.top + 1 ? head.bottom - at.top : 0;
+    views.push({
+      name: `${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 2).join('.')}`,
+      top: at.top + covered,
+      bottom: at.bottom,
+    });
+  }
+  return [row, box].flatMap((element) => {
+    const at = element.getBoundingClientRect();
+    const name = element === row ? 'row' : 'force box';
+    return views
+      .filter((view) => at.height === 0 || at.top < view.top - 1 || at.bottom > view.bottom + 1)
+      .map(
+        (view) =>
+          `${name} ${Math.round(at.top)}-${Math.round(at.bottom)} outside ${view.name} ${Math.round(view.top)}-${Math.round(view.bottom)}`,
+      );
+  });
+};
+
+describe('the Watch list with a force held (F-092)', () => {
+  for (const [width, height, locale] of [
+    [1024, 768, 'es'],
+    [1440, 900, 'en'],
+    [1440, 900, 'es'],
+  ] as const) {
+    test(`F-092 the forced row and its force box show in the Watch list at ${width} by ${height} in ${locale}`, async () => {
+      const app = await browserApp();
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await app.open({ name: 'main.st', language: 'ST', content: ST }, locale);
+      await app.eval(SEED);
+      await app.until('the forced row', `document.querySelector('[data-forced="true"]') !== null`);
+      await Bun.sleep(300); // the layout of the panel
+      expect(await app.eval<string[]>(`(${clipped.toString()})()`)).toEqual([]);
+    });
+  }
+});
