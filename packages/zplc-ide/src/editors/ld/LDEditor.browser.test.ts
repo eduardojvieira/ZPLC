@@ -288,3 +288,23 @@ describe('the Ladder editor publishes its selection (SHL-009)', () => {
     );
   });
 });
+
+describe('the Ladder editor header in a narrow editor (UXV-004)', () => {
+  test('Fit to view and Add rung stay whole inside the editor when the editor is narrower than its header', async () => {
+    const app = await browserApp();
+    for (const locale of ['en', 'es'] as const) {
+      await app.open({ name: 'main.ld.json', language: 'LD', content: BLINKY }, locale);
+      const fit = translatorFor(locale).t('editor.fit.button');
+      const out = await app.eval<string[]>(
+        `(async () => { const region = document.querySelector('[data-ld-cursor-at], [aria-keyshortcuts="F1"][role="region"]'); ` +
+          `region.style.flex = 'none'; region.style.width = '400px'; await new Promise((r) => requestAnimationFrame(() => ` +
+          `requestAnimationFrame(r))); const fit = [...region.querySelectorAll('button')].find((b) => b.textContent.trim() === ` +
+          `${JSON.stringify(fit)}); const area = fit.parentElement.closest('.overflow-hidden'); ` +
+          `const edge = area.getBoundingClientRect(); ` +
+          `return [...fit.parentElement.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return ` +
+          `r.right > edge.right + 0.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.textContent.trim()); })()`,
+      );
+      expect({ locale, out }).toEqual({ locale, out: [] });
+    }
+  });
+});

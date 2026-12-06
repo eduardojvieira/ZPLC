@@ -44,7 +44,8 @@ export function Quiz({ data }: { data: QuizData }) {
             aria-checked={chosen === index}
             tabIndex={index === tabbable ? 0 : -1}
             variant={chosen === index ? 'primary' : 'secondary'}
-            className={cx('text-left')}
+            // a long answer wraps inside the section rather than running out of it (UXV spill)
+            className={cx('h-auto max-w-full py-1 text-left whitespace-normal')}
             onClick={() => choose(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
