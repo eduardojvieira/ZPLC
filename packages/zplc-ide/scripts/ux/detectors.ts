@@ -22,7 +22,7 @@
  *                      measured at all). A short text (up to 3 words) is a label: it is judged whole, as it reads, except
  *                      that one equal to an identifier the lesson declares (identifiers.ts) is that identifier when it is
  *                      in the lesson's reading or a lesson table; in the app's chrome it is a label, except a program, POU or
- *                      file name of the lesson's projects (the place bar shows `Rack` of src/Rack.st). In a sentence (4 words
+ *                      file name of the lesson's projects in the place bar or an editor tab (`Rack` of src/Rack.st). In a sentence (4 words
  *                      or more) a declared identifier and an ALL-CAPS or CamelCase token are words of neither language: they
  *                      are taken out of the sentence and of the catalogue's strings alike before the two are compared
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
@@ -288,6 +288,9 @@ const ancestry = (elements: ElementMeasure[], element: ElementMeasure): ElementM
 const inLessonContent = (elements: ElementMeasure[], element: ElementMeasure) =>
   ['td', 'th'].includes(tagOf(element)) ||
   ancestry(elements, element).some(({ name }) => /\[data-(reading-page|reading-block|learn-reading)\b/.test(name));
+/** Where the app's chrome shows a program or file name as a name: the place bar and the editor tabs. */
+const showsNames = (elements: ElementMeasure[], element: ElementMeasure) =>
+  ancestry(elements, element).some(({ name }) => /\[data-place-bar\]|#editor-tab-/.test(name));
 const NO_IDENTIFIERS: ReadonlySet<string> = new Set();
 const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers, names = NO_IDENTIFIERS) => {
   const raw = foreign(catalogs, locale);
@@ -298,8 +301,13 @@ const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers, na
     const { text } = element;
     if (!matches(raw, text)) return false;
     // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content, or a program or file name
-    if (text.trim().split(/\s+/).length < 4)
-      return !(names.has(text.trim()) || (words.has(text.trim()) && inLessonContent(elements, element)));
+    // where the app shows names (the place bar, an editor tab)
+    const label = text.trim();
+    if (label.split(/\s+/).length < 4)
+      return !(
+        (names.has(label) && showsNames(elements, element)) ||
+        ((words.has(label) || names.has(label)) && inLessonContent(elements, element))
+      );
     // a sentence: compared again without the words of neither language, on both sides
     return matches(foreign(catalogs, locale, words), neutral(text, words));
   };
