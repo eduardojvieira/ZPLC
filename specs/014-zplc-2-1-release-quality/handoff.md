@@ -74,7 +74,7 @@ The baseline and the order of repair are in `reviews/ai.md`, section 8.
 
 **Stop of the owner**: the sheets of the first run.
 
-The whole verification runs again, last, on the installers of the candidate (UXV-009).
+The whole verification runs again, last: whole in development on the exact sources of the candidate, and every step of journeys 1, 3, 4 and 5, in English and in Spanish, on its rehearsal installers, compared with the same step in development (UXV-009, owner statement S-24 of 2026-12-06).
 
 ### 4.3 PUB: documentation and site
 
@@ -100,7 +100,7 @@ The stops of specs 012 and 013 stay as they are. Spec 014 adds:
 | First sheets of UXV | Every surface in the conditions of D-36, with the measured defects |
 | One real run with Claude Code | The agent writing and debugging a lesson; the owner launches it |
 | The bench | Journey 2 on two board families, with a person (JRN-006) |
-| The signature | The five journeys on the installers, on Linux and on Windows, one walk in each language, with the sheets of the final pass (D-34, UXV-009). The first-run check on a real Mac and a real Windows machine and the hardware records of REL-016 stay as spec 011 asks |
+| The signature | The five journeys on the installers, on Linux and on Windows, one walk in each language, with the sheets of the final pass (D-34, UXV-009); what is signed says, surface by surface, whether it was seen on an installer, and on which systems, or only in development (S-24). The first-run check on a real Mac and a real Windows machine and the hardware records of REL-016 stay as spec 011 asks |
 
 ## 6. What the reviewer delivers
 
