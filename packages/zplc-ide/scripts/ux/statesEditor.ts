@@ -13,7 +13,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { translate } from '../../src/i18n/translate';
-import { page, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
+import { page, reveal, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
 
 const js = JSON.stringify;
 const FIXTURE = join(import.meta.dir, 'fixtures', 'editor-states');
@@ -81,7 +81,7 @@ const WATCH =
   `const row = (name) => [...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === name); ` +
   `if (!(await until(() => ${js(WATCHED)}.every((name) => { const v = row(name)?.children[1]?.innerText.trim(); ` +
   `return v && v !== '...'; }), 15000))) return 'the watched variables never showed a value'; ` +
-  `row('HighAlarm').scrollIntoView({ block: 'end' }); `;
+  `${reveal(`row('HighAlarm')`, 'end')} `;
 const FORCE_BOX = `document.querySelector('input[aria-label="Force Setpoint"]')`;
 /** The Force box of the Watch row, as journey 68 ticks it: only while the status line names the native simulation. */
 const FORCE =
@@ -100,8 +100,7 @@ const RELEASE = page(
  */
 const STEADY =
   `const steady = await (${STEADY_PAUSE}); if (steady !== 'ran') return steady; ` +
-  `[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')` +
-  `?.scrollIntoView({ block: 'end' }); ` +
+  `${reveal(`[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')`, 'end')} ` +
   `return 'ran';`;
 /** The Force box ticked, then the steady pause. */
 const FORCED = `const forced = await (async () => { ${FORCE} })(); if (forced !== 'ran') return forced; ${STEADY}`;
@@ -323,7 +322,7 @@ export const EDITOR_ROUTES: Route[] = [
         `if (!send) return 'Send is not enabled'; send.click(); ` +
         `const answer = await until(() => document.querySelector(${js(ANSWER)}), 20000); ` +
         `if (!answer) return 'the request got no answer'; ` +
-        `answer.scrollIntoView({ block: 'center' }); return 'ran';`,
+        `${reveal('answer')} return 'ran';`,
     ),
     // the answer of the request, which says the provider could not be reached, in the window
     marker:

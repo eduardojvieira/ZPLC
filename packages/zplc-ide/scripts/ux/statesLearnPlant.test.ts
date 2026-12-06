@@ -51,7 +51,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
   it('shows what each XR-03 state names: the board track in the window, the faceplate with an input, the parts catalogue', () => {
     for (const state of ['no board', 'a board']) {
       const entry = one('learn.boardTrack', state);
-      expect(entry.script).toContain('scrollIntoView');
+      expect(entry.script).toContain('scrollTop');
       expect(entry.marker).toContain('[data-learn-hardware]');
       // journey 62: a choice touches no board, Web Serial is never used
       expect(entry.marker).toContain('__serialUses === 0');

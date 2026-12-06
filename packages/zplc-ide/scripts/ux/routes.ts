@@ -92,6 +92,26 @@ export const page = (body: string): string =>
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 
 /**
+ * A statement of a page script: scrolls `element` (an expression) into view inside its nearest scrolling box on each axis, then waits
+ * a frame. scrollIntoView would scroll every box above it too, the window and the shell's overflow-hidden boxes included, and the
+ * command bar would slide out of the picture; the boxes that clip with overflow hidden and the window are never moved here.
+ */
+export const reveal = (element: string, block = 'center', inline = 'nearest'): string =>
+  `await (async (e, block, inline) => { if (!e) return; ` +
+  `for (const [y, where] of [[true, block], [false, inline]]) { let box = e.parentElement; ` +
+  `while (box && box !== document.body && box !== document.documentElement) { ` +
+  `const o = getComputedStyle(box)[y ? 'overflowY' : 'overflowX']; ` +
+  `if (/auto|scroll|overlay/.test(o) && (y ? box.scrollHeight > box.clientHeight : box.scrollWidth > box.clientWidth)) break; ` +
+  `box = box.parentElement; } if (!box || box === document.body || box === document.documentElement) continue; ` +
+  `const b = e.getBoundingClientRect(), c = box.getBoundingClientRect(); ` +
+  `const [from, to, top, end] = y ? [b.top, b.bottom, c.top, c.top + box.clientHeight] : ` +
+  `[b.left, b.right, c.left, c.left + box.clientWidth]; ` +
+  `const d = where === 'start' ? from - top : where === 'end' ? to - end : where === 'center' ? (from + to - top - end) / 2 : ` +
+  `from < top || to - from > end - top ? from - top : to > end ? to - end : 0; ` +
+  `if (y) box.scrollTop += d; else box.scrollLeft += d; } ` +
+  `await new Promise((r) => requestAnimationFrame(() => r(true))); })(${element}, ${js(block)}, ${js(inline)});`;
+
+/**
  * Runs in the native simulator only: compile and Run, each refused unless the run target is the simulation; the connection the
  * status line shows afterwards must be the native simulation, or the run is stopped and the route fails.
  */

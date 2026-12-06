@@ -61,6 +61,7 @@ import {
   SEQUENTIAL,
   STUB_RELEASE,
   page,
+  reveal,
   UNREACHED,
   simulatorCommand,
   type Launch,
@@ -776,7 +777,7 @@ async function captureCondition(
   const takeIfShowing = async (plan: Plan) => {
     const scroll = SCROLL_TO[plan.surface.id];
     if (scroll && (await showing(`document.querySelector(${JSON.stringify(scroll)})`, plan.surface.id)))
-      await app.eval(`document.querySelector(${JSON.stringify(scroll)}).scrollIntoView({ block: 'center' })`);
+      await app.eval(page(reveal(`document.querySelector(${JSON.stringify(scroll)})`)));
     // a dialog left open over a surface is not that surface's picture; only the dialogs themselves are taken with one open (the
     // full-screen reading of a lesson is a modal region too, and it is the surface of learn.reading)
     if (

@@ -13,7 +13,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { LessonKind } from './manifest';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import {
+  PLANT_LESSON,
+  ROUTES as BASE,
+  SESSION,
+  page,
+  reveal,
+  simulatorCommand,
+  stateReason as baseReason,
+  type Route,
+} from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
 export type LearnPlantRoute = Route & {
@@ -33,9 +42,9 @@ const inView = (selector: string) =>
   `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
   `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
+/** The element scrolled into its own scrolling box, never the window (reveal of routes.ts). */
 const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>
-  `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)}, inline: ${js(inline)} }); ` +
-  `await new Promise((r) => requestAnimationFrame(() => r(true)));`;
+  reveal(`document.querySelector(${js(selector)})`, block, inline);
 const locale =
   `const { translate } = await import('/src/i18n/translate.ts'); ` +
   `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
