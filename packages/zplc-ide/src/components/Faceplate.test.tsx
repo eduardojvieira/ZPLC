@@ -231,6 +231,14 @@ describe('the faceplate in a narrow panel (UXV-004)', () => {
     }
   });
 
+  it('draws the column name of a stacked cell as visual-only text, so a screen reader does not hear it on top of the header', () => {
+    const html = render({ inputs: [row()], outputs: [outputRow()] });
+    const labelled = [...html.matchAll(/<td[^>]*data-label="[^"]*"[^>]*>/g)].map(([td]) => /class="([^"]*)"/.exec(td)?.[1] ?? '');
+    expect(labelled.length).toBeGreaterThan(0);
+    // `content: attr(data-label) / ""`: the empty alternative text keeps the label out of the accessible name.
+    for (const classes of labelled) expect(classes).toMatch(/content-\[attr\(data-label\)_\/_(?:''|&#x27;&#x27;)\]/);
+  });
+
   it('gives no table a fixed width wider than the panel, so every column and Force are reached without a sideways scroll', () => {
     const html = render({ inputs: [row()], outputs: [outputRow()] });
     expect(html.match(/min-w-\[\d+px\]/g) ?? []).toEqual([]);
