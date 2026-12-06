@@ -38,9 +38,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### Escalera y diagrama de bloques de función
 
-- Un bloque de función en un escalón de escalera conserva la alimentación del escalón cuando usted guarda sus parámetros.
+- Un bloque de función en un peldaño de escalera conserva la alimentación del peldaño cuando usted guarda sus parámetros.
   En 2.0.1, guardar un parámetro como el preset de un temporizador dejaba el bloque desconectado, de modo que compilaba y
-  nunca arrancaba. `SR` y `RS` ahora también toman la alimentación del escalón.
+  nunca arrancaba. `SR` y `RS` ahora también toman la alimentación del peldaño.
 - El panel de propiedades edita cada pin de entrada y de salida de un bloque de función, y un contacto puede leer cualquier
   salida `BOOL` de una instancia de bloque, como `C1.QU`.
 - Cada función del compilador es un bloque, incluidas las 240 conversiones de tipo, de modo que un `REAL` se convierte con

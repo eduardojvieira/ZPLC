@@ -650,7 +650,29 @@ export function Toolbar({ debugController }: ToolbarProps) {
         return;
       }
     }
-    await compileProject(false);
+    await sharedBuild(false);
+  };
+  // The build in flight, Build's or Run's, and the edit it builds: the main process admits one workspace operation at a
+  // time, so a second build would be refused (JRN-008).
+  const buildInFlightRef = useRef<{ build: Promise<BuildOutcome>; compilerRunId: number } | null>(null);
+  /**
+   * Builds once for Build and Run together: a build in flight is awaited instead of starting a second one. When an edit
+   * came after it started, its outcome is out of date, and the edited program is built once it has ended.
+   */
+  const sharedBuild = async (quiet: boolean): Promise<BuildOutcome> => {
+    for (let running = buildInFlightRef.current; running; running = buildInFlightRef.current) {
+      const outcome = await running.build;
+      if (running.compilerRunId === useIDEStore.getState().compilerRunId) return outcome;
+      if (buildInFlightRef.current === running) buildInFlightRef.current = null;
+    }
+    const build = compileProject(quiet);
+    const entry = { build, compilerRunId: useIDEStore.getState().compilerRunId };
+    buildInFlightRef.current = entry;
+    try {
+      return await build;
+    } finally {
+      if (buildInFlightRef.current === entry) buildInFlightRef.current = null;
+    }
   };
 
   const handleDownloadBytecode = () => {
@@ -901,11 +923,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   });
 
   /** The simulation target runs on the simulator only: a session that is a board is refused, whatever the interface shows. */
+  const onSimulator = () => executionModeRef.current === EXECUTION_MODE.SIMULATE && controllerRef.current.adapter?.type !== 'serial';
   const requireSimulator = (startedIn: number) => {
     const state = useIDEStore.getState();
     if (!state.isProjectOpen || state.projectSession !== startedIn) throw new Error(t('studio.flow.projectChanged'));
-    if (executionModeRef.current !== EXECUTION_MODE.SIMULATE || controllerRef.current.adapter?.type === 'serial')
-      throw new Error(t('studio.flow.notSimulator'));
+    if (!onSimulator()) throw new Error(t('studio.flow.notSimulator'));
   };
   const startedInRef = useRef(0);
 
@@ -916,7 +938,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     askToSave,
     build: async () => {
-      const outcome = await compileProject(true);
+      const outcome = await sharedBuild(true);
       if (outcome.ok) return true;
       reveal('buildFailed');
       if (outcome.message !== undefined) throw new Error(outcome.message);
@@ -1088,8 +1110,28 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   const handleStop = async () => {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    await stopTransport(transport);
+  };
+
+  // The simulation belongs to the project that started it (JRN-008): every change of the open project (open, a lesson's
+  // copy, new) moves projectSession, and the simulation the old project left running stops as Stop stops it. The store
+  // calls this before React repaints, so the transport is still the old project's, a plant session included. A close
+  // unmounts the bar, whose cleanup above ends the whole session (FLW-008): a stop racing that disconnect would only fail.
+  const stopTransportRef = useRef<(target: typeof transport) => Promise<void>>(async () => undefined);
+  useEffect(
+    () =>
+      useIDEStore.subscribe((state, previous) => {
+        if (state.projectSession === previous.projectSession || !state.isProjectOpen) return;
+        if (!onSimulator()) return; // a board, whatever the bar's target says, is never stopped here
+        const running = activeTransport(controllerRef.current);
+        if (running.state === 'running' || running.state === 'paused' || running.state === 'held') void stopTransportRef.current(running);
+      }),
+    [],
+  );
+
+  const stopTransport = async (target: typeof transport) => {
     try {
-      await transport.stop();
+      await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
       addConsoleEntry({
@@ -1099,6 +1141,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
       });
     }
   };
+  useEffect(() => {
+    stopTransportRef.current = stopTransport;
+  });
 
   const stepOnce = async () => {
     try {

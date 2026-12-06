@@ -20,7 +20,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson needs a stop button wired normally closed and a broken wire, which the simulation applies as a signal and the learner boards do not provide.",
-            "es": "La lección necesita un botón de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen."
+            "es": "La lección necesita un pulsador de parada cableado normalmente cerrado y un cable roto, que la simulación aplica como una señal y las placas del estudiante no ofrecen."
           },
           "instead": {
             "en": "Complete it in Simulation, where a broken wire costs nothing and can be repeated.",
@@ -7443,7 +7443,7 @@
               "channel": "DI0",
               "label": {
                 "en": "Forward button",
-                "es": "Botón de avance"
+                "es": "Pulsador de avance"
               }
             },
             {
@@ -7452,7 +7452,7 @@
               "channel": "DI1",
               "label": {
                 "en": "Reverse button",
-                "es": "Botón de retroceso"
+                "es": "Pulsador de retroceso"
               }
             },
             {
@@ -7461,7 +7461,7 @@
               "channel": "DI2",
               "label": {
                 "en": "Stop button",
-                "es": "Botón de parada"
+                "es": "Pulsador de parada"
               }
             },
             {
@@ -23592,7 +23592,7 @@
         "hardware": {
           "reason": {
             "en": "The lesson triggers a stuck sensor on a simulated plant with a chain transfer and three bins; a learner board has no such plant, and the scene supplies it together with the fault action.",
-            "es": "La lección provoca un sensor atascado en una planta simulada con una transferencia de cadenas y tres contenedores; una placa del estudiante no tiene esa planta, y la escena la aporta junto con la acción de fallo."
+            "es": "La lección provoca un sensor atascado en una planta simulada con una transferencia de cadenas y tres contenedores; una placa del estudiante no tiene esa planta, y la escena la aporta junto con la acción de falla."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its items are part of the scenario.",

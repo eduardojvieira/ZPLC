@@ -31,6 +31,8 @@ El control depende del tipo de la entrada.
 | Un número de 8 o 16 bits (`SINT`, `INT`, `BYTE`, `WORD` ...) | Un control deslizante sobre el rango del tipo y un cuadro numérico con **Aplicar**.                                                                                                                                                      | Las flechas avanzan de uno en uno, Inicio y Fin van a los extremos del rango; escriba un valor en el cuadro y pulse Intro. |
 | Un número más ancho (`DINT`, `REAL` ...)                     | Un cuadro numérico con **Aplicar**. Su tipo no da un rango para deslizar.                                                                                                                                                                | Escriba un valor y pulse Intro.                                                                                            |
 
+Un lector de pantalla nombra cada control de una fila (**Forzar**, el interruptor, **Mantener**, el control deslizante, el cuadro numérico y **Aplicar**) por la ruta completa de su entrada.
+
 La casilla **Forzar** mantiene una entrada en su valor hasta que se desmarca. Un forzado admite hasta 32 bits, así que una entrada más ancha puede asignarse pero no forzarse; la fila lo indica.
 
 ## Cuándo llega un cambio al programa
