@@ -736,7 +736,7 @@ async function captureCondition(
     }
     writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64'));
     // where the camera of the picture draws the whole scene, for the framing detector (sceneBounds.ts)
-    if (hasCanvas) await app.eval<number>(SCENE_BOUNDS);
+    if (hasCanvas) for (const why of await app.eval<string[]>(SCENE_BOUNDS)) notes.push(`${name}: the 3D scene is not measured: ${why}`);
     const page = await collect(false);
     const textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
     // the focus pass last, after the picture: focusing can open a tooltip. A key first (Shift, which closes nothing), so that

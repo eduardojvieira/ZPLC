@@ -40,8 +40,9 @@ export function projectedScene(camera: CameraState, bounds: Bounds, canvas: Rect
 
 /**
  * Runs in the page: for each shown 3D canvas, the live renderer's camera and the snapshot it draws (read from the props and refs of
- * the React component that owns the canvas, PlantCanvas), projected with `projectedScene`, written to `data-plant-scene-bounds`,
- * which measurement.ts reads. It answers how many canvases it measured.
+ * the React component that owns the canvas, PlantCanvas; before the plant has published one, the first snapshot of its scene, the
+ * one the view fits its opening camera to), projected with `projectedScene`, written to `data-plant-scene-bounds`, which
+ * measurement.ts reads. It answers why a canvas could not be measured, one line each; empty when every one was.
  */
 export const SCENE_BOUNDS = `(async () => {
   const [{ FOV_DEG }, { snapshotBounds }] = await Promise.all([
@@ -49,26 +50,38 @@ export const SCENE_BOUNDS = `(async () => {
     import('/src/plant/view/geometry.ts'),
   ]);
   const project = ${projectedScene.toString()};
-  let measured = 0;
+  const why = [];
   for (const canvas of document.querySelectorAll('[data-plant-canvas]')) {
     const fiberKey = Object.keys(canvas).find((key) => key.startsWith('__reactFiber$'));
     let renderer = null;
-    let feed = null;
-    for (let fiber = fiberKey ? canvas[fiberKey] : null; fiber && !(renderer && feed); fiber = fiber.return) {
-      if (!feed && fiber.memoizedProps && fiber.memoizedProps.feed && typeof fiber.memoizedProps.feed.latest === 'function')
-        feed = fiber.memoizedProps.feed;
+    let props = null;
+    for (let fiber = fiberKey ? canvas[fiberKey] : null; fiber && !(renderer && props); fiber = fiber.return) {
+      const own = fiber.memoizedProps;
+      if (!props && own && own.feed && typeof own.feed.latest === 'function') props = own;
       for (let hook = fiber.memoizedState; hook && !renderer && typeof hook === 'object' && 'next' in hook; hook = hook.next) {
         const held = hook.memoizedState && hook.memoizedState.current;
         if (held && typeof held.cameraState === 'function') renderer = held;
       }
     }
-    const snapshot = feed && feed.latest();
+    if (!renderer || !props) {
+      why.push(fiberKey ? (renderer ? 'no plant feed' : 'no live renderer') : 'no React fiber on the canvas');
+      continue;
+    }
+    let snapshot = props.feed.latest();
+    if (!snapshot && props.scene) {
+      const { createPlantCore } = await import('/src/plant/core/plantCore.ts');
+      const core = await createPlantCore(props.scene);
+      snapshot = core.snapshot();
+      if (typeof core.dispose === 'function') core.dispose();
+    }
     const bounds = snapshot && snapshotBounds(snapshot);
     const box = canvas.getBoundingClientRect();
-    if (!renderer || !bounds || box.width <= 0 || box.height <= 0) continue;
+    if (!bounds || box.width <= 0 || box.height <= 0) {
+      why.push(bounds ? 'the canvas has no size' : 'an empty scene');
+      continue;
+    }
     const rect = { x: box.x, y: box.y, width: box.width, height: box.height };
     canvas.setAttribute('data-plant-scene-bounds', JSON.stringify(project(renderer.cameraState(), bounds, rect, FOV_DEG)));
-    measured++;
   }
-  return measured;
+  return why;
 })()`;
