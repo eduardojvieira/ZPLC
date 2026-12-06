@@ -12,6 +12,7 @@ const { useNotifications } = await import('../store/notifications');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
+const { runCommand } = await import('../commands/bus');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
@@ -351,6 +352,73 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     HTMLButtonElement.prototype.focus = focus;
     expect(focusedWhileDisabled).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+  });
+
+  it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {
+    openProject(BUILD_OK, { modified: true });
+    const { controller } = simulatorController();
+    // A palette opens while Run is still in flight (nightly-quality 47613945745, macOS journey 47): its input takes the focus.
+    const paletteInput = document.createElement('input');
+    paletteInput.setAttribute('aria-label', 'palette');
+    document.body.appendChild(paletteInput);
+    const started = (controller as unknown as { start: () => Promise<void> }).start;
+    (controller as unknown as { start: () => Promise<void> }).start = async () => {
+      await started();
+      paletteInput.focus();
+    };
+    try {
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      runButton().focus();
+      await user.keyboard('{Enter}');
+      const pause = await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) });
+      await dom.waitFor(() => expect((pause as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(paletteInput);
+    } finally {
+      paletteInput.remove();
+    }
+  });
+
+  it('FLW-001 F5 typed in the editor moves the focus to Pause once the program runs, as before', async () => {
+    openProject(BUILD_OK, { modified: true });
+    const { controller } = simulatorController();
+    const editor = document.createElement('textarea');
+    editor.setAttribute('aria-label', 'editor');
+    document.body.appendChild(editor);
+    try {
+      dom.render(<Toolbar debugController={controller} />);
+      editor.focus();
+      runCommand('debug.run');
+      const pause = await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) });
+      await dom.waitFor(() => expect((pause as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('FLW-003 Connect typed in the editor moves the focus to the connection button when nothing else took it', async () => {
+    openProject(BUILD_OK, { board: 'rpi_pico' });
+    const { controller } = simulatorController();
+    const editor = document.createElement('textarea');
+    editor.setAttribute('aria-label', 'editor');
+    document.body.appendChild(editor);
+    try {
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      await chooseBoard(user);
+      editor.focus();
+      runCommand('online.connect');
+      const disconnect = await dom.screen.findByRole('button', { name: dom.t('toolbar.disconnect') });
+      await dom.waitFor(() => expect((disconnect as HTMLButtonElement).disabled).toBe(false));
+      await dom.settle();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') }));
+    } finally {
+      editor.remove();
+    }
   });
 
   it('FLW-001 a build error stops Run: no simulator is started and the notice says which step stopped', async () => {

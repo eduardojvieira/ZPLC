@@ -107,10 +107,13 @@ describe('lesson package validators (LRN-009, LRN-010, LRN-027)', () => {
   };
 
   it('CRS-022 an order is a place inside its module: two modules may use one number, two lessons of a module may not', () => {
-    const lesson = (id: string, module: number, order: number) => {
-      const real = loadLessonPackages().packages[0]!;
-      return { ...real, id, manifest: { ...real.manifest, id, module, order, prerequisites: [] } };
-    };
+    // Loaded once: each load reads the whole course, and four of them stalled the runner past 37 s (nightly-quality 47613945745, macOS).
+    const real = loadLessonPackages().packages[0]!;
+    const lesson = (id: string, module: number, order: number) => ({
+      ...real,
+      id,
+      manifest: { ...real.manifest, id, module, order, prerequisites: [] },
+    });
     expect(validateCourse([lesson('a', 3, 8), lesson('b', 7, 8)])).toEqual([]);
     expect(validateCourse([lesson('a', 3, 8), lesson('b', 3, 8)])).toEqual(['b: order 8 of module 3 is also used by a']);
   });
