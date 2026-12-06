@@ -650,17 +650,30 @@ export function Toolbar({ debugController }: ToolbarProps) {
         return;
       }
     }
-    const build = compileProject(false);
-    buildInFlightRef.current = build;
+    await sharedBuild(false);
+  };
+  // The build in flight, Build's or Run's, and the edit it builds: the main process admits one workspace operation at a
+  // time, so a second build would be refused (JRN-008).
+  const buildInFlightRef = useRef<{ build: Promise<BuildOutcome>; compilerRunId: number } | null>(null);
+  /**
+   * Builds once for Build and Run together: a build in flight is awaited instead of starting a second one. When an edit
+   * came after it started, its outcome is out of date, and the edited program is built once it has ended.
+   */
+  const sharedBuild = async (quiet: boolean): Promise<BuildOutcome> => {
+    for (let running = buildInFlightRef.current; running; running = buildInFlightRef.current) {
+      const outcome = await running.build;
+      if (running.compilerRunId === useIDEStore.getState().compilerRunId) return outcome;
+      if (buildInFlightRef.current === running) buildInFlightRef.current = null;
+    }
+    const build = compileProject(quiet);
+    const entry = { build, compilerRunId: useIDEStore.getState().compilerRunId };
+    buildInFlightRef.current = entry;
     try {
-      await build;
+      return await build;
     } finally {
-      if (buildInFlightRef.current === build) buildInFlightRef.current = null;
+      if (buildInFlightRef.current === entry) buildInFlightRef.current = null;
     }
   };
-  // The build Build started, while it runs: Run waits for it instead of starting a second one, which the main process
-  // would refuse as it admits one workspace operation at a time (JRN-008).
-  const buildInFlightRef = useRef<Promise<BuildOutcome> | null>(null);
 
   const handleDownloadBytecode = () => {
     const result = currentCompileResult();
@@ -910,11 +923,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   });
 
   /** The simulation target runs on the simulator only: a session that is a board is refused, whatever the interface shows. */
+  const onSimulator = () => executionModeRef.current === EXECUTION_MODE.SIMULATE && controllerRef.current.adapter?.type !== 'serial';
   const requireSimulator = (startedIn: number) => {
     const state = useIDEStore.getState();
     if (!state.isProjectOpen || state.projectSession !== startedIn) throw new Error(t('studio.flow.projectChanged'));
-    if (executionModeRef.current !== EXECUTION_MODE.SIMULATE || controllerRef.current.adapter?.type === 'serial')
-      throw new Error(t('studio.flow.notSimulator'));
+    if (!onSimulator()) throw new Error(t('studio.flow.notSimulator'));
   };
   const startedInRef = useRef(0);
 
@@ -925,7 +938,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     askToSave,
     build: async () => {
-      const outcome = await (buildInFlightRef.current ?? compileProject(true));
+      const outcome = await sharedBuild(true);
       if (outcome.ok) return true;
       reveal('buildFailed');
       if (outcome.message !== undefined) throw new Error(outcome.message);
@@ -1109,7 +1122,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     () =>
       useIDEStore.subscribe((state, previous) => {
         if (state.projectSession === previous.projectSession || !state.isProjectOpen) return;
-        if (executionModeRef.current !== EXECUTION_MODE.SIMULATE) return;
+        if (!onSimulator()) return; // a board, whatever the bar's target says, is never stopped here
         const running = activeTransport(controllerRef.current);
         if (running.state === 'running' || running.state === 'paused' || running.state === 'held') void stopTransportRef.current(running);
       }),
