@@ -331,6 +331,8 @@ interface Plan {
   noGl?: boolean;
   /** Another surface taken in the launch with software GL. */
   gl?: boolean;
+  /** A state that lasts a moment only: once its script has brought it on, the page's scripts are paused for its picture. */
+  hold?: boolean;
   after?: string;
 }
 
@@ -657,9 +659,11 @@ async function captureCondition(
    * `gl`: the picture must show the 3D view; `withoutGl`: it shows the plant where WebGL 2 is missing (VIS-006), whose canvas never draws,
    * so the waits and the check for a drawn scene are skipped.
    */
+  /** True while the page's scripts are paused for a held state: nothing that waits for a promise or a frame of the page can run. */
+  let held = false;
   const takeAs = async (name: string, surface: string, state: string, gl = GL_SURFACES.has(surface), withoutGl = false) => {
     const canvas = withoutGl ? 'false' : `Boolean(document.querySelector('[data-plant-canvas]'))`;
-    await app.eval('document.fonts.ready.then(() => true)');
+    if (!held) await app.eval('document.fonts.ready.then(() => true)');
     // lazy chunks load on demand from the dev server: nothing is waiting for one when no loading text shows and no request is new
     const loadingTexts = (['workbench.editor.loading', 'app.workbenchLoading', 'explorer.loading', 'plant.panel.loading'] as const).map(ui);
     let quiet = 0;
@@ -679,7 +683,7 @@ async function captureCondition(
       `(() => { const reset = document.querySelector('[data-plant-reset]'); if (reset && !reset.disabled) reset.click(); return true; })()`,
     );
     // a 3D view is only the picture once its canvas has drawn something other than the background (it loads the scene after it shows)
-    for (let attempt = 0; attempt < 40 && !withoutGl && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
+    for (let attempt = 0; attempt < 40 && !withoutGl && !held && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
     // a surface that must show the 3D view fails when it does not (an error page is not the picture of it)
     if (gl) {
       for (let attempt = 0; attempt < 20 && !(await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)); attempt++)
@@ -704,10 +708,11 @@ async function captureCondition(
     if (await app.eval<boolean>('document.activeElement instanceof HTMLElement')) await app.eval('document.activeElement.blur()');
     // a full repaint: where a region was painted over itself (after a hover, a value or a scroll), the antialiased corners of a control
     // are one level darker than where it was painted once, so two runs differ by repaint history unless every picture starts from one
-    await app.eval(
-      `new Promise((resolve) => { document.documentElement.style.visibility = 'hidden'; void document.documentElement.offsetHeight; ` +
-        `requestAnimationFrame(() => { document.documentElement.style.visibility = ''; requestAnimationFrame(() => resolve(true)); }); })`,
-    );
+    if (!held)
+      await app.eval(
+        `new Promise((resolve) => { document.documentElement.style.visibility = 'hidden'; void document.documentElement.offsetHeight; ` +
+          `requestAnimationFrame(() => { document.documentElement.style.visibility = ''; requestAnimationFrame(() => resolve(true)); }); })`,
+      );
     // the picture once two in a row are the same, and a 3D canvas in it shows the scene: a layout that follows a command can still
     // be settling, and a canvas can be blank in the picture after it has drawn
     // a 3D scene loads its textures and lights one after the other, so its picture has to hold still for longer
@@ -735,11 +740,11 @@ async function captureCondition(
       if (hasCanvas) await fit();
       data = ((await app.cdp.command('Page.captureScreenshot', { format: 'png' })) as { data: string }).data;
       same = data === previous ? same + 1 : 0;
-      if (same >= holds && (withoutGl || (await app.eval<boolean>(canvasShows(data))))) break;
+      if (same >= holds && (withoutGl || held || (await app.eval<boolean>(canvasShows(data))))) break;
       previous = data;
       await Bun.sleep(hasCanvas ? 700 : attempt < 10 ? 250 : 500);
     }
-    if (!withoutGl && !(await app.eval<boolean>(canvasShows(data)))) {
+    if (!withoutGl && !held && !(await app.eval<boolean>(canvasShows(data)))) {
       const facts = await app.eval<string>(
         `JSON.stringify([...document.querySelectorAll('[data-plant-canvas]')].map((c) => [c.tagName, c.width, c.height, ` +
           `JSON.stringify(c.getBoundingClientRect())]))`,
@@ -754,8 +759,10 @@ async function captureCondition(
     const textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
     // the focus pass last, after the picture: focusing can open a tooltip. A key first (Shift, which closes nothing), so that
     // programmatic focus counts as keyboard focus for :focus-visible.
-    for (const type of ['keyDown', 'keyUp'])
-      await app.cdp.command('Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
+    // (a paused page takes no key: its focus rings are measured without one)
+    if (!held)
+      for (const type of ['keyDown', 'keyUp'])
+        await app.cdp.command('Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
     const focused = await collect(true);
     const rings = new Map(focused.elements.map((element) => [`${element.name}@${element.rect.x},${element.rect.y}`, element.focusRing]));
     for (const element of page.elements) element.focusRing = rings.get(`${element.name}@${element.rect.x},${element.rect.y}`) ?? null;
@@ -936,8 +943,23 @@ async function captureCondition(
             failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
             continue;
           }
-          await still();
-          await takeIfShowing(plan);
+          // a state of a moment (the Guide while it checks): the page's scripts are paused as soon as the script has brought it on,
+          // and its marker is checked on the paused page; the compositor still paints a fresh frame of it for the picture
+          if (plan.hold) {
+            await app.cdp.command('Debugger.enable');
+            await app.cdp.command('Debugger.pause');
+            held = true;
+          }
+          try {
+            await still();
+            await takeIfShowing(plan);
+          } finally {
+            if (held) {
+              held = false;
+              await app.cdp.command('Debugger.resume').catch(() => undefined);
+              await app.cdp.command('Debugger.disable').catch(() => undefined);
+            }
+          }
           continue;
         }
         // the launches of routes.ts build one state on the one before; the shared workbench goes back to how it opened

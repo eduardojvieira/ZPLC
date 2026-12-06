@@ -20,6 +20,8 @@ export type LearnPlantRoute = Route & {
   lesson?: { id: string; stage: LessonKind };
   /** A surface without a 3D canvas of its own taken in the launch with software GL, where a bound scene runs. */
   gl?: boolean;
+  /** The state lasts a moment only: the harness pauses the page's scripts once the script has brought it on (capture.ts). */
+  hold?: boolean;
 };
 
 const js = JSON.stringify;
@@ -255,6 +257,22 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
 
   // the plant lesson (journey 52), opened again from the Learn home: its Guide graded by Check on the starter (failed), then on the
   // solution typed over it (passed); then the faceplate of the program in the native simulator
+  // the check of the plant lesson runs a 60 ms scenario and is over in about 300 ms (a CPU throttled 20 times stretched it to 700 ms
+  // only; the longest scenario of a lesson, 95 s, is checked in under 4 s): Check is pressed, and the page is held once Checking shows
+  {
+    surface: 'secondary.guide',
+    state: 'checking',
+    launch: 'lesson',
+    lesson: GUIDE,
+    hold: true,
+    script: page(
+      `await (${simulatorCommand('debug.stop')}); ` +
+        `const button = await until(() => { const b = document.querySelector('[data-learn-check]'); return b && !b.disabled ? b : null; }, 30000); ` +
+        `if (!button) return 'Check is not enabled'; button.click(); ` +
+        `return (await until(() => document.querySelector('[data-learn-check][aria-disabled="true"]'), 10000)) ? 'ran' : 'not checking';`,
+    ),
+    marker: inView('[data-learn-check][aria-disabled="true"]'),
+  },
   { surface: 'secondary.guide', state: 'failed', launch: 'lesson', lesson: GUIDE, script: check('failed'), marker: guideGraded('failed') },
   {
     surface: 'secondary.guide',
@@ -324,13 +342,8 @@ const mine = (route: Route) => LEARN_PLANT_ROUTES.some((own) => own.surface === 
 /** The routes of the capture: those of routes.ts, with this share's replacing the same surface and state, then the rest of this share. */
 export const ROUTES: LearnPlantRoute[] = [...BASE.filter((route) => !mine(route)), ...LEARN_PLANT_ROUTES];
 
-/** Why a state of this share is not produced; routes.ts says it for the others. */
-const REASONS: Record<string, string> = {
-  'secondary.guide--checking':
-    'the check of the plant lesson runs a 60 ms scenario and ends in about a second, before a picture can hold still; a picture ' +
-    'taken then would show the grade under the name of the check, and no product hook may slow it',
-};
-export const stateReason = (surface: string, state: string): string => REASONS[`${surface}--${state}`] ?? baseReason(surface, state);
+/** Every state of this share is produced; routes.ts says why the others are not. */
+export const stateReason = baseReason;
 
 /**
  * Captures that are one picture by design, each group with its reason: one screen that shows several surfaces at once. Names are
