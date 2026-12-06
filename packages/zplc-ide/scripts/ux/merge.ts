@@ -15,6 +15,7 @@
  * bytes, is moved to `unchecked-<area>-NN.json` ({ capture name: list }), and the capture in manifest.json names that file in
  * `uncheckedIn`. Runs of two builds, or one capture name in two runs, are an error.
  * The output folder is inside a `.cache` folder and new or empty (sheets.ts assertFreshOut): a merge never empties a folder.
+ * `merge:uxv` refuses runs that hold no frame of the 3D set (F-073): no capture:uxv-3d run, or one that drew nothing.
  */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -164,6 +165,14 @@ if (import.meta.main) {
   const { values, positionals } = parseArgs({ args: Bun.argv.slice(2), options: { out: { type: 'string' } }, allowPositionals: true });
   if (!values.out || positionals.length === 0) throw new Error('usage: bun scripts/ux/merge.ts --out <folder> <run>...');
   const out = resolve(values.out);
+  // F-073: a pass is the surfaces, the lessons and the 3D set; a run of capture:uxv-3d that drew nothing is no 3D set
+  const frames3d = positionals.flatMap(
+    (run) => (JSON.parse(readFileSync(join(resolve(run), 'manifest.json'), 'utf8')) as RunManifest).captures,
+  ).filter((capture) => capture.surface.startsWith('plant3d.')).length;
+  if (frames3d === 0) {
+    console.error('merge:uxv: the runs hold no frame of the 3D set: run capture:uxv-3d and pass its folder; nothing was merged');
+    process.exit(1);
+  }
   const { captures, build } = mergeRuns(
     positionals.map((run) => resolve(run)),
     out,
