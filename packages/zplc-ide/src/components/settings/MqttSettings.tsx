@@ -99,13 +99,7 @@ export function MqttSettings({
         )}
         {mqtt.profile === 'azure-iot-hub' && (
           <>
-            <TextField
-              type="password"
-              value=""
-              disabled
-              className="font-mono"
-              label={t('mqtt.azureSharedaccesskeyBase64')}
-            />
+            <TextField type="password" value="" disabled className="font-mono" label={t('mqtt.azureSharedaccesskeyBase64')} />
             <div className="flex items-center gap-2">
               <NumberField
                 label={t('mqtt.tokenExpiryS')}

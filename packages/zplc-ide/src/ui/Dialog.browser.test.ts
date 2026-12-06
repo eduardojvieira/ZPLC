@@ -10,19 +10,21 @@ afterAll(closeBrowserApp);
 const ST = 'PROGRAM Main\nEND_PROGRAM\n';
 
 /** What in the open dialog does not start on the title's left edge, or comes closer than the inset to a border. */
-const EDGES = `(() => {
+const EDGES =
+  `(() => {
   const dialog = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].pop();
   if (!dialog) return ['no dialog'];
   const box = dialog.getBoundingClientRect();
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const textLeft = (el) => { const range = document.createRange(); range.selectNodeContents(el); ` +
-  `const rects = [...range.getClientRects()].filter((r) => r.width > 0); return rects.length ? Math.min(...rects.map((r) => r.left)) : null; };
+  `const rects = [...range.getClientRects()].filter((r) => r.width > 0); ` +
+  `return rects.length ? Math.min(...rects.map((r) => r.left)) : null; };
   const edge = textLeft(dialog.querySelector('.ui-dialog-title'));
   const inset = edge - box.left;
   const name = (el) => el.tagName.toLowerCase() + ' "' + (el.textContent || el.value || '').trim().slice(0, 24) + '"';
   const off = [];
-  const texts = '.ui-dialog-description, .ui-dialog-body label, .ui-dialog-body p, .ui-dialog-body h3, .ui-dialog-body tr > :first-child, ' +
-    '[data-testid="new-project-folder"]';
+  const texts = '.ui-dialog-description, .ui-dialog-body label, .ui-dialog-body p, .ui-dialog-body h3, ' +
+    '.ui-dialog-body tr > :first-child, [data-testid="new-project-folder"]';
   for (const el of dialog.querySelectorAll(texts)) {
     if (!shown(el)) continue;
     const left = textLeft(el);
@@ -142,9 +144,11 @@ describe('the unsaved-changes question (UXV F-078)', () => {
       ? `runCommand('file.closeProject'); `
       : `document.querySelector('[id^="editor-tab-"]')?.parentElement?.querySelector('button:not([role="tab"])')?.click(); `) +
     `return true; })`;
-  const READ = `(() => { const d = document.querySelector('[role="alertdialog"]'); const buttons = [...d.querySelectorAll('.ui-dialog-footer ` +
-    `button')]; return { title: d.querySelector('.ui-dialog-title').textContent, stay: buttons[0].textContent, rows: new ` +
-    `Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size }; })()`;
+  const READ =
+    `(() => { const d = document.querySelector('[role="alertdialog"]'); ` +
+    `const buttons = [...d.querySelectorAll('.ui-dialog-footer button')]; ` +
+    `return { title: d.querySelector('.ui-dialog-title').textContent, stay: buttons[0].textContent, ` +
+    `rows: new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size }; })()`;
   for (const [width, height, locale] of [
     [1024, 768, 'es'],
     [1024, 768, 'en'],
