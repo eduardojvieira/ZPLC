@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { FOV_DEG, fitCamera, type Bounds, type CameraState } from '../../src/plant/view/camera';
 import { detectors } from './detectors';
+import { captureRecord } from './manifest';
 import { SCENE_BOUNDS, projectedScene } from './sceneBounds';
 import type { Measurement } from './measurement';
 
@@ -31,6 +32,17 @@ describe('the opening camera of a 3D view, measured where the scene is drawn (UX
     expect(framing({ ...fitted, distance: fitted.distance / 2 }).map((defect) => defect.kind)).toEqual(['scene-framing']);
     // a corner behind the camera is not drawn in the canvas at all
     expect(framing({ ...fitted, distance: 0.5 }).map((defect) => defect.kind)).toEqual(['scene-framing']);
+    // an empty floor (a lesson that builds its scene) has nothing to cut: measured, no defect
+    const empty: Measurement = {
+      viewport: { width: 1440, height: 900 },
+      locale: 'en',
+      elements: [],
+      textOutOfBox: [],
+      scene: { canvas, bounds: null },
+    };
+    expect(detectors.sceneFraming!(empty, { en: {}, es: {} })).toEqual([]);
+    const condition = { width: 1440, height: 900, theme: 'light', locale: 'en', density: 'comfortable' } as const;
+    expect(captureRecord('plant--empty--1440x900-light-en', 'editor.plant', 'empty', condition, empty).measures.scene).toBe('empty');
     // the page runs the same projection as source
     expect(() => new Function(`return ${SCENE_BOUNDS}`)).not.toThrow();
   });
