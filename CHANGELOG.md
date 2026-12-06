@@ -116,6 +116,9 @@ and version when the release is cut (see `RELEASING.md`).
 - In **Learn**, long module and lesson titles in the course outline wrap instead of ending in "…", long quiz
   answers wrap inside their box, and the hint of an on/off switch sits under its label so the label is no longer
   squeezed out of its row.
+- The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
+  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
+  the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
 
 ### Breaking changes
 

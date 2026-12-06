@@ -28,6 +28,7 @@ import { saveProjectPlantMap, saveScenePlantMap } from '../persistence/sceneFile
 import { applyDeclarations, plantMapProblems, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
 import { usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
+import { sceneTitle } from '../text/describe';
 
 const parseMap = (text: string | undefined): PlantMap | undefined => {
   if (!text) return undefined;
@@ -48,7 +49,7 @@ export interface PlantMapEditorProps {
 }
 
 export function PlantMapEditor(props: PlantMapEditorProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [tick, refresh] = useReducer((n: number) => n + 1, 0);
   const [notes, setNotes] = useState<ProblemAt[]>([]);
   const [status, setStatus] = useState<string | undefined>();
@@ -173,7 +174,9 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
 
   return (
     <div ref={table} data-plant-map-editor className="flex flex-col gap-4">
-      <p className="text-sm text-[var(--color-surface-300)]">{t('plantMap.scene', { name: scene.name })}</p>
+      <p className="text-sm text-[var(--color-surface-300)]">
+        {t('plantMap.scene', { name: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}
+      </p>
       {problems.length > 0 && (
         <section aria-label={t('plantMap.problems')} data-plant-map-problems>
           <h2 className="text-sm font-medium">{t('plantMap.problems')}</h2>

@@ -1,5 +1,7 @@
+import { SCENE_INDEX } from '../../generated/sceneIndex';
 import { translatorFor } from '../../i18n';
 import type { PlantSceneFile, PlantSnapshot } from '../contracts';
+import { TEMPLATES } from '../editor/templates';
 
 const TOTALS = ['itemsEmitted', 'itemsRemoved', 'itemsDropped', 'itemsCollided'] as const;
 // Continuous measurements of a tank or an axis: whole numbers only by chance, so they are never a change of situation. The tank is told
@@ -15,12 +17,20 @@ const kindOf = (k: string) => (k.startsWith('layers:pallet:') ? 'layers' : '');
 const m = (n: number) => String(Math.round(n * 10) / 10);
 
 /**
+ * The name of a scene in a language: a shipped scene or a template keeps its English name in its file, so it is told by its name
+ * in `locale`; a scene of the learner keeps its own name.
+ */
+export function sceneTitle(name: string, locale: 'en' | 'es'): string {
+  return [...TEMPLATES, ...SCENE_INDEX].find((entry) => entry.names.en === name)?.names[locale] ?? name;
+}
+
+/**
  * The plant facts as a sentence (VIS-008, PLT-010). `key` holds only what is a change of situation (item count, integer
  * facts, active signals), never a position, so announcing on key change does not announce every scan.
  */
 export function describePlant(snapshot: PlantSnapshot, scene: PlantSceneFile, locale: 'en' | 'es'): { text: string; key: string } {
   const { t, tn } = translatorFor(locale);
-  const parts = [t('plant.text.summary', { scene: scene.name, count: snapshot.items.length })];
+  const parts = [t('plant.text.summary', { scene: sceneTitle(scene.name, locale), count: snapshot.items.length })];
   // position:<kind>:<index> facts are positions and cell:<Name>:<c>:<l> a boolean per rack cell (the count is `stored`): never told.
   const facts = Object.entries(snapshot.facts).filter(
     ([k, v]) =>

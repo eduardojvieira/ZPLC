@@ -25,7 +25,7 @@ import { catalogue } from '../core/catalogue';
 import { markSceneSaved, usePlantEdit } from '../editSession';
 import { usePlantChoice } from './usePlantChoice';
 import { schematicFor } from '../schematic/schematic';
-import { describePlant } from '../text/describe';
+import { describePlant, sceneTitle } from '../text/describe';
 import type { DisplayPrefs } from '../view/displayModes';
 import { qualityLevels, type QualityLevel } from '../view/quality';
 import type { PlantRenderer } from '../view/renderer';
@@ -66,13 +66,13 @@ const saveName = (name: string) =>
     .slice(0, 64);
 
 function Schematic({ scene }: { scene: PlantSceneFile }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const model = useMemo(() => schematicFor(scene, catalogue), [scene]);
   return (
     <svg
       data-plant-schematic
       role="img"
-      aria-label={t('plant.panel.schematic', { scene: scene.name })}
+      aria-label={t('plant.panel.schematic', { scene: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}
       viewBox={`0 0 ${model.width} ${model.height}`}
       className="h-full min-h-64 w-full bg-[var(--color-surface-800)]"
     >
@@ -389,7 +389,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
                 quality={qualityLevels.includes(quality as QualityLevel) ? (quality as QualityLevel) : undefined}
                 display={display}
                 {...(focusedPart ? { focusedPart } : {})}
-                label={t('plant.panel.canvas', { scene: ready.scene.name })}
+                label={t('plant.panel.canvas', { scene: sceneTitle(ready.scene.name, locale === 'es' ? 'es' : 'en') })}
                 {...(deps.timing ? { timing: deps.timing } : {})}
                 {...(editing ? { edit: { editor: editing.editor, catalogue, onEdited: session.touch } } : {})}
                 onRenderer={setRenderer}
