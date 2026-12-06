@@ -47,6 +47,8 @@
     "capture:uxv": "bun run scripts/ux/capture.ts",
     "capture:uxv-3d": "bun run scripts/plant/capture.ts --uxv",
     "compare:uxv": "bun run scripts/ux/compare.ts",
+    "compare:uxv-report": "bun run scripts/ux/compareReport.ts",
+    "index:uxv": "bun run scripts/ux/index.ts",
     "merge:uxv": "bun run scripts/ux/merge.ts",
     "pair:uxv": "bun run scripts/ux/pair.ts"
   },

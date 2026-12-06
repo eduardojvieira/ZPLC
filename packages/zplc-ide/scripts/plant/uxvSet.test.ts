@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,7 +76,9 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
 
     const merged = join(root, 'merged');
     mergeRuns([out], merged);
-    expect(readFileSync(join(merged, 'sheet-the-3d-view-scenes-and-conditions.html'), 'utf8')).toContain(first.file);
+    // the area's sheets are paged at 8 pictures: the frame is on one of them
+    const pages = readdirSync(merged).filter((file) => file.startsWith('sheet-the-3d-view-scenes-and-conditions-'));
+    expect(pages.map((file) => readFileSync(join(merged, file), 'utf8')).join('\n')).toContain(first.file);
   });
 
   test('UXV-003 the run refuses an output folder outside a .cache folder', async () => {
