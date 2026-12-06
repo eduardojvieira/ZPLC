@@ -58,17 +58,16 @@ import {
   COMMANDS,
   COVERED,
   PLANT_LESSON,
-  ROUTES,
   SEQUENTIAL,
   STUB_RELEASE,
   page,
   UNREACHED,
   simulatorCommand,
-  stateReason,
   type Launch,
   type Route,
 } from './routes';
 import { captureSite, serveSite, sitePlan } from './site';
+import { duplicatePictures, ROUTES, stateReason } from './statesLearnPlant';
 import type { Harness } from '../journeyApp';
 
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
@@ -173,8 +172,6 @@ const SPECIAL: Record<
   'learn.tryIt': { lesson: { id: LESSON_SAMPLE, stage: 'reading' }, state: 'idle' },
   'secondary.guide': { lesson: { id: LESSON_SAMPLE, stage: 'exercise' }, state: 'a stage' },
   'learn.exercise': { lesson: { id: LESSON_SAMPLE, stage: 'exercise' }, state: 'a stage' },
-  // plant.edit is pending in the command registry: the Edit scene button of the 3D view is the way in
-  'plant.editor': { command: 'view.plant', click: '[data-plant-edit-scene]', state: 'parts' },
 };
 /**
  * The state each surface really shows with the fixture (Blinky open, one output, the assembler scene, nothing run, a fresh profile),
@@ -932,6 +929,11 @@ async function captureCondition(
             failed.push({ surface: plan.surface.id, reason: `${plan.command} did not run after the lesson` });
             continue;
           }
+          const done = plan.script ? await app.eval<string>(plan.script) : 'ran';
+          if (done !== 'ran') {
+            failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
+            continue;
+          }
           await still();
           await takeIfShowing(plan);
           continue;
@@ -1266,6 +1268,7 @@ async function main(): Promise<void> {
     await stop();
   }
   const { captures, failed, failedConditions, notes, parts } = run;
+  failed.push(...duplicatePictures(out));
   const notReached = [...unreached, ...failed];
   notes.push(...covered.map((entry) => entry.note));
   const notProduced = statesNotProduced(chosen, captures);

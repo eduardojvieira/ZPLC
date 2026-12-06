@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { plan } from './capture';
 import { parseScreens } from './manifest';
-import { ROUTES as BASE, SESSION, SIMULATE } from './routes';
+import { ROUTES as BASE, SESSION, SIMULATE, stateReason as baseReason } from './routes';
 import { duplicatePictures, LEARN_PLANT_ROUTES, ROUTES, SAME_PICTURE, stateReason } from './statesLearnPlant';
 
 const surfaces = parseScreens(
@@ -37,7 +37,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
     ['learn.boardTrack', 'a board', 'main'],
   ])('%s "%s" in the %s launch', (surface, state, launch) => {
     const entry = one(surface, state);
-    expect(entry.launch ?? 'main').toBe(launch);
+    expect(String(entry.launch ?? 'main')).toBe(launch);
     expect(entry.marker).toBeDefined();
     expect(surfaces.find((s) => s.id === surface)!.states).toContain(state);
   });
@@ -65,7 +65,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
   it('runs a program only in the native simulator and stops the one it started outside a launch of its own', () => {
     expect(one('editor.plant', 'running').lesson).toEqual({ id: 'motor-plant-feedback', stage: 'exercise' });
     expect(one('editor.plant', 'running').script).toContain(SIMULATE);
-    expect(one('editor.plant', 'running').after).toContain("run(\"debug.stop\")");
+    expect(one('editor.plant', 'running').after).toContain('run("debug.stop")');
     for (const [surface, state] of [
       ['plant.faceplate', 'live'],
       ['activity.plant', 'running'],
@@ -76,7 +76,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
 
   it('says why the Guide is not pictured while it checks', () => {
     expect(stateReason('secondary.guide', 'checking')).toContain('60 ms');
-    expect(stateReason('learn.boardTrack', 'wiring')).toContain('board');
+    expect(stateReason('learn.boardTrack', 'wiring')).toBe(baseReason('learn.boardTrack', 'wiring'));
   });
 });
 
