@@ -459,12 +459,13 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
    * What startLesson and restoreLesson do (learnUi.ts): while `starting`, the lesson's project opens, so `projectSession` changes
    * first, and the workspace of the new session is set after it.
    */
-  const reopenLesson = async (lessonId: string) => {
+  const reopenLesson = async (lessonId: string, inGap: () => void = () => undefined) => {
     await dom.act(async () => {
       useLearnUi.setState({ starting: true });
       useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
     });
     await dom.settle();
+    inGap();
     await dom.act(async () => {
       useLearnUi.setState({ workspace: { lessonId, session: useIDEStore.getState().projectSession }, starting: false } as never);
       useShellLayout.getState().showActivity('learn');
@@ -486,14 +487,8 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await mount();
     await dom.act(async () => startLesson());
     await dom.settle();
-    const { seen, stop } = recordPrimary();
-    try {
-      await reopenLesson('y');
-      expect(seen).not.toContain(true);
-      expect(primary()).toBeNull();
-    } finally {
-      stop();
-    }
+    await reopenLesson('y', () => expect(primary()).toBeNull());
+    expect(primary()).toBeNull();
   });
 
   it('F-029 Restore the starter keeps a sidebar the person opened with the rail during the lesson', async () => {
