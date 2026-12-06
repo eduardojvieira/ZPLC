@@ -20,8 +20,18 @@ const shipped = (key: string) => ({
 interface Fit {
   scrolls: boolean;
   spills: string[];
+  /** Texts of the table broken between two letters or digits (the UXV "word" measure). */
+  broken: string[];
   rows: number;
 }
+
+/** In the page: the texts under `root` whose line breaks between two letters or digits. */
+const BROKEN_WORDS =
+  `(root) => { const out = []; const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const r = document.createRange(); ` +
+  `for (let n = walk.nextNode(); n; n = walk.nextNode()) { const t = n.textContent; let top; for (let i = 0; i < t.length; i++) { ` +
+  `r.setStart(n, i); r.setEnd(n, i + 1); const g = r.getClientRects()[0]; if (!g) continue; if (top !== undefined && ` +
+  `g.top > top + g.height / 2 && /[\\p{L}\\p{N}]/u.test(t[i]) && /[\\p{L}\\p{N}]/u.test(t[i - 1] ?? '')) { out.push(t); break; } ` +
+  `top = g.top; } } return out; }`;
 
 /** Mounts the activity and says whether the sidebar scrolls sideways and which texts run out of it. */
 async function fit(app: BrowserApp, c: SidebarCase): Promise<Fit> {
@@ -32,7 +42,8 @@ async function fit(app: BrowserApp, c: SidebarCase): Promise<Fit> {
     `(() => { const box = document.getElementById('sidebar-harness'); const edge = box.getBoundingClientRect(); ` +
       `const spills = [...box.querySelectorAll('th, td, button, p, h3')].filter((e) => { const r = e.getBoundingClientRect(); ` +
       `return r.right > edge.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.trim()); ` +
-      `return { scrolls: box.scrollWidth > box.clientWidth + 1, spills, ` +
+      `const broken = (${BROKEN_WORDS})(box.querySelector('[data-plant-signal-list]')); ` +
+      `return { scrolls: box.scrollWidth > box.clientWidth + 1, spills, broken, ` +
       `rows: box.querySelectorAll('[data-plant-signal-list] tbody tr').length }; })()`,
   );
 }
@@ -43,14 +54,14 @@ describe('the Plant activity in the primary sidebar (UXV-004)', () => {
       const app = await browserApp();
       const result = await fit(app, { ...shipped('two-axis-assembly'), width: 270, language, editing: true });
       expect(result.rows).toBeGreaterThan(0);
-      expect({ scrolls: result.scrolls, spills: result.spills }).toEqual({ scrolls: false, spills: [] });
+      expect({ scrolls: result.scrolls, spills: result.spills, broken: result.broken }).toEqual({ scrolls: false, spills: [], broken: [] });
     });
 
     test(`F-086 the bound signals of a scene fit 270 px (${language})`, async () => {
       const app = await browserApp();
       const result = await fit(app, { ...shipped('belt-to-sensor'), width: 270, language, editing: false });
       expect(result.rows).toBeGreaterThan(0);
-      expect({ scrolls: result.scrolls, spills: result.spills }).toEqual({ scrolls: false, spills: [] });
+      expect({ scrolls: result.scrolls, spills: result.spills, broken: result.broken }).toEqual({ scrolls: false, spills: [], broken: [] });
     });
   }
 });
