@@ -1317,8 +1317,13 @@ async function main(): Promise<void> {
   for (const [kind, count] of Object.entries(summary.byKind)) console.log(`    ${kind}: ${count}`);
   for (const note of notes) console.log(`  note: ${note}`);
   for (const { condition, error } of failedConditions) console.log(`  condition ${condition} failed: ${error.split('\n')[0]}`);
+  process.exit(runExitCode({ defects, failedConditions: failedConditions.length, failed: failed.length }));
+}
+
+/** The exit code of a run, from its counts. */
+export function runExitCode(run: { defects: number; failedConditions: number; failed: number }): number {
   // a planned surface that did not show is a failure of the run, whatever the defects say
-  process.exit(defects === 0 && failedConditions.length === 0 && failed.length === 0 ? 0 : 1);
+  return run.defects === 0 && run.failedConditions === 0 && run.failed === 0 ? 0 : 1;
 }
 
 if (import.meta.main) await main();
