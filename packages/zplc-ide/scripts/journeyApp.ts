@@ -4,9 +4,9 @@
  * answered by the main-process hook that exists only when the app is not packaged. Native POSIX only, never HIL.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { trustedDevelopmentRendererUrl } from '../electron/security';
 import {
   assert,
@@ -22,6 +22,7 @@ import {
   stop,
   type OwnedProcess,
 } from './run-desktop-smoke';
+import { DEV_ONLY_VARIABLE, DEV_ONLY_VARIABLES } from './run-packaged-desktop-smoke';
 import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from './journeyTiming';
 import { deliverKey, KEY_MARK, KEY_RECORDER_SOURCE, keyWait, typeSettle, type KeyMark, type KeyRead } from './journeyKeys';
 
@@ -30,6 +31,31 @@ export class NotPossible extends Error {}
 export const notPossible = (reason: string): never => {
   throw new NotPossible(reason);
 };
+
+/** What a journey or a capture needs that the packaged app does not have: the development server or a dev-only test hook. */
+export class NotRunnablePackaged extends NotPossible {
+  constructor(reason: string) {
+    super(`not runnable on a packaged app: ${reason}`);
+  }
+}
+
+/**
+ * ZPLC_JOURNEY_EXECUTABLE names the executable of an unpacked packaged app (`dist-electron/linux-unpacked/zplc`, `win-unpacked\ZPLC.exe`):
+ * set, the journeys (run-journeys.ts) and the capture (ux/capture.ts) start it through launchPackagedApp instead of Vite and Electron.
+ */
+export const journeyExecutable = (env: Record<string, string | undefined> = process.env): string | undefined =>
+  env.ZPLC_JOURNEY_EXECUTABLE || undefined;
+
+/** Why a launch environment or a page script cannot run on a packaged app, or undefined when it can. */
+export function packagedRefusal(request: { environment?: Record<string, string>; expression?: string }): string | undefined {
+  const hook = DEV_ONLY_VARIABLES.find((name) => request.environment?.[name] !== undefined);
+  if (hook) return `it needs ${hook}, a test hook the packaged app refuses`;
+  const module = /import\(\s*['"](\/src\/[^'"]+)['"]/.exec(request.expression ?? '')?.[1];
+  if (module) return `it imports ${module} from the development server (Vite), which the packaged file:// renderer does not serve`;
+  if (request.expression?.includes('zplc:inject-render-fault'))
+    return 'it raises the render fault of DevFaultProbe, which only the development build has';
+  return undefined;
+}
 
 /** A JavaScript expression, evaluated in the page, that yields the element a user would aim at (or null). */
 export type Target = string;
@@ -146,6 +172,8 @@ export interface Harness {
   rendererUrl: string;
   runtime: string;
   output: string[];
+  /** ZPLC_JOURNEY_EXECUTABLE: every launch starts this packaged app instead of Electron on the Vite server. */
+  executable?: string;
 }
 
 /** Process ids whose command line carries this exact `--user-data-dir`: the Electron main process and the helpers it started. */
@@ -164,6 +192,23 @@ function processesOfProfile(profile: string): number[] {
   return found;
 }
 
+/** A crash: SIGKILL on the process this runner started, no shutdown of any kind. Its helpers follow it; any that stay are ours by profile. */
+async function crashProfile(electron: OwnedProcess, profile: string): Promise<void> {
+  electron.kill('SIGKILL');
+  await electron.exited;
+  for (let attempt = 0; attempt < 50 && processesOfProfile(profile).length > 0; attempt++) {
+    if (attempt >= 10)
+      for (const pid of processesOfProfile(profile)) {
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {
+          /* gone */
+        }
+      }
+    await Bun.sleep(100);
+  }
+}
+
 /** The value of `work`, or undefined when it fails or takes longer than `ms`: the harness's own checks never fail a journey. */
 const bounded = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
   Promise.race([work.catch(() => undefined), Bun.sleep(ms).then(() => undefined)]);
@@ -177,9 +222,17 @@ const LOAD_PATIENCE = 3;
  */
 async function connectApp(
   target: string,
-  context: { answerFile: string | undefined; output: string[]; notes: string[]; cdpPort: number; connected(cdp: Cdp): void },
+  context: {
+    answerFile: string | undefined;
+    output: string[];
+    notes: string[];
+    cdpPort: number;
+    connected(cdp: Cdp): void;
+    /** The profile of a packaged app launched for the journeys: its scripts are checked by packagedRefusal. */
+    packagedProfile?: string;
+  },
 ): Promise<App> {
-  const { answerFile, output, notes } = context;
+  const { answerFile, output, notes, packagedProfile } = context;
   const page = await Cdp.connect(target);
   context.connected(page);
   const send = page.command.bind(page);
@@ -191,7 +244,10 @@ async function connectApp(
   await page.command('Emulation.setFocusEmulationEnabled', { enabled: true });
   // The window asks for 1440x900 (electron/main.ts) but the private display is smaller; lay the page out at the size the app asks for.
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  const evaluate = <T>(expression: string) => page.evaluate(expression) as Promise<T>;
+  const evaluate = <T>(expression: string) => {
+    const refused = packagedProfile === undefined ? undefined : packagedRefusal({ expression });
+    return refused ? Promise.reject(new NotRunnablePackaged(refused)) : (page.evaluate(expression) as Promise<T>);
+  };
   // The keydown recorder (journeyKeys.ts), in every document of this page from now on and in the current one; without it a key is
   // sent as before.
   await page.command('Page.addScriptToEvaluateOnNewDocument', { source: KEY_RECORDER_SOURCE }).catch(() => undefined);
@@ -213,6 +269,7 @@ async function connectApp(
           return value;
         }
       } catch (error) {
+        if (error instanceof NotRunnablePackaged) throw error;
         last = error;
       }
       await Bun.sleep(100);
@@ -245,16 +302,46 @@ async function connectApp(
   }
   page.errors.splice(0);
   page.errorDetails.splice(0); // the headless bootstrap diagnostics are asserted by run-desktop-smoke.ts
+  /** The folder a packaged app's journey answered for the next native dialog: only the Welcome screen's Open project can take it. */
+  let answered: { folder: string | null } | undefined;
+  /**
+   * A packaged app has no folder dialog hook. The Open project of the Welcome screen is reached as a person who chose the folder
+   * earlier does: from Recent projects (the folder is put there, the window loaded again, its entry clicked). Any other dialog is not
+   * runnable.
+   */
+  const openAnswered = async (folder: string | null, target: Target, description: string): Promise<void> => {
+    await until(`${description} to be clickable`, async () => (await evaluate<unknown>(centre(target))) ?? undefined);
+    const isOpenProject = await evaluate<boolean>(
+      `(() => { const el = ${target}; const start = document.querySelector('[aria-labelledby="project-start-heading"]'); ` +
+        `return Boolean(el && start && el === start.querySelector('button')); })()`,
+    );
+    if (folder === null || !isOpenProject)
+      throw new NotRunnablePackaged(`it answers a native file dialog (${description}) through ${DEV_ONLY_VARIABLE}, a test hook the packaged app refuses`);
+    const real = realpathSync(folder);
+    const id = createHash('sha256').update(real, 'utf8').digest('hex');
+    const file = join(packagedProfile!, 'zplc-recent-projects.v1.json');
+    const kept = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { projects: Array<{ path: string }> }).projects : [];
+    const projects = [{ id, path: real, lastOpenedAt: Date.now() }, ...kept.filter((entry) => entry.path !== real)];
+    writeFileSync(file, JSON.stringify({ schemaVersion: 1, projects }));
+    await page.command('Page.reload');
+    await app.click(css(`[data-recent-project="${id}"] button`), `the recent project ${basename(real)}`);
+    app.note('a folder was opened from Recent projects: the packaged app has no folder dialog hook');
+  };
   const app: App = {
     cdp: page,
     answer: (folder) => {
-      if (answerFile === undefined) throw new Error('A packaged application has no folder dialog hook');
-      writeFileSync(answerFile, folder ?? '');
+      if (answerFile === undefined) answered = { folder };
+      else writeFileSync(answerFile, folder ?? '');
     },
     log: () => `${output.join('')}\nrenderer errors: ${page.errorDetails.join(' | ')}`,
     eval: evaluate,
     until,
     click: async (target, description = target.slice(0, 120), clicks = 1) => {
+      if (answered) {
+        const { folder } = answered;
+        answered = undefined;
+        return openAnswered(folder, target, description);
+      }
       const point = await until(
         `${description} to be clickable`,
         async () => (await evaluate<{ x: number; y: number } | null>(centre(target))) ?? undefined,
@@ -363,7 +450,21 @@ export function chromiumFlags(options: { gl?: 'software'; stable?: boolean }): s
   ];
 }
 
-/** `environment` is added to the environment of the app: a journey that needs the app started in a particular way names it. */
+const HOST_FLAGS = [
+  // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding',
+  '--lang=en-US',
+  // the X display the run was given (xvfb-run), where journey 53 finds the window with xdotool: in a Wayland session
+  // Electron would otherwise open its window on the person's own desktop
+  ...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []),
+];
+
+/**
+ * `environment` is added to the environment of the app: a journey that needs the app started in a particular way names it. With
+ * `harness.executable` (ZPLC_JOURNEY_EXECUTABLE) the packaged app is started instead, and an environment that names a dev-only test
+ * hook is not runnable there.
+ */
 export async function launchApp(
   harness: Harness,
   root: string,
@@ -371,6 +472,15 @@ export async function launchApp(
   /** `gl: 'software'` gives the window SwiftShader (WebGL 2 on a machine with no GPU); the default launch has none (`--disable-gpu`). */
   options: { gl?: 'software'; stable?: boolean } = {},
 ): Promise<{ app: App; notes: string[]; stop(): Promise<void>; crash(): Promise<void> }> {
+  if (harness.executable !== undefined) {
+    const refused = packagedRefusal({ environment });
+    if (refused) throw new NotRunnablePackaged(refused);
+    // the same switches, private profile and persistence folder as the development host; no smoke port and no folder hook
+    return launchPackagedApp(harness.executable, root, [], {
+      environment: { ZPLC_PERSIST_ROOT: join(root, 'persist'), ...environment },
+      flags: [...chromiumFlags(options), ...HOST_FLAGS],
+    });
+  }
   const notes: string[] = [];
   const answerFile = join(root, 'folder-answer.txt');
   writeFileSync(answerFile, '');
@@ -382,13 +492,7 @@ export async function launchApp(
       electronPath,
       '--headless',
       ...chromiumFlags(options),
-      // the window is not shown on a CI runner (macOS, Windows): do not let Chromium treat it as occluded or in the background
-      '--disable-backgrounding-occluded-windows',
-      '--disable-renderer-backgrounding',
-      '--lang=en-US',
-      // the X display the run was given (xvfb-run), where journey 53 finds the window with xdotool: in a Wayland session
-      // Electron would otherwise open its window on the person's own desktop
-      ...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []),
+      ...HOST_FLAGS,
       `--zplc-smoke-port=${harness.vitePort}`,
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${join(root, 'profile')}`,
@@ -417,22 +521,9 @@ export async function launchApp(
     cdp?.close();
     await stop(electron);
   };
-  // A crash: SIGKILL on the process this runner started, no shutdown of any kind. Its helpers follow it; any that stay are ours by profile.
   const crash = async () => {
-    electron.kill('SIGKILL');
-    await electron.exited;
+    await crashProfile(electron, join(root, 'profile'));
     cdp?.close();
-    for (let attempt = 0; attempt < 50 && processesOfProfile(join(root, 'profile')).length > 0; attempt++) {
-      if (attempt >= 10)
-        for (const pid of processesOfProfile(join(root, 'profile'))) {
-          try {
-            process.kill(pid, 'SIGKILL');
-          } catch {
-            /* gone */
-          }
-        }
-      await Bun.sleep(100);
-    }
   };
   try {
     const target = await waitFor('real Electron renderer target', async () => {
@@ -470,7 +561,9 @@ export async function launchPackagedApp(
   executable: string,
   root: string,
   recent: string[] = [],
-): Promise<{ app: App; pid: number; stop(): Promise<void>; processes(): number[] }> {
+  /** For the journeys (launchApp): variables added after the test ones are removed, and the Chromium switches of the launch. */
+  options: { environment?: Record<string, string>; flags?: string[] } = {},
+): Promise<{ app: App; notes: string[]; pid: number; stop(): Promise<void>; crash(): Promise<void>; processes(): number[] }> {
   const notes: string[] = [];
   const profile = join(root, 'profile');
   if (recent.length > 0) {
@@ -486,8 +579,9 @@ export async function launchPackagedApp(
   const output: string[] = [];
   const env = { ...process.env };
   for (const name of ['ZPLC_NATIVE_SIM_BIN', 'ZPLC_SMOKE_FOLDER_ANSWER_FILE', 'ZPLC_PERSIST_ROOT', 'NODE_ENV']) delete env[name];
+  Object.assign(env, options.environment);
   const electron: OwnedProcess = Bun.spawn(
-    [executable, '--headless', '--disable-gpu', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`],
+    [executable, '--headless', ...(options.flags ?? ['--disable-gpu']), `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`],
     { stdout: 'pipe', stderr: 'pipe', env },
   );
   drain(electron, output, 'electron');
@@ -516,8 +610,13 @@ export async function launchPackagedApp(
       connected: (page) => {
         cdp = page;
       },
+      packagedProfile: options.flags ? profile : undefined,
     });
-    return { app, pid: electron.pid, stop: stopApp, processes: () => processesOfProfile(profile) };
+    const crash = async () => {
+      await crashProfile(electron, profile);
+      cdp?.close();
+    };
+    return { app, notes, pid: electron.pid, stop: stopApp, crash, processes: () => processesOfProfile(profile) };
   } catch (error) {
     await stopApp();
     throw new Error(`${error instanceof Error ? error.message : String(error)}\n${output.join('').slice(-4_000)}`);
@@ -525,7 +624,17 @@ export async function launchPackagedApp(
 }
 
 /** One Vite server for the whole run; every journey launches its own Electron against it. */
-export async function startHarness(): Promise<{ harness: Harness; scratch: string; stop(): Promise<void> }> {
+export async function startHarness(
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ harness: Harness; scratch: string; stop(): Promise<void> }> {
+  const executable = journeyExecutable(env);
+  if (executable !== undefined) {
+    assert(existsSync(executable), `ZPLC_JOURNEY_EXECUTABLE names no file: ${executable}`);
+    const scratch = mkdtempSync(join(tmpdir(), 'zplc-journeys-'));
+    // the scripted MCP client of journey 5 starts the native runtime itself; the packaged app uses the one in its resources
+    const harness = { vitePort: 0, rendererUrl: '', runtime: env.ZPLC_NATIVE_SIM_BIN ?? '', output: [], executable };
+    return { harness, scratch, stop: async () => rmSync(scratch, { recursive: true, force: true }) };
+  }
   const runtime = preflight();
   const vitePort = smokeVitePort();
   const scratch = mkdtempSync(join(tmpdir(), 'zplc-journeys-'));

@@ -23,6 +23,11 @@
  *
  * The same journey harness as run-journeys.ts and interfaceBudget.ts: a Vite dev server and a headless Electron development
  * host with the native POSIX runtime, one fresh profile per condition. Nothing here touches a board, deploys, forces or runs.
+ *
+ * With ZPLC_JOURNEY_EXECUTABLE=<the executable of an unpacked packaged app> (UXV-009) the same tool captures that app instead: the
+ * condition is set through the stored preferences and the window loaded again, the fixture is opened from Recent projects, and a
+ * route that needs the development server (a page script that imports /src) or a dev-only hook is listed as not reached with
+ * "not runnable on a packaged app" and its reason.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
@@ -293,6 +298,19 @@ export const CLOCK =
   'function Fixed(...args) { if (!new.target) return new Real(T).toString(); return args.length > 0 ? new Real(...args) : new Real(T); } ' +
   'Fixed.prototype = Real.prototype; Fixed.now = () => T; Fixed.UTC = Real.UTC; Fixed.parse = Real.parse; globalThis.Date = Fixed; })()';
 
+/** The environment of a launch: the stubbed update feed is a dev-only hook, which only the development host reads. */
+export const launchEnvironment = (feed: string, packaged: boolean): Record<string, string> =>
+  packaged ? {} : { ZPLC_SMOKE_UPDATE_ANSWER_FILE: feed };
+
+/**
+ * The condition of a packaged app, set as a person's earlier choices leave it: the stored preferences and theme (utils/appSettings.ts,
+ * store/useIDEStore.ts), read when the window loads again. No module of the development server.
+ */
+export const packagedSettings = (settings: Record<string, string>, theme: string): string =>
+  `(() => { const stored = JSON.parse(localStorage.getItem('zplc-ide-settings') || '{}'); ` +
+  `localStorage.setItem('zplc-ide-settings', JSON.stringify({ ...stored, ...${JSON.stringify(settings)} })); ` +
+  `localStorage.setItem('zplc-ide-theme', ${JSON.stringify(theme)}); return true; })()`;
+
 interface Plan {
   surface: Surface;
   state: string;
@@ -548,12 +566,8 @@ async function captureCondition(
   const root = mkdtempSync(join(scratch, 'uxv-'));
   if (launch.kind === 'recovery') await seedRecovery(join(root, 'profile'), fixtures.project);
   const project = launch.kind === 'migration' ? fixtures.legacy : fixtures.project;
-  const launched = await launchApp(
-    harness,
-    root,
-    { ZPLC_SMOKE_UPDATE_ANSWER_FILE: fixtures.feed },
-    { stable: true, ...(gl ? { gl } : {}) },
-  );
+  const packaged = harness.executable !== undefined;
+  const launched = await launchApp(harness, root, launchEnvironment(fixtures.feed, packaged), { stable: true, ...(gl ? { gl } : {}) });
   const app = launched.app;
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
@@ -824,13 +838,17 @@ async function captureCondition(
     await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
     await app.eval(CLOCK);
     await app.cdp.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    await app.eval(
-      `(async () => { const { useAppSettings } = await import('/src/store/useAppSettings.ts'); ` +
-        `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
-        // the plant quality is fixed: 'auto' lowers it when the frames are slow, which software rendering always is
-        `useAppSettings.getState().update(${JSON.stringify(settings)}); ` +
-        `useIDEStore.getState().setTheme(${JSON.stringify(condition.theme)}); return true; })()`,
-    );
+    if (packaged) {
+      await app.eval(packagedSettings(settings, condition.theme));
+      await app.cdp.command('Page.reload');
+    } else
+      await app.eval(
+        `(async () => { const { useAppSettings } = await import('/src/store/useAppSettings.ts'); ` +
+          `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
+          // the plant quality is fixed: 'auto' lowers it when the frames are slow, which software rendering always is
+          `useAppSettings.getState().update(${JSON.stringify(settings)}); ` +
+          `useIDEStore.getState().setTheme(${JSON.stringify(condition.theme)}); return true; })()`,
+      );
     await app.until(
       'the window and the language to apply',
       async () =>
@@ -876,10 +894,12 @@ async function captureCondition(
       await showGuide();
     }
     await still();
-    const baseline = await app.eval<unknown>(BASELINE);
+    // the baseline and its reset read the stores through the development server; a packaged app only gets the two Escapes
+    const baseline = packaged ? undefined : await app.eval<unknown>(BASELINE);
+    if (packaged) notes.push(`${conditionName(condition)}: on the packaged app the workbench is not set back to its baseline between surfaces`);
     const reset = async () => {
       for (let i = 0; i < 2; i++) await app.press('Escape');
-      await app.eval(RESET(baseline));
+      if (!packaged) await app.eval(RESET(baseline));
     };
 
     // the plans that start a lesson replace the project, so they come after every other surface

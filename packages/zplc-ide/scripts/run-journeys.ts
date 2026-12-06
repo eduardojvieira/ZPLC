@@ -8,13 +8,15 @@
  *   ZPLC_JOURNEY_SHARD=k/n bun run ...          shard k of n: journey i of the list runs in shard (i mod n) + 1; the shards together
  *                                               run every journey once, each shard is judged like a full run, and it lists what it ran
  *   ZPLC_JOURNEY_SHOTS=<dir> bun run ...        also save a screenshot of the screen where a journey failed
+ *   ZPLC_JOURNEY_EXECUTABLE=<exe> bun run ...   run them on an unpacked packaged app (journeyApp.ts); what needs the development
+ *                                               server or a dev-only hook ends NOT POSSIBLE: "not runnable on a packaged app"
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
-import { NotPossible, launchApp, startHarness, type Harness } from './journeyApp';
+import { journeyExecutable, NotPossible, NotRunnablePackaged, launchApp, startHarness, type Harness } from './journeyApp';
 import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
@@ -32,6 +34,8 @@ const PROC = 'the process tree of the app is read from /proc, which only Linux h
 const NO_WEBGL = 'the hosted macOS runner has no WebGL 2; the 3D view on macOS is checked by hand in the Mac rehearsal';
 const DEVICE_LINK = 'the emulated device is the native runtime with --device-link, which the Windows build does not serve';
 const LOOPBACK = 'the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson runs there, and its Check cannot pass';
+/** Why the WebGL journeys of the plant cannot run on a packaged app (ZPLC_JOURNEY_EXECUTABLE). */
+export const OWN_WINDOW = 'it opens its own window on the development build (withGlWindow), not the packaged app';
 const XDOTOOL = 'the real key press is made with xdotool on an X display, which only the Linux host has';
 /**
  * Journeys that cannot run on a platform, with the reason (owner, L868). There a not-possible result is a visible skip, printed as not
@@ -338,7 +342,12 @@ async function main(): Promise<void> {
   const { harness, scratch, stop } = await startHarness();
   const results: Array<{ name: string; example: string; outcome: Outcome }> = [];
   try {
-    const probe: WebGlProbe = needsWebgl ? await probeWebGL2(scratch, harness.runtime) : { status: 'available' };
+    // the WebGL journeys open a window of their own on the development build (withGlWindow), never the packaged app
+    const probe: WebGlProbe = harness.executable
+      ? { status: 'absent', reason: new NotRunnablePackaged(OWN_WINDOW).message }
+      : needsWebgl
+        ? await probeWebGL2(scratch, harness.runtime)
+        : { status: 'available' };
     const { selected, notPossible } = selectJourneys(baseJourneys, webglJourneys, { only, probe });
     for (const skipped of notPossible) {
       results.push(skipped);
@@ -386,7 +395,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   console.log(
-    '\nThe development host on Linux and native POSIX only: no packaged-artifact, macOS, Windows, HIL, timing or hardware evidence.',
+    journeyExecutable()
+      ? `\nThe packaged app ${journeyExecutable()} on ${process.platform}, native POSIX: no installer, HIL, timing or hardware evidence.`
+      : '\nThe development host on Linux and native POSIX only: no packaged-artifact, macOS, Windows, HIL, timing or hardware evidence.',
   );
 }
 
