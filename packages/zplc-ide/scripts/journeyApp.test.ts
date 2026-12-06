@@ -1,0 +1,91 @@
+import { describe, expect, test } from 'bun:test';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
+import { BASELINE } from './ux/capture';
+import { failureLine } from './run-journeys';
+import { EDITOR_TEXT } from './journeys014/support';
+
+describe('the launcher choice of ZPLC_JOURNEY_EXECUTABLE', () => {
+  test('without the switch the journeys use the development host', () => {
+    expect(journeyExecutable({})).toBeUndefined();
+    expect(journeyExecutable({ ZPLC_JOURNEY_EXECUTABLE: '' })).toBeUndefined();
+  });
+
+  test('with the switch the harness starts no Vite and names the packaged executable', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'zplc-journey-executable-'));
+    const executable = join(folder, 'zplc');
+    writeFileSync(executable, '#!/bin/sh\n');
+    chmodSync(executable, 0o755);
+    try {
+      const { harness, stop } = await startHarness({ ZPLC_JOURNEY_EXECUTABLE: executable, ZPLC_NATIVE_SIM_BIN: executable });
+      expect(harness.executable).toBe(executable);
+      expect(harness.vitePort).toBe(0);
+      await stop();
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  test('a switch that names no file is an error, never a silent development run', async () => {
+    await expect(startHarness({ ZPLC_JOURNEY_EXECUTABLE: '/nowhere/zplc', ZPLC_NATIVE_SIM_BIN: '/bin/sh' })).rejects.toThrow(
+      'ZPLC_JOURNEY_EXECUTABLE',
+    );
+  });
+});
+
+describe('what a packaged app cannot run is reported, never skipped', () => {
+  test('a dev-only test hook in the environment of a launch', async () => {
+    const harness = { vitePort: 0, rendererUrl: '', runtime: '/bin/sh', output: [], executable: '/bin/false' };
+    const launch = launchApp(harness, mkdtempSync(join(tmpdir(), 'zplc-journey-hook-')), { ZPLC_SMOKE_UPDATE_ANSWER_FILE: '/x' });
+    await expect(launch).rejects.toBeInstanceOf(NotRunnablePackaged);
+    await expect(launch).rejects.toThrow('not runnable on a packaged app: it needs ZPLC_SMOKE_UPDATE_ANSWER_FILE');
+  });
+
+  test('a page script that imports modules from the development server, or raises the DevFaultProbe fault', () => {
+    expect(packagedRefusal({ expression: BASELINE })).toContain('/src/store/useShellLayout.ts');
+    expect(packagedRefusal({ expression: `window.dispatchEvent(new CustomEvent('zplc:inject-render-fault'))` })).toContain('DevFaultProbe');
+    expect(packagedRefusal({ expression: `document.querySelector('h1')` })).toBeUndefined();
+    expect(packagedRefusal({ environment: { ZPLC_PERSIST_ROOT: '/tmp/x' } })).toBeUndefined();
+  });
+
+  test('a not runnable journey is a NOT POSSIBLE line with its reason', () => {
+    const error = new NotRunnablePackaged('it needs ZPLC_SMOKE_FOLDER_ANSWER_FILE, a test hook the packaged app refuses');
+    expect(error).toBeInstanceOf(NotPossible);
+    expect(failureLine('J', { status: 'not-possible', detail: error.message, notes: [] })).toBe(
+      '  NOT POSSIBLE J: not runnable on a packaged app: it needs ZPLC_SMOKE_FOLDER_ANSWER_FILE, a test hook the packaged app refuses',
+    );
+  });
+});
+
+describe('the editor text of journey 5 is read from the page, so it runs on a packaged app', () => {
+  const line = (top: number, text: string) => ({ style: { top: `${top}px`, height: '19px' }, textContent: text });
+  // an editor that scrolls fills its view to the bottom with lines; one that fits leaves room under its last line
+  // a folded region leaves Monaco's collapsed-fold marker in the margin of its editor
+  const page = (scrolls: boolean, folded = false) => ({
+    querySelector: () => ({
+      querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM\u00a0Main')],
+      clientHeight: scrolls ? 38 : 400,
+      closest: () => ({ querySelector: () => (folded ? {} : null) }),
+    }),
+  });
+  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as Promise<string>;
+
+  test('needs no module of the development server', () => {
+    expect(packagedRefusal({ expression: EDITOR_TEXT })).toBeUndefined();
+  });
+
+  test('gives the rendered lines in their order, with plain spaces', async () => {
+    expect(await read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
+  });
+
+  test('refuses an editor that scrolls, whose hidden lines are not rendered', async () => {
+    await expect(read(page(true))).rejects.toThrow('scrolls');
+  });
+
+  test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
+    await expect(read(page(false, true))).rejects.toThrow('folded');
+  });
+});

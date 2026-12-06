@@ -8,7 +8,7 @@ import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { translate } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
-import { button, css, type App } from '../journeyApp';
+import { button, css, NotRunnablePackaged, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey } from '../journeys';
 import { closeProject, openFileInEditor, openFolder, runFromPalette, runTests, text } from './support';
@@ -241,7 +241,10 @@ export const journeysJrn005Assistant: Journey[] = [
         // 3. a follow-up in Ask keeps the earlier exchange
         await app
           .click(css(`${ASSISTANT} [aria-label="${en('assistant.chip.remove')}"]`), 'Remove the attached context')
-          .catch(() => undefined);
+          .catch((error: unknown) => {
+            // the chip may be gone already; a packaged app's refusal must still end the journey as not runnable
+            if (error instanceof NotRunnablePackaged) throw error;
+          });
         await inMode(app, 'ask');
         model.enqueue('Add a latch: Run := (Run OR Start) AND NOT EyeFar; and pulse Emit when Start rises.');
         await setPrompt(app, 'And what would turn the belt on?');
