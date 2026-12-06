@@ -156,7 +156,7 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(contacts.kind).toBe('exercise');
     const sheet = readFileSync(join(out, 'sheet-lessons-01.html'), 'utf8');
     expect(sheet.indexOf('lesson.first-blink-simulation')).toBeLessThan(sheet.indexOf('lesson.ld-no-nc-contacts'));
-    expect(sheet).toContain('Module 0: Getting ready');
+    expect(sheet).toContain('<p class="fact">Module 0: Getting ready</p>');
     expect(sheet).toContain('Module 2: Boolean logic and latching');
     expect(sheet).toMatch(/Module 0:[^<]*<\/li><li>reading/);
     expect(sheet).toMatch(/Module 2:[^<]*<\/li><li>exercise/);
@@ -278,5 +278,6 @@ describe('the 3D frames on the merged sheets (F-073)', () => {
       .join('\n');
     expect(html).toContain('scene merge-lines; shape 1280x720; quality low; display mode dark; reduced motion no');
     expect(html).toContain('scene merge-lines; shape 1280x720; quality medium; display mode light; reduced motion yes');
+    expect(html).toContain('<p class="fact">scene merge-lines; shape 1280x720; quality low; display mode dark; reduced motion no</p>');
   });
 });
