@@ -12,7 +12,7 @@ export function LdRungs({ loaded, states }: { loaded: Extract<LoadedRungs, { ok:
   return (
     <div className="space-y-2 overflow-x-auto">
       {loaded.rungs.map((rung) => (
-        <LDRungGrid key={rung.id} rung={rung} readOnly elementStates={states} />
+        <LDRungGrid key={rung.id} rung={rung} readOnly fit elementStates={states} />
       ))}
     </div>
   );

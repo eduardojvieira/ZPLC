@@ -43,7 +43,8 @@
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-medium);
     line-height: var(--line-height-tight);
-    white-space: nowrap;
+    /* A label wider than its container wraps rather than running out of it (UXV-004); a short label stays on one line. */
+    overflow-wrap: break-word;
     cursor: pointer;
     transition:
       background-color var(--motion-fast) ease,
@@ -212,6 +213,17 @@
     flex: 1;
     min-width: 0;
   }
+  /* The hint goes on its own line under the label: beside it, it squeezed the label until a word ran out (UXV spill). */
+  .ui-check {
+    flex-wrap: wrap;
+  }
+  .ui-check > .ui-hint {
+    flex-basis: 100%;
+    padding-inline-start: calc(16px + var(--gap-control));
+  }
+  .ui-switch > .ui-hint {
+    padding-inline-start: calc(30px + var(--gap-control));
+  }
   .ui-switch-box {
     appearance: none;
     position: relative;
@@ -288,6 +300,9 @@
 
   .ui-toggle-group {
     display: inline-flex;
+    /* Options that do not fit on one line go on the next one, inside the container (UXV-004). */
+    flex-wrap: wrap;
+    max-width: 100%;
     border: 1px solid var(--input-border);
     border-radius: var(--radius-control);
   }
@@ -616,7 +631,7 @@
   .ui-property dd {
     min-width: 0;
     margin: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     color: var(--text-primary);
   }
 

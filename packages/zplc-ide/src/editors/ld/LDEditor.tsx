@@ -886,7 +886,12 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
       {/* Main editor area */}
       <div className="flex-1 flex flex-col overflow-hidden relative">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface-800)] border-b border-[var(--border-color)]">
+        <div
+          className={
+            'flex flex-wrap items-center justify-between gap-2 px-4 py-2 ' +
+            'bg-[var(--color-surface-800)] border-b border-[var(--border-color)]'
+          }
+        >
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-[var(--text-primary)]">{normalizedModel.name}</span>
             <span className="text-xs text-[var(--text-tertiary)]">{tn('ld.rungCount', normalizedModel.rungs.length)}</span>

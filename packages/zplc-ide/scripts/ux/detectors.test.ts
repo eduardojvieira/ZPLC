@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { en } from '../../src/i18n/en';
 import { es } from '../../src/i18n/es';
 import { detectDefects, detectors, type Catalogs } from './detectors';
+import { lessonIdentifiers } from './identifiers';
+import { captureRecord } from './manifest';
 import type { ElementMeasure, Measurement } from './measurement';
 
 const catalogs: Catalogs = { en, es };
@@ -174,6 +176,82 @@ describe('the measured defects of a capture (UXV-004)', () => {
     expect(detectors.wrongLanguage!(spanishInEnglish, catalogs).map((d) => d.where)).toEqual(['h2']);
     expect(detectors.wrongLanguage!(englishInSpanish, catalogs).map((d) => d.where)).toEqual(['h2']);
     expect(detectors.wrongLanguage!(clean, catalogs)).toEqual([]);
+  });
+
+  test('UXV-004 text inside code, kbd or samp is not prose and is not language-checked; the prose around it still is', () => {
+    const reading = page(
+      [
+        element({ name: 'div[data-reading-page] > p > code', text: 'Start' }),
+        element({ name: 'tr > td > kbd', text: 'Start' }),
+        element({ name: 'li > p > samp', text: 'Start' }),
+        // a span inside a code element: its measured ancestor is the code
+        element({ name: 'pre > code', text: '' }),
+        element({ name: 'pre > code > span', text: 'Start', parent: 3 }),
+        element({ name: 'div[data-reading-page] > p', text: 'Start' }),
+      ],
+      { locale: 'es' },
+    );
+    expect(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where)).toEqual(['div[data-reading-page] > p']);
+  });
+
+  test('UXV-004 identifiers the lesson declares, and ALL-CAPS or CamelCase tokens, are words of neither language', () => {
+    const texts = [
+      'Step cambia a 3 y GoDown pasa a FALSE en ese mismo ciclo de escaneo',
+      'Step vuelve a 1 tras un ciclo de escaneo',
+      'Start enciende el ventilador, y este sigue encendido al soltar',
+      'Trigger',
+      // real English prose in a Spanish reading: still reported
+      '— High level from 75 percent.',
+      'Lift with stacking: 0 elementos en la planta. Emitidos: 0.',
+      'Start',
+    ];
+    const reading = page(
+      texts.map((text, at) => element({ name: `div[data-reading-page] > p${at}`, text })),
+      { locale: 'es' },
+    );
+    const identifiers = new Set(['Step', 'GoDown', 'Start', 'Trigger', 'Level']);
+    const at = (list: string[]) => list.map((name) => name.slice('div[data-reading-page] > '.length));
+    expect(at(detectors.wrongLanguage!(reading, catalogs, identifiers).map((d) => d.where))).toEqual(['p4', 'p5']);
+    // without the lesson's identifiers the same page reads the identifiers as English, as it did before
+    expect(at(detectors.wrongLanguage!(reading, catalogs).map((d) => d.where))).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+  });
+
+  test('UXV-004 a whole short label of the other language is reported, ALL-CAPS or with a declared identifier in it', () => {
+    const labels = ['STOP', 'Set TRUE', 'SIMULATION', 'API key', 'Stop PLC', 'Reset plant', 'Open project'];
+    const chrome = page(
+      labels.map((text, at) => element({ name: `div > button#l${at}`, text })),
+      { locale: 'es' },
+    );
+    const declared = new Set(['Stop', 'Reset', 'Open', 'Start']);
+    expect(detectors.wrongLanguage!(chrome, catalogs, declared)).toHaveLength(labels.length);
+    // a lesson's identifier is an identifier inside its reading or a lesson table, and a label in the app's chrome
+    const where = page(
+      [
+        element({ name: 'tbody > tr > td', text: 'Stop' }),
+        element({ name: 'div[data-reading-page] > p', text: 'Start' }),
+        element({ name: 'div[data-plant-toolbar] > button', text: 'Stop' }),
+      ],
+      { locale: 'es' },
+    );
+    expect(detectors.wrongLanguage!(where, catalogs, declared).map((d) => d.where)).toEqual(['div[data-plant-toolbar] > button']);
+  });
+
+  test('UXV-007 a lesson declares the identifiers of its programs and of the declarations and code spans of its reading', () => {
+    const declared = lessonIdentifiers('capstone-packing-station');
+    // Station.st of the lesson, and the worked example (PROGRAM Booth) of its reading
+    for (const name of ['Start', 'Stop', 'EStop', 'BatchFull', 'Trigger', 'DoorOpen', 'Fan']) expect(declared.has(name)).toBe(true);
+    expect(declared.has('enciende')).toBe(false);
+    // an LD lesson: the variables of its JSON program
+    expect(lessonIdentifiers('ld-analog-scaling').has('Enable')).toBe(true);
+    expect(lessonIdentifiers('no-such-lesson').size).toBe(0);
+    const record = captureRecord(
+      'lesson.capstone-packing-station.reading--1440x900-light-es',
+      'lesson.capstone-packing-station',
+      'shown',
+      { width: 1440, height: 900, theme: 'light', locale: 'es', density: 'comfortable' },
+      page([element({ name: 'tbody > tr > td', text: 'Trigger' })], { locale: 'es' }),
+    );
+    expect(record.defects.filter((defect) => defect.kind === 'wrong-language')).toEqual([]);
   });
 
   test('UXV-004 text contrast under 4.5 to 1, or under 3 to 1 for large text, is a defect', () => {

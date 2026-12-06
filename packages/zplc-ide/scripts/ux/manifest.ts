@@ -4,6 +4,7 @@
  * its measures and defects. Nothing in it depends on the clock or the machine, so one page measured twice gives one text.
  */
 import { detectDefects, visibleRect, type Defect } from './detectors';
+import { lessonIdentifiers } from './identifiers';
 import type { Measurement, Rect } from './measurement';
 
 export interface Surface {
@@ -151,6 +152,9 @@ export interface CaptureRecord {
   state: string;
   condition: string;
   file: string;
+  /** A lesson capture of a merge (UXV-007): the module of the course it is in, and whether it shows the reading or the exercise. */
+  module?: { number: number; title: string };
+  kind?: LessonKind;
   /** The sheet the capture goes on when it is not a surface of screens.md or a lesson (the 3D set of scripts/plant/uxvSet.ts). */
   area?: string;
   measures: { elements: number; controls: number; texts: number; focusChecked: number; focusUnchecked: number; scene: string };
@@ -158,7 +162,10 @@ export interface CaptureRecord {
   /** The 3D canvases in the picture, in picture pixels: the tolerance of compare.ts applies inside them. */
   canvases: Rect[];
   /** The texts and controls a person cannot see or reach (under a modal, inert, hidden by a scroller or the window), left out. */
-  unchecked: Array<{ where: string; reason: string }>;
+  /** Absent from a merged manifest, which keeps it in the side file `uncheckedIn` names. */
+  unchecked?: Array<{ where: string; reason: string }>;
+  /** In a merged manifest, the side file that holds `unchecked` instead (merge.ts), which is then left out of the record. */
+  uncheckedIn?: string;
 }
 
 export function captureRecord(
@@ -184,7 +191,12 @@ export function captureRecord(
       focusUnchecked: controls.filter((element) => element.focusRing === null).length,
       scene: measurement.scene === null ? 'none' : measurement.scene === 'unmeasured' ? 'unmeasured' : 'measured',
     },
-    defects: detectDefects(measurement),
+    // a lesson's own identifiers are words of neither language (lesson.<id>, or lesson.<id>.<kind>)
+    defects: detectDefects(
+      measurement,
+      undefined,
+      surface.startsWith('lesson.') ? lessonIdentifiers(surface.slice('lesson.'.length).replace(/\.(reading|exercise)$/, '')) : undefined,
+    ),
     canvases,
     unchecked: measurement.elements
       .filter((element) => element.control || element.text)
