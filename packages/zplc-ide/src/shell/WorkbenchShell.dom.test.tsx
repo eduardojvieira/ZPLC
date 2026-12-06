@@ -9,6 +9,8 @@ const { DEFAULT_SHELL_STATE, useShellLayout } = await import('../store/useShellL
 const { useLearnLayout } = await import('../store/useLearnLayout');
 const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
+const { useLearnUi } = await import('../learn/learnUi');
+const { useIDEStore } = await import('../store/useIDEStore');
 
 const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
@@ -370,5 +372,80 @@ describe('WorkbenchShell under a reading page (GDE-006)', () => {
     useLearnLayout.setState({ reading: false });
     shell();
     expect(document.querySelector('[inert]')).toBeNull();
+  });
+});
+
+describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-029, XR-10)', () => {
+  const primary = () => dom.screen.queryByRole('complementary', { name: dom.t('shell.primary.label') });
+  const setWidth = (width: number) => {
+    window.innerWidth = width;
+    window.dispatchEvent(new window.Event('resize'));
+  };
+  /** What startLesson does once the workspace is open: the lesson of this project, then the Learn activity. */
+  const startLesson = () => {
+    useLearnUi.setState({ workspace: { lessonId: 'x', session: useIDEStore.getState().projectSession } } as never);
+    useShellLayout.getState().showActivity('learn');
+  };
+  const mount = async () => {
+    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
+    dom.render(<WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />);
+    await dom.settle();
+  };
+  afterEach(() => {
+    setWidth(1440);
+    useLearnUi.setState({ workspace: null, homeOpen: false });
+  });
+
+  it('F-029 hides the primary sidebar while a lesson is open on the Learn activity, which has nothing to show in it', async () => {
+    setWidth(1440);
+    await mount();
+    expect(primary()).not.toBeNull();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    expect(useShellLayout.getState().primaryVisible).toBe(false);
+    expect(primary()).toBeNull();
+  });
+
+  it('F-029 the activity rail still opens the primary sidebar during a lesson', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    await dom.act(async () => (document.querySelector('[data-activity="project"]') as HTMLElement).click());
+    await dom.settle();
+    expect(primary()).not.toBeNull();
+    await dom.act(async () => (document.querySelector('[data-activity="learn"]') as HTMLElement).click());
+    await dom.settle();
+    expect(useShellLayout.getState().activityView).toBe('learn');
+    expect(primary()).not.toBeNull();
+  });
+
+  it('F-029 outside a lesson the Learn activity keeps the primary sidebar, which shows the course outline', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => useShellLayout.getState().showActivity('learn'));
+    await dom.settle();
+    expect(primary()).not.toBeNull();
+  });
+
+  it('F-029 leaving the lesson brings the primary sidebar back', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    expect(primary()).toBeNull();
+    // another project opens: the lesson workspace is no longer the open project
+    await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
+    await dom.settle();
+    expect(useShellLayout.getState().primaryVisible).toBe(true);
+    expect(primary()).not.toBeNull();
+  });
+
+  it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {
+    setWidth(1024);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    expect(primary()).not.toBeNull();
   });
 });
