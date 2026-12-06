@@ -175,6 +175,8 @@ const search = (query: string) =>
 /** A closed port of 127.0.0.1: a loopback endpoint needs no key, and a request to it fails at once (no model, no network). */
 const LOOPBACK = { enabled: true, endpoint: 'http://127.0.0.1:9/v1', model: 'scripted-local' };
 const ASSISTANT = (['en', 'es'] as const).map((locale) => `[role="region"][aria-label=${js(translate(locale, 'assistant.region'))}]`);
+/** The answer of a request in the Assistant (AgentTab.tsx): the section under its status line. */
+const ANSWER = ASSISTANT.map((region) => `${region} section section[class*="border-t"]`).join(', ');
 const SHOW_ASSISTANT =
   `const { useSecondaryView, useAssistantProvider } = await import('/src/shell/useSelection.ts'); ` +
   `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
@@ -301,7 +303,7 @@ export const EDITOR_ROUTES: Route[] = [
     marker: shown('[role="tabpanel"][aria-labelledby="console-tab-tests"] [data-test-verdict][data-verdict="failed"]'),
     wait: 120_000,
   },
-  // a request to the scripted local provider, a closed loopback port: the Assistant says the request could not be completed
+  // a request to the scripted local provider, a closed loopback port: the Assistant says the provider could not be reached
   {
     surface: 'secondary.assistant',
     state: 'error',
@@ -315,13 +317,14 @@ export const EDITOR_ROUTES: Route[] = [
         `prompt.dispatchEvent(new Event('input', { bubbles: true })); ` +
         `const send = await until(() => [...document.querySelectorAll('button')].find((b) => ` +
         `b.textContent.trim() === ${word('console.sendRequest')} && !b.disabled), 15000); ` +
-        `if (!send) return 'Send is not enabled'; send.click(); return 'ran';`,
+        `if (!send) return 'Send is not enabled'; send.click(); ` +
+        `const answer = await until(() => document.querySelector(${js(ANSWER)}), 20000); if (!answer) return 'the request got no answer'; ` +
+        `answer.scrollIntoView({ block: 'center' }); return 'ran';`,
     ),
+    // the answer of the request, which says the provider could not be reached, in the window
     marker:
-      `[...document.querySelectorAll(${js(ASSISTANT.join(', '))})].some((region) => region.getBoundingClientRect().width > 0 && ` +
-      `!region.textContent.includes(${word('console.sendingExplicitProviderRequest')}) && ` +
-      `(region.textContent.includes(${word('console.agentRequestIsNo')}) || Boolean(region.querySelector('section section'))))`,
-    wait: 60_000,
+      `(() => { const answer = document.querySelector(${js(ANSWER)}); if (!answer) return false; const b = answer.getBoundingClientRect(); ` +
+      `return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight; })()`,
     after: page(
       `await window.electronAPI?.aiProvider?.saveConfig({ ...${js(LOOPBACK)}, enabled: false }); ` +
         `const { useAssistantProvider } = await import('/src/shell/useSelection.ts'); await useAssistantProvider.getState().refresh();`,
