@@ -63,23 +63,29 @@ describe('what a packaged app cannot run is reported, never skipped', () => {
 describe('the editor text of journey 5 is read from the page, so it runs on a packaged app', () => {
   const line = (top: number, text: string) => ({ style: { top: `${top}px`, height: '19px' }, textContent: text });
   // an editor that scrolls fills its view to the bottom with lines; one that fits leaves room under its last line
-  const page = (scrolls: boolean) => ({
+  // a folded region leaves Monaco's collapsed-fold marker in the margin of its editor
+  const page = (scrolls: boolean, folded = false) => ({
     querySelector: () => ({
       querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM\u00a0Main')],
       clientHeight: scrolls ? 38 : 400,
+      closest: () => ({ querySelector: () => (folded ? {} : null) }),
     }),
   });
-  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as string;
+  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as Promise<string>;
 
   test('needs no module of the development server', () => {
     expect(packagedRefusal({ expression: EDITOR_TEXT })).toBeUndefined();
   });
 
-  test('gives the rendered lines in their order, with plain spaces', () => {
-    expect(read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
+  test('gives the rendered lines in their order, with plain spaces', async () => {
+    expect(await read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
   });
 
-  test('refuses an editor that scrolls, whose hidden lines are not rendered', () => {
-    expect(() => read(page(true))).toThrow('scrolls');
+  test('refuses an editor that scrolls, whose hidden lines are not rendered', async () => {
+    await expect(read(page(true))).rejects.toThrow('scrolls');
+  });
+
+  test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
+    await expect(read(page(false, true))).rejects.toThrow('folded');
   });
 });

@@ -63,7 +63,7 @@ Held := Level.CV;
 END_PROGRAM
 ```
 
-Tras 15 ciclos de 10 ms, `Done` es TRUE y `Elapsed` se detuvo en el valor preestablecido, 50. `Pulses` vale 8 porque `Pulse` subió en cada ciclo impar, del 1 al 15, y un contador cuenta flancos de subida, y `Held` vale 1 porque una entrada que permanece en TRUE cuenta una sola vez.
+Tras 15 ciclos de 10 ms, `Done` es TRUE y `Elapsed` se detuvo en el valor preestablecido, 50. `Pulses` vale 8 porque `Pulse` subió en cada ciclo impar, del 1 al 15, y un contador cuenta flancos ascendentes, y `Held` vale 1 porque una entrada que permanece en TRUE cuenta una sola vez.
 
 ## Reglas que valen en toda la biblioteca
 
@@ -71,9 +71,9 @@ Tras 15 ciclos de 10 ms, `Done` es TRUE y `Elapsed` se detuvo en el valor preest
 
 Un valor `TIME`, como el `PT` de un temporizador y su `ET`, es una cuenta de 32 bits sin signo en milisegundos, de 0 a 4294967295 (unos 49,7 días). Véase [Tipos de tiempo y fecha](../languages/st.md#tipos-de-tiempo-y-fecha).
 
-- **TON** retrasa un flanco de subida: `Q` pasa a TRUE después de que `IN` haya sido TRUE durante `PT`. `IN` en bajo pone `Q` y `ET` a cero de inmediato, y un valor preestablecido de `T#0ms` hace que `Q` siga a `IN` en el mismo ciclo.
+- **TON** retrasa un flanco ascendente: `Q` pasa a TRUE después de que `IN` haya sido TRUE durante `PT`. `IN` en bajo pone `Q` y `ET` a cero de inmediato, y un valor preestablecido de `T#0ms` hace que `Q` siga a `IN` en el mismo ciclo.
 - **TOF** mantiene una salida alta durante `PT` después de que `IN` baja. `Q` sigue a `IN` a TRUE de inmediato.
-- **TP** da un pulso de `PT` después de un flanco de subida, haga lo que haga `IN` entretanto. No se puede redisparar: un nivel que permanece alto no inicia un segundo pulso, y un pulso nuevo necesita un flanco de subida nuevo después de que el primero haya terminado.
+- **TP** da un pulso de `PT` después de un flanco ascendente, haga lo que haga `IN` entretanto. No se puede redisparar: un nivel que permanece alto no inicia un segundo pulso, y un pulso nuevo necesita un flanco ascendente nuevo después de que el primero haya terminado.
 - En los tres, `ET` cuenta hasta `PT` y se detiene ahí.
 
 ### Flancos y contadores
@@ -87,11 +87,11 @@ Un valor `TIME`, como el `PT` de un temporizador y su `ET`, es una cuenta de 32 
 
 | Bloque | Cuenta                                                         | Prioridad                          | Límite de `CV`                                   | Salidas                                                  |
 | ------ | -------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------ | -------------------------------------------------------- |
-| `CTU`  | +1 en un flanco de subida de `CU`                              | `R` pone `CV` en 0                 | Se detiene en 32767; un flanco allí no se cuenta | `Q` es `CV >= PV`                                        |
-| `CTD`  | -1 en un flanco de subida de `CD`                              | `LD` pone `CV` en `PV`             | Se detiene en -32768                             | `Q` es `CV <= 0`, así que es TRUE hasta la primera carga |
+| `CTU`  | +1 en un flanco ascendente de `CU`                             | `R` pone `CV` en 0                 | Se detiene en 32767; un flanco allí no se cuenta | `Q` es `CV >= PV`                                        |
+| `CTD`  | -1 en un flanco ascendente de `CD`                             | `LD` pone `CV` en `PV`             | Se detiene en -32768                             | `Q` es `CV <= 0`, así que es TRUE hasta la primera carga |
 | `CTUD` | +1 con `CU`, -1 con `CD`; dos flancos en una llamada se anulan | `R`, luego `LD`, luego los flancos | Se detiene en 32767 y en -32768                  | `QU` es `CV >= PV`, `QD` es `CV <= 0`                    |
 
-Los biestables resuelven un empate por su nombre: `RS` da prioridad al reinicio, así que `Q1` es FALSE cuando `S` y `R1` son ambos TRUE, y `SR` da prioridad a la activación. `R_TRIG` y `F_TRIG` dan `Q` durante exactamente un ciclo en un flanco de subida o de bajada de `CLK`.
+Los biestables resuelven un empate por su nombre: `RS` da prioridad al reinicio, así que `Q1` es FALSE cuando `S` y `R1` son ambos TRUE, y `SR` da prioridad a la activación. `R_TRIG` y `F_TRIG` dan `Q` durante exactamente un ciclo en un flanco ascendente o descendente de `CLK`.
 
 Nivel de evidencia: host. Los casos `cmp-058-ctu-*`, `cmp-058-ctd-*` y `cmp-058-ctud-*` de `conformance/cmp/` corren en el runtime nativo, y `packages/zplc-compiler/src/compiler/stdlib/counters.test.ts` reproduce ciclo a ciclo el código generado, incluidas las detenciones en 32767 y en -32768.
 

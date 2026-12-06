@@ -8,6 +8,8 @@ import {
   GROWS_EXCEPTIONS,
   TABLE_FILE,
   check,
+  docsGlossaryProblems,
+  loadSpanishTexts,
   evaluate,
   hasWord,
   loadInput,
@@ -20,6 +22,7 @@ import {
   renderTable,
   starterProjectStatements,
   type Input,
+  type Term,
   type LessonFacts,
   type Rule,
 } from './lesson-didactics';
@@ -537,5 +540,73 @@ describe('the real tree', () => {
       const [id, rule] = entry.split(':') as [string, Rule | 'explainer'];
       expect({ entry, ok: rule === 'explainer' ? known.has(entry) : ids.has(id) && RULES.includes(rule) }).toEqual({ entry, ok: true });
     }
+  });
+});
+
+describe('the glossary in the Spanish docs and catalogue', () => {
+  const starter: Term = {
+    concept: 'starter',
+    en: 'starter',
+    es: 'proyecto inicial',
+    forbidden: { en: [], es: ['programa inicial'] },
+  };
+  const page = (text: string) => [{ path: 'docs/i18n/es/x.md', text }];
+
+  test('a docs page with "programa inicial" fails, naming the page, the line and the term to use', () =>
+    expect(docsGlossaryProblems(page('# Título\n\nAbra el programa inicial de la lección.\n'), [starter])).toEqual([
+      'docs/i18n/es/x.md:3: "programa inicial" (starter, use "proyecto inicial")',
+    ]));
+  test('the approved term passes', () =>
+    expect(docsGlossaryProblems(page('Abra el programa del proyecto inicial.\n'), [starter])).toEqual([]));
+  test('code, link targets, comments and front matter are not prose', () =>
+    expect(
+      docsGlossaryProblems(
+        page(
+          '---\ntitle: programa inicial\n---\n`programa inicial`\n[a](./programa inicial.md)\n{/* programa inicial */}\n' +
+            '<!-- programa inicial -->\n```st\nprograma inicial\n```\n',
+        ),
+        [starter],
+      ),
+    ).toEqual([]));
+  test('a quoted English test title and a {placeholder} are not prose', () =>
+    expect(
+      docsGlossaryProblems(
+        [
+          { path: 'docs/i18n/es/x.md', text: '  - a.test.ts: the starter runs: `bun test`\n' },
+          { path: 'packages/zplc-ide/src/i18n/es.ts ld.at', text: 'peldaño {rung}' },
+        ],
+        [
+          { ...starter, forbidden: { en: [], es: ['starter'] } },
+          { concept: 'rung', en: 'rung', es: 'peldaño', forbidden: { en: [], es: ['rung'] } },
+        ],
+      ),
+    ).toEqual([]));
+  test('in generated text an English term is a quotation of its source, a Spanish synonym still fails', () => {
+    const generated =
+      '{/* >>> GENERATED (x.ts): y. Do not edit. >>> */}\nThe starter. El programa inicial.\n' +
+      '{/* <<< END GENERATED: y <<< */}\nThe starter.\n';
+    const terms = [{ ...starter, forbidden: { en: [], es: ['starter', 'programa inicial'] } }];
+    expect(docsGlossaryProblems(page(generated), terms)).toEqual([
+      'docs/i18n/es/x.md:2: "programa inicial" (starter, use "proyecto inicial")',
+      'docs/i18n/es/x.md:4: "starter" (starter, use "proyecto inicial")',
+    ]);
+  });
+  test('a term marked docs:false is checked in the lessons only', () => {
+    const terms = [{ concept: 'push button', en: 'push button', es: 'pulsador', forbidden: { en: [], es: ['botón'] }, docs: false }];
+    expect(docsGlossaryProblems(page('Pulse el botón Ejecutar.\n'), terms)).toEqual([]);
+    const lessonText = { text: { en: text(), es: text({ summary: 'Pulse el botón de marcha.' }, 'Pulse Comprobar.') } };
+    expect(offending(base([lesson('a', lessonText)], { terms }))).toEqual(['a:glossary']);
+  });
+  test('"escalón" in its step sense is allowed, the ladder rung is not (glossary-terms.json)', () => {
+    const terms = (JSON.parse(readFileSync(new URL('./glossary-terms.json', import.meta.url), 'utf8')) as { terms: Term[] }).terms;
+    expect(docsGlossaryProblems(page('La respuesta al escalón de un PID, con una entrada en escalón.\n'), terms)).toEqual([]);
+    expect(docsGlossaryProblems(page('Un escalón de consigna.\n'), terms)).toEqual([]);
+    expect(docsGlossaryProblems(page('Abra el escalón 3 del programa.\n'), terms)).toEqual([
+      'docs/i18n/es/x.md:1: "escalón" (rung, use "peldaño")',
+    ]);
+  });
+  test('the real Spanish docs pages and the Spanish catalogue use no forbidden synonym', () => {
+    const { input } = loadInput();
+    expect(docsGlossaryProblems(loadSpanishTexts(), input.terms)).toEqual([]);
   });
 });
