@@ -62,7 +62,8 @@ export interface Measurement {
   viewport: { width: number; height: number };
   /**
    * The span the window scrolls over, from the top of the window: a document taller than the window (the docs site) reaches from
-   * `top` to `top + height`. Absent where the page does not scroll (the app's window): then it is the window.
+   * `top` to `top + height`. Absent where the page does not scroll; the manifest reads it for `site.*` surfaces only (the app's
+   * window is judged by the window even when its root overflows).
    */
   page?: { top: number; height: number };
   locale: 'en' | 'es';

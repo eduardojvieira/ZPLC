@@ -200,8 +200,9 @@ export function captureRecord(
               : 'measured',
     },
     // a lesson's own identifiers are words of neither language (lesson.<id>, or lesson.<id>.<kind>)
+    // only the documentation site is a document the window scrolls through; an app surface is judged by its window
     defects: detectDefects(
-      measurement,
+      surface.startsWith('site.') ? measurement : { ...measurement, page: undefined },
       undefined,
       lesson === null ? undefined : lessonIdentifiers(lesson),
       lesson === null ? undefined : lessonNames(lesson),
