@@ -287,7 +287,6 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'confirm.releaseAll.action': 'Liberar todos los forzados',
   'deleteFile.confirm': '¿Seguro que desea eliminar "{name}"?',
   'deleteFile.permanent': 'Esto elimina el archivo del disco de forma permanente y no se puede deshacer.',
-  'closeProject.body': 'Los cambios de este proyecto se perderán al cerrarlo.',
   'dialog.folder': 'Carpeta',
   'dialog.name': 'Nombre',
   'dialog.moveTitle': 'Mover {name}',

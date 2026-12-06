@@ -2678,13 +2678,13 @@ async function main(): Promise<void> {
     );
     assert(
       (await page().evaluate(
-        `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return dialog?.textContent?.includes('Changes to this ` +
-          `project will be lost when it closes.') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() ` +
+        `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return dialog?.textContent?.includes('These have ` +
+          `changes that are not saved:') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() ` +
           `=== 'Cancel') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Save all ` +
           `and close') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Discard and ` +
           `close'); })()`,
       )) === true,
-      'Unsaved close confirmation must explain the loss and offer save, discard and cancel',
+      'Unsaved close confirmation must name what is unsaved and offer save, discard and cancel',
     );
     assert(
       (await page().evaluate(

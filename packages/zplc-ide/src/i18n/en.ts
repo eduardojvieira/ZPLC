@@ -285,7 +285,6 @@ export const baseEn = {
   'confirm.releaseAll.action': 'Release all forces',
   'deleteFile.confirm': 'Are you sure you want to delete "{name}"?',
   'deleteFile.permanent': 'This permanently removes the file from disk and cannot be undone.',
-  'closeProject.body': 'Changes to this project will be lost when it closes.',
   'dialog.folder': 'Folder',
   'dialog.name': 'Name',
   'dialog.moveTitle': 'Move {name}',
