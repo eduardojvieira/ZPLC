@@ -226,8 +226,8 @@ describe('bundled example projects', () => {
 
   // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime.
   // nightly-quality 47613945745: the workspace runner's own 30 s deadline then did, so every testsRun passes a scaled one too.
-  // A test's timeout is its last argument: alone on the line before the closing parenthesis, or after the body on one line.
-  const bareTimeouts = (text: string) => text.match(/^\s*\d[\d_]*\s*,?\s*$|\}\s*,\s*\d[\d_]*\s*\)/gm) ?? [];
+  // A test's timeout is its last argument: after the body before the closing parenthesis, or alone on the line before it.
+  const bareTimeouts = (text: string) => text.match(/,\s*\d[\d_]{3,}\s*\)|^\s*\d[\d_]{3,}\s*,?\s*\n\s*\)/gm) ?? [];
 
   it('finds a bare timeout after any test body, and not a lone number that is no timeout', () => {
     const bare = '30_000';
