@@ -58,6 +58,22 @@ export interface PlantPanelProps {
 
 const NO_DEPS: PlantPanelDeps = {};
 
+/**
+ * The catalogue message of each camera preset name the shipped scenes store in English (display only): the select still sets
+ * the stored name, and a name a learner gave is shown as stored.
+ */
+const CAMERA_TITLE = {
+  Overview: 'plant.camera.overview',
+  Aisle: 'plant.camera.aisle',
+  Dock: 'plant.camera.dock',
+  Lift: 'plant.camera.lift',
+  Rack: 'plant.camera.rack',
+  'Level 1': 'plant.camera.level1',
+  'Level 2': 'plant.camera.level2',
+  'Level 3': 'plant.camera.level3',
+} as const;
+const isShippedCamera = (name: string): name is keyof typeof CAMERA_TITLE => Object.hasOwn(CAMERA_TITLE, name);
+
 /** The catalogue message for each reason the 3D view cannot be built (VIS-006). */
 const UNAVAILABLE_REASON = {
   noWebgl2: 'plant.panel.noWebgl2',
@@ -302,7 +318,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           >
             {ready.scene.cameras.map((camera) => (
               <option key={camera.name} value={camera.name}>
-                {camera.name}
+                {isShippedCamera(camera.name) ? t(CAMERA_TITLE[camera.name]) : camera.name}
               </option>
             ))}
           </Select>
