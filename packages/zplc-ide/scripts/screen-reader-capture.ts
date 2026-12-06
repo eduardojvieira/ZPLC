@@ -541,8 +541,9 @@ async function stepLearn({ app, recorder: rec, language }: Session): Promise<voi
   rec.check('the lesson has a heading and a named heading per stage', headings.length >= 3, JSON.stringify(headings));
   rec.fact('stagesList', await app.eval<string>(`${panel}.querySelector('ol')?.getAttribute('aria-label') ?? '(unnamed list)'`));
   await rec.shot('8-lesson-panel');
-  // a hint: a disclosure that says whether it is open
-  await rec.reach('the first hint', `el.tagName === 'SUMMARY' && el.closest('details') !== null`, 'Shift+Tab', 60);
+  // a hint: a disclosure that says whether it is open. The lesson is the Guide of the secondary sidebar (1ca1a9cb6): the focus lands on its
+  // heading and the hints come after it, so Tab walks forward to them.
+  await rec.reach('the first hint', `el.tagName === 'SUMMARY' && el.closest('details') !== null`, 'Tab', 60);
   await rec.key('Enter', 'open the first hint');
   const hint = await rec.stop('the first hint is open');
   rec.check(
