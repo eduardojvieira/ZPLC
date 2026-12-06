@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'bun:test';
 import {
+  DEV_ONLY_VARIABLES,
+  assertAsarHasNoDevOnlyCode,
   discoverPackagedExecutable,
   installedExecutable,
   isReloadOrDevToolsAccelerator,
@@ -160,4 +162,25 @@ test('desktop smoke exercises real renderer accessibility and packaged isolation
   expect(packagedSmoke).toContain('select[data-theme-control]');
   expect(packagedSmoke).not.toContain('nativeVirtualKeyCode');
   expect(packagedSmoke).toContain("await waitFor('packaged high-contrast keyboard activation'");
+});
+
+/** An archive laid out like asar's (four 32-bit words, the JSON header, then the file bytes) holding one file with `body`. */
+function asarWith(body: string): Uint8Array {
+  const json = new TextEncoder().encode(JSON.stringify({ files: { 'electron-dist': { files: { 'main.js': { size: 1, offset: '0' } } } } }));
+  const bytes = new Uint8Array(16 + json.length + body.length);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, 4, true);
+  view.setUint32(4, json.length + 8, true);
+  view.setUint32(8, json.length + 4, true);
+  view.setUint32(12, json.length, true);
+  bytes.set(json, 16);
+  bytes.set(new TextEncoder().encode(body), 16 + json.length);
+  return bytes;
+}
+
+test('VF-008 the packaged archive holds neither test hook variable: the folder dialog answer nor the update feed answer', () => {
+  expect([...DEV_ONLY_VARIABLES]).toEqual(['ZPLC_SMOKE_FOLDER_ANSWER_FILE', 'ZPLC_SMOKE_UPDATE_ANSWER_FILE']);
+  expect(() => assertAsarHasNoDevOnlyCode(asarWith('const ok = 1;'))).not.toThrow();
+  for (const variable of DEV_ONLY_VARIABLES)
+    expect(() => assertAsarHasNoDevOnlyCode(asarWith(`const f = env.${variable};`))).toThrow(variable);
 });
