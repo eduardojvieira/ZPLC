@@ -59,6 +59,17 @@ describe('closing the plant document with an unsaved scene (FLW-005)', () => {
     expect(usePlantEdit.getState().editor).not.toBeNull();
   });
 
+  it('UXV F-048 the answers of the dialog are in the language of the interface', async () => {
+    prepare();
+    edited();
+    const view = dom.render(<EditorArea />, { locale: 'es' });
+    await dom.settle();
+    await view.user.click(dom.screen.getByRole('button', { name: dom.tFor('es')('studio.plant.close') }));
+    expect(dom.screen.getByRole('button', { name: 'Descartar y cerrar' })).toBeTruthy();
+    expect(dom.screen.getByRole('button', { name: 'Guardar y cerrar' })).toBeTruthy();
+    expect(asked()?.textContent).not.toContain(' and close');
+  });
+
   it('FLW-005 Discard closes the plant document and drops the scene; a plant document with nothing unsaved closes at once', async () => {
     prepare();
     edited();

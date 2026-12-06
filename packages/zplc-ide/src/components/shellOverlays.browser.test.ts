@@ -1,0 +1,64 @@
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { browserApp, closeBrowserApp, type BrowserApp } from '../test/browser';
+
+// UXV-004 in the real layout (headless Chromium): the notification stack covers no control of the document (F-041), and the error
+// of a failed region stays inside that region's box and names it in the language of the interface (F-042, F-055).
+setDefaultTimeout(180_000);
+afterAll(closeBrowserApp);
+
+const ST = 'PROGRAM Main\nEND_PROGRAM\n';
+
+async function openAt(app: BrowserApp, width: number, height: number, locale: 'en' | 'es' = 'en'): Promise<void> {
+  await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await app.open({ name: 'main.st', language: 'ST', content: ST }, locale);
+}
+
+describe('the notification stack (UXV F-041)', () => {
+  for (const [width, height] of [
+    [1024, 600],
+    [1366, 768],
+    [1920, 1080],
+  ] as const)
+    test(`a notification covers none of the editor group actions at ${width} by ${height}`, async () => {
+      const app = await browserApp();
+      await openAt(app, width, height);
+      await app.eval(
+        `import('/src/store/notifications.ts').then(({ useNotifications }) => { useNotifications.setState({ items: [{ id: 'n1', ` +
+          `kind: 'simulation', status: 'running', title: 'Running in simulation', details: 'output', startedAt: 0 }] }); return true; })`,
+      );
+      await app.until('the notification', `document.querySelector('[data-notification]') !== null`);
+      const covered = await app.eval<string[]>(
+        `(() => { const stack = document.querySelector('[data-notification]').closest('section').getBoundingClientRect(); ` +
+          `const actions = document.querySelector('[role="toolbar"][aria-label="Editor group actions"]'); ` +
+          `return [...actions.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < ` +
+          `stack.right && r.right > stack.left && r.top < stack.bottom && r.bottom > stack.top; }).map((b) => b.getAttribute('aria-label')); })()`,
+      );
+      expect(covered).toEqual([]);
+    });
+});
+
+describe('the error of a failed region (UXV F-042, F-055)', () => {
+  test('a failed toolbar keeps its error inside its row and the activity rail stays in the window', async () => {
+    const app = await browserApp();
+    await openAt(app, 1024, 600);
+    await app.eval(`window.dispatchEvent(new CustomEvent('zplc:inject-render-fault', { detail: 'Toolbar' })); true`);
+    await app.until('the toolbar error', `document.querySelector('[data-region-error="Toolbar"]') !== null`);
+    const layout = await app.eval<{ error: number; outside: string[] }>(
+      `(() => { const error = document.querySelector('[data-region-error="Toolbar"]').getBoundingClientRect(); const outside = ` +
+        `[...document.querySelectorAll('[data-activity-rail] button')].filter((b) => b.getBoundingClientRect().bottom > innerHeight)` +
+        `.map((b) => b.getAttribute('aria-label')); return { error: error.height, outside }; })()`,
+    );
+    expect(layout.outside).toEqual([]);
+    expect(layout.error).toBeLessThanOrEqual(64);
+  });
+
+  test('the error of a failed region names the region in Spanish', async () => {
+    const app = await browserApp();
+    await openAt(app, 1366, 768, 'es');
+    await app.eval(`window.dispatchEvent(new CustomEvent('zplc:inject-render-fault', { detail: 'Toolbar' })); true`);
+    await app.until('the toolbar error', `document.querySelector('[data-region-error="Toolbar"]') !== null`);
+    const text = await app.eval<string>(`document.querySelector('[data-region-error="Toolbar"]').innerText`);
+    expect(text).toContain('La barra de herramientas dejó de funcionar');
+    expect(text).not.toContain('Toolbar');
+  });
+});
