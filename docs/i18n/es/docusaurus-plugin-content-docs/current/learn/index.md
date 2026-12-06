@@ -41,7 +41,7 @@ Otras dos rutas siguen las lecciones de planta de los módulos 12 a 19: _Texto e
 
 En el inicio de Aprender las rutas están bajo **Rutas de aprendizaje**. Abra una y elija **Continuar la ruta**: inicia la primera lección de la ruta que aún no está aprobada. La primera lección de _Texto estructurado con plantas simuladas_ es _Mover una caja hasta un sensor_; cuando se abre su espacio de trabajo, el documento **Planta** se abre solo junto al programa, con la vista 3D de su cinta.
 
-En el curso completo esa lección espera siete lecciones, su cadena de requisitos en el [índice del curso](./course-outline.md): _Su primer parpadeo en simulación_ (10 minutos), _Ciclo de escaneo y memoria de un ciclo_ (10), _Oscilador TON y realimentación de salida_ (20, en escalera), _Lógica booleana: un mando a dos manos con protección_ (15), _Autorretención en diagrama de escalera: un motor que se mantiene encendido_ (20, en escalera), _Retener una alarma: set y reset, y cuál tiene prioridad_ (15) y _Arranque y parada seguros_ (20): 110 minutos según los tiempos del índice. **Desbloquear todas las lecciones** la abre de inmediato.
+En el curso completo esa lección espera su cadena de requisitos en el [índice del curso](./course-outline.md): _Su primer parpadeo en simulación_ (10 minutos), _Ciclo de escaneo y memoria de un ciclo_ (10), _Oscilador TON y realimentación de salida_ (20, en escalera), _Lógica booleana: un mando a dos manos con protección_ (15), _Autorretención en diagrama de escalera: un motor que se mantiene encendido_ (20, en escalera), _Retener una alarma: set y reset, y cuál tiene prioridad_ (15) y _Arranque y parada seguros_ (20): 110 minutos según los tiempos del índice. **Desbloquear todas las lecciones** la abre de inmediato.
 
 ## Tome el curso
 

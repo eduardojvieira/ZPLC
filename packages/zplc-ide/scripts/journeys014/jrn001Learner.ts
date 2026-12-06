@@ -73,16 +73,13 @@ async function practice(app: App, entry: Entry): Promise<string> {
     `The reading page offers ${practiceLabel}, not ${say('learnReading.view.practice')}.`,
   );
   await app.click(css('[data-learn-reading-practice]'), 'Practice on the reading page');
-  await app.until('the lesson beside its workspace', async () => (await app.visible(css(`${GUIDE} [data-guide-stage]`))) || undefined, 45_000);
   await app.until(
-    'the starter program in the editor',
-    async () => (await editorText(app)).includes('PROGRAM') || undefined,
-    30_000,
+    'the lesson beside its workspace',
+    async () => (await app.visible(css(`${GUIDE} [data-guide-stage]`))) || undefined,
+    45_000,
   );
-  assert(
-    (await text(app, GUIDE)).includes(lessonText(entry).title),
-    `The Guide does not name the lesson ${lessonText(entry).title}.`,
-  );
+  await app.until('the starter program in the editor', async () => (await editorText(app)).includes('PROGRAM') || undefined, 30_000);
+  assert((await text(app, GUIDE)).includes(lessonText(entry).title), `The Guide does not name the lesson ${lessonText(entry).title}.`);
   return reading;
 }
 
@@ -118,21 +115,29 @@ async function save(app: App): Promise<void> {
 async function pressCheck(app: App): Promise<{ kind: string; text: string; failures: string }> {
   const label = say('learn.check');
   const before = await app.eval<number>('Date.now()');
-  await app.until(`${label} to be enabled`, async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined, 45_000);
+  await app.until(
+    `${label} to be enabled`,
+    async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined,
+    45_000,
+  );
   await app.click(named('button', label, inGuide), `${label} in the Guide`);
   const grade = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade') ?? 'none'`);
-  await app.until(
-    `the grade of ${label}`,
-    async () => {
-      const kind = await grade();
-      const busy = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      return !busy && (await app.eval<number>('Date.now()')) - before > 1500 && (kind === 'passed' || kind === 'failed') ? kind : undefined;
-    },
-    120_000,
-  ).catch(async (error: Error) => {
-    const status = await app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
-    throw new Error(`${error.message}: the Guide says ${JSON.stringify(status)}`);
-  });
+  await app
+    .until(
+      `the grade of ${label}`,
+      async () => {
+        const kind = await grade();
+        const busy = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
+        return !busy && (await app.eval<number>('Date.now()')) - before > 1500 && (kind === 'passed' || kind === 'failed')
+          ? kind
+          : undefined;
+      },
+      120_000,
+    )
+    .catch(async (error: Error) => {
+      const status = await app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
+      throw new Error(`${error.message}: the Guide says ${JSON.stringify(status)}`);
+    });
   return {
     kind: await grade(),
     text: await app.eval<string>(`${inGuide}?.querySelector('[data-learn-grade]')?.innerText ?? ''`),
@@ -185,7 +190,11 @@ export async function followLearner(app: App): Promise<void> {
   await step(3, 'the Welcome screen', async () => {
     for (const key of ['welcome.open.title', 'welcome.new.title', 'welcome.learn.title'])
       check(3, await app.visible(welcome(key)), `the Welcome screen has no ${say(key)}.`);
-    check(3, (await app.text()).toLowerCase().includes(say('welcome.examples.heading').toLowerCase()), `the Welcome screen has no ${say('welcome.examples.heading')}.`);
+    check(
+      3,
+      (await app.text()).toLowerCase().includes(say('welcome.examples.heading').toLowerCase()),
+      `the Welcome screen has no ${say('welcome.examples.heading')}.`,
+    );
   });
 
   await step(4, 'Learn opens the Learn home', async () => {
@@ -195,7 +204,11 @@ export async function followLearner(app: App): Promise<void> {
     const prefix = say('learn.home.module', { number: '\u0000', title: '' }).split('\u0000')[0]!;
     const heading = new RegExp(`^${prefix}(\\d+):`, 'gim');
     const modules = new Set([...(await text(app, '[data-learn-home]')).matchAll(heading)].map(([, number]) => number));
-    check(4, modules.size === LESSON_INDEX.course.modules.length, `the Learn home lists ${modules.size} modules, not ${LESSON_INDEX.course.modules.length}.`);
+    check(
+      4,
+      modules.size === LESSON_INDEX.course.modules.length,
+      `the Learn home lists ${modules.size} modules, not ${LESSON_INDEX.course.modules.length}.`,
+    );
     check(4, (await lessonState(app, first.id)) !== '', `the Learn home does not list ${first.id}.`);
   });
 
@@ -221,7 +234,8 @@ export async function followLearner(app: App): Promise<void> {
   await step(7, 'Build options, then Compile', async () => {
     await app.click(button(say('toolbar.build.label')), 'Build options on the toolbar');
     await app.click(
-      `[...document.querySelectorAll('[role="menuitem"]')].find((el) => (el.textContent ?? '').trim().startsWith(${JSON.stringify(say('toolbar.compile.text'))}))`,
+      `[...document.querySelectorAll('[role="menuitem"]')]` +
+        `.find((el) => (el.textContent ?? '').trim().startsWith(${JSON.stringify(say('toolbar.compile.text'))}))`,
       'Compile in the build menu',
     );
     // the build is done when Output reports it: built, or one of the sentences of a build that did not run
@@ -249,11 +263,15 @@ export async function followLearner(app: App): Promise<void> {
     await openWatch(app);
     check(9, (await text(app, '[data-faceplate]')).includes(say('faceplate.title')), 'the faceplate is not named Live I/O.');
     const seen = new Set<boolean>();
-    await app.until(`${lamp} to turn on and off`, async () => {
-      const value = await outputValue(app, lamp);
-      if (value !== null) seen.add(value);
-      return seen.size === 2 || undefined;
-    }, 30_000);
+    await app.until(
+      `${lamp} to turn on and off`,
+      async () => {
+        const value = await outputValue(app, lamp);
+        if (value !== null) seen.add(value);
+        return seen.size === 2 || undefined;
+      },
+      30_000,
+    );
   });
 
   await step(10, 'edit, save and Check: the lesson is complete', async () => {
@@ -275,12 +293,22 @@ export async function followLearner(app: App): Promise<void> {
   });
 
   await step(11, 'the lessons before the first plant lesson', async () => {
-    check(11, (await lessonState(app, plant.id)) === 'locked', `${plant.id} is ${await lessonState(app, plant.id)} before its prerequisites.`);
+    check(
+      11,
+      (await lessonState(app, plant.id)) === 'locked',
+      `${plant.id} is ${await lessonState(app, plant.id)} before its prerequisites.`,
+    );
     const unlock = css('[data-learn-unlock-all]');
-    const name = await app.eval<string>(`(() => { const el = ${unlock}; return (el?.closest('label')?.innerText || el?.getAttribute('aria-label') || el?.textContent || '').trim(); })()`);
+    const name = await app.eval<string>(
+      `(() => { const el = ${unlock}; ` +
+        `return (el?.closest('label')?.innerText || el?.getAttribute('aria-label') || el?.textContent || '').trim(); })()`,
+    );
     check(11, name.includes(say('learn.home.unlockAll')), `the switch is named ${JSON.stringify(name)}.`);
     await app.click(unlock, 'Unlock all lessons');
-    await app.until(`${plant.id} to be startable`, async () => (await app.eval<boolean>(`document.querySelector('[data-learn-start="${plant.id}"]')?.disabled === false`)) || undefined);
+    await app.until(
+      `${plant.id} to be startable`,
+      async () => (await app.eval<boolean>(`document.querySelector('[data-learn-start="${plant.id}"]')?.disabled === false`)) || undefined,
+    );
   });
 
   const path = (LESSON_INDEX.course.paths ?? []).find((item) => item.id === 'plant-st')!;
@@ -307,15 +335,22 @@ export async function followLearner(app: App): Promise<void> {
     check(14, (await editorText(app)).includes('PROGRAM BeltToSensor'), 'the program is not beside the plant.');
     const view = named('button', say('plant.panel.view3d'));
     check(14, await app.eval<boolean>(`${view}?.getAttribute('aria-pressed') === 'true'`), 'the 3D view is not the one shown.');
-    await app.until('the 3D view to draw', async () =>
-      (await app.eval<boolean>(`(() => { const gl = document.querySelector('${panel} [data-plant-canvas]')?.getContext('webgl2'); return Boolean(gl && !gl.isContextLost()); })()`)) || undefined,
+    await app.until(
+      'the 3D view to draw',
+      async () =>
+        (await app.eval<boolean>(
+          `(() => { const gl = document.querySelector('${panel} [data-plant-canvas]')?.getContext('webgl2'); ` +
+            `return Boolean(gl && !gl.isContextLost()); })()`,
+        )) || undefined,
     );
     const press = say('plant.panel.press', { name: 'StartButton' });
     await app.until(`${press} in the plant`, async () => (await app.visible(button(press))) || undefined);
   });
 
   await step(15, 'the program of the lesson', async () => {
-    const [declared, statements] = /^Declare (.+?) in VAR, then write (.+)$/.exec(plant.text.en.hints.find((item) => item.level === 2)!.text)!.slice(1);
+    const [declared, statements] = /^Declare (.+?) in VAR, then write (.+)$/
+      .exec(plant.text.en.hints.find((item) => item.level === 2)!.text)!
+      .slice(1);
     check(15, hint(plant, 2).length > 0, 'the lesson has no second hint.');
     const program = starter(plant)
       .replace('END_VAR\n\n(* Goal', `END_VAR\nVAR ${declared}; END_VAR\n\n(* Goal`)
@@ -333,7 +368,11 @@ export async function followLearner(app: App): Promise<void> {
     await app.until('the box at the far sensor', async () => (active.test(await plantFacts(app)) ? true : undefined), 30_000);
     const facts = await plantFacts(app);
     const counts = [say('plant.text.itemsEmitted', { count: 1 }), say('plant.text.itemsDropped', { count: 0 })];
-    check(16, counts.every((count) => facts.includes(count)), `the box was not emitted once and kept: ${facts}`);
+    check(
+      16,
+      counts.every((count) => facts.includes(count)),
+      `the box was not emitted once and kept: ${facts}`,
+    );
     await openWatch(app);
     await app.until('the belt to stop', async () => (await outputValue(app, 'BeltToSensor.Run')) === false || undefined, 30_000);
   });
