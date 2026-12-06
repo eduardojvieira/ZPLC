@@ -134,3 +134,22 @@ describe('One owner per input in the Watch tab (PLS-007, LNK-006, UX-009)', () =
     expect(writes[0]![0]).toBe(0);
   });
 });
+
+describe('the hints of the Force boxes speak the language of the interface (F-092)', () => {
+  it('F-092 in Spanish a forced row and a free row say their Force hint in Spanish', async () => {
+    prepare({
+      forcedValues: new Map([['Start', { path: 'Start', address: 0, type: 'BOOL', bytesHex: '00', state: WATCH_FORCE_STATE.FORCED }]]),
+    });
+    const es = dom.tFor('es');
+    const { user } = dom.render(<DebugWatchPanel toggleForceValue={async () => {}} setValue={async () => {}} />, { locale: 'es' });
+    for (const [path, key] of [
+      ['Start', 'panel.watch.forceHint.forced'],
+      ['Stop', 'panel.watch.forceHint.force'],
+    ] as const) {
+      await user.hover(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path }) }));
+      await dom.waitFor(() => expect(dom.screen.getByRole('tooltip').textContent).toBe(es(key)));
+      expect(es(key)).not.toBe(dom.t(key));
+      await user.unhover(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path }) }));
+    }
+  });
+});
