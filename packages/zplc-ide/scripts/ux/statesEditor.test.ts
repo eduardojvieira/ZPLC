@@ -26,8 +26,8 @@ const SHARE: Array<[string, string, string]> = [
   ['shell.status', 'forced values', 'simulation'],
   ['editor.st', 'online values', 'simulation'],
   ['editor.fbd', 'online values', 'simulation'],
-  ['editor.st', 'breakpoint', 'simulation'],
-  ['editor.ld', 'breakpoint', 'simulation'],
+  ['editor.st', 'breakpoint', 'lesson'],
+  ['editor.ld', 'breakpoint', 'main'],
   ['activity.search', 'results', 'main'],
   ['activity.search', 'no result', 'main'],
   ['secondary.assistant', 'no provider', 'main'],
@@ -74,6 +74,21 @@ describe('XR-02 the editor share of the states the owner named', () => {
     expect(script).toContain('http://127.0.0.1:9/');
     expect(script).not.toContain('storeKey');
     expect(after).toContain('enabled: false');
+  });
+
+  it('sets a breakpoint only in a program of one task before Run, and runs only after the guarded build, in the native simulation', () => {
+    for (const [surface, launch] of [
+      ['editor.st', 'lesson'],
+      ['editor.ld', 'main'],
+    ] as const) {
+      const { script = '', after = '' } = route(surface, 'breakpoint') ?? {};
+      expect([surface, route(surface, 'breakpoint')?.launch ?? 'main']).toEqual([surface, launch]);
+      const order = ["run('build.compile')", "run('debug.run')", '[data-connection="simulation-native"]'];
+      const at = order.map((text) => script.lastIndexOf(text));
+      expect(at.every((index) => index > 0)).toBe(true);
+      expect([at[0]! < at[1]!, at[1]! < at[2]!]).toEqual([true, true]);
+      expect(after).toContain('debug.stop');
+    }
   });
 
   it('runs the tests with the buttons of the Tests view, never with the deploy or a board', () => {
