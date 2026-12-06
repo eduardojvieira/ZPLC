@@ -8062,6 +8062,12 @@ export const JOURNEYS: Journey[] = [
       // 5. The recorded run stays, and says it is a replay.
       await app.click(tab('Test results', 'prefix'), 'the Tests tab');
       await app.click(button('Run tests'), 'Run tests');
+      // The starter is the lesson's exercise, so its check fails and says so in a notification. The stack stands left of the open
+      // Lesson sidebar (UXV F-067), on the plant document's tab row, and can cover Replay (a known limit of 2.1): the person
+      // closes it by its close button first.
+      const dismiss = button(translate(journeyLocale, 'notifications.dismiss', { title: ui('notices.tests.assertion') }));
+      await patiently('the notification that a test failed a check', async () => (await app.visible(dismiss)) || undefined);
+      await app.click(dismiss, 'the close button of the failed check notification');
       await app.click(button('Replay'), 'the Replay view of the plant document');
       await patiently(
         'the replay of the recorded run',
