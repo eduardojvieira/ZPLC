@@ -558,6 +558,7 @@ export function DebugWatchPanel({
                             valueEditable ? 'cursor-pointer hover:underline decoration-dotted underline-offset-2' : ''
                           }`}
                           data-forced={result.forced ? 'true' : 'false'}
+                          data-forced-label={t('panel.watch.forcedSuffix')}
                           tabIndex={valueEditable ? 0 : undefined}
                           onKeyDown={
                             valueEditable

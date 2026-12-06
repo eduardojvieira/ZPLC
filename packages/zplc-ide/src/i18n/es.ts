@@ -546,6 +546,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.prepared.write': 'Escribir los valores preparados',
   'panel.watch.prepared.discard': 'Descartar lo preparado',
   'panel.watch.prepared.value': 'preparado {value}',
+  'panel.watch.forcedSuffix': 'forzado',
   'panel.watch.forceHint.forced': 'Forzado hasta que se libere',
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',

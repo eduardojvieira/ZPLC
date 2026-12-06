@@ -541,6 +541,7 @@ export const baseEn = {
   'panel.watch.prepared.write': 'Write prepared values',
   'panel.watch.prepared.discard': 'Discard prepared',
   'panel.watch.prepared.value': 'prepared {value}',
+  'panel.watch.forcedSuffix': 'forced',
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',
