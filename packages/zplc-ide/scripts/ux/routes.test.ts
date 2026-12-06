@@ -14,7 +14,8 @@ describe('F-066 a route that needs the running simulation starts it itself', () 
       'plant.faceplate live',
       'shell.commandBar paused',
     ]);
-    for (const route of needing) expect([route.surface, route.state, route.script?.includes(SESSION)]).toEqual([route.surface, route.state, true]);
+    for (const route of needing)
+      expect([route.surface, route.state, route.script?.includes(SESSION)]).toEqual([route.surface, route.state, true]);
   });
 
   it('starts it only when no session runs or is paused, and only through the guarded compile and Run', () => {
