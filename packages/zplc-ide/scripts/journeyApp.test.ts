@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
 import { BASELINE } from './ux/capture';
 import { failureLine } from './run-journeys';
+import { EDITOR_TEXT } from './journeys014/support';
 
 describe('the launcher choice of ZPLC_JOURNEY_EXECUTABLE', () => {
   test('without the switch the journeys use the development host', () => {
@@ -56,5 +57,29 @@ describe('what a packaged app cannot run is reported, never skipped', () => {
     expect(failureLine('J', { status: 'not-possible', detail: error.message, notes: [] })).toBe(
       '  NOT POSSIBLE J: not runnable on a packaged app: it needs ZPLC_SMOKE_FOLDER_ANSWER_FILE, a test hook the packaged app refuses',
     );
+  });
+});
+
+describe('the editor text of journey 5 is read from the page, so it runs on a packaged app', () => {
+  const line = (top: number, text: string) => ({ style: { top: `${top}px` }, textContent: text });
+  const page = (scrolls: boolean) => ({
+    querySelector: () => ({
+      querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM Main')],
+      scrollHeight: scrolls ? 900 : 40,
+      clientHeight: 400,
+    }),
+  });
+  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as string;
+
+  test('needs no module of the development server', () => {
+    expect(packagedRefusal({ expression: EDITOR_TEXT })).toBeUndefined();
+  });
+
+  test('gives the rendered lines in their order, with plain spaces', () => {
+    expect(read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
+  });
+
+  test('refuses an editor that scrolls, whose hidden lines are not rendered', () => {
+    expect(() => read(page(true))).toThrow('scrolls');
   });
 });
