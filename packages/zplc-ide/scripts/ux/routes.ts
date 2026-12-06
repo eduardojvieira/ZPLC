@@ -105,6 +105,25 @@ export const SIMULATE = page(
     `if (!native) { await run('debug.stop'); return 'the run is not the native simulation'; } ` +
     `return 'ran';`,
 );
+/**
+ * Pause where the picture is the same each run (UXV-003): the fixture is a blinker, so the pause lands in its off phase (LED_Output
+ * and OffTimer.Q false), or Run resumes and it tries again. The elapsed time of the timer still differs; the capture hides it.
+ */
+export const STEADY_PAUSE = page(
+  `const { getCommandState } = await import('/src/commands/bus.ts'); const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
+    `if (getCommandState().vmState === 'paused') return 'ran'; ` +
+    `const read = (name) => { for (const [path, v] of useIDEStore.getState().debug.liveValues) ` +
+    `if (path.toUpperCase().endsWith(name)) return v === true || v === 1 || v === 'TRUE' || v === '1'; return null; }; ` +
+    `const off = () => read('LED_OUTPUT') === false && read('OFFTIMER.Q') !== true; ` +
+    `for (let i = 0; i < 10; i++) { ` +
+    `if (!(await until(off, 5000))) return 'the blinker never showed its off phase'; ` +
+    `const paused = await run('debug.pause'); if (paused !== 'ran') return paused; ` +
+    `if (!(await until(() => getCommandState().vmState === 'paused', 5000))) return 'the simulation did not pause'; ` +
+    `await new Promise((r) => setTimeout(r, 600)); if (off()) return 'ran'; ` +
+    `const resumed = await run('debug.run'); if (resumed !== 'ran') return resumed; ` +
+    `await until(() => getCommandState().vmState === 'running', 5000); } ` +
+    `return 'the pause never landed in the off phase';`,
+);
 /** Pause, Stop: the session commands of the simulator, run only while the run target is the simulation. */
 export const simulatorCommand = (command: 'debug.pause' | 'debug.stop'): string => page(`return run(${js(command)});`);
 
@@ -349,9 +368,25 @@ export const ROUTES: Route[] = [
   },
 
   // the fixture in the native simulator: running, then paused
-  { surface: 'shell.commandBar', state: 'running', launch: 'simulation', script: SIMULATE },
+  // the run pictured running shows the project settings, not an editor whose online values move
+  {
+    surface: 'shell.commandBar',
+    state: 'running',
+    launch: 'simulation',
+    script: page(`const s = await (${SIMULATE}); if (s !== 'ran') return s; return run('project.settings');`),
+  },
   { surface: 'shell.status', state: 'running', launch: 'simulation' },
-  { surface: 'editor.ld', state: 'online values', launch: 'simulation', open: 'src/main.ld.json' },
+  // the settings tab of the running picture stays in front of an open file: its tab is clicked
+  {
+    surface: 'editor.ld',
+    state: 'online values',
+    launch: 'simulation',
+    open: 'src/main.ld.json',
+    script: page(
+      `const tab = await until(() => [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.trim() === 'main.ld'), ` +
+        `5000); if (!tab) return 'the main.ld tab is missing'; tab.click(); return await (${STEADY_PAUSE});`,
+    ),
+  },
   {
     surface: 'plant.faceplate',
     state: 'live',
@@ -362,7 +397,7 @@ export const ROUTES: Route[] = [
     ),
     marker: present('[data-faceplate]'),
   },
-  { surface: 'shell.commandBar', state: 'paused', launch: 'simulation', script: simulatorCommand('debug.pause') },
+  { surface: 'shell.commandBar', state: 'paused', launch: 'simulation', script: STEADY_PAUSE },
 
   // the plant lesson of journey 52 in the native simulator, then its grade (learn.check runs the lesson's tests in it)
   {

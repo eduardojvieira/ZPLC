@@ -278,6 +278,14 @@ export const STILL =
   '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; } ' +
   '.monaco-scrollable-element > .scrollbar, .monaco-editor .decorationsOverviewRuler ' +
   '{ opacity: 0 !important; visibility: hidden !important; }';
+/**
+ * What moves with time while a program runs (UXV-003): the hidden-line count of Output, the scans of the plant, numeric live values
+ * (a badge, or a port value of a function block).
+ */
+export const VOLATILE =
+  ' [data-output-hidden], [data-plant-scans], [data-signal="value"] text, text[data-signal="value"] { visibility: hidden !important; }';
+/** The simulation and lesson launches run a program, so their pictures hide what moves with time. */
+export const volatileStyleFor = (kind: Launch): string => (kind === 'simulation' || kind === 'lesson' ? VOLATILE : '');
 /** The clock of the page, fixed: the Output panel prints the time of each line, so two runs would differ by it (never product code). */
 export const CLOCK =
   '(() => { const Real = Date; const T = Real.UTC(2026, 10, 28, 10, 0, 0); ' +
@@ -554,7 +562,7 @@ async function captureCondition(
   const still = async () => {
     await app.eval(
       `(() => { let s = document.getElementById('uxv-still'); if (!s) { s = document.createElement('style'); s.id = 'uxv-still'; ` +
-        `document.head.append(s); } s.textContent = ${JSON.stringify(STILL)}; })()`,
+        `document.head.append(s); } s.textContent = ${JSON.stringify(STILL + volatileStyleFor(launch.kind))}; })()`,
     );
   };
   /**
