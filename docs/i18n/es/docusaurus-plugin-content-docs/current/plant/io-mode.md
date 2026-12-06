@@ -39,6 +39,7 @@ Entrar al modo es una operación física: las salidas de una placa las decide al
 - **La IA y MCP nunca lo inician.** El servidor MCP no tiene ninguna herramienta que entre, alimente o refleje una planta, y una prueba lo comprueba. Un agente puede ejecutar el escenario de una escena sin interfaz contra un entorno de ejecución simulado, lo que no toca ninguna placa.
 - **El comando solo pregunta.** **Alimentar la placa desde la planta** (el menú En línea y un botón del documento de la planta) solo está disponible en modo hardware, con una placa conectada cuyo firmware ofrece la capacidad `PLANT` y con una planta cargada que ninguna simulación esté manejando. Abre la confirmación y no inicia nada. Cancelar es la opción predeterminada del diálogo, y no se construye ni se envía nada a la placa hasta que usted confirma. **Dejar de alimentar la placa** se atiende en cualquier momento, también mientras el modo aún arranca: la placa sale en cuanto responde a la entrada. Cuando cambia el proyecto o la planta, ZPLC envía la salida a la placa de la misma forma. Cuando usted desconecta la placa, ZPLC cierra la conexión antes de poder enviar la salida, así que la propia placa termina el modo por su tiempo de espera (`TIMEOUT`) y deja su programa detenido con las salidas seguras. Cuando se cierra ZPLC, envía la salida hasta donde la ventana lo permite; si la salida no sale, el mismo tiempo de espera termina el modo. Una placa conectada cuyo firmware no se puede alimentar, o un proyecto sin programa compilado, muestra la acción desactivada con el motivo al lado.
 - **La barra de estado lo muestra.** Mientras el modo arranca o corre, la barra de estado muestra un tercer estado propio, distinto de Simulación y de Placa: **Iniciando el modo E/S de planta**, después **Modo E/S de planta**, con **Réplica de salidas activa** mientras el reflejo está activo. Sus detalles muestran **Tiempo de respuesta de la planta**, el último y el peor tiempo de ida y vuelta, o **Aún sin medir**. Si el modo no arranca o termina, la barra vuelve a Placa y el documento de la planta dice por qué.
+- **La planta se mueve bajo la placa.** Mientras el modo corre, la planta sigue el reloj de pared y lee la imagen de salidas de la placa, así que el documento de la planta se mueve bajo el programa de la placa como lo hace bajo una simulación.
 
 El firmware entra al modo solo dentro de una sesión abierta del enlace del dispositivo, y solo mientras el programa está en marcha.
 
@@ -52,7 +53,7 @@ El modo es una capacidad que el firmware ofrece en el enlace de control: el bit 
 ## Qué hacen las salidas de la placa
 
 - **Se mantienen seguras mientras el modo está activo.** Los pines de la placa conservan su nivel seguro documentado mientras la placa se alimenta desde la planta. La imagen de salidas sigue llevando lo que escribe su programa, y la planta la lee.
-- **Reflejar es una segunda decisión.** Una persona puede activar el reflejo para la sesión, y solo entonces los pines siguen la imagen de salidas. Está desactivado cada vez que el modo se inicia.
+- **Reflejar es una segunda decisión.** Una persona puede activar el reflejo para la sesión, y solo entonces los pines siguen la imagen de salidas. Está desactivado cada vez que el modo se inicia. Mientras el modo corre, el documento de la planta muestra la casilla **Replicar las salidas en la placa**, que lo activa y lo desactiva, y el botón **Dejar de alimentar la placa**.
 - **El intercambio no retrasa el ciclo.** El ciclo toma los valores de la planta sin esperar al enlace, y un ciclo que no encuentra un frame nuevo se cuenta como tardío y se muestra.
 
 ## Cómo termina el modo
@@ -99,7 +100,7 @@ En cada intercambio ZPLC mide dos tiempos, sobre los últimos 200 intercambios:
 - el **viaje de ida y vuelta**, desde que envía un frame hasta que lee su respuesta (el último valor, la mediana, el percentil 95 y el peor);
 - el **intervalo**, entre dos respuestas seguidas (el último valor y el peor).
 
-También muestra los conteos de tardíos y rechazados que informa la placa. Un conteo de tardíos que crece es normal cuando la placa cicla más rápido de lo que llegan los frames: es información, no un error.
+La placa también informa sus conteos de tardíos y rechazados con cada respuesta. ZPLC los lee pero todavía no los muestra. Un conteo de tardíos que crece es normal cuando la placa cicla más rápido de lo que llegan los frames: es información, no un error.
 
 Un pulso de sensor más corto que el intervalo entre dos frames puede caer entre ellos, y un ciclo de margen cubre la captura. ZPLC avisa mientras el modo corre cuando el peor intervalo más un ciclo es más largo que el pulso más corto de la escena: "El pulso más corto de esta escena es de \{sceneMs\} ms, pero el enlace puede dejar \{worstGapMs\} ms entre dos frames con un ciclo de \{scanMs\} ms. En esta conexión se puede perder un pulso." La barra de estado muestra el último y el peor viaje de ida y vuelta mientras el modo corre.
 
@@ -109,7 +110,7 @@ La misma regla decide qué escenas pueden ofrecer la ruta de hardware: el pulso 
 
 Para una escena, la placa solo necesita la conexión con ZPLC: un cable USB serie al computador. Las entradas que enlaza el mapa de la planta no necesitan nada en sus terminales, porque la planta las suministra. Las salidas se mantienen seguras, así que una lámpara o un relé conectado a una salida no sigue a la planta a menos que active el reflejo.
 
-Ninguna lección ofrece hoy la ruta de hardware por el modo de E/S de planta. Toda lección de escena es solo de simulación y dice por qué. Cuando una lección la ofrezca, su página dirá qué conectar para esa lección, y una comprobación en la placa se rotulará como un resultado de hardware, como en la [ruta de hardware](../learn/hardware-track.md).
+Ninguna lección ofrece hoy la ruta de hardware por el modo de E/S de planta. Toda lección de escena es solo de simulación y dice por qué. Aun así, una escena puede alimentar una placa fuera de una lección: abra un proyecto que tenga un `scene.json` y un `plant-map.json`, por ejemplo la carpeta de una lección de escena, que es un proyecto común, elija la placa en **Configuración del proyecto**, **Destino**, compílelo para la placa y cárguelo con **Cargar**. Mientras el modo corre, ZPLC avisa cuando un pulso de la escena puede perderse en el enlace (vea [la latencia y el aviso de pulso](#la-latencia-y-el-aviso-de-pulso)). Todavía no hay ninguna escena calificada para una placa. Cuando una lección la ofrezca, su página dirá qué conectar para esa lección, y una comprobación en la placa se rotulará como un resultado de hardware, como en la [ruta de hardware](../learn/hardware-track.md).
 
 ## Lo que no se afirma
 

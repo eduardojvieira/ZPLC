@@ -11,6 +11,8 @@ tags: [how-to, ai, mcp, safety]
 
 `zplc-mcp` es un servidor local del Model Context Protocol. Permite que un asistente de IA inspeccione un proyecto, lea y escriba el código fuente de sus programas, lo compile, ejecute sus pruebas de escenario, lo depure en una simulación propia y lea la evidencia, de modo que el asistente trabaja con lo que dicen la compilación y el simulador y no con una conjetura. Se ejecuta en su computadora y habla con el asistente por la entrada y la salida estándar. No abre ningún puerto de red ni puerto serie.
 
+Desde una instalación limpia hasta un programa que escribió un agente, ejecutándose en ZPLC bajo su planta, el camino tiene 17 pasos: los tres de [la instalación](../getting-started/install.md), obtener `zplc-mcp` y conectar el agente (secciones 1 y 2), el trabajo del agente (sección 3) y lo que usted ve y ejecuta en ZPLC (sección 4). Calcule unos 30 minutos: 5 para la instalación, 5 para conectar el agente, unos 15 para que el agente lea, escriba, compile, pruebe y depure, y 5 para revisar y ejecutar.
+
 :::danger El asistente no puede tocar una máquina
 Ninguna herramienta del servidor fuerza un valor, cambia RUN/STOP, graba una placa, carga un programa, abre un puerto serie ni ejecuta un shell en un equipo ni en una sesión que maneja una persona (regla 8 de AGENTS.md). Esas acciones quedan en ZPLC, donde las elige una persona. Un agente puede fijar entradas y avanzar paso a paso solo un simulador privado suyo, uno que el servidor arranca únicamente para ese agente; eso no es un forzado y nunca llega a su simulador ni a su controlador. Las herramientas que no son de solo lectura son `workspace_write`, que escribe archivos del proyecto dentro de la carpeta, las seis herramientas `debug_` de la simulación privada y `firmware_build`, que ejecuta una compilación cruzada local y se detiene ahí.
 :::
@@ -149,6 +151,8 @@ Pida lo que devuelve una herramienta, para que cada afirmación del asistente te
 2. Compile y ejecute los escenarios usted mismo, o pida `compiler_check` y `tests_run` y lea los diagnósticos.
 3. Para un cambio que mueve una salida, lea la [página de seguridad](../safety-and-limitations.md) y pida `safety_check`, que comprueba la cobertura de las salidas incompatibles que declara el proyecto, antes de que el cambio se acerque a una placa.
 4. Ponga un programa en una placa solo desde ZPLC, donde una persona elige la acción.
+
+**Véalo en ZPLC.** Con la misma carpeta abierta en ZPLC, un archivo que escribe el agente aparece solo, y un aviso lo nombra: "Actualizado fuera de ZPLC: BeltToSensor.st". Un `scene.json` o un `plant-map.json` nuevos recargan la vista de la planta. La planta se mueve solo bajo un programa que su mapa de planta vincula: `plant-map.json` une cada señal de la escena con un punto del programa (`zplc://formats/plant-map` y [el mapa de planta](../reference/plant-map-file.md)), así que un agente que escribe un programa nuevo también escribe o actualiza ese mapa. Luego pulse **Ejecutar** (F5): la simulación ejecuta el programa y el documento de la planta se mueve bajo él.
 
 La IA dentro de ZPLC lee el programa abierto y un resumen del proyecto, y propone un conjunto de cambios de hasta cuatro archivos que usted revisa y guarda. También propone acciones del editor y ajustes de pantalla que usted aplica con un clic. Un guardado de varios archivos no tiene reversión. Todo eso está en [IA, privacidad y revisión humana](../ide/ai-privacy.md).
 

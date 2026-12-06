@@ -11,12 +11,26 @@ tags: [ide, ia, privacidad]
 
 La IA es opcional en ZPLC. Puede explicar, planificar y proponer un cambio, y puede sugerir acciones del editor y algunos ajustes de pantalla. No aprueba su propio resultado, no guarda nada y no opera equipos físicos. Cada propuesta le llega como algo que usted revisa y aplica con un clic.
 
+Desde una instalación limpia hasta una falla de un escenario de planta explicada y dos cambios revisados guardados, uno en texto estructurado y otro en un lenguaje gráfico, el camino tiene 15 pasos: los tres de [la instalación](../getting-started/install.md), la configuración de abajo y el trabajo de esta página. Calcule unos 30 minutos: 5 para la instalación, 3 para la configuración y unos 20 para el trabajo del asistente, con el tiempo que a usted le lleve leer y revisar.
+
 ## Camino rápido
 
-1. Seleccione un proveedor y actívelo antes de enviar una solicitud.
-2. Lea la vista previa del contexto. Nombra el programa y el resumen del proyecto que se enviarán. Quite todo lo que no quiera enviar.
+1. Configure un proveedor en **Preferencias** y actívelo antes de enviar una solicitud: [Configurar el proveedor](#configurar-el-proveedor).
+2. Lea la **Vista previa del contexto** del Asistente. Nombra el modo, el programa que el host vuelve a leer y el resumen del proyecto que se enviarán. Quite un contexto adjunto con **Quitar el contexto adjunto**; para no enviar ningún programa, haga activo un documento que no sea un programa, y la vista previa dice "No hay un programa guardado abierto, así que no se envía ninguno."
 3. Revise el cambio propuesto archivo por archivo, con el resultado de compilación y de escenarios de la ejecución aislada.
-4. Pulse **Guardar cambio revisado** solo para un cambio que acepte.
+4. Pulse **Guardar el cambio revisado** solo para un cambio que acepte.
+
+## Configurar el proveedor
+
+El Asistente se ofrece solo mientras haya un proveedor configurado. Abra **Preferencias** (`Ctrl+,`, o **Abrir las preferencias** en la paleta de comandos) y busque la sección **Asistente**:
+
+1. Marque **Habilitado**.
+2. Escriba el **Endpoint**: una dirección `https://` de un proveedor alojado, como `https://api.openai.com`, o un modelo en este equipo, como `http://localhost:11434` (Ollama) o `http://localhost:1234` (otro servidor local). ZPLC envía sus solicitudes a `<endpoint>/v1/chat/completions`, así que sirve cualquier proveedor que atienda esa solicitud. [Límite de datos](#límite-de-datos) dice qué direcciones se permiten.
+3. Escriba el **Modelo** que nombra el proveedor y pulse **Guardar la configuración**. La sección dice "Configuración guardada."
+4. Para un proveedor alojado, escriba la clave en **Clave de API** y pulse **Almacenar la clave**. El campo se vacía y la sección dice "Clave guardada." La clave la guarda el almacenamiento seguro del sistema operativo y no se vuelve a mostrar; **Borrar la clave** la quita. En Linux ese almacenamiento es el llavero de GNOME (libsecret) o KWallet: sin uno de ellos, la sección dice "No se guardó la clave: AI_VAULT_UNAVAILABLE." y no se guarda ninguna clave. Un modelo en este equipo no necesita clave.
+5. Pulse **Probar la conexión**. Envía la palabra `ping` y ningún dato del proyecto, y responde "La conexión funciona (120 ms)." con el tiempo que tardó, o qué está mal y qué hacer.
+
+Luego abra el Asistente con **Mostrar el Asistente** en la paleta de comandos. Está en la barra lateral secundaria.
 
 ## Qué lee el asistente
 
@@ -52,6 +66,8 @@ Los botones aparecen solo mientras haya un proveedor de IA configurado. Usted pu
 Los botones de modo son **Preguntar**, **Planificar**, **Editar** y **Depurar** (**Ask**, **Plan**, **Edit** y **Debug** en inglés); al pasar el puntero sobre uno se lee cuándo usarlo.
 
 Un archivo, una línea o un elemento que la respuesta nombra (`src/Main.st:14`, `rung:r1`) es un botón cuando el proyecto abierto lo tiene, y un clic abre ese lugar. El texto que solo parece un lugar queda como texto. El Asistente nunca dice que una lección está aprobada: eso solo lo hace **Comprobar**.
+
+**Explicar un escenario de planta que falló.** Después de una ejecución en la actividad Pruebas, pulse **Explicar esta falla** en la prueba que falló de la pestaña **Resultados de las pruebas** y luego **Enviar la solicitud**. La solicitud lleva la expectativa que falló, con su tiempo, la señal y lo esperado y lo observado, como `fact:count:EyeFar: expected true, observed false` para una expectativa que debía cumplirse dentro de 8000 ms, y los hechos de la planta leídos después de la ejecución. Por eso la respuesta puede nombrar el hecho y el momento de la falla, por ejemplo: "La cinta nunca arrancó: BeltToSensor.Run sigue en FALSE, así que ninguna caja llegó al sensor lejano y fact:count:EyeFar nunca se cumplió dentro de los 8000 ms que permite el escenario." La respuesta es la explicación del proveedor, no evidencia; para saberlo, vuelva a ejecutar el escenario.
 
 **Preguntas de seguimiento.** El Asistente recuerda los últimos tres intercambios de la conversación, para que usted pueda pedir una pista y luego continuar sin explicar de nuevo. Se conservan solo en la ventana, de a lo sumo 2 KiB cada uno, y una respuesta anterior que contenga algo parecido a una clave no se vuelve a enviar. **Nueva conversación** empieza de nuevo, y también lo hace abrir otro proyecto.
 
@@ -108,15 +124,15 @@ En el modo Editar una propuesta es un conjunto de cambios de como máximo cuatro
 - `zplc.json` se reescribe como lo escribe ZPLC. Se rechaza un cambio que fije un valor en un campo sensible, y también un archivo nuevo cuyo nombre la compilación lea como un programa existente.
 - El conjunto completo se compila y se ejecuta con los escenarios del proyecto sobre una copia del proyecto guardado, en la simulación del host. El proyecto en disco no se toca con esta ejecución.
 
-El documento de revisión del área del editor muestra entonces una diferencia por archivo, marcada como modificada o nueva. El botón **Guardar cambio revisado** aparece solo cuando la ejecución aislada pasó. Un programa nuevo necesita su propia tarea en el cambio de `zplc.json` del mismo conjunto, porque una tarea ejecuta exactamente un programa. Se le dice así al asistente, pero un programa sin tarea sigue permitido.
+El documento de revisión del área del editor muestra entonces una diferencia por archivo, marcada como modificada o nueva. Un archivo de escalera, FBD o SFC se muestra como la diferencia de su texto JSON, en la forma estable de los editores; después de **Guardar el cambio revisado**, ábralo para ver el diagrama dibujado. El botón **Guardar el cambio revisado** aparece solo cuando la ejecución aislada pasó. Un programa nuevo necesita su propia tarea en el cambio de `zplc.json` del mismo conjunto, porque una tarea ejecuta exactamente un programa. Se le dice así al asistente, pero un programa sin tarea sigue permitido.
 
 ### No se escribe nada antes de guardar
 
-Hasta que usted pulse **Guardar cambio revisado**, no se escribe ningún archivo, nada se carga en el editor como cambio sin guardar y, por lo tanto, el guardado automático no tiene nada que guardar. Si un archivo cambió en disco, o usted editó un archivo afectado, después de llegar la respuesta, la revisión dice que ya no está vigente y usted revisa de nuevo. Un archivo afectado con cambios suyos sin guardar debe guardarse primero.
+Hasta que usted pulse **Guardar el cambio revisado**, no se escribe ningún archivo, nada se carga en el editor como cambio sin guardar y, por lo tanto, el guardado automático no tiene nada que guardar. Si un archivo cambió en disco, o usted editó un archivo afectado, después de llegar la respuesta, la revisión dice que ya no está vigente y usted revisa de nuevo. Un archivo afectado con cambios suyos sin guardar debe guardarse primero.
 
 ### El guardado escribe archivo por archivo y no se revierte
 
-**Guardar cambio revisado** escribe primero los programas nuevos, luego los programas reemplazados y `zplc.json` al final, con el mismo guardado que usted usa. Si una escritura falla, los archivos posteriores no se escriben y los anteriores quedan escritos. No hay reversión. La pestaña Cambios dice que la revisión no pudo completarse, y Salida lleva una línea que nombra el archivo donde se detuvo el guardado y dice cuántos archivos se escribieron, estuviera o no abierto el archivo. El almacén puede agregar su propia línea de falla, por ejemplo `Failed to save Main.st: …`. Revise el proyecto antes de compilar y use su control de versiones para volver al estado anterior.
+**Guardar el cambio revisado** escribe primero los programas nuevos, luego los programas reemplazados y `zplc.json` al final, con el mismo guardado que usted usa. Si una escritura falla, los archivos posteriores no se escriben y los anteriores quedan escritos. No hay reversión. La pestaña Cambios dice que la revisión no pudo completarse, y Salida lleva una línea que nombra el archivo donde se detuvo el guardado y dice cuántos archivos se escribieron, estuviera o no abierto el archivo. El almacén puede agregar su propia línea de falla, por ejemplo `Failed to save Main.st: …`. Revise el proyecto antes de compilar y use su control de versiones para volver al estado anterior.
 
 ### Acciones del editor y ajustes de pantalla
 

@@ -11,12 +11,26 @@ tags: [ide, ai, privacy]
 
 AI is optional in ZPLC. It can explain, plan and propose a change, and it can suggest editor actions and a few display settings. It does not approve its own result, it does not save anything, and it does not operate physical equipment. Every proposal reaches you as something you review and apply with a click.
 
+From a clean install to a failed plant scenario explained and two reviewed changes saved, one in Structured Text and one in a graphical language, the path has 15 steps: the three of [the install](../getting-started/install.md), the setup below, and the work of this page. Plan on about 30 minutes: 5 for the install, 3 for the setup, and about 20 for the assistant's work, with the time it takes you to read and review.
+
 ## Quick path
 
-1. Select a provider and opt in before you send a request.
-2. Read the context preview. It names the program and the project summary that will be sent. Remove anything you do not want sent.
+1. Set up a provider in **Preferences** and opt in before you send a request: [Set up the provider](#set-up-the-provider).
+2. Read the **Context preview** of the Assistant. It names the mode, the program the host rereads and the project summary that will be sent. Remove an attached context with **Remove the attached context**; to send no program, make a document that is not a program the active one, and the preview says "No saved program is open, so none is sent."
 3. Review the proposed change file by file, with the compile and scenario result of the isolated run.
 4. Press **Save reviewed change** only for a change you accept.
+
+## Set up the provider
+
+The Assistant is offered only while a provider is configured. Open **Preferences** (`Ctrl+,`, or **Open preferences** in the command palette) and find the section **Assistant**:
+
+1. Tick **Enabled**.
+2. Enter the **Endpoint**: an `https://` address of a hosted provider, such as `https://api.openai.com`, or a model on this computer, such as `http://localhost:11434` (Ollama) or `http://localhost:1234` (another local server). ZPLC sends its requests to `<endpoint>/v1/chat/completions`, so any provider that serves that request works. [Data boundary](#data-boundary) says which addresses are allowed.
+3. Enter the **Model** the provider names, then press **Save configuration**. The section says "Configuration saved."
+4. For a hosted provider, type the key in **API key** and press **Store key**. The field is cleared and the section says "Key stored." The key is kept by the safe storage of the operating system and never shown again; **Clear key** removes it. On Linux that storage is the GNOME keyring (libsecret) or KWallet: without one, the section says "Key was not stored: AI_VAULT_UNAVAILABLE." and no key is kept. A model on this computer needs no key.
+5. Press **Test connection**. It sends the word `ping` and no project data, and answers "The connection works (120 ms)." with the time it took, or what is wrong and what to do.
+
+Then open the Assistant with **Show the Assistant** in the command palette. It sits in the secondary sidebar.
 
 ## What the assistant reads
 
@@ -52,6 +66,8 @@ The buttons appear only while an AI provider is configured. You can change the m
 The mode buttons are **Ask**, **Plan**, **Edit** and **Debug** (**Preguntar**, **Planificar**, **Editar** and **Depurar** in Spanish); hover over one to read when to use it.
 
 A file, a line or an element that the answer names (`src/Main.st:14`, `rung:r1`) is a button when the open project has it, and a click opens that place. Text that only looks like a place stays text. The Assistant never says that a lesson is passed: only **Check** does that.
+
+**Explain a failed plant scenario.** After a run in the Tests activity, press **Explain this failure** on the failed test of the Test results tab, then **Send request**. The request carries the failed expectation, with its time, the signal and what was expected and observed, such as `fact:count:EyeFar: expected true, observed false` for an expectation that had to come true within 8000 ms, and the plant facts read after the run. The answer can therefore name the fact and the moment of the failure, for example: "The belt never ran: BeltToSensor.Run stays FALSE, so no box reached the far sensor and fact:count:EyeFar never came true within the 8000 ms the scenario allows." The answer is the provider's explanation, not evidence; run the scenario again to know.
 
 **Follow-up questions.** The Assistant remembers the last three exchanges of the conversation, so you can ask for a hint and then follow up without explaining again. They are kept in the window only, each at most 2 KiB, and an earlier answer that holds something that looks like a key is not sent back. **New conversation** starts again, and so does opening another project.
 
@@ -108,7 +124,7 @@ In Edit mode a proposal is one change set of at most four files. Each file repla
 - `zplc.json` is rewritten the way ZPLC writes it. A change that sets a value in a sensitive field is refused, and so is a new file whose name the build reads as an existing program.
 - The whole set is compiled and run against the project's scenarios on a copy of the saved project, on the host simulation. The project on disk is not touched by this run.
 
-The review document of the editor area then shows one difference per file, marked as changed or new. The **Save reviewed change** button appears only when the isolated run passed. A new program needs a task of its own in the `zplc.json` change of the same set, because a task runs exactly one program. The assistant is told so, but a program without a task is still allowed.
+The review document of the editor area then shows one difference per file, marked as changed or new. A Ladder, FBD or SFC file is shown as the difference of its JSON text, in the editors' stable form; after **Save reviewed change**, open it to see the diagram drawn. The **Save reviewed change** button appears only when the isolated run passed. A new program needs a task of its own in the `zplc.json` change of the same set, because a task runs exactly one program. The assistant is told so, but a program without a task is still allowed.
 
 ### Nothing is written before you save
 
