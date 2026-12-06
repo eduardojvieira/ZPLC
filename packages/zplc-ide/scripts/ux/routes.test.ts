@@ -2,7 +2,26 @@ import { describe, expect, it } from 'bun:test';
 
 import { en } from '../../src/i18n/en';
 import { es } from '../../src/i18n/es';
-import { ROUTES } from './routes';
+import { ROUTES, SESSION, SIMULATE } from './routes';
+
+describe('F-066 a route that needs the running simulation starts it itself', () => {
+  it('starts the session in every simulation route that needs it, so that one surface alone is captured too', () => {
+    const needing = ROUTES.filter((route) => route.launch === 'simulation');
+    expect(needing.map((route) => `${route.surface} ${route.state}`)).toEqual([
+      'shell.commandBar running',
+      'shell.status running',
+      'editor.ld online values',
+      'plant.faceplate live',
+      'shell.commandBar paused',
+    ]);
+    for (const route of needing) expect([route.surface, route.state, route.script?.includes(SESSION)]).toEqual([route.surface, route.state, true]);
+  });
+
+  it('starts it only when no session runs or is paused, and only through the guarded compile and Run', () => {
+    expect(SESSION).toContain("['running', 'paused'].includes(getCommandState().vmState)");
+    expect(SESSION).toContain(SIMULATE);
+  });
+});
 
 describe('UXV-003 the routes show the product in the language of the capture', () => {
   it('injects the notifications by the catalogue keys of real notifications, translated in the page, never as English text', () => {
