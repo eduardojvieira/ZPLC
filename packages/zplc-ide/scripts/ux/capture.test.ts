@@ -34,7 +34,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   it.each([
     ['editor.fbInstance', ['offline']],
     ['learn.boardTrack', ['no board', 'a board']],
-    ['dialog.deploy', ['ready', 'refused']],
+    ['dialog.deploy', ['ready', 'refused', 'confirming', 'failed']],
     ['dialog.migration', ['normal']],
     ['dialog.unsaved', ['one file', 'many files']],
     ['dialog.importArchive', ['normal', 'error']],
