@@ -5427,8 +5427,8 @@ export const JOURNEYS: Journey[] = [
         await patiently(`${name} in the simulation inputs`, async () => (await app.visible(css(`[data-input="${name}"]`))) || undefined);
       }
 
-      await flip('SensorWest', 'FALSE', 'TRUE');
-      await flip('Enable', 'FALSE', 'TRUE');
+      await flip('Plant.SensorWest', 'FALSE', 'TRUE');
+      await flip('Plant.Enable', 'FALSE', 'TRUE');
       await app.click(css('input[aria-label="Value of Plant.Setpoint"]'));
       await app.type('1234');
       await app.click(button('Set Plant.Setpoint'));
@@ -5446,8 +5446,8 @@ export const JOURNEYS: Journey[] = [
       );
 
       // Setting one input leaves the others alone: clearing the bit of SensorWest does not clear Enable or Setpoint.
-      await flip('SensorWest', 'TRUE', 'FALSE');
-      assert(await app.visible(switchFor('Enable', 'TRUE')), 'Clearing SensorWest changed Enable.');
+      await flip('Plant.SensorWest', 'TRUE', 'FALSE');
+      assert(await app.visible(switchFor('Plant.Enable', 'TRUE')), 'Clearing SensorWest changed Enable.');
       assert(
         (await app.eval<string>(`document.querySelector('[data-input="Plant.Setpoint"] [data-input-value]')?.textContent ?? ''`)) ===
           '1234',
