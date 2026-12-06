@@ -126,23 +126,19 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(buttons[buttons.length - 1]!)).toBe(true);
   });
 
-  it('LRN-039 Tab and Shift+Tab never leave the view from a radio group or a link at its end', async () => {
+  it('LRN-039 Tab and Shift+Tab never leave the view from a radio group at its end', async () => {
     const QUIZ =
       "```quiz\nquestion: What is read at rest?\noptions:\n  - { text: 'TRUE', correct: true, feedback: 'Yes.' }\n" +
       "  - { text: 'FALSE', feedback: 'No.' }\n```";
-    (WITH as { reading?: unknown }).reading = { ...PAGE, en: `## Hello page\n\nSee [the guide](https://example.com).\n\n${QUIZ}` };
+    (WITH as { reading?: unknown }).reading = { ...PAGE, en: `## Hello page\n\n${QUIZ}` };
     const { user } = await open(WITH.id);
     const view = dialog()!;
-    const starts = [dom.within(view).getByRole('radio', { name: 'TRUE' }), dom.within(view).getByRole('link', { name: 'the guide' })];
-    for (const start of starts) {
-      for (let step = 1; step < 8; step += 1) {
-        start.focus();
-        for (let press = 0; press < step; press += 1) await user.tab();
-        expect(view.contains(document.activeElement)).toBe(true);
-      }
-      start.focus();
+    // The page's own links are text (readingMarkdown), so the radio group of a quiz is what can end it.
+    const radio = dom.within(view).getByRole('radio', { name: 'TRUE' });
+    for (const shift of [false, true]) {
+      radio.focus();
       for (let press = 0; press < 8; press += 1) {
-        await user.tab({ shift: true });
+        await user.tab({ shift });
         expect(view.contains(document.activeElement)).toBe(true);
       }
     }
