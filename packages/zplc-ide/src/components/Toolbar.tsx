@@ -650,8 +650,17 @@ export function Toolbar({ debugController }: ToolbarProps) {
         return;
       }
     }
-    await compileProject(false);
+    const build = compileProject(false);
+    buildInFlightRef.current = build;
+    try {
+      await build;
+    } finally {
+      if (buildInFlightRef.current === build) buildInFlightRef.current = null;
+    }
   };
+  // The build Build started, while it runs: Run waits for it instead of starting a second one, which the main process
+  // would refuse as it admits one workspace operation at a time (JRN-008).
+  const buildInFlightRef = useRef<Promise<BuildOutcome> | null>(null);
 
   const handleDownloadBytecode = () => {
     const result = currentCompileResult();
@@ -916,7 +925,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     askToSave,
     build: async () => {
-      const outcome = await compileProject(true);
+      const outcome = await (buildInFlightRef.current ?? compileProject(true));
       if (outcome.ok) return true;
       reveal('buildFailed');
       if (outcome.message !== undefined) throw new Error(outcome.message);
