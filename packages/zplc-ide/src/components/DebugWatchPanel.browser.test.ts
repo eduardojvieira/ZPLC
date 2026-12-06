@@ -91,3 +91,24 @@ describe('the word after a forced Watch value speaks the language of the interfa
     });
   }
 });
+
+// The head of the Watch table stays in view while the tab scrolls a long list, so the columns keep their names.
+describe('the head of a long Watch list', () => {
+  test('stays at the top of the tab while the tab scrolls to the end of the list', async () => {
+    const app = await browserApp();
+    await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await app.open({ name: 'main.st', language: 'ST', content: ST }, 'en');
+    await app.eval(SEED);
+    await app.eval(
+      `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ ` +
+        `debug: { ...s.debug, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)] } }); return true; })`,
+    );
+    await app.until('the long list', `document.querySelectorAll('[role="tabpanel"] tbody tr').length > 40`);
+    const gap = await app.eval<number>(
+      `(() => { const tab = document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-watch"]'); ` +
+        `tab.scrollTop = tab.scrollHeight; void tab.offsetHeight; ` +
+        `return Math.round(tab.querySelector('thead').getBoundingClientRect().top - tab.getBoundingClientRect().top); })()`,
+    );
+    expect(gap).toBe(0);
+  });
+});
