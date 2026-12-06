@@ -65,6 +65,13 @@ describe('Dialog (UX-001) in a DOM', () => {
       await user.tab({ shift: true });
       expect(dialog.contains(document.activeElement)).toBe(true);
     }
+    const close = dom.screen.getByRole('button', { name: dom.t('workbench.dialog.close') });
+    const apply = dom.screen.getByRole('button', { name: 'Apply' });
+    apply.focus();
+    await user.tab();
+    expect(isFocused(close)).toBe(true);
+    await user.tab({ shift: true });
+    expect(isFocused(apply)).toBe(true);
   });
 
   it('keeps Tab inside the dialog from a roving radio group that ends it', async () => {
@@ -84,10 +91,13 @@ describe('Dialog (UX-001) in a DOM', () => {
         </Dialog>
       </>,
     );
-    const dialog = dom.screen.getByRole('dialog');
-    dom.screen.getByRole('radio', { name: 'One' }).focus();
+    const one = dom.screen.getByRole('radio', { name: 'One' });
+    one.focus();
     await user.tab();
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(isFocused(dom.screen.getByRole('button', { name: dom.t('workbench.dialog.close') }))).toBe(true);
+    one.focus();
+    await user.tab({ shift: true });
+    expect(isFocused(dom.screen.getByRole('textbox', { name: 'Name' }))).toBe(true);
   });
 
   it('a press on the scrim closes it', async () => {

@@ -142,6 +142,13 @@ describe('the reading view (LRN-039)', () => {
         expect(view.contains(document.activeElement)).toBe(true);
       }
     }
+    // Check is disabled until an answer is chosen, so TRUE is the last stop: Tab wraps to Back, Shift+Tab reaches Practice.
+    radio.focus();
+    await user.tab();
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.back') }))).toBe(true);
+    radio.focus();
+    await user.tab({ shift: true });
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.practice') }))).toBe(true);
   });
 
   it('LRN-039 the lesson panel offers Read again, which reopens the page', async () => {
