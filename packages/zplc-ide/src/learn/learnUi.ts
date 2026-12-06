@@ -26,7 +26,10 @@ export interface LearnUiState {
   openReading(id: string): void;
   closeReading(): void;
   select(id: string | null): void;
-  /** A lesson is being started: the workspace is being made or reopened. */
+  /**
+   * A lesson is being started: the workspace is being made or reopened (Restore the starter included). The project session changes
+   * before the workspace of the new session is set, so a session change while this is true is not the lesson being left.
+   */
   starting: boolean;
   /**
    * Starts a lesson: its workspace opens, the lesson is noted as started, the home closes, the sidebar shows it and, when
@@ -133,13 +136,18 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
     } catch {
       return false;
     }
-    // The editor reads the folder again: closing discards the buffers of the files that were just rewritten, which is what was confirmed.
-    if (!store.closeProject({ discardUnsaved: true })) return false;
-    const reopened = managed
-      ? (await openLessonWorkspaceFolder(id, entry.starter.project)) !== false
-      : await useIDEStore.getState().openRecentProject(recentId!);
-    if (reopened) set({ workspace: { lessonId: id, session: useIDEStore.getState().projectSession } });
-    return reopened;
+    set({ starting: true });
+    try {
+      // The editor reads the folder again: closing discards the buffers of the files that were just rewritten, which is what was confirmed.
+      if (!store.closeProject({ discardUnsaved: true })) return false;
+      const reopened = managed
+        ? (await openLessonWorkspaceFolder(id, entry.starter.project)) !== false
+        : await useIDEStore.getState().openRecentProject(recentId!);
+      if (reopened) set({ workspace: { lessonId: id, session: useIDEStore.getState().projectSession } });
+      return reopened;
+    } finally {
+      set({ starting: false });
+    }
   },
 }));
 

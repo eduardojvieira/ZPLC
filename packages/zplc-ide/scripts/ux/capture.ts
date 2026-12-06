@@ -6,7 +6,7 @@
  *
  * The folder (default `<repository>/.cache/claude-ux-review/uxv`) gets `<surface>--<state>--<condition>.png` for each capture,
  * `manifest.json` (every capture with its measures and defects, and every surface the tool cannot reach yet, with why) and one
- * `sheet-<area>.html` per section of screens.md. It exits 1 when any capture has a measured defect.
+ * `sheet-<area>.html` per section of screens.md. It exits 0 when the run completed, defects or not; 1 when it failed (runExitCode).
  *
  * A pass runs as several runs, each in its own folder (a condition, the lessons, the 3D set of `bun run capture:uxv-3d`);
  * `bun run merge:uxv --out <folder> <run>...` joins them into one manifest, its sheets and `defects.md` (merge.ts), and
@@ -1322,8 +1322,15 @@ async function main(): Promise<void> {
   for (const [kind, count] of Object.entries(summary.byKind)) console.log(`    ${kind}: ${count}`);
   for (const note of notes) console.log(`  note: ${note}`);
   for (const { condition, error } of failedConditions) console.log(`  condition ${condition} failed: ${error.split('\n')[0]}`);
-  // a planned surface that did not show is a failure of the run, whatever the defects say
-  process.exit(defects === 0 && failedConditions.length === 0 && failed.length === 0 ? 0 : 1);
+  process.exit(runExitCode({ defects, failedConditions: failedConditions.length, failed: failed.length }));
+}
+
+/**
+ * The exit code of a run (F-073): 0 when the run completed, whatever defects it measured (they are data in manifest.json); 1 when
+ * it failed: a condition that crashed, or a planned surface that did not show.
+ */
+export function runExitCode(run: { defects: number; failedConditions: number; failed: number }): number {
+  return run.failedConditions === 0 && run.failed === 0 ? 0 : 1;
 }
 
 if (import.meta.main) await main();
