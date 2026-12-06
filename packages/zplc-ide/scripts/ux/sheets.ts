@@ -15,7 +15,9 @@ const SHEET_PAGE_ROOM = 64 * 1024;
 
 export interface SheetItem {
   title: string;
-  /** Lines under the title: module and kind, a verdict, the defects. */
+  /** Facts under the title in the neutral text colour, never as a defect (F-073): module and kind, what a 3D frame is. */
+  facts?: string[];
+  /** Lines under the facts: a verdict, the defects. */
   lines?: string[];
   /** The pictures, as paths relative to the folder of the sheet, each with its label; a pair has two. */
   pictures: Array<{ src: string; label: string }>;
@@ -34,7 +36,7 @@ export const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (cha
 const STYLE =
   'body{font:14px system-ui;margin:24px;background:#f4f4f4}section{display:inline-block;vertical-align:top;margin:0 16px 24px 0;' +
   'background:#fff;padding:8px}figure{display:inline-block;vertical-align:top;margin:0 8px 0 0;width:480px}' +
-  'img{width:100%;border:1px solid #ccc}.changed li{color:#a00}h2{font-size:14px;margin:0 0 4px}';
+  'img{width:100%;border:1px solid #ccc}.changed li{color:#a00}h2{font-size:14px;margin:0 0 4px}.fact{margin:0 0 4px}';
 
 const page = (title: string, body: string) =>
   `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLE}</style>` +
@@ -75,7 +77,8 @@ export function writeSheets(out: string, base: string, heading: string, items: S
             `<figcaption>${escapeHtml(picture.label)}</figcaption></figure>`,
         )
         .join('');
-      return `<section class="${item.tone ?? 'changed'}"><h2>${escapeHtml(item.title)}</h2>${lines}${figures}</section>`;
+      const facts = (item.facts ?? []).map((fact) => `<p class="fact">${escapeHtml(fact)}</p>`).join('');
+      return `<section class="${item.tone ?? 'changed'}"><h2>${escapeHtml(item.title)}</h2>${facts}${lines}${figures}</section>`;
     });
     writeFileSync(
       join(out, file),

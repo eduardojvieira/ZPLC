@@ -117,11 +117,8 @@ export function mergeRuns(runs: string[], out: string): { captures: CaptureRecor
   const areas = [...new Set([...surfaces.map((surface) => surface.area), ...sorted.map(areaOf)])];
   const item = (capture: CaptureRecord): SheetItem => ({
     title: capture.name,
-    lines: [
-      ...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []),
-      ...frame3d(capture),
-      ...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`),
-    ],
+    facts: [...(capture.module ? [`Module ${capture.module.number}: ${capture.module.title}`, capture.kind!] : []), ...frame3d(capture)],
+    lines: [...capture.defects.map((defect) => `${defect.kind}: ${defect.where}: ${defect.detail}`)],
     pictures: [{ src: capture.file, label: capture.condition }],
   });
   const sheets: WrittenSheet[] = [];

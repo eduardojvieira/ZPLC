@@ -156,10 +156,10 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(contacts.kind).toBe('exercise');
     const sheet = readFileSync(join(out, 'sheet-lessons-01.html'), 'utf8');
     expect(sheet.indexOf('lesson.first-blink-simulation')).toBeLessThan(sheet.indexOf('lesson.ld-no-nc-contacts'));
-    expect(sheet).toContain('<p class="fact">Module 0: Getting ready</p>');
+    expect(sheet).toContain('<p class="fact">Module 0: Getting ready');
     expect(sheet).toContain('Module 2: Boolean logic and latching');
-    expect(sheet).toMatch(/Module 0:[^<]*<\/li><li>reading/);
-    expect(sheet).toMatch(/Module 2:[^<]*<\/li><li>exercise/);
+    expect(sheet).toMatch(/Module 0:[^<]*<\/p><p class="fact">reading/);
+    expect(sheet).toMatch(/Module 2:[^<]*<\/p><p class="fact">exercise/);
   });
 
   test('UXV-003 the unchecked lists move to paged side files under 8 MB, each capture points to its own, and nothing is lost', () => {
