@@ -1837,7 +1837,8 @@ async function main(): Promise<void> {
     await waitFor('unsaved tab question', async () =>
       (await page().evaluate(
         `document.querySelector('[data-unsaved-changes-dialog]')?.closest('[role="alertdialog"]')?.textContent?.includes('Unsaved ` +
-          `changes in this tab') && document.querySelector('[data-unsaved-changes-dialog]')?.textContent?.includes('Motor.st') ? true : ` +
+          `changes before you close') && ` +
+          `document.querySelector('[data-unsaved-changes-dialog]')?.textContent?.includes('Motor.st') ? true : ` +
           `undefined`,
       )) === true
         ? true
