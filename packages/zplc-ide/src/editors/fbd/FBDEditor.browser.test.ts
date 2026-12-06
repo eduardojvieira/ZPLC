@@ -65,6 +65,27 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
     expect((await openDocument<Diagram>(app)).blocks.map((block) => block.position)).toEqual(before);
   });
 
+  // The canvas takes the focus in the handler of a key that moves the cursor (nightly-quality 47592425973): a second key sent the
+  // moment the focus leaves a block still reaches the editor, and the focus still ends on the block of the cursor.
+  test('two Alt+ArrowRight sent at once move the cursor two blocks and the focus follows it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'var_led_read');
+    await app.eval(
+      `(() => { const key = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', ` +
+        `code: 'ArrowRight', altKey: true, bubbles: true, cancelable: true })); let sent = false; const next = () => { if (sent) ` +
+        `return; sent = true; key(); }; const gap = () => queueMicrotask(next); ` +
+        `document.addEventListener('focusout', gap, { capture: true, once: true }); key(); ` +
+        `setTimeout(() => { document.removeEventListener('focusout', gap, { capture: true }); next(); }, 50); return true; })()`,
+    );
+    await app.until(
+      'the cursor two blocks on, with the focus',
+      `(() => { const on = [...document.querySelectorAll('.react-flow__node.selected')].map((n) => n.getAttribute('data-id')); ` +
+        `return on.length === 1 && !['var_led_read', 'not_led'].includes(on[0]) && ` +
+        `document.activeElement?.getAttribute('data-id') === on[0]; })()`,
+    );
+  });
+
   test('v inserts a variable block next to the selection, asks which variable, and Enter binds the chosen one', async () => {
     const app = await browserApp();
     await openBlinky(app);

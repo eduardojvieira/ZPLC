@@ -153,64 +153,67 @@ export function PlantLivePanel({ controller }: { controller: DebugController | u
           {unavailable ?? t('plant.unavailable.noMapping')}
         </p>
       ) : (
-        <div className="mt-2 grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <PlantView kind={kind} state={run.state} reads={loop.reads} sensed={run.sense()} />
-          <div className="flex flex-col gap-2">
-            {candidates.length > 1 && (
-              <Select
-                label={t('plant.mapping')}
-                value={candidate?.lessonId}
-                onChange={(event) => setChosen(event.target.value)}
-                fieldClassName="text-xs"
-              >
-                {candidates.map((item) => (
-                  <option key={item.lessonId} value={item.lessonId}>
-                    {t('plant.mappingOption', { plant: plantKindOf(item.map) ?? '', lesson: item.title })}
-                  </option>
-                ))}
-              </Select>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  run.reset();
-                  loop.forget();
-                  refresh();
-                }}
-                data-plant-control="reset"
-              >
-                <RotateCcw className="mr-1 inline" size={14} />
-                {t('plant.reset')}
-              </Button>
-              <output className="font-mono text-xs text-[var(--text-primary)]" data-plant-scans>
-                {t('plant.scans', { count: run.tickCount })}
-                {state && ` · ${state}`}
-              </output>
-            </div>
-            <div role="group" aria-label={t('plant.faults')} className="flex flex-wrap gap-2">
-              {run.model.actions.map((action) => (
+        // The columns follow the panel's own width: a window breakpoint split a narrow Plant tab and squeezed the Mapping select.
+        <div className="@container mt-2">
+          <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_16rem]">
+            <PlantView kind={kind} state={run.state} reads={loop.reads} sensed={run.sense()} />
+            <div className="flex flex-col gap-2">
+              {candidates.length > 1 && (
+                <Select
+                  label={t('plant.mapping')}
+                  value={candidate?.lessonId}
+                  onChange={(event) => setChosen(event.target.value)}
+                  fieldClassName="text-xs"
+                >
+                  {candidates.map((item) => (
+                    <option key={item.lessonId} value={item.lessonId}>
+                      {t('plant.mappingOption', { plant: plantKindOf(item.map) ?? '', lesson: item.title })}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  key={action}
                   variant="secondary"
                   size="sm"
-                  data-plant-action={action}
-                  aria-pressed={action === 'request' ? undefined : run.state[action === 'blocked' ? 'blocked' : action] === true}
                   onClick={() => {
-                    run.act(action);
-                    void attempt(() => loop.poll());
+                    run.reset();
+                    loop.forget();
+                    refresh();
                   }}
+                  data-plant-control="reset"
                 >
-                  {t(`plant.action.${action}` as 'plant.action.stall')}
+                  <RotateCcw className="mr-1 inline" size={14} />
+                  {t('plant.reset')}
                 </Button>
-              ))}
+                <output className="font-mono text-xs text-[var(--text-primary)]" data-plant-scans>
+                  {t('plant.scans', { count: run.tickCount })}
+                  {state && ` · ${state}`}
+                </output>
+              </div>
+              <div role="group" aria-label={t('plant.faults')} className="flex flex-wrap gap-2">
+                {run.model.actions.map((action) => (
+                  <Button
+                    key={action}
+                    variant="secondary"
+                    size="sm"
+                    data-plant-action={action}
+                    aria-pressed={action === 'request' ? undefined : run.state[action === 'blocked' ? 'blocked' : action] === true}
+                    onClick={() => {
+                      run.act(action);
+                      void attempt(() => loop.poll());
+                    }}
+                  >
+                    {t(`plant.action.${action}` as 'plant.action.stall')}
+                  </Button>
+                ))}
+              </div>
+              {message && (
+                <p role="alert" className="text-xs text-[var(--signal-fault-fg)]">
+                  {message}
+                </p>
+              )}
             </div>
-            {message && (
-              <p role="alert" className="text-xs text-[var(--signal-fault-fg)]">
-                {message}
-              </p>
-            )}
           </div>
         </div>
       )}

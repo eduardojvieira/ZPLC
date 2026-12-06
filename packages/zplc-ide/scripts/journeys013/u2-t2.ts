@@ -56,16 +56,21 @@ export const journeysU2T2: Journey[] = [
               `return Boolean(monaco.editor.getEditors()[0]?.getModel()?.getValue().includes('BeltCommand')); })()`,
           )) || undefined,
       );
-      const broken = await app.eval<boolean>(
-        `(async () => { const monaco = await ${MONACO_MODULE}; const model = monaco.editor.getEditors()[0]?.getModel(); ` +
-          `if (!model) return false; const text = model.getValue(); const next = text.replace('BeltCommand := Requested AND NOT ` +
-          `Faulted;', ` +
-          `'BeltCommand := FALSE;'); model.setValue(next); return next !== text; })()`,
-      );
-      assert(broken, 'The journey could not edit the program in the editor');
-      await app.until('the earlier result to be older than the sources', async () =>
-        (await rowStatus(app, paths[1]!)).includes('Older than the sources') ? true : undefined,
-      );
+      // The edit is made again while the earlier result is not yet older: an editor that is still being shown puts the stored text
+      // back over an edit made before it is ready (nightly-quality 47592425973, Windows), and that edit never reaches the store.
+      const breakProgram = () =>
+        app.eval<boolean>(
+          `(async () => { const monaco = await ${MONACO_MODULE}; const model = monaco.editor.getEditors()[0]?.getModel(); ` +
+            `if (!model) return false; const text = model.getValue(); if (text.includes('BeltCommand := FALSE;')) return true; ` +
+            `const next = text.replace('BeltCommand := Requested AND NOT Faulted;', 'BeltCommand := FALSE;'); ` +
+            `model.setValue(next); return next !== text; })()`,
+        );
+      assert(await breakProgram(), 'The journey could not edit the program in the editor');
+      await app.until('the earlier result to be older than the sources', async () => {
+        if ((await rowStatus(app, paths[1]!)).includes('Older than the sources')) return true;
+        await breakProgram();
+        return undefined;
+      });
       await app.click(button('Run all'), 'Run all');
       await app.until(
         'a test to fail on the broken program',

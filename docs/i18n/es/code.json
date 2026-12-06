@@ -1,0 +1,70 @@
+{
+  "theme.SearchBar.label": {
+    "message": "Buscar",
+    "description": "The label and placeholder of the search box (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "Ver todos los resultados",
+    "description": "The link to the search page under the suggestions of the search box"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "Sin resultados",
+    "description": "The text of the search box when nothing matches"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "Ver todos los resultados dentro de \"{context}\"",
+    "description": "The link to the search page limited to the current context"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "Ver todos los resultados fuera de \"{context}\"",
+    "description": "The link to the search page outside the current context"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Resultados de búsqueda para \"{query}\"",
+    "description": "The title of the search page for a query"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Buscar en la documentación",
+    "description": "The title of the search page with no query"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "Se encontró 1 documento|Se encontraron {count} documentos",
+    "description": "The number of documents found, in its plural forms"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "No se encontraron documentos",
+    "description": "The text of the search page when nothing matches"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "En todas partes",
+    "description": "The option of the search page that searches the whole site"
+  },
+  "theme.IconExternalLink.ariaLabel": {
+    "message": "(se abre en una pestaña nueva)",
+    "description": "The accessible label of the icon after a link that opens a new tab"
+  },
+  "theme.colorToggle.ariaLabel.mode.system": {
+    "message": "modo del sistema",
+    "description": "The name of the system color mode in the color mode toggle"
+  },
+  "theme.admonition.info": {
+    "message": "información",
+    "description": "The default title of an info admonition"
+  },
+  "theme.admonition.tip": {
+    "message": "consejo",
+    "description": "The default title of a tip admonition"
+  },
+  "theme.docs.versionBadge.label": {
+    "message": "Versión: {versionLabel}",
+    "description": "The label of the version badge of a docs page"
+  },
+  "theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": {
+    "message": "Contraer el menú desplegable",
+    "description": "The accessible label of the button that collapses a dropdown of the mobile navbar"
+  },
+  "theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": {
+    "message": "Expandir el menú desplegable",
+    "description": "The accessible label of the button that expands a dropdown of the mobile navbar"
+  }
+}

@@ -41,6 +41,18 @@ const scansText = () => document.querySelector('[data-plant-scans]')?.textConten
 const scans = () => Number(/(\d+)/.exec(scansText())?.[1] ?? 'NaN');
 
 describe('Live plant panel (PLS-003, LRN-018) in a DOM', () => {
+  // UXV F-044: a window breakpoint split a narrow Plant tab into two columns, so the Mapping select cut its option short.
+  it('splits into columns by its own width and not the window width, so the Mapping select keeps its text in a narrow tab', async () => {
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: motorDebugMap() as never } });
+    const { controller } = runtime('running');
+    dom.render(<PlantLivePanel controller={controller} />);
+    await dom.waitFor(() => expect(document.querySelector('[data-plant="motor-v1"]')).toBeTruthy());
+    const grid = document.querySelector('[data-plant="motor-v1"]')!.closest('.grid')!;
+    expect(grid.className.match(/(?:^|\s)(?:sm|md|lg|xl|2xl):\S+/g) ?? []).toEqual([]);
+    expect(grid.closest('.\\@container')).not.toBeNull();
+    expect(grid.className).toMatch(/(?:^|\s)@\S+:grid-cols-/);
+  });
+
   it('PLS-003 the live plant has no play, pause or step control', async () => {
     dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: motorDebugMap() as never } });
     const { controller } = runtime('running');

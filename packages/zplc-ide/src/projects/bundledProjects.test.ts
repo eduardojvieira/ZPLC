@@ -8,6 +8,7 @@ import { itNative, itNativeLoopback, nativeRuntimeBinary } from '../cli/nativeRu
 import { compilerCompile, testsRun } from '../cli/toolApi';
 import { compileMultiTaskProject } from '../compiler';
 import { readWorkspace } from '../cli/workspace';
+import { scaleTime } from '../test/platformTime';
 import { resolveProgramSource } from '../utils/programSourceResolution';
 
 // Every example the Studio ships under projects/ has to validate against the shipped manifest schema, build with the
@@ -223,6 +224,12 @@ describe('bundled example projects', () => {
     expect(projectNames.length).toBeGreaterThanOrEqual(15);
   });
 
+  // nightly-quality 47592425973: a bare 30_000 timed the native scenarios out on macOS; every bound here goes through scaleTime
+  it('gives every test of this file a timeout scaled to the system, never a bare number', () => {
+    const source = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+    expect(source.match(/(?:^|[,(])\s*\d[\d_]{3,}\s*,?\s*\)?;?\s*$/gm) ?? []).toEqual([]);
+  });
+
   for (const name of projectNames) {
     describe(name, () => {
       it('has a manifest that validates against zplc.schema.json', () => {
@@ -255,7 +262,7 @@ describe('bundled example projects', () => {
             expect(result.evidence.diagnostics).toEqual([]);
             expect(result.ok).toBe(true);
           },
-          30_000,
+          scaleTime(30_000),
         );
       }
     });
