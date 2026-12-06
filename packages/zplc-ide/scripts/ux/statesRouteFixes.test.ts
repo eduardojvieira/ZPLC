@@ -38,6 +38,20 @@ describe('a state is reached in every condition, Spanish and 1024x768 included (
     }
   });
 
+  it('at 1024x768 the Plant activity route picks the activity in the compact sidebar, where the lesson is shown first', () => {
+    const { script } = LEARN_PLANT.find((entry) => entry.surface === 'activity.plant' && entry.state === 'running')!;
+    expect(script).toContain("'shell.primary.secondaryView'");
+    expect(script!.indexOf("'shell.primary.secondaryView'")).toBeGreaterThan(script!.indexOf("run('view.showPlant')"));
+  });
+
+  it('shows the program of the breakpoint once execution stops: its tab is chosen after the pause, over the plant tab', () => {
+    const { script } = route('editor.st', 'breakpoint');
+    const paused = script!.lastIndexOf("vmState === 'paused'");
+    const tab = script!.lastIndexOf("t.textContent.includes('MotorPlant.st')");
+    expect(paused).toBeGreaterThan(0);
+    expect(tab).toBeGreaterThan(paused);
+  });
+
   it('finds the Force box of the Watch row by its name in the language of the capture', () => {
     for (const [surface, state] of [
       ['results.watch', 'forced'],
