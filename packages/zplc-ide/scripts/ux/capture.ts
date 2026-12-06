@@ -471,7 +471,10 @@ export function sheet(area: string, captures: CaptureRecord[]): string {
   );
 }
 
-/** The editor tabs, the layout and the results panel of the open workbench, to go back to before each surface. */
+/**
+ * The editor tabs, the layout, the results panel and the watch list of the open workbench, to go back to before each surface: a
+ * picture must not depend on the routes before it (UXV-003; the Instance monitor of editor.fbInstance adds its ports to the watch).
+ */
 export const BASELINE = `(async () => {
   const { useShellLayout } = await import('/src/store/useShellLayout.ts');
   const { useIDEStore } = await import('/src/store/useIDEStore.ts');
@@ -481,6 +484,7 @@ export const BASELINE = `(async () => {
     tabs: [...document.querySelectorAll('[id^="editor-tab-"]')].map((tab) => tab.id),
     layout: JSON.parse(JSON.stringify(plain(useShellLayout.getState()))),
     console: { activeConsoleTab: ide.activeConsoleTab, isConsoleCollapsed: ide.isConsoleCollapsed },
+    watch: [...ide.debug.watchVariables],
   };
 })()`;
 export const RESET = (baseline: unknown) => `(async (baseline) => {
@@ -498,6 +502,8 @@ export const RESET = (baseline: unknown) => `(async (baseline) => {
   useSecondaryView.setState({ choice: null, inPrimary: false });
   useShellLayout.setState(baseline.layout);
   useIDEStore.setState(baseline.console);
+  useIDEStore.getState().clearWatchVariables();
+  for (const path of baseline.watch) useIDEStore.getState().addWatchVariable(path);
   await new Promise((resolve) => requestAnimationFrame(() => resolve(true)));
   for (const element of document.querySelectorAll('*'))
     if (element.scrollTop !== 0 || element.scrollLeft !== 0) element.scrollTo(0, 0);
