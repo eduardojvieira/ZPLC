@@ -28,7 +28,8 @@ export function projectedScene(camera: CameraState, bounds: Bounds, canvas: Rect
         const v = [x - eye[0]!, y - eye[1]!, z - eye[2]!];
         const depth = dot(v, f);
         // a corner at or behind the camera's near plane (0.1 m, renderer.ts) is not drawn: the scene is not held whole
-        if (depth <= 0.1) return { x: canvas.x - canvas.width, y: canvas.y - canvas.height, width: canvas.width * 3, height: canvas.height * 3 };
+        if (depth <= 0.1)
+          return { x: canvas.x - canvas.width, y: canvas.y - canvas.height, width: canvas.width * 3, height: canvas.height * 3 };
         const px = canvas.x + ((dot(v, r) / (depth * tanH) + 1) / 2) * canvas.width;
         const py = canvas.y + ((1 - dot(v, u) / (depth * tanV)) / 2) * canvas.height;
         [left, top, right, bottom] = [Math.min(left, px), Math.min(top, py), Math.max(right, px), Math.max(bottom, py)];
