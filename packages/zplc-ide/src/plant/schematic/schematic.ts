@@ -49,9 +49,11 @@ const LABEL_STEP = LABEL_FONT_PX + LABEL_GAP;
 
 /**
  * Where each name goes (UXV F-088): under its part, else over it, right of it, left of it, then one line further down or up each
- * time, the first place no name already placed covers. Centred on `x`, its baseline at `y`.
+ * time, the first place that no name already placed and no part covers; else the first that no name covers. Centred on `x`, its
+ * baseline at `y`.
  */
 function placeLabels(boxes: readonly { cx: number; cy: number; w: number; h: number; text: string }[]) {
+  const parts: Box[] = boxes.map((b) => ({ left: b.cx - b.w / 2, right: b.cx + b.w / 2, top: b.cy - b.h / 2, bottom: b.cy + b.h / 2 }));
   const placed: Box[] = [];
   return boxes.map((b) => {
     const width = labelWidth(b.text);
@@ -66,8 +68,12 @@ function placeLabels(boxes: readonly { cx: number; cy: number; w: number; h: num
     ];
     for (let k = 1; k <= boxes.length; k++) candidates.push([b.cx, below + k * LABEL_STEP], [b.cx, above - k * LABEL_STEP]);
     const box = ([x, y]: [number, number]): Box => ({ left: x - width / 2, right: x + width / 2, top: y - LABEL_FONT_PX, bottom: y });
-    // With one line per part, a free place is always among the candidates; the last one is a guard only.
-    const at = candidates.find((c) => !placed.some((p) => overlaps(p, box(c)))) ?? candidates[candidates.length - 1]!;
+    const free = (c: [number, number]) => !placed.some((p) => overlaps(p, box(c)));
+    // With one line per part, a place free of names is always among the candidates; the last one is a guard only.
+    const at =
+      candidates.find((c) => free(c) && !parts.some((p) => overlaps(p, box(c)))) ??
+      candidates.find(free) ??
+      candidates[candidates.length - 1]!;
     placed.push(box(at));
     return { x: at[0], y: at[1], text: b.text, box: box(at) };
   });
