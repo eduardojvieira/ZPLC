@@ -1,0 +1,218 @@
+{
+  "name": "Mixer",
+  "description": "The mixer of the capture's editor states: fixed values, so two pictures of a run are the same.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [
+      {
+        "name": "Speed",
+        "type": "INT",
+        "initialValue": 0,
+        "comment": "Mixer speed"
+      },
+      {
+        "name": "Running",
+        "type": "BOOL",
+        "initialValue": false,
+        "comment": "Mixer on"
+      }
+    ],
+    "outputs": []
+  },
+  "blocks": [
+    {
+      "id": "k_base",
+      "type": "constant",
+      "dataType": "INT",
+      "value": 30,
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "outputs": [
+        {
+          "name": "OUT",
+          "type": "INT"
+        }
+      ]
+    },
+    {
+      "id": "k_boost",
+      "type": "constant",
+      "dataType": "INT",
+      "value": 12,
+      "position": {
+        "x": 40,
+        "y": 140
+      },
+      "outputs": [
+        {
+          "name": "OUT",
+          "type": "INT"
+        }
+      ]
+    },
+    {
+      "id": "add_speed",
+      "type": "ADD",
+      "position": {
+        "x": 220,
+        "y": 60
+      },
+      "inputs": [
+        {
+          "name": "IN1",
+          "type": "INT"
+        },
+        {
+          "name": "IN2",
+          "type": "INT"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "OUT",
+          "type": "INT"
+        }
+      ]
+    },
+    {
+      "id": "wr_speed",
+      "type": "output",
+      "variableName": "Speed",
+      "position": {
+        "x": 420,
+        "y": 60
+      },
+      "inputs": [
+        {
+          "name": "IN",
+          "type": "INT"
+        }
+      ]
+    },
+    {
+      "id": "k_limit",
+      "type": "constant",
+      "dataType": "INT",
+      "value": 20,
+      "position": {
+        "x": 220,
+        "y": 220
+      },
+      "outputs": [
+        {
+          "name": "OUT",
+          "type": "INT"
+        }
+      ]
+    },
+    {
+      "id": "gt_run",
+      "type": "GT",
+      "position": {
+        "x": 420,
+        "y": 200
+      },
+      "inputs": [
+        {
+          "name": "IN1",
+          "type": "INT"
+        },
+        {
+          "name": "IN2",
+          "type": "INT"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "OUT",
+          "type": "BOOL"
+        }
+      ]
+    },
+    {
+      "id": "wr_running",
+      "type": "output",
+      "variableName": "Running",
+      "position": {
+        "x": 600,
+        "y": 200
+      },
+      "inputs": [
+        {
+          "name": "IN",
+          "type": "BOOL"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": {
+        "block": "k_base",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "add_speed",
+        "port": "IN1"
+      }
+    },
+    {
+      "id": "c2",
+      "from": {
+        "block": "k_boost",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "add_speed",
+        "port": "IN2"
+      }
+    },
+    {
+      "id": "c3",
+      "from": {
+        "block": "add_speed",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "wr_speed",
+        "port": "IN"
+      }
+    },
+    {
+      "id": "c4",
+      "from": {
+        "block": "add_speed",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "gt_run",
+        "port": "IN1"
+      }
+    },
+    {
+      "id": "c5",
+      "from": {
+        "block": "k_limit",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "gt_run",
+        "port": "IN2"
+      }
+    },
+    {
+      "id": "c6",
+      "from": {
+        "block": "gt_run",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "wr_running",
+        "port": "IN"
+      }
+    }
+  ]
+}

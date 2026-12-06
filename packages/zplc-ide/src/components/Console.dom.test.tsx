@@ -122,6 +122,37 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
     expect(dom.screen.getAllByRole('status').length).toBeGreaterThan(0);
   });
 
+  for (const [locale, output, problems] of [
+    ['en', ['Output, 1 new', 'Output, 3 new'], [', 1 new', ', 3 new']],
+    ['es', ['Salida, 1 nuevo', 'Salida, 3 nuevos'], [', 1 nuevo', ', 3 nuevos']],
+  ] as const) {
+    it(`names the unseen count of a tab with its plural, for 1 and for more (${locale}, UXV F-071)`, async () => {
+      open('tests');
+      dom.render(<Console />, { locale });
+      const add = (count: number) =>
+        dom.act(async () => {
+          for (let n = 0; n < count; n++)
+            useIDEStore.getState().addConsoleEntry({ type: 'info', message: `Line ${n}`, source: 'compiler', step: true });
+          useIDEStore.setState({
+            compilerMessages: Array.from({ length: useIDEStore.getState().compilerMessages.length + count }, (_, n) => ({
+              type: 'error' as const,
+              message: `Problem ${n}`,
+              timestamp: new Date(0),
+              file: 'src/main.st',
+              line: n + 1,
+              column: 1,
+            })),
+          });
+        });
+      await add(1);
+      expect(document.getElementById('console-tab-output')?.getAttribute('aria-label')).toBe(output[0]);
+      expect(document.getElementById('console-tab-problems')?.getAttribute('aria-label')).toEndWith(problems[0]);
+      await add(2);
+      expect(document.getElementById('console-tab-output')?.getAttribute('aria-label')).toBe(output[1]);
+      expect(document.getElementById('console-tab-problems')?.getAttribute('aria-label')).toEndWith(problems[1]);
+    });
+  }
+
   it('Trace opens a tab panel that is labelled by its tab', () => {
     open('trace');
     dom.render(<Console />);

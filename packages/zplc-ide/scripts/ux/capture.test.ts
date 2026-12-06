@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { isNever, launchEnvironment, markerOf, packagedSettings, plan } from './capture';
+import { isNever, launchEnvironment, markerOf, packagedSettings, plan, runExitCode } from './capture';
 import { packagedRefusal } from '../journeyApp';
 import { conditionsFor, parseScreens } from './manifest';
 import { sitePlan } from './site';
@@ -34,13 +34,13 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   it.each([
     ['editor.fbInstance', ['offline']],
     ['learn.boardTrack', ['no board', 'a board']],
-    ['dialog.deploy', ['ready', 'refused']],
+    ['dialog.deploy', ['ready', 'refused', 'confirming', 'failed']],
     ['dialog.migration', ['normal']],
     ['dialog.unsaved', ['one file', 'many files']],
     ['dialog.importArchive', ['normal', 'error']],
     ['learn.result', ['failed']],
     ['learn.lab', ['replay']],
-    ['plant.faceplate', ['live']],
+    ['plant.faceplate', ['live', 'an input set']],
     ['plant.live', ['live']],
     ['shell.boundaryBadge', ['simulation']],
     ['shell.notifications', ['one', 'many', 'error']],
@@ -65,7 +65,7 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
   it('runs the simulator and the close guards in launches of their own; the deploy question is always answered No after', () => {
     for (const id of ['plant.live', 'learn.result', 'shell.boundaryBadge', 'learn.lab'])
       expect(routed(id).every((entry) => entry.launch === 'lesson')).toBe(true);
-    expect(routed('plant.faceplate')[0]!.launch).toBe('simulation');
+    expect(routed('plant.faceplate').every((entry) => entry.launch === 'lesson')).toBe(true);
     expect(routed('dialog.deploy').every((entry) => (entry.launch ?? 'main') === 'main' && Boolean(entry.after))).toBe(true);
     expect(routed('dialog.unsaved').every((entry) => entry.launch === 'unsaved')).toBe(true);
     expect(routed('shell.recovery')[0]!.launch).toBe('recovery');
@@ -116,5 +116,19 @@ describe('a capture on a packaged app (ZPLC_JOURNEY_EXECUTABLE)', () => {
   it('gives the update feed hook only to the development host, which alone reads it', () => {
     expect(launchEnvironment('/feed.json', false)).toEqual({ ZPLC_SMOKE_UPDATE_ANSWER_FILE: '/feed.json' });
     expect(launchEnvironment('/feed.json', true)).toEqual({});
+  });
+});
+
+describe('the exit code of a capture run (F-073)', () => {
+  const run = { defects: 0, failedConditions: 0, failed: 0 };
+
+  it('exits 0 when the run completed, whatever defects it measured: the defects are data in manifest.json', () => {
+    expect(runExitCode({ ...run, defects: 12 })).toBe(0);
+    expect(runExitCode(run)).toBe(0);
+  });
+
+  it('exits non-zero when the run failed: a condition that crashed or a planned picture it did not take', () => {
+    expect(runExitCode({ ...run, failedConditions: 1 })).not.toBe(0);
+    expect(runExitCode({ ...run, failed: 1 })).not.toBe(0);
   });
 });
