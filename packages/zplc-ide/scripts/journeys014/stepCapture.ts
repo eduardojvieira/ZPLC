@@ -90,6 +90,8 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[]; scrolls: Scroll[] 
     ['inline live values', '.monaco-editor [class*="inline-debug-value"]'],
     ['Trace sample count', '#console-tab-trace'],
     ['operational status', '[data-status-line] > :not(:first-child)'],
+    // the values of the Live I/O faceplate; its columns follow the width of the values, so the whole table moves with them
+    ['Live I/O values', '[data-faceplate] table'],
   ];
   const LANDMARKS = [
     '.monaco-editor',
@@ -423,6 +425,8 @@ export async function stepShot(
       }
     }
     settle.ms = Date.now() - started;
+    // the boxes first, right after the last picture: a notice that leaves a moment later is still in the record
+    boxes = await app.eval(`(${pageBoxes.toString()})()`);
     page = await app.eval(`(${collectMeasurement.toString()})(${JSON.stringify({ locale, focus: false })}, ${clippersOf.toString()})`);
     textOutOfBox = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips(locale))})`);
     surfaces = await app.eval<string[]>(`(${surfacesIn.toString()})(document)`);
@@ -430,7 +434,6 @@ export async function stepShot(
       `[...document.querySelectorAll('[data-plant-canvas]')].map((c) => { const b = c.getBoundingClientRect(); ` +
         `return { x: b.x, y: b.y, width: b.width, height: b.height }; })`,
     );
-    boxes = await app.eval(`(${pageBoxes.toString()})()`);
   } finally {
     await app.eval(still(false));
   }
