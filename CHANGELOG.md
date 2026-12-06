@@ -24,6 +24,10 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- A simulation belongs to the project that started it: opening another project or a lesson stops the program the old
+  project left running, as Stop does, so Run in the new project no longer stops with "INVALID_STATE".
+- Run pressed while Build is still building waits for that build and then runs; it no longer starts a second build that
+  stopped with "The project could not be opened", and a failed build shows its own error.
 - The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
   first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
   seven lessons before the first plant lesson, and a time target of about two and a half hours.
