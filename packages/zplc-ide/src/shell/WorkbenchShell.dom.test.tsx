@@ -5,7 +5,7 @@ import { setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 await stubMonaco();
-const { DEFAULT_SHELL_STATE, useShellLayout } = await import('../store/useShellLayout');
+const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, parseShellState, useShellLayout } = await import('../store/useShellLayout');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
@@ -520,6 +520,31 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
     await dom.settle();
     expect(useShellLayout.getState().primaryVisible).toBe(false);
+  });
+
+  /** What the next launch reads (`useShellLayout.ts` reads the saved document once, when the store is made). */
+  const savedPrimary = () => parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible;
+
+  it('XR-10 a sidebar hidden by the lesson is not saved hidden: after a relaunch it is shown', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    expect(primary()).toBeNull();
+    expect(savedPrimary()).toBe(true);
+  });
+
+  it('XR-10 a sidebar the person opened and hid again during the lesson is saved hidden, as the person left it', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    await clickRail('learn');
+    expect(savedPrimary()).toBe(true);
+    await dom.act(async () => useShellLayout.getState().togglePrimary());
+    await dom.settle();
+    expect(primary()).toBeNull();
+    expect(savedPrimary()).toBe(false);
   });
 
   it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {

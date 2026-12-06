@@ -16,7 +16,7 @@ Object.defineProperty(globalThis, 'localStorage', {
     removeItem: (key: string) => void memory.delete(key),
   },
 });
-const { DEFAULT_SHELL_STATE, SHELL_STATE_VERSION, parseShellState, serializeShellState, resetLayout, useShellLayout } =
+const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, SHELL_STATE_VERSION, parseShellState, serializeShellState, resetLayout, useShellLayout } =
   await import('./useShellLayout');
 const { useIDEStore } = await import('./useIDEStore');
 const { useEditorGroups } = await import('./useEditorGroups');
@@ -112,5 +112,13 @@ describe('what the shell remembers (UX-011, UX-012, UX-017)', () => {
     expect(localStorage.getItem('unrelated-preference')).toBe('kept');
     expect(useEditorView.getState().minimap).toBe(true);
     useEditorView.getState().setMinimap(false);
+  });
+
+  it('UX-012 outside a lesson a primary sidebar the person hides is saved hidden', () => {
+    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
+    useShellLayout.getState().togglePrimary();
+    expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(false);
+    useShellLayout.getState().setPrimaryVisible(true);
+    expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
   });
 });
