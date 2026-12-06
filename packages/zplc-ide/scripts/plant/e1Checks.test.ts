@@ -5,7 +5,7 @@ import { SCENE_INDEX } from '../../src/generated/sceneIndex';
 import type { PlantSceneFile } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
-import { colourProblems, OUTLINE_MIN, PAIR_MIN, statePairs, stateProblems, type ColourRecord, type StateRecord } from './e1Checks';
+import { colourProblems, colourWords, OUTLINE_MIN, PAIR_MIN, statePairs, stateProblems, type ColourRecord, type StateRecord } from './e1Checks';
 import missingStateKindsScene from './missingStateKinds.scene.json';
 
 const MODES: readonly DisplayMode[] = ['light', 'dark', 'high-contrast'];
@@ -183,4 +183,14 @@ describe('missing stateful kinds capture fixture', () => {
       .filter((k) => !shipped.has(k));
     expect(fixtureKinds.sort()).toEqual(missingFromShipped.sort());
   }, 30_000);
+});
+
+describe('VIS-018 the colour words that name items (colourWords)', () => {
+  it('reads an item colour, and not the yellow base of an emergency stop, a part look.ts draws yellow', () => {
+    expect(colourWords(['the red workpieces and the blue ones', '"accepts": "blue"', 'las piezas rojas'])).toEqual(['blue', 'red']);
+    const reading = readFileSync(join(import.meta.dir, '../../lessons/plant-timed-tank/reading.en.md'), 'utf8');
+    expect(reading).toContain('a red mushroom emergency stop on a yellow base');
+    expect(colourWords([reading])).not.toContain('yellow');
+    expect(colourWords(['a yellow base on the belt'])).toEqual(['yellow']);
+  });
 });
