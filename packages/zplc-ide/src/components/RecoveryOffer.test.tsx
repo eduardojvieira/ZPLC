@@ -20,7 +20,7 @@ const row = {
 const keptLine = (markup: string) => /<p[^>]*>([^<]*·[^<]*)<\/p>/.exec(markup);
 const render = () => renderToStaticMarkup(<RecoveryOfferRow row={row} onRestore={() => {}} onDiscard={() => {}} />);
 
-describe('the line of a file offered after a crash (IDE-006, UXV F-061)', () => {
+describe('the line of a file offered after a crash (UXV F-061)', () => {
   it('writes the kept date in Spanish and lets the whole line be read', () => {
     setLanguage('es');
     const line = keptLine(render());
