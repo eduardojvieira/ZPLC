@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { en } from '../../src/i18n/en';
 import { es } from '../../src/i18n/es';
-import { ROUTES, SESSION, SIMULATE } from './routes';
+import { ROUTES, SESSION, SIMULATE, stateReason } from './routes';
 
 describe('F-066 a route that needs the running simulation starts it itself', () => {
   it('starts the session in every simulation route that needs it, so that one surface alone is captured too', () => {
@@ -35,5 +35,13 @@ describe('UXV-003 the routes show the product in the language of the capture', (
       expect(script).toContain('translate(locale, item.key)');
       expect(script).not.toContain('"title":');
     }
+  });
+});
+
+describe('the reason a state of screens.md is not produced', () => {
+  it('says "needs a board" only for the word board, not for "keyboard"', () => {
+    expect(stateReason('plant.editor', 'operated from the keyboard')).toBe('not routed yet');
+    expect(stateReason('learn.boardTrack', 'a board')).toMatch(/^needs a board/);
+    expect(stateReason('dialog.deploy', 'the board is busy')).toMatch(/^needs a board/);
   });
 });
