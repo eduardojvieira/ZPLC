@@ -22,7 +22,8 @@ async function fit(app: BrowserApp, width: number, html: string): Promise<Fit> {
     `(() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:${width}px;` +
       `overflow:auto;z-index:9999'; box.innerHTML = ${JSON.stringify(html)}; document.body.append(box); const edge = ` +
       `box.getBoundingClientRect(); const spills = [...box.querySelectorAll('button')].filter((b) => { const r = ` +
-      `b.getBoundingClientRect(); return r.right > edge.right + 0.5 || b.scrollWidth > b.clientWidth + 1; }).map((b) => ` +
+      `b.getBoundingClientRect(); return r.left < edge.left - 0.5 || r.right > edge.right + 0.5 || ` +
+      `b.scrollWidth > b.clientWidth + 1; }).map((b) => ` +
       `b.textContent.trim()); const result = { scrolls: box.scrollWidth > box.clientWidth + 1, spills }; box.remove(); return result; })()`,
   );
 }
@@ -68,6 +69,18 @@ describe('the kit in a narrow container (UXV-004)', () => {
         `box.remove(); return r; })()`,
     );
     expect(lines.button).toBe(lines.plain);
+    // A dialog footer whose answers do not fit on one row puts them on two, inside the dialog (dialog.unsaved, many files).
+    expect(
+      await fit(
+        app,
+        360,
+        `<div class="ui-dialog-footer">` +
+          ['Continue editing', 'Discard changes and close', 'Save all and close']
+            .map((label) => `<button class="ui-button" data-variant="secondary" data-size="md">${label}</button>`)
+            .join('') +
+          '</div>',
+      ),
+    ).toEqual({ scrolls: false, spills: [] });
   });
 
   test('a toggle group with more options than fit on one line wraps them inside its container', async () => {
