@@ -24,10 +24,11 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
-- Notifications no longer cover the document's split and Maximise buttons. When the toolbar fails, its error takes one
-  row and the activity rail stays in the window; in Spanish the error names the region in Spanish. The unsaved-tab
-  answers are translated, a deploy mismatch is easier to read in the dark theme, and a button beside a long description
-  keeps its label on one line.
+- Notifications start under the document tabs, so they no longer cover the split and Maximise buttons. When the
+  toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
+  region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
+  button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
+  second one.
 - The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
   view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
