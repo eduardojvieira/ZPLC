@@ -269,9 +269,6 @@ export async function followLearner(app: App): Promise<void> {
     )!;
     const sentence = translatePlural(LOCALE, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
     check(10, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
-    // ponytail: the run of this lesson is stopped before the next lesson: left running, Run in the plant lesson fails (INVALID_STATE)
-    await app.click(button(say('toolbar.stop.label'), 'prefix'), 'Stop on the toolbar');
-    await app.until('the program to stop', async () => (await app.visible(runButton())) || undefined, 30_000);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);
     check(10, (await lessonState(app, first.id)) === 'passed', `the Learn home shows ${first.id} as ${await lessonState(app, first.id)}.`);

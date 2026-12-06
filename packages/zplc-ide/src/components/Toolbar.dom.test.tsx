@@ -752,6 +752,45 @@ describe('An offer acts on the current state (FLW-003, LNK-009) in a DOM', () =>
   });
 });
 
+describe('The simulation belongs to the project that started it (JRN-008) in a DOM', () => {
+  /** A simulator whose program runs: like the native runtime, it refuses a program load until it is stopped. */
+  function runningSimulator() {
+    const simulator = simulatorController({ state: 'running', session: true });
+    const c = simulator.controller as unknown as { vmState: string; loadProgram: () => Promise<void> };
+    const load = c.loadProgram;
+    c.loadProgram = async () => {
+      if (c.vmState !== 'idle') throw new Error('INVALID_STATE');
+      await load();
+    };
+    return simulator;
+  }
+  const stopButton = () => dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.stop.label')) });
+
+  it('JRN-008 opening another project stops the running simulation as Stop does, and Run then runs the new project', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = runningSimulator();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    expect(stopButton()).toBeTruthy();
+    openProject(BUILD_OK);
+    useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    await dom.waitFor(() => expect(calls).toEqual(['stop']));
+    await user.click(await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.run.label')) }));
+    await dom.waitFor(() => expect(calls).toEqual(['stop', 'loadProgram', 'start']));
+    expect(notices().filter((n) => n.status === 'error')).toEqual([]);
+  });
+
+  it('JRN-008 Stop still stops, and Run in the same project after Stop still runs', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = runningSimulator();
+    const { user, rerender } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(stopButton());
+    await dom.waitFor(() => expect(calls).toEqual(['stop']));
+    rerender(<Toolbar debugController={controller} />); // the controller hook repaints the bar when the program stops
+    await user.click(await dom.screen.findByRole('button', { name: new RegExp(dom.t('toolbar.run.label')) }));
+    await dom.waitFor(() => expect(calls).toEqual(['stop', 'loadProgram', 'start']));
+  });
+});
+
 describe('Save all (FLW-005) in a DOM', () => {
   it('FLW-005 Save all is offered when any document is modified, and saves the configuration too', async () => {
     const { saved } = openProject(BUILD_OK);
