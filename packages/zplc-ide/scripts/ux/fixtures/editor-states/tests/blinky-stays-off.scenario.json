@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "BlinkyStaysOff",
+  "tickMs": 10,
+  "durationMs": 1000,
+  "events": [],
+  "expectations": [{ "kind": "FOR", "fromMs": 0, "forMs": 900, "condition": { "Blinky.LED_Output": false } }]
+}
