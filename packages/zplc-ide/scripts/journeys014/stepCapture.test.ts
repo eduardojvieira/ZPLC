@@ -514,7 +514,11 @@ describe('the report sets each step of the development host against the same ste
     ]);
     // a step whose page did not hold still is flagged, never silently compared
     expect(report).toMatch(
-      /\| j4-s03 .*\| not settled after 8 s in packaged; rasterization: \(0,0 4x4\) rasterization: at most 1 of 255 on 16 pixels, invisible \|$/m,
+      new RegExp(
+        '\\| j4-s03 .*\\| not settled after 8 s in packaged; ' +
+          'rasterization: \\(0,0 4x4\\) rasterization: at most 1 of 255 on 16 pixels, invisible \\|$',
+        'm',
+      ),
     );
     // a live element whose words differ is no longer live: a state, with its crop
     expect(report).toMatch(
@@ -553,7 +557,8 @@ describe('the report sets each step of the development host against the same ste
       readdirSync(join(folder, 'pairs-en'))
         .filter((file) => file.endsWith('.html'))
         .sort(),
-    ).toEqual(['index.html', 'pair-01.html']);
+      // six steps that both runs hold, two pictures each: more than 8 pictures take a second sheet
+    ).toEqual(['index.html', 'pair-01.html', 'pair-02.html']);
 
     expect(() => journeysReport(folder)).toThrow('already holds a report');
   });

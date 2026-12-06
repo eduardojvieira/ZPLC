@@ -119,13 +119,25 @@ export function pageBoxes(): { live: Box[]; landmarks: Box[]; scrolls: Scroll[] 
         return { name, rect: { x: b.x, y: b.y, width: b.width, height: b.height } };
       })
       .filter((box) => box.rect.width > 0 && box.rect.height > 0);
-  const all = (name: string, selector: string) => boxesOf(name, [...document.querySelectorAll(selector)]);
+  const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
+  // what a live element reads: a table row by row and cell by cell, a field its value, anything else its visible text
+  const textOf = (element: Element) =>
+    element instanceof HTMLTableElement
+      ? [...element.rows].map((row) => [...row.cells].map((cell) => flat(cell.textContent ?? '')).join(' | ')).join(' / ')
+      : element instanceof HTMLInputElement
+        ? element.value
+        : flat((element as HTMLElement).innerText ?? element.textContent ?? '').slice(0, 300);
+  const withText = (name: string, elements: Element[]) =>
+    elements.flatMap((element) => boxesOf(name, [element]).map((box) => ({ ...box, text: textOf(element) })));
   // the scripted model of journey 4 listens on a free port of this computer, another one in each run (proven by dev-en-repeat)
   const endpoint = [...document.querySelectorAll<HTMLInputElement>('[data-assistant-settings] input')].filter((input) =>
     /^http:\/\/127\.0\.0\.1:\d+/.test(input.value),
   );
   return {
-    live: [...LIVE.flatMap(([name, selector]) => all(name, selector)), ...boxesOf('endpoint of the scripted model', endpoint)],
+    live: [
+      ...LIVE.flatMap(([name, selector]) => withText(name, [...document.querySelectorAll(selector)])),
+      ...withText('endpoint of the scripted model', endpoint),
+    ],
     landmarks: LANDMARKS.flatMap((selector) =>
       [...document.querySelectorAll(selector)].flatMap((element) =>
         boxesOf(selector, [element]).map((box) => ({
@@ -302,6 +314,82 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
   };
 }
 
+/** What a live element may change from run to run: a number, a time, a count, TRUE or FALSE. Its other words may not. */
+const VALUE = /\b(?:TRUE|FALSE)\b|\d+(?:[.,:]\d+)*/g;
+/** The live elements whose other words are a state of the program or the plant, not a text. */
+const STATES = new Set(['operational status', 'Live I/O values', '3D canvas', 'Trace sample count']);
+/** A 3D canvas whose brightness varies less than this (a variance, in levels squared) is blank: one colour, no scene drawn. */
+const BLANK_VARIANCE = 4;
+const varianceIn = (picture: Png, rect: Rect) => {
+  const [x0, y0] = [Math.max(0, Math.floor(rect.x)), Math.max(0, Math.floor(rect.y))];
+  const [x1, y1] = [Math.min(picture.width, Math.ceil(rect.x + rect.width)), Math.min(picture.height, Math.ceil(rect.y + rect.height))];
+  let [n, sum, squares] = [0, 0, 0];
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const level = brightness(picture, x, y);
+      [n, sum, squares] = [n + 1, sum + level, squares + level * level];
+    }
+  return n === 0 ? 0 : squares / n - (sum / n) ** 2;
+};
+const union = (p: Rect, q: Rect): Rect => {
+  const [x, y] = [Math.min(p.x, q.x), Math.min(p.y, q.y)];
+  return { x, y, width: Math.max(p.x + p.width, q.x + q.width) - x, height: Math.max(p.y + p.height, q.y + q.height) - y };
+};
+export interface LiveFault {
+  kind: 'state' | 'text';
+  rect: Rect;
+  text: string;
+}
+/**
+ * What the live elements of two pictures of a step may not differ in. Each is paired with the one of the same name and order in the
+ * other run; its text may change only in its values (VALUE): the status line its numbers, the Live I/O table its value cells, never
+ * its rows, names, addresses or columns. A live element shown in one run only is a state; a 3D canvas must not be blank in either.
+ */
+export function liveFaults(a: Png, liveA: Box[], b: Png, liveB: Box[]): LiveFault[] {
+  const faults: LiveFault[] = [];
+  const names = [...new Set([...liveA, ...liveB].map((box) => box.name))];
+  for (const name of names) {
+    const [mine, theirs] = [liveA.filter((box) => box.name === name), liveB.filter((box) => box.name === name)];
+    const kind = STATES.has(name) ? 'state' : 'text';
+    for (let at = 0; at < Math.max(mine.length, theirs.length); at++) {
+      const [p, q] = [mine[at], theirs[at]];
+      if (!p || !q) {
+        faults.push({ kind: 'state', rect: (p ?? q)!.rect, text: `state of ${name}: shown in the ${p ? 'first' : 'second'} run only` });
+        continue;
+      }
+      const [x, y] = [(p.text ?? '').replace(VALUE, '#'), (q.text ?? '').replace(VALUE, '#')];
+      if (x !== y)
+        faults.push({ kind, rect: union(p.rect, q.rect), text: `${kind} of ${name}: ${JSON.stringify(x)} and ${JSON.stringify(y)}` });
+      if (name !== '3D canvas') continue;
+      for (const [picture, box, which] of [
+        [a, p, 'first'],
+        [b, q, 'second'],
+      ] as const) {
+        const variance = varianceIn(picture, box.rect);
+        if (variance < BLANK_VARIANCE)
+          faults.push({
+            kind: 'state',
+            rect: box.rect,
+            text: `state of 3D canvas: blank in the ${which} run (variance ${Math.round(variance)})`,
+          });
+      }
+    }
+  }
+  return faults;
+}
+
+/** The box of the pixels that differ inside `rect`, or undefined when none does. */
+function changedIn(a: Png, b: Png, rect: Rect): Rect | undefined {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
+  for (let y = Math.max(0, Math.floor(rect.y)); y < Math.min(a.height, Math.ceil(rect.y + rect.height)); y++)
+    for (let x = Math.max(0, Math.floor(rect.x)); x < Math.min(a.width, Math.ceil(rect.x + rect.width)); x++) {
+      const at = (y * a.width + x) * 4;
+      if ([0, 1, 2, 3].every((c) => a.data[at + c] === b.data[at + c])) continue;
+      [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    }
+  return x1 < 0 ? undefined : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
 /**
  * Runs in the page (injected as source, so it uses nothing but its argument): which of the seven surfaces the page shows, in their
  * order. The markers are the data attributes of the components (screens.md, ux/capture.ts markerOf), in neither language.
@@ -468,8 +556,16 @@ const records = (defects: Defect[] | undefined) =>
   defects === undefined ? 'not captured' : defects.length === 0 ? 'none' : defects.map((d) => `${d.kind} ${d.where}`).join('; ');
 const measure = (text: string) => (text.startsWith('changed: ') ? `differs: ${text.slice('changed: '.length)}` : 'same');
 const SHOWN_REGIONS = 8;
+/** Says which run of a pair did not hold still before its picture, or nothing when both did. */
+const unsettled = (a: StepRecord | undefined, b: StepRecord | undefined, labels: [string, string]) => {
+  const runs = [a, b].flatMap((record, at) => (record?.settle?.settled === false ? [labels[at]!] : []));
+  return runs.length === 0 ? '' : `not settled after ${SETTLE_MS / 1000} s in ${runs.join(' and ')}`;
+};
+const flagged = (flag: string, explanation: string) => (flag ? (explanation ? `${flag}; ${explanation}` : flag) : explanation);
 /** The class of a row: the weightiest cause among its regions, in this order from the lightest. */
-const RANK = ['live', 'antialias', 'rasterization', 'shift', 'layout', 'scrollbar', 'presence', 'text', 'to explain'] as const;
+const RANK = ['live', 'antialias', 'rasterization', 'shift', 'layout', 'scrollbar', 'presence', 'state', 'text', 'to explain'] as const;
+/** The causes a crop may draw in the neutral tone of "same": nothing a person would see as another page. */
+const NEUTRAL = new Set<RowKind>(['live', 'antialias', 'rasterization', 'scrollbar']);
 type RowKind = (typeof RANK)[number];
 const overlapping = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 /** Where the crops of a pair go: the folder, the prefix of their files and the items of their sheets. */
@@ -495,26 +591,49 @@ function explain(
   const pictureA = decodePng(readFileSync(join(runA, a.file)));
   const pictureB = decodePng(readFileSync(join(runB, b.file)));
   const found = classifyDifference(pictureA, pictureB, [...(a.live ?? []), ...(b.live ?? [])], a.boxes ?? b.boxes ?? []);
-  if (found.kind === 'live') return { kind: 'live', regions: '', explanation: `live: ${found.elements.join(', ')}`, rects: [] };
   if (found.kind === 'same') return { kind: 'to explain', regions: 'no pixel differs', explanation: 'to explain', rects: [] };
+  // a live element differs only in its values; any other change of it is a state or a text, with its crop, never live
+  const faults = liveFaults(pictureA, a.live ?? [], pictureB, b.live ?? []);
   const facts = (record: StepRecord) => ({ boxes: record.boxes ?? [], scrolls: record.scrolls ?? [] });
-  const causes = found.regions.map(({ rect, under }, at) => {
-    const cause =
-      found.kind === 'antialias'
-        ? { kind: 'antialias' as const, text: 'antialias: the soft border of an edge drawn a little apart' }
-        : causeOf(pictureA, pictureB, rect, facts(a), facts(b));
+  const crop = (rect: Rect, title: string, lines: string[], kind: RowKind) => {
+    if (!crops) return;
+    const file = `${crops.prefix}-${a.name}-${crops.items.filter((item) => item.title.startsWith(`${a.name} `)).length + 1}.png`;
+    writeFileSync(join(crops.out, file), encodePng(triptych(pictureA, pictureB, rect)));
+    crops.items.push({
+      title,
+      lines,
+      pictures: [{ src: file, label: `${crops.labels[0]} | ${crops.labels[1]} | difference x8` }],
+      tone: NEUTRAL.has(kind) ? 'same' : 'changed',
+    });
+  };
+  if (found.kind === 'live' && faults.length === 0) {
+    // a live row has its crops too: one for each live element whose pixels changed
+    const hit = found.elements.flatMap((name) => {
+      const where = [...(a.live ?? []), ...(b.live ?? [])].filter((box) => box.name === name).map((box) => box.rect);
+      const changed = changedIn(pictureA, pictureB, where.reduce(union));
+      return changed ? [{ name, changed }] : [];
+    });
+    hit.forEach(({ name, changed }, at) =>
+      crop(changed, `${a.name} region ${at + 1} of ${hit.length}`, [`live: ${name} (only its values differ)`], 'live'),
+    );
+    return { kind: 'live', regions: '', explanation: `live: ${found.elements.join(', ')}`, rects: [] };
+  }
+  const regions = found.kind === 'live' ? [] : found.regions;
+  const changes = [
+    ...regions.map(({ rect, under }) => ({
+      rect,
+      under,
+      cause:
+        found.kind === 'antialias'
+          ? { kind: 'antialias' as const, text: 'antialias: the soft border of an edge drawn a little apart' }
+          : causeOf(pictureA, pictureB, rect, facts(a), facts(b)),
+    })),
+    ...faults.map((fault) => ({ rect: fault.rect, under: fault.text.slice(fault.kind.length + 4).split(':')[0]!, cause: fault })),
+  ];
+  const causes = changes.map(({ rect, under, cause }, at) => {
     const twice = repeat.some((other) => overlapping(other, rect)) ? ', also differs dev vs dev' : '';
     const text = `(${rect.x},${rect.y} ${rect.width}x${rect.height}) ${cause.text}${twice}`;
-    if (crops) {
-      const file = `${crops.prefix}-${a.name}-${at + 1}.png`;
-      writeFileSync(join(crops.out, file), encodePng(triptych(pictureA, pictureB, rect)));
-      crops.items.push({
-        title: `${a.name} region ${at + 1} of ${found.regions.length}`,
-        lines: [text, `under ${under}`],
-        pictures: [{ src: file, label: `${crops.labels[0]} | ${crops.labels[1]} | difference x8` }],
-        tone: cause.kind === 'to explain' ? 'changed' : 'same',
-      });
-    }
+    crop(rect, `${a.name} region ${at + 1} of ${changes.length}`, [text, `under ${under}`], cause.kind as RowKind);
     return { kind: cause.kind as RowKind, text };
   });
   const kind = causes.reduce<RowKind>((most, cause) => (RANK.indexOf(cause.kind) > RANK.indexOf(most) ? cause.kind : most), 'live');
@@ -525,13 +644,16 @@ function explain(
     const tally = RANK.map((name) => [name, rest.filter((cause) => cause.kind === name).length] as const).filter(([, n]) => n > 0);
     shown.push(`and ${rest.length} more regions: ${tally.map(([name, n]) => `${name} x${n}`).join(', ')}`);
   }
-  if (found.live.length > 0) shown.push(`also live: ${found.live.join(', ')}`);
-  const regions = found.regions
+  // a live element that broke its rule is a change above, not live content
+  const broken = new Set(changes.slice(regions.length).map(({ under }) => under));
+  const live = (found.kind === 'live' ? found.elements : found.live).filter((name) => !broken.has(name));
+  if (live.length > 0) shown.push(`also live: ${live.join(', ')}`);
+  const listed = changes
     .slice(0, SHOWN_REGIONS)
     .map(({ rect, under }) => `(${rect.x},${rect.y} ${rect.width}x${rect.height}) under ${under}`);
-  if (found.regions.length > SHOWN_REGIONS) regions.push(`and ${found.regions.length - SHOWN_REGIONS} more regions`);
-  if (found.live.length > 0) regions.push(`also live: ${found.live.join(', ')}`);
-  return { kind, regions: regions.join('; '), explanation: `${kind}: ${shown.join('; ')}`, rects: found.regions.map(({ rect }) => rect) };
+  if (changes.length > SHOWN_REGIONS) listed.push(`and ${changes.length - SHOWN_REGIONS} more regions`);
+  if (live.length > 0) listed.push(`also live: ${live.join(', ')}`);
+  return { kind, regions: listed.join('; '), explanation: `${kind}: ${shown.join('; ')}`, rects: changes.map(({ rect }) => rect) };
 }
 
 /** Writes `<folder>/differences.md` and the pair sheets of each locale; returns the counts of the rows by kind. */
@@ -544,9 +666,12 @@ export function journeysReport(folder: string): {
   scrollbar: number;
   layout: number;
   presence: number;
+  state: number;
   text: number;
   toExplain: number;
   onlyOne: number;
+  /** Rows of which a step did not hold still within SETTLE_MS in either run: flagged, never silently compared. */
+  notSettled: number;
   notRun: string[];
 } {
   const report = join(folder, 'differences.md');
@@ -562,9 +687,11 @@ export function journeysReport(folder: string): {
     scrollbar: 0,
     layout: 0,
     presence: 0,
+    state: 0,
     text: 0,
     toExplain: 0,
     onlyOne: 0,
+    notSettled: 0,
   };
   const cropsOut = join(folder, 'crops');
   assertFreshOut(cropsOut);
@@ -586,7 +713,8 @@ export function journeysReport(folder: string): {
         ? { regions: '', explanation: '', rects: [] }
         : explain(join(folder, 'dev-en'), first.get(name)!, repeat, second.get(name)!, crops);
       repeatRects.set(name, found.rects);
-      repeatRows.push(`| ${name} | ${cell(measure(text))} | ${cell(found.regions)} | ${cell(found.explanation)} |`);
+      const flag = unsettled(first.get(name), second.get(name), ['dev-en', 'dev-en-repeat']);
+      repeatRows.push(`| ${name} | ${cell(measure(text))} | ${cell(found.regions)} | ${cell(flagged(flag, found.explanation))} |`);
     }
     sheets.push(...writeSheets(cropsOut, 'repeat', 'Crops: dev-en against dev-en-repeat', crops.items));
   }
@@ -596,8 +724,10 @@ export function journeysReport(folder: string): {
     `Folder: ${folder}. Rule: compare.ts (every pixel outside the 3D canvases equal; inside, at most 2 of 255 on 0.1 %).`,
     'A difference whose changed pixels are all inside elements live by nature is "live: <element>"; any other gives each region of',
     'changed pixels outside them its cause (scripts/ux/regionCause.ts): rasterization, shift, scrollbar, text, or "to explain".',
-    'A region that also differs between two development runs says so. Each region has its crop in crops/ (dev | packaged |',
-    'difference x8, at most 8 a sheet). The pictures are not masked.',
+    'A live element may differ only in its values (numbers, times, TRUE/FALSE); other words, a row, or a blank 3D canvas are a',
+    '"state" or a "text". A region that also differs between two development runs says so. Each changed region, live ones too,',
+    'has its crop in crops/ (dev | packaged | difference x8, at most 8 a sheet). A step that did not hold still within 8 s is',
+    'flagged "not settled". The pictures are not masked.',
     '',
   ];
   for (const locale of ['en', 'es'] as const) {
@@ -634,6 +764,8 @@ export function journeysReport(folder: string): {
       const b = packagedSteps.get(name);
       const verdict = verdicts.get(name);
       const text = verdict ? measure(verdict.text) : a ? 'only in dev' : 'only in packaged';
+      const flag = unsettled(a, b, ['dev', 'packaged']);
+      if (flag && verdict) counts.notSettled++;
       let found = { regions: '', explanation: 'to explain' };
       if (!verdict) counts.onlyOne++;
       else if (verdict.same) {
@@ -647,7 +779,7 @@ export function journeysReport(folder: string): {
       }
       lines.push(
         `| ${name} | ${cell((a ?? b)!.label)} | ${cell(text)} | ${cell(records(a?.defects))} | ${cell(records(b?.defects))} | ` +
-          `${cell(found.regions)} | ${cell(found.explanation)} |`,
+          `${cell(found.regions)} | ${cell(flagged(flag, found.explanation))} |`,
       );
     }
     sheets.push(...writeSheets(cropsOut, locale, `Crops: dev-${locale} against packaged-${locale}`, crops.items));
@@ -700,8 +832,8 @@ if (import.meta.main) {
   console.log(
     `${result.same} same, ${result.live} live, ${result.antialias} antialias, ${result.rasterization} rasterization, ` +
       `${result.shift} shift, ${result.layout} layout, ${result.scrollbar} scrollbar, ${result.presence} presence, ` +
-      `${result.text} text, ${result.toExplain} to explain, ` +
-      `${result.onlyOne} in one run only` +
+      `${result.state} state, ${result.text} text, ${result.toExplain} to explain, ` +
+      `${result.onlyOne} in one run only, ${result.notSettled} not settled` +
       `${result.notRun.length > 0 ? `; not captured: ${result.notRun.join(', ')}` : ''}; ${join(resolve(folder), 'differences.md')}`,
   );
 }
