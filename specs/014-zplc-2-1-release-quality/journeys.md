@@ -21,7 +21,7 @@ A gap stays a gap. This file gives no instruction of its own. Paths are relative
 
 | Journey          | Steps | ok  | GAP | WRONG | Time target                                                                       |
 | ---------------- | ----: | --: | --: | ----: | --------------------------------------------------------------------------------- |
-| 1 Learner        |    17 |  11 |   4 |     2 | GAP for the journey. Parts: first lesson 10 min, first plant lesson 20 min.       |
+| 1 Learner        |    17 |  17 |   0 |     0 | GAP for the journey. Parts: first lesson 10 min, first plant lesson 20 min.       |
 | 2 Maker          |    14 |   9 |   3 |     2 | GAP                                                                               |
 | 3 Teacher        |    11 |   7 |   4 |     0 | GAP                                                                               |
 | 4 Assistant      |    15 |   7 |   8 |     0 | GAP                                                                               |
@@ -62,11 +62,11 @@ Outcome: the first lesson shows as passed, and later the first plant lesson pass
 | 13 | Starts the first plant lesson, "Move a box to a sensor". Its workspace opens. | `learn/index.md#the-plant-paths`, `learn/lessons/plant-belt-to-sensor.md` | ok | |
 | 14 | Sees the plant beside the program: a belt, an emitter, a sensor and a push button. | `learn/index.md#the-plant-paths`, `plant/scenes/belt-to-sensor.md#parts` | ok | Fixed 2026-12-06: the page says the **Plant** document opens by itself beside the program, with the 3D view. |
 | 15 | Writes the program that starts the belt from the button and stops it at the sensor. | `learn/lessons/plant-belt-to-sensor.md#objectives` | ok | The signals the program uses are in `plant/scenes/belt-to-sensor.md#signals`. |
-| 16 | Presses **Run** (F5). A box rides the belt and the belt stops at the far sensor. The plant and the program advance together. | `ide/features.md#live-plants`, `plant/index.md`, `plant/clock.md` | WRONG | The product differs from the page: with the program of the first lesson still running, **Run** in the plant lesson stops with "The native runtime cannot do this in its current state (INVALID_STATE)". It runs after **Stop** in the first lesson. A product defect, for the owner. |
+| 16 | Presses **Run** (F5). A box rides the belt and the belt stops at the far sensor. The plant and the program advance together. | `ide/features.md#live-plants`, `plant/index.md`, `plant/clock.md` | ok | |
 | 17 | Presses **Check**. The scenario of the scene passes and the lesson is passed. | `plant/scenes/belt-to-sensor.md#what-the-scenario-checks`, `learn/index.md#take-the-course` | ok | |
 
 - **Steps**: 17
-- **Gaps**: 0. **Wrong**: 1 (step 16).
+- **Gaps**: 0. **Wrong**: 0.
 - **Time target**: about 2 hours 30 minutes, 17 steps (`learn/index.md#from-the-install-to-the-first-plant-lesson`): about 10 minutes for the install, 10 for the first lesson, 100 for the six lessons of the chain and 20 for the plant lesson, by the times of `learn/course-outline.md`; about 40 minutes with **Unlock all lessons**. The automated form on the packaged app takes about 20 seconds with **Unlock all lessons**, the floor.
 - **Source**: walked on 2026-12-06 against `docs/docs/**` and its Spanish twin, and the packaged Linux app built from 3a59d6cfd (`electron-builder --linux dir`). Automated form: `packages/zplc-ide/scripts/journeys014/jrn001Learner.ts`, in English and Spanish.
 
