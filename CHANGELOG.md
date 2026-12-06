@@ -177,6 +177,8 @@ and version when the release is cut (see `RELEASING.md`).
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
 - With a value forced, the **Watch** list keeps the forced row in view under the force banner: scroll the panel to
   reach it. Before, the banner left the list a few pixels tall and the forced row could not be seen.
+- In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
+  force errors read in Spanish.
 
 ### Breaking changes
 
