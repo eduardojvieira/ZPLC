@@ -791,6 +791,85 @@ describe('The simulation belongs to the project that started it (JRN-008) in a D
   });
 });
 
+describe('Run while Build is building (JRN-008) in a DOM', () => {
+  /**
+   * The desktop host as it is: the project folder is linked afresh for each build, and the main process admits one workspace
+   * operation at a time, so a registration while a compile runs is refused. The compile answers `response` when released.
+   */
+  async function desktopProject(response: unknown) {
+    const { compile } = openProject(response);
+    let release: () => void = () => undefined;
+    let busy = false;
+    compile.mockImplementation(async () => {
+      busy = true;
+      await new Promise<void>((resolve) => (release = resolve));
+      busy = false;
+      return response;
+    });
+    const api = (window as unknown as { electronAPI: { workspaceTests: Record<string, unknown> } }).electronAPI;
+    api.workspaceTests.registerProjectRoot = async () => {
+      if (busy) throw new Error('Workspace operation failed');
+      return { workspaceId: 'w1' };
+    };
+    const { chooseProjectFolder } = await import('../ipc/projectFilesHandles');
+    const directoryHandle = await chooseProjectFolder({
+      chooseFolder: async () => ({ ok: true, value: { rootId: 'root-1', name: 'blinky' } }),
+    } as never);
+    dom.patchStore(useIDEStore, { directoryHandle } as never);
+    return { compile, release: () => release() };
+  }
+  const startBuild = async (user: { click: (element: Element) => Promise<void> }) => {
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) }));
+    await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+  };
+
+  it('JRN-008 Run during a build waits for that build and then runs, with no second build', async () => {
+    const { compile, release } = await desktopProject(BUILD_OK);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await startBuild(user);
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(1));
+    await user.click(runButton());
+    await dom.settle();
+    release();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(notices().filter((n) => n.status === 'error')).toEqual([]);
+  });
+
+  it('JRN-008 Run during a build that fails shows the error of that build', async () => {
+    const failure = { code: 'UNKNOWN_IDENTIFIER', message: 'Undeclared variable Speed', path: 'src/main.st', line: 3, column: 2 };
+    const { compile, release } = await desktopProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await startBuild(user);
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(1));
+    await user.click(runButton());
+    await dom.settle();
+    release();
+    await dom.waitFor(() => expect(notices().some((n) => n.kind === 'run' && n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.kind === 'run' && n.status === 'error')?.detail).toBe('src/main.st:3: Undeclared variable Speed');
+    expect(JSON.stringify(notices())).not.toContain(dom.t('toolbarMsg.savedWorkspaceCouldNot'));
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual([]);
+  });
+
+  it('JRN-008 Build alone, and Run with no build in progress, still build once each', async () => {
+    const { compile, release } = await desktopProject(BUILD_OK);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await startBuild(user);
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(1));
+    release();
+    await dom.waitFor(() => expect(notices().some((n) => n.kind === 'build' && n.status === 'success')).toBe(true));
+    useIDEStore.setState({ compilerRunId: useIDEStore.getState().compilerRunId + 1 }); // an edit: the build is out of date
+    await user.click(runButton());
+    await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(2));
+    release();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+  });
+});
+
 describe('Save all (FLW-005) in a DOM', () => {
   it('FLW-005 Save all is offered when any document is modified, and saves the configuration too', async () => {
     const { saved } = openProject(BUILD_OK);
