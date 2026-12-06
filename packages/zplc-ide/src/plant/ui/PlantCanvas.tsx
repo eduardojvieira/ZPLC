@@ -82,7 +82,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
           return;
         }
         if ('unavailable' in result) {
-          callbacks.current.onFailure({ kind: 'unavailable', reason: result.unavailable });
+          callbacks.current.onFailure({ kind: 'unavailable', cause: result.cause, ...(result.detail ? { detail: result.detail } : {}) });
           return;
         }
         renderer = result;

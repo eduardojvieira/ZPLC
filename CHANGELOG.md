@@ -119,6 +119,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
   11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
   the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
+- In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
+  start (no WebGL 2) gives its reason in Spanish. A scene you saved keeps the name you gave it.
 
 ### Breaking changes
 

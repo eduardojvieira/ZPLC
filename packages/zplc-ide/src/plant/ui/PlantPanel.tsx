@@ -58,6 +58,13 @@ export interface PlantPanelProps {
 
 const NO_DEPS: PlantPanelDeps = {};
 
+/** The catalogue message for each reason the 3D view cannot be built (VIS-006). */
+const UNAVAILABLE_REASON = {
+  noWebgl2: 'plant.panel.noWebgl2',
+  noContext: 'plant.panel.noContext',
+  notLoaded: 'plant.panel.notLoaded',
+} as const;
+
 /** A scene name as `sceneFilePath` accepts it, from a scene's display name. */
 const saveName = (name: string) =>
   name
@@ -236,7 +243,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   );
   const message =
     failure?.kind === 'unavailable'
-      ? t('plant.panel.unavailable', { reason: failure.reason })
+      ? t('plant.panel.unavailable', { reason: t(UNAVAILABLE_REASON[failure.cause], { detail: failure.detail ?? '' }) })
       : failure?.kind === 'lost'
         ? t('plant.panel.contextLost')
         : failure?.kind === 'slow'
