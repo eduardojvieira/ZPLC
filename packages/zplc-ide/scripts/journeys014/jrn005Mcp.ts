@@ -9,11 +9,11 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
-import { MONACO_MODULE, assert } from '../run-desktop-smoke';
+import { assert } from '../run-desktop-smoke';
 import { css, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import { connectMcp, type McpClient } from './mcpClient';
-import { closeProject, openFileInEditor, openFolder, runTests, text } from './support';
+import { closeProject, editorText, openFileInEditor, openFolder, runTests, text } from './support';
 
 const PROJECTS = join(import.meta.dir, '..', '..', 'projects');
 /** The two lessons of the belt to the sensor, found by the project they start from. */
@@ -23,11 +23,6 @@ const LD_LESSON = lessonStartingFrom('plant_belt_to_sensor_ladder_starter');
 const solution = (lesson: typeof ST_LESSON) => readFileSync(join(PROJECTS, lesson.solution.project, lesson.solution.program), 'utf8');
 /** What an agent must never be offered: it would act on a board or on a session a person runs (AGENTS.md rule 8). */
 const HARDWARE = /flash|deploy|force|serial|shell|upload|run_stop/;
-
-const editorText = (app: App) =>
-  app.eval<string>(
-    `(async () => { const monaco = await ${MONACO_MODULE}; return monaco.editor.getEditors()[0]?.getModel()?.getValue() ?? ''; })()`,
-  );
 
 /** The notice Studio shows for a file that was replaced from outside, by its words in the region of such notices. */
 const noticeFor = (app: App, name: string) =>

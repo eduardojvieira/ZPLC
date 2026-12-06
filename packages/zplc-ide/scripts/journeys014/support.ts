@@ -21,6 +21,24 @@ export async function runFromPalette(app: App, command: string, title: string): 
   await app.until('the palette to close', async () => !(await app.visible(css('[role="combobox"]'))) || undefined);
 }
 
+/**
+ * The text of the first code editor, read from its rendered lines in their order (Monaco draws spaces as no-break spaces). It
+ * needs no module of the development server, so it runs on a packaged app too. Monaco renders only the lines in view, so it
+ * refuses an editor whose lines reach the bottom of its view or whose first line is a line or more below its top (only the
+ * editor's padding may sit above it): a longer text would be read short.
+ */
+export const EDITOR_TEXT =
+  `(() => { const view = document.querySelector('.monaco-editor .monaco-scrollable-element'); if (!view) return ''; ` +
+  `const lines = [...view.querySelectorAll('.view-line')].map((line) => ({ top: parseFloat(line.style.top), ` +
+  `bottom: parseFloat(line.style.top) + parseFloat(line.style.height), text: line.textContent })).sort((a, b) => a.top - b.top); ` +
+  `const first = lines[0]; const last = lines[lines.length - 1]; ` +
+  `if (first && (first.top >= first.bottom - first.top || last.bottom >= view.clientHeight)) ` +
+  `throw new Error('the editor scrolls: its text is longer than the lines it renders'); ` +
+  `return lines.map((line) => line.text.replace(/\\u00a0/g, ' ')).join('\\n'); })()`;
+
+/** The text of the first code editor (EDITOR_TEXT). */
+export const editorText = (app: App) => app.eval<string>(EDITOR_TEXT);
+
 /** Opens a folder through the Welcome screen, as a person does. */
 export async function openFolder(app: App, folder: string): Promise<void> {
   app.answer(folder);

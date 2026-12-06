@@ -61,12 +61,12 @@ describe('what a packaged app cannot run is reported, never skipped', () => {
 });
 
 describe('the editor text of journey 5 is read from the page, so it runs on a packaged app', () => {
-  const line = (top: number, text: string) => ({ style: { top: `${top}px` }, textContent: text });
+  const line = (top: number, text: string) => ({ style: { top: `${top}px`, height: '19px' }, textContent: text });
+  // an editor that scrolls fills its view to the bottom with lines; one that fits leaves room under its last line
   const page = (scrolls: boolean) => ({
     querySelector: () => ({
-      querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM Main')],
-      scrollHeight: scrolls ? 900 : 40,
-      clientHeight: 400,
+      querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM\u00a0Main')],
+      clientHeight: scrolls ? 38 : 400,
     }),
   });
   const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as string;

@@ -76,8 +76,8 @@ refuses those hooks.
 
 Run from a checkout of C, in `packages/zplc-ide`, after `bun install --frozen-lockfile`. `ZPLC_JOURNEY_ONLY=JRN-005` selects the
 automated journeys 4 and 5 of D-30. Journeys 1 and 3 have no automated form yet (JRN-005), and journey 2 is walked at the bench
-(JRN-006). On the local Linux build of 2026-12-06 journey 4 passed; journey 5 was not runnable, because it reads the editor
-through `/src/components/monacoRuntime.ts` (`journeys014/support.ts`).
+(JRN-006). On the local Linux build of 2026-12-06 journeys 4 and 5 passed (journey 5 reads the editor from its rendered lines,
+`journeys014/support.ts`).
 
 Linux, under xvfb (the AppImage of the rehearsal or the draft, extracted; a local `electron-builder --linux dir` gives
 `dist-electron/linux-unpacked/zplc` instead):
