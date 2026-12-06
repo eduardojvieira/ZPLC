@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { isNever, markerOf, plan } from './capture';
+import { isNever, launchEnvironment, markerOf, packagedSettings, plan } from './capture';
+import { packagedRefusal } from '../journeyApp';
 import { conditionsFor, parseScreens } from './manifest';
 import { sitePlan } from './site';
 
@@ -101,5 +102,19 @@ describe('the surfaces pass 1 left unreached (D-36)', () => {
       expect([...new Set(mine.map((entry) => entry.state))].sort()).toEqual([...surface.states].sort());
     }
     expect(site.find((entry) => entry.state === 'search')?.path).toContain('/search');
+  });
+});
+
+describe('a capture on a packaged app (ZPLC_JOURNEY_EXECUTABLE)', () => {
+  it('sets the condition through the stored preferences, with no module of the development server', () => {
+    const script = packagedSettings({ language: 'en', density: 'comfortable', plantQuality: 'medium' }, 'light');
+    expect(packagedRefusal({ expression: script })).toBeUndefined();
+    expect(script).toContain('zplc-ide-settings');
+    expect(script).toContain('zplc-ide-theme');
+  });
+
+  it('gives the update feed hook only to the development host, which alone reads it', () => {
+    expect(launchEnvironment('/feed.json', false)).toEqual({ ZPLC_SMOKE_UPDATE_ANSWER_FILE: '/feed.json' });
+    expect(launchEnvironment('/feed.json', true)).toEqual({});
   });
 });
