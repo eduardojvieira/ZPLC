@@ -15,6 +15,8 @@ interface ModalProps {
   widthClass?: string;
   /** Whether to show the close button */
   showCloseButton?: boolean;
+  /** The body has no inset (full-width bands): see the kit's `Dialog`. */
+  flush?: boolean;
 }
 
 const SIZE_OF: Record<string, DialogSize> = {
@@ -28,9 +30,9 @@ const SIZE_OF: Record<string, DialogSize> = {
   'max-w-4xl': 'xl',
 };
 
-export function Modal({ isOpen, onClose, title, children, widthClass = 'max-w-2xl', showCloseButton = true }: ModalProps) {
+export function Modal({ isOpen, onClose, title, children, widthClass = 'max-w-2xl', showCloseButton = true, flush }: ModalProps) {
   return (
-    <Dialog open={isOpen} onClose={onClose} title={title} size={SIZE_OF[widthClass] ?? 'lg'} closeButton={showCloseButton}>
+    <Dialog open={isOpen} onClose={onClose} title={title} size={SIZE_OF[widthClass] ?? 'lg'} closeButton={showCloseButton} flush={flush}>
       {children}
     </Dialog>
   );

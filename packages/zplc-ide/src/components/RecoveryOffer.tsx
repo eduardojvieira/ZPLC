@@ -88,7 +88,7 @@ export function RecoveryOffer() {
   };
   return (
     <Modal isOpen onClose={() => setRows(() => [])} title={t('recovery.title')} widthClass="max-w-lg" showCloseButton={false}>
-      <div className="p-4" data-recovery-offer>
+      <div data-recovery-offer>
         <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('recovery.intro')}</p>
         <ul className="mb-4 space-y-2">
           {rows.map((row) => (

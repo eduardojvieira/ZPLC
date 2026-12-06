@@ -182,6 +182,8 @@ The kit lives in `src/ui` and is the only place a raw `button`, `input`, `select
 
 Every form control has a programmatically associated label (a `Field`, a wrapping label or an `aria-label`), an icon button has a required accessible name that is also its tooltip, errors are announced, and keyboard behaviour (arrows, Home and End, type-ahead, Escape, Tab wrap in a dialog, focus return) is pure logic with tests (`src/ui/logic`).
 
+A dialog has one left edge (UXV F-062): its header, description, body and footer share the kit's 16 px inset, so the title, the intro, the labels, the inputs, the tables and the list items start on the same line. A caller does not pad the body; a body made of full-width bands (a toolbar, a code view) passes `flush` and sets its own inset.
+
 ### Component gallery
 
 A development build serves every component in every theme and density, six panels on one page, at the `#ui-gallery` address: `http://localhost:3000/#ui-gallery` while `bun run dev` serves ZPLC (in the Electron development window, set `location.hash = '#ui-gallery'` and reload). The page, its scoped theme stylesheet and its text are not in a production build (`scripts/galleryBundle.test.ts`), and journey 40 drives it with real key events.

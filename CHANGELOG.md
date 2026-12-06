@@ -174,6 +174,14 @@ and version when the release is cut (see `RELEASING.md`).
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
 - A long project name at the head of the Project view wraps instead of ending in "...", and in Spanish the Output and
   Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
+- Every dialog has one left edge: the title, the intro, the fields, the tables, the lists and the buttons of **New
+  project**, **Deploy**, the unsaved-changes question and **Keyboard shortcuts** start on the same line, none on the
+  border. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
+  close**, with **Cancel**, **Discard and close** and the save answer on one row.
+- The plant status line counts in the singular for one ("1 item on the plant", "1 pulse"). The Communication editor
+  names its card **Communication scope** and shows a label above every MQTT and Modbus field. The **Plant** group of the project
+  tree folds and shows its count like the other groups. The empty **Trace** says that **Step one cycle** works while
+  the program is loaded and not running, and the lesson workspace text says no folder is asked for.
 
 ### Breaking changes
 

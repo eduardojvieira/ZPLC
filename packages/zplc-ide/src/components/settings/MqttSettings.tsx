@@ -1,4 +1,7 @@
-/** MQTT settings of the project's communication (profile, broker, security, last will and cloud services). */
+/**
+ * MQTT settings of the project's communication (profile, broker, security, last will and cloud services). Every field has a visible
+ * label above it, as in the other configuration forms: a filled field still says what it is (UXV F-079).
+ */
 
 import type { CommunicationConfig, MQTTCommunicationConfig } from '../../types';
 import { getBoardNetworkType } from '../../config/boardProfiles';
@@ -25,7 +28,7 @@ export function MqttSettings({
           label={t('console.enabled2')}
         />
         <Select
-          aria-label={t('mqtt.profile')}
+          label={t('mqtt.profile')}
           value={mqtt.profile}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, profile: e.target.value as typeof mqtt.profile } })}
         >
@@ -36,7 +39,7 @@ export function MqttSettings({
           <option value="azure-event-grid-mqtt">{t('mqtt.azureEventGridMqtt')}</option>
         </Select>
         <Select
-          aria-label={t('mqtt.protocolVersion')}
+          label={t('mqtt.protocolVersion')}
           value={mqtt.protocolVersion}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, protocolVersion: e.target.value as typeof mqtt.protocolVersion } })}
         >
@@ -44,7 +47,7 @@ export function MqttSettings({
           <option value="5.0">{t('mqtt.mqtt50')}</option>
         </Select>
         <Select
-          aria-label={t('mqtt.transport')}
+          label={t('mqtt.transport')}
           value={mqtt.transport}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, transport: e.target.value as typeof mqtt.transport } })}
         >
@@ -56,12 +59,11 @@ export function MqttSettings({
         <TextField
           value={mqtt.broker}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, broker: e.target.value } })}
-          placeholder={t('mqtt.broker')}
-          className="col-span-2"
-          aria-label={t('mqtt.broker')}
+          fieldClassName="col-span-2"
+          label={t('mqtt.broker')}
         />
         <NumberField
-          aria-label={t('mqtt.port')}
+          label={t('mqtt.port')}
           min={1}
           max={65535}
           value={mqtt.port}
@@ -71,8 +73,7 @@ export function MqttSettings({
           min={1}
           value={mqtt.publishIntervalMs}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, publishIntervalMs: parseInt(e.target.value, 10) || 2000 } })}
-          placeholder={t('mqtt.intervalMs')}
-          aria-label={t('mqtt.intervalMs')}
+          label={t('mqtt.intervalMs')}
         />
       </div>
       {boardNetworkType === 'none' && mqtt.enabled && (
@@ -82,33 +83,23 @@ export function MqttSettings({
         <TextField
           value={mqtt.clientId}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, clientId: e.target.value } })}
-          placeholder={t('mqtt.clientId')}
-          aria-label={t('mqtt.clientId')}
+          label={t('mqtt.clientId')}
         />
         <TextField
           value={mqtt.topicNamespace}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, topicNamespace: e.target.value } })}
-          placeholder={t('mqtt.topicNamespace')}
-          aria-label={t('mqtt.topicNamespace')}
+          label={t('mqtt.topicNamespace')}
         />
         {mqtt.profile === 'sparkplug-b' && (
           <TextField
             value={mqtt.groupId ?? ''}
             onChange={(e) => updateCommunication({ mqtt: { ...mqtt, groupId: e.target.value || undefined } })}
-            placeholder={t('mqtt.sparkplugGroupId')}
-            aria-label={t('mqtt.sparkplugGroupId')}
+            label={t('mqtt.sparkplugGroupId')}
           />
         )}
         {mqtt.profile === 'azure-iot-hub' && (
           <>
-            <TextField
-              type="password"
-              value=""
-              disabled
-              placeholder={t('mqtt.azureSharedaccesskeyBase64')}
-              className="font-mono"
-              aria-label={t('mqtt.azureSharedaccesskeyBase64')}
-            />
+            <TextField type="password" value="" disabled className="font-mono" label={t('mqtt.azureSharedaccesskeyBase64')} />
             <div className="flex items-center gap-2">
               <NumberField
                 label={t('mqtt.tokenExpiryS')}
@@ -146,20 +137,17 @@ export function MqttSettings({
             <TextField
               value={mqtt.azureDpsIdScope ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureDpsIdScope: e.target.value || undefined } })}
-              placeholder={t('mqtt.azureDpsIdScope')}
-              aria-label={t('mqtt.azureDpsIdScope')}
+              label={t('mqtt.azureDpsIdScope')}
             />
             <TextField
               value={mqtt.azureDpsRegistrationId ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureDpsRegistrationId: e.target.value || undefined } })}
-              placeholder={t('mqtt.azureDpsRegistrationId')}
-              aria-label={t('mqtt.azureDpsRegistrationId')}
+              label={t('mqtt.azureDpsRegistrationId')}
             />
             <TextField
               value={mqtt.azureDpsEndpoint ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureDpsEndpoint: e.target.value || undefined } })}
-              placeholder={t('mqtt.azureDpsEndpoint')}
-              aria-label={t('mqtt.azureDpsEndpoint')}
+              label={t('mqtt.azureDpsEndpoint')}
             />
           </>
         )}
@@ -168,20 +156,17 @@ export function MqttSettings({
             <TextField
               value={mqtt.azureEventGridTopic ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureEventGridTopic: e.target.value || undefined } })}
-              placeholder={t('mqtt.eventGridTopic')}
-              aria-label={t('mqtt.eventGridTopic')}
+              label={t('mqtt.eventGridTopic')}
             />
             <TextField
               value={mqtt.azureEventGridSource ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureEventGridSource: e.target.value || undefined } })}
-              placeholder={t('mqtt.cloudeventSource')}
-              aria-label={t('mqtt.cloudeventSource')}
+              label={t('mqtt.cloudeventSource')}
             />
             <TextField
               value={mqtt.azureEventGridEventType ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, azureEventGridEventType: e.target.value || undefined } })}
-              placeholder={t('mqtt.cloudeventType')}
-              aria-label={t('mqtt.cloudeventType')}
+              label={t('mqtt.cloudeventType')}
             />
           </>
         )}
@@ -209,20 +194,18 @@ export function MqttSettings({
             <TextField
               value={mqtt.awsFleetTemplateName ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, awsFleetTemplateName: e.target.value || undefined } })}
-              placeholder={t('mqtt.fleetTemplateName')}
-              aria-label={t('mqtt.fleetTemplateName')}
+              label={t('mqtt.fleetTemplateName')}
             />
             <TextField
               value={mqtt.awsClaimCertPath ?? ''}
               onChange={(e) => updateCommunication({ mqtt: { ...mqtt, awsClaimCertPath: e.target.value || undefined } })}
-              placeholder={t('mqtt.claimCertPath')}
-              aria-label={t('mqtt.claimCertPath')}
+              label={t('mqtt.claimCertPath')}
             />
-            <TextField value="" disabled placeholder={t('mqtt.claimKeyPath')} aria-label={t('mqtt.claimKeyPath')} />
+            <TextField value="" disabled label={t('mqtt.claimKeyPath')} />
           </>
         )}
         <Select
-          aria-label={t('mqtt.securityLevel')}
+          label={t('mqtt.securityLevel')}
           value={mqtt.securityLevel}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, securityLevel: e.target.value as typeof mqtt.securityLevel } })}
         >
@@ -238,18 +221,16 @@ export function MqttSettings({
           max={3600}
           value={mqtt.keepAliveSec}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, keepAliveSec: parseInt(e.target.value, 10) || 60 } })}
-          placeholder={t('mqtt.keepaliveS')}
-          aria-label={t('mqtt.keepaliveS')}
+          label={t('mqtt.keepaliveS')}
         />
         <NumberField
           min={0}
           value={mqtt.sessionExpirySec}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, sessionExpirySec: parseInt(e.target.value, 10) || 0 } })}
-          placeholder={t('mqtt.sessionExpiryS')}
-          aria-label={t('mqtt.sessionExpiryS')}
+          label={t('mqtt.sessionExpiryS')}
         />
         <Select
-          aria-label={t('mqtt.publishQos')}
+          label={t('mqtt.publishQos')}
           value={mqtt.publishQos}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, publishQos: parseInt(e.target.value, 10) as 0 | 1 | 2 } })}
         >
@@ -258,7 +239,7 @@ export function MqttSettings({
           <option value={2}>{t('mqtt.publishQos2')}</option>
         </Select>
         <Select
-          aria-label={t('mqtt.subscribeQos')}
+          label={t('mqtt.subscribeQos')}
           value={mqtt.subscribeQos}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, subscribeQos: parseInt(e.target.value, 10) as 0 | 1 | 2 } })}
         >
@@ -281,38 +262,33 @@ export function MqttSettings({
         <TextField
           value={mqtt.username || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, username: e.target.value || undefined } })}
-          placeholder={t('mqtt.username')}
-          aria-label={t('mqtt.username')}
+          label={t('mqtt.username')}
         />
-        <TextField type="password" value="" disabled placeholder={t('mqtt.password')} aria-label={t('mqtt.password')} />
+        <TextField type="password" value="" disabled label={t('mqtt.password')} />
       </div>
       <p className="text-xs text-[var(--color-surface-300)]">{t('mqtt.credentialsAndPrivateKey')}</p>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 mt-2">
         <TextField
           value={mqtt.websocketPath || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, websocketPath: e.target.value || undefined } })}
-          placeholder={t('mqtt.websocketPath')}
-          aria-label={t('mqtt.websocketPath')}
+          label={t('mqtt.websocketPath')}
         />
         <TextField
           value={mqtt.alpnProtocols || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, alpnProtocols: e.target.value || undefined } })}
-          placeholder={t('mqtt.alpnProtocol')}
-          aria-label={t('mqtt.alpnProtocol')}
+          label={t('mqtt.alpnProtocol')}
         />
         <TextField
           value={mqtt.caCertPath || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, caCertPath: e.target.value || undefined } })}
-          placeholder={t('mqtt.caCertPathPem')}
-          aria-label={t('mqtt.caCertPathPem')}
+          label={t('mqtt.caCertPathPem')}
         />
         <TextField
           value={mqtt.clientCertPath || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, clientCertPath: e.target.value || undefined } })}
-          placeholder={t('mqtt.clientCertPath')}
-          aria-label={t('mqtt.clientCertPath')}
+          label={t('mqtt.clientCertPath')}
         />
-        <TextField value="" disabled placeholder={t('mqtt.clientKeyPath')} aria-label={t('mqtt.clientKeyPath')} />
+        <TextField value="" disabled label={t('mqtt.clientKeyPath')} />
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3 mt-2">
         <Checkbox
@@ -323,17 +299,15 @@ export function MqttSettings({
         <TextField
           value={mqtt.lwtTopic || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, lwtTopic: e.target.value || undefined } })}
-          placeholder={t('mqtt.lwtTopic')}
-          aria-label={t('mqtt.lwtTopic')}
+          label={t('mqtt.lwtTopic')}
         />
         <TextField
           value={mqtt.lwtPayload || ''}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, lwtPayload: e.target.value || undefined } })}
-          placeholder={t('mqtt.lwtPayload')}
-          aria-label={t('mqtt.lwtPayload')}
+          label={t('mqtt.lwtPayload')}
         />
         <Select
-          aria-label={t('mqtt.lwtQos')}
+          label={t('mqtt.lwtQos')}
           value={mqtt.lwtQos}
           onChange={(e) => updateCommunication({ mqtt: { ...mqtt, lwtQos: parseInt(e.target.value, 10) as 0 | 1 } })}
         >

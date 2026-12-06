@@ -45,7 +45,7 @@ export function MigrationPreviewDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal isOpen onClose={() => !applying && onClose()} title={t('workbench.migration.title')} widthClass="max-w-3xl">
-      <div className="space-y-3 p-4" data-migration-preview>
+      <div className="space-y-3" data-migration-preview>
         <p className="text-sm text-[var(--color-surface-200)]">
           {t('workbench.migration.intro', { version: preview?.sourceSchemaVersion ?? 1 })} {t('workbench.migration.onlyBefore')}
           <code className="font-mono">zplc.json</code>

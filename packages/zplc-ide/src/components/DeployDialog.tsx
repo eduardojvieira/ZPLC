@@ -36,7 +36,7 @@ const STATUS: Record<
 export function DeployDialogBody({ comparison, refusal = null }: { comparison: DeployComparison; refusal?: string | null }) {
   const { t: tr } = useT();
   const problems = comparison.rows.filter((row) => row.message !== null);
-  const cell = 'border-b border-[var(--color-surface-700)] px-2 py-1.5 align-top';
+  const cell = 'border-b border-[var(--color-surface-700)] px-2 py-1.5 align-top first:pl-0 last:pr-0';
   return (
     <div className="space-y-3 text-sm text-[var(--text-primary)]" data-deploy-dialog>
       {refusal !== null && (
@@ -71,7 +71,14 @@ export function DeployDialogBody({ comparison, refusal = null }: { comparison: D
                 key={row.id}
                 data-row={row.id}
                 data-status={row.status}
-                className={row.status === 'mismatch' ? 'bg-[var(--tone-danger-bg)]' : undefined}
+                // The tint reaches 8 px past the text edge on both sides as a shadow of the end cells, so the row keeps its inset
+                // while its text stays on the one left edge of the dialog.
+                className={
+                  row.status === 'mismatch'
+                    ? 'bg-[var(--tone-danger-bg)] [&>:first-child]:shadow-[-8px_0_0_var(--tone-danger-bg)] ' +
+                      '[&>:last-child]:shadow-[8px_0_0_var(--tone-danger-bg)]'
+                    : undefined
+                }
               >
                 <th scope="row" className={`${cell} font-medium`}>
                   {row.label}
