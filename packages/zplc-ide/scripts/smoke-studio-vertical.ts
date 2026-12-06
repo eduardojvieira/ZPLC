@@ -2699,10 +2699,7 @@ async function main(): Promise<void> {
       'Shift+Tab must wrap inside the dialog',
     );
     await press('Tab');
-    assert(
-      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Cancel'`)) === true,
-      'Tab must wrap inside the dialog',
-    );
+    assert((await page().evaluate(`document.activeElement?.textContent?.trim() === 'Cancel'`)) === true, 'Tab must wrap inside the dialog');
     await press('Tab');
     assert(
       (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Discard and close'`)) === true,

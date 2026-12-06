@@ -3117,10 +3117,7 @@ export const JOURNEYS: Journey[] = [
       await askToClose();
       await app.click(choice('Cancel'), 'Cancel');
       await app.until('the question to close', async () => (await questionTitle()) === null || undefined);
-      assert(
-        (await app.visible(toolbar)) && (await editorText(app)).includes(EDIT),
-        'Cancel must keep the project and its changes.',
-      );
+      assert((await app.visible(toolbar)) && (await editorText(app)).includes(EDIT), 'Cancel must keep the project and its changes.');
       // UX-016: with a project open the window is titled "<project> — ZPLC".
       const title = await app.eval<string>('document.title');
       assert(/^\S.* — ZPLC$/.test(title), `The window of an open project must be titled "<project> — ZPLC": ${title}`);
