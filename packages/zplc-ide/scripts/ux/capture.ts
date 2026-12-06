@@ -711,7 +711,8 @@ async function captureCondition(
     if (!held)
       await app.eval(
         `new Promise((resolve) => { document.documentElement.style.visibility = 'hidden'; void document.documentElement.offsetHeight; ` +
-          `requestAnimationFrame(() => { document.documentElement.style.visibility = ''; requestAnimationFrame(() => resolve(true)); }); })`,
+          `requestAnimationFrame(() => { document.documentElement.style.visibility = ''; ` +
+          `requestAnimationFrame(() => resolve(true)); }); })`,
       );
     // the picture once two in a row are the same, and a 3D canvas in it shows the scene: a layout that follows a command can still
     // be settling, and a canvas can be blank in the picture after it has drawn
