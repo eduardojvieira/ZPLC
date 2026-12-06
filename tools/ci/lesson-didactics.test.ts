@@ -8,8 +8,6 @@ import {
   GROWS_EXCEPTIONS,
   TABLE_FILE,
   check,
-  DOCS_PENDING,
-  docsGlossaryCheck,
   docsGlossaryProblems,
   loadSpanishTexts,
   evaluate,
@@ -607,16 +605,8 @@ describe('the glossary in the Spanish docs and catalogue', () => {
       'docs/i18n/es/x.md:1: "escalón" (rung, use "peldaño")',
     ]);
   });
-  test('a pending page passes while its word occurs, and must leave the list once it is gone', () => {
-    const pending = [{ page: 'docs/i18n/es/x.md', word: 'programa inicial', source: 'src/x.ts' }];
-    const problems = docsGlossaryProblems(page('El programa inicial.\n'), [starter]);
-    expect(docsGlossaryCheck(problems, pending)).toEqual([]);
-    expect(docsGlossaryCheck([], pending)).toEqual([
-      'glossary-terms.json docsPending: "programa inicial" no longer occurs on docs/i18n/es/x.md: remove the entry',
-    ]);
-  });
   test('the real Spanish docs pages and the Spanish catalogue use no forbidden synonym', () => {
     const { input } = loadInput();
-    expect(docsGlossaryCheck(docsGlossaryProblems(loadSpanishTexts(), input.terms), DOCS_PENDING)).toEqual([]);
+    expect(docsGlossaryProblems(loadSpanishTexts(), input.terms)).toEqual([]);
   });
 });

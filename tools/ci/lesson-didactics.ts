@@ -17,8 +17,8 @@
 //   glossary    no learner text uses a synonym the glossary rules out (tools/ci/glossary-terms.json: one term per concept and language);
 //               a forbidden word right before a {{ui:<key>}} placeholder names a Studio control ("el botón {{ui:learn.check}}").
 //               The same rule covers the Spanish docs pages and the Spanish UI catalogue (docsGlossaryProblems), but for a term
-//               marked `"docs": false`, an English term inside generated text (it quotes English sources) and the pages listed
-//               under `docsPending` of glossary-terms.json, whose source lies outside the docs
+//               marked `"docs": false`, an English term inside generated text (it quotes English sources) and a phrase of the
+//               term's `allowed` list, where the word has another meaning ("respuesta al escalón")
 //   reading-parts  each reading page that exists has an image or a timing, ld-figure or ld-try block, a quiz block and the level-2
 //               headings "Worked example" and "Common mistakes" ("Ejemplo resuelto", "Errores comunes") (CRS-014)
 //   answer      for ST and IL, the candidates are each code line the solution adds to the starter (a line of one word such as VAR
@@ -117,6 +117,8 @@ export interface Term {
   glossary?: boolean;
   /** false: the docs and the catalogue use a forbidden word for another concept, so only the lessons are checked for it. */
   docs?: boolean;
+  /** Phrases of the docs where a forbidden word means another concept ("respuesta al escalón": a step, not a rung). */
+  allowed?: { es?: string[] };
 }
 export interface Ideas {
   ideas: Record<string, { explainedBy: string }>;
@@ -490,31 +492,7 @@ export interface SpanishText {
   text: string;
 }
 
-/** The glossary rule beyond the lessons: each forbidden Spanish synonym in the Spanish docs pages and UI catalogue. */
 /** The Spanish docs pages (but the glossary page, which names the ruled-out synonyms) and the Spanish UI catalogue. */
-/**
- * Forbidden synonyms that a Spanish page holds because a source outside the docs writes them; each leaves the list when its
- * source is fixed. Read from glossary-terms.json (`docsPending`: page, word, source).
- */
-export interface DocsPending {
-  page: string;
-  word: string;
-  source: string;
-}
-export const DOCS_PENDING = ((JSON.parse(readFileSync(TERMS_FILE, 'utf8')) as { docsPending?: DocsPending[] }).docsPending ??
-  []) as readonly DocsPending[];
-
-/** The docs glossary problems that are not pending, and each pending entry that no longer occurs. */
-export function docsGlossaryCheck(problems: readonly string[], pending: readonly DocsPending[]): string[] {
-  const listed = (problem: string, entry: DocsPending) => problem.startsWith(`${entry.page}:`) && problem.includes(`: "${entry.word}" (`);
-  return [
-    ...problems.filter((problem) => !pending.some((entry) => listed(problem, entry))),
-    ...pending
-      .filter((entry) => !problems.some((problem) => listed(problem, entry)))
-      .map((entry) => `glossary-terms.json docsPending: "${entry.word}" no longer occurs on ${entry.page}: remove the entry`),
-  ];
-}
-
 export function loadSpanishTexts(): SpanishText[] {
   const docs = join(ROOT, SPANISH_DOCS);
   const pages = readdirSync(docs, { recursive: true, encoding: 'utf8' })
@@ -527,6 +505,7 @@ export function loadSpanishTexts(): SpanishText[] {
   return [...pages, ...catalogue];
 }
 
+/** The glossary rule beyond the lessons: each forbidden Spanish synonym in the Spanish docs pages and UI catalogue. */
 export function docsGlossaryProblems(files: readonly SpanishText[], terms: readonly Term[]): string[] {
   return files.flatMap((file) => {
     const generated = generatedLines(file.text);
@@ -537,12 +516,16 @@ export function docsGlossaryProblems(files: readonly SpanishText[], terms: reado
           .filter((term) => term.docs !== false)
           .flatMap((term) =>
             term.forbidden.es
-              .filter((word) => hasWord(line, word) && !(generated.has(index) && isEnglishTerm(word, term)))
+              .filter((word) => hasWord(withoutAllowed(line, term), word) && !(generated.has(index) && isEnglishTerm(word, term)))
               .map((word) => `${file.path}:${index + 1}: "${word}" (${term.concept}, use "${term.es}")`),
           ),
       );
   });
 }
+
+/** The line without the phrases where a forbidden word has another meaning (`allowed`: "respuesta al escalón" is a step). */
+const withoutAllowed = (line: string, term: Term): string =>
+  (term.allowed?.es ?? []).reduce((rest, phrase) => rest.replace(new RegExp(escape(phrase), 'giu'), ' '), line);
 
 /** A forbidden Spanish synonym that is the English term itself ("scan", "rungs"), not a Spanish word ("ciclo de scan"). */
 const isEnglishTerm = (word: string, term: Term): boolean => word.toLowerCase().startsWith(term.en.split(' ')[0]!.toLowerCase());
@@ -759,11 +742,7 @@ if (import.meta.main) {
   const { input, glossary, problems: loading, matrix } = loadInput();
   const rows = evaluate(input);
   const constructs = unexplainedConstructs(matrix, input.ideas);
-  const mapping = [
-    ...loading,
-    ...mappingProblems(input, glossary),
-    ...docsGlossaryCheck(docsGlossaryProblems(loadSpanishTexts(), input.terms), DOCS_PENDING),
-  ];
+  const mapping = [...loading, ...mappingProblems(input, glossary), ...docsGlossaryProblems(loadSpanishTexts(), input.terms)];
   if (flag === '--write') {
     writeFileSync(TABLE_FILE, renderTable(rows, constructs));
     console.log(`wrote ${TABLE_FILE}`);

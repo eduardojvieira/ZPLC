@@ -1,5 +1,5 @@
 {
-  "note": "One term per concept and language, from docs/docs/learn/glossary.md (the Spanish deny-list is the one of lessonLanguage.test.ts). `forbidden` are synonyms a lesson, hint or reading page must not use. A concept with glossary:false has no row on the page yet. The Spanish docs pages and the Spanish UI catalogue are checked too, but for a concept with docs:false (the docs and the catalogue use the word for another concept); docsPending lists the pages whose forbidden word comes from a source outside the docs, until that source is fixed.",
+  "note": "One term per concept and language, from docs/docs/learn/glossary.md (the Spanish deny-list is the one of lessonLanguage.test.ts). `forbidden` are synonyms a lesson, hint or reading page must not use. A concept with glossary:false has no row on the page yet. The Spanish docs pages and the Spanish UI catalogue are checked too, but for a concept with docs:false (the docs and the catalogue use the word for another concept); allowed lists the phrases where a forbidden word means another concept.",
   "terms": [
     {
       "concept": "scan cycle",
@@ -17,7 +17,8 @@
       "forbidden": {
         "en": [],
         "es": ["rung", "rungs", "escalón", "escalones"]
-      }
+      },
+      "allowed": { "es": ["respuesta al escalón", "entrada en escalón", "escalón de consigna"] }
     },
     {
       "concept": "seal-in",
@@ -196,33 +197,6 @@
         "es": ["cuchilla", "cuchillas"]
       },
       "glossary": false
-    }
-  ],
-  "docsPending": [
-    {
-      "page": "docs/i18n/es/docusaurus-plugin-content-docs/current/learn/lessons/plant-fault-actions.md",
-      "word": "fallo",
-      "source": "packages/zplc-ide/lessons/plant-fault-actions/lesson.json"
-    },
-    {
-      "page": "docs/i18n/es/docusaurus-plugin-content-docs/current/plant/parts.md",
-      "word": "flanco de subida",
-      "source": "packages/zplc-ide/src/plant/core/parts/sources.ts"
-    },
-    {
-      "page": "docs/i18n/es/docusaurus-plugin-content-docs/current/plant/parts.md",
-      "word": "flancos de subida",
-      "source": "packages/zplc-ide/src/plant/core/parts/sensorsNumeric.ts"
-    },
-    {
-      "page": "docs/i18n/es/docusaurus-plugin-content-docs/current/reference/format-ld.md",
-      "word": "escalón",
-      "source": "tools/docs/generate_source_references.ts"
-    },
-    {
-      "page": "docs/i18n/es/docusaurus-plugin-content-docs/current/reference/format-ld.md",
-      "word": "escalones",
-      "source": "tools/docs/generate_source_references.ts"
     }
   ]
 }

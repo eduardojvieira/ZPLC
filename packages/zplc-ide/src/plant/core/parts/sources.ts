@@ -196,7 +196,7 @@ export const sourceParts: readonly RuntimePartDefinition[] = [
         'workpiece takes colour, material and code (0.5 kg). vary draws one seeded number per item: colour (workpiece), weight ' +
         '(box, 2 or 5 kg) or code (workpiece or box, 1 to codes); a vary that does not apply to the kind has no effect.',
       es:
-        'Emite una pieza en cada flanco de subida de su señal, y por sí solo cada intervalMs cuando es mayor que cero (modo aleatorio, ' +
+        'Emite una pieza en cada flanco ascendente de su señal, y por sí solo cada intervalMs cuando es mayor que cero (modo aleatorio, ' +
         'con semilla). Tipos: caja, tarima, tapa, base, pieza; una tapa o base toma su masa del ajuste de masa e ignora la altura; una ' +
         'pieza toma color, material y código (0,5 kg). vary sortea un número con semilla por pieza: color (pieza), peso (caja, 2 o 5 kg) ' +
         'o código (pieza o caja, de 1 a codes); un vary que no aplica al tipo no tiene efecto.',

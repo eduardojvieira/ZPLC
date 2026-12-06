@@ -109,9 +109,10 @@ const INTRO: L10n = {
     'outputs and facts of the plant. A fact name starts with `fact:`, such as `fact:count:EyeFar`. A check on a fact is a yes or no. ' +
     'Each scene has its own page, generated from its files.',
   es:
-    'ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, un proyecto inicial, ' +
-    'un escenario, un programa de referencia que pasa el escenario y un texto en inglés y en español. El escenario corre en el entorno ' +
-    'de ejecución nativo y comprueba salidas del programa y hechos de la planta. El nombre de un hecho empieza con `fact:`, como ' +
+    'ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, ' +
+    'un programa de partida (`starter.st`), un escenario, un programa de referencia que pasa el escenario y un texto en inglés ' +
+    'y en español. El escenario corre en el entorno de ejecución nativo y comprueba salidas del programa y hechos de la ' +
+    'planta. El nombre de un hecho empieza con `fact:`, como ' +
     '`fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no. Cada escena tiene su propia página, generada de sus archivos.',
 };
 
