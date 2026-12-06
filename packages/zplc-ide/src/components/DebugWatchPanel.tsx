@@ -492,7 +492,8 @@ export function DebugWatchPanel({
       )}
 
       {/* Variable List */}
-      <div className="flex-1 overflow-y-auto">
+      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks to the top of the tab */}
+      <div className="flex-1">
         {variables.length === 0 ? (
           <PanelEmptyState
             title={t('panel.watch.empty.title')}
