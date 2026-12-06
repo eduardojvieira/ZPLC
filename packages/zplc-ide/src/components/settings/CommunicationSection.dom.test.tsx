@@ -71,4 +71,20 @@ describe('Communication settings (UX-013, COM-011, COM-014) in a DOM', () => {
     const unlabelled = fields.filter((field) => ![...(field.labels ?? [])].some((label) => label.textContent?.trim()));
     expect(unlabelled.map((field) => field.getAttribute('aria-label') ?? field.getAttribute('placeholder'))).toEqual([]);
   });
+
+  it('a labelled MQTT field still writes its value into the configuration (previous behaviour)', async () => {
+    let last: ZPLCProjectConfig | undefined;
+    const { user } = dom.render(
+      <SectionHost
+        Section={CommunicationSection}
+        onConfig={(config) => {
+          last = config;
+        }}
+      />,
+    );
+    const broker = dom.screen.getByRole('textbox', { name: dom.t('mqtt.broker') });
+    await user.clear(broker);
+    await user.type(broker, 'b');
+    expect(last?.communication?.mqtt?.broker).toBe('b');
+  });
 });
