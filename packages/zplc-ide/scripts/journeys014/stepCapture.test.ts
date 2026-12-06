@@ -342,6 +342,7 @@ describe('the elements live by nature are found on the page', () => {
       <div class="monaco-editor"><div class="cursor"></div><span class="inline-debug-value-true">Lamp=TRUE</span></div>
       <canvas data-plant-canvas></canvas>
       <button id="console-tab-trace">Trace <span>12</span></button>
+      <div data-faceplate><table><tr data-output="FirstBlink.Lamp"><td>Lamp</td><td>TRUE</td></tr></table></div>
       <section><div data-status-line><span data-status-item>Simulation</span>
         <span data-status-item><span role="status">Running slower than real time</span></span></div></section>
       <div id="editor-panel" style="overflow: auto">Preferences of this computer</div>`;
@@ -360,6 +361,7 @@ describe('the elements live by nature are found on the page', () => {
         'inline live values',
         'Trace sample count',
         'operational status',
+        'Live I/O values',
         'endpoint of the scripted model',
       ]);
       expect(live[0]!.rect).toEqual({ x: 1, y: 2, width: 3, height: 4 });
