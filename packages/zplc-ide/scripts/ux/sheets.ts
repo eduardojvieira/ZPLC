@@ -1,7 +1,8 @@
 /**
  * Sheets a reviewer can read (owner rule 4 of L1254): at most 8 pictures on a sheet, and a sheet with its pictures under 8 MB.
  * A list of items is cut into `<base>-NN.html` sheets, and one `index.html` links every sheet in order. merge.ts, pair.ts and
- * compareReport.ts write their sheets here. A sheet that reaches the limit is an error: the run fails, nothing is cut short.
+ * compareReport.ts write their sheets here. A new sheet starts before the limit; a single picture of 8 MB or more is an error:
+ * the run fails, nothing is cut short.
  */
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +11,7 @@ import { assertSafeOut } from './capture';
 
 export const PICTURES_PER_SHEET = 8;
 export const MAX_SHEET_BYTES = 8 * 1024 * 1024;
+const SHEET_PAGE_ROOM = 64 * 1024;
 
 export interface SheetItem {
   title: string;
@@ -38,17 +40,28 @@ const page = (title: string, body: string) =>
   `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLE}</style>` +
   `</head><body>\n${body}\n</body></html>\n`;
 
-/** The items cut into sheets of at most 8 pictures, in their order; an item is never split across two sheets. */
+/**
+ * The items cut into sheets of at most 8 pictures and under 8 MB with their pictures, in their order; an item is never split
+ * across two sheets. A single picture of 8 MB or more is an error that names it.
+ */
 export function writeSheets(out: string, base: string, heading: string, items: SheetItem[]): WrittenSheet[] {
   const groups: SheetItem[][] = [];
   let count = PICTURES_PER_SHEET;
+  let bytes = 0;
   for (const item of items) {
-    if (count + item.pictures.length > PICTURES_PER_SHEET) {
+    const sizes = item.pictures.map((picture) => ({ src: picture.src, size: statSync(join(out, picture.src)).size }));
+    const big = sizes.find(({ size }) => size >= MAX_SHEET_BYTES);
+    if (big) throw new Error(`${big.src} is ${(big.size / 1024 / 1024).toFixed(1)} MB, at or over the limit of 8 MB of a sheet`);
+    const size = sizes.reduce((sum, picture) => sum + picture.size, 0);
+    // the page itself is a few kB: it keeps that room under the limit
+    if (count + item.pictures.length > PICTURES_PER_SHEET || bytes + size > MAX_SHEET_BYTES - SHEET_PAGE_ROOM) {
       groups.push([]);
       count = 0;
+      bytes = 0;
     }
     groups.at(-1)!.push(item);
     count += item.pictures.length;
+    bytes += size;
   }
   return groups.map((group, at) => {
     const file = `${base}-${String(at + 1).padStart(2, '0')}.html`;

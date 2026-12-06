@@ -124,12 +124,12 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     for (const file of readdirSync(out)) expect(statSync(join(out, file)).size).toBeLessThan(8 * 1024 * 1024);
   });
 
-  test('UXV-003 a sheet whose pictures reach 8 MB fails the merge', () => {
+  test('UXV-003 a picture of 8 MB fails the merge, and the error names it', () => {
     const root = cacheFolder();
     const big = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
     const folder = run(root, 'a', [big], { build: 'abc123' });
     writeFileSync(join(folder, big.file), Buffer.alloc(8 * 1024 * 1024));
-    expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/sheet-dialogs-01.html .*8 MB/);
+    expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/dialog\.palette--open--1440x900-light-en\.png .*8 MB/);
   });
 
   test('UXV-007 every lesson capture carries its module and kind, and the lesson sheets go by module and say both', () => {
