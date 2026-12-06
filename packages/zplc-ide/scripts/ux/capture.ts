@@ -219,7 +219,8 @@ export function glFailure(
   expected = GL_SURFACES.has(surface),
 ): string | null {
   if (!expected) return null;
-  const failed = screen.text.match(/.*(?:failed to fetch|failed to load|could not (?:start|load)).*/i)?.[0] ?? screen.alerts.join(' | ');
+  const failed =
+    screen.text.match(/.*(?:failed to fetch|failed to load|could not (?:start|load)).*/i)?.[0] ?? screen.alerts.filter(Boolean).join(' | ');
   if (screen.hasCanvas && !failed) return null;
   const says = failed || screen.text.replace(/\s+/g, ' ').trim().slice(0, 200) || 'nothing';
   return `the 3D canvas of ${surface} is ${screen.hasCanvas ? 'next to an error' : 'missing'}; the screen says: ${says.slice(0, 300)}`;
@@ -593,7 +594,7 @@ async function captureCondition(
   const take = async (plan: Plan) => {
     const state = plan.stateOf ? await app.eval<string>(plan.stateOf) : plan.state;
     const name = captureName(surfaces, plan.surface.id, state, condition);
-    await takeAs(name, plan.surface.id, state, GL_SURFACES.has(plan.surface.id) && !plan.noGl);
+    await takeAs(name, plan.surface.id, state, GL_SURFACES.has(plan.surface.id) && !plan.noGl, plan.noGl === true);
     if (PAGE_OF[plan.surface.id]) await takeParts(name, PAGE_OF[plan.surface.id]!);
   };
   /**
@@ -626,7 +627,12 @@ async function captureCondition(
     await app.eval(`(() => { ${scroller}.scrollTo({ top: ${size.top}, behavior: 'instant' }); return true; })()`);
     if (count > 1) parts[name] = count;
   };
-  const takeAs = async (name: string, surface: string, state: string, gl = GL_SURFACES.has(surface)) => {
+  /**
+   * `gl`: the picture must show the 3D view; `withoutGl`: it shows the plant where WebGL 2 is missing (VIS-006), whose canvas never draws,
+   * so the waits and the check for a drawn scene are skipped.
+   */
+  const takeAs = async (name: string, surface: string, state: string, gl = GL_SURFACES.has(surface), withoutGl = false) => {
+    const canvas = withoutGl ? 'false' : `Boolean(document.querySelector('[data-plant-canvas]'))`;
     await app.eval('document.fonts.ready.then(() => true)');
     // lazy chunks load on demand from the dev server: nothing is waiting for one when no loading text shows and no request is new
     const loadingTexts = (['workbench.editor.loading', 'app.workbenchLoading', 'explorer.loading', 'plant.panel.loading'] as const).map(ui);
@@ -647,7 +653,7 @@ async function captureCondition(
       `(() => { const reset = document.querySelector('[data-plant-reset]'); if (reset && !reset.disabled) reset.click(); return true; })()`,
     );
     // a 3D view is only the picture once its canvas has drawn something other than the background (it loads the scene after it shows)
-    for (let attempt = 0; attempt < 40 && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
+    for (let attempt = 0; attempt < 40 && !withoutGl && !(await app.eval<boolean>(DRAWN)); attempt++) await Bun.sleep(500);
     // a surface that must show the 3D view fails when it does not (an error page is not the picture of it)
     if (gl) {
       for (let attempt = 0; attempt < 20 && !(await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)); attempt++)
@@ -664,7 +670,7 @@ async function captureCondition(
       if (failure) throw new Error(failure);
     }
     // the camera's framing follows the load timing; the command that fits the scene (it only moves the camera) puts it in one place
-    if (await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`)) {
+    if (await app.eval<boolean>(canvas)) {
       await fit();
       await Bun.sleep(500);
     }
@@ -679,7 +685,7 @@ async function captureCondition(
     // the picture once two in a row are the same, and a 3D canvas in it shows the scene: a layout that follows a command can still
     // be settling, and a canvas can be blank in the picture after it has drawn
     // a 3D scene loads its textures and lights one after the other, so its picture has to hold still for longer
-    const hasCanvas = await app.eval<boolean>(`Boolean(document.querySelector('[data-plant-canvas]'))`);
+    const hasCanvas = await app.eval<boolean>(canvas);
     // the renderer can be made at the default 300 by 150 and never told the size of its box (a second picture of one build is then
     // a blurred one): the size is nudged until the drawing buffer has the size of the box
     if (hasCanvas) {
@@ -703,11 +709,11 @@ async function captureCondition(
       if (hasCanvas) await fit();
       data = ((await app.cdp.command('Page.captureScreenshot', { format: 'png' })) as { data: string }).data;
       same = data === previous ? same + 1 : 0;
-      if (same >= holds && (await app.eval<boolean>(canvasShows(data)))) break;
+      if (same >= holds && (withoutGl || (await app.eval<boolean>(canvasShows(data))))) break;
       previous = data;
       await Bun.sleep(hasCanvas ? 700 : attempt < 10 ? 250 : 500);
     }
-    if (!(await app.eval<boolean>(canvasShows(data)))) {
+    if (!withoutGl && !(await app.eval<boolean>(canvasShows(data)))) {
       const facts = await app.eval<string>(
         `JSON.stringify([...document.querySelectorAll('[data-plant-canvas]')].map((c) => [c.tagName, c.width, c.height, ` +
           `JSON.stringify(c.getBoundingClientRect())]))`,
