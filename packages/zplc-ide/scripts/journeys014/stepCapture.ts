@@ -319,7 +319,7 @@ export function classifyDifference(a: Png, b: Png, live: Box[], boxes: Box[]): D
  * address (%QX0.1, %IW2) is matched first so that it is kept whole: another address is another element, not another value.
  */
 const VALUE = /(%[IQM][XBWDL]?\d+(?:\.\d+)*)|\b(?:TRUE|FALSE)\b|\d+(?:[.,:]\d+)*/g;
-const masked = (text: string) => text.replace(VALUE, (match, address: string | undefined) => address ?? '#');
+const masked = (text: string) => text.replace(VALUE, (_match, address: string | undefined) => address ?? '#');
 /** The header of the Value column of the Live I/O faceplate, in both languages. */
 const VALUE_COLUMN = new Set((['en', 'es'] as const).map((locale) => translate(locale, 'faceplate.colValue')));
 /** The Live I/O table masks its Value column only (the column its header row names); every other cell stays as read. */
