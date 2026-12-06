@@ -520,7 +520,7 @@ async function stepLearn({ app, recorder: rec, language }: Session): Promise<voi
   // back over the open path of the lesson to continue: Continue and the skip link come first, the switches after the path (GDE-011)
   await rec.reach('Continue', `el.hasAttribute('data-learn-continue')`, 'Shift+Tab', 80);
   await rec.key('Enter', 'Start the course', true);
-  await practice(rec, app);
+  await practice(rec, app, first);
   await app.until(
     'the lesson beside the editor',
     async () =>
@@ -597,21 +597,17 @@ async function stepLearn({ app, recorder: rec, language }: Session): Promise<voi
   rec.end();
 }
 
-/** A lesson with a reading page opens on it, over the whole workbench (GDE-006): Practice, reached with Tab, opens the lesson layout. */
-async function practice(rec: Recorder, app: App): Promise<void> {
-  const reading = await app
-    .until(
-      'the reading page or the workbench',
-      async () =>
-        (await app.eval<boolean>(`Boolean(document.querySelector('[data-learn-reading-practice]'))`))
-          ? 'reading'
-          : (await app.eval<boolean>(`Boolean(document.getElementById('learn-title'))`))
-            ? 'workbench'
-            : undefined,
-      60_000,
-    )
-    .then((where) => where === 'reading');
-  if (!reading) return;
+/**
+ * A lesson with a reading page opens on it, over the whole workbench (GDE-006): Practice, reached with Tab, opens the lesson layout.
+ * Whether it has one comes from the lesson index: the Guide's heading under the page can render before the page itself does.
+ */
+async function practice(rec: Recorder, app: App, lessonId: string): Promise<void> {
+  if (!LESSON_INDEX.lessons.find(({ id }) => id === lessonId)?.reading) return;
+  await app.until(
+    'the reading page',
+    async () => (await app.eval<boolean>(`Boolean(document.querySelector('[data-learn-reading-practice]'))`)) || undefined,
+    60_000,
+  );
   await rec.reach('Practice on the reading page', `el.hasAttribute('data-learn-reading-practice')`, 'Tab', 80);
   await rec.key('Enter', 'Practice', true);
 }
@@ -637,7 +633,7 @@ async function stepPlant({ app, recorder: rec, language, project }: Session): Pr
     200,
   );
   await rec.key('Enter', 'start the motor plant lesson', true);
-  await practice(rec, app);
+  await practice(rec, app, lesson.id);
   await app.until(
     'the workbench',
     async () => (await app.visible(`document.querySelector(${JSON.stringify(toolbarSelector)})`)) || undefined,
