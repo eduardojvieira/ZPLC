@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
+import { drawWindow, journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
 import { BASELINE } from './ux/capture';
 import { failureLine } from './run-journeys';
 import { EDITOR_TEXT } from './journeys014/support';
@@ -87,5 +87,42 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
 
   test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
     await expect(read(page(false, true))).rejects.toThrow('folded');
+  });
+});
+
+describe('a reload of the window', () => {
+  test('a reload that met net::ERR_NETWORK_CHANGED is started again until the window draws, and the table notes it', async () => {
+    // a stubbed page: the first reload loses its modules to a network change, the second one draws the Welcome screen; the old
+    // document answers drawn until it is replaced, unless it carries the mark set on it before the reload
+    const commands: string[] = [];
+    let loads = 0;
+    let marked = false;
+    const page = {
+      errors: [] as string[],
+      command: async (method: string) => {
+        commands.push(method);
+        if (method !== 'Page.reload') return;
+        loads++;
+        marked = false;
+        if (loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) marked = true;
+      return (!marked && loads !== 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 50; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+        await Bun.sleep(1);
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(commands).toEqual(['Page.reload', 'Page.reload']);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
   });
 });
