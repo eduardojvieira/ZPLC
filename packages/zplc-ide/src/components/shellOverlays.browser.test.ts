@@ -19,7 +19,7 @@ describe('the notification stack (UXV F-041)', () => {
     [1366, 768],
     [1920, 1080],
   ] as const)
-    test(`a notification covers none of the editor group actions at ${width} by ${height}`, async () => {
+    test(`a notification covers no control of the window, the editor group actions included, at ${width} by ${height}`, async () => {
       const app = await browserApp();
       await openAt(app, width, height);
       await app.eval(
@@ -29,10 +29,11 @@ describe('the notification stack (UXV F-041)', () => {
       await app.until('the notification', `document.querySelector('[data-notification]') !== null`);
       const covered = await app.eval<string[]>(
         `(() => { const stack = document.querySelector('[data-notification]').closest('section').getBoundingClientRect(); ` +
-          `const actions = document.querySelector('[role="toolbar"][aria-label="Editor group actions"]'); ` +
-          `return [...actions.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < ` +
+          `const own = document.querySelector('[data-notification]').closest('section'); ` +
+          `return [...document.querySelectorAll('button, [role="tab"], input, select')].filter((b) => !own.contains(b)).filter((b) => ` +
+          `{ const r = b.getBoundingClientRect(); return r.width > 0 && r.left < ` +
           `stack.right && r.right > stack.left && r.top < stack.bottom && r.bottom > stack.top; })` +
-          `.map((b) => b.getAttribute('aria-label')); })()`,
+          `.map((b) => b.getAttribute('aria-label') ?? b.textContent); })()`,
       );
       expect(covered).toEqual([]);
     });

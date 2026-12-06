@@ -49,11 +49,11 @@ export function NotificationList({
   const { t } = useT();
   if (items.length === 0) return null;
   return (
-    // The stack starts beside the document's group actions, not on them (UXV F-041): they sit at the right end of the tab row, at
-    // most 4 rem wide in the comfortable density.
+    // The stack starts under the document tab row, so it covers neither the document's group actions at the right end of that
+    // row nor the actions of a page beside it (UXV F-041): toolbar 3 rem, status row 38 px, tab row 2.25 rem, then a gap.
     <section
       aria-label={t('notifications.label')}
-      className="pointer-events-none fixed right-[4.5rem] top-24 z-50 flex w-[22.5rem] max-w-[calc(100vw-5.5rem)] flex-col gap-2"
+      className="pointer-events-none fixed right-4 top-[7.875rem] z-50 flex w-[22.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2"
     >
       {items.map((entry) => {
         const panelKey = PANEL_NAMES[entry.details];
