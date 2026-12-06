@@ -34,6 +34,7 @@ import {
   type LearnProgress,
 } from '../../shared/learnProgressModel';
 import { validatePlantMap } from '../plants/plantMap';
+import { withInstalledRuntime } from '../cli/installedRuntime';
 import type { McpToolName, McpWorkspace } from './server';
 
 /** What one answer may hold, at any depth: items of a list, characters of a string, keys of an object, levels of nesting. */
@@ -130,7 +131,13 @@ export function registerPrompts(server: McpServer): void {
  * ponytail: mirrors the lookup of shared/nativeSimulationSupervisor.ts (the variable, then a checkout's build folder); export
  * its resolver if the two drift.
  */
-export function nativeSimulatorReady(environment: NodeJS.ProcessEnv = process.env): boolean {
+export function nativeSimulatorReady(
+  given: NodeJS.ProcessEnv = process.env,
+  execPath: string = process.execPath,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  // an installed zplc-mcp finds the runtime its installer put beside it (installedRuntime.ts)
+  const environment = withInstalledRuntime(given, execPath, platform);
   const isFile = (path: string) => {
     try {
       return statSync(path).isFile();

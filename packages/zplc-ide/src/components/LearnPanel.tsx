@@ -219,7 +219,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
           </p>
           <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">{t('learn.theStarterFailsThis')}</p>
           <p aria-label={t('learn.lessonProgress')} className="mt-2 text-xs text-[var(--color-surface-400)]">
-            {masteryCopy} · {mastered.size}/{lessons.length}
+            {masteryCopy} · {view.passed}/{view.total}
             {hardwareCopy && (
               <>
                 {' '}

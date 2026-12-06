@@ -74,6 +74,13 @@ Building firmware, flashing it, deploying a program and running it are four sepa
 one. AI assistants and MCP tools cannot start any of them. [Your first board](../tutorials/first-board.md) lists the
 steps for a Raspberry Pi Pico or an ESP32-S3, and says plainly that nobody has executed them on a board yet.
 
+From a clean install to a program on a board that the simulated plant feeds, the path has 14 steps: the install,
+[Blink without hardware](../tutorials/blink-without-hardware.md), [Your first board](../tutorials/first-board.md) and
+[Plant I/O mode](../plant/io-mode.md). Plan on about 45 minutes with a firmware image the installer carries: 5 for the
+install, 10 for Blink without hardware, about 20 to flash the board, connect it, build the program and deploy it, and 10
+to feed the board from the plant and run it. Building the firmware from source adds the one-time Zephyr workspace (about
+6.6 GB), whose time depends on your network and is not counted.
+
 ## Run ZPLC from source
 
 Use this on Linux or macOS if the installer does not start. You need Bun 1.3.14, CMake and a C compiler. The simulator
