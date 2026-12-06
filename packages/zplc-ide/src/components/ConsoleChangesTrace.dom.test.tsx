@@ -539,6 +539,24 @@ describe('Trace tab contents in a DOM (VF-007)', () => {
     expect(dom.screen.queryByRole('table')).toBeNull();
   });
 
+  it('UXV F-081 the empty state says what enables Step one cycle: a loaded program that is not running, in English and Spanish', () => {
+    open('trace');
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, nativeTrace: [] } } as never);
+    dom.render(<Console />);
+    const panel = dom.within(dom.screen.getByRole('tabpanel'));
+    expect(
+      panel.getByText(
+        'Step the native POSIX simulation to collect trace samples. Step one cycle works while the program is loaded and not ' +
+          'running, for example after Run and then Pause.',
+      ),
+    ).toBeTruthy();
+    const es = translatorFor('es');
+    expect(es.t('panel.trace.empty.description', { step: 'Avanzar un ciclo', run: 'Ejecutar', pause: 'Pausar' })).toBe(
+      'Avance un ciclo de la simulación nativa POSIX para recoger muestras de traza. «Avanzar un ciclo» funciona mientras el ' +
+        'programa está cargado y no se está ejecutando, por ejemplo después de Ejecutar y luego Pausar.',
+    );
+  });
+
   it('with samples it is a captioned table with named columns and one row per sample, the newest first', () => {
     open('trace');
     dom.patchStore(useIDEStore, {
