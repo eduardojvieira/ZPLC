@@ -134,6 +134,6 @@ describe('canonical workspace build failures', () => {
     expect(toolbarSource).toContain('handlePause(true);');
     expect(toolbarSource.match(/ref=\{executionButtonRef\}/g)?.length).toBe(3);
     expect(toolbarSource.match(/event\.detail === 0/g)?.length).toBe(3);
-    expect(toolbarSource).toContain('requestAnimationFrame(() => executionButtonRef.current?.focus());');
+    expect(toolbarSource).toContain('requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current));');
   });
 });
