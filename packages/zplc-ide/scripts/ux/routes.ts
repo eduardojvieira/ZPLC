@@ -75,10 +75,11 @@ export function refusal(command: string, state: { mode: string; modified: number
 
 /**
  * A page script: an async body with `until(expression)` (polls for 30 s), `click(selector)`, `button(text)` and `run(command)`, the
- * only way a capture runs a command: through the guard. It answers 'ran' or a reason.
+ * only way a capture runs a command: through the guard. It answers 'ran' or a reason. `until` reads performance.now(): the capture
+ * holds Date still (CLOCK), and a wait on Date.now() would never give up.
  */
 export const page = (body: string): string =>
-  `(async () => { const until = async (test, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { ` +
+  `(async () => { const until = async (test, ms = 30000) => { const end = performance.now() + ms; while (performance.now() < end) { ` +
   `try { const v = await test(); if (v) return v; } catch {} await new Promise((r) => setTimeout(r, 200)); } return null; }; ` +
   `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; ` +
   `}; ` +
