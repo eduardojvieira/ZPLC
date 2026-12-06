@@ -53,6 +53,7 @@ import {
   type Surface,
 } from './manifest';
 import { collectMeasurement, type Measurement, type Rect } from './measurement';
+import { LESSON_SAMPLE } from './lessonSample';
 import { SCENE_BOUNDS } from './sceneBounds';
 import {
   COMMANDS,
@@ -132,8 +133,6 @@ const EDITORS: Record<string, { file: string; tab: string; body: string }> = {
   'editor.fbd': { file: 'src/main.fbd.json', tab: 'main.fbd', body: '.react-flow__node' },
   'editor.sfc': { file: 'src/main.sfc.json', tab: 'main.sfc', body: '.react-flow__node' },
 };
-/** The lesson the surfaces of Learn are captured from: it has a reading with a try-it and an exercise with a Guide. */
-const LESSON_SAMPLE = 'ld-no-nc-contacts';
 /** Surfaces reached another way than their command of screens.md, or that cannot be reached yet, and why. */
 const SPECIAL: Record<
   string,

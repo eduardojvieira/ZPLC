@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { LESSON_SAMPLE } from './lessonSample';
 import type { LessonKind } from './manifest';
 import { translate } from '../../src/i18n/translate';
 import { PLANT_LESSON, ROUTES as BASE, SESSION, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
@@ -44,7 +45,7 @@ const locale =
   `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
 
 /** The lesson of the reading states: an LD lesson whose reading has a try-it and a quiz (the sample of capture.ts). */
-const READING_LESSON = 'ld-no-nc-contacts';
+const READING_LESSON = LESSON_SAMPLE;
 /** The first lesson with a 3D scene (journey 1, steps 14 to 17): its starter runs in the native simulator with the scene bound. */
 const SCENE_LESSON = 'plant-belt-to-sensor';
 /** The values that move while a program runs, hidden in the main launch as volatileStyleFor hides them in the simulation launches. */
