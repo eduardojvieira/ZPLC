@@ -3,7 +3,9 @@
  * workspace, reads the project, the plant, the lesson and a format, checks and writes a program in a textual and in a
  * graphical language, runs the scenario, reads its trace, debugs it in a private simulation with a breakpoint, and Studio,
  * which has the same folder open, shows each file the agent wrote (AIX-012). The client speaks both protocol eras of the
- * server: the initialize handshake of 2025-11-25 and the per-request envelope of 2026-07-28. No model, no network.
+ * server: the initialize handshake of 2025-11-25 and the per-request envelope of 2026-07-28. No model, no network. On a
+ * packaged app (ZPLC_JOURNEY_EXECUTABLE) the server is the `zplc-mcp` the installer carries, started without
+ * ZPLC_NATIVE_SIM_BIN.
  */
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,49 +42,12 @@ function installedMcp(): string | undefined {
   return join(resources, 'zplc-mcp', process.platform === 'win32' ? 'zplc-mcp.exe' : 'zplc-mcp');
 }
 
-/**
- * The installed zplc-mcp, started as a client of a person starts it: with no ZPLC_NATIVE_SIM_BIN, so it must find the runtime the
- * installer put beside it. Its self-check says ready, and a scenario runs on that runtime (the starter fails it, with a result).
- */
-async function installedServerRunsScenarios(server: string, workspace: string): Promise<void> {
+/** The installed zplc-mcp says it is ready with no ZPLC_NATIVE_SIM_BIN: it finds the runtime its installer put beside it. */
+function assertInstalledServerReady(server: string, workspace: string): void {
   const env = { ...process.env };
   delete env.ZPLC_NATIVE_SIM_BIN;
-  const check = Bun.spawnSync([server, '--workspace', workspace, '--self-check'], { env });
-  const report = JSON.parse(check.stdout.toString() || '{}');
+  const report = JSON.parse(Bun.spawnSync([server, '--workspace', workspace, '--self-check'], { env }).stdout.toString() || '{}');
   assert(report.ready === true, `The installed zplc-mcp is not ready: ${JSON.stringify(report.problems ?? report).slice(0, 400)}`);
-  const child = Bun.spawn([server, '--workspace', workspace], { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe', env });
-  try {
-    for (const message of [
-      {
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'initialize',
-        params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'jrn', version: '1' } },
-      },
-      { jsonrpc: '2.0', method: 'notifications/initialized' },
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'scenario_run', arguments: { scenarioId: 'belt-to-sensor' } } },
-    ])
-      void child.stdin.write(`${JSON.stringify(message)}\n`);
-    void child.stdin.flush();
-    const reader = child.stdout.pipeThrough(new TextDecoderStream()).getReader();
-    let buffer = '';
-    const deadline = Date.now() + 120_000;
-    for (;;) {
-      const line = buffer.split('\n').find((item) => item.includes('"id":2'));
-      if (line) {
-        const body = JSON.parse(line).result?.structuredContent ?? {};
-        const scenario = body.preview?.scenarios?.find((item: { id: string }) => item.id === 'belt-to-sensor');
-        assert(scenario !== undefined, `The installed zplc-mcp ran no scenario: ${line.slice(0, 400)}`);
-        return;
-      }
-      assert(Date.now() < deadline, 'The installed zplc-mcp did not answer scenario_run in 120 s.');
-      const chunk = await reader.read();
-      assert(!chunk.done, `The installed zplc-mcp closed before it answered: ${buffer.slice(-400)}`);
-      buffer += chunk.value;
-    }
-  } finally {
-    child.kill();
-  }
 }
 
 async function layOut(root: string): Promise<{ userData: string; st: string; ld: string }> {
@@ -230,7 +195,10 @@ export const journeysJrn005Mcp: Journey[] = [
     partly: ['AIX-001', 'AIX-002', 'AIX-011', 'AIX-012', 'AIX-013', 'AIX-014'],
     run: async (app, { root, runtime }) => {
       const { userData, st, ld } = await layOut(root);
-      const env = { ZPLC_NATIVE_SIM_BIN: runtime };
+      // on a packaged app every step goes through the zplc-mcp the installer carries, as a person starts it at step 6: with no
+      // ZPLC_NATIVE_SIM_BIN, so it runs the runtime installed beside it; a development run starts the source entry
+      const command = installedMcp();
+      const env = command ? { ZPLC_NATIVE_SIM_BIN: undefined } : { ZPLC_NATIVE_SIM_BIN: runtime };
       const clients: McpClient[] = [];
       try {
         // --- ST, over the 2025-11-25 handshake, with Studio open on the same folder --------------------------------
@@ -242,11 +210,9 @@ export const journeysJrn005Mcp: Journey[] = [
           `Studio does not show the starter program: ${starterText.slice(0, 200)}`,
         );
 
-        // on a packaged app, the zplc-mcp the installer carries runs scenarios on its own runtime (journey 5, step 13)
-        const server = installedMcp();
-        if (server) await installedServerRunsScenarios(server, st);
+        if (command) assertInstalledServerReady(command, st);
 
-        const first = await connectMcp('2025-11-25', { workspace: st, userData, env });
+        const first = await connectMcp('2025-11-25', { workspace: st, userData, env, command });
         clients.push(first);
         assert(
           first.hello.protocolVersion === '2025-11-25' && first.hello.serverInfo.name === 'zplc-local',
@@ -336,7 +302,7 @@ export const journeysJrn005Mcp: Journey[] = [
         await app.until('the Ladder editor', async () => (await app.visible(css('[data-ld-toolbox]'))) || undefined);
         assert((await rungs()) === 0, 'The starter diagram already has rungs.');
 
-        const second = await connectMcp('2026-07-28', { workspace: ld, userData, env });
+        const second = await connectMcp('2026-07-28', { workspace: ld, userData, env, command });
         clients.push(second);
         assert(
           second.hello.supportedVersions.includes('2026-07-28'),

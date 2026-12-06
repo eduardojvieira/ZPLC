@@ -34,14 +34,20 @@ const ENVELOPE = 'io.modelcontextprotocol/';
 
 export async function connectMcp(
   era: McpEra,
-  options: { workspace: string; userData?: string; env?: Record<string, string> },
+  /**
+   * `command` is a `zplc-mcp` executable to start, such as the one an installer carries; without it the source entry runs on Bun.
+   * A variable of `env` set to undefined is removed from the server's environment.
+   */
+  options: { workspace: string; userData?: string; env?: Record<string, string | undefined>; command?: string },
 ): Promise<McpClient> {
-  const args = [ENTRY, '--workspace', options.workspace, ...(options.userData ? ['--user-data', options.userData] : [])];
-  const child = Bun.spawn([process.execPath, ...args], {
+  const args = ['--workspace', options.workspace, ...(options.userData ? ['--user-data', options.userData] : [])];
+  const env: Record<string, string | undefined> = { ...process.env, ...options.env };
+  for (const name of Object.keys(env)) if (env[name] === undefined) delete env[name];
+  const child = Bun.spawn(options.command ? [options.command, ...args] : [process.execPath, ENTRY, ...args], {
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ...process.env, ...options.env },
+    env,
   });
   const reader = child.stdout.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
