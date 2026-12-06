@@ -163,6 +163,8 @@ and version when the release is cut (see `RELEASING.md`).
   search page, color mode name, admonition titles and new-tab link label read in Spanish.
 - After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
   flight keeps the focus; otherwise the focus moves to the bar's control as before.
+- A long project name at the head of the Project view wraps instead of ending in "...", and in Spanish the Output and
+  Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
 
 ### Breaking changes
 
