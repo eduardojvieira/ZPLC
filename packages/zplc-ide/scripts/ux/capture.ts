@@ -945,10 +945,20 @@ async function captureCondition(
           }
           // a state of a moment (the Guide while it checks): the page's scripts are paused as soon as the script has brought it on,
           // and its marker is checked on the paused page; the compositor still paints a fresh frame of it for the picture
+          // the paused page still answers an evaluation, but never one that waits for its result (`awaitPromise`), so those are plain
+          const evaluate = app.eval;
           if (plan.hold) {
             await app.cdp.command('Debugger.enable');
             await app.cdp.command('Debugger.pause');
             held = true;
+            app.eval = async <T>(expression: string): Promise<T> => {
+              const answer = (await app.cdp.command('Runtime.evaluate', { expression, returnByValue: true })) as {
+                result?: { value?: T };
+                exceptionDetails?: { text?: string };
+              };
+              if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.text ?? 'Page evaluation failed');
+              return answer.result?.value as T;
+            };
           }
           try {
             await still();
@@ -956,6 +966,7 @@ async function captureCondition(
           } finally {
             if (held) {
               held = false;
+              app.eval = evaluate;
               await app.cdp.command('Debugger.resume').catch(() => undefined);
               await app.cdp.command('Debugger.disable').catch(() => undefined);
             }
