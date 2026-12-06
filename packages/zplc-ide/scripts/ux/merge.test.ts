@@ -223,3 +223,29 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(existsSync(join(shared, 'keep.txt'))).toBe(true);
   });
 });
+
+describe('merge:uxv refuses a pass without its 3D set (F-073)', () => {
+  const merge = (out: string, runs: string[]) =>
+    Bun.spawnSync([process.execPath, join(import.meta.dir, 'merge.ts'), '--out', out, ...runs], { stdout: 'pipe', stderr: 'pipe' });
+  const surface = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
+  const frame = record('plant3d.belt-to-sensor--working--1280x720-light-medium', 'plant3d.belt-to-sensor', 'working', '1280x720-light-medium');
+
+  test('a set of runs with no 3D set, or a 3D set of 0 frames, is refused with a message that says so', () => {
+    const root = cacheFolder();
+    const surfaces = run(root, 's', [surface], { build: 'abc123' });
+    const empty3d = run(root, 'plant-3d', [], { build: 'abc123' });
+    for (const runs of [[surfaces], [surfaces, empty3d]]) {
+      const result = merge(join(root, `merged-${runs.length}`), runs);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr.toString()).toContain('no frame of the 3D set');
+      expect(existsSync(join(root, `merged-${runs.length}`))).toBe(false);
+    }
+  });
+
+  test('a set of runs with 3D frames is merged', () => {
+    const root = cacheFolder();
+    const result = merge(join(root, 'merged'), [run(root, 's', [surface], { build: 'abc123' }), run(root, '3d', [frame], { build: 'abc123' })]);
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(join(root, 'merged', 'index.html'))).toBe(true);
+  });
+});
