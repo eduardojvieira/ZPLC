@@ -257,3 +257,26 @@ describe('merge:uxv refuses a pass without its 3D set (F-073)', () => {
     expect(existsSync(join(root, 'merged', 'index.html'))).toBe(true);
   });
 });
+
+describe('the 3D frames on the merged sheets (F-073)', () => {
+  test('each 3D frame says its scene, window shape, quality, display mode and reduced motion', () => {
+    const root = cacheFolder();
+    const frames = [
+      record('plant3d.merge-lines--working--1280x720-dark-low', 'plant3d.merge-lines', 'working', '1280x720-dark-low'),
+      record(
+        'plant3d.merge-lines--working--1280x720-light-medium-reduced-motion',
+        'plant3d.merge-lines',
+        'working',
+        '1280x720-light-medium-reduced-motion',
+      ),
+    ];
+    const out = join(root, 'merged');
+    mergeRuns([run(root, '3d', frames, { build: 'abc123' })], out);
+    const html = readdirSync(out)
+      .filter((file) => file.endsWith('.html'))
+      .map((file) => readFileSync(join(out, file), 'utf8'))
+      .join('\n');
+    expect(html).toContain('scene merge-lines; shape 1280x720; quality low; display mode dark; reduced motion no');
+    expect(html).toContain('scene merge-lines; shape 1280x720; quality medium; display mode light; reduced motion yes');
+  });
+});
