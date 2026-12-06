@@ -79,6 +79,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
     expect(checking.lesson).toEqual({ id: 'motor-plant-feedback', stage: 'exercise' });
     expect(checking.hold).toBe(true);
     expect(checking.script).toContain('[data-learn-check][aria-disabled=');
+    expect(checking.script).toContain('debugger;');
     for (const route of LEARN_PLANT_ROUTES) if (route.script) expect(() => new Function(`return ${route.script}`)).not.toThrow();
     expect(checking.marker).toContain('[data-learn-check][aria-disabled=');
     expect(checking.marker).toContain('elementFromPoint');

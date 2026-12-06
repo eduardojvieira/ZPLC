@@ -938,8 +938,11 @@ async function captureCondition(
             failed.push({ surface: plan.surface.id, reason: `${plan.command} did not run after the lesson` });
             continue;
           }
+          // a held state's script can stop the page itself at the moment its state shows (a `debugger` statement)
+          if (plan.hold) await app.cdp.command('Debugger.enable');
           const done = plan.script ? await app.eval<string>(plan.script) : 'ran';
           if (done !== 'ran') {
+            if (plan.hold) await app.cdp.command('Debugger.disable').catch(() => undefined);
             failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
             continue;
           }
@@ -948,7 +951,8 @@ async function captureCondition(
           // the paused page still answers an evaluation, but never one that waits for its result (`awaitPromise`), so those are plain
           const evaluate = app.eval;
           if (plan.hold) {
-            await app.cdp.command('Debugger.enable');
+            // (a page its script already stopped stays stopped: the pause is for one that was not)
+            await Bun.sleep(2000);
             await app.cdp.command('Debugger.pause');
             held = true;
             app.eval = async <T>(expression: string): Promise<T> => {

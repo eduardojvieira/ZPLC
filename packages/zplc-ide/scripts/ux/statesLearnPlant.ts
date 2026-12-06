@@ -269,8 +269,12 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
       `await (${simulatorCommand('debug.stop')}); ` +
         `const press = await until(() => { const b = document.querySelector('[data-learn-check]'); ` +
         `return b && !b.disabled ? b : null; }, 30000); ` +
-        `if (!press) return 'Check is not enabled'; press.click(); ` +
-        `return (await until(() => document.querySelector('[data-learn-check][aria-disabled="true"]'), 10000)) ? 'ran' : 'not checking';`,
+        // the page stops itself the moment Checking has been painted (the harness listens as a debugger): the round trip of a
+        // question from the harness can be longer than the check
+        `const watch = new MutationObserver(() => { if (!document.querySelector('[data-learn-check][aria-disabled="true"]')) return; ` +
+        `watch.disconnect(); requestAnimationFrame(() => setTimeout(() => { debugger; })); }); ` +
+        `watch.observe(document.body, { subtree: true, attributes: true, childList: true }); ` +
+        `if (!press) return 'Check is not enabled'; press.click(); return 'ran';`,
     ),
     marker: inView('[data-learn-check][aria-disabled="true"]'),
   },
