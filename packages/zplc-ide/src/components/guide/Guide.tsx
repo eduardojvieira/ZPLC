@@ -206,7 +206,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             ))}
           </ul>
           <p aria-label={t('learn.lessonProgress')} className="mt-2 text-xs text-[var(--color-surface-400)]">
-            {masteryCopy} · {mastered.size}/{lessons.length}
+            {masteryCopy} · {view.passed}/{view.total}
             {hardwareCopy && (
               <>
                 {' '}

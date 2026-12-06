@@ -22,6 +22,7 @@ const { useProjectTests } = await import('../../projectTests/useProjectTests');
 const { TestResultsTab } = await import('../TestResultsTab');
 const { bindCommands } = await import('../../commands/bus');
 const { translate } = await import('../../i18n/translate');
+const { alternativePairs } = await import('../../learn/lessonSiblings');
 
 const lessonEntry = LESSON_INDEX.lessons.find((entry) => entry.reading) ?? LESSON_INDEX.lessons[0]!;
 const lesson = learnLessonCatalog.en.find((candidate) => candidate.id === lessonEntry.id)!;
@@ -755,5 +756,41 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
     } finally {
       unbind();
     }
+  });
+});
+
+describe('The lesson counter of the Guide is the course counter of the Learn home (M7-K5)', () => {
+  const counter = () => document.querySelector(`[aria-label="${dom.t('learn.lessonProgress')}"]`)!.textContent!;
+  const home = (document: Parameters<typeof buildCourseView>[1]) =>
+    buildCourseView(LESSON_INDEX, document, { locale: 'en', unlockAll: true });
+  const pair = alternativePairs(LESSON_INDEX)[0]!;
+
+  it('M7-K5 with nothing passed the Guide and the panel count the total of the Learn home, an alternative pair once', () => {
+    open();
+    const { total } = home(null);
+    expect(total).toBeLessThan(LESSON_INDEX.lessons.length);
+    const panel = dom.render(<LearnPanel />);
+    expect(counter()).toContain(`0/${total}`);
+    panel.unmount();
+    dom.render(<Guide />);
+    expect(counter()).toContain(`0/${total}`);
+  });
+
+  it('M7-K5 both siblings of an alternative pair passed count as one passed lesson, as the home counts them', () => {
+    open();
+    const entry = { state: 'passed', grade: null, passedAt: null, startedAt: null, hintsShown: [], solutionShown: false, hardware: null };
+    const progress = { schemaVersion: 2, last: null, lessons: { [pair[0]]: entry, [pair[1]]: entry } };
+    dom.patchStore(useLearnProgress, { document: progress } as never);
+    const { passed, total } = home(progress as never);
+    expect(passed).toBe(1);
+    dom.render(<Guide />);
+    expect(counter()).toContain(`1/${total}`);
+  });
+
+  it('a single passed lesson still counts as one in the Guide', () => {
+    open();
+    passed(lesson.id);
+    dom.render(<Guide />);
+    expect(counter()).toContain(`1/${home(useLearnProgress.getState().document).total}`);
   });
 });
