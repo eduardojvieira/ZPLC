@@ -1066,6 +1066,20 @@ export async function runConditions(
   return result;
 }
 
+/**
+ * The conditions of a run: every Studio surface has the same covering set, and one launch per condition holds every surface in it.
+ * Without a Studio surface (`studio` false), the conditions a lesson is captured in, and those of the documentation site's pages
+ * chosen, so that a run of the site alone still takes its dark and high-contrast conditions.
+ */
+export function runConditionsOf(chosen: Surface[], studio: boolean): Condition[] {
+  const wanted = new Map<string, Condition>();
+  const surfaces = studio ? chosen : chosen.filter((surface) => sitePlan([surface]).length > 0);
+  const lessons = studio ? [] : [...lessonConditions('reading'), ...lessonConditions('exercise')];
+  for (const condition of [...lessons, ...surfaces.flatMap((surface) => conditionsFor(surface))])
+    if (!wanted.has(conditionName(condition))) wanted.set(conditionName(condition), condition);
+  return [...wanted.values()];
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: Bun.argv.slice(2),
@@ -1152,18 +1166,7 @@ async function main(): Promise<void> {
   writeFileSync(fixtures.notArchive, 'this file is not a project archive\n');
   writeFileSync(fixtures.feed, JSON.stringify(STUB_RELEASE));
 
-  // every Studio surface has the same covering set; one launch per condition holds every surface in it
-  const seen = new Set<string>();
-  let conditions = chosen
-    .flatMap((surface) => conditionsFor(surface))
-    .filter((condition) => !seen.has(conditionName(condition)) && seen.add(conditionName(condition)));
-  // only lessons: just the conditions a lesson is captured in
-  if (reached.length === 0) {
-    const wanted = new Map(
-      ([...lessonConditions('reading'), ...lessonConditions('exercise')] as Condition[]).map((c) => [conditionName(c), c]),
-    );
-    conditions = [...wanted.values()];
-  }
+  let conditions = runConditionsOf(chosen, reached.length > 0);
   if (values.condition) conditions = conditions.filter((condition) => values.condition!.includes(conditionName(condition)));
   // one Vite server for the whole run, as run-journeys.ts has; every condition launches its own Electron against it
   const { startHarness } = await import('../journeyApp');
