@@ -63,7 +63,7 @@ Todas las lecciones menos una se pueden completar así, sin placa: el índice de
 
 El camino de quien aprende, desde la descarga hasta la primera lección de planta aprobada con su planta en marcha, tiene 17 pasos: la [instalación](../getting-started/install.md) (descarga, comprobación, primer inicio), **Aprender**, la primera lección (iniciar, leer, compilar, ejecutar, observar, editar y comprobar), las lecciones anteriores a la planta, la ruta de planta y la lección de planta (iniciar, la planta junto al programa, escribir, ejecutar y comprobar).
 
-El objetivo es de unas 2 horas y 30 minutos: unos 10 minutos para la instalación, 10 para la primera lección, 100 para las seis lecciones entre ella y la lección de planta, y 20 para la lección de planta, según los tiempos del [índice del curso](./course-outline.md). Con **Desbloquear todas las lecciones** el camino omite las seis lecciones, y el objetivo es de unos 40 minutos. Son objetivos, no mediciones de personas.
+El objetivo es de unas 2 horas y 15 minutos: unos 5 minutos para la instalación, 10 para la primera lección, 100 para las seis lecciones entre ella y la lección de planta, y 20 para la lección de planta, según los tiempos del [índice del curso](./course-outline.md). Con **Desbloquear todas las lecciones** el camino omite las seis lecciones, y el objetivo es de unos 35 minutos. Son objetivos, no mediciones de personas.
 
 ## Sin conexión
 

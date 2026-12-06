@@ -13,7 +13,7 @@ Esta página es para un docente que da el curso de Aprender a un grupo. Ofrece t
 
 ## De una instalación limpia a un grupo
 
-El recorrido completo tiene 11 pasos y lleva unos 50 minutos:
+El recorrido completo tiene 11 pasos y lleva unos 45 minutos:
 
 1. Descargue ZPLC ([Instalar](../getting-started/install.md#descarga)).
 2. Verifique la descarga ([Verificar la descarga](../getting-started/install.md#verificar-la-descarga)).
@@ -27,7 +27,7 @@ El recorrido completo tiene 11 pasos y lleva unos 50 minutos:
 10. Importe el archivo en otra computadora ([Pasar el progreso de un estudiante a otra computadora](#pasar-el-progreso-de-un-estudiante-a-otra-computadora)).
 11. Vea allí las lecciones del estudiante como **Aprobada**.
 
-El tiempo es la suma de sus partes: unos 10 minutos para la instalación (pasos 1 a 3), 15 para leer el curso, imprimir el esquema y elegir una ruta, 1 para el ajuste de aula, 10 para la primera lección de un estudiante (su propia estimación) y la exportación, 10 para obtener los dos comandos y revisar el archivo, y 4 para pasarlo a otra computadora.
+El tiempo es la suma de sus partes: unos 5 minutos para la instalación (pasos 1 a 3), 15 para leer el curso, imprimir el esquema y elegir una ruta, 1 para el ajuste de aula, 10 para la primera lección de un estudiante (su propia estimación) y la exportación, 10 para obtener los dos comandos y revisar el archivo, y 4 para pasarlo a otra computadora.
 
 ## Obtener los dos comandos
 

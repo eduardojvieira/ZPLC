@@ -19,15 +19,15 @@ A gap stays a gap. This file gives no instruction of its own. Paths are relative
 
 ## Summary
 
-| Journey          | Steps | ok  | GAP | WRONG | Time target                                                                       |
-| ---------------- | ----: | --: | --: | ----: | --------------------------------------------------------------------------------- |
-| 1 Learner        |    17 |  17 |   0 |     0 | GAP for the journey. Parts: first lesson 10 min, first plant lesson 20 min.       |
-| 2 Maker          |    14 |   9 |   3 |     2 | GAP                                                                               |
-| 3 Teacher        |    11 |   7 |   4 |     0 | GAP                                                                               |
-| 4 Assistant      |    15 |   7 |   8 |     0 | GAP                                                                               |
-| 5 Agent over MCP |    17 |   9 |   7 |     1 | GAP                                                                               |
+| Journey          | Steps | ok  | GAP | WRONG | Time target                                                                                   |
+| ---------------- | ----: | --: | --: | ----: | --------------------------------------------------------------------------------------------- |
+| 1 Learner        |    17 |  17 |   0 |     0 | about 2 hours 15 minutes, about 35 with **Unlock all lessons** (`learn/index.md#from-the-install-to-the-first-plant-lesson`) |
+| 2 Maker          |    14 |  13 |   1 |     0 | about 45 minutes (`getting-started/index.md#going-on-to-hardware`)                            |
+| 3 Teacher        |    11 |  11 |   0 |     0 | about 45 minutes (`learn/educators.md#from-a-clean-install-to-a-class`)                       |
+| 4 Assistant      |    15 |  15 |   0 |     0 | about 30 minutes (`ide/ai-privacy.md`)                                                        |
+| 5 Agent over MCP |    17 |  17 |   0 |     0 | about 30 minutes (`guides/ai-and-mcp.md`)                                                     |
 
-The counts are the marks of the step tables. The time target is a gap in every journey and is not counted in the GAP column.
+The counts are the marks of the step tables, walked again on 2026-12-06. Every journey has its time target and its count of steps in the docs, en and es. One step is GAP: journey 2, step 13 (the late and rejected counts of Plant I/O mode are read and shown nowhere), which waits for an owner decision on a new surface. No step is WRONG.
 
 ## Install steps shared by all five
 
@@ -39,7 +39,7 @@ Each journey starts from a clean install and repeats these three steps as its st
 | I2   | Checks the file against `SHA256SUMS`.                                                                        | `getting-started/install.md#verify-the-download` | ok |
 | I3   | Opens it, passes the warning of the system, and sees the Welcome screen with **Open project**, **New project**, **Learn** and **Examples**. | `getting-started/install.md#first-launch`, `tutorials/blink-without-hardware.md#1-start-zplc` | ok |
 
-The docs give no time for the install (GAP, counted in each journey's time target). The docs call the product "the ZPLC application"; none calls it Studio (a naming gap, not counted).
+The install takes about 5 minutes (`getting-started/install.md`), and every journey target that counts the install uses that number. The docs call the product "the ZPLC application"; none calls it Studio (a naming gap, not counted).
 
 ## JRN-001, journey 1: Learner
 
@@ -67,7 +67,7 @@ Outcome: the first lesson shows as passed, and later the first plant lesson pass
 
 - **Steps**: 17
 - **Gaps**: 0. **Wrong**: 0.
-- **Time target**: about 2 hours 30 minutes, 17 steps (`learn/index.md#from-the-install-to-the-first-plant-lesson`): about 10 minutes for the install, 10 for the first lesson, 100 for the six lessons of the chain and 20 for the plant lesson, by the times of `learn/course-outline.md`; about 40 minutes with **Unlock all lessons**. The automated form on the packaged app takes about 20 seconds with **Unlock all lessons**, the floor.
+- **Time target**: about 2 hours 15 minutes, 17 steps (`learn/index.md#from-the-install-to-the-first-plant-lesson`): about 5 minutes for the install, 10 for the first lesson, 100 for the six lessons of the chain and 20 for the plant lesson, by the times of `learn/course-outline.md`; about 35 minutes with **Unlock all lessons**. The automated form on the packaged app takes about 20 seconds with **Unlock all lessons**, the floor.
 - **Source**: walked on 2026-12-06 against `docs/docs/**` and its Spanish twin, and the packaged Linux app built from 3a59d6cfd (`electron-builder --linux dir`). Automated form: `packages/zplc-ide/scripts/journeys014/jrn001Learner.ts`, in English and Spanish.
 
 ## JRN-001, journey 2: Maker
@@ -116,7 +116,7 @@ Outcome: a class has a chosen path, the solutions are hidden, and a learner's pr
 
 - **Steps**: 11
 - **Gaps**: 0. **Wrong**: 0.
-- **Time target**: 11 steps, about 50 minutes (`learn/educators.md#from-a-clean-install-to-a-class`, en and es): install 10, course, outline and path 15, classroom 1, the student's first lesson (its estimate, 10) and the export, the two commands and the check 10, the move 4. The automated run on the packaged app is the floor (under 10 s of machine time).
+- **Time target**: 11 steps, about 45 minutes (`learn/educators.md#from-a-clean-install-to-a-class`, en and es): install 5, course, outline and path 15, classroom 1, the student's first lesson (its estimate, 10) and the export, the two commands and the check 10, the move 4. The automated run on the packaged app is the floor (under 10 s of machine time).
 - **Automated form** (JRN-005): `packages/zplc-ide/scripts/journeys014/jrn003Teacher.ts`, steps 3 to 11, `ZPLC_JOURNEY_LOCALE=en|es`. The native Save and Open dialogs of steps 8 and 10 are answered by the runner (the CDP download folder and file-chooser interception); the app has no hook for them.
 - **For the owner**: a path cannot be set or locked for a class (step 6), and verifying a progress file needs Bun and the source code (step 9): both are documented as they are; closing either needs a new surface.
 - **Source**: walked on 2026-12-06 against `docs/docs/**` and `docs/i18n/es/**` and the Linux packaged app built from 3a59d6cfd (`electron-builder --linux dir`), en and es.
@@ -177,10 +177,8 @@ Outcome: an agent in Claude Code (or another) reads a project folder, the plant 
 - **Time target**: about 30 minutes, in `guides/ai-and-mcp.md` with the count of steps (en and es). Derived: the docs give no time of their own, so the agent proposes 5 for the install, 5 to connect the agent, about 15 for the agent's work and 5 to review and run. The floor: the automated form ran in 7.0 s on the packaged app.
 - **Source**: walked 2026-12-06 against the docs and the Linux packaged app built from `3a59d6cfd` (`electron-builder --linux dir`), with `scripts/journeys014/jrn005Mcp.ts` (PASS, 7.0 s; its client starts the source entry of the server) and, for steps 5 and 13 to 15, the panel of the app and the installer's `zplc-mcp` driven over standard input and output in an isolated HOME.
 
-## The five largest gaps
+## Gaps that remain
 
-1. No page tells a person how to set up the assistant: where the provider and the key are entered, which providers exist, and what the person sees (journey 4, steps 4 to 7).
-2. The MCP server has no tool or resource that writes a program, reads the plant or the goal, or connects from the application, so journey 5 cannot be followed as written (steps 5, 9, 10, 11).
-3. Plant I/O mode, the only way a board drives the plant, is documented as a disabled command with no scene to use, so journey 2 stops before its outcome (steps 9, 11, 13).
-4. The path to the first plant lesson is not counted: the docs give a prerequisite per lesson and no total, so journey 1 has no time target (steps 11, 12).
-5. A teacher cannot do the work of journey 3 from a clean install: the outline and the check need a checkout and Bun, and the import of progress is one sentence (steps 5, 10, 11).
+The list of 2026-11-25 (assistant setup, MCP writing and plant reading, Plant I/O mode, the path to the first plant lesson, a teacher from a clean install) was closed by the walk of 2026-12-06.
+
+1. Journey 2, step 13: ZPLC reads the late and rejected counts of Plant I/O mode and shows them nowhere. The docs say so; showing them is a new surface and waits for an owner decision.

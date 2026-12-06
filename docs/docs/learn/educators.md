@@ -13,7 +13,7 @@ This page is for a teacher who runs the Learn course for a class. It gives you t
 
 ## From a clean install to a class
 
-The whole way takes 11 steps and about 50 minutes:
+The whole way takes 11 steps and about 45 minutes:
 
 1. Download ZPLC ([Install](../getting-started/install.md#download)).
 2. Check the download ([Verify the download](../getting-started/install.md#verify-the-download)).
@@ -27,7 +27,7 @@ The whole way takes 11 steps and about 50 minutes:
 10. Import the file on another computer ([Move a student's progress to another computer](#move-a-students-progress-to-another-computer)).
 11. See the student's lessons as **Passed** there.
 
-The time is the sum of its parts: about 10 minutes for the install (steps 1 to 3), 15 for reading the course, printing the outline and choosing a path, 1 for the classroom setting, 10 for the first lesson of a student (its own estimate) and the export, 10 to get the two commands and check the file, and 4 to move it.
+The time is the sum of its parts: about 5 minutes for the install (steps 1 to 3), 15 for reading the course, printing the outline and choosing a path, 1 for the classroom setting, 10 for the first lesson of a student (its own estimate) and the export, 10 to get the two commands and check the file, and 4 to move it.
 
 ## Get the two commands
 
