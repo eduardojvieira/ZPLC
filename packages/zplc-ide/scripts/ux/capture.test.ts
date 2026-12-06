@@ -118,3 +118,38 @@ describe('a capture on a packaged app (ZPLC_JOURNEY_EXECUTABLE)', () => {
     expect(launchEnvironment('/feed.json', true)).toEqual({});
   });
 });
+
+/**
+ * A marker that reads only the window passed while a scrolling box 9 px tall hid the forced Watch row (F-092): an element shows
+ * only where every box that clips it lets it show. The page is faked: the marker is one expression over `document` and layout.
+ */
+describe('a marker requires its element inside every box that clips it (F-092)', () => {
+  const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 200, width: 200, height });
+  const node = (top: number, height: number, overflow: string, parentElement: unknown = null) => ({
+    getBoundingClientRect: () => rect(top, height),
+    style: { overflowX: overflow, overflowY: overflow, position: 'static', contain: 'none', transform: 'none', filter: 'none' },
+    parentElement,
+  });
+  const shows = (listHeight: number) => {
+    const root = node(0, 900, 'visible');
+    const list = node(500, listHeight, 'auto', node(0, 900, 'hidden', root));
+    const target = node(520, 60, 'visible', list);
+    const document = { querySelector: () => target, documentElement: root };
+    const getComputedStyle = (element: { style: unknown }) => element.style;
+    const marker = markerOf('shell.status', 'en')!;
+    return new Function('document', 'innerWidth', 'innerHeight', 'getComputedStyle', `return ${marker}`)(
+      document,
+      1440,
+      900,
+      getComputedStyle,
+    ) as boolean;
+  };
+
+  it('F-092 fails an element in the window that its scrolling box clips', () => {
+    expect(shows(9)).toBe(false);
+  });
+
+  it('F-092 still passes an element its scrolling box shows', () => {
+    expect(shows(200)).toBe(true);
+  });
+});
