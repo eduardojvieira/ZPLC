@@ -135,8 +135,8 @@ describe('UXV-004 on the 3D set (XR-20): the opening camera holds the scene whol
     expect(sceneHold(frame(30, 20, 150, 70))).toEqual({ held: true, margin: 20, box: { l: 30, r: 49, t: 20, b: 29 } });
     // cut at the right edge: the box reaches the last column
     expect(sceneHold(frame(60, 25, 199, 75))).toEqual({ held: false, margin: 0, box: { l: 60, r: 0, t: 25, b: 24 } });
-    expect(sceneHold(frame(60, 25, 196, 75)).held).toBe(false);
-    expect(sceneHold(frame(60, 25, 195, 75)).held).toBe(true);
+    expect(sceneHold(frame(60, 25, 196, 75))?.held).toBe(false);
+    expect(sceneHold(frame(60, 25, 195, 75))?.held).toBe(true);
   });
 
   test('a run fills measures.scene of every frame, and a frame whose scene is cut is a measured defect', async () => {
