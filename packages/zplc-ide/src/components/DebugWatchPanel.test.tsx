@@ -201,3 +201,15 @@ describe('the force errors of the Watch speak the language of the interface', ()
     unmount();
   });
 });
+
+describe('the hint of a Watch row with no value speaks the language of the interface', () => {
+  it('in Spanish a variable the program does not declare says so in Spanish', async () => {
+    prepare({ watchVariables: ['Ghost'], liveValues: new Map() });
+    const es = dom.tFor('es');
+    const { user } = dom.render(<DebugWatchPanel setValue={async () => {}} />, { locale: 'es' });
+    await user.hover(dom.screen.getByText(es('workbench.watch.notAvailable')));
+    const said = es('panel.watch.error.notFound', { path: 'Ghost' });
+    await dom.waitFor(() => expect(dom.screen.getByRole('tooltip').textContent).toBe(said));
+    expect(said).not.toBe(dom.t('panel.watch.error.notFound', { path: 'Ghost' }));
+  });
+});
