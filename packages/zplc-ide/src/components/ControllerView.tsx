@@ -19,7 +19,7 @@ import { Button, NumberField, SignalValue } from '../ui';
 import { useT } from '../i18n';
 
 export function ControllerView() {
-  const { t } = useT();
+  const { t, locale } = useT();
   // State from connection manager
   const [isConnected, setIsConnected] = useState(connectionManager.connected);
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(connectionManager.systemInfo);
@@ -549,7 +549,7 @@ export function ControllerView() {
       {lastUpdateTime && (
         <div className="px-4 py-2 text-xs text-[var(--color-surface-500)] flex items-center gap-1">
           <Clock size={10} />
-          <span>{t('controller.updated', { value: lastUpdateTime.toLocaleTimeString() })}</span>
+          <span>{t('controller.updated', { value: new Intl.DateTimeFormat(locale, { timeStyle: 'medium' }).format(lastUpdateTime) })}</span>
         </div>
       )}
     </div>
