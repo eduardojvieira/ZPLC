@@ -92,37 +92,16 @@ export function RecoveryOffer() {
         <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('recovery.intro')}</p>
         <ul className="mb-4 space-y-2">
           {rows.map((row) => (
-            <li
+            <RecoveryOfferRow
               key={row.path}
-              data-recovery-file={row.path}
-              className="flex items-center justify-between gap-3 rounded border border-[var(--color-surface-600)] px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[var(--color-surface-100)]">{row.name}</p>
-                <p className="truncate text-xs text-[var(--color-surface-400)]">
-                  {t('recovery.keptAt', { path: row.path, time: formatKeptAt(row.savedAt) })}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <Button
-                  aria-label={t('recovery.discardLabel', { name: row.name })}
-                  onClick={() => {
-                    void discard(row);
-                  }}
-                >
-                  {t('common.discard')}
-                </Button>
-                <Button
-                  variant="primary"
-                  aria-label={t('recovery.restoreLabel', { name: row.name })}
-                  onClick={() => {
-                    void restore(row);
-                  }}
-                >
-                  {t('recovery.restore')}
-                </Button>
-              </div>
-            </li>
+              row={row}
+              onDiscard={() => {
+                void discard(row);
+              }}
+              onRestore={() => {
+                void restore(row);
+              }}
+            />
           ))}
         </ul>
         {rows.length > 1 && (
@@ -135,5 +114,31 @@ export function RecoveryOffer() {
         )}
       </div>
     </Modal>
+  );
+}
+
+/** One offered file: its name, where it is and when its content was kept, and Discard or Restore. */
+export function RecoveryOfferRow({ row, onRestore, onDiscard }: { row: OfferRow; onRestore: () => void; onDiscard: () => void }) {
+  const { t, locale } = useT();
+  return (
+    <li
+      data-recovery-file={row.path}
+      className="flex items-center justify-between gap-3 rounded border border-[var(--color-surface-600)] px-3 py-2"
+    >
+      <div className="min-w-0">
+        <p className="text-sm font-medium [overflow-wrap:anywhere] text-[var(--color-surface-100)]">{row.name}</p>
+        <p className="text-xs [overflow-wrap:anywhere] text-[var(--color-surface-400)]">
+          {t('recovery.keptAt', { path: row.path, time: formatKeptAt(row.savedAt, locale) })}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Button aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>
+          {t('common.discard')}
+        </Button>
+        <Button variant="primary" aria-label={t('recovery.restoreLabel', { name: row.name })} onClick={onRestore}>
+          {t('recovery.restore')}
+        </Button>
+      </div>
+    </li>
   );
 }

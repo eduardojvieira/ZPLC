@@ -3,6 +3,8 @@
  * Pure: the component reads the files and does the restoring.
  */
 import type { RecoveryEntry } from '../../electron/recoveryStoreProtocol';
+import type { Locale } from '../i18n/locale';
+import { formatTime } from '../i18n/vocabulary';
 
 export interface OfferRow {
   path: string;
@@ -33,13 +35,11 @@ export function offerRows(entries: readonly RecoveryEntry[], disk: ReadonlyMap<s
   return { rows, drop };
 }
 
-/** The clock time of a moment on the same day as `now`, the date and time of an earlier one. */
-export function formatKeptAt(savedAt: number, now: number = Date.now()): string {
+/** The clock time of a moment on the same day as `now`, the date and time of an earlier one, in the app's `locale`. */
+export function formatKeptAt(savedAt: number, locale: Locale, now: number = Date.now()): string {
   const moment = new Date(savedAt);
   const today = new Date(now);
   const sameDay =
     moment.getFullYear() === today.getFullYear() && moment.getMonth() === today.getMonth() && moment.getDate() === today.getDate();
-  return sameDay
-    ? moment.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : moment.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return sameDay ? new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(moment) : formatTime(moment, locale);
 }
