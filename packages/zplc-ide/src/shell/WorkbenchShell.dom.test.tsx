@@ -11,6 +11,7 @@ const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
+const { resetLayoutSizes } = await import('../utils/layoutStorage');
 
 const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
@@ -327,6 +328,19 @@ describe('WorkbenchShell sidebar widths', () => {
     await dom.settle();
     expect(panel.size).toBe(360);
   });
+
+  it('SHL-015 Reset layout also forgets the width of a hidden sidebar: it is shown again at 280 px', async () => {
+    const panel = fakePanel(200);
+    const view = dom.render(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    panel.resize('360px'); // the user drags the separator
+    view.rerender(<Collapsible panel={panel} visible={false} />);
+    await dom.settle();
+    await dom.act(async () => resetLayoutSizes(() => undefined));
+    view.rerender(<Collapsible panel={panel} visible />);
+    await dom.settle();
+    expect(panel.size).toBe(280);
+  });
 });
 
 describe('WorkbenchShell under a reading page (GDE-006)', () => {
@@ -393,7 +407,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
   };
   afterEach(() => {
     setWidth(1440);
-    useLearnUi.setState({ workspace: null, homeOpen: false });
+    useLearnUi.setState({ workspace: null, homeOpen: false, starting: false });
   });
 
   it('F-029 hides the primary sidebar while a lesson is open on the Learn activity, which has nothing to show in it', async () => {
@@ -439,6 +453,78 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await dom.settle();
     expect(useShellLayout.getState().primaryVisible).toBe(true);
     expect(primary()).not.toBeNull();
+  });
+
+  /**
+   * What startLesson and restoreLesson do (learnUi.ts): while `starting`, the lesson's project opens, so `projectSession` changes
+   * first, and the workspace of the new session is set after it.
+   */
+  const reopenLesson = async (lessonId: string) => {
+    await dom.act(async () => {
+      useLearnUi.setState({ starting: true });
+      useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 });
+    });
+    await dom.settle();
+    await dom.act(async () => {
+      useLearnUi.setState({ workspace: { lessonId, session: useIDEStore.getState().projectSession }, starting: false } as never);
+      useShellLayout.getState().showActivity('learn');
+    });
+    await dom.settle();
+  };
+  const recordPrimary = () => {
+    const seen: boolean[] = [];
+    const stop = useShellLayout.subscribe((state) => seen.push(state.primaryVisible));
+    return { seen, stop };
+  };
+  const clickRail = async (view: string) => {
+    await dom.act(async () => (document.querySelector(`[data-activity="${view}"]`) as HTMLElement).click());
+    await dom.settle();
+  };
+
+  it('F-029 starting another lesson keeps the sidebar hidden, without showing it for a moment', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    const { seen, stop } = recordPrimary();
+    try {
+      await reopenLesson('y');
+      expect(seen).not.toContain(true);
+      expect(primary()).toBeNull();
+    } finally {
+      stop();
+    }
+  });
+
+  it('F-029 Restore the starter keeps a sidebar the person opened with the rail during the lesson', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    await clickRail('learn');
+    expect(primary()).not.toBeNull();
+    const { seen, stop } = recordPrimary();
+    try {
+      await reopenLesson('x');
+      expect(seen).not.toContain(false);
+      expect(primary()).not.toBeNull();
+    } finally {
+      stop();
+    }
+  });
+
+  it('F-029 leaving the lesson leaves hidden a sidebar the person opened and closed again during it', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    await clickRail('learn');
+    await dom.act(async () => useShellLayout.getState().togglePrimary());
+    await dom.settle();
+    expect(primary()).toBeNull();
+    await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
+    await dom.settle();
+    expect(useShellLayout.getState().primaryVisible).toBe(false);
   });
 
   it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {
