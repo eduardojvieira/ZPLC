@@ -63,7 +63,8 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
       const heading = translate(locale, 'preferences.heading');
       await app.until(
         `Preferences to read ${heading}`,
-        async () => (await app.eval<string>(`document.querySelector('#app-preferences-heading')?.textContent ?? ''`)) === heading || undefined,
+        async () =>
+          (await app.eval<string>(`document.querySelector('#app-preferences-heading')?.textContent ?? ''`)) === heading || undefined,
       );
       shown = locale;
     },

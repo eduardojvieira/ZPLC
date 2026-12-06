@@ -11,13 +11,16 @@ import { assert } from '../run-desktop-smoke';
 import { button, css, NotRunnablePackaged, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey } from '../journeys';
-import { closeProject, openFileInEditor, openFolder, runFromPalette, runTests, text } from './support';
+import { persona, matchesTemplate, type Persona, type Ui } from './persona';
+import { stepShot } from './stepCapture';
+import { text } from './support';
 import type { Wire } from './mcpClient';
 import { isProbe, startMockModel, type MockModel, type MockRequest } from './mockModel';
 
-const en = (key: Parameters<typeof translate>[1], values?: Record<string, string | number>) => translate('en', key, values);
+/** The catalogue of the language the interface shows: the persona's, once the journey has one (ZPLC_JOURNEY_LOCALE). */
+let ui: Ui = (key, values) => translate('en', key, values);
 const PROJECTS = join(import.meta.dir, '..', '..', 'projects');
-const ASSISTANT = `[role="region"][aria-label=${JSON.stringify(en('assistant.region'))}]`;
+const assistant = () => `[role="region"][aria-label=${JSON.stringify(ui('assistant.region'))}]`;
 const MODEL = 'mock-plc-1';
 
 /** Types into the field of a label: focus it, select what it holds, then type as a person would. */
@@ -33,7 +36,7 @@ async function fill(app: App, label: string, value: string): Promise<void> {
 }
 
 /** The fields and bounds of a request, as `docs/docs/ide/ai-privacy.md` ("Every field of a request") states them. */
-function assertRequest(request: MockRequest, expected: { mode: string; historyTurns: number; activeFile?: string; locale?: string }): void {
+function assertRequest(request: MockRequest, expected: { mode: string; historyTurns: number; activeFile?: string; locale: string }): void {
   const { body } = request;
   const say = (problem: string) => `${problem} (request: ${request.raw.slice(0, 300)})`;
   assert(
@@ -65,7 +68,7 @@ function assertRequest(request: MockRequest, expected: { mode: string; historyTu
     say(`The request carries a field of its own: ${Object.keys(user).join()}.`),
   );
   assert(user.mode === expected.mode, say(`The mode is ${user.mode}, not ${expected.mode}.`));
-  assert(user.locale === (expected.locale ?? 'en'), say(`The locale is ${user.locale}.`));
+  assert(user.locale === expected.locale, say(`The locale is ${user.locale}, not ${expected.locale}.`));
   assert(
     typeof user.prompt === 'string' && user.prompt.length > 0 && Buffer.byteLength(user.prompt) <= 4096,
     say('The prompt is empty or longer than 4 KiB.'),
@@ -103,56 +106,60 @@ async function answerShown(app: App, phrase: string): Promise<string> {
   return app
     .until(
       `the assistant to show "${phrase}"`,
-      async () => ((await text(app, ASSISTANT)).includes(phrase) ? text(app, ASSISTANT) : undefined),
+      async () => ((await text(app, assistant())).includes(phrase) ? text(app, assistant()) : undefined),
       30_000,
     )
     .catch(async (error: Error) => {
       throw new Error(
-        `${error.message}: the Assistant says ${JSON.stringify((await text(app, ASSISTANT)).replace(/\s+/g, ' ').slice(-700))}`,
+        `${error.message}: the Assistant says ${JSON.stringify((await text(app, assistant())).replace(/\s+/g, ' ').slice(-700))}`,
       );
     });
 }
 
 async function sendRequest(app: App): Promise<void> {
-  await app.until('Send request to be enabled', async () => (await app.clickable(button(en('console.sendRequest')))) || undefined);
-  await app.click(button(en('console.sendRequest')), 'Send request');
+  await app.until('Send request to be enabled', async () => (await app.clickable(button(ui('console.sendRequest')))) || undefined);
+  await app.click(button(ui('console.sendRequest')), 'Send request');
 }
 
 async function setPrompt(app: App, prompt: string): Promise<void> {
-  await app.eval(`document.querySelector(${JSON.stringify(`${ASSISTANT} textarea`)}).focus()`);
+  await app.eval(`document.querySelector(${JSON.stringify(`${assistant()} textarea`)}).focus()`);
   await pressMod(app, 'Ctrl+A');
   await app.type(prompt);
 }
 
 /** Opens the Assistant in the secondary sidebar from its command, and takes the mode with its button. */
-async function inMode(app: App, mode: 'ask' | 'edit' | 'debug'): Promise<void> {
-  if (!(await app.visible(css(ASSISTANT)))) await runFromPalette(app, 'view.agent', 'Show the Assistant');
-  await app.until('the Assistant view', async () => (await app.visible(css(ASSISTANT))) || undefined);
+async function inMode(app: App, you: Persona, mode: 'ask' | 'edit' | 'debug'): Promise<void> {
+  if (!(await app.visible(css(assistant())))) await you.palette('view.agent', 'command.view.agent');
+  await app.until('the Assistant view', async () => (await app.visible(css(assistant()))) || undefined);
   await app.click(css(`#agent-mode-${mode}`), `the ${mode} mode`);
 }
 
 /** Reviews the proposal and waits for the review document to accept it, with its difference shown and nothing written. */
-async function acceptedReview(app: App): Promise<void> {
-  await app.click(button(en('console.reviewProposedChange')), 'Review proposed change');
+async function acceptedReview(app: App, you: Persona): Promise<void> {
+  await app.click(button(ui('console.reviewProposedChange')), 'Review proposed change');
   // the reviewed change arrives as a notice and moves no region: the person opens the review document (SHL-004, SHL-010)
-  await runFromPalette(app, 'view.changes', 'Show changes');
+  await you.palette('view.changes', 'command.view.changes');
   await app
     .until(
       'the review of the change',
       async () =>
-        (await text(app, '[aria-label="Change review result"]')).includes('Accepted: the change passed in an isolated host run.')
+        (await text(app, `[aria-label=${JSON.stringify(ui('console.changeReviewResult'))}]`)).includes(
+          ui('console.acceptedTheChangePassed'),
+        )
           ? true
           : undefined,
       90_000,
     )
     .catch(async (error: Error) => {
       throw new Error(
-        `${error.message}: the review says ` + `${JSON.stringify((await text(app, '[aria-label="Change review result"]')).slice(0, 600))}`,
+        `${error.message}: the review says ` +
+          `${JSON.stringify((await text(app, `[aria-label=${JSON.stringify(ui('console.changeReviewResult'))}]`)).slice(0, 600))}`,
       );
     });
   await app.until(
     'the difference',
-    async () => (await app.visible(css('[aria-label="Change review result"] .monaco-diff-editor'))) || undefined,
+    async () =>
+      (await app.visible(css(`[aria-label=${JSON.stringify(ui('console.changeReviewResult'))}] .monaco-diff-editor`))) || undefined,
     30_000,
   );
 }
@@ -173,24 +180,30 @@ export const journeysJrn005Assistant: Journey[] = [
         const solutionSt = readFileSync(join(PROJECTS, 'first_blink', 'src', 'FirstBlink.st'), 'utf8');
         const solutionLd = readFileSync(join(PROJECTS, 'ld_alarm_latch', 'src', 'AlarmLatchLd.ld.json'), 'utf8');
 
-        await openFolder(app, project);
+        const you = persona(app);
+        ui = you.ui;
+        const shot = (step: number, label: string) => stepShot(app, 4, step, label);
+        await you.openFolder(project);
+        await shot(1, 'the project open');
+        await you.speakChosenLanguage();
+        if (you.locale !== 'en') await shot(2, 'Preferences with the language of the run chosen');
 
         // 1. setup: no provider, so no Assistant; Preferences takes an endpoint on this computer and no key
-        await runFromPalette(app, 'file.preferences', 'Open preferences');
+        await you.palette('file.preferences', 'command.file.preferences');
         await app.until(
           'the Assistant section of Preferences',
           async () => (await app.visible(css('[data-assistant-settings]'))) || undefined,
         );
         await app.click(css('[data-assistant-settings] input[type="checkbox"]'), 'Enabled');
-        await fill(app, en('console.endpoint'), model.endpoint);
-        await fill(app, en('console.model'), MODEL);
-        await app.click(button(en('configEditor.save')), 'Save');
+        await fill(app, ui('console.endpoint'), model.endpoint);
+        await fill(app, ui('console.model'), MODEL);
+        await app.click(button(ui('configEditor.save')), 'Save');
         await app.until('the configuration saved', async () =>
-          (await text(app, '[data-assistant-settings]')).includes(en('assistant.configSaved')) ? true : undefined,
+          (await text(app, '[data-assistant-settings]')).includes(ui('assistant.configSaved')) ? true : undefined,
         );
-        await app.click(button(en('assistant.test')), 'Test connection');
+        await app.click(button(ui('assistant.test')), 'Test connection');
         await app.until('the connection test to answer', async () =>
-          (await text(app, '[data-assistant-settings]')).match(/The connection works \(\d+ ms\)\./) ? true : undefined,
+          matchesTemplate(await text(app, '[data-assistant-settings]'), ui('assistant.test.ok')) ? true : undefined,
         );
         const probe = model.requests.find(isProbe);
         assert(probe !== undefined && probe.authorization === null, 'The connection test sent no probe, or sent a key.');
@@ -205,32 +218,36 @@ export const journeysJrn005Assistant: Journey[] = [
           'The key field holds text.',
         );
         // the Assistant is now offered
-        await runFromPalette(app, 'view.agent', 'Show the Assistant');
-        await app.until('the Assistant view', async () => (await app.visible(css(ASSISTANT))) || undefined);
+        await shot(3, 'the assistant set up in Preferences, its connection tested');
+        await you.palette('view.agent', 'command.view.agent');
+        await app.until('the Assistant view', async () => (await app.visible(css(assistant()))) || undefined);
 
         // 2. Debug with a failed plant scenario: run the tests, ask the Assistant from the failed test
-        await runTests(app);
+        await shot(4, 'the Assistant offered');
+        await you.runTests();
         await app.click(css('#console-tab-tests'), 'the Tests tab of the results panel');
         await app.until(
           'the failed scenario with its explain button',
-          async () => (await app.visible(button(en('assistant.explainFailure')))) || undefined,
+          async () => (await app.visible(button(ui('assistant.explainFailure')))) || undefined,
           60_000,
         );
+        await shot(5, 'the failed scenario in the test results, with Explain this failure');
         model.enqueue(
           'The belt never ran: BeltToSensor.Run stays FALSE, so the box from fact:count:EyeFar never reached the far sensor. ' +
             'Look at what turns Run on after the start button (StartButton.pressed).',
         );
-        await app.click(button(en('assistant.explainFailure')), 'Explain this failure');
+        await app.click(button(ui('assistant.explainFailure')), 'Explain this failure');
         await app.until(
           'the Assistant in Debug with the failed test attached',
-          async () => (await app.visible(css(`${ASSISTANT} [role="group"]`))) || undefined,
+          async () => (await app.visible(css(`${assistant()} [role="group"]`))) || undefined,
         );
-        assert((await text(app, ASSISTANT)).includes('belt-to-sensor'), 'The chip does not name the failed scenario.');
+        assert((await text(app, assistant())).includes('belt-to-sensor'), 'The chip does not name the failed scenario.');
         await sendRequest(app);
         const explained = await answerShown(app, 'The belt never ran');
         assert(explained.includes('fact:count:EyeFar'), 'The visible answer is not the scripted one.');
+        await shot(6, 'the Assistant explains the failed scenario in Debug');
         const debug = model.chatRequests().at(-1)!;
-        assertRequest(debug, { mode: 'debug', historyTurns: 0 });
+        assertRequest(debug, { mode: 'debug', historyTurns: 0, locale: you.locale });
         const failed = JSON.parse((debug.body.messages as Wire[]).at(-1).content).context.failedScenarios;
         assert(failed?.[0]?.id === 'belt-to-sensor', `The request does not carry the failed scenario: ${JSON.stringify(failed)}`);
         assert(
@@ -240,24 +257,26 @@ export const journeysJrn005Assistant: Journey[] = [
 
         // 3. a follow-up in Ask keeps the earlier exchange
         await app
-          .click(css(`${ASSISTANT} [aria-label="${en('assistant.chip.remove')}"]`), 'Remove the attached context')
+          .click(css(`${assistant()} [aria-label="${ui('assistant.chip.remove')}"]`), 'Remove the attached context')
           .catch((error: unknown) => {
             // the chip may be gone already; a packaged app's refusal must still end the journey as not runnable
             if (error instanceof NotRunnablePackaged) throw error;
           });
-        await inMode(app, 'ask');
+        await inMode(app, you, 'ask');
         model.enqueue('Add a latch: Run := (Run OR Start) AND NOT EyeFar; and pulse Emit when Start rises.');
         await setPrompt(app, 'And what would turn the belt on?');
         await sendRequest(app);
         await answerShown(app, 'Add a latch');
+        await shot(7, 'the follow-up answered in Ask');
         const follow = model.chatRequests().at(-1)!;
-        assertRequest(follow, { mode: 'ask', historyTurns: 2 });
+        assertRequest(follow, { mode: 'ask', historyTurns: 2, locale: you.locale });
         const turns = (follow.body.messages as Wire[]).slice(1, -1);
         assert(turns[1].content.includes('The belt never ran'), 'The follow-up does not carry the earlier answer.');
 
         // 4 and 5. Edit in a textual and in a graphical language, each in a project of its own (another project, another
         // conversation): the proposal is reviewed as a difference, saved by a person, and its scenario then passes.
         // These two projects have no plant scene: the review of a change set copies no scene.json yet (see the report of AIX-U14b).
+        let next = 8;
         for (const step of [
           {
             folder: stProject,
@@ -274,28 +293,32 @@ export const journeysJrn005Assistant: Journey[] = [
             answer: 'The rungs latch the alarm until it is acknowledged.',
           },
         ]) {
-          await closeProject(app);
-          await openFolder(app, step.folder);
-          await openFileInEditor(app, step.file);
+          await you.closeProject();
+          await you.openFolder(step.folder);
+          await you.openFileInEditor(step.file);
+          await shot(next++, `${step.file} open in its editor`);
           const disk = () => readFileSync(join(step.folder, step.file), 'utf8');
           const before = disk();
-          await inMode(app, 'edit');
+          await inMode(app, you, 'edit');
           model.enqueue(JSON.stringify({ answer: step.answer, changes: [{ path: step.file, content: step.solution }] }));
           await setPrompt(app, 'Write the program of the goal in the comment.');
           await sendRequest(app);
           await answerShown(app, step.answer);
+          await shot(next++, `the Assistant proposes a change to ${step.file} in Edit`);
           assert(disk() === before, 'The answer wrote the file before anyone reviewed it.');
-          assertRequest(model.chatRequests().at(-1)!, { mode: 'edit', historyTurns: 0, activeFile: step.file });
-          await acceptedReview(app);
+          assertRequest(model.chatRequests().at(-1)!, { mode: 'edit', historyTurns: 0, activeFile: step.file, locale: you.locale });
+          await acceptedReview(app, you);
+          await shot(next++, `the review of the change to ${step.file}, accepted, with its difference`);
           assert(disk() === before, 'Reviewing wrote the file.');
-          await app.click(button(en('console.saveReviewedChange')), 'Save reviewed change');
+          await app.click(button(ui('console.saveReviewedChange')), 'Save reviewed change');
           await app.until(`${step.file} on disk`, () => (disk() !== before ? true : undefined));
-          await runTests(app, step.test);
+          await you.runTests(step.test);
           await app.until(
             `${step.test} to pass`,
-            async () => ((await text(app, '[data-test-row]')).includes('Passed') ? true : undefined),
+            async () => ((await text(app, '[data-test-row]')).includes(ui('u2Tests.status.passed')) ? true : undefined),
             60_000,
           );
+          await shot(next++, `${step.test} passes after the reviewed change was saved`);
         }
 
         // the model was asked what the journey scripted and nothing else

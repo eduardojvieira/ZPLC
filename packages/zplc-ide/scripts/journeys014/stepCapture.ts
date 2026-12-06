@@ -68,7 +68,7 @@ export function surfacesIn(root: Document): string[] {
   const has = (selector: string) => root.querySelector(selector) !== null;
   const tabs = [...root.querySelectorAll('[id^="editor-tab-"][aria-selected="true"]')].map((tab) => tab.id);
   const program = [...root.querySelectorAll('.monaco-editor .view-line')].some(
-    (line) => !line.closest('.monaco-diff-editor') && (line.textContent ?? '').replace(/ /g, ' ').trim() !== '',
+    (line) => !line.closest('.monaco-diff-editor') && (line.textContent ?? '').trim() !== '',
   );
   const seen: Array<[string, boolean]> = [
     ['text-editor', program && tabs.some((id) => /^editor-tab-file:.*\.(st|il)$/i.test(id))],
@@ -202,7 +202,14 @@ export function journeysReport(folder: string): { same: number; differs: number;
     const { verdicts, changed, same, onlyBefore, onlyAfter } = pairVerdicts(dev, packaged);
     const out = join(folder, `pairs-${locale}`);
     assertFreshOut(out);
-    writePairSheets(dev, packaged, out, [...changed, ...same], verdicts, `<p>dev-${locale} (before) against packaged-${locale} (after)</p>`);
+    writePairSheets(
+      dev,
+      packaged,
+      out,
+      [...changed, ...same],
+      verdicts,
+      `<p>dev-${locale} (before) against packaged-${locale} (after)</p>`,
+    );
     const devSteps = new Map(manifestOf(dev).captures.map((c) => [c.name, c]));
     const packagedSteps = new Map(manifestOf(packaged).captures.map((c) => [c.name, c]));
     lines.push(
@@ -225,7 +232,11 @@ export function journeysReport(folder: string): { same: number; differs: number;
           `${verdict?.same ? '' : 'to explain'} |`,
       );
     }
-    lines.push('', `${same.length} same, ${changed.length} differ, ${onlyBefore.length} only in dev, ${onlyAfter.length} only in packaged`, '');
+    lines.push(
+      '',
+      `${same.length} same, ${changed.length} differ, ${onlyBefore.length} only in dev, ${onlyAfter.length} only in packaged`,
+      '',
+    );
   }
   const repeat = join(folder, 'dev-en-repeat');
   if (present('dev-en') && existsSync(join(repeat, 'manifest.json'))) {

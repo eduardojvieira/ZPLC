@@ -239,7 +239,13 @@ describe('the report sets each step of the development host against the same ste
     expect(result).toMatchObject({ same: 1, differs: 1, onlyOne: 2, notRun: ['dev-es', 'packaged-es'] });
     const report = readFileSync(join(folder, 'differences.md'), 'utf8');
     expect(report).toContain('| j4-s01 | step j4-s01 | same |');
-    expect(report).toMatch(/\| j4-s02 \| step j4-s02 \| differs: 16 pixels outside the 3D canvases[^|]*\| contrast button\[data-dev\][^|]*\| contrast button\[data-packaged\][^|]*\| to explain \|/);
+    const row = report.split('\n').find((line) => line.startsWith('| j4-s02 | step j4-s02 |'))!;
+    expect(row.split(' | ').slice(2)).toEqual([
+      'differs: 16 pixels outside the 3D canvases (up to 80 of 255), 0 inside',
+      'contrast button[data-dev]',
+      'contrast button[data-packaged]',
+      'to explain |',
+    ]);
     expect(report).toContain('| j5-s01 | step j5-s01 | only in dev |');
     expect(report).toContain('| j5-s02 | step j5-s02 | only in packaged |');
     expect(report).toContain('dev-es and packaged-es: not captured');
@@ -250,7 +256,11 @@ describe('the report sets each step of the development host against the same ste
     expect(report).toContain('| preferences | j4-s01 |');
     expect(report).toContain('| assistant | MISSING |');
     expect(existsSync(join(folder, 'pairs-en', 'index.html'))).toBe(true);
-    expect(readdirSync(join(folder, 'pairs-en')).filter((file) => file.endsWith('.html')).sort()).toEqual(['index.html', 'pair-01.html']);
+    expect(
+      readdirSync(join(folder, 'pairs-en'))
+        .filter((file) => file.endsWith('.html'))
+        .sort(),
+    ).toEqual(['index.html', 'pair-01.html']);
 
     expect(() => journeysReport(folder)).toThrow('already holds a report');
   });
