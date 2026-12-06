@@ -5,6 +5,7 @@ import productManifest from '../../../../package.json';
 import { withNativeCommunicationEnvironment } from '../../shared/nativeSimulationEnvironment';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { NativeAdapter } from '../runtime/nativeAdapter';
+import { withInstalledRuntime } from './installedRuntime';
 import type { NumericType, ScenarioRuntimePort } from '../test-engine';
 
 // `pokeN` is optional so an adapter that only knows bits still builds a runtime; that runtime then has no numeric methods.
@@ -196,7 +197,8 @@ export function nativeScenarioLifecycle(
     clientName: 'zplc-cli',
     clientVersion: productManifest.version,
     environment: {
-      ...withNativeCommunicationEnvironment(environment),
+      // an installed zplc-mcp runs the runtime its installer put beside it (installedRuntime.ts)
+      ...withNativeCommunicationEnvironment(withInstalledRuntime(environment)),
       ZPLC_PERSIST_ROOT: persistRoot,
       ZPLC_NATIVE_SCENARIO_VIRTUAL_CLOCK: '1',
     },

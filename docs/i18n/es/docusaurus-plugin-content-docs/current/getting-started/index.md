@@ -76,6 +76,13 @@ una. Los asistentes de IA y las herramientas MCP no pueden iniciar ninguna. [Su 
 enumera los pasos para una Raspberry Pi Pico o una ESP32-S3, y dice con claridad que nadie los ha ejecutado todavía en una
 placa.
 
+Desde una instalación limpia hasta un programa en una placa que alimenta la planta simulada, el camino tiene 14 pasos: la
+instalación, [Blink sin hardware](../tutorials/blink-without-hardware.md), [Su primera placa](../tutorials/first-board.md)
+y [E/S de planta](../plant/io-mode.md). Calcule unos 45 minutos con una imagen de firmware que trae el instalador: 5 para la
+instalación, 10 para Blink sin hardware, unos 20 para grabar la placa, conectarla, compilar el programa y cargarlo, y 10
+para alimentar la placa desde la planta y ejecutarla. Compilar el firmware desde el código fuente agrega el espacio de
+trabajo de Zephyr, una sola vez (unos 6,6 GB), cuyo tiempo depende de su red y no se cuenta.
+
 ## Ejecutar ZPLC desde el código fuente
 
 Use esto en Linux o macOS si el instalador no arranca. Necesita Bun 1.3.14, CMake y un compilador de C. El simulador es un

@@ -24,6 +24,10 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- A simulation belongs to the project that started it: opening another project or a lesson stops the program the old
+  project left running, as Stop does, so Run in the new project no longer stops with "INVALID_STATE".
+- Run pressed while Build is still building waits for that build and then runs; it no longer starts a second build that
+  stopped with "The project could not be opened", and a failed build shows its own error.
 - The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
   first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
   seven lessons before the first plant lesson, and a time target of about two and a half hours.
@@ -33,6 +37,9 @@ and version when the release is cut (see `RELEASING.md`).
   quiz: the focus wraps inside it as it does from its last button. Shift+Tab from the title of a reading page now
   goes to the control before it (Practice) instead of the last control of the page, and the serial-port dialog now
   opens with the focus on the selected port.
+- The `zplc-mcp` that the installer carries finds the simulator installed beside it, so an agent connected from
+  **Connect an AI agent (MCP)** runs scenarios and debugging sessions, and **Run self-check** says it is ready, without
+  setting `ZPLC_NATIVE_SIM_BIN`.
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the
@@ -44,6 +51,8 @@ and version when the release is cut (see `RELEASING.md`).
   button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
   second one. Buttons side by side, such as Fit to view and Add rung in a narrow Ladder editor, wrap their labels
   instead of running out of the editor.
+- A notification no longer covers the side panel on the right: with the Assistant, the Inspector or the Guide open, it
+  stands to the left of that panel, so the Ask, Plan and Edit buttons stay in view while an error waits to be dismissed.
 - The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
   view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
