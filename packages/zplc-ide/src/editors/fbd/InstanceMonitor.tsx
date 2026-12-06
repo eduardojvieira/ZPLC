@@ -137,7 +137,7 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
       closeButton={false}
       footer={
         <>
-          <p className="mr-auto text-[length:var(--font-size-caption)] text-[var(--color-surface-500)]">{t('editors.fbd.autoAdded')}</p>
+          <p className="mr-auto text-[length:var(--font-size-caption)] text-[var(--text-muted)]">{t('editors.fbd.autoAdded')}</p>
           <Button onClick={onClose}>{t('a11y.fbd.closeMonitor')}</Button>
         </>
       }
@@ -160,7 +160,7 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
                 <div className="flex items-center gap-2">
                   {getTypeIcon(pv.type)}
                   <span className="font-mono text-sm text-[var(--color-surface-200)]">{pv.name}</span>
-                  <span className="text-[length:var(--font-size-caption)] text-[var(--color-surface-500)]">{pv.type}</span>
+                  <span className="text-[length:var(--font-size-caption)] text-[var(--text-muted)]">{pv.type}</span>
                 </div>
                 <SignalValue tone={sampleTone({ value: pv.value, type: pv.type })} className="font-mono text-sm font-medium">
                   {formatPortValue(pv.value, pv.type)}
@@ -179,7 +179,7 @@ export function InstanceMonitor({ instanceName, blockType, onClose }: InstanceMo
                 <div className="flex items-center gap-2">
                   {getTypeIcon(pv.type)}
                   <span className="font-mono text-sm text-[var(--color-surface-200)]">{pv.name}</span>
-                  <span className="text-[length:var(--font-size-caption)] text-[var(--color-surface-500)]">{pv.type}</span>
+                  <span className="text-[length:var(--font-size-caption)] text-[var(--text-muted)]">{pv.type}</span>
                 </div>
                 <SignalValue tone={sampleTone({ value: pv.value, type: pv.type })} className="font-mono text-sm font-medium">
                   {formatPortValue(pv.value, pv.type)}
