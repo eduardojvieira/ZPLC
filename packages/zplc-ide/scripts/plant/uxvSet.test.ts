@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { SCENE_INDEX } from '../../src/generated/sceneIndex';
 import type { CaptureRecord } from '../ux/manifest';
 import { mergeRuns } from '../ux/merge';
+import { encodePng } from '../ux/regionCause';
 import type { ShotSpec } from './shots';
-import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, runUxvSet, uxvShots } from './uxvSet';
+import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, runUxvSet, sceneHold, uxvShots } from './uxvSet';
 
 /** A 1 by 1 PNG, what the stubbed renderer returns for every frame. */
 const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -85,5 +86,45 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     await expect(runUxvSet(['belt-to-sensor'], join(import.meta.dir, 'not-a-cache', '3d'), async () => DOT)).rejects.toThrow(
       /inside a .cache folder/,
     );
+  });
+});
+
+/** A 200 by 100 frame of grey floor with a dark box from (left, top) to (right, bottom), inclusive. */
+function frame(left: number, top: number, right: number, bottom: number): Buffer {
+  const width = 200;
+  const height = 100;
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const inside = x >= left && x <= right && y >= top && y <= bottom;
+      data.set(inside ? [30, 40, 50, 255] : [200, 200, 205, 255], (y * width + x) * 4);
+    }
+  return encodePng({ width, height, data });
+}
+const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}`;
+
+describe('UXV-004 on the 3D set (XR-20): the opening camera holds the scene whole', () => {
+  test('the box of what is not floor, its smallest margin, and held when no content is within 4 px of an edge', () => {
+    expect(sceneHold(frame(30, 20, 150, 70))).toEqual({ held: true, margin: 20, box: { l: 30, r: 49, t: 20, b: 29 } });
+    // cut at the right edge: the box reaches the last column
+    expect(sceneHold(frame(60, 25, 199, 75))).toEqual({ held: false, margin: 0, box: { l: 60, r: 0, t: 25, b: 24 } });
+    expect(sceneHold(frame(60, 25, 196, 75)).held).toBe(false);
+    expect(sceneHold(frame(60, 25, 195, 75)).held).toBe(true);
+  });
+
+  test('a run fills measures.scene of every frame, and a frame whose scene is cut is a measured defect', async () => {
+    const out = join(cacheFolder(), '3d');
+    const { captures } = await runUxvSet(['timed-tank'], out, async (spec) =>
+      dataUrl(spec.width === 480 ? frame(60, 25, 199, 75) : frame(30, 20, 150, 70)),
+    );
+    expect(captures).toHaveLength(3);
+    for (const capture of captures) {
+      const cut = capture.condition.startsWith('480x640');
+      expect(capture.measures.scene).toBe(cut ? 'not held, smallest margin 0 px' : 'held, smallest margin 20 px');
+      expect(capture.defects.map((defect) => defect.kind)).toEqual(cut ? ['scene-framing'] : []);
+    }
+    const merged = join(out, '..', 'merged');
+    mergeRuns([out], merged);
+    expect(readFileSync(join(merged, 'defects.md'), 'utf8')).toContain('scene-framing');
   });
 });
