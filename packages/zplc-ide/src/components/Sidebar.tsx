@@ -505,12 +505,15 @@ export function Sidebar() {
     <div className="w-full h-full bg-[var(--color-surface-800)] font-sans flex flex-col">
       <div
         role="toolbar"
-        className="h-10 flex items-center justify-between gap-2 px-3 border-b border-[var(--color-surface-600)]"
+        className="min-h-10 py-1 flex items-center justify-between gap-2 px-3 border-b border-[var(--color-surface-600)]"
         aria-label={t('explorer.actions')}
       >
+        {/* A long project name wraps, even with no space in it, so it reads whole in a narrow sidebar (UXV-004 F-069). */}
         <div className="min-w-0 flex items-center gap-2">
           <FolderOpen size={16} className="shrink-0 text-[var(--color-accent-yellow)]" />
-          <span className="truncate text-sm font-medium text-[var(--color-surface-100)]">{projectName || t('explorer.project')}</span>
+          <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] text-[var(--color-surface-100)]">
+            {projectName || t('explorer.project')}
+          </span>
         </div>
         <div className="flex items-center gap-1">
           <IconButton size="sm" label={t('explorer.newFile')} icon={<Plus size={ICON_SIZES.sm} />} onClick={handleOpenNewFileModal} />
