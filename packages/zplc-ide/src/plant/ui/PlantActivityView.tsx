@@ -21,12 +21,16 @@ import { SceneChooser } from './SceneChooser';
 import { sceneTitle } from '../text/describe';
 import { refValue, useProjectSceneTexts, useProjectScenes } from './usePlantSession';
 
+/** A signal or program point that may break after each `.` or `_` and nowhere else (UXV F-086: never inside a word). */
+const breakable = (text: string) => text.split(/(?<=[._])/).flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
+
 /** What a signal's binding is, said in words and marked by a glyph (VIS-003: never colour alone). */
 function BindingState({ signal, point, found }: { signal: PlantSignalDef; point: string | undefined; found: string | undefined }) {
   const { t } = useT();
   if (point === undefined) return <>{'○ ' + t('plantEditor.unbound')}</>;
-  if (found !== undefined && found !== signal.type) return <>{'⚠ ' + t('plant.activity.mismatch', { point, found, type: signal.type })}</>;
-  return <>{'● ' + t('plantEditor.bound', { point })}</>;
+  if (found !== undefined && found !== signal.type)
+    return <>{breakable('⚠ ' + t('plant.activity.mismatch', { point, found, type: signal.type }))}</>;
+  return <>{breakable('● ' + t('plantEditor.bound', { point }))}</>;
 }
 
 export function PlantActivityView() {
@@ -113,7 +117,7 @@ export function PlantActivityView() {
         {signals.length === 0 ? (
           <p>{t('plant.activity.noSignals')}</p>
         ) : (
-          // Fits the sidebar at its narrowest (UXV F-086): a long name or point breaks anywhere, a column word never does.
+          // Fits the sidebar at its narrowest (UXV F-086): a long name or point breaks after a `.` or `_`, a word never.
           <table data-plant-signal-list className="w-full text-left text-[length:var(--font-size-label)]">
             <thead>
               <tr>
@@ -129,12 +133,10 @@ export function PlantActivityView() {
                 const io = point === undefined ? undefined : [...ioMap.inputs, ...ioMap.outputs].find((entry) => entry.path === point);
                 return (
                   <tr key={signal.name} data-signal={signal.name}>
-                    <th scope="row" className="[overflow-wrap:anywhere]">
-                      {signal.name}
-                    </th>
+                    <th scope="row">{breakable(signal.name)}</th>
                     <td>{signal.type}</td>
                     <td>{signal.direction === 'command' ? t('plantEditor.dirCommand') : t('plantEditor.dirSensor')}</td>
-                    <td className="[overflow-wrap:anywhere]">
+                    <td>
                       <BindingState signal={signal} point={point} found={io?.type} />
                     </td>
                   </tr>
