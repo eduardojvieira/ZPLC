@@ -67,6 +67,50 @@ describe('a changed region is given a concrete cause from the pictures and the f
     });
   });
 
+  test('a scrollbar that differs names the elements one page holds and the other does not', () => {
+    const facts = (height: number, boxes: PageFacts['boxes']): PageFacts => ({
+      boxes,
+      scrolls: [{ name: 'div[data-preferences-document]', rect: { x: 0, y: 0, width: 100, height: 60 }, top: 0, height, client: 60 }],
+    });
+    const p = { name: 'section#mcp > p', rect: { x: 0, y: 70, width: 50, height: 32 } };
+    const pre = { name: 'section#mcp > div > pre', rect: { x: 0, y: 80, width: 50, height: 252 } };
+    const cause = causeOf(
+      picture(0, [[94, 5, 6, 30, 90]]),
+      picture(0, [[94, 5, 6, 20, 90]]),
+      { x: 94, y: 25, width: 6, height: 10 },
+      facts(90, [p]),
+      facts(350, [pre]),
+    );
+    expect(cause.text).toBe(
+      'scrollbar of div[data-preferences-document]: scroll top 0 and 0, content height 90 and 350 px; ' +
+        'only in the first: section#mcp > p (50x32); only in the second: section#mcp > div > pre (50x252)',
+    );
+  });
+
+  test('an element over the region in one page only is said so, with its text', () => {
+    const notice = { name: '[data-notification]', rect: { x: 0, y: 0, width: 60, height: 30 }, text: 'Running in simulation' };
+    const cause = causeOf(
+      picture(0, [[5, 5, 40, 20, 200]]),
+      picture(0),
+      { x: 5, y: 5, width: 40, height: 20 },
+      { boxes: [notice], scrolls: [] },
+      none,
+    );
+    expect(cause).toEqual({ kind: 'presence', text: 'only in the first: [data-notification] "Running in simulation"' });
+  });
+
+  test('an element that sits elsewhere or has another size in the other page is a layout change, with both boxes', () => {
+    const at = (x: number): PageFacts => ({ boxes: [{ name: 'th', rect: { x, y: 10, width: 30, height: 12 } }], scrolls: [] });
+    const cause = causeOf(
+      picture(0, [[20, 10, 20, 12, 150]]),
+      picture(0, [[22, 10, 20, 12, 151]]),
+      { x: 20, y: 10, width: 22, height: 12 },
+      at(20),
+      at(21.5),
+    );
+    expect(cause).toEqual({ kind: 'layout', text: 'layout of th: (20,10 30x12) and (21.5,10 30x12)' });
+  });
+
   test('anything else stays to explain', () => {
     expect(causeOf(picture(0), picture(0, [[5, 5, 8, 8, 200]]), { x: 5, y: 5, width: 8, height: 8 }, none, none)).toEqual({
       kind: 'to explain',

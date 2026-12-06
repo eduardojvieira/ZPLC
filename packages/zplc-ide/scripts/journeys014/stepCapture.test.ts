@@ -150,6 +150,18 @@ describe('each step of a golden journey is captured and measured', () => {
     expect(decodePng(readFileSync(join(folder, 'j4-s01.png'))).data[0]).toBe(120);
   });
 
+  test('a step waits while an editor or a plant still says it is loading, even when two pictures in a row are the same', async () => {
+    const folder = cacheFolder('dev-es');
+    const app = fakeApp([]);
+    let loading = 2;
+    const evaluate = app.eval.bind(app);
+    app.eval = (async (expression: string) =>
+      expression.includes('function loadingShown') ? loading-- > 0 : evaluate(expression)) as App['eval'];
+    await stepShot(app, 3, 7, 'the Guide of the lesson', { ZPLC_JOURNEY_CAPTURE: folder, ZPLC_JOURNEY_LOCALE: 'es' });
+    const [record] = (JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as { captures: StepRecord[] }).captures;
+    expect(record!.settle).toMatchObject({ settled: true, pictures: 4 });
+  });
+
   test('a step already captured in the folder is refused: a run never overwrites a picture', async () => {
     const folder = cacheFolder('dev-en');
     const env = { ZPLC_JOURNEY_CAPTURE: folder };
@@ -330,7 +342,7 @@ describe('the elements live by nature are found on the page', () => {
       <div class="monaco-editor"><div class="cursor"></div><span class="inline-debug-value-true">Lamp=TRUE</span></div>
       <canvas data-plant-canvas></canvas>
       <button id="console-tab-trace">Trace <span>12</span></button>
-      <section><div data-status-line><span role="status"><span>Running slower than real time</span></span></div></section>
+      <section><div data-status-line><span data-status-item>Simulation</span><span data-status-item><span role="status">Running slower than real time</span></span></div></section>
       <div id="editor-panel" style="overflow: auto">Preferences of this computer</div>`;
     const real = Element.prototype.getBoundingClientRect;
     // happy-dom has no layout: every element gets a box
