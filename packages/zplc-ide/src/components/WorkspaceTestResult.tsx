@@ -75,7 +75,7 @@ export function WorkspaceTestResult({
               <p className="min-w-0">
                 <span className="font-medium text-[var(--color-surface-200)]">{diagnostic.code}</span>
                 <span className="text-[var(--color-surface-400)]"> · {diagnostic.message}</span>
-                {diagnostic.path && <span className="block break-all text-[var(--color-surface-500)]">{diagnostic.path}</span>}
+                {diagnostic.path && <span className="block break-all text-[var(--text-tertiary)]">{diagnostic.path}</span>}
               </p>
             </div>
           ))}
@@ -237,7 +237,7 @@ function ScenarioPreview({
           {scenario.passed ? t('console.passed') : t('console.failed')}
         </span>
         <span className="text-[var(--color-surface-200)]">{scenario.id}</span>
-        <span className="break-all text-[var(--color-surface-500)]">{scenario.path}</span>
+        <span className="break-all text-[var(--text-tertiary)]">{scenario.path}</span>
         {scenario.truncated && <span className="text-[var(--color-surface-400)]">{t('console.previewTruncated')}</span>}
         <Button
           variant="secondary"
