@@ -8,6 +8,7 @@ import { itNative, itNativeLoopback, nativeRuntimeBinary } from '../cli/nativeRu
 import { compilerCompile, testsRun } from '../cli/toolApi';
 import { compileMultiTaskProject } from '../compiler';
 import { readWorkspace } from '../cli/workspace';
+import { scaleTime } from '../test/platformTime';
 import { resolveProgramSource } from '../utils/programSourceResolution';
 
 // Every example the Studio ships under projects/ has to validate against the shipped manifest schema, build with the
@@ -261,7 +262,7 @@ describe('bundled example projects', () => {
             expect(result.evidence.diagnostics).toEqual([]);
             expect(result.ok).toBe(true);
           },
-          30_000,
+          scaleTime(30_000),
         );
       }
     });
