@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
+  view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
   bindings of a plant map edited outside a scene edit, and closing the project or the window now asks about them.
 - `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
@@ -106,6 +108,14 @@ and version when the release is cut (see `RELEASING.md`).
 - In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
   PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
   lesson has a worked example that follows one car wash scan by scan.
+- A button label wider than its place, such as **Set up the provider in the preferences** in the Assistant or **Check
+  declared interlocks** in Tests, now wraps onto a second line instead of running out of the panel. The view switch
+  of the secondary sidebar (**Lesson**, **Inspector**, **Assistant**) and the row of lesson steps in the Guide wrap when
+  the sidebar is narrow, and the Guide's **Check** bar stays on screen at 1366 by 768. The Ladder
+  editor header moves **Fit to view** and **Add rung** under the program name when the editor is narrow.
+- In **Learn**, long module and lesson titles in the course outline wrap instead of ending in "…", long quiz
+  answers wrap inside their box, and the hint of an on/off switch sits under its label so the label is no longer
+  squeezed out of its row.
 - The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
   11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
   the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.

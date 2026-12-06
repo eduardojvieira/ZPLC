@@ -128,7 +128,7 @@ export default function FBDToolbox({ onInsert }: FBDToolboxProps) {
   };
 
   return (
-    <div className="zplc-visual-toolbox w-48 h-full border-r overflow-y-auto">
+    <div className="zplc-visual-toolbox w-[12rem] h-full border-r overflow-y-auto">
       {/* Header */}
       <div className="px-3 py-2 border-b border-[var(--border-color)] bg-[var(--color-surface-700)]">
         <span className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">{t('editors.fbd.blocks')}</span>

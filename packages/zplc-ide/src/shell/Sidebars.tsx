@@ -18,11 +18,14 @@ function SidebarFrame({
   kind,
   label,
   title,
+  bar,
   children,
 }: {
   kind: 'primary' | 'secondary';
   label: string;
   title: string;
+  /** The view switches above the body; they scroll with it. */
+  bar?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -41,7 +44,12 @@ function SidebarFrame({
       >
         {title}
       </h2>
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      {/* The body takes what the switches leave, so a body that fills its height (the Guide with its action bar, GDE-003) is not pushed
+        below the fold by them; a taller body still scrolls. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {bar}
+        <div className="min-h-0 flex-1">{children}</div>
+      </div>
     </aside>
   );
 }
@@ -101,21 +109,29 @@ export function PrimarySidebar() {
   const { shown, available } = useShownSecondaryView();
   const title = offered ? t(SECONDARY_VIEWS[shown].titleKey) : t(PRIMARY_VIEWS[view].titleKey);
   return (
-    <SidebarFrame kind="primary" label={t('shell.primary.label')} title={title}>
-      {compact && (
-        <div className="border-b border-[var(--color-surface-600)] px-3 py-1.5">
-          <ToggleGroup
-            label={t('shell.primary.secondaryView')}
-            value={offered ? 'secondary' : 'primary'}
-            onValueChange={(next) => setInPrimary(next === 'secondary')}
-            options={[
-              { value: 'primary', label: t(PRIMARY_VIEWS[view].titleKey) },
-              { value: 'secondary', label: t(SECONDARY_VIEWS[shown].titleKey) },
-            ]}
-          />
-        </div>
-      )}
-      {offered && <SecondarySwitch shown={shown} available={available} label={t('shell.secondary.view')} />}
+    <SidebarFrame
+      kind="primary"
+      label={t('shell.primary.label')}
+      title={title}
+      bar={
+        <>
+          {compact && (
+            <div className="border-b border-[var(--color-surface-600)] px-3 py-1.5">
+              <ToggleGroup
+                label={t('shell.primary.secondaryView')}
+                value={offered ? 'secondary' : 'primary'}
+                onValueChange={(next) => setInPrimary(next === 'secondary')}
+                options={[
+                  { value: 'primary', label: t(PRIMARY_VIEWS[view].titleKey) },
+                  { value: 'secondary', label: t(SECONDARY_VIEWS[shown].titleKey) },
+                ]}
+              />
+            </div>
+          )}
+          {offered && <SecondarySwitch shown={shown} available={available} label={t('shell.secondary.view')} />}
+        </>
+      }
+    >
       <ErrorBoundary region="Sidebar" resetKey={offered ? shown : view}>
         {offered ? <SecondaryBody view={shown} /> : <ActivityBody view={view} />}
       </ErrorBoundary>
@@ -131,8 +147,12 @@ export function SecondarySidebar() {
     void refreshAvailability();
   }, [refreshAvailability]);
   return (
-    <SidebarFrame kind="secondary" label={t('shell.secondary.label')} title={t(SECONDARY_VIEWS[shown].titleKey)}>
-      <SecondarySwitch shown={shown} available={available} label={t('shell.secondary.view')} />
+    <SidebarFrame
+      kind="secondary"
+      label={t('shell.secondary.label')}
+      title={t(SECONDARY_VIEWS[shown].titleKey)}
+      bar={<SecondarySwitch shown={shown} available={available} label={t('shell.secondary.view')} />}
+    >
       <ErrorBoundary region="Sidebar" resetKey={shown}>
         <SecondaryBody view={shown} />
       </ErrorBoundary>

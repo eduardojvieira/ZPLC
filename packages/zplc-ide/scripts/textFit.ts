@@ -7,7 +7,9 @@
  * - spill: text that runs out of its box, or out of an ancestor's box, into whatever is next to it;
  * - word: a word broken across two lines because its box is narrower than the word;
  * - control: a select, or a field's value or placeholder, wider than the room its padding and arrow leave (4 px of tolerance);
- * - scroll: a container that scrolls sideways, other than the deliberate scroll strips named by `scrollStrips` (selectors).
+ * - scroll: the page itself (the root element) wider than the window, or a container that scrolls sideways, other than the
+ *   deliberate scroll strips named by `scrollStrips` (selectors) and a pre or code block, which scrolls its code on its own
+ *   axis without pushing the page and takes the keyboard focus.
  *
  * Code editors and diagram canvases (Monaco, React Flow, SVG) are left out: they scroll and clip by design. Text that is
  * only for assistive technology, inside a closed <details>, or fully transparent is not shown, so it is not checked.
@@ -207,11 +209,15 @@ export function findTextOutOfBox(scrollStrips: string[]): string[] {
       );
   }
 
+  // The page itself scrolling sideways: the loop below covers the elements inside body only.
+  const page = document.documentElement;
+  if (page.clientWidth > 0 && page.scrollWidth > page.clientWidth)
+    problems.push(`scroll: the page is ${page.scrollWidth} px wide in ${page.clientWidth} px`);
   // Containers that scroll sideways: one pixel is enough for the window to draw a scrollbar.
   for (const element of document.querySelectorAll('body *')) {
     if (element.closest(SKIP) || !scrolls(style(element).overflowX)) continue;
     if (element.clientWidth === 0 || element.scrollWidth <= element.clientWidth || style(element).visibility !== 'visible') continue;
-    if (scrollStrips.some((strip) => element.matches(strip))) continue;
+    if (scrollStrips.some((strip) => element.matches(strip)) || element.matches('pre, code')) continue;
     problems.push(`scroll: ${name(element)} is ${element.scrollWidth} px wide in ${element.clientWidth} px`);
   }
   return [...new Set(problems)];

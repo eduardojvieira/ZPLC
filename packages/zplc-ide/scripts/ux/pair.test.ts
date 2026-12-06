@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -64,16 +64,35 @@ describe('the same capture before and after a correction (UXV-008)', () => {
       onlyBefore: ['c.gone--open--x'],
       onlyAfter: ['d.new--open--x'],
     });
-    const html = readFileSync(join(out, 'pair.html'), 'utf8');
+    const html = readFileSync(join(out, 'pair-01.html'), 'utf8');
     expect(html.indexOf('b.changed--open--x')).toBeLessThan(html.indexOf('a.same--open--x'));
     expect(html).toContain('before/b.changed--open--x.png');
     expect(html).toContain('after/b.changed--open--x.png');
     expect(html).toMatch(/changed[^<]*16 pixels/);
-    expect(html).toContain('c.gone--open--x');
-    expect(html).toContain('d.new--open--x');
+    const index = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(index).toContain('c.gone--open--x');
+    expect(index).toContain('d.new--open--x');
     expect(existsSync(join(out, 'before', 'a.same--open--x.png'))).toBe(true);
     expect(existsSync(join(out, 'after', 'b.changed--open--x.png'))).toBe(true);
     expect(existsSync(join(out, '.uxv-out'))).toBe(true);
+  });
+
+  test('UXV-008 a pair sheet holds at most 8 pictures (4 pairs), and one index links every sheet in order', () => {
+    const root = join(mkdtempSync(join(tmpdir(), 'uxv-pair-')), '.cache');
+    const names = Array.from({ length: 9 }, (_, at) => `p${at}.x--open--x`);
+    run(join(root, 'before'), Object.fromEntries(names.map((name) => [name, 100])));
+    run(join(root, 'after'), Object.fromEntries(names.map((name) => [name, 120])));
+    const out = join(root, 'pair');
+
+    pairRuns(join(root, 'before'), join(root, 'after'), out);
+
+    const sheets = readdirSync(out)
+      .filter((file) => /^pair-\d+\.html$/.test(file))
+      .sort();
+    expect(sheets).toEqual(['pair-01.html', 'pair-02.html', 'pair-03.html']);
+    for (const sheet of sheets) expect(readFileSync(join(out, sheet), 'utf8').match(/<img /g)!.length).toBeLessThanOrEqual(8);
+    const links = [...readFileSync(join(out, 'index.html'), 'utf8').matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    expect(links).toEqual(sheets);
   });
 
   test('UXV-008 the output folder follows the safety rule of capture.ts', () => {
