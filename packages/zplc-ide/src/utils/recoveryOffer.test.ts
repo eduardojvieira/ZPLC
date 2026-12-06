@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { formatKeptAt, offerRows } from './recoveryOffer';
+import { formatKeptAt, keptAtLine, offerRows } from './recoveryOffer';
 
 const entry = (path: string, content: string, savedAt = 1_700_000_000_000) => ({ path, content, savedAt });
 
@@ -36,8 +36,28 @@ describe('the offer to restore modified files after a crash (IDE-006)', () => {
     const noon = new Date(2026, 9, 10, 12, 5, 0).getTime();
     const sameDay = new Date(2026, 9, 10, 9, 41, 0).getTime();
     const earlier = new Date(2026, 9, 8, 9, 41, 0).getTime();
-    expect(formatKeptAt(sameDay, noon)).toMatch(/9:41|09:41/);
-    expect(formatKeptAt(sameDay, noon)).not.toMatch(/2026/);
-    expect(formatKeptAt(earlier, noon)).toMatch(/2026/);
+    expect(formatKeptAt(sameDay, 'en', noon)).toMatch(/9:41|09:41/);
+    expect(formatKeptAt(sameDay, 'en', noon)).not.toMatch(/2026/);
+    expect(formatKeptAt(earlier, 'en', noon)).toMatch(/2026/);
+    expect(formatKeptAt(earlier, 'en', noon)).toMatch(/Oct/);
+  });
+
+  it('writes the date in the language of the application, not in the language of the host (UXV F-061)', () => {
+    const noon = new Date(2026, 11, 6, 12, 5, 0).getTime();
+    const earlier = new Date(2026, 11, 4, 5, 46, 0).getTime();
+    const spanish = formatKeptAt(earlier, 'es', noon);
+    expect(spanish).toMatch(/dic/);
+    expect(spanish).not.toMatch(/Dec|AM|PM/);
+    expect(formatKeptAt(new Date(2026, 11, 6, 9, 41, 0).getTime(), 'es', noon)).toMatch(/9:41/);
+  });
+
+  it('names a time of the same day "at" and an earlier date "on", in each language (UXV F-061)', () => {
+    const noon = new Date(2026, 11, 6, 12, 5, 0).getTime();
+    const sameDay = new Date(2026, 11, 6, 9, 41, 0).getTime();
+    const earlier = new Date(2026, 11, 4, 5, 46, 0).getTime();
+    expect(keptAtLine('src/main.st', sameDay, 'es', noon)).toMatch(/^src\/main\.st · conservado a las 9:41$/);
+    expect(keptAtLine('src/main.st', earlier, 'es', noon)).toMatch(/^src\/main\.st · conservado el 4 dic 2026, 5:46$/);
+    expect(keptAtLine('src/main.st', sameDay, 'en', noon)).toMatch(/^src\/main\.st · kept at 9:41\sAM$/);
+    expect(keptAtLine('src/main.st', earlier, 'en', noon)).toMatch(/^src\/main\.st · kept on Dec 4, 2026, 5:46\sAM$/);
   });
 });

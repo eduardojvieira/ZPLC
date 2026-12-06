@@ -85,4 +85,33 @@ describe('Controller view (UX-011, UX-018) in a DOM', () => {
       emit.notifyConnectionChange(false);
     });
   });
+
+  it('writes the time of the last update in the language of the application (UXV F-061)', async () => {
+    dom.render(<ControllerView />, { locale: 'es' });
+    await dom.act(async () => {
+      emit.notifyConnectionChange(true);
+      emit.notifySystemInfo(INFO);
+      emit.notifyStatus(STATUS);
+    });
+    const spanish = new Intl.DateTimeFormat('es', { timeStyle: 'medium' }).format(new Date());
+    const updated = dom.screen.getByText((text) => text.startsWith('Actualizado ')).textContent ?? '';
+    expect(updated).not.toMatch(/AM|PM/);
+    expect(updated.length).toBe(`Actualizado ${spanish}`.length);
+    await dom.act(async () => {
+      emit.notifyConnectionChange(false);
+    });
+  });
+
+  it('keeps the English time of the last update (UXV F-061)', async () => {
+    dom.render(<ControllerView />);
+    await dom.act(async () => {
+      emit.notifyConnectionChange(true);
+      emit.notifySystemInfo(INFO);
+      emit.notifyStatus(STATUS);
+    });
+    expect(dom.screen.getByText((text) => text.startsWith('Updated ')).textContent).toMatch(/^Updated \d{1,2}:\d\d:\d\d (AM|PM)$/);
+    await dom.act(async () => {
+      emit.notifyConnectionChange(false);
+    });
+  });
 });

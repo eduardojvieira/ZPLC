@@ -400,6 +400,7 @@ export const baseEn = {
   'recovery.title': 'Recover unsaved changes',
   'recovery.intro': `${PRODUCT_NAME} did not close properly last time. These files had changes that were not saved. Restore puts the changes back in the editor, still unsaved; Discard removes them.`,
   'recovery.keptAt': '{path} · kept at {time}',
+  'recovery.keptOn': '{path} · kept on {date}',
   'recovery.discardLabel': 'Discard {name}',
   'recovery.restore': 'Restore',
   'recovery.restoreLabel': 'Restore {name}',

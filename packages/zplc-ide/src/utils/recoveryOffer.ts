@@ -3,6 +3,9 @@
  * Pure: the component reads the files and does the restoring.
  */
 import type { RecoveryEntry } from '../../electron/recoveryStoreProtocol';
+import type { Locale } from '../i18n/locale';
+import { translate } from '../i18n/translate';
+import { formatTime } from '../i18n/vocabulary';
 
 export interface OfferRow {
   path: string;
@@ -33,13 +36,21 @@ export function offerRows(entries: readonly RecoveryEntry[], disk: ReadonlyMap<s
   return { rows, drop };
 }
 
-/** The clock time of a moment on the same day as `now`, the date and time of an earlier one. */
-export function formatKeptAt(savedAt: number, now: number = Date.now()): string {
+const isSameDay = (moment: Date, today: Date) =>
+  moment.getFullYear() === today.getFullYear() && moment.getMonth() === today.getMonth() && moment.getDate() === today.getDate();
+
+/** The clock time of a moment on the same day as `now`, the date and time of an earlier one, in the app's `locale`. */
+export function formatKeptAt(savedAt: number, locale: Locale, now: number = Date.now()): string {
   const moment = new Date(savedAt);
-  const today = new Date(now);
-  const sameDay =
-    moment.getFullYear() === today.getFullYear() && moment.getMonth() === today.getMonth() && moment.getDate() === today.getDate();
-  return sameDay
-    ? moment.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : moment.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return isSameDay(moment, new Date(now))
+    ? new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(moment)
+    : formatTime(moment, locale);
+}
+
+/** The line under a file name: where it is and when its content was kept, "at" a time of today and "on" an earlier date. */
+export function keptAtLine(path: string, savedAt: number, locale: Locale, now: number = Date.now()): string {
+  const time = formatKeptAt(savedAt, locale, now);
+  return isSameDay(new Date(savedAt), new Date(now))
+    ? translate(locale, 'recovery.keptAt', { path, time })
+    : translate(locale, 'recovery.keptOn', { path, date: time });
 }
