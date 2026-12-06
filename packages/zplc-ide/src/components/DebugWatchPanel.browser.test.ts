@@ -69,3 +69,24 @@ describe('the Watch list with a force held (F-092)', () => {
     });
   }
 });
+
+// A forced value says so in text after it (UX-009); the word came from the style sheet, in English whatever the language.
+describe('the word after a forced Watch value speaks the language of the interface', () => {
+  for (const [locale, word] of [
+    ['en', ' (forced)'],
+    ['es', ' (forzado)'],
+  ] as const) {
+    test(`the forced value of Start ends with "${word}" in ${locale}`, async () => {
+      const app = await browserApp();
+      await app.open({ name: 'main.st', language: 'ST', content: ST }, locale);
+      await app.eval(SEED);
+      await app.until('the forced row', `document.querySelector('[data-forced="true"]') !== null`);
+      const after = await app.eval<string>(
+        `(() => { const value = document.querySelector('[data-forced="true"]'); const content = getComputedStyle(value, '::after').content; ` +
+          `return content.replace(/attr\\(([\\w-]+)\\)/g, (_, name) => JSON.stringify(value.getAttribute(name) ?? '')); })()`,
+      );
+      // the computed content is a list of strings; joined, it is the text the value shows after it
+      expect([...after.matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)].map((part) => part[1]).join('')).toBe(word);
+    });
+  }
+});
