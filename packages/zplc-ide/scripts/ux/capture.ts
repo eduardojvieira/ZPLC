@@ -472,7 +472,7 @@ export function sheet(area: string, captures: CaptureRecord[]): string {
 }
 
 /** The editor tabs, the layout and the results panel of the open workbench, to go back to before each surface. */
-const BASELINE = `(async () => {
+export const BASELINE = `(async () => {
   const { useShellLayout } = await import('/src/store/useShellLayout.ts');
   const { useIDEStore } = await import('/src/store/useIDEStore.ts');
   const plain = (state) => Object.fromEntries(Object.entries(state).filter(([, value]) => typeof value !== 'function'));
@@ -483,7 +483,7 @@ const BASELINE = `(async () => {
     console: { activeConsoleTab: ide.activeConsoleTab, isConsoleCollapsed: ide.isConsoleCollapsed },
   };
 })()`;
-const RESET = (baseline: unknown) => `(async (baseline) => {
+export const RESET = (baseline: unknown) => `(async (baseline) => {
   const { useShellLayout } = await import('/src/store/useShellLayout.ts');
   const { useIDEStore } = await import('/src/store/useIDEStore.ts');
   // close every editor tab the open workbench did not have, with the close button beside it

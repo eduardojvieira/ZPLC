@@ -150,6 +150,14 @@ describe('the measured defects of a capture (UXV-004)', () => {
     expect(detectors.offscreen!(clean, catalogs)).toEqual([]);
   });
 
+  test('UXV-004 a control the page scrolls to vertically is not offscreen; past the page or sideways it still is', () => {
+    // a document 3200 px tall in a 900 px window: the window scrolls down to every control in it
+    const site = page([button(10, 2500), button(10, 890), button(10, 3300), button(1500, 2500)], { page: { top: 0, height: 3200 } });
+    expect(detectors.offscreen!(site, catalogs).map((d) => d.where)).toEqual(['button@10,3300', 'button@1500,2500']);
+    // the app's window does not scroll: below it is offscreen, as before
+    expect(detectors.offscreen!(page([button(10, 2500)]), catalogs).map((d) => d.where)).toEqual(['button@10,2500']);
+  });
+
   test('UXV-004 a message key on screen is a defect', () => {
     const leaked = page([element({ name: 'h2', text: 'welcome.open.title' }), element({ name: 'p', text: 'Saved main.st' })]);
     expect(detectors.messageKey!(leaked, catalogs).map((d) => [d.where, d.detail])).toEqual([['h2', 'welcome.open.title']]);
@@ -252,6 +260,34 @@ describe('the measured defects of a capture (UXV-004)', () => {
       page([element({ name: 'tbody > tr > td', text: 'Trigger' })], { locale: 'es' }),
     );
     expect(record.defects.filter((defect) => defect.kind === 'wrong-language')).toEqual([]);
+  });
+
+  test("UXV-007 the program, POU and file names of a lesson's projects are identifiers, in the app's chrome too", () => {
+    // src/Rack.st, PROGRAM Rack
+    expect(lessonIdentifiers('st-while-repeat').has('Rack')).toBe(true);
+    const placeBar = 'nav[aria-label="Ubicación del documento"][data-place-bar] > span > button[data-command]';
+    const record = (surface: string) =>
+      captureRecord(
+        `${surface}.reading--1440x900-light-es`,
+        surface,
+        'shown',
+        { width: 1440, height: 900, theme: 'light', locale: 'es', density: 'comfortable' },
+        page(
+          [
+            element({ name: placeBar, text: 'Rack' }),
+            element({ name: 'div[data-reading-page] > p0', text: '— High level from 75 percent.' }),
+            element({ name: 'div[data-reading-page] > p1', text: 'Lift with stacking: 0 elementos en la planta. Emitidos: 0.' }),
+          ],
+          { locale: 'es' },
+        ),
+      ).defects.filter((defect) => defect.kind === 'wrong-language');
+    // real English prose is still reported
+    expect(record('lesson.st-while-repeat').map((defect) => defect.where)).toEqual([
+      'div[data-reading-page] > p0',
+      'div[data-reading-page] > p1',
+    ]);
+    // a lesson without that name: the chrome's "Rack" is the English label
+    expect(record('lesson.capstone-packing-station').map((defect) => defect.where)).toContain(placeBar);
   });
 
   test('UXV-004 text contrast under 4.5 to 1, or under 3 to 1 for large text, is a defect', () => {
