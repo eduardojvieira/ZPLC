@@ -31,7 +31,8 @@ describe('the notification stack (UXV F-041)', () => {
         `(() => { const stack = document.querySelector('[data-notification]').closest('section').getBoundingClientRect(); ` +
           `const actions = document.querySelector('[role="toolbar"][aria-label="Editor group actions"]'); ` +
           `return [...actions.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < ` +
-          `stack.right && r.right > stack.left && r.top < stack.bottom && r.bottom > stack.top; }).map((b) => b.getAttribute('aria-label')); })()`,
+          `stack.right && r.right > stack.left && r.top < stack.bottom && r.bottom > stack.top; })` +
+          `.map((b) => b.getAttribute('aria-label')); })()`,
       );
       expect(covered).toEqual([]);
     });
