@@ -79,7 +79,7 @@ function HoldControl({ row, disabled, onHold }: { row: FaceplateInputRow; disabl
       size="sm"
       disabled={disabled}
       aria-pressed={held}
-      aria-label={t('faceplate.holdLabel', { name: row.input.name })}
+      aria-label={t('faceplate.holdLabel', { name: row.input.path })}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture?.(event.pointerId);
         change(true);
@@ -128,7 +128,7 @@ function NumberControl({ row, disabled, onSet }: { row: FaceplateInputRow; disab
           value={shown}
           disabled={disabled}
           className="w-28"
-          aria-label={t('faceplate.sliderLabel', { name: row.input.name })}
+          aria-label={t('faceplate.sliderLabel', { name: row.input.path })}
           onChange={(event) => {
             const next = Number(event.target.value);
             setDragged(next);
@@ -141,7 +141,7 @@ function NumberControl({ row, disabled, onSet }: { row: FaceplateInputRow; disab
         value={draft}
         placeholder={row.value === null ? '' : String(row.value)}
         disabled={disabled}
-        aria-label={t('faceplate.valueOf', { name: row.input.name })}
+        aria-label={t('faceplate.valueOf', { name: row.input.path })}
         className="w-24 tabular-nums"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -152,7 +152,7 @@ function NumberControl({ row, disabled, onSet }: { row: FaceplateInputRow; disab
         variant="ghost"
         size="sm"
         disabled={disabled || draft.trim() === ''}
-        aria-label={t('faceplate.setName', { name: row.input.name })}
+        aria-label={t('faceplate.setName', { name: row.input.path })}
         onClick={submit}
       >
         {t('faceplate.set')}
@@ -214,7 +214,7 @@ function InputRow({
               role="switch"
               aria-checked={row.value === true}
               disabled={locked || unread}
-              aria-label={t('faceplate.switchLabel', { name: input.name, state: literal(row.value === true) })}
+              aria-label={t('faceplate.switchLabel', { name: input.path, state: literal(row.value === true) })}
               onClick={() => onSet(input, row.value !== true)}
             >
               {row.value === true ? t('faceplate.setFalse') : t('faceplate.setTrue')}
@@ -242,7 +242,7 @@ function InputRow({
       </td>
       <td className={CELL} data-label={t('faceplate.colForce')}>
         <Checkbox
-          label={t('faceplate.forceLabel', { name: input.name })}
+          label={t('faceplate.forceLabel', { name: input.path })}
           hideLabel
           checked={row.forced}
           disabled={disabled || !row.forceable || row.value === null}
