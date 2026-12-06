@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { runConditions, type ConditionRun } from './capture';
+import { runConditions, runConditionsOf, type ConditionRun } from './capture';
 import { captureRecord, conditionName, conditionsFor, manifestText, type Condition } from './manifest';
 
 const conditions = conditionsFor({ id: 'dialog.palette', area: 'Dialogs', states: ['normal'], reachedBy: [] }).slice(0, 3);
@@ -25,5 +25,14 @@ describe('a capture run over the conditions of D-36 (UXV-003)', () => {
 
     const manifest = JSON.parse(manifestText(result.captures, [], result.failedConditions)) as { failedConditions: unknown };
     expect(manifest.failedConditions).toEqual(result.failedConditions);
+  });
+
+  test('UXV-003 a run of the documentation site alone keeps the conditions of D-36 of its pages, the dark ones included', () => {
+    const home = { id: 'site.home', area: 'Outside Studio', states: ['English', 'Spanish', 'light', 'dark', 'narrow'], reachedBy: [] };
+    const names = runConditionsOf([home], false).map(conditionName);
+    expect(names).toContain('1440x900-dark-en');
+    expect(names).toContain('1440x900-high-contrast-en');
+    // only lessons: just the conditions a lesson is captured in, as before
+    expect(runConditionsOf([], false).map(conditionName)).toEqual(['1440x900-light-en', '1440x900-light-es', '1024x768-light-es']);
   });
 });

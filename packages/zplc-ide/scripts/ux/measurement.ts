@@ -60,15 +60,22 @@ export interface ElementMeasure {
 
 export interface Measurement {
   viewport: { width: number; height: number };
+  /**
+   * The span the window scrolls over, from the top of the window: a document taller than the window (the docs site) reaches from
+   * `top` to `top + height`. Absent where the page does not scroll; the manifest reads it for `site.*` surfaces only (the app's
+   * window is judged by the window even when its root overflows).
+   */
+  page?: { top: number; height: number };
   locale: 'en' | 'es';
   elements: ElementMeasure[];
   /** The lines of `textFit.findTextOutOfBox` for the same page: clip, spill, word, control and scroll. */
   textOutOfBox: string[];
   /**
    * The 3D view, when the capture shows it: the canvas, and the box the opening camera draws the whole scene in. Null when the
-   * capture has no 3D view, `unmeasured` when it has one but the page does not say where the scene is drawn.
+   * capture has no 3D view, `unmeasured` when it has one but the page does not say where the scene is drawn; `bounds` is null for
+   * an empty scene (nothing to hold).
    */
-  scene: { canvas: Rect; bounds: Rect } | null | 'unmeasured';
+  scene: { canvas: Rect; bounds: Rect | null } | null | 'unmeasured';
 }
 
 export interface CollectOptions {
@@ -300,18 +307,29 @@ export function collectMeasurement(options: CollectOptions, clippersOf: (box: El
     else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
-  // ponytail: the 3D view does not say where it draws the scene yet; a product hook (a data attribute with the projected box)
-  // turns `unmeasured` into the measure the framing detector judges.
+  // where the 3D view draws the whole scene: the capture writes it on the canvas before it measures (sceneBounds.ts); without it the
+  // scene is `unmeasured`
   const plant = document.querySelector('[data-plant-canvas]');
   let scene: Measurement['scene'] = null;
   if (plant && shown(plant)) {
     const bounds = plant.getAttribute('data-plant-scene-bounds');
     const box = plant.getBoundingClientRect();
-    const parsed = bounds ? (JSON.parse(bounds) as Rect) : null;
-    scene = parsed
-      ? { canvas: { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) }, bounds: parsed }
-      : 'unmeasured';
+    scene =
+      bounds === null
+        ? 'unmeasured'
+        : {
+            canvas: { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) },
+            bounds: JSON.parse(bounds) as Rect | null,
+          };
   }
 
-  return { viewport: { width: innerWidth, height: innerHeight }, locale: options.locale, elements, scene };
+  const root = document.scrollingElement ?? document.documentElement;
+  const scrollsDown = !['hidden', 'clip'].includes(style(root).overflowY) && root.scrollHeight > innerHeight;
+  return {
+    viewport: { width: innerWidth, height: innerHeight },
+    ...(scrollsDown ? { page: { top: round(-root.scrollTop), height: root.scrollHeight } } : {}),
+    locale: options.locale,
+    elements,
+    scene,
+  };
 }

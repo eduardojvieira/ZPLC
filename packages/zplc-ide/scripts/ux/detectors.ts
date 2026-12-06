@@ -10,7 +10,8 @@
  *                      and the arrow, by more than 4 px
  *   overlap            the visible parts of two controls cross by more than 1 px each way, unless one is inside the other or
  *                      only one of them is in an open modal
- *   offscreen          the part of a control its clippers let show is not wholly inside the window
+ *   offscreen          the part of a control its clippers let show is not wholly inside the window; below or above it, a page
+ *                      that scrolls (the docs site) reaches it by scrolling, so there it must be inside the page's height
  *
  * overlap, offscreen, control, contrast and focus judge only what a person can see and reach: an element under a modal or another
  * element, in an inert subtree (`blocked`), or that its clippers and the window hide, is left out and listed under `unchecked` in
@@ -20,7 +21,8 @@
  *                      code, kbd or samp (identifiers, keys, program output) is not prose and is not checked (Monaco is not
  *                      measured at all). A short text (up to 3 words) is a label: it is judged whole, as it reads, except
  *                      that one equal to an identifier the lesson declares (identifiers.ts) is that identifier when it is
- *                      in the lesson's reading or a lesson table; in the app's chrome it is a label. In a sentence (4 words
+ *                      in the lesson's reading or a lesson table; in the app's chrome it is a label, except a program, POU or
+ *                      file name of the lesson's projects in the place bar or an editor tab (`Rack` of src/Rack.st). In a sentence (4 words
  *                      or more) a declared identifier and an ALL-CAPS or CamelCase token are words of neither language: they
  *                      are taken out of the sentence and of the catalogue's strings alike before the two are compared
  *   contrast           under 4.5 to 1, or 3 to 1 for text of 24 px, or 18.66 px and bold; a disabled control is exempt (WCAG 1.4.3)
@@ -54,7 +56,13 @@ export interface Defect {
 
 export type Catalogs = Record<'en' | 'es', Readonly<Record<string, string>>>;
 
-type Detector = (measurement: Measurement, catalogs: Catalogs, identifiers?: ReadonlySet<string>) => Defect[];
+type Detector = (
+  measurement: Measurement,
+  catalogs: Catalogs,
+  identifiers?: ReadonlySet<string>,
+  /** The program, POU and file names of the lesson (identifiers.ts lessonNames): names wherever they show. */
+  names?: ReadonlySet<string>,
+) => Defect[];
 
 /** Pixels a box may differ by before it counts: subpixel layout rounds both ways. */
 const TOLERANCE = 1;
@@ -168,8 +176,10 @@ const overlap: Detector = (measurement) => {
   return found;
 };
 
-const offscreen: Detector = ({ elements, viewport }) =>
-  elements
+const offscreen: Detector = ({ elements, viewport, page }) => {
+  const top = page ? Math.min(0, page.top) : 0;
+  const bottom = page ? Math.max(viewport.height, page.top + page.height) : viewport.height;
+  return elements
     .filter(({ control, blocked, rect, clip }) => {
       if (!control || blocked) return false;
       // a clipper as large as the window is the page's frame: past it is outside the window, which is what this judges
@@ -178,9 +188,9 @@ const offscreen: Detector = ({ elements, viewport }) =>
       if (!part) return false; // its scroller hides it
       return (
         part.x < -TOLERANCE ||
-        part.y < -TOLERANCE ||
+        part.y < top - TOLERANCE ||
         part.x + part.width > viewport.width + TOLERANCE ||
-        part.y + part.height > viewport.height + TOLERANCE
+        part.y + part.height > bottom + TOLERANCE
       );
     })
     .map(({ name, rect }) => ({
@@ -188,6 +198,7 @@ const offscreen: Detector = ({ elements, viewport }) =>
       where: name,
       detail: `at ${rect.x},${rect.y} size ${rect.width} by ${rect.height} in a ${viewport.width} by ${viewport.height} window`,
     }));
+};
 
 /** A file name or a domain ends in one of these, which a message key never does. */
 const FILE_END = /^(st|il|ld|fbd|sfc|json|md|txt|png|svg|ts|tsx|js|csv|exe|dmg|zip|com|org|net|io|dev|html|css|yml|yaml|zplc)$/i;
@@ -277,8 +288,11 @@ const ancestry = (elements: ElementMeasure[], element: ElementMeasure): ElementM
 const inLessonContent = (elements: ElementMeasure[], element: ElementMeasure) =>
   ['td', 'th'].includes(tagOf(element)) ||
   ancestry(elements, element).some(({ name }) => /\[data-(reading-page|reading-block|learn-reading)\b/.test(name));
+/** Where the app's chrome shows a program or file name as a name: the place bar and the editor tabs. */
+const showsNames = (elements: ElementMeasure[], element: ElementMeasure) =>
+  ancestry(elements, element).some(({ name }) => /\[data-place-bar\]|#editor-tab-/.test(name));
 const NO_IDENTIFIERS: ReadonlySet<string> = new Set();
-const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) => {
+const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers, names = NO_IDENTIFIERS) => {
   const raw = foreign(catalogs, locale);
   const words = identifiers ?? NO_IDENTIFIERS;
   const own = new Set(Object.values(catalogs[locale]).map((value) => value.trim()));
@@ -286,8 +300,14 @@ const wrongLanguage: Detector = ({ elements, locale }, catalogs, identifiers) =>
   const isForeign = (element: ElementMeasure) => {
     const { text } = element;
     if (!matches(raw, text)) return false;
-    // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content
-    if (text.trim().split(/\s+/).length < 4) return !(words.has(text.trim()) && inLessonContent(elements, element));
+    // a label is judged whole, unless it is the lesson's own identifier shown in the lesson's content, or a program or file name
+    // where the app shows names (the place bar, an editor tab)
+    const label = text.trim();
+    if (label.split(/\s+/).length < 4)
+      return !(
+        (names.has(label) && showsNames(elements, element)) ||
+        ((words.has(label) || names.has(label)) && inLessonContent(elements, element))
+      );
     // a sentence: compared again without the words of neither language, on both sides
     return matches(foreign(catalogs, locale, words), neutral(text, words));
   };
@@ -340,7 +360,7 @@ const holds = (outer: Rect, inner: Rect) =>
   inner.x + inner.width <= outer.x + outer.width + TOLERANCE &&
   inner.y + inner.height <= outer.y + outer.height + TOLERANCE;
 const sceneFraming: Detector = ({ scene }) =>
-  scene && scene !== 'unmeasured' && !holds(scene.canvas, scene.bounds)
+  scene && scene !== 'unmeasured' && scene.bounds && !holds(scene.canvas, scene.bounds)
     ? [
         {
           kind: 'scene-framing',
@@ -370,9 +390,11 @@ export function detectDefects(
   catalogs: Catalogs = { en, es },
   /** The identifiers of the lesson on screen (identifiers.ts), for wrong-language. */
   identifiers?: ReadonlySet<string>,
+  /** Its program, POU and file names (identifiers.ts lessonNames), which are names in the app's chrome too. */
+  names?: ReadonlySet<string>,
 ): Defect[] {
   const key = (defect: Defect) => `${defect.kind}\u0000${defect.where}\u0000${defect.detail}`;
   return Object.values(detectors)
-    .flatMap((detect) => detect(measurement, catalogs, identifiers))
+    .flatMap((detect) => detect(measurement, catalogs, identifiers, names))
     .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
