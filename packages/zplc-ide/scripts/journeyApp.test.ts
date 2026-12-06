@@ -71,21 +71,21 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
       closest: () => ({ querySelector: () => (folded ? {} : null) }),
     }),
   });
-  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as string;
+  const read = (document: unknown) => new Function('document', `return ${EDITOR_TEXT};`)(document) as Promise<string>;
 
   test('needs no module of the development server', () => {
     expect(packagedRefusal({ expression: EDITOR_TEXT })).toBeUndefined();
   });
 
-  test('gives the rendered lines in their order, with plain spaces', () => {
-    expect(read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
+  test('gives the rendered lines in their order, with plain spaces', async () => {
+    expect(await read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
   });
 
-  test('refuses an editor that scrolls, whose hidden lines are not rendered', () => {
-    expect(() => read(page(true))).toThrow('scrolls');
+  test('refuses an editor that scrolls, whose hidden lines are not rendered', async () => {
+    await expect(read(page(true))).rejects.toThrow('scrolls');
   });
 
-  test('refuses an editor with a folded region, whose folded lines are not rendered', () => {
-    expect(() => read(page(false, true))).toThrow('folded');
+  test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
+    await expect(read(page(false, true))).rejects.toThrow('folded');
   });
 });

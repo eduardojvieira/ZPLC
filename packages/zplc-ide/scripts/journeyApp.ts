@@ -335,6 +335,8 @@ async function connectApp(
   const app: App = {
     cdp: page,
     answer: (folder) => {
+      if (answerFile === undefined && packagedProfile === undefined)
+        throw new Error('This packaged application was launched without journey options: it has no folder dialog hook');
       if (answerFile === undefined) answered = { folder };
       else writeFileSync(answerFile, folder ?? '');
     },
