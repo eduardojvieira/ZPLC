@@ -3,10 +3,13 @@
  *
  *   ZPLC_JOURNEY_LOCALE=en|es       the language the person works in; English when unset
  *
- * Under es the person first switches the language in Preferences, as a person does, and from then on finds every control and reads
+ * Under es the person first switches the language in Preferences (on the Welcome screen, before any project, so that nothing on screen
+ * was written in English first), as a person does, and from then on finds every control and reads
  * every expected text through the catalogue of that language (src/i18n, read here on the runner side: nothing is imported into the
  * page). The steps are those of support.ts, which names its controls in English.
  */
+import { en } from '../../src/i18n/en';
+import { es } from '../../src/i18n/es';
 import { translate } from '../../src/i18n/translate';
 import { button, css, type App } from '../journeyApp';
 import { chooseOption } from '../journeyKeys';
@@ -23,21 +26,55 @@ export function journeyLocale(env: Record<string, string | undefined> = process.
   return wanted;
 }
 
-/** True when `text` holds `template` of the catalogue with each `{marker}` filled by some text. */
-export function matchesTemplate(text: string, template: string): boolean {
-  const pattern = template
+const templatePattern = (template: string) =>
+  template
     .split(/\{\w+\}/)
     .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('.+?');
-  return new RegExp(pattern).test(text);
+
+/** True when `text` holds `template` of the catalogue with each `{marker}` filled by some text. */
+export function matchesTemplate(text: string, template: string): boolean {
+  return new RegExp(templatePattern(template)).test(text);
 }
+
+/**
+ * The catalogue keys of a language whose text, its `{markers}` filled, is the whole of `text`: the most specific ones, those with the
+ * most words of their own (a template that is all markers matches any text).
+ */
+export function keysOf(text: string, locale: JourneyLocale): string[] {
+  const catalogue: Readonly<Record<string, string>> = locale === 'es' ? es : en;
+  const own = (key: string) => catalogue[key]!.replace(/\{\w+\}/g, '').length;
+  const found = Object.keys(catalogue).filter(
+    // a template whose own text has no letter (`{date}, {time}`) says nothing of the language
+    (key) =>
+      /\p{L}/u.test(catalogue[key]!.replace(/\{\w+\}/g, '')) && new RegExp(`^${templatePattern(catalogue[key]!)}$`).test(text.trim()),
+  );
+  const most = Math.max(0, ...found.map(own));
+  return found.filter((key) => own(key) === most);
+}
+
+/**
+ * Runs in the page (injected as source): the program at `path` is the selected document and its editor has finished loading, its
+ * lines shown (a text program) or its diagram editor shown, and no "Loading editor" status left in the editor area.
+ */
+export function editorLoaded(root: Document, path: string): boolean {
+  const tab = root.getElementById(`editor-tab-file:${path}`);
+  if (tab?.getAttribute('aria-selected') !== 'true' || root.querySelector('#editor-panel > [role="status"]')) return false;
+  if (/\.json$/i.test(path)) return root.querySelector('[data-ld-toolbox], [data-ld-rung-id], .react-flow') !== null;
+  return [...root.querySelectorAll('.monaco-editor .view-line')].some(
+    (line) => !line.closest('.monaco-diff-editor') && (line.textContent ?? '').trim() !== '',
+  );
+}
+
+/** How long a person waits for an editor to load before it is a finding of the product. */
+export const EDITOR_LOAD_MS = 30_000;
 
 export interface Persona {
   /** The language of the run. */
   readonly locale: JourneyLocale;
   /** A text of the catalogue in the language the interface shows now: English until the person switched it. */
   ui: Ui;
-  /** Under es, opens Preferences from the palette and chooses Español; under en it does nothing. */
+  /** Under es, opens Preferences (from the Welcome screen, or from the palette) and chooses Español; under en it does nothing. */
   speakChosenLanguage(): Promise<void>;
   /** Runs a command from the palette by its title in the language shown. */
   palette(command: string, titleKey: Key): Promise<void>;
@@ -57,7 +94,9 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
     palette,
     async speakChosenLanguage() {
       if (locale === shown) return;
-      await palette('file.preferences', 'command.file.preferences');
+      const welcome = await app.visible(css('[data-welcome-preferences]'));
+      if (welcome) await app.click(css('[data-welcome-preferences]'), 'Preferences on the Welcome screen');
+      else await palette('file.preferences', 'command.file.preferences');
       await app.until('the language of Preferences', async () => (await app.visible(css('[data-setting="language"]'))) || undefined);
       await chooseOption(app, '[data-setting="language"]', translate(locale, `preferences.language.${locale}`));
       const heading = translate(locale, 'preferences.heading');
@@ -67,6 +106,9 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
           (await app.eval<string>(`document.querySelector('#app-preferences-heading')?.textContent ?? ''`)) === heading || undefined,
       );
       shown = locale;
+      if (!welcome) return;
+      await app.click(css('[data-preferences-back]'), 'Back to the Welcome screen');
+      await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
     },
     async openFolder(folder) {
       app.answer(folder);
@@ -87,10 +129,17 @@ export function persona(app: App, locale: JourneyLocale = journeyLocale()): Pers
       // a file that is already open shows its tab again when another document (Preferences) took the editor area
       const openTab = css(`[id="editor-tab-file:${path}"]`);
       if (await app.visible(openTab)) await app.click(openTab, `the tab of ${path}`);
-      await app.until(
-        `${path} to be the open document`,
-        async () => (await app.eval<boolean>(`${openTab}?.getAttribute('aria-selected') === 'true'`)) || undefined,
-      );
+      // open means loaded: the program shown and no "Loading editor"; still loading after 30 s is a finding of the product
+      await app
+        .until(
+          `the editor of ${path} to finish loading`,
+          async () => (await app.eval<boolean>(`(${editorLoaded.toString()})(document, ${JSON.stringify(path)})`)) || undefined,
+          EDITOR_LOAD_MS,
+        )
+        .catch(async (error: Error) => {
+          const still = await app.eval<string>(`document.querySelector('#editor-panel')?.innerText.slice(0, 200) ?? 'no editor area'`);
+          throw new Error(`${error.message}: after ${EDITOR_LOAD_MS / 1000} s the editor area shows ${JSON.stringify(still)}`);
+        });
     },
     async runTests(id = 'belt-to-sensor') {
       await app.click(css('[data-activity="tests"]'), 'the Tests activity');
