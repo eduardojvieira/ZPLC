@@ -57,11 +57,17 @@ describe('the Plant activity in the primary sidebar (UXV-004)', () => {
       expect({ scrolls: result.scrolls, spills: result.spills, broken: result.broken }).toEqual({ scrolls: false, spills: [], broken: [] });
     });
 
-    test(`F-086 the bound signals of a scene fit 270 px (${language})`, async () => {
-      const app = await browserApp();
-      const result = await fit(app, { ...shipped('belt-to-sensor'), width: 270, language, editing: false });
-      expect(result.rows).toBeGreaterThan(0);
-      expect({ scrolls: result.scrolls, spills: result.spills, broken: result.broken }).toEqual({ scrolls: false, spills: [], broken: [] });
-    });
+    // colour-separation has the longest program point segment of the shipped maps ("ColourSeparation.").
+    for (const scene of ['belt-to-sensor', 'colour-separation'])
+      test(`F-086 the bound signals of ${scene} fit 270 px (${language})`, async () => {
+        const app = await browserApp();
+        const result = await fit(app, { ...shipped(scene), width: 270, language, editing: false });
+        expect(result.rows).toBeGreaterThan(0);
+        expect({ scrolls: result.scrolls, spills: result.spills, broken: result.broken }).toEqual({
+          scrolls: false,
+          spills: [],
+          broken: [],
+        });
+      });
   }
 });
