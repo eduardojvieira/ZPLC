@@ -58,7 +58,7 @@ import {
   COMMANDS,
   COVERED,
   PLANT_LESSON,
-  ROUTES,
+  ROUTES as BASE_ROUTES,
   SEQUENTIAL,
   STUB_RELEASE,
   page,
@@ -69,8 +69,11 @@ import {
   type Route,
 } from './routes';
 import { captureSite, serveSite, sitePlan } from './site';
+import { EDITOR_ROUTES, statesProject, writeStatesFixture } from './statesEditor';
 import type { Harness } from '../journeyApp';
 
+/** The routes of routes.ts, then those of each share of XR-02 (statesEditor.ts). */
+const ROUTES = [...BASE_ROUTES, ...EDITOR_ROUTES];
 const REPOSITORY = resolve(import.meta.dir, '..', '..', '..', '..');
 const SCREENS = join(REPOSITORY, 'specs', '014-zplc-2-1-release-quality', 'screens.md');
 
@@ -565,7 +568,8 @@ async function captureCondition(
   const { gl } = launch;
   const root = mkdtempSync(join(scratch, 'uxv-'));
   if (launch.kind === 'recovery') await seedRecovery(join(root, 'profile'), fixtures.project);
-  const project = launch.kind === 'migration' ? fixtures.legacy : fixtures.project;
+  const project =
+    launch.kind === 'migration' ? fixtures.legacy : launch.kind === 'simulation' ? statesProject(fixtures.project) : fixtures.project;
   const packaged = harness.executable !== undefined;
   const launched = await launchApp(harness, root, launchEnvironment(fixtures.feed, packaged), { stable: true, ...(gl ? { gl } : {}) });
   const app = launched.app;
@@ -1175,6 +1179,7 @@ async function main(): Promise<void> {
     ['blinky_sfc', 'main.sfc.json'],
   ])
     cpSync(join(packageRoot, 'projects', example, 'src', file), join(project, 'src', file));
+  writeStatesFixture(project);
 
   // a version 1 project (journey 31), an archive of Blinky (journey 30), a file that is no archive, and the answer of a stubbed feed
   const legacy = join(out, 'fixture', 'legacy');
