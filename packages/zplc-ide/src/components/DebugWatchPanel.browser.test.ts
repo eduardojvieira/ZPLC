@@ -107,7 +107,8 @@ describe('the head of a long Watch list', () => {
     const gap = await app.eval<number>(
       `(() => { const tab = document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-watch"]'); ` +
         `tab.scrollTop = tab.scrollHeight; void tab.offsetHeight; ` +
-        `return Math.round(tab.querySelector('thead').getBoundingClientRect().top - tab.getBoundingClientRect().top); })()`,
+        `const head = tab.querySelector('[data-forced]').closest('table').querySelector('thead'); ` +
+        `return Math.round(head.getBoundingClientRect().top - tab.getBoundingClientRect().top); })()`,
     );
     expect(gap).toBe(0);
   });
