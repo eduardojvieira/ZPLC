@@ -109,3 +109,55 @@ describe('schematic labels (UXV F-088)', () => {
     }
   });
 });
+
+describe('schematic leader lines (UXV F-088)', () => {
+  it('F-088 a name away from its part has a leader line that ends on its own part and crosses no other name', () => {
+    const problems: string[] = [];
+    let displaced = 0;
+    for (const file of SHIPPED_SCENES) {
+      const parsed = parseScene(readFileSync(join(PACKAGE, file), 'utf8'));
+      if ('problems' in parsed) continue;
+      const { labels, shapes } = schematicFor(parsed.scene, shipped);
+      const box = (l: (typeof labels)[number]) => ({
+        left: l.x - labelWidth(l.text) / 2,
+        right: l.x + labelWidth(l.text) / 2,
+        top: l.y - LABEL_FONT_PX,
+        bottom: l.y,
+      });
+      for (const [i, l] of labels.entries()) {
+        const own = shapes[i]!;
+        const b = box(l);
+        // the gap between the name and its part: an adjacent name is LABEL_GAP (4) away, a displaced one a line or more
+        const gap = Math.max(own.x - b.right, b.left - (own.x + own.w), own.y - b.bottom, b.top - (own.y + own.h));
+        const where = `${file}: ${l.text}`;
+        if (gap <= 8) continue;
+        displaced++;
+        const leader = l.leader;
+        if (!leader) {
+          problems.push(`${where} is ${Math.round(gap)} px from its part with no leader line`);
+          continue;
+        }
+        const onEdge =
+          (Math.abs(leader.y2 - own.y) < 0.6 || Math.abs(leader.y2 - (own.y + own.h)) < 0.6) &&
+          leader.x2 >= own.x - 0.6 &&
+          leader.x2 <= own.x + own.w + 0.6;
+        if (!onEdge) problems.push(`${where}: the leader line does not end on the edge of its part`);
+        const steps = Math.ceil(Math.hypot(leader.x2 - leader.x1, leader.y2 - leader.y1));
+        for (const [j, other] of labels.entries()) {
+          if (j === i) continue;
+          const o = box(other);
+          for (let s = 0; s <= steps; s++) {
+            const x = leader.x1 + ((leader.x2 - leader.x1) * s) / steps;
+            const y = leader.y1 + ((leader.y2 - leader.y1) * s) / steps;
+            if (x > o.left && x < o.right && y > o.top && y < o.bottom) {
+              problems.push(`${where}: the leader line crosses ${other.text}`);
+              break;
+            }
+          }
+        }
+      }
+    }
+    expect(displaced).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  });
+});

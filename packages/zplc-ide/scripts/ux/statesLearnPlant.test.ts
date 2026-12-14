@@ -20,6 +20,7 @@ const one = (surface: string, state: string) => {
 
 describe('XR-02 the states of the learn-plant share are planned, each with its way in and its marker', () => {
   it.each([
+    ['secondary.guide', 'checking', 'lesson'],
     ['secondary.guide', 'failed', 'lesson'],
     ['secondary.guide', 'passed', 'lesson'],
     ['learn.reading', 'quiz answered', 'main'],
@@ -73,8 +74,16 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
     expect(one('activity.plant', 'running').gl).toBe(true);
   });
 
-  it('says why the Guide is not pictured while it checks', () => {
-    expect(stateReason('secondary.guide', 'checking')).toContain('60 ms');
+  it('pictures the Guide while it checks, the page held by the harness once the checking stage is on top', () => {
+    const checking = one('secondary.guide', 'checking');
+    expect(checking.lesson).toEqual({ id: 'motor-plant-feedback', stage: 'exercise' });
+    expect(checking.hold).toBe(true);
+    expect(checking.script).toContain('[data-learn-check][aria-disabled=');
+    expect(checking.script).toContain('debugger;');
+    expect(checking.script).toContain('Loading editor…');
+    for (const route of LEARN_PLANT_ROUTES) if (route.script) expect(() => new Function(`return ${route.script}`)).not.toThrow();
+    expect(checking.marker).toContain('[data-learn-check][aria-disabled=');
+    expect(checking.marker).toContain('elementFromPoint');
     expect(stateReason('learn.boardTrack', 'wiring')).toBe(baseReason('learn.boardTrack', 'wiring'));
   });
 });

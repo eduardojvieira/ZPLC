@@ -57,6 +57,21 @@ describe('Explorer (UX-012, IDE-004) in a DOM', () => {
     expect(item('motor').getAttribute('aria-selected')).toBe('false');
   });
 
+  it('wraps a long project name in the actions toolbar instead of cutting it with an ellipsis (UXV F-069)', () => {
+    prepare();
+    dom.patchStore(useIDEStore, { projectName: 'ld_alarm_latch_starter' } as never);
+    dom.render(<Sidebar />);
+    const toolbar = dom.screen.getByRole('toolbar', { name: dom.t('explorer.actions') });
+    const name = [...toolbar.querySelectorAll('span')].find((span) => span.textContent === 'ld_alarm_latch_starter')!;
+    expect(name.className).not.toContain('truncate');
+    expect(name.className).toContain('[overflow-wrap:anywhere]');
+    // the toolbar grows with a wrapped name rather than holding a fixed height that would cut its second line
+    expect(toolbar.className).not.toMatch(/(^|\s)h-10(\s|$)/);
+    expect(toolbar.className).toContain('min-h-10');
+    // it breaks after an underscore, between the words of the name, before it breaks inside a word
+    expect(name.innerHTML).toBe('ld_<wbr>alarm_<wbr>latch_<wbr>starter');
+  });
+
   it('a click on a file opens it and a click on a folder toggles it', async () => {
     const { openFile, toggleDirectory } = prepare();
     const { user } = dom.render(<Sidebar />);

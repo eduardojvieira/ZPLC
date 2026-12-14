@@ -128,6 +128,44 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     if (lessonBeside && density !== 'compact' && !useShellLayout.getState().maximised) useShellLayout.getState().setSecondaryVisible(true);
   }, [lessonBeside, density]);
 
+  // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
+  // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;
+  // the compact shell keeps it, as it holds the Guide there. It is hidden once per lesson, so a sidebar the person opened stays open
+  // through Restore the starter; leaving the lesson brings back only what was hidden here and the person has not changed since. While a
+  // lesson starts (`starting`) its project opens before its workspace is set: that gap is not the lesson being left.
+  const lessonOpen = lessonWorkspace !== null && lessonWorkspace.session === projectSession;
+  const lessonStarting = useLearnUi((s) => s.starting);
+  const handledLesson = useRef<string | null>(null);
+  const hiddenForLesson = useRef(false);
+  const settingPrimary = useRef(false);
+  useEffect(
+    () =>
+      useShellLayout.subscribe((state, before) => {
+        if (state.primaryVisible !== before.primaryVisible && !settingPrimary.current) hiddenForLesson.current = false;
+      }),
+    [],
+  );
+  useEffect(() => {
+    const layout = useShellLayout.getState();
+    const setPrimary = (visible: boolean) => {
+      settingPrimary.current = true;
+      layout.setPrimaryVisible(visible);
+      settingPrimary.current = false;
+    };
+    if (lessonOpen && lessonWorkspace.lessonId !== handledLesson.current) {
+      handledLesson.current = lessonWorkspace.lessonId;
+      if (layout.activityView === 'learn' && layout.primaryVisible && density !== 'compact' && !layout.maximised) {
+        setPrimary(false);
+        hiddenForLesson.current = true;
+      }
+    } else if (!lessonOpen && !lessonStarting) {
+      handledLesson.current = null;
+      if (hiddenForLesson.current) setPrimary(true);
+      hiddenForLesson.current = false;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the lesson opening and closing only, so the rail can open it again
+  }, [lessonOpen, lessonWorkspace, lessonStarting]);
+
   // A window as narrow as the minimum has no room for the secondary sidebar (UX-023); it can be shown again from the View menu.
   useEffect(() => {
     if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);

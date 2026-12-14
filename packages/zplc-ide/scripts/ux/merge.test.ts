@@ -124,12 +124,12 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     for (const file of readdirSync(out)) expect(statSync(join(out, file)).size).toBeLessThan(8 * 1024 * 1024);
   });
 
-  test('UXV-003 a sheet whose pictures reach 8 MB fails the merge', () => {
+  test('UXV-003 a picture of 8 MB fails the merge, and the error names it', () => {
     const root = cacheFolder();
     const big = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
     const folder = run(root, 'a', [big], { build: 'abc123' });
     writeFileSync(join(folder, big.file), Buffer.alloc(8 * 1024 * 1024));
-    expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/sheet-dialogs-01.html .*8 MB/);
+    expect(() => mergeRuns([folder], join(root, 'merged'))).toThrow(/dialog\.palette--open--1440x900-light-en\.png .*8 MB/);
   });
 
   test('UXV-007 every lesson capture carries its module and kind, and the lesson sheets go by module and say both', () => {
@@ -156,10 +156,10 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     expect(contacts.kind).toBe('exercise');
     const sheet = readFileSync(join(out, 'sheet-lessons-01.html'), 'utf8');
     expect(sheet.indexOf('lesson.first-blink-simulation')).toBeLessThan(sheet.indexOf('lesson.ld-no-nc-contacts'));
-    expect(sheet).toContain('Module 0: Getting ready');
+    expect(sheet).toContain('<p class="fact">Module 0: Getting ready');
     expect(sheet).toContain('Module 2: Boolean logic and latching');
-    expect(sheet).toMatch(/Module 0:[^<]*<\/li><li>reading/);
-    expect(sheet).toMatch(/Module 2:[^<]*<\/li><li>exercise/);
+    expect(sheet).toMatch(/Module 0:[^<]*<\/p><p class="fact">reading/);
+    expect(sheet).toMatch(/Module 2:[^<]*<\/p><p class="fact">exercise/);
   });
 
   test('UXV-003 the unchecked lists move to paged side files under 8 MB, each capture points to its own, and nothing is lost', () => {
@@ -221,5 +221,63 @@ describe('the merge of the runs of one pass (UXV-003, UXV-004)', () => {
     writeFileSync(join(shared, 'keep.txt'), 'a file of someone else');
     expect(() => mergeRuns([], shared)).toThrow(/was not made by this tool/);
     expect(existsSync(join(shared, 'keep.txt'))).toBe(true);
+  });
+});
+
+describe('merge:uxv refuses a pass without its 3D set (F-073)', () => {
+  const merge = (out: string, runs: string[]) =>
+    Bun.spawnSync([process.execPath, join(import.meta.dir, 'merge.ts'), '--out', out, ...runs], { stdout: 'pipe', stderr: 'pipe' });
+  const surface = record('dialog.palette--open--1440x900-light-en', 'dialog.palette', 'open', '1440x900-light-en');
+  const frame = record(
+    'plant3d.belt-to-sensor--working--1280x720-light-medium',
+    'plant3d.belt-to-sensor',
+    'working',
+    '1280x720-light-medium',
+  );
+
+  test('a set of runs with no 3D set, or a 3D set of 0 frames, is refused with a message that says so', () => {
+    const root = cacheFolder();
+    const surfaces = run(root, 's', [surface], { build: 'abc123' });
+    const empty3d = run(root, 'plant-3d', [], { build: 'abc123' });
+    for (const runs of [[surfaces], [surfaces, empty3d]]) {
+      const result = merge(join(root, `merged-${runs.length}`), runs);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr.toString()).toContain('no frame of the 3D set');
+      expect(existsSync(join(root, `merged-${runs.length}`))).toBe(false);
+    }
+  });
+
+  test('a set of runs with 3D frames is merged', () => {
+    const root = cacheFolder();
+    const result = merge(join(root, 'merged'), [
+      run(root, 's', [surface], { build: 'abc123' }),
+      run(root, '3d', [frame], { build: 'abc123' }),
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(join(root, 'merged', 'index.html'))).toBe(true);
+  });
+});
+
+describe('the 3D frames on the merged sheets (F-073)', () => {
+  test('each 3D frame says its scene, window shape, quality, display mode and reduced motion', () => {
+    const root = cacheFolder();
+    const frames = [
+      record('plant3d.merge-lines--working--1280x720-dark-low', 'plant3d.merge-lines', 'working', '1280x720-dark-low'),
+      record(
+        'plant3d.merge-lines--working--1280x720-light-medium-reduced-motion',
+        'plant3d.merge-lines',
+        'working',
+        '1280x720-light-medium-reduced-motion',
+      ),
+    ];
+    const out = join(root, 'merged');
+    mergeRuns([run(root, '3d', frames, { build: 'abc123' })], out);
+    const html = readdirSync(out)
+      .filter((file) => file.endsWith('.html'))
+      .map((file) => readFileSync(join(out, file), 'utf8'))
+      .join('\n');
+    expect(html).toContain('scene merge-lines; shape 1280x720; quality low; display mode dark; reduced motion no');
+    expect(html).toContain('scene merge-lines; shape 1280x720; quality medium; display mode light; reduced motion yes');
+    expect(html).toContain('<p class="fact">scene merge-lines; shape 1280x720; quality low; display mode dark; reduced motion no</p>');
   });
 });

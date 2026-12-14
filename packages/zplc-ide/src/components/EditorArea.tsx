@@ -602,7 +602,6 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       {closingConfig && <ConfigCloseDialog busy={savingConfig} onChoice={(choice) => void answerConfigClose(choice)} />}
       {closingPlant && (
         <UnsavedChangesDialog
-          title={t('workbench.editor.unsavedTab')}
           items={unsavedSceneNames()}
           busy={savingTab}
           saveLabel={t('workbench.editor.unsavedTab.save')}
@@ -612,7 +611,6 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       )}
       {unsavedTabId && (
         <UnsavedChangesDialog
-          title={t('workbench.editor.unsavedTab')}
           items={[getFile(unsavedTabId)?.name ?? unsavedTabId]}
           busy={savingTab}
           saveLabel={t('workbench.editor.unsavedTab.save')}

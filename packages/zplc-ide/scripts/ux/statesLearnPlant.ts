@@ -12,26 +12,26 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { LESSON_SAMPLE } from './lessonSample';
 import type { LessonKind } from './manifest';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, page, reveal, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import { translate } from '../../src/i18n/translate';
+import { PLANT_LESSON, ROUTES as BASE, SESSION, page, reveal, shownAt, simulatorCommand, stateReason as baseReason, type Route } from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
 export type LearnPlantRoute = Route & {
   lesson?: { id: string; stage: LessonKind };
   /** A surface without a 3D canvas of its own taken in the launch with software GL, where a bound scene runs. */
   gl?: boolean;
+  /** The state lasts a moment only: the harness pauses the page's scripts once the script has brought it on (capture.ts). */
+  hold?: boolean;
 };
 
 const js = JSON.stringify;
 /**
- * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), as markerOf asks, and the middle
- * of that part is the element itself, not a scroller that clips it or a panel over it.
+ * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), inside every clipping ancestor
+ * and not under another element, as markerOf asks. The one visibility rule of the capture (shownAt of routes.ts).
  */
-const inView = (selector: string) =>
-  `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
-  `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
-  `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
+const inView = (selector: string) => shownAt(`document.querySelector(${js(selector)})`, true);
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 /** The element scrolled into its own scrolling box, never the window (reveal of routes.ts). */
 const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>
@@ -41,7 +41,7 @@ const locale =
   `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
 
 /** The lesson of the reading states: an LD lesson whose reading has a try-it and a quiz (the sample of capture.ts). */
-const READING_LESSON = 'ld-no-nc-contacts';
+const READING_LESSON = LESSON_SAMPLE;
 /** The first lesson with a 3D scene (journey 1, steps 14 to 17): its starter runs in the native simulator with the scene bound. */
 const SCENE_LESSON = 'plant-belt-to-sensor';
 /** The values that move while a program runs, hidden in the main launch as volatileStyleFor hides them in the simulation launches. */
@@ -258,6 +258,31 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
 
   // the plant lesson (journey 52), opened again from the Learn home: its Guide graded by Check on the starter (failed), then on the
   // solution typed over it (passed); then the faceplate of the program in the native simulator
+  // the check of the plant lesson runs a 60 ms scenario and is over in about 300 ms (a CPU throttled 20 times stretched it to 700 ms
+  // only; the longest scenario of a lesson, 95 s, is checked in under 4 s): Check is pressed, and the page is held once Checking shows
+  {
+    surface: 'secondary.guide',
+    state: 'checking',
+    launch: 'lesson',
+    lesson: GUIDE,
+    hold: true,
+    script: page(
+      `await (${simulatorCommand('debug.stop')}); ` +
+        // the held page loads nothing more: what is still loading (the Plant tab's editor) is waited for first
+        `const loading = ${js((['en', 'es'] as const).map((locale) => translate(locale, 'workbench.editor.loading')))}; ` +
+        `await until(() => ![...document.querySelectorAll('body *')].some((e) => e.children.length === 0 && ` +
+        `loading.includes(e.textContent.trim())), 30000); ` +
+        `const press = await until(() => { const b = document.querySelector('[data-learn-check]'); ` +
+        `return b && !b.disabled ? b : null; }, 30000); ` +
+        // the page stops itself the moment Checking has been painted (the harness listens as a debugger): the round trip of a
+        // question from the harness can be longer than the check
+        `const watch = new MutationObserver(() => { if (!document.querySelector('[data-learn-check][aria-disabled="true"]')) return; ` +
+        `watch.disconnect(); requestAnimationFrame(() => setTimeout(() => { debugger; })); }); ` +
+        `watch.observe(document.body, { subtree: true, attributes: true, childList: true }); ` +
+        `if (!press) return 'Check is not enabled'; press.click(); return 'ran';`,
+    ),
+    marker: inView('[data-learn-check][aria-disabled="true"]'),
+  },
   { surface: 'secondary.guide', state: 'failed', launch: 'lesson', lesson: GUIDE, script: check('failed'), marker: guideGraded('failed') },
   {
     surface: 'secondary.guide',
@@ -327,13 +352,8 @@ const mine = (route: Route) => LEARN_PLANT_ROUTES.some((own) => own.surface === 
 /** The routes of the capture: those of routes.ts, with this share's replacing the same surface and state, then the rest of this share. */
 export const ROUTES: LearnPlantRoute[] = [...BASE.filter((route) => !mine(route)), ...LEARN_PLANT_ROUTES];
 
-/** Why a state of this share is not produced; routes.ts says it for the others. */
-const REASONS: Record<string, string> = {
-  'secondary.guide--checking':
-    'the check of the plant lesson runs a 60 ms scenario and ends in about a second, before a picture can hold still; a picture ' +
-    'taken then would show the grade under the name of the check, and no product hook may slow it',
-};
-export const stateReason = (surface: string, state: string): string => REASONS[`${surface}--${state}`] ?? baseReason(surface, state);
+/** Every state of this share is produced; routes.ts says why the others are not. */
+export const stateReason = baseReason;
 
 /**
  * Captures that are one picture by design, each group with its reason: one screen that shows several surfaces at once. Names are

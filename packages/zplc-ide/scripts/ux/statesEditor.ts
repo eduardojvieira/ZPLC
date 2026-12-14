@@ -13,7 +13,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { translate } from '../../src/i18n/translate';
-import { page, reveal, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
+import { page, reveal, SESSION, simulatorCommand, STEADY_PAUSE, shownAt as routeShownAt, type Route } from './routes';
 
 const js = JSON.stringify;
 const FIXTURE = join(import.meta.dir, 'fixtures', 'editor-states');
