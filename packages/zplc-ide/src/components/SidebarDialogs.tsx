@@ -91,17 +91,18 @@ export function CloseProjectModal({ isOpen, busy, onConfirm, onSave, onCancel, i
   return (
     <AlertDialog
       open={isOpen}
-      title={t('closeProject.title')}
-      description={t('closeProject.body')}
-      cancelLabel={t('closeProject.continue')}
-      secondary={{ label: t('closeProject.discard'), destructive: true, onSelect: onConfirm }}
-      actionLabel={busy ? t('common.saving') : t('closeProject.saveAll')}
+      title={t('closeGuard.title.close')}
+      description={t('unsaved.items')}
+      size="md"
+      cancelLabel={t('common.cancel')}
+      secondary={{ label: t('closeGuard.discard.close'), destructive: true, onSelect: onConfirm }}
+      actionLabel={busy ? t('common.saving') : t('closeGuard.save.close')}
       busy={busy}
       onAction={onSave}
       onCancel={onCancel}
     >
       {items.length > 0 && (
-        <ul className="list-disc pl-5 text-sm text-[var(--color-surface-100)]" data-unsaved-changes-dialog>
+        <ul className="list-inside list-disc text-sm text-[var(--color-surface-100)]" data-unsaved-changes-dialog>
           {items.map((item, index) => (
             <li key={`${index}:${item}`}>{item}</li>
           ))}

@@ -1,4 +1,5 @@
 import type { DebugMap, DebugPOUInfo } from '../compiler';
+import { t } from '../i18n';
 
 /**
  * The key the editor and the store hand to the helpers below for a file: the project-relative path ("src/Motor.st"),
@@ -154,7 +155,7 @@ export function filterEligibleBreakpointLines(debugMap: DebugMap | null, fileNam
 
 /** Hover text of a breakpoint dot: an armed one stays plain, one the runtime refused says why it will not stop. */
 export function breakpointHoverMessage(line: number, inactiveReason: string | null): string {
-  return inactiveReason ? `Breakpoint at line ${line} is not active: ${inactiveReason}` : `Breakpoint at line ${line}`;
+  return inactiveReason ? t('debugger.breakpointAtInactive', { line, reason: inactiveReason }) : t('debugger.breakpointAt', { line });
 }
 
 /**

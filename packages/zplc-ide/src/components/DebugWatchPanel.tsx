@@ -616,7 +616,7 @@ export function DebugWatchPanel({
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-[var(--color-surface-400)] text-xs">{result.type || '?'}</td>
-                    <td className="px-3 py-1.5 text-[var(--color-surface-500)] text-xs font-mono">{formatAddress(result.address)}</td>
+                    <td className="px-3 py-1.5 text-[var(--text-tertiary)] text-xs font-mono">{formatAddress(result.address)}</td>
                     <td className="px-1">
                       <div className="flex">
                         <IconButton

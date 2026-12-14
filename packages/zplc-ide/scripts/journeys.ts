@@ -1870,19 +1870,19 @@ export const JOURNEYS: Journey[] = [
       };
       await openFolder(app, project);
       await edit();
-      await askToClose('Unsaved changes in this tab');
+      await askToClose('Unsaved changes before you close');
       await app.click(dialogChoice('Cancel'));
       await app.until('the prompt to close', async () => (await dialogTitle(app)) === null || undefined);
       assert(
         (await app.visible(editorTab('file:src/Motor.st'))) && (await editorText(app)).includes(EDIT),
         'Cancel must keep the tab and its changes.',
       );
-      await askToClose('Unsaved changes in this tab');
+      await askToClose('Unsaved changes before you close');
       await app.click(dialogChoice('Discard and close'));
       await app.until('the tab to close', async () => !(await app.visible(editorTab('file:src/Motor.st'))) || undefined);
       assert(disk(file) === original, 'Discard must leave the file as it was on disk.');
       await edit();
-      await askToClose('Unsaved changes in this tab');
+      await askToClose('Unsaved changes before you close');
       await app.click(dialogChoice('Save and close'));
       await app.until('the saved file on disk', () => disk(file) !== original || undefined);
       await app.until('the tab to close', async () => !(await app.visible(editorTab('file:src/Motor.st'))) || undefined);
@@ -3107,7 +3107,7 @@ export const JOURNEYS: Journey[] = [
         await closeProject(app);
         await app.until(
           'the question before the project closes',
-          async () => (await questionTitle()) === 'Discard unsaved changes?' || undefined,
+          async () => (await questionTitle()) === 'Unsaved changes before you close' || undefined,
         );
       };
 
@@ -3115,12 +3115,9 @@ export const JOURNEYS: Journey[] = [
       await openFolder(app, project);
       await edit();
       await askToClose();
-      await app.click(choice('Continue editing'), 'Continue editing');
+      await app.click(choice('Cancel'), 'Cancel');
       await app.until('the question to close', async () => (await questionTitle()) === null || undefined);
-      assert(
-        (await app.visible(toolbar)) && (await editorText(app)).includes(EDIT),
-        'Continue editing must keep the project and its changes.',
-      );
+      assert((await app.visible(toolbar)) && (await editorText(app)).includes(EDIT), 'Cancel must keep the project and its changes.');
       // UX-016: with a project open the window is titled "<project> — ZPLC".
       const title = await app.eval<string>('document.title');
       assert(/^\S.* — ZPLC$/.test(title), `The window of an open project must be titled "<project> — ZPLC": ${title}`);
@@ -3139,7 +3136,7 @@ export const JOURNEYS: Journey[] = [
       await cursorAtEndOfLine(app, 1);
       await app.type(' (* discard me *)');
       await askToClose();
-      await app.click(choice('Discard changes and close'), 'Discard changes and close');
+      await app.click(choice('Discard and close'), 'Discard and close');
       await welcome();
       assert(disk(file) === saved, 'Discard must leave the file as it was on disk.');
     },
@@ -7774,7 +7771,7 @@ export const JOURNEYS: Journey[] = [
       for (const [kind, phrase] of [
         ['target', 'Placa de destino'],
         ['tasks', 'Agregar tarea'],
-        ['communication', 'Alcance de la comunicación de la v1.5'],
+        ['communication', 'Alcance de la comunicación'],
       ] as const) {
         await app.click(css(`[data-open-config-editor="${kind}"]`), `the ${kind} editor`);
         await app.until(
@@ -7785,7 +7782,7 @@ export const JOURNEYS: Journey[] = [
         await app.click(button('Configuración del proyecto'), 'the Configuración del proyecto button');
         await app.until('the project settings again', async () => (await app.visible(css('[data-open-config-editor]'))) || undefined);
       }
-      for (const phrase of ['Placa de destino', 'Velocidad de reloj (MHz)', 'Agregar tarea', 'Alcance de la comunicación de la v1.5'])
+      for (const phrase of ['Placa de destino', 'Velocidad de reloj (MHz)', 'Agregar tarea', 'Alcance de la comunicación'])
         assert(settings.includes(phrase), `The project settings do not say "${phrase}" in Spanish: ${settings.slice(0, 900)}`);
       for (const phrase of ['Project Name', 'Target Board', 'Clock Speed', 'Add Task'])
         assert(!settings.includes(phrase), `The project settings still say "${phrase}" in English.`);
