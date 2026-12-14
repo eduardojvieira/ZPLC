@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { setupDom } from '../../src/test/dom';
 import * as routes from './routes';
@@ -19,7 +17,7 @@ describe('a state route scrolls only the element’s own scrolling box, never th
       const name = `${route.surface} ${route.state}`;
       expect([name, `${route.script ?? ''} ${route.after ?? ''}`.includes('scrollIntoView')]).toEqual([name, false]);
     }
-    expect(readFileSync(join(import.meta.dir, 'capture.ts'), 'utf8')).not.toContain('scrollIntoView');
+    expect(routes.reveal('document.getElementById("x")', 'center')).not.toContain('scrollIntoView');
   });
 
   it('reveal moves the nearest scrolling box and leaves the window and an overflow-hidden shell where they are', async () => {
