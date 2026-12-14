@@ -15,7 +15,17 @@ import { join } from 'node:path';
 import { LESSON_SAMPLE } from './lessonSample';
 import type { LessonKind } from './manifest';
 import { translate } from '../../src/i18n/translate';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, page, reveal, shownAt, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import {
+  PLANT_LESSON,
+  ROUTES as BASE,
+  SESSION,
+  page,
+  reveal,
+  shownAt,
+  simulatorCommand,
+  stateReason as baseReason,
+  type Route,
+} from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
 export type LearnPlantRoute = Route & {
