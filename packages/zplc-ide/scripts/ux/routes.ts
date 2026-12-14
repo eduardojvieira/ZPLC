@@ -119,8 +119,12 @@ export const shownAt = (element: string, onTop = true): string =>
   `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
   `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
   `if (!(b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40))) return false; ` +
-  `${onTop ? `const hit = document.elementFromPoint((b.left + b.right)/2, (b.top + b.bottom)/2); ` +
-  `return Boolean(hit) && (e === hit || e.contains(hit));` : 'return true;'} })()`;
+  `${
+    onTop
+      ? `const hit = document.elementFromPoint((b.left + b.right)/2, (b.top + b.bottom)/2); ` +
+        `return Boolean(hit) && (e === hit || e.contains(hit));`
+      : 'return true;'
+  } })()`;
 
 /**
  * Runs in the native simulator only: compile and Run, each refused unless the run target is the simulation; the connection the
