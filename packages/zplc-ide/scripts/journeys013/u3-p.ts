@@ -287,7 +287,10 @@ export const journeysU3P: Journey[] = [
       await app.click(button('Open project', 'contains'), 'the Open project button');
       await app.until('the project workbench', async () => (await app.visible(toolbar)) || undefined);
       const group = `[data-navigator-group="plant"]`;
-      await app.click(css(`${group} button`), 'Add a plant of the navigator');
+      // The plant group starts open (UXV F-080, XR-15). If it ever starts closed, this journey
+      // must fail here; it never expands it on its own.
+      await app.until('the plant group to be open', async () => (await app.visible(css(`${group} [aria-expanded="true"]`))) ? true : undefined, 5_000);
+      await app.click(button('Add a plant', 'contains'), 'Add a plant of the navigator');
       await app.click(button('Add', 'exact'), 'Add in the dialog');
       await app.until('the plant document', async () => (await app.visible(css('[data-plant-panel]'))) || undefined, 45_000);
       await app.until('the saved scene in the Plant group', async () =>
