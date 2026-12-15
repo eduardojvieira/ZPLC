@@ -34,6 +34,8 @@ export interface DialogProps {
   initialFocus?: RefObject<HTMLElement | null>;
   footer?: ReactNode;
   role?: 'dialog' | 'alertdialog';
+  /** The body has no inset: its content is made of full-width bands (a toolbar, a code view) that set their own. */
+  flush?: boolean;
   children: ReactNode;
 }
 
@@ -49,6 +51,7 @@ export function Dialog({
   initialFocus,
   footer,
   role = 'dialog',
+  flush = false,
   children,
 }: DialogProps) {
   const titleId = useId();
@@ -111,6 +114,7 @@ export function Dialog({
           className={className}
           onClose={closeButton ? onClose : undefined}
           footer={footer}
+          flush={flush}
         >
           {children}
         </DialogSurface>
@@ -133,6 +137,7 @@ export interface DialogSurfaceProps {
   /** Renders the close button when given. */
   onClose?: () => void;
   footer?: ReactNode;
+  flush?: boolean;
   children: ReactNode;
 }
 
@@ -149,6 +154,7 @@ export function DialogSurface({
   modal = true,
   onClose,
   footer,
+  flush = false,
   children,
 }: DialogSurfaceProps) {
   const { t } = useT();
@@ -185,7 +191,9 @@ export function DialogSurface({
           {description}
         </p>
       )}
-      <div className="ui-dialog-body">{children}</div>
+      <div className="ui-dialog-body" data-flush={flush ? '' : undefined}>
+        {children}
+      </div>
       {footer !== undefined && <div className="ui-dialog-footer">{footer}</div>}
     </div>
   );

@@ -539,6 +539,18 @@ describe('Trace tab contents in a DOM (VF-007)', () => {
     expect(dom.screen.queryByRole('table')).toBeNull();
   });
 
+  it('UXV F-081 the empty state says what enables Step one cycle: Run and then Pause, in English and Spanish', () => {
+    open('trace');
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, nativeTrace: [] } } as never);
+    dom.render(<Console />);
+    const panel = dom.within(dom.screen.getByRole('tabpanel'));
+    expect(panel.getByText('Step one cycle collects trace samples after Run and then Pause.')).toBeTruthy();
+    const es = translatorFor('es');
+    expect(es.t('panel.trace.empty.description', { step: 'Avanzar un ciclo', run: 'Ejecutar', pause: 'Pausar' })).toBe(
+      '«Avanzar un ciclo» recoge muestras de traza después de «Ejecutar» y luego «Pausar».',
+    );
+  });
+
   it('with samples it is a captioned table with named columns and one row per sample, the newest first', () => {
     open('trace');
     dom.patchStore(useIDEStore, {

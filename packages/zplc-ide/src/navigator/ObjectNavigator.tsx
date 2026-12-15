@@ -2,7 +2,7 @@
  * The project navigator organised by PLC objects (UX-012): groups that open, each object opens its file at its line or its configuration
  * editor.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useT, type MessageKey } from '../i18n';
 import { useProjectSources } from '../store/projectSources';
@@ -27,10 +27,13 @@ import { GROUP_NEW_KIND, selectItem } from './navigatorRequests';
 import { openConfigEditorFromNavigator } from './openConfigEditor';
 import { addPlant, defaultPlantName, openPlant, plantItems, plantTemplates, type PlantGroupModel } from './plantGroup';
 
+/** A group that folds: one of the project groups, or the Plant group after them. */
+type FoldId = NavigatorGroupId | 'plant';
+
 interface ObjectNavigatorViewProps {
   groups: readonly NavigatorGroup[];
-  collapsed: ReadonlySet<NavigatorGroupId>;
-  onToggle: (id: NavigatorGroupId) => void;
+  collapsed: ReadonlySet<FoldId>;
+  onToggle: (id: FoldId) => void;
   onOpen: (target: NavigatorTarget) => void;
   /** The Plant group (PLS-011); absent while the project is not read. */
   plant?: PlantGroupModel;
@@ -142,13 +145,39 @@ function AddPlant({ plant }: { plant: PlantGroupModel }) {
   );
 }
 
+/** The heading of every group, the Plant group included: a button that folds it, its chevron, title and count (UXV F-080). */
+function GroupHeading({
+  open,
+  title,
+  count,
+  onToggle,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  count: number;
+  onToggle: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center pr-1">
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle} className="min-w-0 flex-1 justify-start gap-1 px-2">
+        {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+        <span className="font-medium">{title}</span>
+        <span className="ml-auto text-[var(--color-surface-300)] tabular-nums">{count}</span>
+      </Button>
+      {children}
+    </div>
+  );
+}
+
 /** The Plant group: the scene and the plant map when the project has a plant, else the action that adds one. */
-function PlantSection({ plant }: { plant: PlantGroupModel }) {
+function PlantSection({ plant, open, onToggle }: { plant: PlantGroupModel; open: boolean; onToggle: () => void }) {
   const { t } = useT();
   return (
     <section data-navigator-group="plant">
-      <div className="px-2 py-1 font-medium">{t('navigator.group.plant')}</div>
-      {plant.items.length === 0 ? (
+      <GroupHeading open={open} title={t('navigator.group.plant')} count={plant.items.length} onToggle={onToggle} />
+      {!open ? null : plant.items.length === 0 ? (
         <div className="py-1 pl-8">
           <AddPlant plant={plant} />
         </div>
@@ -183,20 +212,9 @@ export function ObjectNavigatorView({ groups, collapsed, onToggle, onOpen, plant
         const kind = GROUP_NEW_KIND[group.id];
         return (
           <section key={group.id} data-navigator-group={group.id}>
-            <div className="flex items-center pr-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={open}
-                onClick={() => onToggle(group.id)}
-                className="min-w-0 flex-1 justify-start gap-1 px-2"
-              >
-                {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
-                <span className="font-medium">{title}</span>
-                <span className="ml-auto text-[var(--color-surface-300)] tabular-nums">{group.items.length}</span>
-              </Button>
+            <GroupHeading open={open} title={title} count={group.items.length} onToggle={() => onToggle(group.id)}>
               {kind && <NewObjectButton kind={kind} groupTitle={title} />}
-            </div>
+            </GroupHeading>
             {open &&
               (group.items.length === 0 ? (
                 kind ? (
@@ -234,7 +252,7 @@ export function ObjectNavigatorView({ groups, collapsed, onToggle, onOpen, plant
           </section>
         );
       })}
-      {plant && <PlantSection plant={plant} />}
+      {plant && <PlantSection plant={plant} open={!collapsed.has('plant')} onToggle={() => onToggle('plant')} />}
     </nav>
   );
 }
@@ -246,7 +264,7 @@ export function ObjectNavigator() {
   const fileTree = useIDEStore((state) => state.fileTree);
   const config = useIDEStore((state) => state.projectConfig);
   const open = useIDEStore((state) => state.navigateToCompilerDiagnostic);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<NavigatorGroupId>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<FoldId>>(new Set());
   const globals = useMemo(() => projectGlobalVariables(sources), [sources]);
   const groups = useMemo(
     () => buildNavigatorGroups({ declarations, globals, fileTree, config }, navigatorWords(translator)),
@@ -276,7 +294,7 @@ export function ObjectNavigator() {
     });
     return () => cancelAnimationFrame(frame);
   }, [nonce, revealItem]);
-  const toggle = (id: NavigatorGroupId): void =>
+  const toggle = (id: FoldId): void =>
     setCollapsed((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);

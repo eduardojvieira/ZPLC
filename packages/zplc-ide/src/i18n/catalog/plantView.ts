@@ -1,10 +1,12 @@
 /** The text of the plant view, in English and in Spanish. Keys `plantView.*`: `plant.text.*` (V3), `plant.panel.*` (V4), `plant.cue.*` (V2). */
 export const plantViewEn = {
-  'plant.text.summary': '{scene}: {count} items on the plant.',
+  'plant.text.summary.one': '{scene}: {count} item on the plant.',
+  'plant.text.summary.other': '{scene}: {count} items on the plant.',
   'plant.text.itemsEmitted': 'Emitted: {count}.',
   'plant.text.itemsRemoved': 'Removed: {count}.',
   'plant.text.delivered': 'Delivered at {name}: {count}.',
-  'plant.text.count': '{name}: {count} pulses.',
+  'plant.text.count.one': '{name}: {count} pulse.',
+  'plant.text.count.other': '{name}: {count} pulses.',
   'plant.text.picked': '{name} picked: {count}.',
   'plant.text.placed': '{name} placed: {count}.',
   'plant.text.drops': '{name} drops: {count}.',
@@ -167,11 +169,13 @@ export const plantViewEn = {
   'plant.quality.high': 'High',
 } as const;
 export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
-  'plant.text.summary': '{scene}: {count} elementos en la planta.',
+  'plant.text.summary.one': '{scene}: {count} elemento en la planta.',
+  'plant.text.summary.other': '{scene}: {count} elementos en la planta.',
   'plant.text.itemsEmitted': 'Emitidos: {count}.',
   'plant.text.itemsRemoved': 'Retirados: {count}.',
   'plant.text.delivered': 'Entregados en {name}: {count}.',
-  'plant.text.count': '{name}: {count} pulsos.',
+  'plant.text.count.one': '{name}: {count} pulso.',
+  'plant.text.count.other': '{name}: {count} pulsos.',
   'plant.text.picked': '{name} tomó: {count}.',
   'plant.text.placed': '{name} colocó: {count}.',
   'plant.text.drops': '{name} dejó caer: {count}.',
