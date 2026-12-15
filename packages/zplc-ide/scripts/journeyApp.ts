@@ -440,7 +440,10 @@ async function connectApp(
     note: (text) => {
       if (!notes.includes(text)) notes.push(text);
     },
-    reload: () => drawWindow(page, until, evaluate, (line) => app.note(line), true),
+    reload: () => {
+      page.errors.splice(0);
+      return drawWindow(page, until, evaluate, (line) => app.note(line), true);
+    },
     clickable: async (target) => (await evaluate<unknown>(centre(target))) !== null,
     visible: async (target) =>
       await evaluate<boolean>(

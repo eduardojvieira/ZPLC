@@ -216,7 +216,7 @@ export async function setSettingAndReload(app: DriveApp, field: string, value: u
       `JSON.stringify(stored)); ` +
       `${theme ? `localStorage.setItem('zplc-ide-theme', ${JSON.stringify(theme)});` : ''} })()`,
   );
-  await app.cdp.command('Page.reload');
+  await app.reload();
   await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
   await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
   await app.cdp.command('Page.bringToFront');
