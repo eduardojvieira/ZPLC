@@ -1120,7 +1120,7 @@ async function main(): Promise<void> {
       'The first file should be modified before the close prompts.',
     );
     assert((await cdp.evaluate(closeTabButton(first))) === true, 'The first file tab has no close button.');
-    await expectPrompt(cdp, 'Unsaved changes in this tab');
+    await expectPrompt(cdp, 'Unsaved changes before you close');
     await answerPrompt(cdp, 'Cancel');
     await promptGone(cdp);
     assert(
@@ -1128,7 +1128,7 @@ async function main(): Promise<void> {
       'Cancel must keep the modified tab open with its changes.',
     );
     assert((await cdp.evaluate(closeTabButton(first))) === true, 'The first file tab has no close button after cancel.');
-    await expectPrompt(cdp, 'Unsaved changes in this tab');
+    await expectPrompt(cdp, 'Unsaved changes before you close');
     await answerPrompt(cdp, 'Discard and close');
     await promptGone(cdp);
     assert(

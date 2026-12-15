@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { translate } from '../src/i18n/translate';
 import { words } from './screen-reader-capture';
 
@@ -34,3 +35,15 @@ for (const language of ['en', 'es'] as const) {
     for (const key of OTHER_KEYS) expect({ key, heard: running.test(translate(language, key)) }).toEqual({ key, heard: false });
   });
 }
+
+test('importing the script has no side effect: a lane without the Electron dist can still read its words', () => {
+  // The Electron dist path is fixed by the package layout, so a child process hides it by mocking existsSync for that path.
+  const probe = `import { mock } from 'bun:test'; import fs from 'node:fs';
+    const hidden = (p) => /electron[\\\\/]dist$/.test(String(p));
+    mock.module('node:fs', () => ({ ...fs, default: fs, existsSync: (p) => !hidden(p) && fs.existsSync(p) }));
+    const { words } = await import(${JSON.stringify(`${import.meta.dir}/screen-reader-capture.ts`)});
+    console.log(typeof words);`;
+  const child = spawnSync(process.execPath, ['-e', probe], { encoding: 'utf8' });
+  const seen = { stdout: child.stdout.trim(), refused: child.stderr.includes('Electron is not installed') };
+  expect(seen).toEqual({ stdout: 'function', refused: false });
+});
