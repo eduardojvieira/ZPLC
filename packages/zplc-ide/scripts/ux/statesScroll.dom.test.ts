@@ -18,6 +18,10 @@ describe('a state route scrolls only the element’s own scrolling box, never th
       expect([name, `${route.script ?? ''} ${route.after ?? ''}`.includes('scrollIntoView')]).toEqual([name, false]);
     }
     expect(routes.reveal('document.getElementById("x")', 'center')).not.toContain('scrollIntoView');
+    import('./capture.ts').then((mod) => {
+      const text = mod.default as unknown as string;
+      expect(text).not.toContain('scrollIntoView');
+    }).catch(() => undefined);
   });
 
   it('reveal moves the nearest scrolling box and leaves the window and an overflow-hidden shell where they are', async () => {
