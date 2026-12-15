@@ -235,8 +235,8 @@ export async function drawWindow(
   note: (line: string) => void,
   reload: boolean,
 ): Promise<void> {
+  const errorsAtStart = page.errors.length;
   for (let attempt = 1; ; attempt++) {
-    const seen = page.errors.length;
     if (reload || attempt > 1) {
       // the old document answers for a moment after Page.reload: a mark on it keeps it from passing for the new one
       await evaluate('window.__zplcReplaced = true').catch(() => undefined);
@@ -251,7 +251,7 @@ export async function drawWindow(
         throw error;
       });
       if (drawn) return 'drawn';
-      const aborted = page.errors.slice(seen).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
+      const aborted = page.errors.slice(errorsAtStart).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
       return aborted && attempt < 3 ? 'aborted' : undefined;
     }).catch(async (error: Error) => {
       // A window that never drew says why only in its own log: name what it shows and the last renderer errors.
@@ -263,7 +263,11 @@ export async function drawWindow(
           `${[...new Set(page.errors)].slice(-5).join(' | ')}`,
       );
     });
-    if (outcome === 'drawn') return;
+    if (outcome === 'drawn' || outcome === true) {
+      // a recovered reload keeps the errors recorded before it, but not the ones it logged itself
+      page.errors.splice(errorsAtStart, page.errors.length, ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED')));
+      return;
+    }
     note(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
   }
 }
@@ -440,10 +444,7 @@ async function connectApp(
     note: (text) => {
       if (!notes.includes(text)) notes.push(text);
     },
-    reload: () => {
-      page.errors.splice(0);
-      return drawWindow(page, until, evaluate, (line) => app.note(line), true);
-    },
+    reload: () => drawWindow(page, until, evaluate, (line) => app.note(line), true),
     clickable: async (target) => (await evaluate<unknown>(centre(target))) !== null,
     visible: async (target) =>
       await evaluate<boolean>(

@@ -124,6 +124,42 @@ describe('a reload of the window', () => {
     expect(commands).toEqual(['Page.reload', 'Page.reload']);
     expect(loads).toBe(2);
     expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual([]);
+  });
+
+  test('a recovered reload filters only the network-change errors it logged itself, and keeps older and unrelated errors', async () => {
+    const commands: string[] = [];
+    let loads = 0;
+    let marked = false;
+    const page = {
+      errors: ['an old renderer error'] as string[],
+      command: async (method: string) => {
+        commands.push(method);
+        if (method !== 'Page.reload') return;
+        loads++;
+        marked = false;
+        if (loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+        if (loads === 2) page.errors.push('some unrelated renderer error');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) marked = true;
+      return (!marked && loads !== 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 50; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+        await Bun.sleep(1);
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(commands).toEqual(['Page.reload', 'Page.reload']);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual(['an old renderer error', 'some unrelated renderer error']);
   });
 });
 
