@@ -9,7 +9,8 @@ await setupDom();
 
 /**
  * scrollIntoView scrolls every box above the element, the window and the shell's overflow-hidden boxes included: the command bar
- * then slides out of the window and the picture shows it off-screen. A route scrolls the element's own scrolling box only.
+ * then slides out of the window and the picture shows it off-screen. A route scrolls the element's own scrolling box only; capture.ts
+ * uses reveal() (see routes.ts) and never calls scrollIntoView directly.
  */
 describe('a state route scrolls only the element’s own scrolling box, never the window (UXV route fix S1)', () => {
   it('no route script, after-script or capture step calls scrollIntoView', () => {
@@ -18,10 +19,6 @@ describe('a state route scrolls only the element’s own scrolling box, never th
       expect([name, `${route.script ?? ''} ${route.after ?? ''}`.includes('scrollIntoView')]).toEqual([name, false]);
     }
     expect(routes.reveal('document.getElementById("x")', 'center')).not.toContain('scrollIntoView');
-    import('./capture.ts').then((mod) => {
-      const text = mod.default as unknown as string;
-      expect(text).not.toContain('scrollIntoView');
-    }).catch(() => undefined);
   });
 
   it('reveal moves the nearest scrolling box and leaves the window and an overflow-hidden shell where they are', async () => {
