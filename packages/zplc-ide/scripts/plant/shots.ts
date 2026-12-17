@@ -81,6 +81,16 @@ export const STATES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await s.run(400, 20);
   },
   released: async () => undefined,
+  /** XR-21: one lamp of every stack light lit, the others off (lamp-red, lamp-amber, lamp-green). */
+  ...Object.fromEntries(
+    (['red', 'amber', 'green'] as const).map((colour) => [
+      `lamp-${colour}`,
+      async (s: Stage) => {
+        s.core.apply(Object.fromEntries(s.core.signals.filter((c) => c.name.endsWith(`.${colour}`)).map((c) => [c.name, true])));
+        await s.run(50, 5);
+      },
+    ]),
+  ),
   pressed: async (s) => {
     s.core.operate('StartButton.pressed', true);
     await s.run(10, 5);
