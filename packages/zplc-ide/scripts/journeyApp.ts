@@ -265,7 +265,9 @@ export async function drawWindow(
     });
     if (outcome === 'drawn') {
       // a recovered reload keeps the errors recorded before it, but not the ones it logged itself
-      page.errors.splice(errorsAtStart, page.errors.length, ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED')));
+      const fresh = page.errors.slice(errorsAtStart);
+      const kept = fresh.filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'));
+      page.errors.splice(errorsAtStart, page.errors.length, ...kept);
       return;
     }
     note(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
