@@ -263,7 +263,7 @@ export async function drawWindow(
           `${[...new Set(page.errors)].slice(-5).join(' | ')}`,
       );
     });
-    if (outcome === 'drawn' || outcome === true) {
+    if (outcome === 'drawn') {
       // a recovered reload keeps the errors recorded before it, but not the ones it logged itself
       page.errors.splice(errorsAtStart, page.errors.length, ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED')));
       return;
