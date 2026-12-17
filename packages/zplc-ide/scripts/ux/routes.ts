@@ -75,10 +75,11 @@ export function refusal(command: string, state: { mode: string; modified: number
 
 /**
  * A page script: an async body with `until(expression)` (polls for 30 s), `click(selector)`, `button(text)` and `run(command)`, the
- * only way a capture runs a command: through the guard. It answers 'ran' or a reason.
+ * only way a capture runs a command: through the guard. It answers 'ran' or a reason. `until` reads performance.now(): the capture
+ * holds Date still (CLOCK), and a wait on Date.now() would never give up.
  */
 export const page = (body: string): string =>
-  `(async () => { const until = async (test, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { ` +
+  `(async () => { const until = async (test, ms = 30000) => { const end = performance.now() + ms; while (performance.now() < end) { ` +
   `try { const v = await test(); if (v) return v; } catch {} await new Promise((r) => setTimeout(r, 200)); } return null; }; ` +
   `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; ` +
   `}; ` +
@@ -90,6 +91,40 @@ export const page = (body: string): string =>
   `return why ?? runCommand(command, { respectEnabled: true }); }; ` +
   `${body} })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
+
+/**
+ * A statement of a page script: scrolls `element` (an expression) into view inside each scrolling box above it (overflow auto or
+ * scroll), innermost first, then waits a frame. scrollIntoView would scroll the window and the shell's overflow-hidden boxes too, and
+ * the command bar would slide out of the picture; those are never moved here.
+ */
+export const reveal = (element: string, block = 'center', inline = 'nearest'): string =>
+  `await (async (e, block, inline) => { if (!e) return; ` +
+  `for (let box = e.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) { ` +
+  `const style = getComputedStyle(box); for (const [y, where] of [[true, block], [false, inline]]) { ` +
+  `if (!/auto|scroll|overlay/.test(style[y ? 'overflowY' : 'overflowX'])) continue; ` +
+  `if (!(y ? box.scrollHeight > box.clientHeight : box.scrollWidth > box.clientWidth)) continue; ` +
+  `const b = e.getBoundingClientRect(), c = box.getBoundingClientRect(); ` +
+  `const [from, to, top, end] = y ? [b.top, b.bottom, c.top, c.top + box.clientHeight] : ` +
+  `[b.left, b.right, c.left, c.left + box.clientWidth]; ` +
+  `const d = where === 'start' ? from - top : where === 'end' ? to - end : where === 'center' ? (from + to - top - end) / 2 : ` +
+  `from < top || to - from > end - top ? from - top : to > end ? to - end : 0; ` +
+  `if (y) box.scrollTop += d; else box.scrollLeft += d; } } ` +
+  `await new Promise((r) => requestAnimationFrame(() => r(true))); })(${element}, ${js(block)}, ${js(inline)});`;
+
+/**
+ * True when the element is visible: at least 40 px of each side (or all of a smaller side) inside the window and every clipping ancestor,
+ * and the element at the center point is the element itself or its descendant. Same rule as statesEditor.ts shownAt.
+ */
+export const shownAt = (element: string, onTop = true): string =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
+  `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
+  `if (!(b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40))) return false; ` +
+  `${
+    onTop
+      ? `const hit = document.elementFromPoint((b.left + b.right)/2, (b.top + b.bottom)/2); ` +
+        `return Boolean(hit) && (e === hit || e.contains(hit));`
+      : 'return true;'
+  } })()`;
 
 /**
  * Runs in the native simulator only: compile and Run, each refused unless the run target is the simulation; the connection the

@@ -13,7 +13,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { translate } from '../../src/i18n/translate';
-import { page, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
+import { page, reveal, SESSION, simulatorCommand, STEADY_PAUSE, type Route } from './routes';
 
 const js = JSON.stringify;
 const FIXTURE = join(import.meta.dir, 'fixtures', 'editor-states');
@@ -47,8 +47,10 @@ const opening = (key: string) => {
   return `(document.documentElement.lang.startsWith('es') ? ${js(cut('es'))} : ${js(cut('en'))})`;
 };
 /** The element is there and in the window, as markerOf of capture.ts reads it: at least 40 px of each side shows. */
-const shown = (selector: string) =>
-  `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
+const shown = (selector: string) => shownAt(`document.querySelector(${js(selector)})`);
+/** The element of `element`, an expression, is there and in the window. */
+const shownAt = (element: string) =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
   `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
   `return b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40); })()`;
 
@@ -81,8 +83,10 @@ const WATCH =
   `const row = (name) => [...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === name); ` +
   `if (!(await until(() => ${js(WATCHED)}.every((name) => { const v = row(name)?.children[1]?.innerText.trim(); ` +
   `return v && v !== '...'; }), 15000))) return 'the watched variables never showed a value'; ` +
-  `row('HighAlarm').scrollIntoView({ block: 'end' }); `;
-const FORCE_BOX = `document.querySelector('input[aria-label="Force Setpoint"]')`;
+  `${reveal(`row('HighAlarm')`, 'end')} `;
+/** The Force box of Setpoint, by its name in the language of the capture ("Force Setpoint", "Forzar Setpoint"). */
+const FORCE_INPUT = `('input[aria-label="' + ${word('workbench.watch.forcePath', { path: 'Setpoint' })} + '"]')`;
+const FORCE_BOX = `document.querySelector(${FORCE_INPUT})`;
 /** The Force box of the Watch row, as journey 68 ticks it: only while the status line names the native simulation. */
 const FORCE =
   `if (!document.querySelector('[data-connection="simulation-native"]')) return 'refused: a force only in the native simulation'; ` +
@@ -100,8 +104,7 @@ const RELEASE = page(
  */
 const STEADY =
   `const steady = await (${STEADY_PAUSE}); if (steady !== 'ran') return steady; ` +
-  `[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')` +
-  `?.scrollIntoView({ block: 'end' }); ` +
+  `${reveal(`[...document.querySelectorAll('tbody tr')].find((r) => r.firstElementChild?.textContent === 'HighAlarm')`, 'end')} ` +
   `return 'ran';`;
 /** The Force box ticked, then the steady pause. */
 const FORCED = `const forced = await (async () => { ${FORCE} })(); if (forced !== 'ran') return forced; ${STEADY}`;
@@ -207,7 +210,7 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'forced',
     launch: 'simulation',
     script: withRunning(`${WATCH} ${FORCED}`),
-    marker: `${FORCE_BOX}?.checked === true && ${shown('input[aria-label="Force Setpoint"]')}`,
+    marker: `${FORCE_BOX}?.checked === true && ${shownAt(FORCE_BOX)}`,
     after: RELEASE,
   },
   // the force of the Watch row, in the status line
@@ -238,10 +241,15 @@ export const EDITOR_ROUTES: Route[] = [
     state: 'breakpoint',
     launch: 'lesson',
     open: 'src/MotorPlant.st',
-    script: fromBreakpoint(
-      `${LESSON_FILE} const line = file.content.split('\\n').findIndex((l) => /^[A-Za-z_]\\w*\\s*:=/.test(l.trim())) + 1; ` +
-        `if (line < 1) return 'MotorPlant.st has no statement'; useIDEStore.getState().clearBreakpoints(file.id); ` +
-        `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
+    // the run brings the plant tab forward where the editor area has one group (1024x768): the program's tab is chosen again
+    script: page(
+      `const stopped = await (${fromBreakpoint(
+        `${LESSON_FILE} const line = file.content.split('\\n').findIndex((l) => /^[A-Za-z_]\\w*\\s*:=/.test(l.trim())) + 1; ` +
+          `if (line < 1) return 'MotorPlant.st has no statement'; useIDEStore.getState().clearBreakpoints(file.id); ` +
+          `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
+      )}); if (stopped !== 'ran') return stopped; ` +
+        `[...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('MotorPlant.st'))?.click(); ` +
+        `return (await until(() => ${shown('.monaco-editor .current-line-highlight')}, 10000)) ? 'ran' : 'the paused line is not shown';`,
     ),
     marker: `${shown('.monaco-editor .current-line-highlight')} && ${shown('.monaco-editor [class*="breakpoint-glyph"]')}`,
     after: page(`await (${STOP}); ${LESSON_FILE} useIDEStore.getState().clearBreakpoints(file.id);`),
@@ -323,7 +331,7 @@ export const EDITOR_ROUTES: Route[] = [
         `if (!send) return 'Send is not enabled'; send.click(); ` +
         `const answer = await until(() => document.querySelector(${js(ANSWER)}), 20000); ` +
         `if (!answer) return 'the request got no answer'; ` +
-        `answer.scrollIntoView({ block: 'center' }); return 'ran';`,
+        `${reveal('answer')} return 'ran';`,
     ),
     // the answer of the request, which says the provider could not be reached, in the window
     marker:

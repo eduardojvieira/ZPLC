@@ -62,6 +62,7 @@ import {
   SEQUENTIAL,
   STUB_RELEASE,
   page,
+  reveal,
   UNREACHED,
   simulatorCommand,
   type Launch,
@@ -195,6 +196,27 @@ const PAGE_OF: Record<string, string> = {
   'learn.readingFrame': '[data-reading-page]',
   'learn.tryIt': '[data-reading-page]',
 };
+/**
+ * A route script, which can wait longer than the 30 s one CDP call allows (a build, a run, a session starting): started in the page,
+ * then its answer read every `every` ms until it comes or `bound` ms have gone. It answers what the script answers.
+ */
+export async function runRoute(
+  evaluate: (expression: string) => Promise<unknown>,
+  script: string,
+  { bound = 300_000, every = 500 } = {},
+): Promise<string> {
+  await evaluate(
+    `(() => { const id = window.__uxvRouteId = (window.__uxvRouteId ?? 0) + 1; window.__uxvRoute = undefined; ` +
+      `Promise.resolve(${script}).then((v) => { if (window.__uxvRouteId === id) window.__uxvRoute = String(v); }, ` +
+      `(e) => { if (window.__uxvRouteId === id) window.__uxvRoute = 'threw ' + (e?.message ?? e); }); return true; })()`,
+  );
+  for (const end = Date.now() + bound; Date.now() < end; await Bun.sleep(every)) {
+    const answer = await evaluate('window.__uxvRoute ?? null');
+    if (typeof answer === 'string') return answer;
+  }
+  return `still running after ${bound / 1000} s`;
+}
+
 /** The most pictures of one page; a page that needs more is reported in the notes of the run. */
 export const PART_CAP = 8;
 /** How many pictures a page of this height takes in a window of that height (part 1 included), and how many it would need. */
@@ -783,7 +805,7 @@ async function captureCondition(
   const takeIfShowing = async (plan: Plan) => {
     const scroll = SCROLL_TO[plan.surface.id];
     if (scroll && (await showing(`document.querySelector(${JSON.stringify(scroll)})`, plan.surface.id)))
-      await app.eval(`document.querySelector(${JSON.stringify(scroll)}).scrollIntoView({ block: 'center' })`);
+      await app.eval(page(reveal(`document.querySelector(${JSON.stringify(scroll)})`)));
     // a dialog left open over a surface is not that surface's picture; only the dialogs themselves are taken with one open (the
     // full-screen reading of a lesson is a modal region too, and it is the surface of learn.reading)
     if (
@@ -944,7 +966,7 @@ async function captureCondition(
           }
           // a held state's script can stop the page itself at the moment its state shows (a `debugger` statement)
           if (plan.hold) await app.cdp.command('Debugger.enable');
-          const done = plan.script ? await app.eval<string>(plan.script) : 'ran';
+          const done = plan.script ? await runRoute(app.eval, plan.script) : 'ran';
           if (done !== 'ran') {
             if (plan.hold) await app.cdp.command('Debugger.disable').catch(() => undefined);
             failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
@@ -988,7 +1010,7 @@ async function captureCondition(
         let outcome = 'ran';
         if (plan.open) outcome = await openFile(plan.open);
         if (outcome === 'ran' && plan.command) outcome = await run(plan.command);
-        if (outcome === 'ran' && plan.script) outcome = await app.eval<string>(plan.script);
+        if (outcome === 'ran' && plan.script) outcome = await runRoute(app.eval, plan.script);
         if (outcome !== 'ran') {
           failed.push({ surface: plan.surface.id, reason: `${how} is ${outcome} with the fixture project open` });
           continue;
