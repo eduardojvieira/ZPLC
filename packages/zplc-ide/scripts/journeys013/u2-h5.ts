@@ -78,7 +78,7 @@ export const journeysU2H5: Journey[] = [
               `stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; target.density = ${JSON.stringify(density)}; ` +
               `localStorage.setItem(key, JSON.stringify(stored)); })()`,
           );
-          await app.cdp.command('Page.reload');
+          await app.reload();
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
           await openProject(app, project, locale);
           // the primary sidebar open, two documents open and split, the results panel showing

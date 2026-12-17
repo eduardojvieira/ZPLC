@@ -11,6 +11,8 @@ reviews:
   high_level_summary: true
   poem: false
   review_status: true
+  # Lists the guideline files used and skipped, and the files ignored: the evidence that the rules above were read.
+  review_details: true
   collapse_walkthrough: true
   sequence_diagrams: false
   abort_on_close: true
@@ -37,12 +39,12 @@ reviews:
     - "!tools/ci/requirements-index*.json"
     - "!tools/ci/requirement-index-*.json"
     - "!packages/zplc-ide/lessons/**"
-    - "!packages/zplc-ide/projects/**"
+    # The example projects: their ST and IL programs are code a reviewer can judge and stay in; the JSON models stay out.
+    - "!packages/zplc-ide/projects/**/*.json"
     - "!packages/zplc-ide/plant-scenes/**"
     - "!specs/**"
     - "!.agents/**"
     - "!.atl/**"
-    - "!.specify/**"
   path_instructions:
     - path: "**"
       instructions: |
@@ -95,9 +97,11 @@ reviews:
     - path: "conformance/**"
       instructions: |
         A changed expectation must come with the compiler or runtime change that explains it, in the same pull request.
-    - path: "tools/ci/*baseline*.json"
+    - path: "tools/ci/{*baseline*,*offenders*,*exceptions*,expected-failures}.json"
       instructions: |
-        A baseline may lose entries and must not gain one.
+        These lists hold known debt: checks that already fail and are let through. A list may lose entries. Report
+        every entry that a pull request adds, name the check it lets pass, and say whether the pull request names the
+        decision of the owner behind it.
     - path: ".github/workflows/**"
       instructions: |
         Actions are pinned to a commit SHA, permissions are the least the job needs, no secret is printed, and nothing
@@ -114,7 +118,10 @@ knowledge_base:
       - "AGENTS.md"
       - "CONTRIBUTING.md"
       - "ARCHITECTURE.md"
-      - ".specify/memory/constitution.md"
+      # A string entry applies a file to its own directory and below (CodeRabbit, "Code guidelines"); the
+      # constitution lives in .specify/memory/ and governs every path, so it is mapped explicitly.
+      - files: ".specify/memory/constitution.md"
+        applyTo: "**"
       - "packages/zplc-ide/DESIGN.md"
   learnings:
     scope: local

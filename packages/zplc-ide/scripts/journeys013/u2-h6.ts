@@ -104,7 +104,7 @@ export const journeysU2H6: Journey[] = [
               `const target = stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; ` +
               `target.density = ${JSON.stringify(density)}; localStorage.setItem(key, JSON.stringify(stored)); })()`,
           );
-          await app.cdp.command('Page.reload');
+          await app.reload();
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
           await openProject(app, project, locale);
           await app.click(css('#console-tab-output'), 'the Output tab');
