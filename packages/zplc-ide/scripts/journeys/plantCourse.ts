@@ -1,6 +1,7 @@
 /** The journeys of the learner scene editor and the industrial automation course (spec 012, plan-m7 Tasks Q6 and Q7). */
 import { join } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { assert, packageRoot } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
 import { chooseByKeys, pressMod } from '../journeyKeys';
@@ -276,7 +277,7 @@ async function plantEditorWait(app: App): Promise<void> {
   try {
     await app.until('the plant editor', async () => (await app.visible(css('[data-plant-editor]'))) || undefined);
   } catch (error) {
-    const dir = join(process.env.TMPDIR ?? '/tmp', 'q7-diag');
+    const dir = join(tmpdir(), 'q7-diag');
     mkdirSync(dir, { recursive: true });
     const report = await app
       .eval<unknown>(

@@ -13,6 +13,7 @@
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const HOST = '127.0.0.1';
 const TIMEOUT_MS = 30_000;
@@ -219,7 +220,7 @@ async function main(): Promise<void> {
   const folder = process.argv[2];
   assert(folder, 'usage: bun run scripts/capture-editor-shots.ts <folder>');
   mkdirSync(folder, { recursive: true });
-  const cache = process.env.TMPDIR ?? join(process.env.HOME ?? '.', '.cache', 'zplc-doc-shots');
+  const cache = join(tmpdir(), 'zplc-doc-shots');
   mkdirSync(cache, { recursive: true });
   const scratch = mkdtempSync(join(cache, 'editor-shots-'));
   let vite: ReturnType<typeof Bun.spawn> | undefined;

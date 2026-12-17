@@ -99,7 +99,7 @@ function around(rect: { x: number; y: number; w: number; h: number }, width: num
 }
 
 async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>): Promise<T> {
-  const root = join(process.env.TMPDIR ?? '/tmp', `zplc-plant-capture-${process.pid}`);
+  const root = join(tmpdir(), `zplc-plant-capture-${process.pid}`);
   mkdirSync(root, { recursive: true });
   // The application's development window: a smoke port only with --headless; a real window loads the fixed development port.
   const port = gpu ? 3000 : await freePort();
