@@ -405,7 +405,7 @@ export async function launchPackaged(
             await page.command('Page.reload');
           }
           const drawn = await evaluate<boolean>(
-            `Boolean(window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`
+            `Boolean(window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`,
           ).catch((error: Error) => {
             if (error.message.includes('Inspected target navigated or closed')) return false;
             throw error;
@@ -415,13 +415,11 @@ export async function launchPackaged(
             page.errors.splice(
               errorsAtStart,
               page.errors.length,
-              ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'))
+              ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED')),
             );
             return;
           }
-          const aborted = page.errors.slice(errorsAtStart).some((error) =>
-            error.includes('net::ERR_NETWORK_CHANGED')
-          );
+          const aborted = page.errors.slice(errorsAtStart).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
           if (aborted && attempt < 3) continue;
           output.push(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
           return;
