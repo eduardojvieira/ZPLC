@@ -53,7 +53,7 @@ const scenes = flag('scenes')?.split(',') ?? readdirSync(SCENES_DIR).sort();
 
 /** The headless application window of capture.ts, which does not export it: the development server, Electron, its page. */
 async function withWindow<T>(body: (page: Cdp) => Promise<T>): Promise<T> {
-  const root = join(tmpdir(), `zplc-machine-images-${process.pid}`);
+  const root = join(process.env.TMPDIR ?? '/tmp', `zplc-machine-images-${process.pid}`);
   mkdirSync(root, { recursive: true });
   const port = await freePort();
   const output: string[] = [];
