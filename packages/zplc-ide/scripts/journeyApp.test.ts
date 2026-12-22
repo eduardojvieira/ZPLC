@@ -3,7 +3,16 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
+import {
+  BLOCKED_LOADS,
+  drawWindow,
+  journeyExecutable,
+  launchApp,
+  NotPossible,
+  NotRunnablePackaged,
+  packagedRefusal,
+  startHarness,
+} from './journeyApp';
 import { BASELINE } from './ux/capture';
 import { failureLine } from './run-journeys';
 import { EDITOR_TEXT } from './journeys014/support';
@@ -87,5 +96,214 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
 
   test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
     await expect(read(page(false, true))).rejects.toThrow('folded');
+  });
+});
+
+describe('a reload of the window', () => {
+  test('a reload that met net::ERR_NETWORK_CHANGED is started again until the window draws, and the table notes it', async () => {
+    // a stubbed page: the first reload loses its modules to a network change, the second one draws the Welcome screen; the old
+    // document answers drawn until it is replaced, unless it carries the mark set on it before the reload
+    const commands: string[] = [];
+    let loads = 0;
+    let marked = false;
+    const page = {
+      errors: [] as string[],
+      command: async (method: string) => {
+        commands.push(method);
+        if (method !== 'Page.reload') return;
+        loads++;
+        marked = false;
+        if (loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) marked = true;
+      return (!marked && loads !== 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 50; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+        await Bun.sleep(1);
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(commands).toEqual(['Page.reload', 'Page.reload']);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual([]);
+  });
+
+  test('a recovered reload filters only the network-change errors it logged itself, and keeps older and unrelated errors', async () => {
+    const commands: string[] = [];
+    let loads = 0;
+    let marked = false;
+    const page = {
+      errors: ['an old renderer error'] as string[],
+      command: async (method: string) => {
+        commands.push(method);
+        if (method !== 'Page.reload') return;
+        loads++;
+        marked = false;
+        if (loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+        if (loads === 2) page.errors.push('some unrelated renderer error');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) marked = true;
+      return (!marked && loads !== 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 50; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+        await Bun.sleep(1);
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(commands).toEqual(['Page.reload', 'Page.reload']);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual(['an old renderer error', 'some unrelated renderer error']);
+  });
+});
+
+describe('what a load leaves behind', () => {
+  test('the load that drew keeps the network error it logged itself, and only the discarded load loses its own', async () => {
+    const late = 'Failed to load resource: net::ERR_NETWORK_CHANGED http://localhost/late.json';
+    let loads = 0;
+    const page = {
+      errors: ['an old renderer error'],
+      command: async () =>
+        void page.errors.push(
+          ++loads === 1 ? 'Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx' : late,
+        ),
+    };
+    const evaluate = async <T>(): Promise<T> => (loads > 1) as T;
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) =>
+      (await check()) as T;
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(loads).toBe(2);
+    expect(page.errors).toEqual(['an old renderer error', late]);
+  });
+
+  test('a window has drawn only when it is the new one, with its preload bridge and the Welcome heading', async () => {
+    type FakeWindow = { __zplcReplaced?: boolean; electronAPI?: { isElectron: boolean } };
+    const bridge = { isElectron: true };
+    const old: FakeWindow = { electronAPI: bridge };
+    // what each look finds: the old document, a new one without its bridge, one with another heading, and the Welcome screen
+    const states: Array<{ window: FakeWindow; heading: string }> = [
+      { window: old, heading: 'ZPLC' },
+      { window: {}, heading: 'ZPLC' },
+      { window: { electronAPI: bridge }, heading: 'Blinky' },
+      { window: { electronAPI: bridge }, heading: 'ZPLC' },
+    ];
+    let looks = 0;
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      const { window, heading } = states[looks]!;
+      const document = { querySelector: () => ({ textContent: heading }) };
+      return new Function('window', 'document', `return ${expression};`)(window, document) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (; looks < states.length; looks++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    await drawWindow({ errors: [], command: async () => undefined }, until, evaluate, () => undefined, true);
+    expect(old.__zplcReplaced).toBe(true);
+    expect(looks).toBe(3);
+  });
+
+  test('a second load that is slow to draw is waited for, not blamed for the network change of the first', async () => {
+    let loads = 0;
+    let looks = 0;
+    const page = {
+      errors: [] as string[],
+      command: async () => {
+        looks = 0;
+        if (++loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) return undefined as T;
+      return (loads > 1 && ++looks > 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 10; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual([]);
+  });
+
+  test('a window that drew at its first load keeps the network error it logged: nothing was retried', async () => {
+    const late = 'Failed to load resource: net::ERR_NETWORK_CHANGED http://localhost/late.json';
+    const page = { errors: [] as string[], command: async () => void page.errors.push(late) };
+    const evaluate = async <T>(): Promise<T> => true as T;
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) =>
+      (await check()) as T;
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(page.errors).toEqual([late]);
+  });
+
+  test('the blocked loads a document recorded outlive the reload that replaces it', () => {
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    type Listener = (event: { blockedURI: string }) => void;
+    // each load is a new window and a new document; only the session storage outlives it
+    const load = () => {
+      const listeners: Listener[] = [];
+      const window = {};
+      const document = { addEventListener: (_type: string, listener: Listener) => void listeners.push(listener) };
+      new Function('window', 'document', 'sessionStorage', BLOCKED_LOADS.install)(window, document, sessionStorage);
+      return {
+        block: (blockedURI: string) => listeners.forEach((listener) => listener({ blockedURI })),
+        read: () => new Function('window', 'sessionStorage', `return ${BLOCKED_LOADS.read};`)(window, sessionStorage) as string[],
+      };
+    };
+    const first = load();
+    expect(first.read()).toEqual([]);
+    first.block('https://remote.example/a.js');
+    const second = load();
+    second.block('https://remote.example/b.js');
+    expect(second.read()).toEqual(['https://remote.example/a.js', 'https://remote.example/b.js']);
+  });
+});
+
+describe('a reload before a recent project is clicked', () => {
+  test('an evaluate that meets the navigation of the reload is asked again, never the reason a wait gives up', async () => {
+    // the first look at the window lands while the old document goes away; the next one sees the Welcome screen drawn
+    let looks = 0;
+    const page = { errors: [] as string[], command: async () => undefined };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) return undefined as T;
+      if (++looks === 1) throw new Error('Runtime.evaluate: Inspected target navigated or closed');
+      return true as T;
+    };
+    // a wait that gives up at the first error, so the tolerance must be drawWindow's own
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 5; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(looks).toBe(2);
   });
 });

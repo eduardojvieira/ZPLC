@@ -712,7 +712,7 @@ async function cameraSettle(app: DriveApp): Promise<{ early: number; late: numbe
 
 const reduceMotion = async (app: DriveApp) => {
   await app.cdp.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await app.cdp.command('Page.reload');
+  await app.reload();
   await app.until('the Welcome screen', async () => (await app.visible(css('[data-recent-project]'))) || undefined);
 };
 
@@ -823,11 +823,13 @@ async function securitySequence(): Promise<Json> {
         });
         await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', {
           source:
-            `window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective ` +
+            // kept in the session storage too, so what a load recorded outlives the reload that a network change starts again
+            `window.__csp = JSON.parse(sessionStorage.getItem('__csp') ?? '[]'); ` +
+            `document.addEventListener('securitypolicyviolation', (e) => { window.__csp.push(e.violatedDirective ` +
             `+ ' ' + e.blockedURI + ' at ' + String(e.sourceFile).replace(/^.*\\/dist\\//, 'dist/') + ':' + e.lineNumber + ' ' + ` +
-            `String(e.sample).slice(0, 80)));`,
+            `String(e.sample).slice(0, 80)); sessionStorage.setItem('__csp', JSON.stringify(window.__csp)); });`,
         });
-        await app.cdp.command('Page.reload');
+        await app.reload();
         await app.until('the Welcome screen', async () => (await app.visible(css('[data-recent-project]'))) || undefined);
         // What the application does by itself before any plant exists: zod's `new Function('')` probe, refused and caught, is one.
         await app.eval(`window.__cspBaseline = window.__csp.slice()`);
