@@ -67,6 +67,28 @@ describe('the first reading of the provider, when the window opens', () => {
     expect(await opened({ ...config, enabled: false })).toEqual({ asked: ['config'], available: false });
   });
 
+  it('keeps the last answer when a provider is switched off while an older reading is still under way', async () => {
+    let enabled = true;
+    const provider = {
+      getConfig: async () => ({ ...config, enabled }),
+      getStatus: async () => {
+        await Bun.sleep(20);
+        return { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
+      },
+    };
+    (window as unknown as { electronAPI?: unknown }).electronAPI = { aiProvider: provider };
+    try {
+      const older = useAssistantProvider.getState().refresh();
+      await Bun.sleep(5);
+      enabled = false;
+      await useAssistantProvider.getState().refresh();
+      await older;
+      expect(useAssistantProvider.getState().available).toBe(false);
+    } finally {
+      delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+    }
+  });
+
   it('IDE-030 offers the Assistant when the provider is enabled and its status is ready', async () => {
     expect(await opened(config)).toMatchObject({ available: true });
   });

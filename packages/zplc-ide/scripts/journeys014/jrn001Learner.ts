@@ -46,13 +46,13 @@ const welcome = (key: string) => button(say(key), 'contains');
 /** The picture and measurements of a step (or of a moment within it), under ZPLC_JOURNEY_CAPTURE. */
 const shot = (app: App, step: number | string, label: string) => stepShot(app, 1, step, label);
 
-/** Runs one step, then takes its picture; a failure names the step, and a step that is not possible here stays not possible. */
+/** Runs one step, then takes its picture; a failure names the step, and a step of the plant (14 on) that is not possible here stays so. */
 export async function step(app: App, number: number, what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (error) {
     const message = `Step ${number}: ${what}: ${error instanceof Error ? error.message : String(error)}`;
-    throw error instanceof NotPossible ? new NotPossible(message) : new Error(message);
+    throw error instanceof NotPossible && number >= 14 ? new NotPossible(message) : new Error(message);
   }
   await shot(app, number, what);
 }
