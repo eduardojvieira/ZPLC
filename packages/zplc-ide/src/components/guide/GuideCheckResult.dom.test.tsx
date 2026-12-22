@@ -46,10 +46,8 @@ const record = (failed: boolean) => ({
 
 const host = window as unknown as { electronAPI?: Record<string, unknown> };
 const before = host.electronAPI;
-const realRect = Element.prototype.getBoundingClientRect;
 afterEach(() => {
   host.electronAPI = before;
-  Element.prototype.getBoundingClientRect = realRect;
 });
 
 const grade = () => document.querySelector<HTMLElement>('[data-learn-grade]')!;
@@ -72,13 +70,10 @@ function openGuide(answer: unknown, passedBefore = false) {
   const session = useIDEStore.getState().projectSession;
   dom.patchStore(useLearnUi, { selected: lesson.id, starting: false, workspace: { lessonId: lesson.id, session } } as never);
   dom.patchStore(useIDEStore, { isProjectOpen: true, workspaceScenarioLink: { workspaceId: 'w', projectSession: session } } as never);
-  Element.prototype.getBoundingClientRect = function (this: Element) {
-    const scroller = document.querySelector('[data-learn-grade]')?.parentElement;
-    if (this === scroller) return new DOMRect(1000, TOP, 280, 480);
-    if (scroller && this === grade()) return new DOMRect(1000, TOP + 1100 - scroller.scrollTop, 280, 600);
-    return realRect.call(this);
-  };
   const view = dom.render(<Guide />);
+  const scroller = grade().parentElement!;
+  scroller.getBoundingClientRect = () => new DOMRect(1000, TOP, 280, 480);
+  grade().getBoundingClientRect = () => new DOMRect(1000, TOP + 1100 - scroller.scrollTop, 280, 600);
   const check = document.querySelector<HTMLButtonElement>('[data-learn-check]')!;
   return { ...view, check, press: () => view.user.click(check) };
 }
