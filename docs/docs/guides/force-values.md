@@ -77,6 +77,6 @@ On a USB CDC ACM console (the Raspberry Pi Pico) the device sees the link go whe
 
 ## See also
 
-- [ZPLC workbench](../ide/run-and-watch.md#live-io): the live I/O faceplate and the debugging boundary.
+- [Run and watch a program](../ide/run-and-watch.md#live-io): the live I/O faceplate and the debugging boundary.
 - [The ZPLC shell](../operations/shell.md): every debugging command.
 - [Safety and limitations](../safety-and-limitations.md).

@@ -108,6 +108,6 @@ The operand pins of the first fifteen boxes are `IN1` and `IN2` for the comparis
 
 ## Watch it run
 
-While a program runs in the simulation, an element is lit when power reaches it, and a box shows the value of each variable operand, of its output, and of EN and ENO. A value that was not read is shown as unavailable, never as FALSE. See [Text and visual editors](../ide/editors.md#online-values-from-the-debug-map) for what each editor shows, and [The ZPLC workbench](../ide/run-and-watch.md#pause-resume-step-and-stop) for pausing and stepping.
+While a program runs in the simulation, an element is lit when power reaches it, and a box shows the value of each variable operand, of its output, and of EN and ENO. A value that was not read is shown as unavailable, never as FALSE. See [Text and visual editors](../ide/editors.md#online-values-from-the-debug-map) for what each editor shows, and [Run and watch a program](../ide/run-and-watch.md#pause-resume-step-and-stop) for pausing and stepping.
 
 Evidence level: host. `packages/zplc-ide/src/transpiler/ldFunctions.test.ts` checks the statements of every box, the writer rules and the refusals, and the conformance cases of the reference run the boxes on the native runtime. No board was used.

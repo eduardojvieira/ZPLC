@@ -91,6 +91,6 @@ Una ejecución manual muestra un solo camino. Una [prueba de escenario](./scenar
 
 ## Vea también
 
-- [Entorno de trabajo de ZPLC](../ide/run-and-watch.md#límite-de-la-depuración): qué muestran las observaciones, las trazas y los forzados.
+- [Ejecutar y observar un programa](../ide/run-and-watch.md#límite-de-la-depuración): qué muestran las observaciones, las trazas y los forzados.
 - [El shell de ZPLC](../operations/shell.md): los comandos de depuración de un dispositivo.
 - [Seguridad y limitaciones](../safety-and-limitations.md).

@@ -77,6 +77,6 @@ En una consola USB CDC ACM (la Raspberry Pi Pico), el dispositivo ve caer el enl
 
 ## Vea también
 
-- [Entorno de trabajo de ZPLC](../ide/run-and-watch.md#es-en-vivo): el panel de E/S en vivo y el límite de la depuración.
+- [Ejecutar y observar un programa](../ide/run-and-watch.md#es-en-vivo): el panel de E/S en vivo y el límite de la depuración.
 - [El shell de ZPLC](../operations/shell.md): todos los comandos de depuración.
 - [Seguridad y limitaciones](../safety-and-limitations.md).
