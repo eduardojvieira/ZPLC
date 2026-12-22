@@ -537,6 +537,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.format.real': 'Real',
   'panel.watch.format.time': 'Tiempo',
   'panel.watch.sort': 'Ordenar por {column}',
+  'panel.watch.members': 'Observe uno de sus miembros, como {path}',
   'panel.watch.prepared.count': '{count} valores preparados sin escribir',
   'panel.watch.prepared.write': 'Escribir los valores preparados',
   'panel.watch.prepared.discard': 'Descartar lo preparado',

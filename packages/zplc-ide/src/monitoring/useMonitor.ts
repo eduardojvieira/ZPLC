@@ -24,6 +24,8 @@ export interface MonitoredValue {
   type: string;
   /** The map has the variable. */
   known: boolean;
+  /** The map has it, and it has no value of its own: a block instance, a structure or an array. */
+  aggregate?: boolean;
 }
 
 /**
@@ -59,7 +61,12 @@ export function useMonitoredVariables(
     const byVariable = new Map(known.map((variable, index) => [variable, readings[index]] as const));
     for (const variable of variables) {
       const resolved = byVariable.has(variable) ? resolveVariable(debugMap, sourceRef!, variable) : undefined;
-      values.set(variable, { reading: byVariable.get(variable), type: resolved?.type ?? '', known: resolved !== undefined });
+      values.set(variable, {
+        reading: byVariable.get(variable),
+        type: resolved?.type ?? '',
+        known: resolved !== undefined,
+        aggregate: resolved?.readAs === null,
+      });
     }
     return values;
   }, [debugMap, known, on, readings, sourceRef, variables]);
