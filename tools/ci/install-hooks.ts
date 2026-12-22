@@ -5,7 +5,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { dirname, resolve } from 'node:path';
 
 const source = readFileSync(new URL('hooks/pre-push', import.meta.url), 'utf8');
-const target = resolve(execFileSync('git', ['rev-parse', '--git-path', 'hooks/pre-push']).toString().trim());
+// only the newline goes: a hooks path may start with a space
+const target = resolve(execFileSync('git', ['rev-parse', '--git-path', 'hooks/pre-push']).toString().replace(/\n$/, ''));
 const found = existsSync(target) ? readFileSync(target, 'utf8') : undefined;
 
 if (found !== undefined && found !== source) {
