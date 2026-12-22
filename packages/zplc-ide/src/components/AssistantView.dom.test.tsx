@@ -21,6 +21,7 @@ function bridge() {
   (window as unknown as { electronAPI?: unknown }).electronAPI = {
     aiProvider: {
       getStatus: async () => status,
+      getConfig: async () => ({ enabled: status.enabled, endpoint: 'https://api.example.test', model: 'gpt-test' }),
       request: async (request: Sent) => {
         sent.push(request);
         return answers.shift() ?? { ok: true, answer: `answer ${sent.length}` };

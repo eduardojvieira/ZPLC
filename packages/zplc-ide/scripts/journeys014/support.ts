@@ -24,9 +24,11 @@ export async function runFromPalette(app: App, command: string, title: string): 
 /**
  * The text of the first code editor, read from its rendered lines in their order (Monaco draws spaces as no-break spaces). It
  * needs no module of the development server, so it runs on a packaged app too. Monaco renders only the lines in view, so it
- * refuses an editor whose lines reach the bottom of its view or whose first line is a line or more below its top (only the
- * editor's padding may sit above it), and an editor with a folded region (Monaco's collapsed-fold marker): a longer text would
- * be read short. A text that changes within 300 ms (an editor still being laid out) reads as ''.
+ * refuses an editor whose lines reach the bottom of its view while its content (the height of `.view-lines`) goes on for a line or
+ * more, or whose first line is a line or more below its top (only the editor's padding may sit above it), and an editor with a
+ * folded region (Monaco's collapsed-fold marker): a longer text would be read short. A last line partly in view is rendered whole:
+ * on macOS Monaco's lines are taller (21 px, 19 px elsewhere) and a program of 25 lines ends there. A text that changes within
+ * 300 ms (an editor still being laid out) reads as ''.
  */
 export const EDITOR_TEXT =
   `(async () => { const read = () => { ` +
@@ -36,7 +38,9 @@ export const EDITOR_TEXT =
   `if (view.closest('.monaco-editor').querySelector('.codicon-folding-collapsed, .inline-folded')) ` +
   `throw new Error('the editor has a folded region: its folded lines are not rendered'); ` +
   `const first = lines[0]; const last = lines[lines.length - 1]; ` +
-  `if (first && (first.top >= first.bottom - first.top || last.bottom >= view.clientHeight)) ` +
+  `const below = () => parseFloat(view.querySelector('.view-lines').style.height) - last.bottom; ` +
+  `if (first && (first.top >= first.bottom - first.top || ` +
+  `(last.bottom >= view.clientHeight && below() >= last.bottom - last.top))) ` +
   `throw new Error('the editor scrolls: its text is longer than the lines it renders'); ` +
   `return lines.map((line) => line.text.replace(/\\u00a0/g, ' ')).join('\\n'); }; ` +
   // an editor still being laid out renders a few lines first: only a text that holds still for 300 ms is the text

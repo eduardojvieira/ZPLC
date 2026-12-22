@@ -8,7 +8,7 @@ await stubMonaco();
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { usePreferencesDocument } = await import('../../store/usePreferencesDocument');
 const { useAssistantEntry } = await import('../../store/useAssistantEntry');
-const { useSelection } = await import('../../shell/useSelection');
+const { useAssistantProvider, useSelection } = await import('../../shell/useSelection');
 const { usePreferencesCommands } = await import('./preferences');
 const { useAssistantCommands } = await import('./assistant');
 const { runCommand, resetCommandsForTest } = await import('../bus');
@@ -30,6 +30,67 @@ describe('ai.connectMcp (AIX-007)', () => {
     dom.render(<Host />);
     await dom.act(async () => void runCommand('ai.connectMcp'));
     expect(usePreferencesDocument.getState()).toMatchObject({ open: true, active: true, anchor: 'mcp-connection' });
+  });
+});
+
+describe('the first reading of the provider, when the window opens', () => {
+  const opened = async (config: unknown) => {
+    const asked: string[] = [];
+    dom.patchStore(useAssistantProvider, { available: false });
+    (window as unknown as { electronAPI?: unknown }).electronAPI = {
+      aiProvider: {
+        getConfig: async () => {
+          asked.push('config');
+          return config;
+        },
+        getStatus: async () => {
+          asked.push('status');
+          return { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
+        },
+      },
+    };
+    try {
+      const { unmount } = dom.render(<Host />);
+      await dom.act(() => Bun.sleep(20));
+      unmount();
+      return { asked, available: useAssistantProvider.getState().available };
+    } finally {
+      delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+    }
+  };
+  const config = { enabled: true, endpoint: 'https://api.example.test', model: 'gpt-test' };
+
+  // The status opens the key storage of the system. On macOS that can put a keychain question to the person and stop the whole
+  // application until it is answered, so a person who set no provider up never meets it.
+  it('IDE-030 does not open the key storage while no provider is configured and enabled', async () => {
+    expect(await opened(null)).toEqual({ asked: ['config'], available: false });
+    expect(await opened({ ...config, enabled: false })).toEqual({ asked: ['config'], available: false });
+  });
+
+  it('keeps the last answer when a provider is switched off while an older reading is still under way', async () => {
+    let enabled = true;
+    const provider = {
+      getConfig: async () => ({ ...config, enabled }),
+      getStatus: async () => {
+        await Bun.sleep(20);
+        return { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
+      },
+    };
+    (window as unknown as { electronAPI?: unknown }).electronAPI = { aiProvider: provider };
+    try {
+      const older = useAssistantProvider.getState().refresh();
+      await Bun.sleep(5);
+      enabled = false;
+      await useAssistantProvider.getState().refresh();
+      await older;
+      expect(useAssistantProvider.getState().available).toBe(false);
+    } finally {
+      delete (window as unknown as { electronAPI?: unknown }).electronAPI;
+    }
+  });
+
+  it('IDE-030 offers the Assistant when the provider is enabled and its status is ready', async () => {
+    expect(await opened(config)).toMatchObject({ available: true });
   });
 });
 
