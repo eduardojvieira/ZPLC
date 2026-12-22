@@ -132,7 +132,7 @@ Until you press **Save reviewed change**, no file is written, nothing is loaded 
 
 ### Save writes file by file, and does not roll back
 
-**Save reviewed change** writes the new programs first, then the replaced programs, and `zplc.json` last, through the same save you use yourself. If one write fails, the later files are not written and the earlier ones stay written. There is no rollback. The Changes tab says the review could not be completed, and Output carries a line that names the file where the save stopped and says how many files were written, whether or not the file was open. The store may add its own failure line, for example `Failed to save Main.st: …`. Check the project before you build, and use your version control to return to the previous state.
+**Save reviewed change** writes the new programs first, then the replaced programs, and `zplc.json` last, through the same save you use yourself. If one write fails, the later files are not written and the earlier ones stay written. There is no rollback. The review document says the review could not be completed, and Output carries a line that names the file where the save stopped and says how many files were written, whether or not the file was open. The store may add its own failure line, for example `Failed to save Main.st: …`. Check the project before you build, and use your version control to return to the previous state.
 
 ### Editor actions and display settings
 

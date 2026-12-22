@@ -177,7 +177,7 @@ END_PROGRAM
 
 ### Types that are not supported
 
-`LTIME`, `LDATE`, `LTOD`, `LDT`, `CHAR` and `WCHAR` are not part of ZPLC 2.0. A declaration of one of them, like a declaration of any unknown type name, is a build error that names the type and its position (`cmp-003-*` in `conformance/cmp/`).
+`LTIME`, `LDATE`, `LTOD`, `LDT`, `CHAR` and `WCHAR` are not part of ZPLC. A declaration of one of them, like a declaration of any unknown type name, is a build error that names the type and its position (`cmp-003-*` in `conformance/cmp/`).
 
 Evidence level: host. The cases `cmp-017-*` build with the repository compiler and run on the native runtime, and `packages/zplc-compiler/src/compiler/time.test.ts` covers the literal grammar and its refusals. The wrap below zero, the time zone of `DT#` and the display in the Watch table were observed or read from the code, and no case pins them yet.
 

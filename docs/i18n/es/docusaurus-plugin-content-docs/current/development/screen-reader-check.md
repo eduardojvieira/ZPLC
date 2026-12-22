@@ -97,13 +97,13 @@ El resto de la página es el guion que sigue la comprobación registrada. Ejecú
 
 ### Qué necesita
 
-|                    | Windows                                                                   | macOS                                       |
-| ------------------ | ------------------------------------------------------------------------- | ------------------------------------------- |
-| Lector de pantalla | NVDA (versión actual) y Narrator                                          | VoiceOver                                   |
-| Iniciar y detener  | NVDA: Ctrl+Alt+N. Narrator: Win+Ctrl+Intro                                | Cmd+F5                                      |
-| ZPLC               | La compilación del instalador que se evalúa, no el servidor de desarrollo | La compilación del instalador que se evalúa |
-| Proyecto           | El ejemplo **Blinky** copiado a una carpeta vacía                         | El mismo                                    |
-| Dispositivo        | Ninguno: use **Simular**. Esta verificación no necesita una placa         | Ninguno                                     |
+|                    | Windows                                                                         | macOS                                       |
+| ------------------ | ------------------------------------------------------------------------------- | ------------------------------------------- |
+| Lector de pantalla | NVDA (versión actual) y Narrator                                                | VoiceOver                                   |
+| Iniciar y detener  | NVDA: Ctrl+Alt+N. Narrator: Win+Ctrl+Intro                                      | Cmd+F5                                      |
+| ZPLC               | La compilación del instalador que se evalúa, no el servidor de desarrollo       | La compilación del instalador que se evalúa |
+| Proyecto           | El ejemplo **Blinky** copiado a una carpeta vacía                               | El mismo                                    |
+| Dispositivo        | Ninguno: use el destino **Simulación**. Esta verificación no necesita una placa | Ninguno                                     |
 
 Use el mismo ejemplo y los mismos pasos en ambos sistemas, una vez por lector de pantalla: NVDA y Narrator en Windows, VoiceOver en macOS. Cierre las demás aplicaciones que hablen o reproduzcan sonido.
 
@@ -146,7 +146,7 @@ Escuche el estado cortés «Compilación correcta» (o «La compilación falló�
 
 #### 4. Simular
 
-1. En la barra de herramientas elija **Simular** y pulse **Conectar**.
+1. En la barra de comandos, compruebe que el selector de destino dice **Simulación**. Una simulación no tiene **Conectar**.
 2. Pulse **Ejecutar** (F5).
 
 Escuche «Simulador listo» (cortés) y luego la barra de estado diciendo «En ejecución». «Ejecución iniciada» se escribe solo en el panel Salida; es la barra de estado la que lo dice.

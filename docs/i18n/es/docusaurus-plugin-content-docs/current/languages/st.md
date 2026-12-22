@@ -177,7 +177,7 @@ END_PROGRAM
 
 ### Tipos no admitidos
 
-`LTIME`, `LDATE`, `LTOD`, `LDT`, `CHAR` y `WCHAR` no forman parte de ZPLC 2.0. La declaración de uno de ellos, como la de cualquier nombre de tipo desconocido, es un error de compilación que nombra el tipo y su posición (`cmp-003-*` en `conformance/cmp/`).
+`LTIME`, `LDATE`, `LTOD`, `LDT`, `CHAR` y `WCHAR` no forman parte de ZPLC. La declaración de uno de ellos, como la de cualquier nombre de tipo desconocido, es un error de compilación que nombra el tipo y su posición (`cmp-003-*` en `conformance/cmp/`).
 
 Nivel de evidencia: host. Los casos `cmp-017-*` se compilan con el compilador del repositorio y se ejecutan en el runtime nativo, y `packages/zplc-compiler/src/compiler/time.test.ts` cubre la gramática de los literales y sus rechazos. El desbordamiento por debajo de cero, la zona horaria de `DT#` y la visualización en la tabla de observación se observaron o se leyeron del código, y ningún caso las fija todavía.
 

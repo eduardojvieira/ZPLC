@@ -10,7 +10,7 @@ unlisted: true
 
 # Live I/O faceplate
 
-The faceplate is a panel in the **Watch** tab that lists every input and output of the program you are simulating and lets you operate the inputs with the pointer or the keyboard. It works with any project, not only with a lesson, and it needs no board. If the panel only says "Build the project and start the simulation to see its inputs and outputs.", build the project, then choose **Connect** and **Run** on the toolbar.
+The faceplate is a panel in the **Watch** tab that lists every input and output of the program you are simulating and lets you operate the inputs with the pointer or the keyboard. It works with any project, not only with a lesson, and it needs no board. If the panel only says "Build the project and start the simulation to see its inputs and outputs.", press **Run** (F5) in the command bar: it builds the project when the build is out of date, and a simulation needs no **Connect**.
 
 ## What the panel shows
 

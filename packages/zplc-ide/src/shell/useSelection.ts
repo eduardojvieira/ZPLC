@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { SourceElementId } from '../models/sourceElements';
-import { presentAiProviderStatus } from '../components/aiProviderPresentation';
+import { presentAiProviderConfig, presentAiProviderStatus } from '../components/aiProviderPresentation';
 import { useLearnUi } from '../learn/learnUi';
 import { useIDEStore } from '../store/useIDEStore';
 
@@ -70,17 +70,27 @@ export const useSecondaryView = create<SecondaryViewState>((set) => ({
   setWidth: (width) => set({ width: Math.round(width) }),
 }));
 
+/** The reading asked for last: an older one that ends after it says nothing. */
+let lastReading = 0;
+
 /** The Assistant exists only while an AI provider is configured and enabled (spec 013 section 4.3). */
 export const useAssistantProvider = create<{ available: boolean; refresh: () => Promise<void> }>((set) => ({
   available: false,
   refresh: async () => {
+    const reading = ++lastReading;
     const provider = window.electronAPI?.aiProvider;
     if (!provider) return set({ available: false });
     try {
+      // The status opens the key storage of the system, in a call that stops the whole application while macOS asks about the
+      // keychain. This runs when the window opens, so it is asked only of a person who set a provider up.
+      if (!presentAiProviderConfig(await provider.getConfig())?.enabled) {
+        if (reading === lastReading) set({ available: false });
+        return;
+      }
       const status = presentAiProviderStatus(await provider.getStatus());
-      set({ available: status.kind === 'ready' && status.configured && status.enabled });
+      if (reading === lastReading) set({ available: status.kind === 'ready' && status.configured && status.enabled });
     } catch {
-      set({ available: false });
+      if (reading === lastReading) set({ available: false });
     }
   },
 }));

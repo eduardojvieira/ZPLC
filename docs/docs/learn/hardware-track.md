@@ -9,7 +9,7 @@ tags: [learn, lessons, hardware]
 
 # Hardware track
 
-Every lesson can be passed in simulation, with no hardware. The hardware track is optional: it takes 34 of the lessons to a board on your desk, one of two learner boards, a Raspberry Pi Pico (RP2040) or an ESP32-S3-DevKitC-1. This page tells you how to choose your board, what ZPLC will and will not do for you, and how far a check on the board can be trusted. No check on either board has been recorded yet; see the end of the page.
+Every lesson but `verify-my-board`, which checks the board itself, can be passed in simulation, with no hardware. The hardware track is optional: it takes 34 of the lessons to a board on your desk, one of two learner boards, a Raspberry Pi Pico (RP2040) or an ESP32-S3-DevKitC-1. This page tells you how to choose your board, what ZPLC will and will not do for you, and how far a check on the board can be trusted. No check on either board has been recorded yet; see the end of the page.
 
 ## Choose your board
 

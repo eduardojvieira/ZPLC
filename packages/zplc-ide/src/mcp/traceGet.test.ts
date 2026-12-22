@@ -317,6 +317,117 @@ describe('a wrong scenarioId is answered with the valid ones (AIX-015)', () => {
   });
 });
 
+describe('a run that recorded no trace names what failed', () => {
+  test('a run that passes its time limit, as a loaded computer makes it, says so and what to do', async () => {
+    const root = await workspace();
+    const late = operations((folder, id, options) => scenarioRun(folder, id, { ...options, timeoutMs: 0 }));
+    for (const [tool, args] of [
+      ['trace_get', { scenarioId: 'smoke', mode: 'changes' }],
+      ['trace_get', { scenarioId: 'smoke', mode: 'window', fromMs: 0, limit: 200 }],
+      ['simulation_start', { scenarioId: 'smoke' }],
+    ] as const) {
+      const body = content(await createMcpDispatcher((await openMcpWorkspace(root))!, late)(tool, args, signal)) as unknown as Reply;
+      expect(body, tool).toMatchObject({ ok: false, error: 'MCP_CANCELLED', evidence: { diagnostics: [{ code: 'TEST_TIMEOUT' }] } });
+      expect(body.message, tool).toContain('time limit');
+      expect(body.nextStep, tool).toContain('again');
+      expect(executionSchema.safeParse(body.execution).success, tool).toBe(true);
+    }
+  });
+
+  test('a program that does not compile answers its diagnostics, with no absolute path', async () => {
+    const root = await workspace();
+    await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nMissing := TRUE;\nEND_PROGRAM\n');
+    const result = await createMcpDispatcher((await openMcpWorkspace(root))!)('trace_get', { scenarioId: 'smoke' }, signal);
+    const body = content(result) as unknown as Reply;
+    expect(body).toMatchObject({ ok: false, error: 'MCP_VALIDATION_FAILED' });
+    expect(body.message).toContain(body.evidence.diagnostics[0].code);
+    expect(result.content[0]!.text).not.toContain(root);
+  });
+
+  test('a simulator that does not start and one that stops are told apart', async () => {
+    const root = await workspace();
+    for (const [code, error] of [
+      ['SIMULATOR_UNAVAILABLE', 'MCP_CAPABILITY_UNAVAILABLE'],
+      ['RUNTIME_FAILED', 'MCP_INTERNAL_ERROR'],
+    ] as const) {
+      const failed = {
+        ok: false,
+        evidence: {
+          schemaVersion: 1,
+          operation: 'scenario-run',
+          outcome: 'failed',
+          diagnostics: [{ code, message: 'Test execution failed', path: 'tests/smoke.scenario.json' }],
+          artifacts: [{ kind: 'zplc', sha256: hash, byteLength: 1 }],
+        },
+      };
+      const dispatch = createMcpDispatcher(
+        (await openMcpWorkspace(root))!,
+        operations(async () => failed),
+      );
+      const body = content(await dispatch('trace_get', { scenarioId: 'smoke' }, signal)) as unknown as Reply;
+      expect(body).toMatchObject({ ok: false, error, evidence: { diagnostics: [{ code }] } });
+      expect(body.message).toContain('host simulator');
+      expect(body.nextStep).toContain('server_self_check');
+    }
+  });
+
+  test('a scenario that ran and failed an expectation is never said not to have run when its trace cannot be read', async () => {
+    const bytes = new TextEncoder().encode('{}');
+    const failed = runValue(bytes);
+    delete failed.summary;
+    failed.ok = false;
+    Object.assign(failed.evidence as object, {
+      outcome: 'failed',
+      diagnostics: [{ code: 'SCENARIO_ASSERTION_FAILED', message: 'Test execution failed', path: 'tests/smoke.scenario.json' }],
+    });
+    const dispatch = createMcpDispatcher(
+      (await openMcpWorkspace(await workspace()))!,
+      operations(async () => failed),
+    );
+    const body = content(await dispatch('trace_get', { scenarioId: 'smoke' }, signal));
+    expect(body).toMatchObject({ ok: false, error: 'MCP_INTERNAL_ERROR' });
+    expect(body.message).toContain('ran');
+    expect(body.message).not.toContain('did not run');
+    expect(body.message).toContain('trace could not be read');
+  });
+
+  test('a scenarioId in another case replays the run it names, passed or failed', async () => {
+    const bytes = aggregate(3);
+    const passed = runValue(bytes);
+    const failed = runValue(bytes);
+    delete failed.summary;
+    failed.ok = false;
+    Object.assign(failed.evidence as object, {
+      outcome: 'failed',
+      diagnostics: [{ code: 'SCENARIO_ASSERTION_FAILED', message: 'Test execution failed', path: 'tests/smoke.scenario.json' }],
+    });
+    const bound = (await openMcpWorkspace(await workspace()))!;
+    for (const value of [passed, failed])
+      for (const tool of ['trace_get', 'simulation_start'] as const) {
+        const dispatch = createMcpDispatcher(
+          bound,
+          operations(async () => value),
+        );
+        const body = content(await dispatch(tool, { scenarioId: 'SMOKE' }, signal));
+        expect(body, tool).toMatchObject({ ok: value.ok, totalSamples: 3 });
+        expect(body.error, tool).toBeUndefined();
+      }
+  });
+
+  test('an unexpected failure names the tool and the code of the error, never its text', async () => {
+    const root = await workspace();
+    const broken = operations(async () => {
+      throw Object.assign(new Error(`too many open files, open '${root}/zplc.json'`), { code: 'EMFILE' });
+    });
+    const result = await createMcpDispatcher((await openMcpWorkspace(root))!, broken)('trace_get', { scenarioId: 'smoke' }, signal);
+    expect(content(result)).toMatchObject({ ok: false, error: 'MCP_INTERNAL_ERROR' });
+    expect(content(result).message).toContain('trace_get');
+    expect(content(result).message).toContain('EMFILE');
+    expect(content(result).nextStep).toContain('server_self_check');
+    expect(result.content[0]!.text).not.toContain(root);
+  });
+});
+
 const BELT = fileURLToPath(new URL('../../projects/plant_belt_to_sensor/', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'zplc-trace-get-native-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));

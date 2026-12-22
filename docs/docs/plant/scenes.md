@@ -9,7 +9,7 @@ tags: [plant, scenes, generated]
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes. Do not edit. >>> */}
 
-These scenes ship with ZPLC, in order of difficulty. Each has a scene file, a plant map, a starter program, a scenario, a reference program that passes the scenario and a text in English and Spanish. The scenario runs on the native runtime and checks program outputs and facts of the plant. A fact name starts with `fact:`, such as `fact:count:EyeFar`. A check on a fact is a yes or no. Each scene has its own page, generated from its files.
+These scenes ship with ZPLC, in order of difficulty. Each has a scene file, a plant map, a starter program, a scenario, a reference program that passes the scenario and a text in English and Spanish. The scenario runs on the native runtime and checks program outputs and facts of the plant. A fact name starts with `fact:`, such as `fact:count:EyeFar`. A check on a fact is a yes or no, or an exact number when the fact is a count. Each scene has its own page, generated from its files.
 
 | Scene | Length of the scenario | Parts |
 | --- | --- | --- |

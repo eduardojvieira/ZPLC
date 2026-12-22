@@ -52,7 +52,7 @@ lista todas las lecciones.
 ## El entorno de trabajo
 
 - **La Guía.** Una lección abierta es la vista **Lección** de la barra lateral derecha, junto al editor, con sus etapas,
-  sus pistas y **Comprobar**. La etapa Reflexionar se abre cuando la lección se aprueba o cuando usted elige ver la
+  sus pistas y **Comprobar**. La etapa Reflexione se abre cuando la lección se aprueba o cuando usted elige ver la
   solución.
 - **El índice del curso.** Sin una lección abierta, la actividad Aprender muestra el **Índice del curso** y filtra sus
   lecciones por título o id.
@@ -122,6 +122,9 @@ todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-
 La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 
 ## Límites conocidos
+
+Estos son los límites que cambian lo que usted escribe. Las [notas de versión](./index.md#límites-conocidos) tienen la lista completa,
+cada uno con la evidencia que tiene.
 
 - En FBD y Ladder la compilación rechaza `SEL` y `MUX` con entradas `STRING`; en texto estructurado sí seleccionan cadenas.
   Consulte [Texto estructurado (ST)](../languages/st.md) y la [Referencia de funciones](../reference/functions.md).
