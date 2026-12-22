@@ -101,6 +101,26 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
   };
   useGuideCheckCommand(runCheck);
+  // The end of a check is brought to the top of the Guide, wherever the person was reading: a jump, so nothing moves under reduced motion,
+  // and the focus stays where it is. It is announced here once; a check that gave no grade is announced by its own status line.
+  const settled = lessonCheck.settled(lesson.id);
+  const seenCheck = useRef(settled);
+  const result = useRef<HTMLElement>(null);
+  const passedCheck = shownGrade.kind === 'passed';
+  const announcement =
+    passedCheck || shownGrade.kind === 'failed'
+      ? [
+          t('u2Tests.verdict.counts', { passed: passedCheck ? 1 : 0, total: 1 }),
+          t(passedCheck ? 'learn.grade.passed.title' : 'learn.grade.failed.title'),
+        ].join('. ')
+      : '';
+  useEffect(() => {
+    if (!settled || seenCheck.current === settled) return;
+    seenCheck.current = settled;
+    const scroller = result.current?.parentElement;
+    if (scroller) scroller.scrollTop += result.current!.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    announce(announcement);
+  }, [settled, announcement]);
   const workspaceOpen = workspace?.lessonId === lesson.id && workspace.session === projectSession;
   const resetButton = useRef<HTMLButtonElement>(null);
   const resetStarted = useGiveFocusBack(resetStatus === 'working', resetButton);
@@ -285,7 +305,12 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           )}
         </section>
 
-        <GuideResult grade={shownGrade} checkAvailable={checkAvailable} lesson={lesson} locale={locale} />
+        <GuideResult ref={result} grade={shownGrade} checkAvailable={checkAvailable} lesson={lesson} locale={locale} />
+        {checkAvailable && (
+          <p role="status" data-learn-check-status className="text-xs text-[var(--color-surface-400)]">
+            {!lessonCheck.isProjectOpen ? t('learn.openTheExerciseFolder') : refusalText}
+          </p>
+        )}
 
         <details data-guide-files className="border-b border-[var(--color-surface-700)] pb-3 text-xs text-[var(--color-surface-400)]">
           <summary className="cursor-pointer select-none font-medium text-[var(--color-accent-blue)]">{t('u3Guide.files.title')}</summary>
@@ -340,11 +365,6 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
                     ? t('learn.workspaceOpen')
                     : t('learn.workspaceClosed')}
         </p>
-        {checkAvailable && (
-          <p role="status" data-learn-check-status className="text-xs text-[var(--color-surface-400)]">
-            {!lessonCheck.isProjectOpen ? t('learn.openTheExerciseFolder') : refusalText}
-          </p>
-        )}
         {projectOpenError && resetStatus === 'failed' && (
           <p role="alert" data-learn-copy-error className="break-words text-xs text-[var(--color-accent-red)]">
             {projectOpenError}
@@ -369,6 +389,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             ? { title: nextLesson.title, disabled: nextLesson.state === 'locked' || starting, onNext: () => void startNext(nextLesson.id) }
             : null
         }
+        passed={passedCheck}
         onSolution={hideSolutions || solutionShown ? null : () => setConfirm('solution')}
       />
     </section>

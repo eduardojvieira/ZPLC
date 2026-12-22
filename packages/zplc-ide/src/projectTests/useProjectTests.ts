@@ -49,7 +49,7 @@ interface ProjectTestsState {
   /** Publishes a completed test or lesson-check run to Test results and records it for staleness tracking. */
   publishResult: (
     result: unknown,
-    context: { projectSession: number; compilerRunId: number; target?: { path: string; id: string } },
+    context: { projectSession: number; compilerRunId: number; target?: { path: string; id: string }; announced?: boolean },
   ) => WorkspaceTestPresentation;
   cancel: () => Promise<void>;
 }
@@ -157,7 +157,7 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
       get,
     ),
 
-  publishResult: (result, { projectSession, compilerRunId, target }) => {
+  publishResult: (result, { projectSession, compilerRunId, target, announced }) => {
     const presentation = presentWorkspaceTestResult(result);
     useWorkspaceTestResult.getState().publish(presentation);
     if (presentation.kind !== 'cancelled' && presentation.kind !== 'infrastructure-unavailable') {
@@ -170,7 +170,15 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
         // the preview lists the failed tests first and at most a few: a test it does not list has no verdict of its own
         if (!own && presentation.preview && !target && presentation.kind !== 'passed') continue;
         const status: TestStatus = own ? (own.passed ? 'passed' : 'failed') : presentation.kind === 'passed' ? 'passed' : 'failed';
-        records[test.path] = { path: test.path, status, presentation, compilerRunId, projectSession, at };
+        records[test.path] = {
+          path: test.path,
+          status,
+          presentation,
+          compilerRunId,
+          projectSession,
+          at,
+          ...(announced ? { announced } : {}),
+        };
       }
       set({ records });
     }

@@ -105,6 +105,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
           projectSession: session,
           compilerRunId: runCompilerRunId,
           target: { id: outcome.record.scenarioId, path: scenarioPath },
+          announced: perPreference,
         });
       }
     }
@@ -143,6 +144,11 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
       return typeof outcome === 'object' && outcome.status === 'error';
     },
     gradeOf,
+    /** The end of the last check of this lesson, whatever it gave: one object per check, so that a caller can act once on each. */
+    settled: (lessonId: string) => {
+      const outcome = current(lessonId);
+      return typeof outcome === 'object' ? outcome : undefined;
+    },
     canRun: isProjectOpen && (perPreference || !unsaved),
     unsaved,
     isProjectOpen,
