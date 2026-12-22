@@ -74,7 +74,8 @@ describe('variables that have no value of their own', () => {
 
   it('the poll reads an integer by its own size and sign, not with the byte of its neighbour', () => {
     const source =
-      'PROGRAM Small\nVAR S : SINT; N : SINT; B : USINT; C : USINT; U : UINT; D : UDINT; END_VAR\nS := N; B := C; U := 1; D := 1;\nEND_PROGRAM';
+      'PROGRAM Small\nVAR S : SINT; N : SINT; B : USINT; C : USINT; U : UINT; D : UDINT; END_VAR\nS := N; B := C; U := 1; D := ' +
+      '1;\nEND_PROGRAM';
     const small = compileSingleFileWithTask(source, 'ST', { sourceRef: FILE, programName: 'Small' }).debugMap;
     const read = (name: string, ...memory: number[]) => {
       const { type } = describePolledDebugVariable(small, name)!;
