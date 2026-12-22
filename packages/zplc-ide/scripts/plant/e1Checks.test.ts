@@ -202,4 +202,13 @@ describe('VIS-018 the colour words that name items (colourWords)', () => {
     expect(colourWords([reading])).not.toContain('yellow');
     expect(colourWords(['a yellow base on the belt'])).toEqual(['yellow']);
   });
+
+  it('reads the Spanish lessons the same way: the yellow base of the emergency stop is not an item', () => {
+    for (const lesson of ['plant-timed-tank', 'plant-timed-tank-ladder']) {
+      const reading = readFileSync(join(import.meta.dir, `../../lessons/${lesson}/reading.es.md`), 'utf8');
+      expect(reading).toContain('un paro de emergencia rojo tipo hongo sobre base amarilla');
+      expect(colourWords([reading])).not.toContain('yellow');
+    }
+    expect(colourWords(['una base amarilla en la cinta'])).toEqual(['yellow']);
+  });
 });

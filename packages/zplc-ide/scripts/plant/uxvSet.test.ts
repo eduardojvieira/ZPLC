@@ -8,7 +8,7 @@ import type { CaptureRecord } from '../ux/manifest';
 import { mergeRuns } from '../ux/merge';
 import { encodePng } from '../ux/regionCause';
 import type { ShotSpec } from './shots';
-import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, runUxvSet, sceneHold, uxvShots } from './uxvSet';
+import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, onlyShots, runUxvSet, sceneHold, uxvShots } from './uxvSet';
 
 /** A 1 by 1 PNG, what the stubbed renderer returns for every frame. */
 const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -31,8 +31,9 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     expect(REDUCED_SCENES).toEqual(['belt-to-sensor', 'merge-lines']);
     const shots = uxvShots(scenes);
     // every scene at each shape, light, medium; each reduced scene adds low, high, dark, high contrast and reduced motion; each
-    // colour scene adds dark and high contrast (XR-21)
-    expect(shots).toHaveLength(21 * 3 + 2 * 5 + 2 * 2);
+    // colour scene adds dark and high contrast (XR-21); the stack light adds three lamps in three modes (SR-02) and the colour
+    // sorter a red and a blue item in one frame, in two modes (SR-03)
+    expect(shots).toHaveLength(21 * 3 + 2 * 5 + 2 * 2 + 3 * 3 + 2);
     expect(new Set(shots.map((shot) => shot.name)).size).toBe(shots.length);
     for (const scene of scenes)
       for (const [width, height] of SHAPES)
@@ -53,7 +54,41 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     const names = uxvShots(SCENE_INDEX.map((scene) => scene.id)).map((shot) => shot.name);
     for (const scene of ['colour-separation', 'tank-level-control'])
       for (const mode of ['dark', 'high-contrast']) expect(names).toContain(`plant3d.${scene}--working--1280x720-${mode}-medium`);
-    expect(names.filter((name) => /colour-separation|tank-level-control/.test(name))).toHaveLength(2 * 3 + 2 * 2);
+    expect(names.filter((name) => /colour-separation|tank-level-control/.test(name))).toHaveLength(2 * 3 + 2 * 2 + 3 * 3 + 2);
+  });
+
+  test('SR-02 tank-level-control lights each lamp of its stack light in light, dark and high contrast', () => {
+    const shots = uxvShots(SCENE_INDEX.map((scene) => scene.id));
+    for (const state of ['lamp-red', 'lamp-amber', 'lamp-green'])
+      for (const mode of ['light', 'dark', 'high-contrast']) {
+        const shot = shots.find((s) => s.name === `plant3d.tank-level-control--${state}--1280x720-${mode}-medium`);
+        expect(shot?.spec).toMatchObject({ scene: 'tank-level-control', state, mode, width: 1280, height: 720 });
+      }
+  });
+
+  test('SR-03 colour-separation adds a frame with a red and a blue item in dark and in high contrast', () => {
+    const shots = uxvShots(SCENE_INDEX.map((scene) => scene.id));
+    expect(shots.filter((s) => s.spec.state === 'red-and-blue').map((s) => s.name)).toEqual([
+      'plant3d.colour-separation--red-and-blue--1280x720-dark-medium',
+      'plant3d.colour-separation--red-and-blue--1280x720-high-contrast-medium',
+    ]);
+  });
+
+  test('a run can be restricted to some states, and records the state of each frame', async () => {
+    const { captures } = await runUxvSet(
+      SCENE_INDEX.map((scene) => scene.id),
+      join(cacheFolder(), '3d'),
+      async () => DOT,
+      undefined,
+      onlyShots(undefined, ['lamp-red', 'red-and-blue']),
+    );
+    expect(captures.map((c) => c.state).sort()).toEqual([...Array(3).fill('lamp-red'), ...Array(2).fill('red-and-blue')]);
+  });
+
+  test('a run that selects no frame fails and says so', async () => {
+    await expect(runUxvSet(['timed-tank'], join(cacheFolder(), '3d'), async () => DOT, undefined, onlyShots([[800, 600]]))).rejects.toThrow(
+      /no frame of the 3D set/,
+    );
   });
 
   test('XR-21 a run can be restricted to some of its shots, and draws only those', async () => {
@@ -67,11 +102,13 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     );
     expect(asked.sort()).toEqual([
       'colour-separation 1280x720 dark',
+      'colour-separation 1280x720 dark',
+      'colour-separation 1280x720 high-contrast',
       'colour-separation 1280x720 high-contrast',
       'colour-separation 1280x720 light',
       'timed-tank 1280x720 light',
     ]);
-    expect(captures).toHaveLength(4);
+    expect(captures).toHaveLength(6);
   });
 
   test('UXV-003 a run writes each frame and a manifest the merge takes as an area of its own', async () => {
