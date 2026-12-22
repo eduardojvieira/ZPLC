@@ -1,6 +1,9 @@
-// SR-01, finish.md section 3: check on the branch, then merge. For each branch of the plan, in order:
-//   1. the integration worktree is clean and at origin's head, or the run does not start;
-//   2. the integration head is merged into the branch, in the branch's own worktree, and the branch is pushed;
+// SR-01, finish.md section 3: check on the branch, then merge. The plan is validated whole, before any git command; then,
+// for each branch of it, in order:
+//   1. the integration worktree is clean, on the base and at origin's head (it is fast-forwarded when only behind); a
+//      branch the base already holds is skipped;
+//   2. the integration head is merged into the branch, in the branch's own worktree; the changed paths must be covered by
+//      the checks and hold no secret; the branch is pushed;
 //   3. the checks run there;
 //   4. only when all are green: the merge commit of the checked commit is built without touching a worktree
 //      (merge-tree, commit-tree), pushed, confirmed with `git branch -r --contains`, and only then the integration
@@ -14,11 +17,14 @@
 //     "branches": [{ "branch": "fix/x", "worktree": "<its worktree>", "message": "merge: fix/x (what it does)",
 //                    "ideTests": ["src"], "compiler": false, "journeys": ["<journey name>"] }] }
 //
-// An empty or missing "ideTests" runs the whole IDE suite. CLANG_FORMAT and TMPDIR come from the environment.
+// "base" can only be the integration branch. An empty or missing "ideTests" runs the whole IDE suite; each path is
+// relative to packages/zplc-ide. A change to packages/zplc-compiler needs "compiler": true. CLANG_FORMAT and TMPDIR come
+// from the environment.
 // finish.md P3, a journey that fails the same way on the integration head without the branch: add to the entry
-// "p3": [{ "journey": "<one of journeys>", "reason": "<evidence: head, run, log line>" }]. It still runs, and only warns.
+//   "p3": [{ "journey": "<full name, as in journeys>", "reason": "<evidence: head, run>", "failure": "<expected text>" }]
+// It still runs. Only that journey failing, with that text in the first line of its failure, does not stop the run.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { runSteps, xvfb, type Outcome, type Step } from './steps';
@@ -30,8 +36,7 @@ export interface Entry {
   ideTests?: string[];
   compiler?: boolean;
   journeys?: string[];
-  /** finish.md P3: journeys that fail the same way on the integration head without the branch, each with its evidence. */
-  p3?: Array<{ journey: string; reason: string }>;
+  p3?: Array<{ journey: string; reason: string; failure: string }>;
 }
 export interface Plan {
   integration: string;
@@ -39,13 +44,64 @@ export interface Plan {
   branches: Entry[];
 }
 
+const BASE = 'feat/plant-simulation';
+const PROTECTED = /(^|\/)(master|main|gh-pages|zplc-2\.0-candidate|feat\/plant-simulation)$/i;
+// a short local name: no refspec syntax, no option, no remote-tracking or full ref spelling
+const BRANCH = /^(?!(refs|remotes|origin|heads)\/|HEAD$)[A-Za-z0-9][\w./-]*$/;
+
+/** What is wrong with the plan, or nothing. */
+function planProblem(plan: unknown): string | undefined {
+  type Fields = Record<string, unknown>;
+  const object = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+  const text = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+  const texts = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(text));
+  const unknownKey = (value: Fields, keys: string[]) => Object.keys(value).find((key) => !keys.includes(key));
+  const directory = (value: unknown) => text(value) && existsSync(value);
+
+  if (!object(plan)) return 'the plan is not an object';
+  if (plan.base !== BASE) return `"base" must be ${BASE}, not ${JSON.stringify(plan.base)}`;
+  const extra = unknownKey(plan, ['integration', 'base', 'branches']);
+  if (extra) return `unknown key "${extra}"`;
+  if (!directory(plan.integration)) return '"integration" is not a directory';
+  if (!Array.isArray(plan.branches) || plan.branches.length === 0) return '"branches" must be a list with an entry';
+  for (const entry of plan.branches as unknown[]) {
+    if (!object(entry)) return 'an entry of "branches" is not an object';
+    const { branch, worktree, message, ideTests, compiler, journeys, p3 } = entry;
+    if (!text(branch) || !BRANCH.test(branch) || PROTECTED.test(branch))
+      return `"branch" ${JSON.stringify(branch)} is not a work branch given by its short name`;
+    const wrong = (problem: string) => `${branch}: ${problem}`;
+    const unknown = unknownKey(entry, ['branch', 'worktree', 'message', 'ideTests', 'compiler', 'journeys', 'p3']);
+    if (unknown) return wrong(`unknown key "${unknown}"`);
+    if (!directory(worktree)) return wrong('"worktree" is not a directory');
+    if (!text(message)) return wrong('"message" is missing');
+    if (compiler !== undefined && typeof compiler !== 'boolean') return wrong('"compiler" must be true or false');
+    if (!texts(ideTests)) return wrong('"ideTests" must be a list of paths');
+    if (!texts(journeys)) return wrong('"journeys" must be a list of names');
+    // bun takes a path that matches nothing as a filter and stays green when another one matches
+    for (const path of (ideTests ?? []) as string[])
+      if (!existsSync(join(worktree as string, 'packages', 'zplc-ide', path))) return wrong(`"ideTests" path "${path}" does not exist`);
+    if (p3 !== undefined && !Array.isArray(p3)) return wrong('"p3" must be a list');
+    for (const exception of (p3 ?? []) as unknown[]) {
+      if (!object(exception)) return wrong('an entry of "p3" is not an object');
+      const other = unknownKey(exception, ['journey', 'reason', 'failure']);
+      if (other) return wrong(`unknown key "${other}" in "p3"`);
+      const { journey, reason, failure } = exception;
+      if (!text(journey) || !(journeys as string[] | undefined)?.includes(journey))
+        return wrong(`"p3" journey ${JSON.stringify(journey)} is not one of "journeys"`);
+      if (!text(reason) || !text(failure)) return wrong(`"p3" of "${journey}" needs a "reason" and a "failure" text`);
+    }
+  }
+  return undefined;
+}
+
 /** The native simulation runtime built from the worktree's own sources, and the variable that points the tests at it. */
 export function nativeSim(worktree: string): { steps: Step[]; env: Record<string, string> } {
   const build = join(worktree, 'build', 'gate-sim');
+  const targets = ['zplc_runtime', 'zplc_loopback'];
   return {
     steps: [
       { name: 'sim configure', cwd: worktree, command: ['cmake', '-S', 'firmware/lib/zplc_core', '-B', build] },
-      { name: 'sim build', cwd: worktree, command: ['cmake', '--build', build, '--target', 'zplc_runtime', '-j4'] },
+      { name: 'sim build', cwd: worktree, command: ['cmake', '--build', build, '--target', ...targets, '-j4'] },
     ],
     env: { ZPLC_NATIVE_SIM_BIN: join(build, 'zplc_runtime') },
   };
@@ -55,16 +111,20 @@ export function repoChecks(entry: Entry): Step[] {
   const root = entry.worktree;
   const ide = join(root, 'packages', 'zplc-ide');
   const sim = nativeSim(root);
-  const test = (step: Step): Step => ({ ...step, freshHome: true, env: { ...sim.env, ...step.env } });
+  // CI=1: a test whose binary is missing fails instead of skipping
+  const test = (step: Step): Step => ({ ...step, freshHome: true, env: { CI: '1', ...sim.env, ...step.env } });
   const compiler = join(root, 'packages', 'zplc-compiler');
   return [
     { name: 'install', cwd: root, command: ['bun', 'install', '--frozen-lockfile'] },
     { name: 'build:compiler', cwd: root, command: ['bun', 'run', 'build:compiler'] },
     ...sim.steps,
+    // does nothing when the binary is already there
+    { name: 'electron:install', cwd: ide, command: ['bun', 'run', 'electron:install'] },
     { name: 'electron:compile', cwd: ide, command: ['bun', 'run', 'electron:compile'] },
     { name: 'typecheck', cwd: root, command: ['bun', 'run', 'typecheck'] },
     ...(entry.compiler ? [test({ name: 'compiler tests', cwd: compiler, command: ['bun', 'test'] })] : []),
-    test({ name: 'ide tests', cwd: ide, command: ['bun', 'test', ...(entry.ideTests ?? [])] }),
+    // the package's own script carries its timeout
+    test({ name: 'ide tests', cwd: ide, command: ['bun', 'run', 'test', ...(entry.ideTests ?? [])] }),
     { name: 'node guard tests', cwd: root, command: ['node', '--test', 'scripts/*.test.mjs'] },
     test({ name: 'tools tests', cwd: root, command: ['bun', 'test', '--timeout', '30000', './tools/ci', './tools/docs'] }),
     { name: 'lint', cwd: root, command: ['bun', 'run', 'lint:ide'] },
@@ -77,11 +137,21 @@ export function repoChecks(entry: Entry): Step[] {
         command: xvfb('bun', 'run', 'smoke:journeys'),
         env: { ZPLC_JOURNEY_ONLY: journey },
         requirePass: true,
-        warnOnly: entry.p3?.some((exception) => exception.journey === journey),
+        excepted: entry.p3?.find((exception) => exception.journey === journey),
       }),
     ),
   ];
 }
+
+// The paths whose change some step of repoChecks tests (packages/zplc-compiler only with the entry's flag).
+const COVERED = [
+  /^packages\/zplc-ide\//,
+  /^tools\/(ci|docs)\/(?!.*\.py$)/,
+  /^(docs|specs|\.github)\//,
+  /\.md$/,
+  /^scripts\/[^/]+\.mjs$/,
+  /^([^/]+\.json|bun\.lock|\.[^/]+)$/,
+];
 
 class Stop extends Error {
   constructor(
@@ -97,6 +167,16 @@ const git = (cwd: string, ...args: string[]) =>
     .toString()
     .trimEnd();
 
+/** Whether git exits 0. */
+function succeeds(cwd: string, ...args: string[]): boolean {
+  try {
+    git(cwd, ...args);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** git, with a failure reported as the failure of the named step. */
 function must(step: string, cwd: string, ...args: string[]): string {
   try {
@@ -107,6 +187,9 @@ function must(step: string, cwd: string, ...args: string[]): string {
   }
 }
 
+// a recorded resolution must never settle a conflict that nobody looked at
+const NO_RERERE = ['-c', 'rerere.enabled=false'];
+
 function requireClean(step: string, cwd: string, branch: string) {
   const dirty = must(step, cwd, 'status', '--porcelain');
   if (dirty) throw new Stop(step, `${cwd} is not clean:\n${dirty}`);
@@ -116,23 +199,39 @@ function requireClean(step: string, cwd: string, branch: string) {
 
 const CONFLICT = /^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm;
 
-/** Merges the integration head into the branch. A conflict in CHANGELOG.md alone keeps both sides, integration first. */
+/** Neither side of the conflicted file removed or changed a line of the common ancestor. */
+function onlyAdds(cwd: string, file: string): boolean {
+  return [2, 3].every((side) => {
+    try {
+      return git(cwd, 'diff', '--numstat', `:1:${file}`, `:${side}:${file}`).split('\t')[1] === '0';
+    } catch {
+      return false; // no common ancestor
+    }
+  });
+}
+
+/** Merges the integration head into the branch. In CHANGELOG.md alone, two additions are both kept, integration first. */
 function premerge(step: string, entry: Entry, base: string) {
   const cwd = entry.worktree;
   const message = `merge: ${base} into ${entry.branch} (keep every CHANGELOG bullet)`;
+  const run = (...args: string[]) => must(step, cwd, ...NO_RERERE, ...args);
   try {
-    must(step, cwd, '-c', 'merge.conflictStyle=merge', 'merge', '--no-ff', `origin/${base}`, '-m', message);
-  } catch (error) {
-    const unmerged = git(cwd, 'diff', '--name-only', '--diff-filter=U');
-    if (unmerged !== 'CHANGELOG.md') {
+    try {
+      run('-c', 'merge.conflictStyle=merge', 'merge', '--no-ff', `origin/${base}`, '-m', message);
+    } catch (error) {
+      const unmerged = git(cwd, 'diff', '--name-only', '--diff-filter=U');
       if (!unmerged) throw error;
-      git(cwd, 'merge', '--abort');
-      throw new Stop(step, `conflicts in ${unmerged.split('\n').join(', ')}`);
+      if (unmerged !== 'CHANGELOG.md' || !onlyAdds(cwd, unmerged))
+        throw new Stop(step, `conflicts to resolve by hand in ${unmerged.split('\n').join(', ')}`);
+      const file = join(cwd, unmerged);
+      writeFileSync(file, readFileSync(file, 'utf8').replace(CONFLICT, '$2$1'));
+      run('add', unmerged);
+      run('commit', '--no-edit');
     }
-    const file = join(cwd, 'CHANGELOG.md');
-    writeFileSync(file, readFileSync(file, 'utf8').replace(CONFLICT, '$2$1'));
-    must(step, cwd, 'add', 'CHANGELOG.md');
-    must(step, cwd, 'commit', '--no-edit');
+  } catch (error) {
+    // whatever failed, the next run starts from a clean worktree
+    if (succeeds(cwd, 'rev-parse', '-q', '--verify', 'MERGE_HEAD')) git(cwd, ...NO_RERERE, 'merge', '--abort');
+    throw error;
   }
 }
 
@@ -141,39 +240,60 @@ const SECRET = /^\+.*(api[_-]?key|secret|password|token)\s*[:=]\s*["'][^"']{8,}/
 function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log: (line: string) => void) {
   const at = (name: string) => `${entry.branch}: ${name}`;
   const { integration, base } = plan;
+  const { branch, worktree } = entry;
   const upstream = `origin/${base}`;
 
   requireClean(at('integration worktree'), integration, base);
-  must(at('fetch'), integration, 'fetch', '-q', 'origin', base, entry.branch);
-  const before = must(at('integration worktree'), integration, 'rev-parse', 'HEAD');
+  must(at('fetch'), integration, 'fetch', '-q', 'origin', base, branch);
   const target = must(at('integration worktree'), integration, 'rev-parse', upstream);
-  if (before !== target) throw new Stop(at('integration worktree'), `HEAD ${before} differs from ${upstream} ${target}`);
-  for (const { journey, reason } of entry.p3 ?? []) {
-    if (!reason?.trim() || !entry.journeys?.includes(journey))
-      throw new Stop(at('P3 exception'), `"${journey}" needs a reason and must be one of the branch's "journeys"`);
-    log(`P3 EXCEPTION: journey "${journey}" does not hold ${entry.branch}: ${reason}`);
+  const before = must(at('integration worktree'), integration, 'rev-parse', 'HEAD');
+  if (before !== target) {
+    if (!succeeds(integration, 'merge-base', '--is-ancestor', before, target))
+      throw new Stop(
+        at('integration worktree'),
+        `HEAD ${before} differs from ${upstream} ${target} and holds commits origin does not. See them with\n` +
+          `  git -C ${integration} log --oneline ${upstream}..HEAD\nand move them to a branch of their own.`,
+      );
+    must(at('integration worktree'), integration, ...NO_RERERE, 'merge', '-q', '--ff-only', upstream);
+    log(`${integration} was behind ${upstream}: fast-forwarded from ${before} to ${target}`);
   }
 
-  requireClean(at('branch worktree'), entry.worktree, entry.branch);
-  must(at('branch behind origin'), entry.worktree, 'merge-base', '--is-ancestor', `origin/${entry.branch}`, 'HEAD');
-  premerge(at('premerge'), entry, base);
-  must(at('premerge push'), entry.worktree, 'push', '-q', 'origin', entry.branch);
-  const checked = must(at('premerge'), entry.worktree, 'rev-parse', 'HEAD');
+  const refs = [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`].filter((ref) =>
+    succeeds(integration, 'rev-parse', '-q', '--verify', ref),
+  );
+  if (refs.every((ref) => succeeds(integration, 'merge-base', '--is-ancestor', ref, target))) {
+    log(`SKIP ${branch}: ${upstream} already holds it`);
+    return;
+  }
+  for (const { journey, reason, failure } of entry.p3 ?? [])
+    log(`P3 EXCEPTION: journey "${journey}" does not hold ${branch} if it fails with "${failure}": ${reason}`);
 
-  if (SECRET.test(must(at('secret scan'), entry.worktree, 'diff', target, checked)))
+  requireClean(at('branch worktree'), worktree, branch);
+  if (!succeeds(worktree, 'merge-base', '--is-ancestor', `origin/${branch}`, 'HEAD'))
+    throw new Stop(at('branch behind origin'), `run this, then the gate again:\n  git -C ${worktree} merge --ff-only origin/${branch}`);
+  premerge(at('premerge'), entry, base);
+  const checked = must(at('premerge'), worktree, 'rev-parse', 'HEAD');
+
+  const paths = must(at('coverage'), worktree, 'diff', '--name-only', '--no-renames', target, checked).split('\n').filter(Boolean);
+  const covered = entry.compiler ? [...COVERED, /^packages\/zplc-compiler\//] : COVERED;
+  const uncovered = paths.filter((path) => !covered.some((pattern) => pattern.test(path)));
+  if (uncovered.length > 0) throw new Stop(at('coverage'), `no step of the gate tests these changed paths:\n${uncovered.join('\n')}`);
+  if (SECRET.test(must(at('secret scan'), worktree, 'diff', target, checked)))
     throw new Stop(at('secret scan'), `an added line of ${target}..${checked} looks like a key, password or token`);
+  must(at('premerge push'), worktree, 'push', '-q', 'origin', `refs/heads/${branch}:refs/heads/${branch}`);
 
   const outcome = runSteps(checks(entry), log);
   if (!outcome.ok) throw new Stop(at(outcome.step), outcome.message);
-  const changed = must(at('checks'), entry.worktree, 'status', '--porcelain', '--untracked-files=no');
-  if (changed || must(at('checks'), entry.worktree, 'rev-parse', 'HEAD') !== checked)
-    throw new Stop(at('checks'), `the checks changed ${entry.worktree}; what passed is not what would be merged\n${changed}`);
+  const changed = must(at('checks'), worktree, 'status', '--porcelain', '--untracked-files=no');
+  if (changed || must(at('checks'), worktree, 'rev-parse', 'HEAD') !== checked)
+    throw new Stop(at('checks'), `the checks changed ${worktree}; what passed is not what would be merged\n${changed}`);
 
   // what is merged must be the tree that was checked: origin has not moved since the premerge
   must(at('fetch'), integration, 'fetch', '-q', 'origin', base);
   requireClean(at('merge'), integration, base);
   const unmoved = [upstream, 'HEAD'].every((ref) => must(at('merge'), integration, 'rev-parse', ref) === target);
-  if (!unmoved) throw new Stop(at('merge'), `${base} moved while the checks ran; run the gate again`);
+  if (!unmoved)
+    throw new Stop(at('merge'), `${base} moved while the checks ran; run the gate again: it checks the branch against the new head`);
   // the merge commit `merge --no-ff` would make, built without touching the worktree
   const tree = must(at('merge'), integration, 'merge-tree', '--write-tree', '--name-only', target, checked);
   const merged = must(at('merge'), integration, 'commit-tree', tree, '-p', target, '-p', checked, '-m', entry.message);
@@ -181,7 +301,7 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   // pushed from the branch worktree: a pre-push hook then checks the tree that is being pushed
   let failure = '';
   try {
-    must(at('push'), entry.worktree, 'push', '-q', 'origin', `${merged}:refs/heads/${base}`);
+    must(at('push'), worktree, 'push', '-q', 'origin', `${merged}:refs/heads/${base}`);
   } catch (error) {
     failure = (error as Error).message;
   }
@@ -200,12 +320,14 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
       `${merged} did not reach ${upstream}. The integration worktree was not touched: fix what refused the push, ` +
         `then run the gate again.\n${failure}`,
     );
-  if (failure) log(`${entry.branch}: the push reported an error, but ${upstream} holds ${merged}\n${failure}`);
-  must(at(`worktree update (${merged} is on ${upstream})`), integration, 'merge', '-q', '--ff-only', upstream);
-  log(`MERGED ${entry.branch} at ${merged}${entry.p3?.length ? `, with ${entry.p3.length} P3 EXCEPTION(S)` : ''}`);
+  if (failure) log(`${branch}: the push reported an error, but ${upstream} holds ${merged}\n${failure}`);
+  must(at(`worktree update (${merged} is on ${upstream})`), integration, ...NO_RERERE, 'merge', '-q', '--ff-only', upstream);
+  log(`MERGED ${branch} at ${merged}${entry.p3?.length ? `, with ${entry.p3.length} P3 EXCEPTION(S)` : ''}`);
 }
 
 export function gate(plan: Plan, checks: (entry: Entry) => Step[] = repoChecks, log: (line: string) => void = console.log): Outcome {
+  const problem = planProblem(plan);
+  if (problem) return { ok: false, step: 'plan', message: problem };
   for (const entry of plan.branches) {
     try {
       gateOne(plan, entry, checks, log);

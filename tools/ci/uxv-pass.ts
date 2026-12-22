@@ -74,6 +74,7 @@ if (import.meta.main) {
     { name: 'install', cwd: root, command: ['bun', 'install', '--frozen-lockfile'] },
     { name: 'build:compiler', cwd: root, command: ['bun', 'run', 'build:compiler'] },
     ...sim.steps,
+    run('electron:install', 'electron:install'),
     run('electron:compile', 'electron:compile'),
     // the site.* pictures show the repository's own docs build, at this commit
     { name: 'docs:build', cwd: root, command: ['bun', 'run', 'docs:build'] },

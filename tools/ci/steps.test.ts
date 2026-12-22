@@ -64,6 +64,39 @@ describe('runSteps', () => {
     expect(run(`console.log('PASS one'); console.log('FAIL two')`)).toMatchObject({ ok: false });
   });
 
+  it('fails a step that was killed, ran out of time or names a missing program', () => {
+    const trail = trailFile('killed');
+    const run = (extra: Partial<Step>, code = '') => runSteps([step(trail, 'x', code, extra)], () => {});
+    expect(run({}, `process.kill(process.pid, 'SIGKILL')`)).toMatchObject({ ok: false });
+    expect(run({ timeoutMs: 200 }, 'setTimeout(() => {}, 30000)')).toMatchObject({ ok: false });
+    const missing = run({ command: ['zplc-no-such-program'] });
+    expect(missing).toMatchObject({ ok: false });
+    expect(missing.ok ? '' : missing.message).toContain('zplc-no-such-program');
+  });
+
+  it('excepts a journey only for its exact name and its expected failure', () => {
+    const excepted = { journey: '21 Close: asks', reason: 'r', failure: 'timed out' };
+    const run = (lines: string[], exit = 1, extra: Partial<Step> = {}) => {
+      const code = `console.log(${JSON.stringify(lines.join('\n'))}); process.exit(${exit})`;
+      const log: string[] = [];
+      const result = runSteps([step(trailFile('p3'), 'x', code, { requirePass: true, excepted, ...extra })], (line) => log.push(line));
+      return { ok: result.ok, log: log.join('\n') };
+    };
+    const fail = (name: string) => `FAIL         ${name} (blinky, 3.1s)`;
+    const detail = (name: string, why: string) => `  FAILED ${name}: ${why}`;
+    const same = [fail(excepted.journey), detail(excepted.journey, 'the dialog timed out')];
+    const expected = run(same);
+    expect(expected.ok).toBe(true);
+    expect(expected.log).toContain('P3 EXCEPTION');
+    expect(run(['PASS         21 Close: asks (blinky, 3.1s)'], 0).ok).toBe(true);
+    expect(run([fail(excepted.journey), detail(excepted.journey, 'another message')]).ok).toBe(false);
+    expect(run([...same, fail('22 Other'), detail('22 Other', 'timed out')]).ok).toBe(false);
+    expect(run([fail('21 Close: asks twice'), detail('21 Close: asks twice', 'timed out')]).ok).toBe(false);
+    expect(run(['NOT-POSSIBLE 21 Close: asks (blinky, 0.0s)', ...same]).ok).toBe(false);
+    expect(run(same, 137).ok).toBe(false);
+    expect(run(same, 1, { command: ['zplc-no-such-program'] }).ok).toBe(false);
+  });
+
   it('gives a step a HOME of its own when it asks for one', () => {
     const trail = trailFile('home');
     const check = `process.exit(process.env.HOME === ${JSON.stringify(homedir())} || !process.env.ZPLC_PERSIST_ROOT ? 1 : 0)`;
