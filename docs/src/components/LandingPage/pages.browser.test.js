@@ -226,6 +226,27 @@ test(
 );
 
 test(
+  'asked to play, it says one thing for each moment of the run, and nothing for each picture',
+  async () => {
+    await open('', 1440, 900, 'reduce');
+    await cdp.evaluate(`(() => {
+      window.said = [];
+      const region = document.querySelector('main figure [aria-live]');
+      new MutationObserver(() => {
+        const text = region.textContent.trim();
+        if (region.getAttribute('aria-live') !== 'off' && window.said.at(-1) !== text) window.said.push(text);
+      }).observe(region, { childList: true, characterData: true, subtree: true, attributes: true });
+    })()`);
+    await press();
+    await until(({ frame }) => frame === 23);
+    await pause(500);
+    const { start, moving, stopped } = words.moments;
+    expect(await cdp.evaluate('window.said')).toEqual([start, moving, `${stopped} ${words.invite} ${words.inviteLink}`]);
+  },
+  LIMIT,
+);
+
+test(
   'with reduced motion nothing moves until the visitor presses Start',
   async () => {
     await open('', 390, 844, 'reduce');

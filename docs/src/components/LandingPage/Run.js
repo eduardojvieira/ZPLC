@@ -125,7 +125,7 @@ export default function Run({ run }) {
         </button>
         <p aria-live={asked ? 'polite' : 'off'}>
           {texts.moments[moment]}
-          {frame === last && (
+          {moment === 'stopped' && (
             <span className={styles.invite}>
               {' '}
               {texts.invite} <Link to={DOWNLOAD}>{texts.inviteLink}</Link>
