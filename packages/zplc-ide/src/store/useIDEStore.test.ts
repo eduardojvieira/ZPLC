@@ -2846,6 +2846,60 @@ describe('useIDEStore project folders over the project-files bridge', () => {
           await expectSavedAt('src/lib/Drive.st');
         });
 
+        it('Save all names a file that was renamed meanwhile and could not be written, under its new path', async () => {
+          const { saveAllDocuments } = await import('./saveAll');
+          await openEdited();
+          store().updateFileContent('file:src/Pump.st', 'pump edit');
+          const write = bridge().write;
+          let renaming: Promise<void> | undefined;
+          bridge().write = async (request) => {
+            renaming ??= store().renameEntry('src/Pump.st', 'Valve.st'); // asked while the first file is written
+            return request.path === 'src/Valve.st' ? { ok: false, code: 'failed' } : write(request);
+          };
+          expect(await saveAllDocuments()).toEqual({ saved: 1, failed: ['src/Valve.st'] });
+          await renaming;
+          expect(store().loadedFiles.get('file:src/Valve.st')).toMatchObject({ content: 'pump edit', isModified: true });
+        });
+
+        it('a file renamed and renamed back has one id to follow, not a circle', async () => {
+          const { currentFileId } = await import('./projectTreeActions');
+          await openEdited();
+          await store().renameEntry('src/lib/main.st', 'Drive.st');
+          await store().renameEntry('src/lib/Drive.st', 'main.st');
+          let lookups = 0;
+          const nothingOpen = {
+            has: () => {
+              if (++lookups > 10) throw new Error('currentFileId goes round in a circle');
+              return false;
+            },
+          };
+          expect(currentFileId({ ...store(), loadedFiles: nothingOpen as never }, 'file:src/lib/Drive.st')).toBe('file:src/lib/main.st');
+          expect(currentFileId({ ...store(), loadedFiles: nothingOpen as never }, 'file:src/lib/main.st')).toBe('file:src/lib/main.st');
+        });
+
+        it('a save still waiting when another project opens writes nothing there', async () => {
+          await openEdited();
+          store().updateFileContent('file:src/Pump.st', 'pump edit');
+          const write = bridge().write;
+          const asked = Promise.withResolvers<void>();
+          const gate = Promise.withResolvers<void>();
+          const written: string[] = [];
+          bridge().write = async (request) => {
+            written.push(request.path);
+            asked.resolve();
+            await gate.promise;
+            return write(request);
+          };
+          const first = store().saveFile('file:src/lib/main.st');
+          const waiting = store().saveFile('file:src/Pump.st');
+          await asked.promise;
+          useIDEStore.setState({ projectSession: store().projectSession + 1 }); // the other project has a file of the same name open
+          gate.resolve();
+          await first;
+          expect(await waiting).toBe(false);
+          expect(written).toEqual(['src/lib/main.st']);
+        });
+
         it('a save that never answers does not hold the project opened after it', async () => {
           await openEdited();
           const write = bridge().write;
