@@ -33,7 +33,7 @@ La IA dentro de ZPLC sigue el mismo límite y tiene sus propias reglas de datos:
 
 ## 1. Iniciar el servidor para una carpeta
 
-El servidor sirve la única carpeta que usted nombra, y nada fuera de ella. La carpeta es la ruta absoluta de un proyecto ZPLC, un directorio real y no un enlace. Un inicio que falla dice por qué en la salida de error y termina con 1, o con 2 cuando la línea de comandos es incorrecta:
+El servidor sirve la única carpeta que usted nombra, más las carpetas que usted le da con `--repository` y `--user-data`, y nada fuera de ellas. La carpeta del proyecto es la ruta absoluta de un proyecto ZPLC, un directorio real y no un enlace. Un inicio que falla dice por qué en la salida de error y termina con 1, o con 2 cuando la línea de comandos es incorrecta:
 
 | Qué falló                                    | Mensaje                                                                                        | Salida |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------ |
