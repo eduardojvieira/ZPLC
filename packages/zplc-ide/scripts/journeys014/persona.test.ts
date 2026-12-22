@@ -87,7 +87,7 @@ describe('a project opens the same way on the development host and on the packag
     writeFileSync(join(root, 'profile', 'zplc-recent-projects.v1.json'), JSON.stringify({ schemaVersion: 1, projects: [kept] }));
     const done: string[] = [];
     const app = {
-      cdp: { command: async (method: string) => void done.push(method) },
+      reload: async () => void done.push('Page.reload'),
       answer: () => {
         throw new Error('the persona used the folder dialog hook');
       },
