@@ -41,6 +41,8 @@ While the page is open, Tab stays inside it. Escape closes it and gives the keyb
 
 **Lesson layout** (View menu and command palette) arranges the workbench this way again at any time. **Read again**, in the guide, brings the reading page back.
 
+When a lesson opens on the Learn activity, ZPLC hides the primary sidebar, except when the window is 1100 pixels wide or less or the editor is maximised; the activity rail opens it again, and leaving the lesson brings it back unless you have shown or hidden it yourself since. This hide is not saved as your choice.
+
 ## What the guide shows
 
 {/* capture-pending: screens/guide-en.png (U3-D2) */}
