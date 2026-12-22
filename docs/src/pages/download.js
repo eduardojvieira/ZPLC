@@ -79,7 +79,7 @@ export default function Download() {
   const { siteConfig } = useDocusaurusContext();
   const tag = siteConfig.customFields.releaseTag;
   const version = tag.replace(/^v/, '');
-  const { downloadPage: text, steps, languages } = useTexts();
+  const { downloadPage: text, steps } = useTexts();
   // step 0 is this page, and the last step ends here in its transition, with the way to the branches of the landing page
   const todo = steps.path.slice(1).map((step) => ({ ...step, then: step.then ?? text.after.then }));
   const detected = useDetectedSystem();
@@ -87,10 +87,10 @@ export default function Download() {
 
   return (
     <Layout title={text.metaTitle} description={text.description}>
+      <Languages />
       <main className="zplc-page">
         <div className={styles.first}>
           <section>
-            <Languages label={languages} />
             <h1 className={styles.title}>{text.title}</h1>
             <p className={styles.version}>
               {text.versionLabel} {version}

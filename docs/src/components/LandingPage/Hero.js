@@ -3,7 +3,6 @@ import Link from '@docusaurus/Link';
 import { useTexts } from '../../texts';
 import { Capture, useCaptures } from './captures';
 import styles from './Hero.module.css';
-import Languages from './Languages';
 import { BOARD, DOWNLOAD, LESSON } from './links';
 import { PROGRAM_OF, readRun } from './recordedRun';
 import Run from './Run';
@@ -21,12 +20,11 @@ function useRun() {
 }
 
 export default function Hero() {
-  const { home, download, learn, languages } = useTexts();
+  const { home, download, learn } = useTexts();
   const run = useRun();
   const still = useCaptures().find((language) => `landing/plant-belt-to-sensor-${language}.png`);
   return (
     <section className={styles.hero}>
-      <Languages label={languages} />
       <header className={styles.head}>
         <div>
           <h1>{home.title}</h1>
