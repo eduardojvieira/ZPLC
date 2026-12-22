@@ -132,7 +132,7 @@ Hasta que usted pulse **Guardar el cambio revisado**, no se escribe ningún arch
 
 ### El guardado escribe archivo por archivo y no se revierte
 
-**Guardar el cambio revisado** escribe primero los programas nuevos, luego los programas reemplazados y `zplc.json` al final, con el mismo guardado que usted usa. Si una escritura falla, los archivos posteriores no se escriben y los anteriores quedan escritos. No hay reversión. La pestaña Cambios dice que la revisión no pudo completarse, y Salida lleva una línea que nombra el archivo donde se detuvo el guardado y dice cuántos archivos se escribieron, estuviera o no abierto el archivo. El almacén puede agregar su propia línea de falla, por ejemplo `Failed to save Main.st: …`. Revise el proyecto antes de compilar y use su control de versiones para volver al estado anterior.
+**Guardar el cambio revisado** escribe primero los programas nuevos, luego los programas reemplazados y `zplc.json` al final, con el mismo guardado que usted usa. Si una escritura falla, los archivos posteriores no se escriben y los anteriores quedan escritos. No hay reversión. El documento de la revisión dice que no pudo completarse, y Salida lleva una línea que nombra el archivo donde se detuvo el guardado y dice cuántos archivos se escribieron, estuviera o no abierto el archivo. El almacén puede agregar su propia línea de falla, por ejemplo `Failed to save Main.st: …`. Revise el proyecto antes de compilar y use su control de versiones para volver al estado anterior.
 
 ### Acciones del editor y ajustes de pantalla
 

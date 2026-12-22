@@ -106,14 +106,15 @@ const INTRO: L10n = {
   en:
     'These scenes ship with ZPLC, in order of difficulty. Each has a scene file, a plant map, a starter program, a scenario, a reference ' +
     'program that passes the scenario and a text in English and Spanish. The scenario runs on the native runtime and checks program ' +
-    'outputs and facts of the plant. A fact name starts with `fact:`, such as `fact:count:EyeFar`. A check on a fact is a yes or no. ' +
-    'Each scene has its own page, generated from its files.',
+    'outputs and facts of the plant. A fact name starts with `fact:`, such as `fact:count:EyeFar`. A check on a fact is a yes or no, ' +
+    'or an exact number when the fact is a count. Each scene has its own page, generated from its files.',
   es:
     'ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, ' +
     'un programa de partida (`starter.st`), un escenario, un programa de referencia que pasa el escenario y un texto en inglés ' +
     'y en español. El escenario corre en el entorno de ejecución nativo y comprueba salidas del programa y hechos de la ' +
     'planta. El nombre de un hecho empieza con `fact:`, como ' +
-    '`fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no. Cada escena tiene su propia página, generada de sus archivos.',
+    '`fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no, o un número exacto cuando el hecho es un conteo. ' +
+    'Cada escena tiene su propia página, generada de sus archivos.',
 };
 
 const partName = (id: string, lang: Lang): string => {

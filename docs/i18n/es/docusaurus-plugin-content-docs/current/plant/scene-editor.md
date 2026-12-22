@@ -15,7 +15,7 @@ El editor de escenas sirve para construir una escena propia, o cambiar una de la
 2. En **Escena**, elija **Suelo vacío** para empezar de cero, una escena incluida o una escena guardada en su proyecto.
 3. Pulse **Editar escena** en la barra **Herramientas de la planta**.
 
-El editor necesita que la planta esté detenida. Mientras la planta corre, **Editar escena** está desactivado y el editor lo dice. Mientras edita, **Terminar de editar** cierra la edición. **Editar la planta** y **Terminar de editar la planta** del menú Editar y de la paleta de comandos hacen lo mismo que **Editar escena** y **Terminar de editar**.
+El editor necesita que la planta esté detenida. Mientras la planta corre, **Editar escena** está desactivado y el editor lo dice. Mientras edita, **Terminar de editar** cierra la edición. **Editar la planta** y **Terminar de editar la planta** del menú Edición y de la paleta de comandos hacen lo mismo que **Editar escena** y **Terminar de editar**.
 
 ## Añadir una pieza
 

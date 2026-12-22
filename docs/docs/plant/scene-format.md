@@ -74,4 +74,4 @@ A mistake is reported with its path in the file, such as `parts[2].config.speedM
 ## What a scene file does not do
 
 - It holds no program and no script. Timed events of a scenario belong to the scenario file.
-- It carries no scenario expectations. A scenario expectation is a yes or no on a program output or a fact of the plant. A fact is compared by whether it is non-zero, not by its count.
+- It carries no scenario expectations. They belong to the [scenario file](../reference/scenario-file.md), which checks a program output as true or false, and a fact of the plant as true or false, as an exact whole number for a count, or as a range for a measure.

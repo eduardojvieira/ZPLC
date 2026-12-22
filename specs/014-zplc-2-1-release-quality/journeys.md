@@ -22,12 +22,12 @@ A gap stays a gap. This file gives no instruction of its own. Paths are relative
 | Journey          | Steps | ok  | GAP | WRONG | Time target                                                                                   |
 | ---------------- | ----: | --: | --: | ----: | --------------------------------------------------------------------------------------------- |
 | 1 Learner        |    17 |  17 |   0 |     0 | about 2 hours 15 minutes, about 35 with **Unlock all lessons** (`learn/index.md#from-the-install-to-the-first-plant-lesson`) |
-| 2 Maker          |    14 |  13 |   1 |     0 | about 45 minutes (`getting-started/index.md#going-on-to-hardware`)                            |
+| 2 Maker          |    14 |  14 |   0 |     0 | about 45 minutes (`getting-started/index.md#going-on-to-hardware`)                            |
 | 3 Teacher        |    11 |  11 |   0 |     0 | about 45 minutes (`learn/educators.md#from-a-clean-install-to-a-class`)                       |
 | 4 Assistant      |    15 |  15 |   0 |     0 | about 30 minutes (`ide/ai-privacy.md`)                                                        |
 | 5 Agent over MCP |    17 |  17 |   0 |     0 | about 30 minutes (`guides/ai-and-mcp.md`)                                                     |
 
-The counts are the marks of the step tables, walked again on 2026-12-06. Every journey has its time target and its count of steps in the docs, en and es. One step is GAP: journey 2, step 13 (the late and rejected counts of Plant I/O mode are read and shown nowhere), which waits for an owner decision on a new surface. No step is WRONG.
+The counts are the marks of the step tables, walked again on 2026-12-06; step 13 of journey 2 was marked again on 2026-12-22. Every journey has its time target and its count of steps in the docs, en and es. No step is GAP or WRONG.
 
 ## Install steps shared by all five
 
@@ -88,11 +88,11 @@ Outcome: a program runs on a supported board and the simulated plant moves under
 | 10 | Presses **Deploy**, reads the SHA-256, size, tasks and board, and confirms. The runtime stays stopped. PERSON.                          | `tutorials/first-board.md#4-deploy-and-run-a-person-does-this`, `ide/deployment.md` | ok |                                                                                                                                                                  |
 | 11 | Runs **Feed the board from the plant** and confirms the text about the outputs. PERSON.                                                 | `plant/io-mode.md#who-starts-it`                | ok    | The page now gives the command, where it is, when it is enabled and the confirmation text, word for word as the product (`plant.ioMode.dialog.description`). |
 | 12 | Presses **Run** (F5) on the board. PERSON.                                                                                              | `tutorials/first-board.md#4-deploy-and-run-a-person-does-this` | ok |                                                                                                                                                              |
-| 13 | Sees the plant move under the program on the board, and the latency and late counts.                                                    | `plant/io-mode.md#who-starts-it`, `plant/io-mode.md#the-latency-and-the-pulse-warning` | GAP | The plant moving and **Plant response time** (status bar) are documented now. The late and rejected counts are read by ZPLC and shown nowhere: the page said "It also shows the late and rejected counts" and now says they are not shown yet. Showing them is a surface (For the owner). |
+| 13 | Sees the plant move under the program on the board, and the latency (**Plant response time**, in the details of the status bar). | `plant/io-mode.md#what-you-can-see-while-it-runs`, `plant/io-mode.md#who-starts-it` | ok | Fixed 2026-12-22: the page now has a table of what a person can see and where. It says that the late and rejected counts of the board are not shown in 2.1, and what each one means. Showing them is left to 2.2 (owner, 2026-12-06; `spec.md`, the list "For 2.2"). |
 | 14 | Optionally turns mirroring on, so the pins follow the outputs. PERSON.                                                                  | `plant/io-mode.md#what-the-outputs-of-the-board-do` | ok | Fixed 2026-12-06: the page names the checkbox **Mirror the outputs on the board** and **Stop feeding the board** (es: **Replicar las salidas en la placa**, **Dejar de alimentar la placa**). |
 
-- **Steps**: 14 (13 ok)
-- **Gaps**: 1 (step 13). **Wrong**: 0.
+- **Steps**: 14
+- **Gaps**: 0. **Wrong**: 0.
 - **Time target**: about 45 minutes, in `getting-started/index.md#going-on-to-hardware` with the count of steps (en and es). Derived from the docs: the Blink tutorial's "about ten minutes", plus 5 for the install, about 20 to flash, connect, build and deploy, and 10 to feed and run; a source build of the firmware is not counted (the docs give its 6.6 GB, no time). A proposal: no automated or bench run measures it yet (JRN-006).
 - **Source**: marked 2026-12-06 from the documentation only (a bench journey); the product text was read in `packages/zplc-ide/src` at `3a59d6cfd`. No board was touched.
 
@@ -179,6 +179,6 @@ Outcome: an agent in Claude Code (or another) reads a project folder, the plant 
 
 ## Gaps that remain
 
-The list of 2026-11-25 (assistant setup, MCP writing and plant reading, Plant I/O mode, the path to the first plant lesson, a teacher from a clean install) was closed by the walk of 2026-12-06.
+The list of 2026-11-25 (assistant setup, MCP writing and plant reading, Plant I/O mode, the path to the first plant lesson, a teacher from a clean install) was closed by the walk of 2026-12-06. The last one, journey 2, step 13, was closed in the documentation on 2026-12-22.
 
-1. Journey 2, step 13: ZPLC reads the late and rejected counts of Plant I/O mode and shows them nowhere. The docs say so; showing them is a new surface and waits for an owner decision.
+No documentation gap remains. ZPLC 2.1 still reads the late and rejected counts of Plant I/O mode without showing them: a known limit, left to 2.2 (`spec.md`, the list "For 2.2").

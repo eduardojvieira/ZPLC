@@ -3,6 +3,9 @@ import type { DebugMap } from '../compiler';
 import type { WatchForceEntry } from '../runtime/debugAdapter';
 import type { LiveValue } from '../store/useIDEStore';
 
+/** Why a row has no value; the Watch panel says it in the language of the interface. */
+export type WatchRowError = 'noPath' | 'noDebugMap' | 'notFound';
+
 export interface DebugWatchRowResult {
   value: LiveValue | null;
   type: string | null;
@@ -12,7 +15,7 @@ export interface DebugWatchRowResult {
   maxLength?: number;
   loading: boolean;
   exists: boolean;
-  error: string | null;
+  error: WatchRowError | null;
   forced: boolean;
   forceEntry: WatchForceEntry | null;
 }
@@ -41,7 +44,7 @@ export function buildDebugWatchRows(
           size: null,
           loading: false,
           exists: false,
-          error: 'No variable path provided',
+          error: 'noPath',
           forced: false,
           forceEntry: null,
         },
@@ -59,7 +62,7 @@ export function buildDebugWatchRows(
           size: null,
           loading: false,
           exists: false,
-          error: 'No debug map available',
+          error: 'noDebugMap',
           forced: false,
           forceEntry: null,
         },
@@ -78,7 +81,7 @@ export function buildDebugWatchRows(
           size: null,
           loading: false,
           exists: false,
-          error: `Variable "${path}" not found`,
+          error: 'notFound',
           forced: false,
           forceEntry: null,
         },

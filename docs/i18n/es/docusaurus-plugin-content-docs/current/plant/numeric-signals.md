@@ -63,7 +63,7 @@ Una señal numérica necesita sus propios bytes. No puede compartir un byte con 
 
 ## Forzado
 
-Una entrada `BOOL` forzada conserva su valor forzado: la escritura de la planta no lo cambia. Una entrada numérica forzada también conserva todo su valor forzado: un `INT` de 2 bytes y un `REAL` de 4 bytes quedan como se forzaron mientras la planta escribe la imagen de entradas en cada ciclo. Lo comprueba una prueba en el entorno de ejecución nativo en Linux; macOS y Windows aún no se han comprobado.
+Una entrada `BOOL` forzada conserva su valor forzado: la escritura de la planta no lo cambia. Una entrada numérica forzada también conserva todo su valor forzado: un `INT` de 2 bytes y un `REAL` de 4 bytes quedan como se forzaron mientras la planta escribe la imagen de entradas en cada ciclo. Nivel de evidencia: host. `packages/zplc-ide/src/plant/ci/liveVersusGradedNumeric.test.ts` lo comprueba en el entorno de ejecución nativo en Linux, macOS (arm64) y Windows (x64) (pruebas del IDE de la ejecución nocturna 51067437015 del 2026-12-22, commit `28f2cc76d`).
 
 ## Sensores de clasificación
 

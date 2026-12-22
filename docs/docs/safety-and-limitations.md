@@ -16,7 +16,7 @@ Read this page before you rely on ZPLC for anything beyond learning and simulati
 - **It is not a safety PLC.** ZPLC makes no safety integrity claim, and no part of it has been certified or assessed against a functional-safety standard.
 - **It must not control machinery** or protect people, whether as an emergency stop, an interlock or a guard. The interlock view checks that your scenarios assert a pair of outputs is never on together; it checks the scenarios, not the machine.
 - **It does not guarantee timing.** A task interval is the period of a release and the deadline of a cycle. No board has a measured cycle time, jitter or worst-case execution time, and the simulator runs on a clock of its own.
-- **It is not a qualified product.** ZPLC 2.0 is released for evaluation. The [release notes](./release-notes/index.md) list what is not verified, and the [roadmap](./contributing/roadmap.md) says what comes next.
+- **It is not a qualified product.** ZPLC is released for evaluation. The [release notes](./release-notes/index.md) list what is not verified, and the [roadmap](./contributing/roadmap.md) says what comes next.
 - **It does not claim a board.** Each board in the table of [Hardware support](./reference/capabilities-evidence.md) is at the level its records say, and today that level is cross-build for all of them.
 
 ## Evidence levels: where each part has been checked
@@ -58,7 +58,7 @@ Language features that do not work yet are listed, with the cases that fail, in 
 
 ## Operations on a device
 
-- Building firmware, flashing it, deploying a program and running or debugging are four separate operations, and a person starts each one that touches a physical device. AI assistants and the MCP server cannot flash, deploy, force a value, start or stop a program, open a serial port or run a shell ([AI, privacy and human review](./ide/ai-privacy.md)).
+- Building firmware, flashing it, deploying a program and running or debugging are four separate operations, and a person starts each one that touches a physical device. AI assistants and the MCP server cannot open a serial port or run a shell, and cannot flash, deploy, force a value, or start or stop a program on a device or on a session a person runs ([AI, privacy and human review](./ide/ai-privacy.md)).
 - No message that arrives from Modbus, MQTT or a cloud service changes the run state, sets or clears a force, or downloads a program ([Connectivity](./runtime/connectivity.md#what-a-message-from-the-network-can-do)).
 
 ## Secrets and security

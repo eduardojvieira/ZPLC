@@ -29,7 +29,7 @@ The keyboard reaches every action: Tab moves through the buttons, and Enter or S
 
 ### Interlocks
 
-A second view of the Tests activity, **Interlocks** (**Show interlocks** in the command palette), checks the interlocks the project declares under `safety.incompatibleOutputs` in `zplc.json`. **Check interlocks** lists every pair of outputs as **Covered** or **Missing exact NEVER coverage**, and the answer appears in the Test results tab under its own heading, **Interlock coverage**. **Run all** does not start this check. It checks the scenarios, not the machine.
+A second view of the Tests activity, **Interlocks** (**Show interlocks** in the command palette), checks the interlocks the project declares under `safety.incompatibleOutputs` in `zplc.json`. **Check declared interlocks** lists every pair of outputs as **Covered** or **Missing exact NEVER coverage**, and the answer appears in the Test results tab under its own heading, **Interlock coverage**. **Run all** does not start this check. It checks the scenarios, not the machine.
 
 ### New test
 

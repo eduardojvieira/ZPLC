@@ -4,6 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { createProjectFiles } from '../../electron/projectFiles';
+import { PROJECT_FILES_CHANNEL } from '../../electron/projectFilesProtocol';
+import { createRecentProjects } from '../../electron/recentProjects';
+
 import { setupDom } from '../../src/test/dom';
 import { css, type App } from '../journeyApp';
 import { editorLoaded, journeyLocale, keysOf, matchesTemplate, persona } from './persona';
@@ -97,10 +101,24 @@ describe('a project opens the same way on the development host and on the packag
       note: () => undefined,
     } as unknown as App;
     await persona(app, root, 'en').openFolder(project);
-    const id = createHash('sha256').update(realpathSync(project), 'utf8').digest('hex');
+    const id = createHash('sha256').update(realpathSync.native(project), 'utf8').digest('hex');
     const recent = JSON.parse(readFileSync(join(root, 'profile', 'zplc-recent-projects.v1.json'), 'utf8'));
     expect(recent.projects.map((entry: { id: string }) => entry.id)).toEqual([id, 'k']);
     expect(done[0]).toBe('Page.reload');
     expect(done[1]).toBe(css(`[data-recent-project="${id}"] button`));
+  });
+
+  // Red only on Windows, where the temp folder has an 8.3 name (RUNNER~1) that the application's realpath expands.
+  test('the application finds the entry it was given available', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'persona-'));
+    const project = mkdtempSync(join(root, 'project-'));
+    const app = { reload: async () => {}, click: async () => {}, until: async () => true } as unknown as App;
+    await persona(app, root, 'en').openFolder(project);
+    const files = createProjectFiles(
+      async () => null,
+      () => createRecentProjects(join(root, 'profile')),
+    );
+    const listed = await files.handle(1, PROJECT_FILES_CHANNEL.listRecent, []);
+    expect(listed).toMatchObject({ ok: true, value: [{ available: true }] });
   });
 });

@@ -582,7 +582,7 @@ export function mcpBody(lang: Lang): string {
       `project files inside the workspace after the check of ${code('workspace_check_write')}, and never deletes or renames one, ` +
       `and the ${code('debug_')} tools start, step and stop a host simulation that the server runs for the agent alone. ` +
       `No tool flashes, deploys, forces, opens a serial port or a shell, or starts or stops a program on a device or in a ` +
-      `session a person runs. The results are evidence of a host run, not of hardware.`,
+      `session a person runs (AGENTS.md rule 8). The results are evidence of a host run, not of hardware.`,
     es:
       `${code('zplc-mcp')} es un servidor local del Model Context Protocol sobre entrada y salida estándar. ` +
       `Expone ${mcp.tools.length} herramientas y ${mcp.resources.length} recursos para un espacio de trabajo. Todas las herramientas son ` +
@@ -591,7 +591,7 @@ export function mcpBody(lang: Lang): string {
       `${code('workspace_check_write')}, y nunca borra ni renombra uno, y las herramientas ${code('debug_')} arrancan, avanzan ` +
       `y detienen una simulación en el host que el servidor ejecuta solo para ese agente. Ninguna herramienta graba, despliega, ` +
       `fuerza, abre un puerto serie o una consola, ni arranca o detiene un programa en un equipo o en una sesión que maneja una ` +
-      `persona. Los resultados son evidencia de una ejecución en el host, no del hardware.`,
+      `persona (regla 8 de AGENTS.md). Los resultados son evidencia de una ejecución en el host, no del hardware.`,
   };
   // The entry point asks the SDK to answer a 2025-era opening with an error (`legacy: 'reject'`) or to serve it; the page says which.
   const legacy = /legacy:\s*'(reject|serve)'/.exec(read(SOURCES.mcpEntry))?.[1];
