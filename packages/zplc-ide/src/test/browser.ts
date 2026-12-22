@@ -403,7 +403,10 @@ export function browserApp(): Promise<BrowserApp> {
         /* already gone */
       }
     });
-    return { app: new BrowserApp(cdp, url), server, browser, scratch };
+    // Handed over with its page drawn: a test that writes into a page still loading loses what it wrote when the document changes.
+    const app = new BrowserApp(cdp, url);
+    await app.reload();
+    return { app, server, browser, scratch };
   })();
   // A failed start must not be remembered: the next test of the file would fail at once with the same stale error.
   running.catch(() => (running = undefined));
