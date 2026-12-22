@@ -173,6 +173,53 @@ describe('a reload of the window', () => {
 });
 
 describe('what a load leaves behind', () => {
+  test('the load that drew keeps the network error it logged itself, and only the discarded load loses its own', async () => {
+    const late = 'Failed to load resource: net::ERR_NETWORK_CHANGED http://localhost/late.json';
+    let loads = 0;
+    const page = {
+      errors: ['an old renderer error'],
+      command: async () =>
+        void page.errors.push(
+          ++loads === 1 ? 'Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx' : late,
+        ),
+    };
+    const evaluate = async <T>(): Promise<T> => (loads > 1) as T;
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) =>
+      (await check()) as T;
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(loads).toBe(2);
+    expect(page.errors).toEqual(['an old renderer error', late]);
+  });
+
+  test('a window has drawn only when it is the new one, with its preload bridge and the Welcome heading', async () => {
+    type FakeWindow = { __zplcReplaced?: boolean; electronAPI?: { isElectron: boolean } };
+    const bridge = { isElectron: true };
+    const old: FakeWindow = { electronAPI: bridge };
+    // what each look finds: the old document, a new one without its bridge, one with another heading, and the Welcome screen
+    const states: Array<{ window: FakeWindow; heading: string }> = [
+      { window: old, heading: 'ZPLC' },
+      { window: {}, heading: 'ZPLC' },
+      { window: { electronAPI: bridge }, heading: 'Blinky' },
+      { window: { electronAPI: bridge }, heading: 'ZPLC' },
+    ];
+    let looks = 0;
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      const { window, heading } = states[looks]!;
+      const document = { querySelector: () => ({ textContent: heading }) };
+      return new Function('window', 'document', `return ${expression};`)(window, document) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (; looks < states.length; looks++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    await drawWindow({ errors: [], command: async () => undefined }, until, evaluate, () => undefined, true);
+    expect(old.__zplcReplaced).toBe(true);
+    expect(looks).toBe(3);
+  });
+
   test('a second load that is slow to draw is waited for, not blamed for the network change of the first', async () => {
     let loads = 0;
     let looks = 0;

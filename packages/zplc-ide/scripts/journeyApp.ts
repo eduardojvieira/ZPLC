@@ -278,12 +278,10 @@ export async function drawWindow(
       );
     });
     if (outcome === 'drawn') {
-      // a recovered load keeps the errors recorded before it, but not the network changes it recovered from
-      if (attempt > 1) {
-        const fresh = page.errors.slice(errorsAtStart);
-        const kept = fresh.filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'));
-        page.errors.splice(errorsAtStart, page.errors.length, ...kept);
-      }
+      // only the discarded loads lose their network changes: what came before them and what this load logged stays
+      const discarded = page.errors.slice(errorsAtStart, errorsOfLoad);
+      const kept = discarded.filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'));
+      page.errors.splice(errorsAtStart, discarded.length, ...kept);
       return;
     }
     note(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
