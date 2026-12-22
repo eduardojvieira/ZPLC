@@ -204,7 +204,7 @@ class Stop extends Error {
 }
 
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, stdio: 'pipe', maxBuffer: 1 << 28 })
+  execFileSync('git', args, { cwd, stdio: 'pipe', maxBuffer: 1 << 28, env: process.env })
     .toString()
     .trimEnd();
 
