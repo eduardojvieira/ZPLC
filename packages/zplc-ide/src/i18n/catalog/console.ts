@@ -110,6 +110,7 @@ export const consoleEn = {
   'console.clearKey': 'Clear key',
   'console.nativePosixHostTrace': 'Native POSIX host trace. Not hardware or HIL evidence.',
   'console.nativePosixHostTrace2': 'Native POSIX host trace samples, newest first.',
+  'console.watchNotRead': 'No value to show: Watch does not read an array or a WSTRING, or a type of the project inside a block ({type})',
   'console.traceSignalLimit': 'The table shows {shown} of the {total} inputs and outputs of the program. {watch} can show the others.',
   'console.uptime': 'Uptime',
   'console.cycles': 'Cycles',
@@ -359,6 +360,8 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.clearKey': 'Borrar la clave',
   'console.nativePosixHostTrace': 'Traza del host POSIX nativo. No es evidencia de hardware ni de HIL.',
   'console.nativePosixHostTrace2': 'Muestras de traza del host POSIX nativo, las más recientes primero.',
+  'console.watchNotRead':
+    'Sin valor que mostrar: Observación no lee una matriz ni un WSTRING, ni un tipo del proyecto dentro de un bloque ({type})',
   'console.traceSignalLimit': 'La tabla muestra {shown} de las {total} entradas y salidas del programa. {watch} puede mostrar las demás.',
   'console.uptime': 'Tiempo en marcha',
   'console.cycles': 'Ciclos',

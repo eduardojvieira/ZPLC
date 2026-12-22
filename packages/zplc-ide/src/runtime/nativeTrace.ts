@@ -409,9 +409,13 @@ export interface TraceSignal {
   type: string;
 }
 
-/** The outputs of the program, then its inputs, that lie in the bytes of the images a sample keeps. */
-export function traceSignals(debugMap: DebugMap | null): TraceSignal[] {
+/**
+ * The outputs of the program, then its inputs, that lie in the bytes of the images a sample keeps, and how many inputs and outputs the
+ * program has in all: the ones past those bytes are not shown, and the note of the table counts them.
+ */
+export function traceSignals(debugMap: DebugMap | null): { signals: TraceSignal[]; total: number } {
   const found = new Map<string, TraceSignal>();
+  const places = new Set<string>();
   for (const [pou, { vars }] of Object.entries(debugMap?.pou ?? {}))
     for (const [variable, info] of Object.entries(vars)) {
       if (info.region !== 'OPI' && info.region !== 'IPI') continue;
@@ -419,10 +423,12 @@ export function traceSignals(debugMap: DebugMap | null): TraceSignal[] {
       const offset = info.addr - MEMORY_MAP[image].baseAddress;
       const readAs = readTypeOf(info);
       const place = `${info.addr}:${info.bitOffset ?? ''}`;
+      places.add(place);
       if (readAs === null || readAs === 'STRING' || offset + info.size > TRACE_IMAGE_BYTES || found.has(place)) continue;
       found.set(place, { name: `${pou}.${variable}`, image, offset, size: info.size, bitOffset: info.bitOffset, readAs, type: info.type });
     }
-  return [...found.values()].sort((left, right) => Number(left.image === 'ipi') - Number(right.image === 'ipi'));
+  const signals = [...found.values()].sort((left, right) => Number(left.image === 'ipi') - Number(right.image === 'ipi'));
+  return { signals, total: places.size };
 }
 
 /** What a sample holds for a signal; null when the sample does not hold all of its bytes. */
@@ -433,6 +439,15 @@ export function traceValue(
   const bytes = sample[image].slice(offset, offset + size);
   return bytes.length === size && size >= getTypeSize(readAs) ? bytesToValue(Uint8Array.from(bytes), readAs, bitOffset) : null;
 }
+
+/** The words for the state of the program: the ones of the status bar. */
+export const VM_STATE_KEY = {
+  idle: 'studio.status.state.stopped',
+  running: 'studio.status.state.running',
+  paused: 'studio.status.state.paused',
+  error: 'studio.status.state.fault',
+  disconnected: 'studio.status.state.notConnected',
+} as const satisfies Record<VMState, string>;
 
 export interface VmErrorCode {
   name: string;

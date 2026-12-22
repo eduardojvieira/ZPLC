@@ -37,13 +37,13 @@ export const useWaitingOperations = create<{ waiting: readonly WorkspaceOperatio
 export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call: () => Promise<T>): Promise<T> {
   const lane = laneOf(bridge);
   return new Promise<T>((resolve, reject) => {
-    let limit: ReturnType<typeof setTimeout> | undefined;
+    const timers: { limit?: ReturnType<typeof setTimeout> } = {};
     const show = (waiting: Turn[]) => {
       lane.waiting = waiting;
       useWaitingOperations.setState({ waiting: waiting.map((entry) => entry.operation) });
     };
     const leave = () => {
-      clearTimeout(limit);
+      clearTimeout(timers.limit);
       if (lane.waiting.includes(turn)) show(lane.waiting.filter((entry) => entry !== turn));
     };
     const turn: Turn = {
@@ -65,7 +65,7 @@ export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call:
       },
     };
     if (lane.active === null) return turn.begin();
-    limit = setTimeout(() => turn.refuse('busy'), TURN_WAIT_LIMIT_MS);
+    timers.limit = setTimeout(() => turn.refuse('busy'), TURN_WAIT_LIMIT_MS);
     show([...lane.waiting, turn]);
   });
 }

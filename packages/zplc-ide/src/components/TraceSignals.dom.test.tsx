@@ -132,4 +132,29 @@ END_PROGRAM`,
     expect(document.querySelectorAll('[data-trace-signal]')).toHaveLength(8);
     expect(dom.screen.getByText('The table shows 8 of the 10 inputs and outputs of the program. Watch can show the others.')).toBeTruthy();
   });
+
+  it('counts the outputs that a sample does not hold among those it leaves out', () => {
+    show('PROGRAM Wide\nVAR_OUTPUT A AT %Q0.0 : BOOL; B AT %Q8.0 : BOOL; C AT %QW10 : INT; END_VAR\nA := B;\nEND_PROGRAM', 'Wide', [
+      sample(10),
+    ]);
+    expect([...document.querySelectorAll('[data-trace-signal]')].map((cell) => cell.textContent)).toEqual(['Wide.A']);
+    expect(dom.screen.getByText(dom.t('console.traceSignalLimit', { shown: 1, total: 3, watch: dom.t('panel.watch') }))).toBeTruthy();
+  });
+
+  it('writes the state in the language of the app', () => {
+    const states = ['running', 'paused', 'idle', 'error'];
+    const { debugMap } = compileSingleFileWithTask('PROGRAM One\n;\nEND_PROGRAM', 'ST', { sourceRef: 'src/One.st', programName: 'One' });
+    const nativeTrace = states.map((state, index) => sample(index, { state }));
+    dom.patchStore(useIDEStore, {
+      activeConsoleTab: 'trace',
+      isConsoleCollapsed: false,
+      debug: { ...useIDEStore.getState().debug, debugMap, nativeTrace },
+    } as never);
+    dom.render(<Console />, { locale: 'es' });
+    const cells = dom.screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelectorAll('td')[2]!.textContent);
+    expect(cells).toEqual(['Falla', 'Detenido', 'En pausa', 'En ejecución']);
+  });
 });

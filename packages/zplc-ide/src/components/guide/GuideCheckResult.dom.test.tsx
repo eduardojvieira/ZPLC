@@ -113,6 +113,20 @@ describe('the result of Check in the Guide', () => {
     expect(grade().nextElementSibling).toBe(status);
   });
 
+  it('a check that the learner cancelled leaves the Guide where it was', async () => {
+    const guide = openGuide(null);
+    Object.assign(host.electronAPI!.workspaceTests as object, {
+      lessonCheck: async () => {
+        throw new Error('Workspace operation failed (cancelled)');
+      },
+    });
+    const at = offset();
+    await guide.press();
+    const status = document.querySelector('[data-learn-check-status]')!;
+    await dom.waitFor(() => expect(status.textContent).toBe(dom.t('u2Tests.unavailable.cancelled')));
+    expect(offset()).toBe(at);
+  });
+
   it('after a fail of a lesson passed before, the next lesson does not stand out; after a pass it does', async () => {
     for (const failed of [true, false]) {
       const guide = openGuide({ ok: true, record: record(failed) }, true);

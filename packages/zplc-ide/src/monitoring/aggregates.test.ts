@@ -86,6 +86,24 @@ describe('variables that have no value of their own', () => {
     expect(read('D', 0, 0x28, 0x6b, 0xee)).toBe(4000000000);
   });
 
+  it('a row names a member that has a value, and says so when there is none to name', () => {
+    const source = `TYPE Mode : (Idle, Busy); END_TYPE
+FUNCTION_BLOCK Station
+VAR_INPUT Clock : TON; Go : BOOL; END_VAR
+VAR State : Mode; END_VAR
+  State := Busy;
+END_FUNCTION_BLOCK
+PROGRAM Line
+VAR S : Station; END_VAR
+  S(Go := TRUE);
+END_PROGRAM`;
+    const line = compileSingleFileWithTask(source, 'ST', { sourceRef: FILE, programName: 'Line' }).debugMap;
+    const [station, state] = buildDebugWatchRows(['S', 'S.State'], line, new Map(), new Map(), true).map(({ result }) => result);
+    expect(station).toMatchObject({ aggregate: true, member: 'S.Go' });
+    expect(state).toMatchObject({ aggregate: true, type: 'Mode', loading: false });
+    expect(state!.member).toBeUndefined();
+  });
+
   it('a row of the Watch list names a member to watch, and does not wait for a value', () => {
     const rows = buildDebugWatchRows(['Clock', 'V', 'A', 'N'], map, new Map([['N', 3]]), new Map(), true).map(({ result }) => result);
     expect(rows[0]).toMatchObject({ aggregate: true, member: 'Clock.Q', type: 'TON', value: null, loading: false });

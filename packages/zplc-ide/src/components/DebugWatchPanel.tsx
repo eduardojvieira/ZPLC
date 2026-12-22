@@ -561,9 +561,11 @@ export function DebugWatchPanel({
                           onBlur={() => setEditing(null)}
                           className="w-full"
                         />
-                      ) : result.member ? (
+                      ) : result.aggregate ? (
                         <span className="font-sans text-xs text-[var(--color-surface-400)]">
-                          {t('panel.watch.members', { path: result.member })}
+                          {result.member
+                            ? t('panel.watch.members', { path: result.member })
+                            : t('console.watchNotRead', { type: result.type ?? '' })}
                         </span>
                       ) : result.loading ? (
                         <span className="text-[var(--color-surface-400)]">...</span>

@@ -95,7 +95,9 @@ export function buildDebugWatchRows(
 
     const liveValue = liveValues.get(path) ?? null;
     if (describePolledDebugVariable(debugMap, path) === null) {
-      const members = Object.keys(variable.varInfo.children ?? {}).filter((name) => !name.startsWith('_'));
+      const members = Object.keys(variable.varInfo.children ?? {}).filter(
+        (name) => !name.startsWith('_') && describePolledDebugVariable(debugMap, `${path}.${name}`) !== null,
+      );
       const member = members.includes('Q') ? 'Q' : members[0];
       const { type, region, size } = variable.varInfo;
       return {

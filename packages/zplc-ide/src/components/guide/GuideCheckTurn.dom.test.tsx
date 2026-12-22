@@ -146,6 +146,28 @@ describe('Check and Run all tests at the same time', () => {
   });
 });
 
+describe('Check with the Guide closed before it ends', () => {
+  const said = () => useNotifications.getState().items.filter((item) => item.kind === 'tests');
+  it('a notice says the verdict', async () => {
+    const guide = await open();
+    await guide.press();
+    guide.view.unmount();
+    const before = said().length;
+    guide.check.resolve();
+    await dom.waitFor(() => expect(said().length).toBe(before + 1));
+    expect(said()).toContainEqual(expect.objectContaining({ status: 'success', title: dom.t('learn.grade.passed.title') }));
+  });
+
+  it('with the Guide open the Guide says it, and there is no notice', async () => {
+    const guide = await open();
+    const before = said().length;
+    guide.check.resolve();
+    await guide.press();
+    await dom.waitFor(() => expect(kind()).toBe('passed'));
+    expect(said().length).toBe(before);
+  });
+});
+
 describe('a refusal of the main process', () => {
   for (const locale of ['en', 'es'] as const)
     it.each([...WORKSPACE_REFUSALS])(`says in ${locale} why there is no result: %s`, async (code) => {

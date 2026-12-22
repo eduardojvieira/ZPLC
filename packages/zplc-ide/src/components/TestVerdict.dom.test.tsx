@@ -55,7 +55,7 @@ describe('the verdict (TST-003)', () => {
     );
     expect(rows('RISING', true, true)).toContain('Motor.Lamp: did not change from false to true in its window; it ended true');
     expect(rows('NEVER', true, true)).toBe('motorThe signals must never hold; it failed at 10 msMotor.Lamp: observed true');
-    expect(rows('UNTIL', true, true)).toContain('Motor.Lamp: stayed true, but the condition that ends the wait never came');
+    expect(rows('UNTIL', true, true)).toContain('Motor.Lamp: expected true until a condition that never came');
     expect(rows('FOR', true, false)).toContain('Motor.Lamp: expected true, observed false');
   });
 

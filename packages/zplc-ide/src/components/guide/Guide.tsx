@@ -117,8 +117,10 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   useEffect(() => {
     if (!settled || seenCheck.current === settled) return;
     seenCheck.current = settled;
+    // a check that the learner stopped, or that did not start, has no result to go to
+    const stopped = settled.status === 'declined' || (settled.status === 'error' && settled.code === 'cancelled');
     const scroller = result.current?.parentElement;
-    if (scroller) scroller.scrollTop += result.current!.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    if (scroller && !stopped) scroller.scrollTop += result.current!.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     announce(announcement);
   }, [settled, announcement]);
   const workspaceOpen = workspace?.lessonId === lesson.id && workspace.session === projectSession;

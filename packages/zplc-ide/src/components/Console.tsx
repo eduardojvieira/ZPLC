@@ -20,7 +20,7 @@ import { ConsoleTabStrip, type ConsoleTabFace } from './ConsoleTabStrip';
 import { TerminalTab } from './TerminalTab';
 import { WatchTab } from './WatchTab';
 import type { DebugController } from '../hooks/useDebugController';
-import { describeVmError, traceSignals, traceValue } from '../runtime/nativeTrace';
+import { describeVmError, traceSignals, traceValue, VM_STATE_KEY } from '../runtime/nativeTrace';
 import { formatDebugValue } from '../hooks/formatDebugValue';
 import { SIGNAL_TEXT_CLASS, sampleTone } from '../theme/signalTone';
 import { NativeAdapter } from '../runtime/nativeAdapter';
@@ -99,7 +99,7 @@ export function Console({ debugController }: ConsoleProps) {
   const debugMode = useIDEStore((state) => state.debug.mode);
   const latestNativeTrace = nativeTrace.at(-1);
   const programSignals = useMemo(() => traceSignals(debugMap), [debugMap]);
-  const shownSignals = programSignals.slice(0, TRACE_SIGNAL_COLUMNS);
+  const shownSignals = programSignals.signals.slice(0, TRACE_SIGNAL_COLUMNS);
   const activeFile = activeFileId ? loadedFiles.get(activeFileId) : undefined;
   // a review of the review document is about the program as it was: a change of the program makes it stale. This panel is mounted with
   // the workbench, as the Changes tab that held the review was.
@@ -321,9 +321,9 @@ export function Console({ debugController }: ConsoleProps) {
                 />
               ) : (
                 <div className="overflow-x-auto">
-                  {programSignals.length > shownSignals.length && (
+                  {programSignals.total > shownSignals.length && (
                     <p className="mb-2 text-xs text-[var(--color-surface-400)]">
-                      {t('console.traceSignalLimit', { shown: shownSignals.length, total: programSignals.length, watch: t('panel.watch') })}
+                      {t('console.traceSignalLimit', { shown: shownSignals.length, total: programSignals.total, watch: t('panel.watch') })}
                     </p>
                   )}
                   <table className="w-full min-w-[560px] text-left text-xs tabular-nums">
@@ -371,7 +371,7 @@ export function Console({ debugController }: ConsoleProps) {
                             );
                           })}
                           <td className="px-2 py-1">{sample.cycles}</td>
-                          <td className="px-2 py-1">{sample.state}</td>
+                          <td className="px-2 py-1">{t(VM_STATE_KEY[sample.state])}</td>
                           <td className="px-2 py-1">
                             {sample.pc === null ? '—' : t('console.0x', { value: sample.pc.toString(16).toUpperCase() })}
                           </td>
