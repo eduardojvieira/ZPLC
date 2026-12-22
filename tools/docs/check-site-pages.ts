@@ -53,7 +53,8 @@ const LEGS: Record<string, [string, RegExp][]> = {
 /** A sentence that says what was not tested, or that something was only checked up to a level. */
 const NOTICE = [
   /\bcross-build\b/i,
-  /\b(?:nobody|no one|not one|no (?:run|board|program))\b[^.]*\b(?:has|have|is|was|been)\b[^.]*\b(?:run|recorded|tested|tried|verified|flashed)\b/i,
+  /\b(?:nobody|no one|not one)\b[^.]*\b(?:has|have)\b[^.]*\b(?:run|recorded|tested|tried|verified|flashed)\b/i,
+  /\bno (?:run|board|program)\b[^.]*\b(?:has|is|was)\b[^.]*\b(?:run|recorded|tested|tried|verified|flashed)\b/i,
   /\bnot (?:yet )?(?:been )?(?:recorded|tested|verified|validated)\b/i,
   /\bwhat has been verified\b/i,
   /\bcompilaci[oó]n cruzada\b/i,
