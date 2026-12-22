@@ -5,6 +5,7 @@
  * Supports File System Access API for opening real folders.
  */
 
+import { mayLeavePlant } from './feedGuard';
 import { create, type StoreApi } from 'zustand';
 import type { ZPLCProjectV2, FileTreeNode, ProjectFileWithHandle } from '../types';
 import { isFileSystemAccessSupported } from '../types';
@@ -169,6 +170,7 @@ async function openExistingProject(
     return false;
   }
 
+  if (!(await mayLeavePlant()) || !isCurrent()) return false;
   try {
     // The folder of the window is about to be replaced: the session of the project it holds goes out first.
     void flushSession();
@@ -406,7 +408,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
       return true;
     };
-    if (refuseUnsaved()) return false;
+    if (refuseUnsaved() || !(await mayLeavePlant())) return false;
 
     try {
       void flushSession();
@@ -487,6 +489,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('error', `Failed to load example project: ${projectId}`);
       return false;
     }
+    if (!(await mayLeavePlant()) || !isCurrent()) return false;
     try {
       void flushSession();
       const chosen = folder ? await folder() : await openDirectoryPicker().then((handle) => handle && { handle, seed: true });

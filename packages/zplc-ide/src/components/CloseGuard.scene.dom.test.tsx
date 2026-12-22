@@ -34,6 +34,7 @@ afterAll(() => {
 const { useIDEStore, unsavedSourceNames } = await import('../store/useIDEStore');
 const { usePlantEdit } = await import('../plant/editSession');
 const { saveAllDocuments, offerPlantMapSave, usePlantMapSave } = await import('../store/saveAll');
+const { guardFeed } = await import('../store/feedGuard');
 const { CloseGuard } = await import('./CloseGuard');
 const { NavigatorDialogs } = await import('../navigator/NewObjectMenu');
 const { closeProjectCommand, useNavigatorRequests } = await import('../navigator/navigatorRequests');
@@ -323,6 +324,32 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     expect(unsavedSourceNames()).toEqual([beltScene.name]);
     expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
     expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
+  });
+});
+
+describe('a board fed from the plant and the window close (LNK-008)', () => {
+  it('LNK-008 the window is held while a board is fed: the safe answer keeps it, the other closes it, and unsaved work is asked after', async () => {
+    openProject();
+    const answers = [false, true, true];
+    let asked = 0;
+    dom.render(createElement(CloseGuard));
+    await dom.settle();
+    expect(dirtyCalls.at(-1)).toBe(false);
+    dom.act(() => guardFeed(async () => answers[asked++]!));
+    await dom.settle();
+    expect(dirtyCalls.at(-1)).toBe(true);
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect([asked, closedNow]).toEqual([1, 0]);
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect([asked, closedNow]).toEqual([2, 1]);
+    dom.act(() => editScene());
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect([asked, closedNow]).toEqual([3, 1]);
+    expect(document.querySelector('[data-unsaved-changes-dialog]')?.textContent).toContain('Probe floor');
+    dom.act(() => guardFeed(undefined));
   });
 });
 

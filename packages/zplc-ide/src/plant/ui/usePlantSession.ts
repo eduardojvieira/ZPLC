@@ -19,6 +19,8 @@ import { parseScene } from '../core/scene';
 import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import type { RendererUnavailable } from '../view/renderer';
+import { subscribeIoMode } from '../../store/ioModeStatus';
+import { shareCore, useHeldPlant } from './heldPlant';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
 
 /** `project` is the `scene.json` at the project root, `file` a scene of `<project>/scenes/`, `empty` the empty floor of SCN-016. */
@@ -121,11 +123,19 @@ const parseMap = (text: string): PlantMapV2 | undefined => {
   }
 };
 
+export interface ReadyPlant {
+  phase: 'ready';
+  engine: PlantEngine;
+  scene: PlantSceneFile;
+  core: PlantCore;
+  map: PlantMapV2 | undefined;
+}
+
 type Load =
   | { phase: 'loading' }
   /** `scene` when the text was read (its schematic can be drawn); `at` where the text stops being JSON when it was not (PLS-009). */
   | { phase: 'failed'; detail: string; scene?: PlantSceneFile | undefined; at?: { line: number; column: number } | undefined }
-  | { phase: 'ready'; engine: PlantEngine; scene: PlantSceneFile; core: PlantCore; map: PlantMapV2 | undefined };
+  | ReadyPlant;
 
 /** The snapshots, pushed to whoever draws them. Not React state: a scan arrives far more often than the interface needs to repaint. */
 export interface SnapshotFeed {
@@ -150,6 +160,8 @@ export const DEFAULT_TIMING: CanvasTiming = { lostMs: LOST_MS, slowMs: SLOW_MS, 
 
 export interface PlantBinding {
   load: Load;
+  /** What `load` was built from. */
+  key: string;
   /** Where the first line of text and the panel parts come from; refreshed at most every `UI_TICK_MS`. */
   feed: SnapshotFeed;
   /** The snapshot for the text and the panel parts, refreshed at most every `UI_TICK_MS`. */
@@ -311,13 +323,23 @@ export function usePlantSession(
         : ref.kind === 'empty'
           ? 'empty'
           : `shipped:${ref.id}`;
-  const key = override ? JSON.stringify([base, override]) : base;
+  // The plant that feeds a board is shown as it is until the mode ends: like a running one, it is never rebuilt under the run.
+  const plant = useHeldPlant();
+  const fed = plant && refValue(plant.ref) === refValue(ref) ? plant : undefined;
+  const key = fed ? fed.key : override ? JSON.stringify([base, override]) : base;
   const [loaded, setLoaded] = useState<{ key: string; load: Load } | undefined>();
-  const load: Load = loaded?.key === key ? loaded.load : { phase: 'loading' };
+  const load: Load = fed ? fed.load : loaded?.key === key ? loaded.load : { phase: 'loading' };
+  // A panel built while the mode runs takes the plant over, so that it stays on screen when the mode ends.
+  if (fed && loaded?.key !== key) setLoaded({ key, load: fed.load });
   const loadEngine = deps.loadEngine ?? loadPlantEngine;
   useEffect(() => {
     let cancelled = false;
-    let created: PlantCore | undefined;
+    let giveBack: (() => void) | undefined;
+    if (fed) {
+      giveBack = shareCore(fed.load.core);
+      push(fed.load.core.snapshot());
+      return giveBack;
+    }
     // A saved scene brings its own plant map, else the project's.
     const sceneTexts = async (engine: PlantEngine): Promise<SceneOverride | undefined> => {
       if (ref.kind === 'empty') return EMPTY_FLOOR;
@@ -346,7 +368,7 @@ export function usePlantSession(
       read = parsed.scene;
       const core = await engine.createPlantCore(parsed.scene);
       if (cancelled) return core.dispose();
-      created = core;
+      giveBack = shareCore(core);
       latest.current = undefined;
       push(core.snapshot());
       setLoaded({ key, load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map) } });
@@ -356,11 +378,15 @@ export function usePlantSession(
     });
     return () => {
       cancelled = true;
-      created?.dispose();
+      giveBack?.();
     };
-    // `key` stands for `ref` and the project's texts.
+    // `key` stands for `ref`, the project's texts and the plant that feeds the board.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, loadEngine, push]);
+
+  // The board drives the plant: each exchange moves it, and no simulation session reports it.
+  const fedCore = fed?.load.core;
+  useEffect(() => (fedCore ? subscribeIoMode(() => push(fedCore.snapshot())) : undefined), [fedCore, push]);
 
   // The session over the simulation the controller holds, bound as the command bar's transport while this panel shows its plant.
   const core = load.phase === 'ready' ? load.core : undefined;
@@ -442,5 +468,5 @@ export function usePlantSession(
     if (isPlantInitial(core)) useNotifications.getState().dismissKind('plant');
   }, [core, push]);
   const slowdownMessage = state === 'stopped' || slow?.of !== session ? undefined : slow?.message;
-  return { load, feed, snapshot, state, slowdownMessage, bound: session !== undefined, publish };
+  return { load, key, feed, snapshot, state, slowdownMessage, bound: session !== undefined, publish };
 }

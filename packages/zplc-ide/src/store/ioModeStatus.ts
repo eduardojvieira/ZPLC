@@ -5,6 +5,8 @@
  * adapter that binds it absorbs the difference.
  */
 import { useSyncExternalStore } from 'react';
+import { t } from '../i18n';
+import type { PlantExitReasonName } from '../plant/board/portTypes';
 import type { PulseWarning } from '../plant/board/latency';
 
 export type IoModeState = 'off' | 'starting' | 'running' | 'failed';
@@ -14,6 +16,29 @@ export type IoModeState = 'off' | 'starting' | 'running' | 'failed';
  * outputs safe (LNK-011); or the entry got no answer, and nobody can say.
  */
 export type BoardAfter = 'untouched' | 'stopped' | 'unknown';
+
+/** How the last start of the mode ended; kept until a person asks for the mode again. */
+export interface IoModeEnding {
+  /** Why a mode that ran ended: what the board or the link said, or what ZPLC ended it for. Absent when it never ran. */
+  exit: PlantExitReasonName | 'unconfirmed' | 'disconnected' | 'project' | 'plant' | 'scene' | 'map' | 'program' | 'tab' | undefined;
+  /** Why the start failed, as located text; read only without `exit`. */
+  failure: string | null;
+  boardAfter: BoardAfter;
+  /** It was already said (an announcement or a notification): the text on screen does not say it again. */
+  quiet: boolean;
+}
+
+const BOARD_AFTER = {
+  untouched: 'plant.ioMode.failedStaysBoard',
+  stopped: 'plant.ioMode.failedStoppedBoard',
+  unknown: 'plant.ioMode.failedUnknownBoard',
+} as const satisfies Record<BoardAfter, string>;
+
+/** The two sentences of an ending: what happened, and what it left on the board. */
+export const ioModeEndingText = ({ exit, failure, boardAfter }: Omit<IoModeEnding, 'quiet'>): { what: string; board: string } => ({
+  what: exit ? t(`plantIo.exit.${exit}`) : t('plant.ioMode.failed', { reason: (failure ?? '').replace(/\.$/, '') }),
+  board: t(BOARD_AFTER[boardAfter]),
+});
 
 export interface IoModeLink {
   readonly state: IoModeState;
@@ -39,6 +64,7 @@ export interface IoModeStatus {
   failure: string | null;
   boardAfter: BoardAfter;
   pulseWarning: PulseWarning | null;
+  ending: IoModeEnding | null;
   /** The confirmation dialog is open. */
   confirming: boolean;
 }
@@ -50,12 +76,14 @@ const OFF: IoModeStatus = {
   failure: null,
   boardAfter: 'unknown',
   pulseWarning: null,
+  ending: null,
   confirming: false,
 };
 
 let link: IoModeLink | null = null;
 let failure: string | null = null;
 let confirming = false;
+let ending: IoModeEnding | null = null;
 let snapshot: IoModeStatus = OFF;
 const listeners = new Set<() => void>();
 
@@ -68,9 +96,10 @@ function refresh(): void {
         failure: failure ?? link.failure ?? null,
         boardAfter: link.boardAfter ?? 'unknown',
         pulseWarning: link.pulseWarning ?? null,
+        ending,
         confirming,
       }
-    : { ...OFF, failure, confirming };
+    : { ...OFF, failure, ending, confirming };
   listeners.forEach((listener) => listener());
 }
 
@@ -93,11 +122,7 @@ export function bindIoModeLink(next: IoModeLink | null): () => void {
 export const getIoModeStatus = (): IoModeStatus => snapshot;
 
 export function useIoModeStatus(): IoModeStatus {
-  return useSyncExternalStore(
-    (listener) => (listeners.add(listener), () => void listeners.delete(listener)),
-    getIoModeStatus,
-    getIoModeStatus,
-  );
+  return useSyncExternalStore(subscribeIoMode, getIoModeStatus, getIoModeStatus);
 }
 
 /** The numbers of a pulse warning as text, in whole milliseconds; the measured time is rounded up, so the sum never reads as enough. */
@@ -106,9 +131,24 @@ export function pulseValues({ sceneMs, worstGapMs, scanMs }: PulseWarning) {
   return { sceneMs: String(sceneMs), worstGapMs: String(gap), scanMs: String(scanMs), neededMs: String(gap + scanMs) };
 }
 
+export function setIoModeEnding(next: IoModeEnding | null): void {
+  ending = next;
+  refresh();
+}
+
+/** Hears every change of the mode, each exchange with the board among them. */
+export function subscribeIoMode(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 /** Opens or closes the confirmation (LNK-008). It starts nothing. */
 export function requestFeedBoard(open: boolean): void {
   confirming = open;
+  if (open) {
+    failure = null;
+    ending = null;
+  }
   refresh();
 }
 
@@ -116,6 +156,7 @@ export function requestFeedBoard(open: boolean): void {
 export async function startIoMode(): Promise<void> {
   confirming = false;
   failure = null;
+  ending = null;
   try {
     await link?.start();
   } catch (error) {

@@ -9,20 +9,14 @@ import { AlertDialog, Button, Checkbox } from '../../ui';
 import { useT } from '../../i18n';
 import { announce } from '../../utils/announce';
 import {
+  ioModeEndingText,
   pulseValues,
   requestFeedBoard,
   setIoModeMirroring,
   startIoMode,
   stopIoMode,
   useIoModeStatus,
-  type BoardAfter,
 } from '../../store/ioModeStatus';
-
-const BOARD_AFTER = {
-  untouched: 'plant.ioMode.failedStaysBoard',
-  stopped: 'plant.ioMode.failedStoppedBoard',
-  unknown: 'plant.ioMode.failedUnknownBoard',
-} as const satisfies Record<BoardAfter, string>;
 
 /** `blocked` is why the action is shown but disabled (a board that cannot be fed, no program): the person is told (LNK-012). */
 export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boolean; blocked?: string }) {
@@ -40,7 +34,9 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
       announce(`${t('plantIo.warn.pulse.title')}. ${pulse}`);
     }
   }, [active, pulse, t]);
-  if (!boardConnected && !blocked && !active && !status.failure && !status.confirming) return null;
+  const last = status.ending ?? (status.failure ? { exit: undefined, ...status, failure: status.failure, quiet: false } : null);
+  const ending = !active && last ? { ...ioModeEndingText(last), quiet: last.quiet } : null;
+  if (!boardConnected && !blocked && !active && !ending && !status.confirming) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       {!active && boardConnected && (
@@ -66,7 +62,7 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
             disabled={status.state !== 'running'}
             onChange={(event) => void setIoModeMirroring(event.target.checked)}
           />
-          <Button variant="secondary" size="sm" onClick={() => void stopIoMode()}>
+          <Button variant="secondary" size="sm" data-plant-io-stop onClick={() => void stopIoMode()}>
             {t('plant.ioMode.stop')}
           </Button>
         </>
@@ -81,9 +77,9 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
           </div>
         </div>
       )}
-      {status.failure && !active && (
-        <div role="alert" className="text-xs">
-          {t('plant.ioMode.failed', { reason: status.failure.replace(/\.$/, '') })} {t(BOARD_AFTER[status.boardAfter])}
+      {ending && (
+        <div {...(ending.quiet ? {} : { role: 'alert' })} data-plant-io-ending className="max-w-prose basis-full text-xs">
+          {ending.what} {ending.board}
         </div>
       )}
       <AlertDialog

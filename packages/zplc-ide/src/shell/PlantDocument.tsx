@@ -10,6 +10,7 @@ import { LESSON_INDEX } from '../generated/lessonIndex';
 import type { DebugController } from '../hooks/useDebugController';
 import { useT } from '../i18n';
 import { PlantPanel, type PlantPanelProps } from '../plant/ui/PlantPanel';
+import { useHeldPlant } from '../plant/ui/heldPlant';
 import { useProjectSceneTexts, useProjectScenes } from '../plant/ui/usePlantSession';
 import { PlantLivePanel } from '../plants/PlantLivePanel';
 import { resolvePlantMap } from '../plants/plantMap';
@@ -43,7 +44,8 @@ function PlantDocumentView({ controller, visible, deps }: PlantDocumentProps) {
   const savedScenes = useProjectScenes().names.length > 0;
   // A person asked for a scene: shipped, empty or saved (SCN-001, SCN-016); the scene panel stays until the project changes.
   const [asked, setAsked] = useState(false);
-  const sceneOpen = rootScene || savedScenes || asked;
+  const feeding = useHeldPlant() !== undefined;
+  const sceneOpen = rootScene || savedScenes || asked || feeding;
   const presentation = useWorkspaceTestResult((state) => state.presentation);
   const [view, setView] = useState<'live' | 'replay'>('live');
   // "Replay" on a result asks for the recording: the request switches the view once, and the toggle stays free after it (TST-007)

@@ -4,9 +4,10 @@
  */
 
 import { useT } from '../i18n';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
 import { saveAllDocuments, usePlantMapSave } from '../store/saveAll';
+import { mayLeavePlant, useFeedGuarded } from '../store/feedGuard';
 import { useSceneUnsaved } from '../plant/editSession';
 import { flushSession } from '../store/sessionPersistence';
 import { unsavedItems, unsavedOutcome, type UnsavedChoice } from '../utils/unsavedChanges';
@@ -27,17 +28,31 @@ export function CloseGuard() {
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
 
+  const feeding = useFeedGuarded(); // a plant that feeds a board holds the window as unsaved work does (LNK-008)
+  const held = dirty || feeding;
+  const unsaved = useRef(dirty);
   useEffect(() => {
-    void guard?.setDirty(dirty).catch(() => undefined);
-  }, [guard, dirty]);
+    unsaved.current = dirty;
+    void guard?.setDirty(held).catch(() => undefined);
+  }, [guard, dirty, held]);
+
+  const leave = useCallback(async () => {
+    // The main process destroys the window without unloading the page, so nothing else would send the session (IDE-008).
+    await Promise.race([flushSession(), new Promise((resolve) => setTimeout(resolve, SESSION_FLUSH_WAIT_MS))]);
+    await guard?.closeNow();
+  }, [guard]);
 
   useEffect(
     () =>
       guard?.onCloseRequested((next) => {
-        setProblem(null); // the question is asked again: what an earlier save said is not about it
-        setAction(next);
+        void mayLeavePlant().then((yes) => {
+          if (!yes) return;
+          setProblem(null); // the question is asked again: what an earlier save said is not about it
+          if (unsaved.current) setAction(next);
+          else void leave();
+        });
       }),
-    [guard],
+    [guard, leave],
   );
 
   const answer = useCallback(
@@ -56,13 +71,11 @@ export function CloseGuard() {
       if (choice === 'save' && !proceed) return; // what could not be saved is still there: the question stays open
       setProblem(null);
       if (proceed) {
-        // The main process destroys the window without unloading the page, so nothing else would send the session (IDE-008).
-        await Promise.race([flushSession(), new Promise((resolve) => setTimeout(resolve, SESSION_FLUSH_WAIT_MS))]);
-        await guard?.closeNow();
+        await leave();
       }
       setAction(null);
     },
-    [guard, t],
+    [leave, t],
   );
 
   if (!action) return null;

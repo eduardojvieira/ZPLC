@@ -286,6 +286,20 @@ describe('plant I/O adapter: the M6 controller behind the shell link (PLS-008, L
     expect(plantScanMs(map, [task('Main', 50, ['Cell.st']), task('Alarm', 900, ['Cell.st'], 'event')])).toBe(50);
   });
 
+  it('LNK-014 the interval the board reports is used before the one of the project, which may have been edited since', () => {
+    const project = [
+      { name: 'Fast', trigger: 'cyclic' as const, interval_ms: 20, priority: 1, programs: ['Cell.st'] },
+      { name: 'Slow', trigger: 'cyclic' as const, interval_ms: 500, priority: 2, programs: ['Log.st'] },
+    ];
+    const board = (...intervals: number[]) => ({ tasks: intervals.map((ms, id) => ({ id, interval_us: ms * 1000 })) });
+    expect(plantScanMs(map, project, board(100, 500))).toBe(100);
+    expect(plantScanMs(map, project.slice(0, 1), board(50))).toBe(50);
+    // the project has another number of tasks than the board: which one reads the plant is not known, so the slowest
+    expect(plantScanMs(map, project.slice(0, 1), board(20, 300))).toBe(300);
+    for (const none of [null, undefined, {}, { tasks: [] }, { tasks: [{ id: 0, interval_us: 0 }, null] }])
+      expect(plantScanMs(map, project, none)).toBe(20);
+  });
+
   it('LNK-011 the board after a failure: untouched when it refused, stopped once the mode ran, unknown with no answer', async () => {
     const refused = setup({ maxSlots: 0 });
     await refused.adapter.start().catch(() => undefined);

@@ -225,7 +225,10 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
         if (state.over) return; // the device left while the entry was answered
         Object.assign(live, { phase: 'active' });
         publish();
-        state.done = loop(layout, grant.plantId, state).catch(() => leave('FAULT'));
+        state.done = loop(layout, grant.plantId, state).catch(() => {
+          leave('FAULT');
+          void link.exit().catch(() => {});
+        });
       } catch (error) {
         unlisten?.();
         unlisten = null;

@@ -17,7 +17,7 @@
     {
       "kind": "gate",
       "ref": "specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json",
-      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the round trip is covered by the scanned checks, at host level. The warning on a short pulse is shown in the plant document and in the details of the status bar, in English and Spanish, and is covered by the scanned checks at host level with the fake board (owner, 2026-12-22); no board has shown it yet."
+      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the round trip is covered by the scanned checks, at host level. The warning on a short pulse is shown in the plant document and in the details of the status bar, in English and Spanish, and is covered by the scanned checks at host level with the fake board (owner, 2026-12-22); no board has shown it yet. The scan of the rule is the task interval that the status of the board reports; when the board has not reported its tasks, it is the one of the project, which may have been edited since it was sent."
     }
   ],
   "LNK-016": [

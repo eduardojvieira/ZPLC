@@ -11,7 +11,7 @@ import { currentLocale, t } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { useAppSettings } from '../store/useAppSettings';
 import { exportOpenProjectArchive, exportProjectAsJson } from '../utils/projectArchiveActions';
-import { openLearnHome } from '../learn/learnUi';
+import { openLearnHome, useLearnUi } from '../learn/learnUi';
 import { openConfigEditorFromNavigator } from '../navigator/openConfigEditor';
 import { useNewProjectDialog } from '../store/newProjectDialog';
 import { useShellLayout } from '../store/useShellLayout';
@@ -93,6 +93,7 @@ export function useCommandShortcuts(): void {
 }
 
 const showPlant = (): void => {
+  useLearnUi.getState().hideHome(); // it covers the editor area
   usePlantDocument.getState().show();
   focusSoon('#editor-tab-plant');
 };

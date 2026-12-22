@@ -39,10 +39,11 @@ and version when the release is cut (see `RELEASING.md`).
 - The **Plant** activity of the rail lists the parts and signals of the open plant, and **Show the plant** opens the plant.
 - **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
   firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
-  response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
-  plant change and closing ZPLC. While the link can miss the shortest sensor pulse of the scene, the plant document and the
-  details of the status bar say so, with the measured time and the pulse, and the mode goes on. When the board ends the
-  mode, the message says that its program stops. It is tested with a fake board, the native simulator and the board
+  response time, and beside it the way back to the plant and the stop. The layout of the window, the theme, the language and
+  the density do not end the mode. Closing the tab of the plant, the project or the window, and opening another project or
+  a lesson, ask first. A change in the scene, the plant map or the loaded program, another plant and a disconnection end
+  it. Every end stops the program with the outputs safe, and a message says so. While the link can miss the shortest sensor pulse of the scene, the plant document and the
+  details of the status bar say so, with the measured time and the pulse, and the mode goes on. It is tested with a fake board, the native simulator and the board
   builds; the proof on a physical board is pending its bench record, and on Windows and macOS it is not measured.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
@@ -319,8 +320,10 @@ loop) or manual.
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
   `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
-- LNK-014: the pulse warning (`pulseWarningOf`) uses the interval of the task that runs a program the plant map binds, not a
-  fixed 10 ms (`plantScanMs`), and is held for 5 s after the condition leaves the window (`boardPlantLink.ts`).
+- LNK-014: the pulse warning (`pulseWarningOf`) uses the interval of the task that runs a program the plant map binds, as
+  the status of the board gives it or else the project, not a fixed 10 ms (`plantScanMs`), and is held for 5 s after the condition leaves the window (`boardPlantLink.ts`).
+- LNK-008, LNK-011: a running Plant I/O mode is kept by `plant/ui/boardFeed.ts` and its plant core by `heldPlant.ts`, not by the
+  panel that started it, which the layout rebuilds; `store/feedGuard.ts` holds the question before the plant goes away.
 - The host HAL replaces an existing file with `MoveFileExA` on Windows (`zplc_hal_posix.c`): `rename()` failed when the
   target existed.
 - D-33 (spec 011 P1, "no silent failure"): the compiler checks a call of a string function against `STRING_SIGNATURES`

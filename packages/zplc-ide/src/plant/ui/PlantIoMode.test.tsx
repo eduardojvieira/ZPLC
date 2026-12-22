@@ -4,7 +4,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { PlantIoMode } = await import('./PlantIoMode');
-const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard, startIoMode, stopIoMode } =
+const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard, setIoModeEnding, startIoMode, stopIoMode } =
   await import('../../store/ioModeStatus');
 const { useBoardPlantIo } = await import('./plantIoAdapter');
 const { createFakeBoard } = await import('../board/fakeBoard');
@@ -16,6 +16,7 @@ const { COMMAND_LIST } = await import('../../commands/registry');
 const { usePlantEditCommands } = await import('../../commands/bind/plantEdit');
 const { listIoMap } = await import('../../runtime/ioMap');
 const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
+const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { menuCommands } = await import('../../commands/menuEntry');
 
@@ -23,6 +24,7 @@ let unbind: (() => void) | undefined;
 // the command state is the bus's, shared by every test file of the run: leave it as it was found
 afterEach(() => {
   unbind?.();
+  setIoModeEnding(null);
   resetCommandsForTest();
 });
 const feed = () => dom.t('command.plant.feedBoard');
@@ -211,12 +213,33 @@ function Harness({
   return <PlantIoMode boardConnected={available} {...(blocked ? { blocked } : {})} />;
 }
 
+const nextProject = () => useIDEStore.setState((state) => ({ projectSession: state.projectSession + 1 }));
+
 const hardware = () => {
   resetCommandsForTest();
+  setIoModeEnding(null);
+  usePlantDocument.setState({ open: true, active: true });
   publishCommandState({ mode: 'hardware', connected: true, projectOpen: true });
 };
 
 describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK-009, LNK-010)', () => {
+  const settle = (ms = 40) => dom.act(async () => void (await new Promise<void>((resolve) => setTimeout(resolve, ms))));
+  /** The board's `enter` answers only when the gate is released: the mode stays in `starting` meanwhile. */
+  function gated() {
+    const r = rig();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const port = r.deps.port();
+    const inner = port.enter;
+    (port as { enter: typeof inner }).enter = async (request) => (await gate, inner(request));
+    return { ...r, release };
+  }
+  const confirmEntry = async (user: { click: (element: Element) => Promise<void> }) => {
+    await user.click(dom.screen.getByRole('button', { name: feed() }));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
+    await settle(10);
+  };
+
   it('PLS-008 the action is offered only in hardware mode, connected, supported, with a plant no session drives', () => {
     const core = makeCore();
     const cases: [string, () => void, ReturnType<typeof rig>, boolean?][] = [
@@ -338,7 +361,7 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       expect(alert.textContent).not.toContain('..');
     });
 
-  it('LNK-009 the mode stops when the board disconnects, when the plant changes and when the panel closes (app close)', async () => {
+  it('LNK-009 the mode stops when the board disconnects, when the project changes and when the window closes', async () => {
     for (const how of ['disconnect', 'project change', 'close'] as const) {
       hardware();
       const r = rig();
@@ -351,7 +374,7 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       expect([how, r.board.state.active, r.board.state.mirror]).toEqual([how, true, true]);
       await dom.act(async () => {
         if (how === 'disconnect') publishCommandState({ connected: false });
-        else if (how === 'project change') view.rerender(<Harness deps={r.deps} core={makeCore()} />);
+        else if (how === 'project change') nextProject();
         else window.dispatchEvent(new Event('beforeunload'));
         await new Promise<void>((resolve) => setTimeout(resolve, 50));
       });
@@ -359,6 +382,45 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       view.unmount();
     }
   });
+
+  it('LNK-011 a panel that goes away or is built again leaves the mode as it is, also while it starts, and the new one can stop it', async () => {
+    for (const when of ['running', 'starting'] as const) {
+      hardware();
+      const g = gated();
+      const core = makeCore();
+      const first = dom.render(<Harness deps={g.deps} core={core} />);
+      await confirmEntry(first.user);
+      if (when === 'running') await dom.act(async () => g.release());
+      first.unmount();
+      if (when === 'starting') await dom.act(async () => g.release());
+      await settle(60);
+      const frames = g.board.state.frames;
+      const again = dom.render(<Harness deps={g.deps} core={core} />);
+      await settle(60);
+      expect([when, g.board.state.active, g.board.state.frames > frames, g.board.state.exits]).toEqual([when, true, true, 0]);
+      await again.user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.stop') }));
+      await dom.screen.findByRole('button', { name: feed() });
+      expect([when, g.board.state.active, g.board.state.exits, g.log.enters]).toEqual([when, false, 1, 1]);
+      again.unmount();
+    }
+  });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-011 after Stop, the plant document says what happens to the program of the board, once (${locale})`, async () => {
+      hardware();
+      resetAnnouncements();
+      const t = dom.tFor(locale);
+      const r = rig();
+      const { user } = dom.render(<Harness deps={r.deps} core={makeCore()} />, { locale });
+      await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
+      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
+      await user.click(await dom.screen.findByRole('button', { name: t('plant.ioMode.stop') }));
+      await dom.screen.findByRole('button', { name: t('command.plant.feedBoard') });
+      const words = `${t('plantIo.exit.CLOSED')} ${t('plant.ioMode.failedStoppedBoard')}`;
+      expect(document.querySelector('[data-plant-io-ending]')?.textContent).toBe(words);
+      expect(announcementsSnapshot().polite).toMatchObject({ seq: 1, message: words });
+      expect(r.board.state.exits).toBe(1);
+    });
 
   it('FND-002 the feed command stays person-only: the binding refuses it outside hardware mode', () => {
     resetCommandsForTest();
@@ -369,34 +431,15 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
     unbind();
   });
 
-  const settle = (ms = 40) => dom.act(async () => void (await new Promise<void>((resolve) => setTimeout(resolve, ms))));
-  /** The board's `enter` answers only when the gate is released: the mode stays in `starting` meanwhile. */
-  function gated() {
-    const r = rig();
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    const port = r.deps.port();
-    const inner = port.enter;
-    (port as { enter: typeof inner }).enter = async (request) => (await gate, inner(request));
-    return { ...r, release };
-  }
-  const confirmEntry = async (user: { click: (element: Element) => Promise<void> }) => {
-    await user.click(dom.screen.getByRole('button', { name: feed() }));
-    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
-    await settle(10);
-  };
-
   it('LNK-009 every ending while the mode is entering leaves the board inactive once the entry is answered', async () => {
-    for (const how of ['unmount', 'project change', 'plant change', 'disconnect', 'close'] as const) {
+    for (const how of ['project change', 'disconnect', 'close'] as const) {
       hardware();
       const g = gated();
       const view = dom.render(<Harness deps={g.deps} core={makeCore()} />);
       await confirmEntry(view.user);
       expect([how, getIoModeStatus().state]).toEqual([how, 'starting']);
       await dom.act(async () => {
-        if (how === 'unmount') view.unmount();
-        else if (how === 'project change') dom.patchStore(useIDEStore, { directoryHandle: { name: `other-${how}` } as never });
-        else if (how === 'plant change') view.rerender(<Harness deps={g.deps} core={makeCore()} />);
+        if (how === 'project change') nextProject();
         else if (how === 'disconnect') publishCommandState({ connected: false });
         else window.dispatchEvent(new Event('beforeunload'));
       });
@@ -412,7 +455,7 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
         0,
       ]);
       expect([how, getIoModeStatus().state]).toEqual([how, 'off']);
-      if (how !== 'unmount') view.unmount();
+      view.unmount();
     }
   });
 

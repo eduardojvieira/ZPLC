@@ -4,6 +4,7 @@
  * exports only components.
  */
 import { create } from 'zustand';
+import { whenPlantMayGo } from '../store/feedGuard';
 import { useIDEStore } from '../store/useIDEStore';
 import { useShellLayout } from '../store/useShellLayout';
 import { useProjectSources } from '../store/projectSources';
@@ -92,6 +93,10 @@ export function liveCreateContext(): CreateContext {
 
 /** Closes the project, asking first when something is unsaved (IDE-005); the forced values keep their own refusal. */
 export function closeProjectCommand(): void {
+  whenPlantMayGo(closeProjectNow);
+}
+
+function closeProjectNow(): void {
   const state = useIDEStore.getState();
   const { forcedValues, forcesUnconfirmed } = state.debug;
   if (forcedValues.size > 0 || forcesUnconfirmed) {

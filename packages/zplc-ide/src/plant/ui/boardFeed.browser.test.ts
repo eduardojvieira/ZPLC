@@ -1,7 +1,7 @@
 /**
  * LNK-008, LNK-011: Plant I/O mode belongs to the person who started it, to the board and to the project, not to a component that the
- * layout rebuilds. The real application in headless Chromium, with the fake board in the place of the connected one (rule 8): no
- * action of the interface ends the mode silently, and the fake board counts how many times it was told to leave.
+ * layout rebuilds, and it never goes on with the plant's tab closed (the owner, 2026-12-22). The real application in headless Chromium,
+ * with the fake board in the place of the connected one (rule 8), which counts how many times it was told to leave.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,8 +24,21 @@ const setting = (app: BrowserApp, values: object) =>
 const press = (app: BrowserApp, selector: string) => app.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
 const store = (app: BrowserApp, change: string) =>
   app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); ${change}; })`);
-const plantDocument = (app: BrowserApp, call: string) =>
-  app.eval(`import('/src/store/usePlantDocument.ts').then((m) => m.usePlantDocument.getState().${call}())`);
+const disconnect = (app: BrowserApp) =>
+  app.eval(`import('/src/commands/bus.ts').then((bus) => bus.publishCommandState({ connected: false }))`);
+
+const DIALOG = '[role=alertdialog]';
+const TAB = `document.querySelector('#editor-tab-plant')`;
+const CLOSE_BUTTON = `${TAB}.parentElement.querySelector('button:not([role=tab])')`;
+const closeTab = (app: BrowserApp) => app.eval(`${CLOSE_BUTTON}.click()`);
+/** Changes an open file of the project: `next` is an expression that gives its new text from its parsed content `v`. */
+const rewrite = (app: BrowserApp, name: string, next: string) =>
+  store(
+    app,
+    `const f = s.loadedFiles.get('${name}'); const v = JSON.parse(f.content); ` +
+      `useIDEStore.setState({ loadedFiles: new Map(s.loadedFiles).set('${name}', { ...f, content: ${next} }) })`,
+  );
+const IN_ANOTHER_ORDER = 'JSON.stringify(Object.fromEntries(Object.entries(v).reverse()), null, 4)';
 
 async function open(app: BrowserApp): Promise<void> {
   await size(app, 1440);
@@ -57,8 +70,8 @@ async function feed(app: BrowserApp): Promise<void> {
   const button = 'button[data-command="plant.feedBoard"]';
   await app.until('the action', `!!document.querySelector('${button}:not(:disabled)')`, 30_000);
   await press(app, button);
-  await app.until('the question', `!!document.querySelector('[role=alertdialog]')`, 30_000);
-  await app.eval(`[...document.querySelectorAll('[role=alertdialog] button')].at(-1).click()`);
+  await app.until('the question', `!!document.querySelector('${DIALOG}')`, 30_000);
+  await app.eval(`[...document.querySelectorAll('${DIALOG} button')].at(-1).click()`);
   await app.until('the mode', 'window.__board.state.active && window.__board.state.frames > 2', 30_000);
 }
 
@@ -66,18 +79,20 @@ interface Outcome {
   fed: boolean;
   exits: number;
 }
+const exits = (app: BrowserApp) => app.eval<number>('window.__board.state.exits');
 /** What the action did to the board: whether it is still fed (frames keep arriving) and how often it was told to leave. */
 async function outcome(app: BrowserApp, act: () => Promise<unknown>): Promise<Outcome> {
   if (!(await app.eval('window.__board.state.active'))) await feed(app);
-  const exits = await app.eval<number>('window.__board.state.exits');
+  const before = await exits(app);
   await act();
   await Bun.sleep(700);
   const frames = await app.eval<number>('window.__board.state.frames');
   await Bun.sleep(200);
   return app.eval<Outcome>(
-    `({ fed: window.__board.state.active && window.__board.state.frames > ${frames}, exits: window.__board.state.exits - ${exits} })`,
+    `({ fed: window.__board.state.active && window.__board.state.frames > ${frames}, exits: window.__board.state.exits - ${before} })`,
   );
 }
+const each = <T>(names: object, value: T): Record<string, T> => Object.fromEntries(Object.keys(names).map((name) => [name, value]));
 
 describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
   test('LNK-011 no harmless action of the interface tells the board to leave the mode', async () => {
@@ -91,8 +106,9 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       'maximise the document': () => command(app, 'view.maximiseDocument'),
       'restore the document': () => command(app, 'view.maximiseDocument'),
       'show another activity': () => command(app, 'view.showLearn'),
-      'show the project again': () => command(app, 'view.showProject'),
-      'open the preferences over it': () => command(app, 'file.preferences'),
+      'the Learn home over the editor': () => app.eval(`import('/src/learn/learnUi.ts').then((m) => m.openLearnHome())`),
+      'show the plant again': () => command(app, 'view.plant'),
+      'the preferences over the plant': () => command(app, 'file.preferences'),
       'reset the layout': () => command(app, 'view.resetLayout'),
       'compact density': () => setting(app, { density: 'compact' }),
       'another language': () => setting(app, { language: 'es' }),
@@ -104,48 +120,134 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
         await press(app, '[data-plant-show-schematic]');
       },
       'reset the plant': () => press(app, '[data-plant-reset]'),
-      'build the program again': () => store(app, `useIDEStore.setState({ debug: { ...s.debug, debugMap: window.__compile() } })`),
-      'a scene file changed outside': async () => {
-        await store(
-          app,
-          `const f = s.loadedFiles.get('scene.json'); useIDEStore.setState({ loadedFiles: new Map(s.loadedFiles)` +
-            `.set('scene.json', { ...f, content: f.content + ' ' }) })`,
-        );
-        await plantDocument(app, 'notifyExternalPlantChange');
+      'the same program loaded again': () => store(app, `useIDEStore.setState({ debug: { ...s.debug, debugMap: window.__compile() } })`),
+      'the files read again': async () => {
+        await store(app, `useIDEStore.setState({ loadedFiles: new Map([...s.loadedFiles].map(([k, f]) => [k, { ...f }])) })`);
+        await app.eval(`import('/src/store/usePlantDocument.ts').then((m) => m.usePlantDocument.getState().notifyExternalPlantChange())`);
       },
-      'close the plant tab': () => plantDocument(app, 'close'),
-      'open the plant tab again': () => command(app, 'view.plant'),
+      'the scene saved with the same content': () => rewrite(app, 'scene.json', IN_ANOTHER_ORDER),
+      'the plant map saved with the same content': () => rewrite(app, 'plant-map.json', IN_ANOTHER_ORDER),
     };
     const seen: Record<string, Outcome> = {};
     for (const [name, act] of Object.entries(actions)) seen[name] = await outcome(app, act);
-    expect(seen).toEqual(Object.fromEntries(Object.keys(actions).map((name) => [name, { fed: true, exits: 0 }])));
-    // after all of them the person still has the way out
-    await app.until('the stop button', `!!document.querySelector('[data-plant-io-stop]')`, 30_000);
+    expect(seen).toEqual(each(actions, { fed: true, exits: 0 }));
+    // after all of them the person still has the way out, in the plant document
     await press(app, '[data-plant-io-stop]');
     await app.until('the exit', 'window.__board.state.active === false', 30_000);
-    expect(await app.eval<number>('window.__board.state.exits')).toBe(1);
+    expect(await exits(app)).toBe(1);
   });
 
-  test('LNK-011 a board that goes away, another project and another plant end the mode, and the person is told', async () => {
+  test('LNK-008 a covered plant goes on, and the status bar says so with the way back and the stop', async () => {
     const app = await browserApp();
     await open(app);
+    await feed(app);
+    await size(app, 1024); // one group: another tab covers the plant
+    await command(app, 'file.preferences');
+    const plantInView = `!!document.querySelector('[data-plant-document]')?.offsetParent`;
+    await app.until('the plant covered', `!${plantInView}`, 30_000);
+    const onScreen = (selector: string) =>
+      app.eval<boolean>(
+        `(() => { const r = document.querySelector('${selector}')?.getBoundingClientRect(); ` +
+          `return !!r && r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()`,
+      );
+    for (const sign of ['[data-io-mode]', '[data-io-mode-show]', '[data-io-mode-stop]'])
+      expect([sign, await onScreen(sign)]).toEqual([sign, true]);
+    await press(app, '[data-io-mode-show]');
+    await app.until('the plant in view', plantInView, 30_000);
+    await command(app, 'file.preferences');
+    await press(app, '[data-io-mode-stop]');
+    await app.until('the exit', 'window.__board.state.active === false', 30_000);
+    expect(await exits(app)).toBe(1);
+    // the plant is covered, so the result is told where the person is
+    await app.until('the result', `document.body.textContent.includes('you closed it')`, 30_000);
+  });
+
+  test('LNK-008 what takes the plant away asks first: the safe answer keeps the tab and tells the board nothing', async () => {
+    const app = await browserApp();
+    await open(app);
+    const ways: Record<string, () => Promise<unknown>> = {
+      'the button of the tab': () => closeTab(app),
+      'the button of the tab, by keyboard': async () => {
+        await app.eval(`${CLOSE_BUTTON}.focus()`);
+        await app.press(' ');
+      },
+      'close the project': () => command(app, 'file.closeProject'),
+      'open a lesson': () =>
+        app.eval(`import('/src/learn/learnUi.ts').then((m) => void m.useLearnUi.getState().startLesson('ld-compare-math'))`),
+      'open another project': () => store(app, 'void s.openProjectFromFolder()'),
+    };
+    const seen: Record<string, Outcome & { focus: string | undefined; before: number }> = {};
+    for (const [name, act] of Object.entries(ways)) {
+      let focus: string | undefined;
+      let before = -1;
+      const done = await outcome(app, async () => {
+        const told = await exits(app);
+        await act();
+        await app.until(`the question of ${name}`, `!!document.querySelector('${DIALOG}')`, 30_000);
+        await Bun.sleep(300);
+        focus = (await app.focused())?.name;
+        before = (await exits(app)) - told;
+        // the space bar presses what has the focus, and Escape gives the same answer
+        await app.press(name === 'close the project' ? 'Escape' : ' ');
+        await app.until(`the answer to ${name} (focus: ${focus})`, `!document.querySelector('${DIALOG}')`, 30_000);
+      });
+      seen[name] = { ...done, focus, before };
+    }
+    expect(seen).toEqual(each(ways, { fed: true, exits: 0, focus: 'Keep the tab open', before: 0 }));
+    expect(await app.eval(`!!${TAB}`)).toBe(true);
+
+    // the other answer, by keyboard: the board leaves once, and the tab closes after it
+    await closeTab(app);
+    await app.until('the question', `!!document.querySelector('${DIALOG}')`, 30_000);
+    await app.press('Tab');
+    expect((await app.focused())?.name).toBe('Stop feeding the board');
+    await app.press(' ');
+    await app.until('the tab closed', `!${TAB}`, 30_000);
+    expect(await app.eval<[boolean, number]>('[window.__board.state.active, window.__board.state.exits]')).toEqual([false, 1]);
+  });
+
+  test('LNK-011 the question goes away when the mode ends by itself, and the tab stays', async () => {
+    const app = await browserApp();
+    await open(app);
+    const ends: Record<string, { act: () => Promise<unknown>; exits: number }> = {
+      'the board ends it': { act: () => app.eval(`window.__board.raiseExit('TIMEOUT')`), exits: 0 },
+      'the board disconnects': { act: () => disconnect(app), exits: 1 },
+    };
+    for (const [name, way] of Object.entries(ends)) {
+      const done = await outcome(app, async () => {
+        await closeTab(app);
+        await app.until('the question', `!!document.querySelector('${DIALOG}')`, 30_000);
+        await way.act();
+        await app.until(`no question: ${name}`, `!document.querySelector('${DIALOG}')`, 30_000);
+      });
+      const tab = await app.eval<boolean>(`!!${TAB}`);
+      expect([name, { ...done, tab }]).toEqual([name, { fed: false, exits: way.exits, tab: true }]);
+    }
+  });
+
+  test('LNK-011 a real change of the scene, the map or the program, and a plant that goes away, end the mode and say so', async () => {
+    const app = await browserApp();
+    await open(app);
+    const chooseScene = `(() => { const s = document.querySelector('[data-plant-scene-file] select');
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'merge-lines');
+      s.dispatchEvent(new Event('change', { bubbles: true })); })()`;
     const actions: Record<string, () => Promise<unknown>> = {
-      'the board disconnected': () =>
-        app.eval(`import('/src/commands/bus.ts').then((bus) => bus.publishCommandState({ connected: false }))`),
-      'another project': () => store(app, 'useIDEStore.setState({ projectSession: s.projectSession + 1 })'),
-      'another plant': () =>
-        app.eval(
-          `(() => { const s = document.querySelector('[data-plant-scene-file] select'); ` +
-            `Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'merge-lines'); ` +
-            `s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
-        ),
+      'the scene changed': () => rewrite(app, 'scene.json', 'JSON.stringify({ ...v, shortestPulseMs: 41 })'),
+      'the plant map changed': () => rewrite(app, 'plant-map.json', `(delete v.signals['Beacon.green'], JSON.stringify(v))`),
+      'another program was loaded': () =>
+        store(app, `useIDEStore.setState({ debug: { ...s.debug, debugMap: { ...window.__compile(), programName: 'Another' } } })`),
+      'the board was disconnected': () => disconnect(app),
+      'the project was closed or another one was opened': () =>
+        store(app, 'useIDEStore.setState({ projectSession: s.projectSession + 1 })'),
+      'you chose another plant': () => app.eval(chooseScene),
     };
     const seen: Record<string, Outcome & { told: boolean }> = {};
-    for (const [name, act] of Object.entries(actions)) {
+    for (const [why, act] of Object.entries(actions)) {
       const done = await outcome(app, act);
-      seen[name] = { ...done, told: await app.eval<boolean>(`document.body.textContent.includes('The board stops its program')`) };
-      await app.eval(`import('/src/store/notifications.ts').then((m) => m.useNotifications.setState({ notifications: [] }))`);
+      const said = await app.eval<string>('document.body.textContent');
+      seen[why] = { ...done, told: said.includes(`Plant I/O mode ended: ${why}.`) && said.includes('The board stops its program') };
+      await app.eval(`import('/src/store/notifications.ts').then((m) => m.useNotifications.getState().clear())`);
     }
-    expect(seen).toEqual(Object.fromEntries(Object.keys(actions).map((name) => [name, { fed: false, exits: 1, told: true }])));
+    expect(seen).toEqual(each(actions, { fed: false, exits: 1, told: true }));
   });
 });
