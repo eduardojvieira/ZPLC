@@ -112,7 +112,7 @@ export const journeysSiteCaptures: Journey[] = [
           `stored.settings ?? stored; target.language = '${locale}'; target.unlockAllLessons = true; ` +
           `localStorage.setItem(key, JSON.stringify(stored)); })()`,
       );
-      await app.cdp.command('Page.reload');
+      await app.reload();
       const openProject = button(say(locale, 'welcome.open.title'), 'contains');
       await app.until(`the Welcome screen in ${locale}`, async () => (await app.visible(openProject)) || undefined, 45_000);
 

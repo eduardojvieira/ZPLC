@@ -344,7 +344,7 @@ async function runLocale(locale: Locale): Promise<{ samples: BudgetSample[]; mea
         `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
           `stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; localStorage.setItem(key, JSON.stringify(stored)); })()`,
       );
-      await app.cdp.command('Page.reload');
+      await app.reload();
     }
     await app.until('the Welcome screen', async () => (await app.visible(button(ui('welcome.open.title'), 'contains'))) || undefined);
     const welcomeThemeControls = await count('[data-theme-control]');
@@ -427,7 +427,7 @@ async function runLesson(locale: Locale): Promise<LessonSample[]> {
         `stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; target.unlockAllLessons = true; ` +
         `localStorage.setItem(key, JSON.stringify(stored)); })()`,
     );
-    await app.cdp.command('Page.reload');
+    await app.reload();
     const learn = button(translate(locale, 'welcome.learn.title'), 'prefix');
     await app.until('the Welcome screen', async () => (await app.visible(learn)) || undefined, 30_000);
     await app.click(learn, 'Learn on the Welcome screen');
