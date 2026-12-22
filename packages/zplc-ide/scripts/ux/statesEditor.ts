@@ -118,6 +118,11 @@ const fromBreakpoint = (arm: string) =>
       `return (await until(() => getCommandState().vmState === 'paused', 10000)) ? 'ran' : 'execution did not stop at the breakpoint';`,
   );
 const STOP = simulatorCommand('debug.stop');
+/**
+ * The line of the breakpoint in the lesson's program: its first assignment at the left margin, a statement of the program body that
+ * runs on every scan. An indented one sits in a branch (IF Stop THEN) that the first scan never takes, so execution never stopped.
+ */
+export const breakpointLine = (content: string): number => content.split('\n').findIndex((l) => /^[A-Za-z_]\w*\s*:=/.test(l)) + 1;
 /** The open file of the lesson's program, from the store. */
 const LESSON_FILE =
   `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
@@ -135,6 +140,11 @@ const RUN_ONE = (['en', 'es'] as const)
   .map((locale) => `[data-tests-view] button[aria-label=${js(translate(locale, 'u2Tests.runOne', { id: 'BlinkyVisual' }))}]`)
   .join(', ');
 const RUN_ALL = '[data-tests-view] [data-command="build.runAllTests"]';
+/** The row of the failing scenario in the Tests view, with its failed verdict, on screen. */
+const FAILED_ROW =
+  `[...document.querySelectorAll('[data-tests-view] [data-test-row]')].some((row) => ` +
+  `row.getAttribute('data-test-row').endsWith('blinky-stays-off.scenario.json') && ` +
+  `row.textContent.includes(${word('u2Tests.status.failed')}) && row.getBoundingClientRect().height > 0)`;
 
 /** An undeclared variable typed in main.st, below its last statement (on screen), not saved: the live check of the editor reports it. */
 const TYPE_ERROR = page(
@@ -196,15 +206,18 @@ export const EDITOR_ROUTES: Route[] = [
     script: withRunning(`${WATCH} ${STEADY}`),
     marker:
       `${shown('[role="tabpanel"][aria-labelledby="console-tab-watch"]')} && [...document.querySelectorAll('tbody tr')]` +
-      `.some((r) => r.firstElementChild?.textContent === 'Level' && r.children[1]?.innerText.trim() === '84' && ` +
-      `r.getBoundingClientRect().bottom <= innerHeight && r.getBoundingClientRect().height > 0)`,
+      `.some((r) => r.firstElementChild?.textContent === 'Level' && r.children[1]?.innerText.trim() === '84' && ${shownAt('r')})`,
     after: RELEASE,
   },
   {
     surface: 'results.watch',
     state: 'forced',
     launch: 'simulation',
-    script: withRunning(`${WATCH} ${FORCED}`),
+    // the marker judges the box of the first row, which the scroll to the last one can leave under the sticky head: reveal its row
+    script: withRunning(
+      `const forced = await (async () => { ${WATCH} ${FORCED} })(); if (forced !== 'ran') return forced; ` +
+        `${reveal(`${FORCE_BOX}?.closest('tr')`, 'center')} return 'ran';`,
+    ),
     marker: `${FORCE_BOX}?.checked === true && ${shownAt(FORCE_BOX)}`,
     after: RELEASE,
   },
@@ -239,7 +252,7 @@ export const EDITOR_ROUTES: Route[] = [
     // the run brings the plant tab forward where the editor area has one group (1024x768): the program's tab is chosen again
     script: page(
       `const stopped = await (${fromBreakpoint(
-        `${LESSON_FILE} const line = file.content.split('\\n').findIndex((l) => /^[A-Za-z_]\\w*\\s*:=/.test(l.trim())) + 1; ` +
+        `${LESSON_FILE} const line = (${breakpointLine.toString()})(file.content); ` +
           `if (line < 1) return 'MotorPlant.st has no statement'; useIDEStore.getState().clearBreakpoints(file.id); ` +
           `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
       )}); if (stopped !== 'ran') return stopped; ` +
@@ -288,17 +301,6 @@ export const EDITOR_ROUTES: Route[] = [
     wait: 120_000,
   },
   {
-    surface: 'activity.tests',
-    state: 'failed',
-    launch: 'simulation',
-    script: runTests(RUN_ALL),
-    marker:
-      `[...document.querySelectorAll('[data-tests-view] [data-test-row]')].some((row) => ` +
-      `row.getAttribute('data-test-row').endsWith('blinky-stays-off.scenario.json') && ` +
-      `row.textContent.includes(${word('u2Tests.status.failed')}) && row.getBoundingClientRect().height > 0)`,
-    wait: 120_000,
-  },
-  {
     surface: 'results.tests',
     state: 'failed',
     launch: 'simulation',
@@ -307,6 +309,21 @@ export const EDITOR_ROUTES: Route[] = [
         `const ran = await (${runTests(RUN_ALL)}); if (ran !== 'ran') return ran; } ${panel('tests')} return 'ran';`,
     ),
     marker: shown('[role="tabpanel"][aria-labelledby="console-tab-tests"] [data-test-verdict][data-verdict="failed"]'),
+    wait: 120_000,
+  },
+  {
+    surface: 'activity.tests',
+    state: 'failed',
+    launch: 'simulation',
+    // after the failed Test results (the run opens that tab): the verdicts are there, so the Tests activity is shown with the results
+    // panel closed, which would otherwise hold the same picture (XR-03)
+    script: page(
+      `if (!${FAILED_ROW}) { const ran = await (${runTests(RUN_ALL)}); if (ran !== 'ran') return ran; } ` +
+        `const opened = await run('view.tests'); if (opened !== 'ran') return opened; ` +
+        `const { useIDEStore } = await import('/src/store/useIDEStore.ts'); const ide = useIDEStore.getState(); ` +
+        `if (!ide.isConsoleCollapsed) ide.toggleConsole(); return 'ran';`,
+    ),
+    marker: `${FAILED_ROW} && !document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-tests"]')`,
     wait: 120_000,
   },
   // a request to the scripted local provider, a closed loopback port: the Assistant says the provider could not be reached

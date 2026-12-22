@@ -5,6 +5,8 @@ import { shownAt } from './routes';
 import { EDITOR_ROUTES } from './statesEditor';
 
 await setupDom();
+// happy-dom computes no initial value: a browser answers `visible` for a box that sets no overflow
+document.head.insertAdjacentHTML('beforeend', '<style>* { overflow-x: visible; overflow-y: visible; }</style>');
 
 const place = (selector: string, top: number, height: number) => {
   document.querySelector(selector)!.getBoundingClientRect = () =>
@@ -19,7 +21,7 @@ const target = () => evaluate(shownAt(`document.getElementById('target')`));
 
 describe('shownAt judges the part of the element that can be seen', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<div id="panel" style="overflow-y: auto"><div id="target">x</div></div>';
+    document.body.innerHTML = '<div id="panel" style="overflow-x: auto; overflow-y: auto"><div id="target">x</div></div>';
   });
 
   it('refuses an element of which its scrolling panel shows only 31 px', () => {
@@ -44,7 +46,7 @@ describe('shownAt judges the part of the element that can be seen', () => {
   });
 
   it('does not clip by an ancestor whose overflow is visible', () => {
-    document.getElementById('panel')!.style.overflowY = 'visible';
+    document.getElementById('panel')!.removeAttribute('style');
     place('#panel', 100, 10);
     place('#target', 100, 60);
     hit('#target');
@@ -56,7 +58,8 @@ describe('the editor state routes use the same rule', () => {
   const marker = (surface: string, state: string) => EDITOR_ROUTES.find((r) => r.surface === surface && r.state === state)!.marker!;
 
   it('refuses the search summary that its panel cuts off', () => {
-    document.body.innerHTML = '<div id="panel" style="overflow-y: hidden" data-search-view><p data-search-summary>x</p></div>';
+    document.body.innerHTML =
+      '<div id="panel" style="overflow-x: hidden; overflow-y: hidden" data-search-view><p data-search-summary>x</p></div>';
     place('#panel', 100, 200);
     place('p', 269, 60);
     hit('p');

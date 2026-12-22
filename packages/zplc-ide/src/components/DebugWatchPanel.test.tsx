@@ -9,6 +9,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
+const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
 
 const DEBUG_MAP: DebugMap = {
   version: '1.0.0',
@@ -132,5 +133,83 @@ describe('One owner per input in the Watch tab (PLS-007, LNK-006, UX-009)', () =
     await user.type(dom.screen.getByRole('textbox', { name: dom.t('workbench.watch.newValue', { path: 'Start' }) }), '{Enter}');
     expect(writes).toHaveLength(1);
     expect(writes[0]![0]).toBe(0);
+  });
+});
+
+describe('the hints of the Force boxes speak the language of the interface (F-092)', () => {
+  for (const [path, key] of [
+    ['Start', 'panel.watch.forceHint.forced'],
+    ['Stop', 'panel.watch.forceHint.force'],
+  ] as const) {
+    it(`F-092 in Spanish the Force box of ${path} says ${key} in Spanish`, async () => {
+      // Start and Stop share one address, so a force of Start is found for Stop too: the free row is read with no force at all
+      prepare(
+        path === 'Start'
+          ? { forcedValues: new Map([['Start', { path, address: 0, type: 'BOOL', bytesHex: '00', state: WATCH_FORCE_STATE.FORCED }]]) }
+          : {},
+      );
+      const es = dom.tFor('es');
+      const { user } = dom.render(<DebugWatchPanel toggleForceValue={async () => {}} setValue={async () => {}} />, { locale: 'es' });
+      await user.hover(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path }) }));
+      await dom.waitFor(() => expect(dom.screen.getByRole('tooltip').textContent).toBe(es(key)));
+      expect(es(key)).not.toBe(dom.t(key));
+    });
+  }
+});
+
+describe('the force errors of the Watch speak the language of the interface', () => {
+  it('in Spanish a force change that fails says so in Spanish', async () => {
+    prepare();
+    const es = dom.tFor('es');
+    const { user } = dom.render(
+      <DebugWatchPanel
+        toggleForceValue={async () => {
+          throw new Error('lost');
+        }}
+        setValue={async () => {}}
+      />,
+      { locale: 'es' },
+    );
+    await user.click(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path: 'Stop' }) }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('alert').textContent).toBe(es('panel.watch.forceChangeUnconfirmed')));
+    expect(es('panel.watch.forceChangeUnconfirmed')).not.toBe(dom.t('panel.watch.forceChangeUnconfirmed'));
+  });
+
+  it('in Spanish a release of every force that fails says so in Spanish', async () => {
+    prepare({
+      forcedValues: new Map([['Start', { path: 'Start', address: 0, type: 'BOOL', bytesHex: '00', state: WATCH_FORCE_STATE.FORCED }]]),
+    });
+    const es = dom.tFor('es');
+    const unmount = mountConfirmHost();
+    const { user } = dom.render(
+      <DebugWatchPanel
+        hasActiveSerialSession
+        clearAllForcedValues={async () => {
+          throw new Error('lost');
+        }}
+        toggleForceValue={async () => {}}
+        setValue={async () => {}}
+      />,
+      { locale: 'es' },
+    );
+    // a release on a device is asked first (UX-020)
+    await user.click(dom.screen.getByRole('button', { name: es('workbench.watch.releaseAll') }));
+    await dom.waitFor(() => expect(currentConfirmation()?.actionLabel).toBe(es('confirm.releaseAll.action')));
+    answerConfirmation(true);
+    await dom.waitFor(() => expect(dom.screen.getByText(es('panel.watch.releaseUnconfirmed'))).toBeTruthy());
+    expect(es('panel.watch.releaseUnconfirmed')).not.toBe(dom.t('panel.watch.releaseUnconfirmed'));
+    unmount();
+  });
+});
+
+describe('the hint of a Watch row with no value speaks the language of the interface', () => {
+  it('in Spanish a variable the program does not declare says so in Spanish', async () => {
+    prepare({ watchVariables: ['Ghost'], liveValues: new Map() });
+    const es = dom.tFor('es');
+    const { user } = dom.render(<DebugWatchPanel setValue={async () => {}} />, { locale: 'es' });
+    await user.hover(dom.screen.getByText(es('workbench.watch.notAvailable')));
+    const said = es('panel.watch.error.notFound', { path: 'Ghost' });
+    await dom.waitFor(() => expect(dom.screen.getByRole('tooltip').textContent).toBe(said));
+    expect(said).not.toBe(dom.t('panel.watch.error.notFound', { path: 'Ghost' }));
   });
 });

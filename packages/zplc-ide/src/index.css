@@ -340,9 +340,9 @@ body,
   border-color: var(--signal-false-border);
 }
 
-/* A forced Watch value says so in text, not only in amber (UX-009). */
+/* A forced Watch value says so in text, not only in amber (UX-009), in the language of the interface (data-forced-label). */
 [data-forced="true"]::after {
-  content: " (forced)";
+  content: " (" attr(data-forced-label) ")";
   font-size: 0.85em;
   font-weight: 600;
 }

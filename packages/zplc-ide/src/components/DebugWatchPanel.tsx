@@ -11,7 +11,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Plus, Search, X, Trash2, Eye, AlertTriangle, LoaderCircle } from 'lucide-react';
 import { SIGNAL_TEXT_CLASS, signalTone } from '../theme/signalTone';
 import { useIDEStore } from '../store/useIDEStore';
-import { buildDebugWatchRows } from './debugWatchRows';
+import { buildDebugWatchRows, type WatchRowError } from './debugWatchRows';
 import { WATCH_FORCE_STATE, type WatchVariable } from '../runtime/debugAdapter';
 import { confirmForce, confirmForceChange, confirmRelease, confirmReleaseAll, proceedAfterConfirmation } from './physicalActions';
 import {
@@ -34,11 +34,17 @@ import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
-function forceHint(state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
-  if (forcesUnconfirmed) return 'Force state unconfirmed. Reconnect and verify before operating.';
-  if (state === WATCH_FORCE_STATE.FORCED) return 'Forced until cleared';
-  if (!forceable) return 'Waiting for the first value of this variable';
-  return 'Force current value';
+function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
+  if (forcesUnconfirmed) return t('workbench.watch.forceUnconfirmed');
+  if (state === WATCH_FORCE_STATE.FORCED) return t('panel.watch.forceHint.forced');
+  if (!forceable) return t('panel.watch.forceHint.waiting');
+  return t('panel.watch.forceHint.force');
+}
+
+/** Why a row has no value, in the language of the interface. */
+function rowErrorText(t: ReturnType<typeof useT>['t'], error: WatchRowError, path: string): string {
+  if (error === 'notFound') return t('panel.watch.error.notFound', { path });
+  return t(error === 'noPath' ? 'panel.watch.error.noPath' : 'panel.watch.error.noDebugMap');
 }
 
 /**
@@ -59,6 +65,11 @@ type ToggleForceValueFn = (
   force: boolean,
   maxLength?: number,
 ) => Promise<void>;
+
+/** Shows a message when it appears: the row that failed can lie far below it. One function, so a later render does not scroll again. */
+const reveal = (element: HTMLElement | null) => {
+  element?.scrollIntoView?.({ block: 'nearest' });
+};
 
 interface DebugWatchPanelProps {
   setValue?: SetValueFn;
@@ -236,7 +247,6 @@ export function DebugWatchPanel({
     const currentRow = variables.find((entry) => entry.path === cell.path);
     const action = resolveWatchCommitAction(currentRow?.result.forceEntry?.state, hasActiveSerialSession);
     if (!canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))) return;
-    setForceChangeError(null);
     try {
       if (action === WATCH_COMMIT_ACTION.UPDATE_FORCE) {
         if (!toggleForceValue) return;
@@ -247,13 +257,15 @@ export function DebugWatchPanel({
         await setValue(cell.address, coerced, cell.type, cell.maxLength);
       }
     } catch {
-      setForceChangeError('Force change could not be confirmed. Verify device state before operating.');
+      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
     }
   };
 
   const handleWritePrepared = async () => {
     const entries = [...prepared.values()];
     setPrepared(new Map());
+    // once for the whole group: a write that works must not hide that an earlier one failed
+    setForceChangeError(null);
     for (const entry of entries) await commitValue(entry, entry.value);
   };
 
@@ -274,6 +286,7 @@ export function DebugWatchPanel({
         setEditing(null);
         return;
       }
+      setForceChangeError(null);
       await commitValue(editing, coerced);
       setEditing(null);
     } else if (e.key === 'Escape') {
@@ -306,7 +319,7 @@ export function DebugWatchPanel({
       if (!(await proceedAfterConfirmation(device, () => (nextForced ? confirmForce(path, draftValue) : confirmRelease(path))))) return;
       await toggleForceValue(path, address, draftValue, type, nextForced, maxLength);
     } catch {
-      setForceChangeError('Force change could not be confirmed. Verify device state before operating.');
+      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
     }
   };
 
@@ -318,7 +331,7 @@ export function DebugWatchPanel({
     try {
       await clearAllForcedValues();
     } catch {
-      setReleaseError('Force release could not be confirmed. Reconnect and verify before operating.');
+      setReleaseError(t('panel.watch.releaseUnconfirmed'));
     } finally {
       setReleaseBusy(false);
     }
@@ -333,7 +346,8 @@ export function DebugWatchPanel({
         : 'bg-[var(--color-status-warning)]';
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-surface-800)] text-sm">
+    // At least the height of the tab, and taller when it needs: the tab scrolls, so the force banner never squeezes the list (F-092)
+    <div className="flex flex-col min-h-full bg-[var(--color-surface-800)] text-sm">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 bg-[var(--color-surface-700)] border-b border-[var(--color-surface-600)]">
         <div className="flex items-center gap-2">
@@ -374,6 +388,7 @@ export function DebugWatchPanel({
 
       {forceChangeError && (
         <div
+          ref={reveal}
           role="alert"
           className={
             'mx-3 mt-2 rounded border border-[var(--color-accent-red)]/60 bg-[var(--color-accent-red)]/10 px-2 py-1.5 text-xs ' +
@@ -485,7 +500,8 @@ export function DebugWatchPanel({
       )}
 
       {/* Variable List */}
-      <div className="flex-1 overflow-y-auto">
+      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks to the top of the tab */}
+      <div className="flex-1">
         {variables.length === 0 ? (
           <PanelEmptyState
             title={t('panel.watch.empty.title')}
@@ -546,7 +562,7 @@ export function DebugWatchPanel({
                       ) : result.loading ? (
                         <span className="text-[var(--color-surface-400)]">...</span>
                       ) : result.error ? (
-                        <Tooltip content={result.error}>
+                        <Tooltip content={rowErrorText(t, result.error, path)}>
                           <span tabIndex={0} className={`${SIGNAL_TEXT_CLASS.fault} text-xs`}>
                             {result.exists ? '???' : t('workbench.watch.notAvailable')}
                           </span>
@@ -557,6 +573,7 @@ export function DebugWatchPanel({
                             valueEditable ? 'cursor-pointer hover:underline decoration-dotted underline-offset-2' : ''
                           }`}
                           data-forced={result.forced ? 'true' : 'false'}
+                          data-forced-label={t('panel.watch.forcedSuffix')}
                           tabIndex={valueEditable ? 0 : undefined}
                           onKeyDown={
                             valueEditable
@@ -595,7 +612,7 @@ export function DebugWatchPanel({
                       {result.forceEntry?.state === WATCH_FORCE_STATE.UNCONFIRMED ? (
                         <span className="font-medium text-[var(--color-accent-yellow)]">{t('workbench.watch.unconfirmed')}</span>
                       ) : (
-                        <Tooltip content={forceHint(result.forceEntry?.state, forcesUnconfirmed, forceable)}>
+                        <Tooltip content={forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable)}>
                           <Checkbox
                             label={t('workbench.watch.forcePath', { path })}
                             hideLabel

@@ -5,6 +5,8 @@
  * simulator only, after a check that the run target is the simulation, and the close guards only ask and are cancelled.
  */
 
+import { clippersOf } from '../textFit';
+
 /**
  * The launch a route needs. `main` is the open fixture workbench, reset between surfaces; the others are one Electron each, whose
  * routes run in order on one workbench (each builds on the one before): `recovery` starts on a profile that holds recent projects
@@ -113,15 +115,15 @@ export const reveal = (element: string, block = 'center', inline = 'nearest'): s
 
 /**
  * True when at least 40 px of each side (or all of a smaller side) of the element can be seen: inside the window and inside every
- * ancestor below body that does not overflow visibly. With `onTop`, the element at the centre of that visible part is the element
- * itself or its descendant; false for an element that is painted under another layer or takes no pointer events.
+ * box that clips it, as `textFit.clippersOf` finds them: body included, without the ancestors an absolute or fixed box escapes. With
+ * `onTop`, the element at the centre of that visible part is the element itself or its descendant; false for an element that is painted
+ * under another layer or takes no pointer events.
  */
 export const shownAt = (element: string, onTop = true): string =>
   `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
   `let left = Math.max(b.left, 0), top = Math.max(b.top, 0), right = Math.min(b.right, innerWidth), bottom = Math.min(b.bottom, ` +
   `innerHeight); ` +
-  `for (let box = e.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) { ` +
-  `const style = getComputedStyle(box); if (![style.overflowX, style.overflowY].some((v) => v && v !== 'visible')) continue; ` +
+  `for (const box of (${clippersOf.toString()})(e)) { if (box === e) continue; ` +
   `const c = box.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); ` +
   `right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); } ` +
   `if (!(b.width > 0 && b.height > 0 && right - left >= Math.min(b.width, 40) && bottom - top >= Math.min(b.height, 40))) return false; ` +
