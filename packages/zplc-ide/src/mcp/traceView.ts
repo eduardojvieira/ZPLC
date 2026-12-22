@@ -189,11 +189,17 @@ export function runFailure(run: Record<string, unknown>): McpToolResult {
               'The host simulator stopped with an error during the run, so there is no trace.',
               'Call the tool again; if it fails again, call server_self_check.',
             ]
-          : [
-              'MCP_VALIDATION_FAILED',
-              `The scenario did not run: ${first.code}${first.path ? ` in ${first.path}` : ''}.`,
-              'Fix the diagnostics of evidence and call the tool again.',
-            ];
+          : first.code === 'SCENARIO_ASSERTION_FAILED'
+            ? [
+                'MCP_INTERNAL_ERROR',
+                'The scenario ran and an expectation failed, but its recorded trace could not be read.',
+                'Call scenario_run for the failed expectations; if trace_get fails again, call server_self_check.',
+              ]
+            : [
+                'MCP_VALIDATION_FAILED',
+                `The scenario did not run: ${first.code}${first.path ? ` in ${first.path}` : ''}.`,
+                'Fix the diagnostics of evidence and call the tool again.',
+              ];
   return answer({ ...run, error, message, nextStep }, true);
 }
 

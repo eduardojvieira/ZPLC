@@ -656,7 +656,8 @@ function replayFromScenario(value: unknown, scenarioId: string, execution: unkno
     if (!(traceFile instanceof Uint8Array) || traceFile.byteLength > trace.MAX_INTERNAL_TRACE_BYTES) return undefined;
     const aggregate = aggregateTraceSchema.safeParse(JSON.parse(new TextDecoder().decode(traceFile)) as unknown);
     if (!aggregate.success) return undefined;
-    const selected = aggregate.data.scenarios.filter((scenario) => scenario.id === scenarioId);
+    // the Tool API finds a scenario ignoring case, so its trace is found the same way
+    const selected = aggregate.data.scenarios.filter((scenario) => scenario.id.toLowerCase() === scenarioId.toLowerCase());
     if (selected.length !== 1) return undefined;
     const artifacts = (publicValue.evidence as { artifacts?: Array<{ kind?: string; sha256?: string; byteLength?: number }> }).artifacts;
     const traceArtifact = artifacts?.filter((artifact) => artifact.kind === 'trace');

@@ -371,6 +371,49 @@ describe('a run that recorded no trace names what failed', () => {
     }
   });
 
+  test('a scenario that ran and failed an expectation is never said not to have run when its trace cannot be read', async () => {
+    const bytes = new TextEncoder().encode('{}');
+    const failed = runValue(bytes);
+    delete failed.summary;
+    failed.ok = false;
+    Object.assign(failed.evidence as object, {
+      outcome: 'failed',
+      diagnostics: [{ code: 'SCENARIO_ASSERTION_FAILED', message: 'Test execution failed', path: 'tests/smoke.scenario.json' }],
+    });
+    const dispatch = createMcpDispatcher(
+      (await openMcpWorkspace(await workspace()))!,
+      operations(async () => failed),
+    );
+    const body = content(await dispatch('trace_get', { scenarioId: 'smoke' }, signal));
+    expect(body).toMatchObject({ ok: false, error: 'MCP_INTERNAL_ERROR' });
+    expect(body.message).toContain('ran');
+    expect(body.message).not.toContain('did not run');
+    expect(body.message).toContain('trace could not be read');
+  });
+
+  test('a scenarioId in another case replays the run it names, passed or failed', async () => {
+    const bytes = aggregate(3);
+    const passed = runValue(bytes);
+    const failed = runValue(bytes);
+    delete failed.summary;
+    failed.ok = false;
+    Object.assign(failed.evidence as object, {
+      outcome: 'failed',
+      diagnostics: [{ code: 'SCENARIO_ASSERTION_FAILED', message: 'Test execution failed', path: 'tests/smoke.scenario.json' }],
+    });
+    const bound = (await openMcpWorkspace(await workspace()))!;
+    for (const value of [passed, failed])
+      for (const tool of ['trace_get', 'simulation_start'] as const) {
+        const dispatch = createMcpDispatcher(
+          bound,
+          operations(async () => value),
+        );
+        const body = content(await dispatch(tool, { scenarioId: 'SMOKE' }, signal));
+        expect(body, tool).toMatchObject({ ok: value.ok, totalSamples: 3 });
+        expect(body.error, tool).toBeUndefined();
+      }
+  });
+
   test('an unexpected failure names the tool and the code of the error, never its text', async () => {
     const root = await workspace();
     const broken = operations(async () => {
