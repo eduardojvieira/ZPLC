@@ -331,7 +331,9 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
       await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
       await dom.screen.findByRole('checkbox', { name: t('plant.ioMode.mirror') });
-      dom.act(() => r.board.raiseExit('TIMEOUT'));
+      dom.act(() => {
+        r.board.raiseExit('TIMEOUT');
+      });
       const alert = dom.screen.getByRole('alert');
       expect(alert.textContent).toContain(t('plant.ioMode.failedStoppedBoard'));
       expect(alert.textContent).not.toContain(t('plant.ioMode.failedStaysBoard'));
