@@ -161,13 +161,14 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
       return light(flat ? 0xffaa00 : 0xf59e0b);
     case 'signalGreen':
       return light(flat ? 0x00ff00 : 0x22c55e);
-    // An unlit segment still shows its coloured cover, dimmed, as a real stack light does.
+    // An unlit segment still shows its coloured cover, dimmed, as a real stack light does. It is not lightened in high contrast:
+    // a lit segment must keep at least 3 to 1 against it (SR-02).
     case 'signalRedOff':
-      return surface(null, tone(0x7f1d1d), 0.35);
+      return surface(null, 0x5a0e0e, 0.35);
     case 'signalAmberOff':
-      return surface(null, tone(0x78350f), 0.35);
+      return surface(null, 0x78350f, 0.35);
     case 'signalGreenOff':
-      return surface(null, tone(0x14532d), 0.35);
+      return surface(null, 0x14532d, 0.35);
     case 'lens':
       return surface(null, tone(0x0b0f14), 0.12);
     case 'lamp':
