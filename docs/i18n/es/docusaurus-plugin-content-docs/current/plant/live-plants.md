@@ -8,7 +8,7 @@ tags: [plant, lessons]
 
 # Plantas en vivo
 
-Esta página trata de las cuatro plantas que usan lecciones del curso, dibujadas como esquemas; [Plantas de las lecciones](../learn/plants.md) dice qué lección usa cada una, y las máquinas con vista 3D son las [escenas](./scenes.md).
+Esta página trata de las cuatro plantas que usan lecciones del curso; [Plantas de las lecciones](../learn/plants.md) dice qué lección usa cada una, y las máquinas con vista 3D son las [escenas](./scenes.md).
 
 El documento de la planta muestra la **Planta en vivo**: el motor, la cinta transportadora, el tanque o el cruce peatonal de una lección, funcionando en lazo cerrado con el programa simulado. Cada una de las cuatro se dibuja como un esquema bidimensional. Lee las salidas del programa y maneja los sensores que el programa lee como entradas, una vez por ciclo: la planta avanza con el contador de ciclos y nunca con un reloj, así que sigue al programa y no a la frecuencia de refresco de la ventana.
 

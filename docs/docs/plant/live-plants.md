@@ -8,7 +8,7 @@ tags: [plant, lessons]
 
 # Live plants
 
-This page is about the four plants that lessons of the course use, drawn as schematics; [Lesson plants](../learn/plants.md) says which lesson uses each one, and the machines with a 3D view are the [scenes](./scenes.md).
+This page is about the four plants that lessons of the course use; [Lesson plants](../learn/plants.md) says which lesson uses each one, and the machines with a 3D view are the [scenes](./scenes.md).
 
 The plant document shows the **Live plant**: the motor, the conveyor, the tank or the pedestrian crossing of a lesson, running in closed loop with the simulated program. Each of the four is drawn as a two-dimensional schematic. It reads the outputs of the program and drives the sensors the program reads as inputs, once per scan: the plant is stepped by the scan counter and never by a clock, so it follows the program and not the refresh rate of the window.
 
