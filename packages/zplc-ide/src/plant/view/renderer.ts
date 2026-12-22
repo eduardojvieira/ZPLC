@@ -47,6 +47,12 @@ export interface RendererUnavailable {
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** Where a view looks from, and whether it is still the one that shows the whole scene by itself (VIS-002). */
+export interface Viewpoint {
+  camera: CameraState;
+  fitted: boolean;
+}
+
 export interface PlantRenderer {
   readonly webgl2: boolean;
   setSnapshot(snapshot: PlantSnapshot): void;
@@ -77,6 +83,8 @@ export interface PlantRenderer {
   fps(): { current: number; p5: number };
   /** Draws `snapshot` now and gives what it cost in ms, the GPU's work included; null while the context is lost (PL-01). */
   measureFrame?(snapshot: PlantSnapshot): number | null;
+  /** Where it looks from, or is moving to, for a renderer that takes its place. */
+  viewpoint?(): Viewpoint;
   /** The graphics it draws on. */
   gpu?(): GpuProbe;
   resize(width: number, height: number): void;
@@ -87,6 +95,8 @@ export interface RendererOptions {
   /** Aborted when the view closed while the renderer loaded: its canvas may belong to another renderer by then. */
   signal?: AbortSignal;
   quality?: QualityLevel;
+  /** Where to look from at first; by default the scene's first camera, fitted. */
+  viewpoint?: Viewpoint;
   /** The level to open with when `quality` is absent, asked with the graphics found (PL-01); by default medium, low on software. */
   initialQuality?(gpu: GpuProbe): QualityLevel;
   /** How long a lost context may stay lost before `unavailable` is reported. */
@@ -629,11 +639,12 @@ export function createRenderer(
     return entry.material;
   };
 
-  let camState: CameraState = firstViewCamera(scene.cameras[0] ?? { name: 'default', position: [6, 6, 8], target: [0, 0, 0] });
+  let camState: CameraState =
+    options.viewpoint?.camera ?? firstViewCamera(scene.cameras[0] ?? { name: 'default', position: [6, 6, 8], target: [0, 0, 0] });
   let goal: CameraState | null = null; // a preset the camera is still easing toward
   // The first view and a resize show the whole scene (VIS-002) until a person moves the camera or chooses another named preset.
   let sceneBounds: Bounds | null = null;
-  let autoFit = true;
+  let autoFit = options.viewpoint?.fitted ?? true;
   let animate = true;
   // Outlines (VIS-009): built lazily, only while the palette has an outline colour.
   let lineMaterial: THREE_NS.LineBasicMaterial | undefined;
@@ -1024,6 +1035,7 @@ export function createRenderer(
   const api: PlantRenderer = {
     webgl2: true,
     gpu: () => probe ?? gpuOf(gl),
+    viewpoint: () => ({ camera: goal ?? camState, fitted: autoFit }),
     measureFrame(snapshot) {
       if (disposed || paused) return null;
       waitForGpu(); // an earlier frame's work is not this one's
@@ -1031,7 +1043,9 @@ export function createRenderer(
       api.setSnapshot(snapshot);
       draw();
       waitForGpu();
-      return performance.now() - from;
+      const ms = performance.now() - from;
+      // A lost context answers at once and says so before its event arrives: that cost is nobody's.
+      return gl.isContextLost() ? null : ms;
     },
     cameraState: () => camState,
     setGhost(position) {

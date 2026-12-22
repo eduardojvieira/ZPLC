@@ -435,7 +435,9 @@ describe('display preferences reach the renderer', () => {
     let clock = 0;
     const log: string[] = [];
     const now = spyOn(performance, 'now').mockImplementation(() => clock);
+    let gone = false;
     const gl = {
+      isContextLost: () => gone,
       // work left over from an earlier frame (50 ms), then this frame's own (7 ms)
       readPixels: () => {
         clock += log.length === 0 ? 50 : 7;
@@ -452,13 +454,42 @@ describe('display preferences reach the renderer', () => {
       // it was drawn: the frame loop has nothing left to draw
       runFrame(0);
       expect(f.drawn).toHaveLength(1);
+      // a lost context draws nothing and answers at once, and its event comes only after the task: the cost means nothing
+      gone = true;
+      expect(r.measureFrame?.(snapshot)).toBeNull();
+      gone = false;
+      const before = f.drawn.length;
       lost.handlers.get('webglcontextlost')?.({ preventDefault: () => {} } as Event);
       expect(r.measureFrame?.(snapshot)).toBeNull();
-      expect(f.drawn).toHaveLength(1);
+      expect(f.drawn).toHaveLength(before);
     } finally {
       now.mockRestore();
       if (!('unavailable' in r)) r.dispose();
     }
+  });
+
+  it('PL-01 a view opened again on a new canvas looks from where the last one did, and still fits itself if that one did', () => {
+    const again = (from: ReturnType<typeof build>['r']) => {
+      const viewpoint = from.viewpoint!();
+      const r = createRenderer(fakeCanvas({}).canvas, { ...scene, cameras }, { quality: 'medium', viewpoint }, fakeThree().THREE);
+      if ('unavailable' in r) throw new Error(r.unavailable);
+      r.setSnapshot(snapshot);
+      return r;
+    };
+    const { r } = build();
+    r.setSnapshot(snapshot);
+    const opening = r.cameraState();
+    const untouched = again(r);
+    expect(untouched.cameraState()).toEqual(opening);
+    expect(untouched.viewpoint!().fitted).toBe(true);
+    r.orbit(40, 5);
+    r.zoom(1.5);
+    const moved = again(r);
+    expect(moved.cameraState()).toEqual(r.cameraState());
+    expect(moved.viewpoint!().fitted).toBe(false);
+    // a named camera the view was still easing to
+    r.setCameraPreset('b');
+    expect(again(r).cameraState().azimuthDeg).toBeCloseTo(90, 5);
   });
 
   it('PL-01 the frame statistics start again when the level changes, so the old level is not held against the new one', () => {
