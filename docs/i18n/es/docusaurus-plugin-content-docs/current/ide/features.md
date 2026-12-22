@@ -204,7 +204,7 @@ ZPLC mantiene una sola lista de comandos, y cada forma de iniciar un comando la 
 
 `Cmd` reemplaza a `Ctrl` en macOS. En macOS, Ir atrás e Ir adelante son `Ctrl+-` y `Ctrl+Mayús+-` (con la tecla Control misma), porque `Opción+Izquierda` y `Opción+Derecha` mueven el cursor por palabras en el texto. Los atajos que actúan sobre un programa (`F5`, `F6`, `F10`, `F8`, `Mayús+F5`) dejan a un campo de texto sus propias teclas. `Ctrl+S` también funciona en un campo: primero aplica lo que usted escribió en él, como al salir del campo, luego guarda el documento activo, y el foco queda en el campo. Un valor que el campo no acepta queda en él y no se guarda nada: ZPLC indica qué campo lo rechazó. Con un editor de configuración o **Configuración del proyecto** activos, Guardar guarda esa configuración (`zplc.json` o el mapa de la planta), no el programa que está detrás.
 
-**Comandos que actúan sobre un dispositivo.** Conectar, Desconectar, Cargar, Ejecutar, Pausar, Detener, Avanzar y Reiniciar ejecutan la misma acción que el botón de la barra de herramientas del mismo nombre, con las mismas comprobaciones y la misma confirmación: Cargar sigue preguntando antes de enviar un programa. Son controles para la persona que está ante el teclado. Las herramientas MCP y el proveedor de IA opcional no tienen acceso a ellos, y no pueden grabar firmware, cargar, forzar, ejecutar ni detener nada.
+**Comandos que actúan sobre un dispositivo.** Conectar, Desconectar, Cargar, Ejecutar, Pausar, Detener, Avanzar y Reiniciar ejecutan la misma acción que el botón de la barra de herramientas del mismo nombre, con las mismas comprobaciones y la misma confirmación: Cargar sigue preguntando antes de enviar un programa. Son controles para la persona que está ante el teclado. Las herramientas MCP y el proveedor de IA opcional no tienen acceso a ellos, y no pueden grabar firmware, cargar, forzar, ejecutar ni detener nada en un equipo ni en una sesión que maneja una persona.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/commands/commands.test.ts` y `packages/zplc-ide/electron/appMenu.test.ts` comprueban que ningún par de comandos comparte un atajo, que cada elemento de menú y cada entrada de la paleta es un comando registrado, que cada comando tiene un título en ambos idiomas, y la forma del menú en Windows, Linux y macOS con un sustituto de la plataforma. El menú nativo no se ha ejecutado en Windows ni en macOS.
 
@@ -268,7 +268,7 @@ Nivel de evidencia: host, simulación POSIX nativa, no hardware. `packages/zplc-
 
 ## Límite de la depuración
 
-Las observaciones, las trazas, los puntos de parada y los forzados muestran solo lo que el adaptador conectado puede informar. Una traza del host no es evidencia de hardware, y forzar o ejecutar y detener en un sistema físico necesita autoridad humana explícita y un procedimiento de seguridad de la instalación. Las herramientas de IA y MCP no pueden forzar valores ni cambiar ejecutar y detener; vea [IA y privacidad](./ai-privacy.md).
+Las observaciones, las trazas, los puntos de parada y los forzados muestran solo lo que el adaptador conectado puede informar. Una traza del host no es evidencia de hardware, y forzar o ejecutar y detener en un sistema físico necesita autoridad humana explícita y un procedimiento de seguridad de la instalación. Las herramientas de IA y MCP no pueden forzar valores ni cambiar ejecutar y detener en un equipo ni en una sesión que maneja una persona; vea [IA y privacidad](./ai-privacy.md).
 
 ## Cobertura de enclavamientos declarados
 

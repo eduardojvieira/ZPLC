@@ -31,7 +31,8 @@ bun run build
 ## Boundaries
 
 Examples are copied to a folder selected by the user; ZPLC does not keep a
-temporary project mode. AI and MCP cannot flash, deploy to hardware, force values,
-change RUN/STOP, recover devices, open raw serial, or invoke a shell.
+temporary project mode. AI and MCP cannot flash, deploy, force values,
+change RUN/STOP, recover devices, open raw serial, or invoke a shell on hardware
+or on a session a person runs.
 
 The local stdio adapter is invoked with `bun src/mcp/index.ts --workspace <absolute-real-directory>`. Add `--repository <absolute-real-directory>` only for catalogue/build inspection. Add `--user-data <absolute-real-directory>` only to expose the current user's bounded Learn mastery record; without that explicit directory `zplc://course/progress` is unavailable. Runtime trace and snapshot resources are stateless deterministic native POSIX replays, never a live runtime or HIL result.

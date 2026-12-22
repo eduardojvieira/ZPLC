@@ -1278,7 +1278,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
           topic === 'evidence'
             ? 'Tool results are evidence; recorded host results are not HIL.'
             : topic === 'safety'
-              ? 'MCP cannot flash, deploy, force, run, stop, recover, access serial, or run a shell.'
+              ? MCP_BOUNDARY
               : 'Use scenario_run or stateless simulation tools for deterministic native POSIX tests.',
       }),
     );

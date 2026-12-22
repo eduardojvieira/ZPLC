@@ -58,7 +58,7 @@ Language features that do not work yet are listed, with the cases that fail, in 
 
 ## Operations on a device
 
-- Building firmware, flashing it, deploying a program and running or debugging are four separate operations, and a person starts each one that touches a physical device. AI assistants and the MCP server cannot flash, deploy, force a value, start or stop a program, open a serial port or run a shell ([AI, privacy and human review](./ide/ai-privacy.md)).
+- Building firmware, flashing it, deploying a program and running or debugging are four separate operations, and a person starts each one that touches a physical device. AI assistants and the MCP server cannot flash, deploy, force a value, start or stop a program, open a serial port or run a shell on a device or on a session a person runs ([AI, privacy and human review](./ide/ai-privacy.md)).
 - No message that arrives from Modbus, MQTT or a cloud service changes the run state, sets or clears a force, or downloads a program ([Connectivity](./runtime/connectivity.md#what-a-message-from-the-network-can-do)).
 
 ## Secrets and security

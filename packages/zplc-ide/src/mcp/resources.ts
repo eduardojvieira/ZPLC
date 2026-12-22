@@ -44,10 +44,13 @@ const SCENE_FILE_MAX_BYTES = 512 * 1024;
 
 type Body = Record<string, unknown>;
 
-/** The physical boundary every surface of the server states, in the wording of 2.0 (AGENTS.md rule 8). */
-export const MCP_BOUNDARY = 'AGENTS.md rule 8: MCP cannot flash, deploy, force, run, stop, recover, access serial, or run a shell.';
+/** The physical boundary every surface of the server states, in the wording the owner approved (AGENTS.md rule 8, plan-aix §2.2). */
+export const MCP_BOUNDARY =
+  'Physical boundary (AGENTS.md rule 8): No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, ' +
+  'opens a serial port or shell, or enters plant I/O mode on hardware or on a session a person runs, and no tool attaches to a ' +
+  "user's running Studio session.";
 
-/** How an agent works with this server and where the boundary is (AIX-008). The boundary is the wording of 2.0. */
+/** How an agent works with this server and where the boundary is (AIX-008). */
 export const MCP_INSTRUCTIONS = [
   'ZPLC local MCP server: one IEC 61131-3 project folder, read, checked and simulated on this computer.',
   '',
@@ -61,13 +64,16 @@ export const MCP_INSTRUCTIONS = [
     'deletes or renames a file. Then check the project with project_validate, compiler_check and safety_check.',
   '4. Run it on the host simulator: scenario_run or tests_run, then trace_get or runtime_snapshot to see what happened. Read the ' +
     'failed checks of the result.',
-  '5. When a tool does not answer as expected, call server_self_check.',
+  '5. Debug it when the trace does not show the cause: debug_session_start starts a private host simulation of the saved project, ' +
+    'for you alone. In those private simulations you may set inputs and step the program. Set inputs with debug_set_inputs, stop at ' +
+    'a place of the program with debug_breakpoints, advance with debug_step, read values with debug_inspect, and end with ' +
+    'debug_session_stop.',
+  '6. When a tool does not answer as expected, call server_self_check.',
   '',
   'Evidence: every tool result states evidenceLevel once (host-static, host-simulation, local-cross-build or repository-metadata). ' +
     'A host simulation is never evidence of hardware or HIL.',
   '',
-  `Boundary: ${MCP_BOUNDARY} When the user asks for one of these, say so in plain words and tell them to do it themselves in ZPLC ` +
-    'Studio.',
+  `${MCP_BOUNDARY} When the user asks for one of these, say so in plain words and tell them to do it themselves in ZPLC Studio.`,
 ].join('\n');
 
 export const MCP_PROMPT_NAMES = ['implement_program', 'debug_failing_scenario', 'explain_with_evidence'] as const;
@@ -98,7 +104,7 @@ export function registerPrompts(server: McpServer): void {
     'debug_failing_scenario',
     {
       title: 'Debug a failing scenario',
-      description: 'Steps to find why one scenario fails, from its failed checks to the recorded trace.',
+      description: 'Steps to find why one scenario fails, from its failed checks to the recorded trace and a private debugging session.',
       argsSchema: z.object({ scenarioId: z.string().min(1).max(128) }),
     },
     ({ scenarioId }) =>
@@ -107,7 +113,10 @@ export function registerPrompts(server: McpServer): void {
           '1. Read zplc://project/scenario/{scenarioId} and call scenario_run with this id.\n' +
           '2. Read the failed checks of the result: the signal, the expected and the observed value.\n' +
           '3. Call trace_get and find the first sample where the output differs from the expectation.\n' +
-          '4. Read the program and explain the cause with the file and line, then propose the smallest change.',
+          '4. When the trace does not show the cause, call debug_session_start, set the inputs of the scenario with ' +
+          'debug_set_inputs, stop at the place that writes the output with debug_breakpoints, advance with debug_step and read the ' +
+          'values with debug_inspect; then call debug_session_stop.\n' +
+          '5. Read the program and explain the cause with the file and line, then propose the smallest change.',
       ),
   );
   server.registerPrompt(
