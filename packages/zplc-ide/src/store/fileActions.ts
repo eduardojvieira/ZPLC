@@ -17,8 +17,18 @@ import {
   fileTreeFileId,
   FileNameTakenError,
 } from '../utils/fileSystem';
-import { createFolder, currentFileId, deleteFolder, duplicateEntry, inFileTurn, moveEntry, renameEntry } from './projectTreeActions';
-import { preserveExpansion } from '../project/treeOperations';
+import {
+  createFolder,
+  currentFileId,
+  deleteFolder,
+  duplicateEntry,
+  fileHandleAt,
+  followRenames,
+  inFileTurn,
+  moveEntry,
+  renameEntry,
+} from './projectTreeActions';
+import { parentPath, preserveExpansion } from '../project/treeOperations';
 import type { IDEState } from './ideStoreTypes';
 import { resolveTreeFile, findTreeFileWithParent, pruneTreeFile, appendTreeFile, isSafePathSegment } from './fileTreeLookup';
 import { t } from '../i18n';
@@ -84,16 +94,25 @@ export const createFileActions: StateCreator<
   // File Actions
   // ==========================================================================
 
-  openFile: async (fileId: string) => {
+  openFile: async (askedId: string) => {
     const intent = ++openFileIntent;
     const { fileTree, projectSession } = get();
     if (!fileTree) return;
-    const node = resolveTreeFile(fileTree, fileId);
+    const node = resolveTreeFile(fileTree, askedId);
     if (!node) return;
+    const follow = followRenames(projectSession);
     try {
-      const loaded = get().loadedFiles.get(fileId) ?? (await loadFileFromTree(node));
+      let loaded = get().loadedFiles.get(askedId) ?? (await loadFileFromTree(node));
       const current = get();
-      if (!loaded || current.projectSession !== projectSession || !current.fileTree || !resolveTreeFile(current.fileTree, fileId)) return;
+      if (!loaded || current.projectSession !== projectSession || !current.fileTree) return;
+      const path = follow(loaded.path);
+      const fileId = path === loaded.path ? askedId : fileTreeFileId(path);
+      // After a rename the tree has the old path until it is read again.
+      if (!resolveTreeFile(current.fileTree, fileId) && !resolveTreeFile(current.fileTree, askedId)) return;
+      if (fileId !== askedId) {
+        const name = path.slice(path.lastIndexOf('/') + 1);
+        loaded = { ...loaded, id: fileId, name, path, parentPath: parentPath(path), handle: fileHandleAt(current.directoryHandle!, path) };
+      }
       const loadedFiles = new Map(current.loadedFiles);
       if (!loadedFiles.has(fileId)) loadedFiles.set(fileId, loaded);
       const openTabs = current.openTabs.includes(fileId) ? current.openTabs : [...current.openTabs, fileId];

@@ -62,7 +62,7 @@ const openFiles = (state: IDEState): OpenFilesState => ({
 type HandleAt = (path: string) => FileSystemFileHandle;
 
 /** A handle to the file at `path` that needs no tree: it reads and writes that path when it is used. */
-const fileHandleAt = (root: FileSystemDirectoryHandle, path: string): FileSystemFileHandle => {
+export const fileHandleAt = (root: FileSystemDirectoryHandle, path: string): FileSystemFileHandle => {
   const name = path.slice(path.lastIndexOf('/') + 1);
   return {
     kind: 'file',
@@ -78,8 +78,14 @@ const fileHandleAt = (root: FileSystemDirectoryHandle, path: string): FileSystem
   } as unknown as FileSystemFileHandle;
 };
 
-/** The saves and renames of one project session, one at a time, and the files that a rename gave a new id. */
-let turns = { session: -1, last: Promise.resolve(), movedIds: new Map<string, string>() };
+/** The saves and renames of one project session, one at a time, the renames done, and the files that they gave a new id. */
+const noTurns = (session: number) => ({
+  session,
+  last: Promise.resolve(),
+  moves: [] as { from: string; to: string }[],
+  movedIds: new Map<string, string>(),
+});
+let turns = noTurns(-1);
 
 /**
  * Runs `work` after the saves and renames asked before it: a save that overlaps a rename would write the old path again.
@@ -87,7 +93,7 @@ let turns = { session: -1, last: Promise.resolve(), movedIds: new Map<string, st
  * for another turn.
  */
 export function inFileTurn<T>(session: number, work: () => Promise<T>): Promise<T> {
-  if (turns.session !== session) turns = { session, last: Promise.resolve(), movedIds: new Map() };
+  if (turns.session !== session) turns = noTurns(session);
   const turn = turns.last.then(work);
   turns.last = turn.then(
     () => undefined,
@@ -101,6 +107,13 @@ export function currentFileId(state: IDEState, id: string): string {
   let current = id;
   while (!state.loadedFiles.has(current) && turns.movedIds.has(current)) current = turns.movedIds.get(current)!;
   return current;
+}
+
+/** Follows a path through the renames done after this call, for a file that is being read meanwhile and is not open yet. */
+export function followRenames(session: number): (path: string) => string {
+  const done = turns.session === session ? turns.moves.length : 0;
+  return (path) =>
+    turns.session === session ? turns.moves.slice(done).reduce((now, { from, to }) => remapPath(now, from, to) ?? now, path) : path;
 }
 
 /**
@@ -153,6 +166,7 @@ async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, 
   const handleAt = (path: string) => fileHandleAt(root, path);
   const kept = setAside(host, openFiles(host.get()), from, to, handleAt);
   const state = host.get();
+  turns.moves.push({ from, to });
   for (const [id, file] of state.loadedFiles) {
     const path = remapPath(file.path, from, to);
     if (path === null) continue;

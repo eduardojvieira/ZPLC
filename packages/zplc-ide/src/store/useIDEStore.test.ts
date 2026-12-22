@@ -3009,6 +3009,58 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(readFileSync(at('src/main.st'), 'utf8')).toBe('made by another program');
       });
 
+      describe('a file whose reading ends after it was renamed', () => {
+        /** Asks to open src/Spare.st and holds the answer, which was read before the rename. */
+        const openSlowly = async () => {
+          await openEdited();
+          const read = bridge().read;
+          const wasRead = Promise.withResolvers<void>();
+          const gate = Promise.withResolvers<void>();
+          bridge().read = async (request) => {
+            bridge().read = read;
+            const answer = await read(request);
+            wasRead.resolve();
+            await gate.promise;
+            return answer;
+          };
+          const opening = store().openFile('file:src/Spare.st');
+          await wasRead.promise;
+          return async () => {
+            gate.resolve();
+            await opening;
+          };
+        };
+        const expectOpenAt = async (path: string) => {
+          const id = `file:${path}`;
+          expect(store().loadedFiles.get(id)).toMatchObject({ id, path, content: 'PROGRAM Spare\nEND_PROGRAM\n', isModified: false });
+          expect(store().openTabs).toEqual(['file:src/lib/main.st', 'file:src/Pump.st', id]);
+          expect(store().activeFileId).toBe(id);
+          store().updateFileContent(id, 'spare edit');
+          await expect(store().saveFile(id)).resolves.toBe(true);
+          expect(readFileSync(at(path), 'utf8')).toBe('spare edit');
+        };
+
+        it('opens under the new path while the tree is still being read', async () => {
+          const finish = await openSlowly();
+          duringTreeRead(finish);
+          await store().renameEntry('src/Spare.st', 'Extra.st');
+          await expectOpenAt('src/Extra.st');
+          expect(store().loadedFiles.has('file:src/Spare.st') || existsSync(at('src/Spare.st'))).toBe(false);
+        });
+
+        it('opens under the new path after two moves, and leaves alone a new file made under the old name', async () => {
+          const finish = await openSlowly();
+          await store().renameEntry('src/Spare.st', 'Extra.st');
+          await store().moveEntry('src/Extra.st', 'src/lib');
+          await store().createFile('Spare', 'ST', 'src', 'another file');
+          store().closeTab('file:src/Spare.st');
+          await finish();
+          await expectOpenAt('src/lib/Extra.st');
+          expect(store().loadedFiles.get('file:src/Spare.st')).toMatchObject({ path: 'src/Spare.st', content: 'another file' });
+          expect(readFileSync(at('src/Spare.st'), 'utf8')).toBe('another file');
+        });
+      });
+
       it('the copy kept for a crash follows the rename at once, not after the typing delay', async () => {
         const { flushRecovery, startRecoveryPersistence } = await import('./recoveryPersistence');
         await openEdited();
