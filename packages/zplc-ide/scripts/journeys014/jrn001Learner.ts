@@ -18,7 +18,7 @@ import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { courseOrder } from '../../src/learn/course';
 import { translatePlural } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
-import { button, css, type App } from '../journeyApp';
+import { button, css, NotPossible, notPossible, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey, JourneyContext } from '../journeys';
 import { holdPushButton, plantFacts } from '../journeys/plantSupport';
@@ -46,12 +46,13 @@ const welcome = (key: string) => button(say(key), 'contains');
 /** The picture and measurements of a step (or of a moment within it), under ZPLC_JOURNEY_CAPTURE. */
 const shot = (app: App, step: number | string, label: string) => stepShot(app, 1, step, label);
 
-/** Runs one step, then takes its picture; a failure names the step. */
-async function step(app: App, number: number, what: string, run: () => Promise<void>): Promise<void> {
+/** Runs one step, then takes its picture; a failure names the step, and a step that is not possible here stays not possible. */
+export async function step(app: App, number: number, what: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (error) {
-    throw new Error(`Step ${number}: ${what}: ${error instanceof Error ? error.message : String(error)}`);
+    const message = `Step ${number}: ${what}: ${error instanceof Error ? error.message : String(error)}`;
+    throw error instanceof NotPossible ? new NotPossible(message) : new Error(message);
   }
   await shot(app, number, what);
 }
@@ -335,6 +336,9 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     check(14, (await editorText(app)).includes('PROGRAM BeltToSensor'), 'the program is not beside the plant.');
     const view = named('button', say('plant.panel.view3d'));
     check(14, await app.eval<boolean>(`${view}?.getAttribute('aria-pressed') === 'true'`), 'the 3D view is not the one shown.');
+    // asked here and not at the start, so the steps before it are measured on every system (a skip only where run-journeys.ts lists it)
+    if (!(await app.eval<boolean>(`Boolean(document.createElement('canvas').getContext('webgl2'))`)))
+      notPossible('the window has no WebGL 2, so the 3D view cannot draw; steps 3 to 13 passed, 14 to 17 were not measured');
     await app.until(
       'the 3D view to draw',
       async () =>
