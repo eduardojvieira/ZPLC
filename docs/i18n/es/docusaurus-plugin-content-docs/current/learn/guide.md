@@ -41,6 +41,8 @@ Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra
 
 **Disposición de la lección** (menú Ver y paleta de comandos) vuelve a preparar el entorno de trabajo de este modo en cualquier momento. **Volver a leer**, en la guía, devuelve la página de lectura.
 
+Cuando una lección se abre en la actividad Aprender, ZPLC oculta la barra lateral principal, salvo cuando la ventana mide 1100 píxeles de ancho o menos o el editor está maximizado; la barra de actividades la vuelve a abrir, y al salir de la lección vuelve a mostrarse, salvo que usted la haya mostrado u ocultado desde entonces. Este ocultamiento no se guarda como una elección suya.
+
 ## Qué muestra la guía
 
 {/* capture-pending: screens/guide-es.png (U3-D2) */}
