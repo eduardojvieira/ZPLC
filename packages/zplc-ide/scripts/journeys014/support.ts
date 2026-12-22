@@ -26,13 +26,16 @@ export async function runFromPalette(app: App, command: string, title: string): 
  * needs no module of the development server, so it runs on a packaged app too. Monaco renders only the lines in view, so it
  * refuses an editor whose lines reach the bottom of its view or whose first line is a line or more below its top (only the
  * editor's padding may sit above it), and an editor with a folded region (Monaco's collapsed-fold marker): a longer text would
- * be read short. A text that changes within 300 ms (an editor still being laid out) reads as ''.
+ * be read short. A text that changes within 300 ms (an editor still being laid out) reads as ''. The live values after a line are not
+ * its text: while a program runs, the time of a timer changes at every reading.
  */
 export const EDITOR_TEXT =
-  `(async () => { const read = () => { ` +
+  `(async () => { const written = (line) => { const copy = line.cloneNode(true); ` +
+  `for (const value of copy.querySelectorAll('[class*="inline-debug-value"]')) value.remove(); return copy.textContent; }; ` +
+  `const read = () => { ` +
   `const view = document.querySelector('.monaco-editor .monaco-scrollable-element'); if (!view) return ''; ` +
   `const lines = [...view.querySelectorAll('.view-line')].map((line) => ({ top: parseFloat(line.style.top), ` +
-  `bottom: parseFloat(line.style.top) + parseFloat(line.style.height), text: line.textContent })).sort((a, b) => a.top - b.top); ` +
+  `bottom: parseFloat(line.style.top) + parseFloat(line.style.height), text: written(line) })).sort((a, b) => a.top - b.top); ` +
   `if (view.closest('.monaco-editor').querySelector('.codicon-folding-collapsed, .inline-folded')) ` +
   `throw new Error('the editor has a folded region: its folded lines are not rendered'); ` +
   `const first = lines[0]; const last = lines[lines.length - 1]; ` +

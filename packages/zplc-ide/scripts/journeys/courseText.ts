@@ -688,7 +688,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const starter = await pressCheck(app, pressed!);
     assert(starter.kind === 'failed', `Check of the starting program says ${starter.kind}.`);
     assert(
-      starter.text.includes(`fact:count:${in2}`) && /observed fact:count:\w+ = false/.test(starter.text),
+      new RegExp(`expected fact:count:${in2} = ON at least once, and it never happened`).test(starter.failures.replaceAll('\n', ' ')),
       `The failed Check does not say that no box arrives (${in2} never true): ${starter.text}`,
     );
   });
