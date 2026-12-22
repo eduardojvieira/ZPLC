@@ -207,6 +207,27 @@ describe('recovery saver (IDE-006)', () => {
     expect(sink.calls).toEqual(['discard r src/A.st']);
   });
 
+  it('drops the entry of the old path only once the new one is kept', async () => {
+    const time = clock();
+    const sink = target();
+    let modified = [{ path: 'src/A.st', content: 'text' }];
+    const saver = createRecoverySaver({
+      target: sink.api,
+      take: () => ({ rootId: 'r', modified }),
+      schedule: time.schedule,
+      cancel: time.cancel,
+      now: time.now,
+    });
+    await saver.flush();
+    modified = [{ path: 'src/B.st', content: 'text' }];
+    sink.failWrites(true);
+    await saver.flush();
+    expect(sink.calls).toEqual(['write r src/A.st text']);
+    sink.failWrites(false);
+    await saver.flush();
+    expect(sink.calls).toEqual(['write r src/A.st text', 'write r src/B.st text', 'discard r src/A.st']);
+  });
+
   it('discards what it kept when the project closes or another opens, and writes the new project under its own id', async () => {
     const time = clock();
     const sink = target();

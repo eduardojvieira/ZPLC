@@ -90,14 +90,19 @@ export function createRecoverySaver({
     if (snapshot === null) return;
     rootId = snapshot.rootId;
     const plan = planRecovery(kept, snapshot.modified);
-    await Promise.all([
-      ...plan.write.map(async (file) => {
+    // The writes go first: after a rename the old path has the only copy of the text until the new path has one.
+    const unkept = new Set<string>();
+    await Promise.all(
+      plan.write.map(async (file) => {
         if (await target.write(snapshot.rootId, file.path, file.content)) kept.set(file.path, file.content);
+        else unkept.add(file.content);
       }),
-      ...plan.discard.map(async (path) => {
-        if (await target.discard(snapshot.rootId, path)) kept.delete(path);
+    );
+    await Promise.all(
+      plan.discard.map(async (path) => {
+        if (!unkept.has(kept.get(path)!) && (await target.discard(snapshot.rootId, path))) kept.delete(path);
       }),
-    ]);
+    );
   }
 
   /** Sends what changed now. Runs one at a time, in the order asked; never rejects. */
