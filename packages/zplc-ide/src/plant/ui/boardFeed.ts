@@ -10,6 +10,7 @@ import { getCommandState, subscribeCommandState } from '../../commands/bus';
 import { answerConfirmation, confirmAction, currentConfirmation, type ActionConfirmRequest } from '../../store/actionConfirm';
 import { guardFeed } from '../../store/feedGuard';
 import { bindIoModeLink, ioModeEndingText, setIoModeEnding, type BoardAfter, type IoModeEnding } from '../../store/ioModeStatus';
+import { useLearnUi } from '../../learn/learnUi';
 import { useIDEStore } from '../../store/useIDEStore';
 import { useNotifications } from '../../store/notifications';
 import { usePlantDocument } from '../../store/usePlantDocument';
@@ -62,6 +63,7 @@ export const endFeedForAnotherPlant = (): void => end('plant');
 async function askToStop(): Promise<boolean> {
   const asked = feed;
   if (!asked) return true;
+  if (question) return false; // it is being asked already, and one answer is enough
   const request: ActionConfirmRequest = {
     title: t('plantIo.leave.title'),
     description: t('plantIo.leave.description'),
@@ -225,7 +227,7 @@ export function feedEnded(adapter: PlantIoAdapter, result: PlantIoEnd): void {
     const text = ioModeEndingText(ending);
     const stopped = !cause && result.exit === 'CLOSED';
     const { open, active } = usePlantDocument.getState();
-    const seen = open && active;
+    const seen = open && active && !useLearnUi.getState().homeOpen; // the Learn home covers the editor area
     if (stopped && seen) announce(`${text.what} ${text.board}`);
     else if (cause || !seen)
       useNotifications.getState().report({ kind: 'feed', status: 'warning', title: text.what, detail: text.board, details: 'output' });

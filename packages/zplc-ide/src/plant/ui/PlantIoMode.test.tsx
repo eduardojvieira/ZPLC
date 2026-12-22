@@ -16,6 +16,8 @@ const { COMMAND_LIST } = await import('../../commands/registry');
 const { usePlantEditCommands } = await import('../../commands/bind/plantEdit');
 const { listIoMap } = await import('../../runtime/ioMap');
 const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
+const { mayLeavePlant } = await import('../../store/feedGuard');
+const { ActionConfirmHost } = await import('../../components/ActionConfirmHost');
 const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { menuCommands } = await import('../../commands/menuEntry');
@@ -421,6 +423,33 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       expect(announcementsSnapshot().polite).toMatchObject({ seq: 1, message: words });
       expect(r.board.state.exits).toBe(1);
     });
+
+  it('LNK-008 a second way to leave does not hide the open question, which still goes away when the mode ends by itself', async () => {
+    hardware();
+    const r = rig();
+    const { user } = dom.render(
+      <>
+        <ActionConfirmHost />
+        <Harness deps={r.deps} core={makeCore()} />
+      </>,
+    );
+    await user.click(dom.screen.getByRole('button', { name: feed() }));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
+    await dom.screen.findByRole('checkbox', { name: dom.t('plant.ioMode.mirror') });
+    const answers: boolean[] = [];
+    dom.act(() => void mayLeavePlant().then((yes) => answers.push(yes)));
+    await dom.screen.findByRole('alertdialog');
+    dom.act(() => void mayLeavePlant().then((yes) => answers.push(yes)));
+    await settle(20);
+    expect([answers, r.board.state.exits]).toEqual([[false], 0]);
+    expect(dom.screen.getByRole('alertdialog')).toBeTruthy();
+    dom.act(() => {
+      r.board.raiseExit('TIMEOUT');
+    });
+    await settle(20);
+    expect(dom.screen.queryByRole('alertdialog')).toBeNull();
+    expect([answers, r.board.state.exits]).toEqual([[false, false], 0]);
+  });
 
   it('FND-002 the feed command stays person-only: the binding refuses it outside hardware mode', () => {
     resetCommandsForTest();
