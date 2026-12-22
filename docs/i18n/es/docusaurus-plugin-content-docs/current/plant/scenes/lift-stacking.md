@@ -3,12 +3,14 @@ title: 'Elevador con apilado'
 sidebar_label: 'Elevador con apilado'
 description: 'La escena lift-stacking: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Elevador con apilado
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/lift-stacking. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
 
 Reúna hasta cinco piezas en una caja con un elevador. Una caja espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro de la caja, y la caja llena se baja y sale.
 

@@ -3,7 +3,7 @@ title: "Module 6: Feedback, faults and interlocks"
 sidebar_label: "Module 6"
 description: "The lessons of module 6 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 6: Feedback, faults and interlocks

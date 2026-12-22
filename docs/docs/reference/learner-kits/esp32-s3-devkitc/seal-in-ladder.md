@@ -3,7 +3,7 @@ title: "Wiring: Seal-in in Ladder: a motor that holds itself on on ESP32-S3-DevK
 sidebar_label: "seal-in-ladder"
 description: "How to wire the lesson seal-in-ladder on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Seal-in in Ladder: a motor that holds itself on on ESP32-S3-DevKitC-1 (N8R8)

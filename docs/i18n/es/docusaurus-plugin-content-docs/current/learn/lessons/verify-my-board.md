@@ -3,12 +3,14 @@ title: "Verificar mi placa"
 sidebar_label: "verify-my-board"
 description: "La lección verify-my-board: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Verificar mi placa
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/verify-my-board. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea un pulsador.
 

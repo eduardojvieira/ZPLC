@@ -3,12 +3,14 @@ title: "Sort by identity code"
 sidebar_label: "plant-vision-sorting"
 description: "The lesson plant-vision-sorting: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by identity code
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-vision-sorting. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Read the code of each item that the vision sensor sees and swing a diverter arm so that code 2 items leave on the side belt.
 

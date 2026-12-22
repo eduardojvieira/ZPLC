@@ -3,12 +3,14 @@ title: "Escriba un parpadeador en texto estructurado"
 sidebar_label: "blink-structured-text"
 description: "La lección blink-structured-text: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escriba un parpadeador en texto estructurado
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/blink-structured-text. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Construya un parpadeador con un temporizador TON y una variable de memoria, y haga que funcione solo mientras una entrada de habilitación está en ON.
 

@@ -3,12 +3,14 @@ title: "Escriba una función que mantiene una consigna dentro de su rango"
 sidebar_label: "st-user-function"
 description: "La lección st-user-function: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escriba una función que mantiene una consigna dentro de su rango
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-user-function. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Escriba una función propia y llámela para las dos zonas de un horno, de modo que cada zona reciba una consigna dentro de su rango.
 

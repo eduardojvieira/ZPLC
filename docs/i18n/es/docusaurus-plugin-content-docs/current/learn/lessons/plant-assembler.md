@@ -3,12 +3,14 @@ title: "Ensamblar tapas y bases"
 sidebar_label: "plant-assembler"
 description: "La lección plant-assembler: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamblar tapas y bases
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, colóquela sobre una base en otra cinta y repita tres veces.
 

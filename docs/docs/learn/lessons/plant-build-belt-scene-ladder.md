@@ -3,12 +3,14 @@ title: "Build a belt scene from the empty floor"
 sidebar_label: "plant-build-belt-scene-ladder"
 description: "The lesson plant-build-belt-scene-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Build a belt scene from the empty floor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-build-belt-scene-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Open the Scene editor on an empty floor, place a belt, an emitter, a sensor and a start button with the names the lesson gives, bind their signals in the plant map and write the program that runs on them.
 

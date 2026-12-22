@@ -3,7 +3,7 @@ title: "Cableado: Contar pulsos en escalera: un CTU cuenta los flancos por sí m
 sidebar_label: "edge-counter-pulses-ladder"
 description: "Cómo cablear la lección edge-counter-pulses-ladder en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo en ESP32-S3-DevKitC-1 (N8R8)

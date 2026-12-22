@@ -3,7 +3,7 @@ title: "Wiring: Verify my board on Raspberry Pi Pico (RP2040)"
 sidebar_label: "verify-my-board"
 description: "How to wire the lesson verify-my-board on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Verify my board on Raspberry Pi Pico (RP2040)

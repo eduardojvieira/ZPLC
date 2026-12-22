@@ -3,12 +3,14 @@ title: "Latching an alarm: set and reset, and which one wins"
 sidebar_label: "set-reset-alarm-latch"
 description: "The lesson set-reset-alarm-latch: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latching an alarm: set and reset, and which one wins
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep a fault in memory with the SR and RS blocks and see what each one does when the fault and the acknowledge arrive together.
 

@@ -3,12 +3,14 @@ title: "Counting pulses in Ladder: a CTU counts the edges itself"
 sidebar_label: "edge-counter-pulses-ladder"
 description: "The lesson edge-counter-pulses-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counting pulses in Ladder: a CTU counts the edges itself
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/edge-counter-pulses-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Place a CTU in a rung so that CountReached turns on at the third rising edge of a pulse input and Reset clears the count.
 

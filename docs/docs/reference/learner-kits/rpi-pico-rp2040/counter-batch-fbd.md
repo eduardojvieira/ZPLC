@@ -3,7 +3,7 @@ title: "Wiring: Counters in Function Block Diagram: count parts to a batch on Ra
 sidebar_label: "counter-batch-fbd"
 description: "How to wire the lesson counter-batch-fbd on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Counters in Function Block Diagram: count parts to a batch on Raspberry Pi Pico (RP2040)

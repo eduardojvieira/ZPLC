@@ -488,14 +488,14 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
-      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 48 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
+      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 69 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
     }
   ],
   "PUB-004": [
     {
       "kind": "gate",
-      "ref": "docs/src/components/LandingPage/captures.js",
-      "note": "The capture run on C (the plant in motion and the other pictures of the landing page), then the files and checksums of 2.1.0, which exist only when the owner publishes. The text is in both languages (landing_page.test.ts) and the build fails on a broken link (docusaurus.config.js)."
+      "ref": "tools/docs/check-site-pages.ts",
+      "note": "The capture run on C (the plant in motion and the other pictures of the landing page), then the files and checksums of 2.1.0, which exist only when the owner publishes. What the pages say and offer is checked on the built site in every language (landing_page.test.ts tries the rules) and the build fails on a broken link (docusaurus.config.js)."
     }
   ],
   "PUB-005": [

@@ -3,7 +3,7 @@ title: "Cableado: Escalado analógico: de cuentas en bruto a un porcentaje en Ra
 sidebar_label: "analog-scaling-integer"
 description: "Cómo cablear la lección analog-scaling-integer en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Escalado analógico: de cuentas en bruto a un porcentaje en Raspberry Pi Pico (RP2040)

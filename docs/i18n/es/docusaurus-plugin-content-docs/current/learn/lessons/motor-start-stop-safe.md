@@ -3,12 +3,14 @@ title: "Arranque y parada seguros"
 sidebar_label: "motor-start-stop-safe"
 description: "La lección motor-start-stop-safe: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Arranque y parada seguros
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/motor-start-stop-safe. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Recorra un motor con autorretención, parada y protección por sobrecarga usando el ejemplo Motor Start Stop.
 

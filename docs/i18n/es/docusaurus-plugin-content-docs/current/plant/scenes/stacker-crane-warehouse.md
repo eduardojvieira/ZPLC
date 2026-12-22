@@ -3,12 +3,14 @@ title: 'Almacén con transelevador'
 sidebar_label: 'Almacén con transelevador'
 description: 'La escena stacker-crane-warehouse: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Almacén con transelevador
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/stacker-crane-warehouse. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/stacker-crane-warehouse.png (SR-18) */}
 
 Almacene en las celdas de un estante, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.
 

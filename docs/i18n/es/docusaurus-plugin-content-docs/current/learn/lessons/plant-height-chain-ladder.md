@@ -3,12 +3,14 @@ title: "Clasificar por altura, transferencia de cadenas en diagrama de escalera"
 sidebar_label: "plant-height-chain-ladder"
 description: "La lección plant-height-chain-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por altura, transferencia de cadenas en diagrama de escalera
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-height-chain-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que la caja llegue a la transferencia de cadenas y envíela de frente, a la derecha o a la izquierda.
 

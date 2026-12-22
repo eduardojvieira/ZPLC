@@ -3,7 +3,7 @@ title: "Módulo 0: Primeros pasos: un recorrido por ZPLC, la simulación y, para
 sidebar_label: "Módulo 0"
 description: "Las lecciones del módulo 0 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 0: Primeros pasos: un recorrido por ZPLC, la simulación y, para hardware, la verificación de su placa

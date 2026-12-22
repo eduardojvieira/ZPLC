@@ -26,7 +26,7 @@ It is the whole chain that CI splits over two workflows: the generators in `--ch
 
 - **`bun test ./tools/docs`** holds the tests of the generators and of the checks, among them the configuration fragments, the screenshot manifest and the claims about capabilities (`check_capability_claims.ts`).
 - **The `docs-and-truth` job** of `.github/workflows/ci.yml` runs these in order:
-  1. `python3 tools/docs/validate_docs_pages.py` refuses a page that ends mid-sentence, a page that is not in the sidebar, and an English page whose Spanish twin has a different structure (or the reverse).
+  1. `python3 tools/docs/validate_docs_pages.py` refuses a page that ends mid-sentence, a page that the sidebar neither lists nor leads to by links, and an English page whose Spanish twin has a different structure (or the reverse).
   2. The `--check` mode of the generators for the known limits, the function reference, the source references and the language reference: a generated page that differs from what its generator writes fails.
   3. `bun tools/docs/check_doc_claims.ts` checks that the files, commands and options a page names exist.
   4. `bun tools/docs/check-docs-samples.ts` compiles each `runnable` sample and runs the ones that state a result.

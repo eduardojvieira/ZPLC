@@ -3,12 +3,14 @@ title: 'Merge two lines'
 sidebar_label: 'Merge two lines'
 description: 'The scene merge-lines: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Merge two lines
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
 Two feeder lines each load three boxes and meet at one merge zone. The program grants the zone to one line at a time, line A first. A grant ends when its box has left the zone.
 

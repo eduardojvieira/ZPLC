@@ -3,12 +3,14 @@ title: "Your first blink in simulation"
 sidebar_label: "first-blink-simulation"
 description: "The lesson first-blink-simulation: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Your first blink in simulation
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/first-blink-simulation. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Make a simulated lamp turn on and off every half second by changing one number, then see the result in the trace.
 

@@ -3,12 +3,14 @@ title: 'Three-level lifts'
 sidebar_label: 'Three-level lifts'
 description: 'The scene three-level-lifts: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three-level lifts
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/three-level-lifts. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/three-level-lifts.png (SR-18) */}
 
 Move five boxes from level 1 to level 3 with two lifts and the belts between them. Lift A takes a box from the infeed to level 2, a transfer belt carries it to lift B, and lift B raises it to the outfeed at level 3. An emergency stop halts the line.
 

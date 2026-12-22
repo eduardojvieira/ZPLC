@@ -3,7 +3,7 @@ title: "Módulo 17: Estaciones: varias máquinas que trabajan como una"
 sidebar_label: "Módulo 17"
 description: "Las lecciones del módulo 17 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 17: Estaciones: varias máquinas que trabajan como una

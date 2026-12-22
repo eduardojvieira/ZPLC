@@ -3,12 +3,14 @@ title: "A sequence in Sequential Function Chart: fill, then mix"
 sidebar_label: "sfc-fill-mix-sequence"
 description: "The lesson sfc-fill-mix-sequence: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A sequence in Sequential Function Chart: fill, then mix
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/sfc-fill-mix-sequence. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Complete a Sequential Function Chart with three steps by adding the missing timed transition, and check that the valve and the mixer never run together.
 

@@ -3,7 +3,7 @@ title: "Cableado: Ciclo de escaneo y memoria de un ciclo en Raspberry Pi Pico (R
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "Cómo cablear la lección scan-cycle-one-scan-memory en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Ciclo de escaneo y memoria de un ciclo en Raspberry Pi Pico (RP2040)

@@ -3,12 +3,14 @@ title: 'Stacker-crane warehouse'
 sidebar_label: 'Stacker-crane warehouse'
 description: 'The scene stacker-crane-warehouse: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Stacker-crane warehouse
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/stacker-crane-warehouse. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/stacker-crane-warehouse.png (SR-18) */}
 
 Store boxes from an infeed belt in the cells of a rack with a stacker crane, and bring the box of a cell to the outfeed belt when its request button is pressed.
 

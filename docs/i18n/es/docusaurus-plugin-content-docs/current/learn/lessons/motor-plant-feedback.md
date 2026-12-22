@@ -3,12 +3,14 @@ title: "Orden, realimentación y velocidad"
 sidebar_label: "motor-plant-feedback"
 description: "La lección motor-plant-feedback: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Orden, realimentación y velocidad
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/motor-plant-feedback. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Separe la orden del motor de la confirmación de marcha usando la planta Motor Plant.
 

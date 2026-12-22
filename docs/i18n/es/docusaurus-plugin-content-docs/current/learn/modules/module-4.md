@@ -3,7 +3,7 @@ title: "Módulo 4: Datos: tipos, aritmética, comparación y escalado analógico
 sidebar_label: "Módulo 4"
 description: "Las lecciones del módulo 4 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 4: Datos: tipos, aritmética, comparación y escalado analógico

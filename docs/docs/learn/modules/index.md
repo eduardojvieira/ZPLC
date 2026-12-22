@@ -3,7 +3,7 @@ title: "Course modules"
 sidebar_label: "Course modules"
 description: "Every module of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Course modules

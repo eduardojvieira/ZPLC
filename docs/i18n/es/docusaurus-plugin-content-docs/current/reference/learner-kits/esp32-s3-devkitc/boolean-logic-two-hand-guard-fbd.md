@@ -3,7 +3,7 @@ title: "Cableado: Diagrama de bloques de función: un mando a dos manos con prot
 sidebar_label: "boolean-logic-two-hand-guard-fbd"
 description: "Cómo cablear la lección boolean-logic-two-hand-guard-fbd en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Diagrama de bloques de función: un mando a dos manos con protección en ESP32-S3-DevKitC-1 (N8R8)

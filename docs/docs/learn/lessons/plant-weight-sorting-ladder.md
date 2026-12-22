@@ -3,12 +3,14 @@ title: "Sort by weight in Ladder"
 sidebar_label: "plant-weight-sorting-ladder"
 description: "The lesson plant-weight-sorting-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by weight in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-weight-sorting-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Compare the reading of a scale with a limit and send heavy boxes to the side belt and light boxes straight on.
 

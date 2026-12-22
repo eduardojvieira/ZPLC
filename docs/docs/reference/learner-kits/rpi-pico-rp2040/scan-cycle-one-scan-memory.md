@@ -3,7 +3,7 @@ title: "Wiring: Scan cycle and one-scan memory on Raspberry Pi Pico (RP2040)"
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "How to wire the lesson scan-cycle-one-scan-memory on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Scan cycle and one-scan memory on Raspberry Pi Pico (RP2040)

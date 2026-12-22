@@ -3,7 +3,7 @@ title: "Cableado: Lista de instrucciones: el resultado actual y el orden de las 
 sidebar_label: "instruction-list-door-alarm"
 description: "Cómo cablear la lección instruction-list-door-alarm en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Lista de instrucciones: el resultado actual y el orden de las instrucciones en ESP32-S3-DevKitC-1 (N8R8)

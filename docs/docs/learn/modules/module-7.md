@@ -3,7 +3,7 @@ title: "Module 7: Structuring programs: functions, function blocks, structures, 
 sidebar_label: "Module 7"
 description: "The lessons of module 7 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 7: Structuring programs: functions, function blocks, structures, arrays, tasks

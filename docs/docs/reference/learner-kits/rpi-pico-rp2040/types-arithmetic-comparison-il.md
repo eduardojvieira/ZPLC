@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: arithmetic, comparison and a jump on a rising 
 sidebar_label: "types-arithmetic-comparison-il"
 description: "How to wire the lesson types-arithmetic-comparison-il on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: arithmetic, comparison and a jump on a rising edge on Raspberry Pi Pico (RP2040)

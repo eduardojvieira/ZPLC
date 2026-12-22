@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import {
   applyAllowlist,
@@ -11,6 +13,7 @@ import {
   numberOf,
   registryErrors,
   sentencesOf,
+  surfaces,
   unreleasedSection,
   type Finding,
   type Registry,
@@ -24,6 +27,27 @@ const real = loadTruth();
 const truth = (change: Partial<Truth> = {}): Truth => ({ ...real, ...change });
 const findings = (sentence: string, using: Truth = real, rules: Registry = registry) => checkSentence('p.md', 1, sentence, rules, using);
 const ids = (sentence: string, using: Truth = real) => findings(sentence, using).map((finding) => finding.rule);
+
+// SR-23 (spec 014): the texts of the site's own pages may live in any file of docs/src, one for each language, and stay public text.
+it('reads every source of the site, wherever a language keeps its texts, and no test or type of them', () => {
+  const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'claim-surfaces-'));
+  try {
+    for (const pages of ['docs/docs', 'docs/i18n/es/docusaurus-plugin-content-docs/current'])
+      mkdirSync(join(root, pages), { recursive: true });
+    for (const name of ['pages/index.js', 'components/Landing/texts/pt.js', 'data/words.json', 'components/Landing/a.test.js', 'x.d.ts']) {
+      mkdirSync(dirname(join(root, 'docs/src', name)), { recursive: true });
+      writeFileSync(join(root, 'docs/src', name), "'ZPLC is certified.'");
+    }
+    const site = surfaces(root).filter((surface) => surface.kind === 'site');
+    expect(site.map((surface) => surface.file).sort()).toEqual([
+      'docs/src/components/Landing/texts/pt.js',
+      'docs/src/data/words.json',
+      'docs/src/pages/index.js',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 describe('capability claims: what the public text says ZPLC can do is backed by a check (DOC-012)', () => {
   it('reads sentences across wrapped lines, and leaves out code, front matter and generated blocks', () => {

@@ -3,7 +3,7 @@ title: "Plantas de las lecciones"
 sidebar_label: "Plantas de las lecciones"
 description: "Las plantas simuladas que las lecciones conectan a su programa, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Plantas de las lecciones

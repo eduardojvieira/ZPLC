@@ -3,12 +3,14 @@ title: "Keep alarms in the bits of a WORD"
 sidebar_label: "st-bits-and-words"
 description: "The lesson st-bits-and-words: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Keep alarms in the bits of a WORD
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-bits-and-words. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep the alarms of a compressor room in one status word, so that three outputs read it and one button clears part of it.
 

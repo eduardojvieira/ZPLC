@@ -158,7 +158,7 @@ bun run check:docs         # generate, check and build English and Spanish, abou
 ```
 
 `check:docs` regenerates the reference pages from the C headers and the board
-manifest, fails on a page that stops mid-sentence, is missing from the sidebar, has
+manifest, fails on a page that stops mid-sentence, that the sidebar neither lists nor leads to, that has
 no twin in the other language or a twin of a different structure, fails on a name
 that the source does not have and on a sentence that states a capability that no
 executed check backs, compiles every code sample whose fence says `runnable` (and

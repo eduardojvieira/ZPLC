@@ -3,7 +3,7 @@ title: "Wiring: On-delay and off-delay in Ladder: timers as blocks in a rung on 
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "How to wire the lesson timers-on-delay-off-delay-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: On-delay and off-delay in Ladder: timers as blocks in a rung on Raspberry Pi Pico (RP2040)

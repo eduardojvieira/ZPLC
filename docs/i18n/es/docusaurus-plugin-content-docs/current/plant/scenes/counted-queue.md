@@ -3,12 +3,14 @@ title: 'Cola contada'
 sidebar_label: 'Cola contada'
 description: 'La escena counted-queue: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cola contada
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/counted-queue. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/counted-queue.png (SR-18) */}
 
 Envíe tres cajas una tras otra y deténgase cuando las tres hayan salido de la cinta. Cada caja siguiente sale cuando la anterior dejó el emisor. Un contador lleva el total.
 

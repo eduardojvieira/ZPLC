@@ -1,12 +1,8 @@
-// The download page of the site (docs/src/pages/download.js): it offers the installer of the visitor's system with the
-// file names the release pipeline writes, and the landing page sends its download button there.
-import { describe, expect, mock, test } from 'bun:test';
+// What the download page of the site offers a visitor: the installer of their system, with the file names the release pipeline writes.
+// What the page itself must show is held on the built site (check-site-pages.ts, landing_page.test.ts).
+import { describe, expect, test } from 'bun:test';
 import { installerName } from '../ci/release/verify-installers';
 import { SYSTEMS, detectSystem, featuredSystems, fileName } from '../../docs/src/components/DownloadPage/downloads.js';
-
-// content.js imports a hook that only the Docusaurus bundler resolves; the text itself needs none of it
-mock.module('@docusaurus/useDocusaurusContext', () => ({ default: () => ({ i18n: { currentLocale: 'en' } }) }));
-const { getLandingPageContent } = await import('../../docs/src/components/LandingPage/content.js');
 
 const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
@@ -54,29 +50,5 @@ describe('featuredSystems', () => {
     expect(featuredSystems({ os: 'windows', arch: 'arm64' }).map((system) => system.key)).toEqual(['win-arm64']);
     expect(featuredSystems({ os: 'macos', arch: null }).map((system) => system.key)).toEqual(['mac-arm64', 'mac-x64']);
     expect(featuredSystems(null)).toEqual([]);
-  });
-});
-
-describe('the text of the download page', () => {
-  const keys = (value: unknown, prefix = ''): string[] =>
-    value !== null && typeof value === 'object'
-      ? Object.entries(value).flatMap(([key, inner]) => keys(inner, `${prefix}${key}.`))
-      : [prefix.slice(0, -1)];
-
-  test('has the same entries in English and in Spanish, and a label for every system and format', () => {
-    const english = getLandingPageContent('en').download;
-    const spanish = getLandingPageContent('es').download;
-    expect(keys(spanish)).toEqual(keys(english));
-    for (const system of SYSTEMS) {
-      expect(english.systems[system.key]).toBeTruthy();
-      for (const format of system.formats) expect(english.formats[format]).toBeTruthy();
-    }
-  });
-
-  test('is where the download button of the landing page leads, in both languages', () => {
-    for (const locale of ['en', 'es']) {
-      const build = getLandingPageContent(locale).paths.build;
-      expect({ locale, to: build.to, href: build.href }).toEqual({ locale, to: '/download', href: undefined });
-    }
   });
 });

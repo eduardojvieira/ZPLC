@@ -3,7 +3,7 @@ title: "Módulo 18: Máquinas seguras y diagnosticables: enclavamientos, manual 
 sidebar_label: "Módulo 18"
 description: "Las lecciones del módulo 18 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 18: Máquinas seguras y diagnosticables: enclavamientos, manual y automático, y fallas

@@ -3,12 +3,14 @@ title: "Un pulso de duración fija con TP"
 sidebar_label: "timer-pulse-tp"
 description: "La lección timer-pulse-tp: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Un pulso de duración fija con TP
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timer-pulse-tp. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Encienda una bomba de lubricación durante un tiempo fijo con una pulsación, por mucho que se mantenga el pulsador y haga lo que haga la protección después.
 

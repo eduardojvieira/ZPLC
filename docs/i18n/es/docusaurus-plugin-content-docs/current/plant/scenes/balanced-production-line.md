@@ -3,12 +3,14 @@ title: 'Línea de producción balanceada'
 sidebar_label: 'Línea de producción balanceada'
 description: 'La escena balanced-production-line: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Línea de producción balanceada
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/balanced-production-line. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
 
 Produzca la misma cantidad de tapas y de bases con dos centros de maquinado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
 

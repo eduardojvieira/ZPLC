@@ -3,12 +3,14 @@ title: "Bloques de comparación y de cálculo en escalera: una alarma de tanque 
 sidebar_label: "ld-compare-math"
 description: "La lección ld-compare-math: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-compare-math. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Use bloques de comparación como condiciones y bloques matemáticos como cálculos en escalera, y proteja una división para que un divisor en cero nunca llegue a ella.
 

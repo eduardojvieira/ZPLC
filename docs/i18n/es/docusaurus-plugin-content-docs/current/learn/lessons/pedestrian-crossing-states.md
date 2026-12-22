@@ -3,12 +3,14 @@ title: "Cruce peatonal y estados seguros"
 sidebar_label: "pedestrian-crossing-states"
 description: "La lección pedestrian-crossing-states: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cruce peatonal y estados seguros
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pedestrian-crossing-states. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Recorra los estados de un cruce peatonal con salidas para vehículos y peatones coherentes entre sí.
 
