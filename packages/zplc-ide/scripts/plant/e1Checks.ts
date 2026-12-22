@@ -425,6 +425,37 @@ export async function colourRecords(
   return { records, frames };
 }
 
+/**
+ * Phrases that name the colour of a part, not of an item: the yellow base of an emergency stop is its `safety` enclosure, which
+ * src/plant/view/look.ts draws yellow (0xeab308). They are left out before the item words are read.
+ */
+const PART_COLOURS: readonly RegExp[] = [/emergency stop on a yellow base/gi, /paro de emergencia rojo tipo hongo sobre base amarilla/gi];
+
+/** The colour words the lessons and scenes name for items ("red workpiece", "pieza azul", `"accepts": "blue"`), in English. */
+export function colourWords(texts: readonly string[]): string[] {
+  const en = 'red|blue|green|yellow|orange|white|black|grey|gray|purple|brown|pink|violet|cyan|amber';
+  const es: Record<string, string> = {
+    roj: 'red',
+    azul: 'blue',
+    verde: 'green',
+    amarill: 'yellow',
+    blanc: 'white',
+    negr: 'black',
+    gris: 'grey',
+    naranj: 'orange',
+  };
+  const words = new Set<string>();
+  const noun = 'workpieces?|box(?:es)?|items?|parts?|lids?|bases?|crates?|cartons?|ones|pieces?';
+  for (const text of texts.map((t) => PART_COLOURS.reduce((rest, phrase) => rest.replace(phrase, ''), t))) {
+    for (const m of text.matchAll(new RegExp(`\\b(${en})(?: and (${en}))? (?:${noun})\\b`, 'gi')))
+      for (const w of [m[1], m[2]]) if (w) words.add(w.toLowerCase());
+    for (const m of text.matchAll(new RegExp(`"(?:colour|accepts|target)"\\s*:\\s*"(${en})"`, 'gi'))) words.add(m[1]!.toLowerCase());
+    for (const m of text.matchAll(/\b(?:piezas?|cajas?|tapas?|bases?) (roj|azul|verde|amarill|blanc|negr|gris|naranj)\w*/gi))
+      words.add(es[m[1]!.toLowerCase()]!);
+  }
+  return [...words].sort();
+}
+
 const hueDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 /** About the same hue, lightness and colourfulness (checks.ts): a grey is not a blue, whatever its computed hue. */
 const alike = (p: { h: number; s: number; l: number }, n: { h: number; s: number; l: number }) =>

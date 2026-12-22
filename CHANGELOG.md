@@ -26,7 +26,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 - A lesson no longer opens with an empty Learn sidebar beside the editor: the primary sidebar is hidden while the lesson is
   open on the Learn activity, so the program and the plant get its width; the activity rail still opens it, and it comes
-  back when you leave the lesson. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
+  back when you leave the lesson, unless you changed it yourself. This hide is not saved: the next start shows the sidebar
+  as you last set it. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
 - In a narrow primary sidebar the Plant view wraps its signals table and the buttons of each part, a search result shows
   its whole line instead of ending in "…", the names of the schematic no longer cover each other, and the Watch addresses
   are readable in the light theme.
@@ -177,8 +178,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
   configured. In 2.0 it was the **Agent** tab of the panel under the editor.
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
-- A long project name at the head of the Project view wraps instead of ending in "...", and in Spanish the Output and
-  Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
+- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...", and in
+  Spanish the Output and Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
 - Every dialog has one left edge: the title, the intro, the fields, the tables, the lists and the buttons of **New
   project**, **Deploy**, the unsaved-changes question and **Keyboard shortcuts** start on the same line, none on the
   border. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
