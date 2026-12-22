@@ -26,6 +26,7 @@ const sidebars = {
       label: 'Start here',
       collapsed: false,
       items: [
+        'index',
         'getting-started/index',
         'getting-started/install',
         'platform-overview/index',

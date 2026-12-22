@@ -78,6 +78,27 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
     expect(ids(await sidebar()).filter((id) => id.startsWith('plant/') && !own.includes(id))).toEqual([]);
   });
 
+  it('answers /docs/ with a page that is the first of the sidebar and leads each kind of reader to a page (SR-20)', async () => {
+    expect(ids(await sidebar())[0]).toBe('index');
+    for (const base of [EN_DIR, ES_DIR]) {
+      const page = text(`${base}/index.md`);
+      expect(page).toMatch(/^slug: \/$/m);
+      for (const start of [
+        'getting-started/index.md',
+        'learn/index.md',
+        'tutorials/blink-without-hardware.md',
+        'plant/index.md',
+        'tutorials/first-board.md',
+        'release-notes/index.md',
+        'learn/educators.md',
+        'reference/index.md',
+        'contributing/index.md',
+        'safety-and-limitations.md',
+      ])
+        expect({ base, start, linked: page.includes(`](./${start})`) }).toEqual({ base, start, linked: true });
+    }
+  });
+
   // SR-07 (spec 014): the course, scene and wiring pages, some two hundred, are not items of the sidebar. They show it, no page hides
   // itself from search engines, and the validator holds that links lead to each from a page of the sidebar (the cases below).
   it('lists every published page once or shows the sidebar beside it, hides none, and lists only pages of both languages', async () => {
