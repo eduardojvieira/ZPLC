@@ -40,6 +40,8 @@ export function createFakeBoard(options: FakeBoardOptions = {}) {
   const listeners = new Set<(event: PlantExitEvent) => void>();
   const state = {
     active: false,
+    /** How many times it was told to leave the mode. */
+    exits: 0,
     mirror: false,
     plantId: 0,
     seq: undefined as number | undefined,
@@ -155,6 +157,7 @@ export function createFakeBoard(options: FakeBoardOptions = {}) {
       return answer;
     },
     async exit() {
+      state.exits++;
       if (!state.active) throw refuse('STATE', 'plant I/O mode is not active');
       state.active = false;
       state.mirror = false;
