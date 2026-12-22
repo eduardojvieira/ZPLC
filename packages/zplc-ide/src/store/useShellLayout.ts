@@ -160,7 +160,17 @@ export const useShellLayout = create<ShellState & MaximiseState & ShellActions>(
   togglePrimary: () => set((state) => primaryTo(!state.primaryVisible)(state)),
   toggleSecondary: () => set((state) => ({ secondaryVisible: !state.secondaryVisible })),
   hidePrimaryForLesson: () => set((state) => (state.primaryVisible ? { primaryVisible: false, lessonHidPrimary: true } : state)),
-  showPrimaryAfterLesson: () => set((state) => (state.lessonHidPrimary ? { primaryVisible: true, lessonHidPrimary: false } : state)),
+  showPrimaryAfterLesson: () =>
+    set((state) =>
+      state.lessonHidPrimary
+        ? {
+            primaryVisible: true,
+            lessonHidPrimary: false,
+            // left while maximised: what Restore returns to was taken with the lesson's hide
+            restoreTo: state.restoreTo && { ...state.restoreTo, primaryVisible: true },
+          }
+        : state,
+    ),
   reset: () => set({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false }),
 }));
 
