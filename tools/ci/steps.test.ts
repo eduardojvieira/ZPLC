@@ -1,6 +1,6 @@
 // SR-01: the pass runs its steps in order and stops at the first that fails.
 import { afterAll, describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -89,6 +89,35 @@ describe('runSteps', () => {
     if (survived) process.kill(pid, 'SIGKILL');
     expect(survived).toBe(false);
     expect(result.ok ? '' : result.message).toContain('timed out');
+  });
+
+  it.skipIf(process.platform !== 'linux')('kills what a timed out step forks while it is being killed', () => {
+    const mark = `zplc-fork-${process.pid}`;
+    // below the step's own process, a shell that leaves a new sleep behind all the time, until it is killed
+    const command = ['sh', '-c', `sh -c 'i=0; while [ $i -lt 2000 ]; do sleep 20 & i=$((i+1)); done; wait' & wait`];
+    runSteps([{ name: 'forks', command, env: { FORK_MARK: mark }, timeoutMs: 300 }], () => {});
+    const left = readdirSync('/proc').filter((pid) => {
+      try {
+        return /^\d+$/.test(pid) && readFileSync(`/proc/${pid}/environ`, 'utf8').includes(`FORK_MARK=${mark}`);
+      } catch {
+        return false;
+      }
+    });
+    for (const pid of left) process.kill(Number(pid), 'SIGKILL');
+    expect(left).toEqual([]);
+  });
+
+  it('wants the excepted failure itself from a step that must fail', () => {
+    const excepted = { journey: 'J 1', reason: 'r', failure: 'timed out' };
+    const run = (text: string, exit: number) => {
+      const code = `console.log(${JSON.stringify(text)}); process.exit(${exit})`;
+      return runSteps([step(trailFile('must'), 'x', code, { requirePass: true, excepted, mustFail: true })], () => {});
+    };
+    expect(run('FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: it timed out', 1)).toEqual({ ok: true });
+    const passed = run('PASS         J 1 (blinky, 3.1s)', 0);
+    expect(passed).toMatchObject({ ok: false });
+    expect(passed.ok ? '' : passed.message).toContain('P3');
+    expect(run('FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: other', 1)).toMatchObject({ ok: false });
   });
 
   it('excepts a journey only for its exact name and its expected failure', () => {

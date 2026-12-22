@@ -22,6 +22,8 @@ export interface Step {
    * `failure` in the first line of its detail. Anything else still fails the step.
    */
   excepted?: { journey: string; reason: string; failure: string };
+  /** Only the excepted failure is good, a pass is not: the run on the integration head that backs a P3 exception. */
+  mustFail?: boolean;
   /** A new HOME and ZPLC_PERSIST_ROOT, so a runtime never touches the person's own (finish.md 4.1). */
   freshHome?: boolean;
   /** The step is killed after this long. The default only ends a hang: the whole IDE suite takes hours on few cores. */
@@ -55,15 +57,22 @@ function expectedFailure({ journey, failure }: { journey: string; failure: strin
 /**
  * Kills every process that inherited the mark: what a timed out step started, however deep and in whatever process group.
  * Not `timeout(1)`: it moves the step out of the terminal's process group, and Ctrl-C would leave it running.
- * ponytail: Linux only, like the gate; a process that rewrites its environment is missed, a cgroup would hold it.
+ * The list is read again until none is left: one may fork while it is walked.
+ * ponytail: Linux only, like the gate; a process that rewrites its environment or outruns 20 passes is missed, a cgroup
+ * would hold it.
  */
 function killMarked(mark: string) {
-  for (const pid of existsSync('/proc') ? readdirSync('/proc') : []) {
-    try {
-      if (/^\d+$/.test(pid) && readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(mark))
+  let found = existsSync('/proc');
+  for (let pass = 0; found && pass < 20; pass += 1) {
+    found = false;
+    for (const pid of readdirSync('/proc')) {
+      try {
+        if (!/^\d+$/.test(pid) || !readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(mark)) continue;
+        found = true;
         process.kill(Number(pid), 'SIGKILL');
-    } catch {
-      // gone, or another user's
+      } catch {
+        // gone, or another user's
+      }
     }
   }
 }
@@ -97,6 +106,7 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
   if (timedOut) why = `timed out after ${(step.timeoutMs ?? TIMEOUT_MS) / 1000}s`;
   else if (run.error) why = run.error.message;
   else if (run.status !== 0) why = `exit ${run.status ?? run.signal}`;
+  else if (step.mustFail) why = 'it does not fail here, so the P3 exception does not hold: take it out of the plan';
   else if (step.requirePass && (!/^PASS /m.test(output) || /^FAIL /m.test(output))) why = 'no PASS line, or a FAIL line';
   else if (step.produces && !existsSync(step.produces)) why = `no ${step.produces}`;
   return { why: why && `${why} (log: ${log})\n${output.trimEnd().split('\n').slice(-20).join('\n')}` };

@@ -226,10 +226,11 @@ different hook. A clang-format outside `PATH` is named with the `CLANG_FORMAT` e
 Maintainer tools, Linux only (they need `xvfb-run` and `cmake`):
 
 - `bun run gate <plan.json>` takes each branch of the plan in order: it merges the integration branch into it in the
-  branch's worktree, runs the checks there, and only when they are green merges it into the integration worktree and
-  pushes. The first failed step stops the run. The plan format is at the top of `tools/ci/gate.ts`.
+  branch's worktree and runs the checks there. Only when they are green it builds the merge commit, pushes it, confirms
+  that `origin` holds it, and then fast-forwards the integration worktree; a refused push leaves that worktree as it was.
+  The first failed step stops the run. The plan format is at the top of `tools/ci/gate.ts`.
 - `bun run pass:uxv --worktree <integration worktree> --review <folder>` runs the capture pass into a new folder and
-  stops at the first step that fails. Run it alone on the machine.
+  stops at the first step that fails. The review folder must be inside a `.cache` folder. Run it alone on the machine.
 
 ## Make a change
 

@@ -3,7 +3,7 @@
 //   1. the integration worktree is clean, on the base and at origin's head (it is fast-forwarded when only behind); a
 //      branch the base already holds is skipped;
 //   2. the integration head is merged into the branch, in the branch's own worktree; the changed paths must be covered by
-//      the checks and hold no secret; the branch is pushed;
+//      the checks and hold no secret, nor may a commit origin does not have yet; the branch is pushed;
 //   3. the checks run there;
 //   4. only when all are green: the merge commit of the checked commit is built without touching a worktree
 //      (merge-tree, commit-tree), pushed, confirmed with `git branch -r --contains`, and only then the integration
@@ -18,14 +18,16 @@
 //                    "ideTests": ["src"], "compiler": false, "journeys": ["<journey name>"] }] }
 //
 // "base" can only be the integration branch. An empty or missing "ideTests" runs the whole IDE suite; each path is
-// relative to packages/zplc-ide. A change to packages/zplc-compiler needs "compiler": true. CLANG_FORMAT and TMPDIR come
-// from the environment.
+// relative to packages/zplc-ide and holds a test, and a changed file of that package must be under one of them. A change to
+// packages/zplc-compiler needs "compiler": true. CLANG_FORMAT and TMPDIR come from the environment.
 // finish.md P3, a journey that fails the same way on the integration head without the branch: add to the entry
-//   "p3": [{ "journey": "<full name, as in journeys>", "reason": "<evidence: head, run>", "failure": "<expected text>" }]
-// It still runs. Only that journey failing, with that text in the first line of its failure, does not stop the run.
+//   "p3": [{ "journey": "<full name, as in journeys>", "reason": "<what is known>", "failure": "<expected text>" }]
+// The gate proves it: before the checks it builds the integration worktree, at the head being merged into, and runs the
+// journey there; it must fail with that text in the first line of its failure. On the branch it still runs, and only that
+// same failure does not stop the run.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, posix, resolve } from 'node:path';
 
 import { runSteps, xvfb, type Outcome, type Step } from './steps';
 
@@ -49,6 +51,11 @@ const PROTECTED = /(^|\/)(master|main|gh-pages|zplc-2\.0-candidate|feat\/plant-s
 // a short local name: no refspec syntax, no option, no remote-tracking or full ref spelling
 const BRANCH = /^(?!(refs|remotes|origin|heads)\/|HEAD$)[A-Za-z0-9][\w./-]*$/;
 
+/** A test file, or a folder with one below it. */
+const holdsTest = (path: string) =>
+  existsSync(path) &&
+  (statSync(path).isDirectory() ? (readdirSync(path, { recursive: true }) as string[]) : [path]).some((file) => /\.test\.tsx?$/.test(file));
+
 /** What is wrong with the plan, or nothing. */
 function planProblem(plan: unknown): string | undefined {
   type Fields = Record<string, unknown>;
@@ -67,7 +74,8 @@ function planProblem(plan: unknown): string | undefined {
   for (const entry of plan.branches as unknown[]) {
     if (!object(entry)) return 'an entry of "branches" is not an object';
     const { branch, worktree, message, ideTests, compiler, journeys, p3 } = entry;
-    if (!text(branch) || !BRANCH.test(branch) || PROTECTED.test(branch))
+    // git's own rules for the rest of the name; this reads no repository
+    if (!text(branch) || !BRANCH.test(branch) || PROTECTED.test(branch) || !succeeds('.', 'check-ref-format', '--branch', branch))
       return `"branch" ${JSON.stringify(branch)} is not a work branch given by its short name`;
     const wrong = (problem: string) => `${branch}: ${problem}`;
     const unknown = unknownKey(entry, ['branch', 'worktree', 'message', 'ideTests', 'compiler', 'journeys', 'p3']);
@@ -79,7 +87,8 @@ function planProblem(plan: unknown): string | undefined {
     if (!texts(journeys)) return wrong('"journeys" must be a list of names');
     // bun takes a path that matches nothing as a filter and stays green when another one matches
     for (const path of (ideTests ?? []) as string[])
-      if (!existsSync(join(worktree as string, 'packages', 'zplc-ide', path))) return wrong(`"ideTests" path "${path}" does not exist`);
+      if (!holdsTest(join(worktree as string, 'packages', 'zplc-ide', path)))
+        return wrong(`"ideTests" path "${path}" does not exist or holds no test`);
     if (p3 !== undefined && !Array.isArray(p3)) return wrong('"p3" must be a list');
     for (const exception of (p3 ?? []) as unknown[]) {
       if (!object(exception)) return wrong('an entry of "p3" is not an object');
@@ -96,7 +105,8 @@ function planProblem(plan: unknown): string | undefined {
 
 /** The native simulation runtime built from the worktree's own sources, and the variable that points the tests at it. */
 export function nativeSim(worktree: string): { steps: Step[]; env: Record<string, string> } {
-  const build = join(worktree, 'build', 'gate-sim');
+  // absolute: cmake and the tests run in different folders
+  const build = resolve(worktree, 'build', 'gate-sim');
   const targets = ['zplc_runtime', 'zplc_loopback'];
   return {
     steps: [
@@ -107,51 +117,77 @@ export function nativeSim(worktree: string): { steps: Step[]; env: Record<string
   };
 }
 
-export function repoChecks(entry: Entry): Step[] {
-  const root = entry.worktree;
+/** What a worktree needs before a test of it runs, and the steps that run one journey there. */
+function worktreeSteps(root: string, p3: Entry['p3']) {
   const ide = join(root, 'packages', 'zplc-ide');
   const sim = nativeSim(root);
   // CI=1: a test whose binary is missing fails instead of skipping
   const test = (step: Step): Step => ({ ...step, freshHome: true, env: { CI: '1', ...sim.env, ...step.env } });
-  const compiler = join(root, 'packages', 'zplc-compiler');
-  return [
+  const build: Step[] = [
     { name: 'install', cwd: root, command: ['bun', 'install', '--frozen-lockfile'] },
     { name: 'build:compiler', cwd: root, command: ['bun', 'run', 'build:compiler'] },
     ...sim.steps,
     // does nothing when the binary is already there
     { name: 'electron:install', cwd: ide, command: ['bun', 'run', 'electron:install'] },
     { name: 'electron:compile', cwd: ide, command: ['bun', 'run', 'electron:compile'] },
+  ];
+  const journey = (name: string): Step =>
+    test({
+      name: `journey ${name}`,
+      cwd: ide,
+      command: xvfb('bun', 'run', 'smoke:journeys'),
+      env: { ZPLC_JOURNEY_ONLY: name },
+      requirePass: true,
+      excepted: p3?.find((exception) => exception.journey === name),
+    });
+  return { ide, test, build, journey };
+}
+
+/** The checks of the entry; with a P3 exception, first its proof on `integration`, the worktree at the integration head. */
+export function repoChecks(entry: Entry, integration?: string): Step[] {
+  const root = entry.worktree;
+  const { ide, test, build, journey } = worktreeSteps(root, entry.p3);
+  const compiler = join(root, 'packages', 'zplc-compiler');
+  const proof: Step[] = [];
+  if (integration && entry.p3?.length) {
+    const head = worktreeSteps(integration, entry.p3);
+    proof.push(...head.build, ...entry.p3.map((exception) => ({ ...head.journey(exception.journey), mustFail: true })));
+  }
+  return [
+    ...proof.map((step) => ({ ...step, name: `integration head: ${step.name}` })),
+    ...build,
     { name: 'typecheck', cwd: root, command: ['bun', 'run', 'typecheck'] },
     ...(entry.compiler ? [test({ name: 'compiler tests', cwd: compiler, command: ['bun', 'test'] })] : []),
     // the package's own script carries its timeout
     test({ name: 'ide tests', cwd: ide, command: ['bun', 'run', 'test', ...(entry.ideTests ?? [])] }),
-    { name: 'node guard tests', cwd: root, command: ['node', '--test', 'scripts/*.test.mjs'] },
+    // the shell expands the pattern: Node 20 does not
+    { name: 'node guard tests', cwd: root, command: ['sh', '-c', 'exec node --test scripts/*.test.mjs'] },
     test({ name: 'tools tests', cwd: root, command: ['bun', 'test', '--timeout', '30000', './tools/ci', './tools/docs'] }),
     { name: 'lint', cwd: root, command: ['bun', 'run', 'lint:ide'] },
     { name: 'format', cwd: root, command: ['bun', 'tools/ci/format.ts', '--check'] },
     test({ name: 'smoke:studio-vertical', cwd: ide, command: xvfb('bun', 'run', 'smoke:studio-vertical') }),
-    ...(entry.journeys ?? []).map((journey) =>
-      test({
-        name: `journey ${journey}`,
-        cwd: ide,
-        command: xvfb('bun', 'run', 'smoke:journeys'),
-        env: { ZPLC_JOURNEY_ONLY: journey },
-        requirePass: true,
-        excepted: entry.p3?.find((exception) => exception.journey === journey),
-      }),
-    ),
+    ...(entry.journeys ?? []).map(journey),
   ];
 }
 
-// The paths whose change some step of repoChecks tests (packages/zplc-compiler only with the entry's flag).
+// The paths outside the packages whose change some step of repoChecks tests.
 const COVERED = [
-  /^packages\/zplc-ide\//,
   /^tools\/(ci|docs)\/(?!.*\.py$)/,
   /^(docs|specs|\.github)\//,
   /\.md$/,
   /^scripts\/[^/]+\.mjs$/,
   /^([^/]+\.json|bun\.lock|\.[^/]+)$/,
 ];
+
+/** Whether a step of repoChecks tests a change of `path`; with "ideTests", an IDE path only below one of them. */
+function isCovered(path: string, { compiler, ideTests }: Entry): boolean {
+  if (COVERED.some((pattern) => pattern.test(path))) return true;
+  if (path.startsWith('packages/zplc-compiler/')) return compiler === true;
+  if (!path.startsWith('packages/zplc-ide/')) return false;
+  if (!ideTests?.length) return true;
+  const selected = ideTests.map((test) => posix.join('packages/zplc-ide', test).replace(/\/$/, ''));
+  return selected.some((test) => path === test || path.startsWith(`${test}/`));
+}
 
 class Stop extends Error {
   constructor(
@@ -237,7 +273,9 @@ function premerge(step: string, entry: Entry, base: string) {
 
 const SECRET = /^\+.*(api[_-]?key|secret|password|token)\s*[:=]\s*["'][^"']{8,}/im;
 
-function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log: (line: string) => void) {
+type Checks = (entry: Entry, integration: string) => Step[];
+
+function gateOne(plan: Plan, entry: Entry, checks: Checks, log: (line: string) => void) {
   const at = (name: string) => `${entry.branch}: ${name}`;
   const { integration, base } = plan;
   const { branch, worktree } = entry;
@@ -275,14 +313,21 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   const checked = must(at('premerge'), worktree, 'rev-parse', 'HEAD');
 
   const paths = must(at('coverage'), worktree, 'diff', '--name-only', '--no-renames', target, checked).split('\n').filter(Boolean);
-  const covered = entry.compiler ? [...COVERED, /^packages\/zplc-compiler\//] : COVERED;
-  const uncovered = paths.filter((path) => !covered.some((pattern) => pattern.test(path)));
-  if (uncovered.length > 0) throw new Stop(at('coverage'), `no step of the gate tests these changed paths:\n${uncovered.join('\n')}`);
+  const uncovered = paths.filter((path) => !isCovered(path, entry));
+  if (uncovered.length > 0)
+    throw new Stop(
+      at('coverage'),
+      `no step of the gate tests these changed paths (see "ideTests" and "compiler" in tools/ci/gate.ts):\n${uncovered.join('\n')}`,
+    );
   if (SECRET.test(must(at('secret scan'), worktree, 'diff', target, checked)))
     throw new Stop(at('secret scan'), `an added line of ${target}..${checked} looks like a key, password or token`);
-  must(at('premerge push'), worktree, 'push', '-q', 'origin', `refs/heads/${branch}:refs/heads/${branch}`);
+  // the push publishes every commit, so a secret that a later one removed counts too
+  const unpublished = ['log', '-p', '--cc', '--format=', checked, '--not', `origin/${branch}`, target];
+  if (SECRET.test(must(at('secret scan'), worktree, ...unpublished)))
+    throw new Stop(at('secret scan'), `a commit that origin does not have adds what looks like a key, password or token`);
+  must(at('premerge push'), worktree, 'push', '-q', 'origin', `${checked}:refs/heads/${branch}`);
 
-  const outcome = runSteps(checks(entry), log);
+  const outcome = runSteps(checks(entry, integration), log);
   if (!outcome.ok) throw new Stop(at(outcome.step), outcome.message);
   const changed = must(at('checks'), worktree, 'status', '--porcelain', '--untracked-files=no');
   if (changed || must(at('checks'), worktree, 'rev-parse', 'HEAD') !== checked)
@@ -325,7 +370,7 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   log(`MERGED ${branch} at ${merged}${entry.p3?.length ? `, with ${entry.p3.length} P3 EXCEPTION(S)` : ''}`);
 }
 
-export function gate(plan: Plan, checks: (entry: Entry) => Step[] = repoChecks, log: (line: string) => void = console.log): Outcome {
+export function gate(plan: Plan, checks: Checks = repoChecks, log: (line: string) => void = console.log): Outcome {
   const problem = planProblem(plan);
   if (problem) return { ok: false, step: 'plan', message: problem };
   for (const entry of plan.branches) {

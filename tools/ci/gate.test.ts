@@ -13,6 +13,9 @@ const base = join(process.env.TMPDIR ?? join(homedir(), '.cache', 'zplc-tmp'), '
 mkdirSync(dirname(base), { recursive: true });
 const root = mkdtempSync(base);
 afterAll(() => rmSync(root, { recursive: true, force: true }));
+// the person's own git configuration (a shared core.hooksPath above all) never reaches the temporary repositories
+process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+process.env.GIT_CONFIG_NOSYSTEM = '1';
 
 // the gate takes no other base, so the temporary repositories use the same name
 const BASE = 'feat/plant-simulation';
@@ -113,6 +116,11 @@ describe('gate: the plan is checked before any git command', () => {
       '+fix/x',
       '-f',
       'HEAD',
+      // names git itself refuses
+      'bad..name',
+      'fix/.hidden',
+      'fix/x.lock',
+      'fix/x/',
     ])
       refused(plan({ branch }), 'branch');
   });
@@ -129,9 +137,11 @@ describe('gate: the plan is checked before any git command', () => {
     refused(plan({ worktree: join(nowhere, 'absent') }), 'worktree');
   });
 
-  it('refuses an ideTests path that does not exist beside one that does', () => {
-    mkdirSync(join(nowhere, 'packages/zplc-ide/src'), { recursive: true });
+  it('refuses an ideTests path that does not exist, or holds no test, beside one that does', () => {
+    mkdirSync(join(nowhere, 'packages/zplc-ide/src/generated'), { recursive: true });
+    writeFileSync(join(nowhere, 'packages/zplc-ide/src/a.test.ts'), '');
     refused(plan({ ideTests: ['src', 'srcc'] }), 'srcc');
+    refused(plan({ ideTests: ['src/a.test.ts', 'src/generated'] }), 'src/generated');
   });
 
   it('refuses a P3 exception without reason or failure text, or for a journey that does not run', () => {
@@ -412,6 +422,32 @@ describe('gate', () => {
     expect(originHead(repo.origin)).toBe(before);
   });
 
+  it('does not publish a commit that adds a secret which a later commit removes', () => {
+    const repo = fixture('work');
+    const branch = originHead(repo.origin, 'work');
+    commit(repo.entry.worktree, 'config.md', `${'pass' + 'word'} = "abcdefgh1234"\n`);
+    commit(repo.entry.worktree, 'config.md', 'none\n');
+    expect(gate(repo.plan, green, quiet)).toMatchObject({ ok: false, step: 'work: secret scan' });
+    expect(originHead(repo.origin, 'work')).toBe(branch);
+  });
+
+  it('takes a changed IDE path only under a selected ideTests path', () => {
+    const run = (path: string, ideTests: string[]) => {
+      const repo = fixture('work');
+      commit(repo.entry.worktree, 'packages/zplc-ide/src/core/a.test.ts', 'x');
+      commit(repo.entry.worktree, path, 'x');
+      repo.entry.ideTests = ideTests;
+      return gate(repo.plan, green, quiet);
+    };
+    for (const path of ['packages/zplc-ide/src/ui/panel.ts', 'packages/zplc-ide/src/core2/a.ts']) {
+      const result = run(path, ['src/core']);
+      expect(result).toMatchObject({ ok: false, step: 'work: coverage' });
+      expect(message(result)).toContain(path);
+    }
+    expect(run('packages/zplc-ide/src/core/b.ts', ['./src/core/'])).toEqual({ ok: true });
+    expect(run('packages/zplc-ide/src/ui/panel.ts', [])).toEqual({ ok: true });
+  });
+
   it('stops and names a changed path that no step covers', () => {
     for (const path of [
       'packages/zplc-hil/src/a.ts',
@@ -448,6 +484,31 @@ describe('gate', () => {
     expect(lines.join('\n')).toContain('fails on the head too');
   });
 
+  it('does not merge a P3 exception whose journey passes at the integration head', () => {
+    const repo = fixture('work');
+    advanceOrigin(repo, 'other.md', 'other');
+    const before = originHead(repo.origin);
+    repo.entry.journeys = ['J 1'];
+    repo.entry.p3 = [{ journey: 'J 1', reason: 'r', failure: 'timed out' }];
+    // the journey fails only where the branch's own file is
+    const code =
+      `if (!require('node:fs').existsSync('work.md')) { console.log('PASS J 1 (blinky, 1.0s)'); process.exit(0); } ` +
+      `console.log('FAIL J 1 (blinky, 1.0s)\\n  FAILED J 1: timed out'); process.exit(1)`;
+    let at = '';
+    const checks = (entry: Entry, integration: string) => {
+      at = head(integration);
+      const journey = { ...script('J 1', code), requirePass: true, excepted: entry.p3![0] };
+      return [
+        { ...journey, name: 'integration head: J 1', cwd: integration, mustFail: true },
+        { ...journey, cwd: entry.worktree },
+      ];
+    };
+    const result = gate(repo.plan, checks, quiet);
+    expect(result).toMatchObject({ ok: false, step: 'work: integration head: J 1' });
+    expect(at).toBe(before);
+    expect(originHead(repo.origin)).toBe(before);
+  });
+
   it('exits non-zero from the command line and names the failed step', () => {
     const repo = fixture('work');
     commit(repo.entry.worktree, 'package.json', 'not json');
@@ -482,7 +543,7 @@ describe('repoChecks', () => {
       'electron:compile | packages/zplc-ide | bun run electron:compile',
       'typecheck |  | bun run typecheck',
       'ide tests | packages/zplc-ide | bun run test src',
-      'node guard tests |  | node --test scripts/*.test.mjs',
+      'node guard tests |  | sh -c exec node --test scripts/*.test.mjs',
       'tools tests |  | bun test --timeout 30000 ./tools/ci ./tools/docs',
       'lint |  | bun run lint:ide',
       'format |  | bun tools/ci/format.ts --check',
@@ -516,5 +577,44 @@ describe('repoChecks', () => {
       ['J 2', true, undefined],
     ]);
     expect(repoChecks(entry).some((step) => step.warnOnly)).toBe(false);
+  });
+
+  it('first builds the integration head and requires the excepted journey to fail there', () => {
+    const head = join(root, 'head');
+    const steps = repoChecks(entry, head);
+    const own = repoChecks(entry).length;
+    const baseline = steps.slice(0, -own);
+    expect(commands(steps.slice(-own))).toEqual(commands(repoChecks(entry)));
+    expect(baseline.map((step) => step.name)).toEqual(
+      ['install', 'build:compiler', 'sim configure', 'sim build', 'electron:install', 'electron:compile', 'journey J 1'].map(
+        (name) => `integration head: ${name}`,
+      ),
+    );
+    expect(baseline.every((step) => !relative(head, step.cwd!).startsWith('..'))).toBe(true);
+    expect(baseline.at(-1)).toMatchObject({
+      excepted,
+      mustFail: true,
+      env: { ZPLC_JOURNEY_ONLY: 'J 1', ZPLC_NATIVE_SIM_BIN: join(head, 'build', 'gate-sim', 'zplc_runtime') },
+    });
+    // nothing to prove without an exception
+    expect(repoChecks({ ...entry, p3: undefined }, head)).toHaveLength(own);
+  });
+
+  it('gives absolute simulator paths for a relative worktree', () => {
+    const steps = repoChecks({ ...entry, worktree: relative(process.cwd(), root) });
+    expect(steps.find((step) => step.name === 'sim configure')!.command.at(-1)).toBe(build);
+    expect(steps.find((step) => step.name === 'ide tests')!.env!.ZPLC_NATIVE_SIM_BIN).toBe(join(build, 'zplc_runtime'));
+  });
+
+  it('gives node the names of the guard tests, not a pattern', () => {
+    const dir = mkdtempSync(join(root, 'guards-'));
+    mkdirSync(join(dir, 'scripts'));
+    for (const name of ['a.test.mjs', 'b.test.mjs', 'c.mjs']) writeFileSync(join(dir, 'scripts', name), '');
+    // Node 20 takes a pattern as a file name
+    shell(join(dir, 'node'), 'echo "$@"');
+    const { command } = repoChecks({ ...entry, worktree: dir }).find((step) => step.name === 'node guard tests')!;
+    const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+    const run = spawnSync(command[0]!, command.slice(1), { cwd: dir, env, encoding: 'utf8' });
+    expect(run.stdout.trim()).toBe('--test scripts/a.test.mjs scripts/b.test.mjs');
   });
 });
