@@ -328,7 +328,7 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
 });
 
 describe('a board fed from the plant and the window close (LNK-008)', () => {
-  it('LNK-008 the window is held while a board is fed: the safe answer keeps it, the other closes it, and unsaved work is asked after', async () => {
+  it('LNK-008 the window is held while a board is fed: one answer keeps it, the other closes it, unsaved work comes after', async () => {
     openProject();
     const answers = [false, true, true];
     let asked = 0;

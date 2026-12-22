@@ -383,7 +383,7 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
     }
   });
 
-  it('LNK-011 a panel that goes away or is built again leaves the mode as it is, also while it starts, and the new one can stop it', async () => {
+  it('LNK-011 a panel that is built again leaves the mode as it is, also while it starts, and the new one can stop it', async () => {
     for (const when of ['running', 'starting'] as const) {
       hardware();
       const g = gated();
