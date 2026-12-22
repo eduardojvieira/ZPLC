@@ -9,13 +9,13 @@ tags: [learn, lessons, course]
 
 # Esquema del curso
 
-Esta página es el mapa de todo el curso: cada módulo en orden, con sus 113 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 21 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
+Esta página es el mapa de todo el curso: cada módulo en orden, con sus 113 lecciones, y para cada lección los lenguajes, las rutas, la planta, el tiempo y los requisitos. Úsela para elegir por dónde empezar o para ver qué necesita un módulo antes. Si nunca programó un PLC, tome la ruta de escalera de 26 de estas lecciones, _Diagrama de escalera desde cero_, o la ruta de texto estructurado de 33, _Texto estructurado desde cero_, descritas en [Aprender](./index.md).
 
 La página sigue `packages/zplc-ide/lessons/course.json` y los paquetes de lección que lo acompañan. Una verificación de CI falla cuando falta una lección o cuando una fila no coincide con su lección. Cada módulo y cada lección tiene además su propia página generada: empiece por los [módulos del curso](./modules/index.md) y vea las [plantas de las lecciones](./plants.md) para las máquinas simuladas.
 
 Cómo leer las tablas:
 
-- **Simulación.** Toda lección puede completarse en esta ruta, en su computadora y sin placa.
+- **Simulación.** Toda lección, salvo `verify-my-board`, puede completarse en esta ruta, en su computadora y sin placa.
 - **Hardware.** Una lección indica esta ruta cuando tiene una página de cableado para cada placa del estudiante y su verificación en placa está definida. Todavía no se ha registrado en una placa ninguna ejecución en hardware.
 - **Sin ruta.** Una lección que no ofrece una ruta dice por qué y qué hacer en su lugar.
 - **Etapas.** Cada lección tiene seis etapas (Objetivo, Prediga, Edite, Ejecute, Observe, Reflexione), dos niveles de pista y una solución de referencia que puede pedir ver. ZPLC registra que vio la solución.

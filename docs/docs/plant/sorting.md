@@ -104,4 +104,4 @@ An empty scale that is not stable, with `readingOffset` on, reads 2 kg: the offs
 
 ## What is measured
 
-The plant core is deterministic and its trace is pinned on Linux; macOS and Windows are not yet measured. Frame rate, link latency and cost per cycle are not yet measured on the reference machines, so this page gives no figure for them.
+The plant core is deterministic: the reference runs of the 21 shipped scenes give the same trace hashes on Linux, macOS (arm64) and Windows (x64). Evidence level: host (`packages/zplc-ide/src/plant/ci/sceneCheck.test.ts`, IDE tests of the nightly run 51067437015 of 2026-12-22, commit `28f2cc76d`). Frame rate, link latency and cost per cycle are not yet measured on the reference machines, so this page gives no figure for them.

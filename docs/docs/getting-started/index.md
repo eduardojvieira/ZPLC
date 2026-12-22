@@ -100,5 +100,5 @@ ZPLC_NATIVE_SIM_BIN="$PWD/firmware/lib/zplc_core/build/zplc_runtime" \
 - [Blink without hardware](../tutorials/blink-without-hardware.md): the full tutorial, with a screenshot for each step.
 - [The ZPLC application](../ide/index.md): the editors, tests and tools of the workbench.
 - [Languages](../languages/index.md): Structured Text and the other four languages.
-- [Release notes](../release-notes/index.md): what is new in 2.0, what breaks and what is not verified.
+- [Release notes](../release-notes/index.md): what is new in 2.1, how to move from 2.0 and the known limits.
 - [Safety and limitations](../safety-and-limitations.md): what ZPLC does not do, and what to test before it runs a machine.

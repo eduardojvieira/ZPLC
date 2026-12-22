@@ -123,6 +123,6 @@ Una acción que la pieza no tiene se rechaza con un mensaje ubicado.
 - La placa es el único cuerpo. El bastidor, la viga y las mordazas se dibujan, no se simulan.
 - Los umbrales de agarre son los valores de esta versión y pueden cambiar.
 - Las posiciones son exactas para el modelo, no para un eje real: no hay holgura, vibración ni error de seguimiento.
-- La planta se repite exactamente: la misma escena, programa y guion dan la misma traza. Esto está fijado en Linux; macOS y Windows aún no se han medido.
+- La planta se repite exactamente: la misma escena, programa y guion dan la misma traza. Las ejecuciones de referencia de las 21 escenas incluidas dan los mismos hashes de traza en Linux, macOS (arm64) y Windows (x64). Nivel de evidencia: host (`packages/zplc-ide/src/plant/ci/sceneCheck.test.ts`, pruebas del IDE de la ejecución nocturna 51067437015 del 2026-12-22, commit `28f2cc76d`).
 - No se declara ninguna tasa de cuadros, latencia ni resultado de hardware para los manipuladores. Aún no se han medido en las máquinas de referencia.
 - Un mapa de un pórtico con señales numéricas puede superar el tramo de intercambio de 64 bytes. Vea [Señales numéricas](./numeric-signals.md#el-tramo-de-intercambio).

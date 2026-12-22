@@ -98,7 +98,7 @@ Si la compilación falla, **Problemas** enumera cada error con su línea y su co
 2. Pulse **Ejecutar** (F5). ZPLC guarda el proyecto, lo compila si la compilación está desactualizada, inicia el simulador
    que viene con la aplicación y ejecuta el programa. Una simulación no necesita **Conectar**.
 
-La línea de estado muestra **En marcha** y el contador de ciclos sube. El simulador es el runtime de ZPLC construido para su
+La línea de estado muestra **En ejecución** y el contador de ciclos sube. El simulador es el runtime de ZPLC construido para su
 computadora. Ejecuta su programa con un temporizador, y no modela el lado eléctrico de una placa ni sus tiempos reales.
 
 ![La barra de herramientas y la línea de estado con el simulador conectado y el programa en marcha](/img/tutorials/blink-running-es.png)

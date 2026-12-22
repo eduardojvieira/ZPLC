@@ -74,4 +74,4 @@ Un error se informa con su ruta en el archivo, como `parts[2].config.speedMps`, 
 ## Lo que un archivo de escena no hace
 
 - No contiene ningún programa ni guion. Los eventos con tiempo de un escenario pertenecen al archivo del escenario.
-- No lleva expectativas de escenario. Una expectativa de escenario es un sí o un no sobre una salida del programa o un hecho de la planta. Un hecho se compara por si es distinto de cero, no por su conteo.
+- No lleva expectativas de escenario. Van en el [archivo de escenario](../reference/scenario-file.md), que comprueba una salida del programa como verdadero o falso, y un hecho de la planta como verdadero o falso, como un número entero exacto para un conteo, o como un rango para una medida.

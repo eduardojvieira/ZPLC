@@ -29,7 +29,7 @@ El respaldo conserva la pausa, la reanudación, el avance por ciclo y los puntos
 ## 1. Compilar y ejecutar
 
 1. Compile el proyecto (**Compilación**, luego **Compilar**).
-2. En la barra de herramientas, compruebe que **Simular** esté seleccionado. Pulse **Conectar** y luego **Ejecutar** (F5). La línea de estado dice **En marcha** y el contador de ciclos sube.
+2. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Una simulación no necesita **Conectar**. La línea de estado dice **En ejecución** y el contador de ciclos sube.
 3. Abra la pestaña **Observación**, pulse **+** y escriba el nombre de una variable. Su valor sigue al programa. Haga doble clic en un valor para escribirlo.
 
 ![La pestaña Watch de ZPLC con una variable del programa en ejecución (interfaz en inglés)](/img/screens/guide-watch.png)
