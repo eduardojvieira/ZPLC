@@ -50,6 +50,8 @@ and version when the release is cut (see `RELEASING.md`).
   setting `ZPLC_NATIVE_SIM_BIN`.
 - A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
   Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
+- Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. That could
+  happen when the Explorer was reading the project at the same moment, or could not read it, and it also happened in 2.0.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the
   application, and its whole line can be read.
 - Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the

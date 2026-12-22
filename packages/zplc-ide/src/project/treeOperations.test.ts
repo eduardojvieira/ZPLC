@@ -135,13 +135,19 @@ describe('open files when their path changes (IDE-004)', () => {
   const handleOf = (path: string) => ({ name: path.split('/').at(-1)! }) as unknown as FileSystemFileHandle;
 
   it('keeps the content, the modified flag, the tab position and the active tab of a renamed file under its new identity', () => {
-    const next = remapOpenFiles(state(), 'src/Motor.st', 'src/Drive.st', (path) => ({
-      id: `file:${path}`,
-      name: path.split('/').at(-1)!,
-      type: 'file',
-      path,
-      handle: handleOf(path),
-    }));
+    const next = remapOpenFiles(
+      state(),
+      'src/Motor.st',
+      'src/Drive.st',
+      (path) => ({
+        id: `file:${path}`,
+        name: path.split('/').at(-1)!,
+        type: 'file',
+        path,
+        handle: handleOf(path),
+      }),
+      handleOf,
+    );
     const moved = next.loadedFiles.get('file:src/Drive.st')!;
     expect(next.loadedFiles.has('file:src/Motor.st')).toBe(false);
     expect([moved.name, moved.path, moved.content, moved.isModified, moved.id]).toEqual([
@@ -159,23 +165,39 @@ describe('open files when their path changes (IDE-004)', () => {
   });
 
   it('moves every open file under a renamed folder, and follows the active tab', () => {
-    const next = remapOpenFiles(state(), 'src/lib', 'src/shared', (path) => ({
-      id: `file:${path}`,
-      name: path.split('/').at(-1)!,
-      type: 'file',
-      path,
-      handle: handleOf(path),
-    }));
+    const next = remapOpenFiles(
+      state(),
+      'src/lib',
+      'src/shared',
+      (path) => ({
+        id: `file:${path}`,
+        name: path.split('/').at(-1)!,
+        type: 'file',
+        path,
+        handle: handleOf(path),
+      }),
+      handleOf,
+    );
     expect(next.loadedFiles.get('file:src/shared/Pump.st')?.parentPath).toBe('src/shared');
     expect(next.openTabs).toContain('file:src/shared/Pump.st');
     expect(next.activeFileId).toBe('file:src/shared/Pump.st');
     expect(next.loadedFiles.has('file:src/lib/Pump.st')).toBe(false);
   });
 
-  it('leaves a file with no node in the new tree out of the result, rather than pointing at a handle that does not exist', () => {
-    const next = remapOpenFiles(state(), 'src/Motor.st', 'src/Drive.st', () => null);
-    expect(next.loadedFiles.has('file:src/Drive.st')).toBe(false);
-    expect(next.openTabs).toEqual(['file:src/lib/Pump.st', 'file:src/Other.st']);
+  it('leaves an unmodified file with no node in the new tree out of the result', () => {
+    const next = remapOpenFiles(state(), 'src/lib', 'src/shared', () => null, handleOf);
+    expect([...next.loadedFiles.keys()]).toEqual(['file:src/Motor.st', 'file:src/Other.st']);
+    expect(next.openTabs).toEqual(['file:src/Motor.st', 'file:src/Other.st']);
+  });
+
+  it('keeps a modified file with no node in the new tree, with a handle to its new path', () => {
+    const next = remapOpenFiles(state(), 'src/Motor.st', 'src/motor.st', () => null, handleOf);
+    const moved = next.loadedFiles.get('file:src/motor.st')!;
+    expect([moved.name, moved.path, moved.content, moved.isModified]).toEqual(['motor.st', 'src/motor.st', 'motor', true]);
+    expect(moved.handle?.name).toBe('motor.st');
+    expect(next.loadedFiles.has('file:src/Motor.st')).toBe(false);
+    expect(next.openTabs[0]).toBe('file:src/motor.st');
+    expect([...next.breakpoints.get('file:src/motor.st')!]).toEqual([3]);
   });
 
   it('removes the open files under a deleted entry, and picks another tab when the active one goes', () => {

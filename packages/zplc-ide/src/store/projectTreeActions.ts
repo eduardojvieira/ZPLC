@@ -2,6 +2,8 @@
  * The project tree operations of the Explorer (IDE-004): new folder, rename, move, duplicate and delete a folder. Each
  * one changes the disk through a typed project operation, reads the tree again, and keeps what is open (buffers,
  * modified flags, tabs, breakpoints) under the new path, so that no unsaved text is lost or saved back to the old name.
+ * What is open follows a rename as soon as the disk has it, before the tree is read: that read can fail, or give way to
+ * another one, and Save must not write the old path meanwhile.
  * A refusal is an Error with a message for the user; nothing has changed when one is raised.
  */
 import type { IDEState } from './useIDEStore';
@@ -17,6 +19,7 @@ import {
   remapPath,
   removeOpenFiles,
   renameTaskPrograms,
+  type OpenFilesState,
 } from '../project/treeOperations';
 import { fileTreeFileId, findFileInTree, isProgramSourceFile } from '../utils/fileSystem';
 import type { FileTreeNode } from '../types';
@@ -46,7 +49,55 @@ function entryAt(tree: FileTreeNode, path: string): FileTreeNode {
   return node ?? refuse('That item is no longer in the project.');
 }
 
-/** Reads the tree again with the folders as they were open, plus `reveal`, and keeps the open files under their new paths. */
+const openFiles = (state: IDEState): OpenFilesState => ({
+  loadedFiles: state.loadedFiles,
+  openTabs: state.openTabs,
+  activeFileId: state.activeFileId,
+  breakpoints: state.debug.breakpoints,
+});
+
+/** A handle to the file at `path` that needs no tree: it reads and writes that path when it is used. */
+const fileHandleAt = (root: FileSystemDirectoryHandle, path: string): FileSystemFileHandle => {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return {
+    kind: 'file',
+    name,
+    getFile: async () => new File([(await readProjectFile(root, path)) as BlobPart], name),
+    createWritable: async () => {
+      const parts: BlobPart[] = [];
+      return {
+        write: async (part: BlobPart) => void parts.push(part),
+        close: async () => writeProjectFile(root, path, new Uint8Array(await new Blob(parts).arrayBuffer())),
+      };
+    },
+  } as unknown as FileSystemFileHandle;
+};
+
+/** Renames the entry on disk and, in the same step, moves what is open under it to the new path. */
+async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, session: number, from: string, to: string): Promise<void> {
+  // A file deleted outside can still be open with unsaved text under the name that is now free: that text is not replaced.
+  const waiting = [...host.get().loadedFiles.values()].find((file) => file.isModified && remapPath(file.path, to, '') !== null);
+  if (waiting) refuse(`${waiting.name} is open with unsaved changes under that name. Save or close it first.`);
+  await renameProjectEntry(root, from, to);
+  const state = host.get();
+  if (state.projectSession !== session) return;
+  const handleAt = (path: string) => fileHandleAt(root, path);
+  const next = remapOpenFiles(
+    removeOpenFiles(openFiles(state), to),
+    from,
+    to,
+    (path) => ({ id: fileTreeFileId(path), name: path, type: 'file', path, handle: handleAt(path) }),
+    handleAt,
+  );
+  host.set({
+    loadedFiles: next.loadedFiles,
+    openTabs: next.openTabs,
+    activeFileId: next.activeFileId,
+    debug: { ...state.debug, breakpoints: next.breakpoints },
+  });
+}
+
+/** Reads the tree again with the folders as they were open, plus `reveal`, and gives the files that moved the handles of the new tree. */
 async function settle(
   host: TreeActionsHost,
   session: number,
@@ -57,18 +108,20 @@ async function settle(
   const state = host.get();
   if (state.projectSession !== session || !state.fileTree) return;
   const tree = reveal !== null ? expandPath(state.fileTree, reveal) : state.fileTree;
-  const open = {
-    loadedFiles: state.loadedFiles,
-    openTabs: state.openTabs,
-    activeFileId: state.activeFileId,
-    breakpoints: state.debug.breakpoints,
-  };
+  const open = openFiles(state);
   const next =
-    change === null
+    // A tree that still has the old path was read before the rename: it says nothing about the new one.
+    change === null || ('from' in change && findFileInTree(tree, change.from) !== null)
       ? open
       : 'removed' in change
         ? removeOpenFiles(open, change.removed)
-        : remapOpenFiles(open, change.from, change.to, (path) => findFileInTree(tree, path));
+        : remapOpenFiles(
+            open,
+            change.to,
+            change.to,
+            (path) => findFileInTree(tree, path),
+            (path) => fileHandleAt(state.directoryHandle!, path),
+          );
   host.set({
     fileTree: tree,
     loadedFiles: next.loadedFiles,
@@ -120,7 +173,7 @@ export async function renameEntry(host: TreeActionsHost, path: string, rawName: 
       `${clash.name} already exists in ${parentPath(clash.path) || 'the project'}, and the build reads it as the same name as ${name}.`,
     );
   const to = joinPath(parent, name);
-  await renameProjectEntry(handle, path, to);
+  await relocate(host, handle, session, path, to);
   await settle(host, session, { from: path, to }, parent);
   report(host, 'success', `Renamed ${node.name} to ${name}`);
   if (node.type === 'file') await followTasks(host, session, node.name, name);
@@ -157,7 +210,7 @@ export async function moveEntry(host: TreeActionsHost, path: string, targetFolde
   if (folder === parentPath(path)) refuse(`${node.name} is already there.`);
   if (targetNode!.children?.some((child) => sameName(child.name, node.name))) refuse(`${node.name} already exists in that folder.`);
   const to = joinPath(folder, node.name);
-  await renameProjectEntry(handle, path, to);
+  await relocate(host, handle, session, path, to);
   await settle(host, session, { from: path, to }, folder);
   report(host, 'success', `Moved ${node.name} to ${folder || 'the project folder'}`);
   if (isProgramSourceFile(node.name) && folder !== 'src')

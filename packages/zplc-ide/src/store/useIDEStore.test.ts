@@ -2470,6 +2470,174 @@ describe('useIDEStore project folders over the project-files bridge', () => {
       expect(useIDEStore.getState().openTabs).toEqual(['file:src/main.st']);
       expect(consoleMessages().some((message) => message.includes('Deleted folder'))).toBe(true);
     });
+
+    describe('never close an open file with unsaved text', () => {
+      const EDIT = 'PROGRAM Main\n  (* unsaved *)\nEND_PROGRAM\n';
+      const store = () => useIDEStore.getState();
+      const bridge = () =>
+        (globalThis as unknown as { window: { electronAPI: { projectFiles: ProjectFilesBridge } } }).window.electronAPI.projectFiles;
+      const at = (path: string) => join(folder, ...path.split('/'));
+
+      /** src/lib/main.st is the first of two tabs, active, with unsaved text and a breakpoint. */
+      const openEdited = async () => {
+        seedFolder();
+        mkdirSync(at('src/lib'));
+        writeFileSync(at('src/lib/main.st'), 'PROGRAM Main\nEND_PROGRAM\n');
+        rmSync(at('src/main.st'));
+        writeFileSync(at('src/Pump.st'), 'PROGRAM Pump\nEND_PROGRAM\n');
+        writeFileSync(at('src/Spare.st'), 'PROGRAM Spare\nEND_PROGRAM\n');
+        await store().openProjectFromFolder();
+        await store().openFile('file:src/lib/main.st');
+        await store().openFile('file:src/Pump.st');
+        store().setActiveFile('file:src/lib/main.st');
+        store().updateFileContent('file:src/lib/main.st', EDIT);
+        useIDEStore.setState({ debug: { ...store().debug, breakpoints: new Map([['file:src/lib/main.st', new Set([2])]]) } });
+      };
+
+      const expectKept = (path: string) => {
+        const id = `file:${path}`;
+        expect(store().loadedFiles.get(id)).toMatchObject({ path, content: EDIT, isModified: true });
+        expect(store().openTabs).toEqual([id, 'file:src/Pump.st']);
+        expect(store().activeFileId).toBe(id);
+        expect([...store().debug.breakpoints]).toEqual([[id, new Set([2])]]);
+        expect(store().loadedFiles.has('file:src/lib/main.st')).toBe(false);
+      };
+      const expectSavedAt = async (path: string) => {
+        await expect(store().saveFile(`file:${path}`)).resolves.toBe(true);
+        expect(readFileSync(at(path), 'utf8')).toBe(EDIT);
+        expect(existsSync(at('src/lib/main.st'))).toBe(false);
+      };
+
+      /** Runs `meanwhile` once, when the next tree read asks for its first folder and before it gets the answer. */
+      const duringTreeRead = (meanwhile: () => Promise<unknown> | void) => {
+        const list = bridge().list;
+        bridge().list = async (request) => {
+          bridge().list = list;
+          await meanwhile();
+          return list(request);
+        };
+      };
+
+      const changes = [
+        ['renaming the file', () => store().renameEntry('src/lib/main.st', 'Drive.st'), 'src/lib/Drive.st'],
+        ['moving the file', () => store().moveEntry('src/lib/main.st', 'src'), 'src/main.st'],
+        ['renaming its folder', () => store().renameEntry('src/lib', 'drivers'), 'src/drivers/main.st'],
+      ] as const;
+
+      for (const [name, change, path] of changes) {
+        it(`${name} while a second refresh starts keeps it, and Save writes the new path`, async () => {
+          await openEdited();
+          const gate = Promise.withResolvers<void>();
+          let second: Promise<void> | undefined;
+          duringTreeRead(() => {
+            duringTreeRead(() => gate.promise);
+            second = store().refreshFileTree();
+          });
+          await change();
+          expect(second).toBeDefined();
+          expectKept(path);
+          gate.resolve();
+          await second;
+          expectKept(path);
+          await expectSavedAt(path);
+        });
+
+        it(`${name} when the tree cannot be read afterwards keeps it, and Save writes the new path`, async () => {
+          await openEdited();
+          const list = bridge().list;
+          bridge().list = async () => ({ ok: false, code: 'failed' });
+          await change();
+          bridge().list = list;
+          expectKept(path);
+          await expectSavedAt(path);
+        });
+      }
+
+      it('a file deleted while the tree is read after the rename does not close it', async () => {
+        await openEdited();
+        duringTreeRead(() => store().deleteFile('file:src/Spare.st'));
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect(existsSync(at('src/Spare.st'))).toBe(false);
+        expectKept('src/lib/Drive.st');
+        await expectSavedAt('src/lib/Drive.st');
+      });
+
+      it('Save while the tree is still being read writes the new path and does not bring the old one back', async () => {
+        await openEdited();
+        duringTreeRead(() => expectSavedAt('src/lib/Drive.st'));
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect(store().loadedFiles.get('file:src/lib/Drive.st')).toMatchObject({ content: EDIT, isModified: false });
+        expect(existsSync(at('src/lib/main.st'))).toBe(false);
+      });
+
+      it('a check of the open files while the tree is being read does not take the rename for a deletion outside', async () => {
+        const { checkOpenFiles, useExternalConflicts } = await import('./externalChangeWatch');
+        await openEdited();
+        duringTreeRead(() => checkOpenFiles());
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect(useExternalConflicts.getState().conflicts).toEqual([]);
+        expectKept('src/lib/Drive.st');
+      });
+
+      it('a rename to a name the Explorer does not list keeps it open, and Save writes that name', async () => {
+        await openEdited();
+        await store().renameEntry('src/lib/main.st', 'main.bak');
+        expectKept('src/lib/main.bak');
+        await expectSavedAt('src/lib/main.bak');
+      });
+
+      it('two renames at once each keep their own file', async () => {
+        await openEdited();
+        store().updateFileContent('file:src/Pump.st', 'pump edit');
+        await Promise.all([store().renameEntry('src/lib/main.st', 'Drive.st'), store().renameEntry('src/Pump.st', 'Valve.st')]);
+        expect(store().openTabs).toEqual(['file:src/lib/Drive.st', 'file:src/Valve.st']);
+        await store().saveAllFiles();
+        expect(readFileSync(at('src/lib/Drive.st'), 'utf8')).toBe(EDIT);
+        expect(readFileSync(at('src/Valve.st'), 'utf8')).toBe('pump edit');
+        expect(existsSync(at('src/lib/main.st')) || existsSync(at('src/Pump.st'))).toBe(false);
+      });
+
+      it('refuses a name whose file is gone from the disk but is open with unsaved text, and changes nothing', async () => {
+        await openEdited();
+        store().updateFileContent('file:src/Pump.st', 'pump edit');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        await store().moveEntry('src/lib/Drive.st', 'src');
+        await expect(store().renameEntry('src/Drive.st', 'Pump.st')).rejects.toThrow('unsaved');
+        expect(existsSync(at('src/Drive.st'))).toBe(true);
+        expect(store().loadedFiles.get('file:src/Pump.st')?.content).toBe('pump edit');
+        expectKept('src/Drive.st');
+      });
+
+      it('a name whose file is gone but still open unmodified gives way to the renamed file', async () => {
+        await openEdited();
+        await store().moveEntry('src/lib/main.st', 'src');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        await store().renameEntry('src/main.st', 'Pump.st');
+        expect(store().loadedFiles.get('file:src/Pump.st')).toMatchObject({ content: EDIT, isModified: true });
+        expect(store().openTabs).toEqual(['file:src/Pump.st']);
+        await expectSavedAt('src/Pump.st');
+      });
+
+      it('a file deleted outside before the rename is refused and stays open under its old path', async () => {
+        await openEdited();
+        rmSync(at('src/lib/main.st'));
+        await expect(store().renameEntry('src/lib/main.st', 'Drive.st')).rejects.toThrow('not found');
+        expect(store().loadedFiles.get('file:src/lib/main.st')).toMatchObject({ content: EDIT, isModified: true });
+      });
+
+      it('a project closed while the tree is read is left closed', async () => {
+        await openEdited();
+        duringTreeRead(
+          () => void useIDEStore.setState({ projectSession: store().projectSession + 1, loadedFiles: new Map(), openTabs: [] }),
+        );
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect(store().loadedFiles.size).toBe(0);
+        expect(store().openTabs).toEqual([]);
+      });
+    });
   });
 
   it('creates a project in an empty folder', async () => {
