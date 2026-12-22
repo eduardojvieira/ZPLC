@@ -24,6 +24,7 @@ import {
 import { fileTreeFileId, findFileInTree, isProgramSourceFile } from '../utils/fileSystem';
 import type { FileTreeNode } from '../types';
 import { flushRecovery } from './recoveryPersistence';
+import { t } from '../i18n';
 
 export interface TreeActionsHost {
   get(): IDEState;
@@ -103,7 +104,8 @@ export function currentFileId(state: IDEState, id: string): string {
 async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, session: number, from: string, to: string): Promise<void> {
   // A file deleted outside can still be open with unsaved text under the name that is now free: that text is not replaced.
   const waiting = () => [...host.get().loadedFiles.values()].find((file) => file.isModified && remapPath(file.path, to, '') !== null);
-  const refuseFor = (name: string) => refuse(`${name} is open with unsaved changes under that name. Save or close it first.`);
+  const refuseFor = (name: string) => refuse(t('store.nameOpenUnsaved', { name }));
+  if (host.get().projectSession !== session) refuse(t('store.renameProjectChanged'));
   const before = waiting();
   if (before) refuseFor(before.name);
   await renameProjectEntry(root, from, to);

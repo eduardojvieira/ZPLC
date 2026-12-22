@@ -2941,6 +2941,49 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(existsSync(at('src/Pump.st'))).toBe(false);
       });
 
+      it('says in the language of the interface that a name is open with unsaved text', async () => {
+        const { useAppSettings } = await import('./useAppSettings');
+        const { settings } = useAppSettings.getState();
+        await openEdited();
+        await store().moveEntry('src/lib/main.st', 'src');
+        store().updateFileContent('file:src/Pump.st', 'pump edit');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        useAppSettings.setState({ settings: { ...settings, language: 'es' } });
+        try {
+          await expect(store().renameEntry('src/main.st', 'Pump.st')).rejects.toThrow('Pump.st está abierto con cambios sin guardar');
+        } finally {
+          useAppSettings.setState({ settings });
+        }
+      });
+
+      it('a rename still waiting when another project opens is refused before it looks at the files of that project', async () => {
+        await openEdited();
+        const { write, rename } = bridge();
+        const asked = Promise.withResolvers<void>();
+        const gate = Promise.withResolvers<void>();
+        bridge().write = async (request) => {
+          asked.resolve();
+          await gate.promise;
+          return write(request);
+        };
+        let renames = 0;
+        bridge().rename = (request) => {
+          renames += 1;
+          return rename(request);
+        };
+        const saving = store().saveFile('file:src/lib/main.st');
+        const renaming = store().renameEntry('src/lib/main.st', 'Drive.st');
+        await asked.promise;
+        const other = { ...store().loadedFiles.get('file:src/lib/main.st')!, name: 'Drive.st', path: 'src/lib/Drive.st', isModified: true };
+        useIDEStore.setState({ projectSession: store().projectSession + 1, loadedFiles: new Map([['file:src/lib/Drive.st', other]]) });
+        gate.resolve();
+        await expect(renaming).rejects.toThrow('Another project was opened');
+        await saving;
+        expect(renames).toBe(0);
+        expect(store().loadedFiles.get('file:src/lib/Drive.st')).toBe(other);
+      });
+
       it('the copy kept for a crash follows the rename at once, not after the typing delay', async () => {
         const { flushRecovery, startRecoveryPersistence } = await import('./recoveryPersistence');
         await openEdited();
