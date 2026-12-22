@@ -324,7 +324,7 @@ ZPLC usa una palabra para cada idea, en los dos idiomas, en la barra de comandos
 | Un controlador físico                     | Board             | Placa                   | hardware, dispositivo, controlador                             |
 | Adónde va Ejecutar                        | Target            | Destino                 | modo                                                           |
 | Convertir las fuentes en un programa      | Build             | Compilar                | compilación canónica                                           |
-| Enviar un programa a una placa            | Deploy            | Desplegar               | subir, cargar                                                  |
+| Enviar un programa a una placa            | Deploy            | Cargar                  | subir, desplegar                                               |
 | Una comprobación escrita de un programa   | Test              | Prueba                  | escenario, escenario del host, prueba del espacio de trabajo   |
 | La comprobación calificada de una lección | Check             | Comprobar               | escenario verificado, evidencia de la lección                  |
 | La máquina que un programa gobierna       | Plant             | Planta                  | laboratorio                                                    |
