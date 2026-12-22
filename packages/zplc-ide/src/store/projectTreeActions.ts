@@ -24,6 +24,7 @@ import {
 import { fileTreeFileId, findFileInTree, isProgramSourceFile } from '../utils/fileSystem';
 import type { FileTreeNode } from '../types';
 import { flushRecovery } from './recoveryPersistence';
+import { SHOW_OUTPUT } from './consoleEntries';
 import { t } from '../i18n';
 
 export interface TreeActionsHost {
@@ -57,6 +58,8 @@ const openFiles = (state: IDEState): OpenFilesState => ({
   activeFileId: state.activeFileId,
   breakpoints: state.debug.breakpoints,
 });
+
+type HandleAt = (path: string) => FileSystemFileHandle;
 
 /** A handle to the file at `path` that needs no tree: it reads and writes that path when it is used. */
 const fileHandleAt = (root: FileSystemDirectoryHandle, path: string): FileSystemFileHandle => {
@@ -100,6 +103,33 @@ export function currentFileId(state: IDEState, id: string): string {
   return current;
 }
 
+/**
+ * Gives every open file with unsaved text under `to`, where the disk now has what was at `from`, a free name next to it:
+ * both texts stay open, and each one is saved to its own file.
+ */
+function setAside(host: TreeActionsHost, open: OpenFilesState, from: string, to: string, handleAt: HandleAt): OpenFilesState {
+  const tree = host.get().fileTree;
+  let next = open;
+  for (const file of open.loadedFiles.values()) {
+    if (!file.isModified || remapPath(file.path, to, '') === null) continue;
+    const pathOf = (name: string) => joinPath(parentPath(file.path), name);
+    // The tree and the open files still have the old path of what moved.
+    const isTaken = (path: string | null) =>
+      path !== null && (next.loadedFiles.has(fileTreeFileId(path)) || (tree !== null && findFileInTree(tree, path) !== null));
+    const name = copyName(
+      file.name,
+      (candidate) =>
+        !isTaken(pathOf(candidate)) &&
+        !isTaken(remapPath(pathOf(candidate), to, from)) &&
+        !(tree !== null && nameClash(tree, candidate, null)),
+    );
+    next = remapOpenFiles(next, file.path, pathOf(name), () => null, handleAt);
+    report(host, 'warning', t('store.renameKeptText', { path: file.path, other: pathOf(name) }));
+    host.set(SHOW_OUTPUT);
+  }
+  return next;
+}
+
 /** Renames the entry on disk and, in the same step, moves what is open under it to the new path. */
 async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, session: number, from: string, to: string): Promise<void> {
   // A file deleted outside can still be open with unsaved text under the name that is now free: that text is not replaced.
@@ -109,22 +139,28 @@ async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, 
   const before = waiting();
   if (before) refuseFor(before.name);
   await renameProjectEntry(root, from, to);
-  const state = host.get();
-  if (state.projectSession !== session) return;
+  if (host.get().projectSession !== session) return;
   const typedMeanwhile = waiting();
   if (typedMeanwhile) {
-    await renameProjectEntry(root, to, from);
-    refuseFor(typedMeanwhile.name);
+    const undone = await renameProjectEntry(root, to, from).then(
+      () => true,
+      () => false,
+    );
+    if (undone) refuseFor(typedMeanwhile.name);
+    if (host.get().projectSession !== session) return;
   }
+  // From here to the end nothing waits: the disk has the new path, and what is open follows it in one step.
+  const handleAt = (path: string) => fileHandleAt(root, path);
+  const kept = setAside(host, openFiles(host.get()), from, to, handleAt);
+  const state = host.get();
   for (const [id, file] of state.loadedFiles) {
     const path = remapPath(file.path, from, to);
     if (path === null) continue;
     turns.movedIds.delete(fileTreeFileId(path)); // moved back: no circle
     turns.movedIds.set(id, fileTreeFileId(path));
   }
-  const handleAt = (path: string) => fileHandleAt(root, path);
   const next = remapOpenFiles(
-    removeOpenFiles(openFiles(state), to),
+    removeOpenFiles(kept, to),
     from,
     to,
     (path) => ({ id: fileTreeFileId(path), name: path, type: 'file', path, handle: handleAt(path) }),

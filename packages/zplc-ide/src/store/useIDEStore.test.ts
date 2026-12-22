@@ -2984,6 +2984,31 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(store().loadedFiles.get('file:src/lib/Drive.st')).toBe(other);
       });
 
+      it('when the rename cannot be undone, what is open follows the disk and both texts stay open and can be saved', async () => {
+        await openEdited();
+        await store().moveEntry('src/lib/main.st', 'src');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        const rename = bridge().rename;
+        bridge().rename = async (request) => {
+          bridge().rename = rename;
+          const answer = await rename(request);
+          store().updateFileContent('file:src/Pump.st', 'typed meanwhile');
+          writeFileSync(at('src/main.st'), 'made by another program'); // so the way back is taken
+          return answer;
+        };
+        await store().renameEntry('src/main.st', 'Pump.st');
+        expect(store().loadedFiles.get('file:src/Pump.st')).toMatchObject({ path: 'src/Pump.st', content: EDIT, isModified: true });
+        expect(store().loadedFiles.get('file:src/Pump_copy.st')).toMatchObject({ content: 'typed meanwhile', isModified: true });
+        expect(store().openTabs).toEqual(['file:src/Pump.st', 'file:src/Pump_copy.st']);
+        expect(store().activeFileId).toBe('file:src/Pump.st');
+        expect(consoleMessages().some((message) => message.includes('src/Pump.st') && message.includes('src/Pump_copy.st'))).toBe(true);
+        await store().saveAllFiles();
+        expect(readFileSync(at('src/Pump.st'), 'utf8')).toBe(EDIT);
+        expect(readFileSync(at('src/Pump_copy.st'), 'utf8')).toBe('typed meanwhile');
+        expect(readFileSync(at('src/main.st'), 'utf8')).toBe('made by another program');
+      });
+
       it('the copy kept for a crash follows the rename at once, not after the typing delay', async () => {
         const { flushRecovery, startRecoveryPersistence } = await import('./recoveryPersistence');
         await openEdited();
