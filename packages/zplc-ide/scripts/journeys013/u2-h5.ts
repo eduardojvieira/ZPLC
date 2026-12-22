@@ -78,8 +78,9 @@ export const journeysU2H5: Journey[] = [
               `stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; target.density = ${JSON.stringify(density)}; ` +
               `localStorage.setItem(key, JSON.stringify(stored)); })()`,
           );
-          await app.cdp.command('Page.reload');
+          // the size first: a window resized after it drew moves the button away from the click that opens the project
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+          await app.reload();
           await openProject(app, project, locale);
           // the primary sidebar open, two documents open and split, the results panel showing
           await app.click(css('[data-activity="project"]'), 'the Project activity of the rail');

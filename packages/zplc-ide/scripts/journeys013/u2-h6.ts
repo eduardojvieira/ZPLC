@@ -104,8 +104,9 @@ export const journeysU2H6: Journey[] = [
               `const target = stored.settings ?? stored; target.language = ${JSON.stringify(locale)}; ` +
               `target.density = ${JSON.stringify(density)}; localStorage.setItem(key, JSON.stringify(stored)); })()`,
           );
-          await app.cdp.command('Page.reload');
+          // the size first: a window resized after it drew moves the button away from the click that opens the project
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+          await app.reload();
           await openProject(app, project, locale);
           await app.click(css('#console-tab-output'), 'the Output tab');
           await pause(500); // the strip measures its names after the layout
