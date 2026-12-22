@@ -9,11 +9,11 @@ await setupDom();
 
 /**
  * scrollIntoView scrolls every box above the element, the window and the shell's overflow-hidden boxes included: the command bar
- * then slides out of the window and the picture shows it off-screen. A route scrolls the element's own scrolling box only; capture.ts
- * uses reveal() (see routes.ts) and never calls scrollIntoView directly.
+ * then slides out of the window and the picture shows it off-screen. Checked here: the script and after-script of each route of
+ * statesLearnPlant.ts and statesEditor.ts do not name scrollIntoView, and reveal() of routes.ts scrolls the scrolling boxes only.
  */
 describe('a state route scrolls only the element’s own scrolling box, never the window (UXV route fix S1)', () => {
-  it('no route script, after-script or capture step calls scrollIntoView', () => {
+  it('no route script or after-script calls scrollIntoView', () => {
     for (const route of [...ROUTES, ...EDITOR_ROUTES]) {
       const name = `${route.surface} ${route.state}`;
       expect([name, `${route.script ?? ''} ${route.after ?? ''}`.includes('scrollIntoView')]).toEqual([name, false]);
