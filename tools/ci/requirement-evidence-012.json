@@ -1,10 +1,23 @@
 {
-  "CRS-001": [
+  "VIS-012": [
     {
-      "kind": "manual",
-      "ref": "specs/012-zplc-2-1-plant-simulation/course-outline.md",
-      "test": "Approved by the owner on 2026-11-13 (CRS-001)",
-      "note": "The owner's approval of the course outline is a person's act. The outline records it with its date in its own Status line (approved 2026-11-13, amended 2026-11-23 under decision S-13); it lists every module's lessons with scene, language, tracks and skill. No test can give the approval."
+      "kind": "gate",
+      "ref": "packages/zplc-ide/scripts/plant/bench.ts",
+      "note": "The agent: a new Linux record of the bench sequence security, once its line rule in bench.ts compares against 28f2cc76d instead of v2.0.0 (owner, 2026-12-22, owner-queue 6). The stored record (bench-linux-x64.json, commit 6fd2843e4 of 2026-11-13) says pass and predates the Assistant work in electron/security.ts; on 28f2cc76d and on #10 the sequence fails on that line rule only. The scanned unit tests pass."
+    }
+  ],
+  "SCN-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/scope.md",
+      "note": "A review by a person: the reviewer of spec 014 reads the inventory of the 21 scenes and the 43 plant lessons (.cache/claude-ux-review/originality, made from the repository alone on 2026-11-26) for layouts, names, text and assets, and the owner signs the list (finish.md 7.1 and 7.2). The origin of the generated assets is covered apart, by VIS-019 and OSS-002."
+    }
+  ],
+  "LNK-014": [
+    {
+      "kind": "gate",
+      "ref": "specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json",
+      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the latency and warns on a short pulse is covered by the scanned checks, at host level."
     }
   ],
   "LNK-016": [
@@ -19,6 +32,76 @@
       "kind": "gate",
       "ref": "specs/012-zplc-2-1-plant-simulation/plan-m6.md",
       "note": "USB serial on a board needs the same HIL runs (plan-m6 Task H8, tools/hil/BENCH-2.1.md); TCP waits for plan-m6 open question 2: the Zephyr firmware has no TCP transport for the device link, and only the host engine test of a network link exists."
+    }
+  ],
+  "CRS-001": [
+    {
+      "kind": "manual",
+      "ref": "specs/012-zplc-2-1-plant-simulation/course-outline.md",
+      "test": "Approved by the owner on 2026-11-13 (CRS-001)",
+      "note": "The owner's approval of the course outline is a person's act. The outline records it with its date in its own Status line (approved 2026-11-13, amended 2026-11-23 under decision S-13); it lists every module's lessons with scene, language, tracks and skill. No test can give the approval."
+    }
+  ],
+  "CRS-014": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "it holds against the baseline and the committed table",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: the rules reading and reading-parts hold for the 127 lesson packages with an empty baseline, so each has its page in English and Spanish with a figure or diagram, a quiz, a worked example and the common mistakes. That the words are plain is read by the Course review (REV-001)."
+    }
+  ],
+  "CRS-015": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "it holds against the baseline and the committed table",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: the rule order holds for every lesson of courseOrder with an empty baseline, over the ideas, explainers and practices of tools/ci/lesson-ideas.json."
+    }
+  ],
+  "CRS-018": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "it holds against the baseline and the committed table",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: the rule grows holds for the last lesson of each module of the four paths with an empty baseline; the 14 exceptions are the owner's, each with its path, count, reason and date (tools/ci/lesson-grows-exceptions.json, 2026-11-30 to 2026-12-05)."
+    }
+  ],
+  "CRS-020": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "it holds against the baseline and the committed table",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: the rules vocabulary and scope hold for the texts and the reading pages of the 127 packages in both languages with an empty baseline."
+    }
+  ],
+  "CRS-021": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "the real Spanish docs pages and the Spanish catalogue use no forbidden synonym",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: the glossary terms hold in the lessons (rule glossary, empty baseline), the Spanish pages and the catalogue."
+    },
+    {
+      "kind": "manual",
+      "ref": "packages/zplc-ide/src/learn/lessonLanguage.test.ts",
+      "test": "LRN-029 no Spanish lesson or hint addresses the learner with \"tú\" or voseo",
+      "note": "An automated check of the IDE suite, the measure CRS-021 names for the register. The reading pages are held to the glossary by the rule above."
+    }
+  ],
+  "CRS-023": [
+    {
+      "kind": "manual",
+      "ref": "tools/ci/lesson-didactics.test.ts",
+      "test": "it holds against the baseline and the committed table",
+      "note": "An automated check that CI runs (bun test ./tools/ci), recorded by hand because its title does not name the requirement: each construct the matrix course-l7-support.md marks \"Teach\" has its explainer in lesson-ideas.json (the constructs argument of the same check), IF and CASE have theirs, and the rule order fails a use before the explanation. The matrix is proven by src/learn/l7Support.test.ts and names the compiler gaps."
+    }
+  ],
+  "CRS-024": [
+    {
+      "kind": "manual",
+      "ref": "packages/zplc-ide/src/learn/lessonCi.test.ts",
+      "test": "wrong program that ${intent} stays RED",
+      "note": "An automated check of the IDE suite, one case per wrong program, built and graded on the native runtime. Counted on 2026-12-22: the 127 packages have a checks.json, each with 2 or more wrong programs, and the validator refuses a file with fewer (lessonPackage.test.ts)."
     }
   ]
 }

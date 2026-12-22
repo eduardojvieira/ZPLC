@@ -1,30 +1,30 @@
 {
-  "FND-005": [
-    {
-      "kind": "gate",
-      "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
-      "note": "References in the plant map wait for the plant map to be a configuration editor of the project (PLS-006, plan-u3 Task P4). The watch table and the scenarios are covered by the scanned checks of U2."
-    }
-  ],
   "SHL-005": [
     {
       "kind": "gate",
       "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
-      "note": "The Plant activity on the rail (plan-u3 Task X1b), with the catalogue and the signal list as its sidebar (plan-u3 Task P2). Project, Search, Tests and Learn are covered by the scanned checks of U2."
+      "note": "Was the Plant activity (plan-u3 Task X1b, 5b216fab; plan-u3 Task P2, 11a3b9e9): ActivityRail.test.tsx and PlantActivityView.test.tsx. The leg is delivered and tested at host level; this record stays only because tools/ci/requirement-coverage.test.ts pins the four records by name, and leaves with that pin."
     }
   ],
   "SHL-008": [
     {
       "kind": "gate",
       "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
-      "note": "The Guide view of the secondary sidebar (GDE-001, plan-u3 Tasks X1b and G1). Inspector and Assistant, the switch and the compact-shell offer are covered by the scanned checks of U2."
+      "note": "Was the Guide view (plan-u3 Task X1b, 42466ba7): surfaces.test.ts, GDE-001, and Sidebars.dom.test.tsx. The leg is delivered and tested at host level; this record stays only because tools/ci/requirement-coverage.test.ts pins the four records by name, and leaves with that pin."
     }
   ],
   "SHL-009": [
     {
       "kind": "gate",
       "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
-      "note": "The selected plant part in the Inspector (PLS-005, plan-u3 Task P3). The active document, the selected element, the selected test and the connected board are covered by the scanned checks of U2."
+      "note": "Was the selected plant part in the Inspector (plan-u3 Task P3, 276c753c): PlantPartInspector.dom.test.tsx. The leg is delivered and tested at host level; this record stays only because tools/ci/requirement-coverage.test.ts pins the four records by name, and leaves with that pin."
+    }
+  ],
+  "FND-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
+      "note": "References in the plant map are not built. The plant map became a configuration editor of the project (plan-u3 Task P4, 4f586bbbb), but src/refs/referenceIndex.ts reads no plant map (read on 0479d895e). The requirement is a SHOULD. The owner decides: build it in 2.1, or a known limit for 2.2 (FRZ-002). The watch table and the scenarios are covered by the scanned checks."
     }
   ]
 }
