@@ -23,7 +23,7 @@ export const VOCABULARY: Record<ConceptId, VocabularyRow> = {
   board: { en: 'Board', es: 'Placa', replaces: ['hardware', 'device', 'controller'] },
   target: { en: 'Target', es: 'Destino', replaces: ['mode'] },
   build: { en: 'Build', es: 'Compilar', replaces: ['compile', 'canonical build'] },
-  deploy: { en: 'Deploy', es: 'Desplegar', replaces: ['upload', 'load'] },
+  deploy: { en: 'Deploy', es: 'Cargar', replaces: ['upload', 'load'] },
   test: { en: 'Test', es: 'Prueba', replaces: ['scenario', 'host scenario', 'workspace test'] },
   check: { en: 'Check', es: 'Comprobar', replaces: ['scenario verified', 'lesson evidence'] },
   plant: { en: 'Plant', es: 'Planta', replaces: ['lab'] },

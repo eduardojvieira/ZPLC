@@ -118,7 +118,7 @@ One vocabulary shows the state of a value, defined once in `src/theme/signalTone
 | TRUE | `TRUE` | `●` | green | A confirmed TRUE value |
 | FALSE | `FALSE` | `○` | neutral | A FALSE value, never red |
 | Unknown | `---` | `◌` | neutral, dashed outline | A value that has not been read |
-| Forced | `FORCED` | `◆` | amber | A value the user forced; a forced Watch value also says "(forced)" |
+| Forced | `FORCED` | `◆` | amber | A value the user forced; a forced Watch value also says "(forced)", in the language of the interface |
 | Fault | `FAULT` | `▲` | red | A fault, and only a fault |
 | Value | `VALUE` | `#` | cobalt | A number or a string that is not a state |
 
@@ -200,7 +200,7 @@ The connection indicator has three states: Simulation, Board, and Plant I/O mode
 
 ### Project view and Inspector
 
-The Project view owns project, migration, tree, and file operations only; the project name at the head of its actions toolbar wraps so it reads whole in a narrow sidebar, after an underscore, a dot or a dash first and inside a word only when one part alone is too wide; its navigator has a Plant group that lists the project's scenes and the plant map, or offers "Add a plant" (a starting template and a scene name) when there is none. Inspector is factual context: it is read-only, except "Plant part", the form of the part selected while a scene is edited, which is the plant editor's own form bound to the edit session and disabled with its reason while the plant runs. Otherwise it uses 1px-rule sections, and each fact uses a label column and a wrapping value column. Inspector shows Controller only when a real connection and board are present, and its evidence note explicitly distinguishes host trace from hardware/HIL evidence.
+The Project view owns project, migration, tree, and file operations only; the project name at the head of its actions toolbar takes a row of its own when it does not fit beside the actions and wraps so it reads whole in a narrow sidebar, at a space or after an underscore, a dot or a dash first and inside a word only when one part alone is too wide; its navigator has a Plant group that lists the project's scenes and the plant map, or offers "Add a plant" (a starting template and a scene name) when there is none. Inspector is factual context: it is read-only, except "Plant part", the form of the part selected while a scene is edited, which is the plant editor's own form bound to the edit session and disabled with its reason while the plant runs. Otherwise it uses 1px-rule sections, and each fact uses a label column and a wrapping value column. Inspector shows Controller only when a real connection and board are present, and its evidence note explicitly distinguishes host trace from hardware/HIL evidence.
 
 ### Guide
 

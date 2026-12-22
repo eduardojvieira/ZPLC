@@ -29,7 +29,7 @@ From the top, the window has the application menu, the command bar (save, build,
 - **Secondary sidebar.** The Inspector, the lesson guide while a lesson is open (its title is **Lesson**), and the Assistant while an AI provider is configured, one view at a time. The Assistant opens by itself, with its context attached, from a problem, a failed test, the lesson guide and the selection of an editor (see [AI and privacy](./ai-privacy.md)). The Inspector shows the open document, the element selected in a diagram or the test selected in the Tests activity; its properties are read-only there and change in the editor (**Show the inspector**), except the **Plant part** of a scene you are editing, whose settings you change in the Inspector. The sidebar starts hidden so that the editor keeps its width; show or hide it with the Inspector button of the command bar or **View > Show or hide the secondary sidebar**.
 - **Results panel.** Output, Problems, Test results, Trace and Watch, each with its name at 1366 by 768 in English and Spanish, and Terminal while the target is a board or once you open it. Hide the panel with **View > Show or hide the results panel**.
 
-The primary sidebar is `Ctrl+Alt+B`, the secondary sidebar `Ctrl+Alt+I` and the results panel `Ctrl+Alt+J` (⌘⌥ on macOS). **Show the project navigator** is `Ctrl+Shift+E` and **Search in the project** is `Ctrl+Shift+F`. Which sidebars are shown and which activity is selected are kept between sessions.
+The primary sidebar is `Ctrl+Alt+B`, the secondary sidebar `Ctrl+Alt+I` and the results panel `Ctrl+Alt+J` (⌘⌥ on macOS). **Show the project navigator** is `Ctrl+Shift+E` and **Search in the project** is `Ctrl+Shift+F`. Which sidebars are shown and which activity is selected are kept between sessions. A lesson's hiding of the primary sidebar is not saved.
 
 ### Navigator by PLC objects
 
@@ -204,7 +204,7 @@ ZPLC keeps one list of commands, and every way to start a command reads it: the 
 
 `Cmd` replaces `Ctrl` on macOS. On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-` (with the Control key itself), because `Option+Left` and `Option+Right` move the cursor by word in text. The shortcuts that act on a program (`F5`, `F6`, `F10`, `F8`, `Shift+F5`) leave a text field its own keys. `Ctrl+S` works in a field too: it first applies what you typed there, as leaving the field does, then saves the active document, and the focus stays in the field. A value the field does not accept stays in it, and nothing is saved: ZPLC says which field refused it. With a configuration editor or **Project settings** active, Save saves that configuration (`zplc.json`, or the plant map), not the program behind it.
 
-**Commands that act on a device.** Connect, Disconnect, Deploy, Run, Pause, Stop, Step and Reset run the same action as the toolbar button of the same name, with the same checks and the same confirmation: Deploy still asks before it sends a program. They are controls for the person at the keyboard. The MCP tools and the optional AI provider have no access to them, and cannot flash, deploy, force, run or stop anything.
+**Commands that act on a device.** Connect, Disconnect, Deploy, Run, Pause, Stop, Step and Reset run the same action as the toolbar button of the same name, with the same checks and the same confirmation: Deploy still asks before it sends a program. They are controls for the person at the keyboard. The MCP tools and the optional AI provider have no access to them, and cannot flash, deploy, force, run or stop anything on a device or on a session a person runs.
 
 Evidence level: host. `packages/zplc-ide/src/commands/commands.test.ts` and `packages/zplc-ide/electron/appMenu.test.ts` check that no two commands share a shortcut, that every menu item and palette entry is a registered command, that every command has a title in both languages, and the shape of the menu on Windows, Linux and macOS with a stand-in for the platform. The native menu has not been run on Windows or macOS.
 
@@ -264,11 +264,11 @@ The plant has no run controls of its own: **Run** and **Pause** of the command b
 
 The plant is deterministic: it uses integer arithmetic in permille with a fixed step, and no clock, random number or floating point, so the same program and input script give the same trace on every platform. The live plant is the same model the scenario grader runs (a motor is at speed from 1000 permille, a tank starts at 200, a belt jams by itself once a part reaches the transfer, and every part at the classifier reads as metal), so a program that behaves in the live panel passes its check; the fault actions are the only addition, and they change nothing until you press one. The recorded run of a scenario is still under **Replay of a recorded run**, which says it is a replay of a recorded native POSIX host run.
 
-Evidence level: host, native POSIX simulation, not hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` covers each plant and the golden traces, and journey 51 of `bun run test:journeys` runs the motor lesson in the real application with the keyboard alone. The trace hashes were compared on Linux only.
+Evidence level: host, native POSIX simulation, not hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` covers each plant and the golden traces, and journey 51 of `bun run test:journeys` runs the motor lesson in the real application with the keyboard alone. The golden traces are the same on Linux, macOS (arm64) and Windows (x64) (IDE tests of the nightly run 51067437015 of 2026-12-22, commit `28f2cc76d`).
 
 ## Debugging boundary
 
-Watches, traces, breakpoints and forces show only what the connected adapter can report. A host trace is not hardware evidence, and a force or a run and stop on a physical system needs explicit human authority and a site safety procedure. AI and MCP tools cannot force values or change run and stop; see [AI and privacy](./ai-privacy.md).
+Watches, traces, breakpoints and forces show only what the connected adapter can report. A host trace is not hardware evidence, and a force or a run and stop on a physical system needs explicit human authority and a site safety procedure. AI and MCP tools cannot force values or change run and stop on a device or on a session a person runs; see [AI and privacy](./ai-privacy.md).
 
 ## Declared interlock coverage
 

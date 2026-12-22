@@ -32,6 +32,7 @@ export const KNOWN_GAPS: Record<string, string> = {};
 
 const PROC = 'the process tree of the app is read from /proc, which only Linux has';
 const NO_WEBGL = 'the hosted macOS runner has no WebGL 2; the 3D view on macOS is checked by hand in the Mac rehearsal';
+const PLANT_STEPS = `steps 14 to 17, the plant: ${NO_WEBGL}`;
 const DEVICE_LINK = 'the emulated device is the native runtime with --device-link, which the Windows build does not serve';
 const LOOPBACK = 'the Windows simulator has no Modbus or MQTT endpoints: the Communications lesson runs there, and its Check cannot pass';
 /** Why the WebGL journeys of the plant cannot run on a packaged app (ZPLC_JOURNEY_EXECUTABLE). */
@@ -54,6 +55,7 @@ export const PLATFORM_NOT_POSSIBLE: Partial<Record<NodeJS.Platform, Record<strin
   },
   darwin: {
     'CRS-025 the first plant lesson is followed word for word until Learn shows it passed': NO_WEBGL,
+    'Golden journey 1, the Learner, passes the first lesson and the first plant lesson with its plant running': PLANT_STEPS,
     '35 A long test run can be cancelled and leaves no process behind': PROC,
     '53 Ctrl+R in the development host asks before it discards unsaved work, through a real key press': XDOTOOL,
     'VIS-002 the first view fits the 21 scenes at four panel sizes and no box is drawn twice (real window, software GL)': NO_WEBGL,

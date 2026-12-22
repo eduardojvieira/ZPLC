@@ -110,6 +110,9 @@ The full list of breaking changes is in `CHANGELOG.md`.
 
 ## Known limits
 
+These are the limits that change what you write. The [release notes](./index.md#known-limits) have the whole list, each with
+the evidence it holds.
+
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. See
   [Structured Text](../languages/st.md) and the [function reference](../reference/functions.md).
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`.

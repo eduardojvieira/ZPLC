@@ -97,13 +97,13 @@ The rest of this page is the script that the recorded check follows. Run it with
 
 ### What you need
 
-|                | Windows                                                      | macOS                          |
-| -------------- | ------------------------------------------------------------ | ------------------------------ |
-| Screen reader  | NVDA (current release) and Narrator                          | VoiceOver                      |
-| Start and stop | NVDA: Ctrl+Alt+N. Narrator: Win+Ctrl+Enter                   | Cmd+F5                         |
-| ZPLC           | The installer build under test, not the dev server           | The installer build under test |
-| Project        | The **Blinky** example copied to an empty folder             | The same                       |
-| Device         | None: use **Simulate**. A board is not needed for this check | None                           |
+|                | Windows                                                                   | macOS                          |
+| -------------- | ------------------------------------------------------------------------- | ------------------------------ |
+| Screen reader  | NVDA (current release) and Narrator                                       | VoiceOver                      |
+| Start and stop | NVDA: Ctrl+Alt+N. Narrator: Win+Ctrl+Enter                                | Cmd+F5                         |
+| ZPLC           | The installer build under test, not the dev server                        | The installer build under test |
+| Project        | The **Blinky** example copied to an empty folder                          | The same                       |
+| Device         | None: use the **Simulation** target. A board is not needed for this check | None                           |
 
 Use the same example and the same steps on both systems, once per screen reader: NVDA and Narrator on Windows, VoiceOver on macOS. Close other applications that speak or play sound.
 
@@ -146,7 +146,7 @@ Listen for the polite status "Build succeeded" (or "Build failed" in the alert r
 
 #### 4. Simulate
 
-1. In the toolbar choose **Simulate** and press **Connect**.
+1. In the command bar, check that the target selector says **Simulation**. A simulation has no **Connect**.
 2. Press **Run** (F5).
 
 Listen for "Simulator ready" (polite), then the status bar saying "Running". "Execution started" is written to the Output panel only; the status bar is what says it.

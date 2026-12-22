@@ -75,6 +75,7 @@ function captured(workspace: McpWorkspace) {
   >();
   const tools = new Map<string, Record<string, unknown>>();
   const prompts: string[] = [];
+  const promptText = new Map<string, (args: Record<string, unknown>) => unknown>();
   proto.registerResource = function (this: unknown, name: string, uri: unknown, config: Record<string, unknown>, read: never) {
     resources.set(typeof uri === 'string' ? uri : name, { config, read });
     return original.registerResource.call(this, name, uri, config, read);
@@ -85,6 +86,7 @@ function captured(workspace: McpWorkspace) {
   } as never;
   proto.registerPrompt = function (this: unknown, name: string, ...rest: unknown[]) {
     prompts.push(name);
+    promptText.set(name, rest[1] as never);
     return original.registerPrompt.call(this, name, ...rest);
   } as never;
   let server: McpServer;
@@ -100,7 +102,7 @@ function captured(workspace: McpWorkspace) {
     expect(Buffer.byteLength(out.contents[0]!.text, 'utf8')).toBeLessThanOrEqual(MAX_OUTPUT_BYTES);
     return JSON.parse(out.contents[0]!.text) as Record<string, unknown>;
   };
-  return { server: server!, resources, tools, prompts, read };
+  return { server: server!, resources, tools, prompts, promptText, read };
 }
 
 function templateVariables(name: string, uri: string): Record<string, string> {
@@ -422,7 +424,20 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
     }
   });
 
-  test('the instructions name the order of work, the formats, the evidence level and the 2.0 boundary of AGENTS.md rule 8', async () => {
+  // the wording the owner approved on 2026-11-26 (plan-aix §2.2), sentence by sentence
+  const APPROVED_LIMIT =
+    'No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, opens a serial port or shell, or enters ' +
+    "plant I/O mode on hardware or on a session a person runs, and no tool attaches to a user's running Studio session.";
+  const DEBUG_STEPS = [
+    'debug_session_start',
+    'debug_set_inputs',
+    'debug_breakpoints',
+    'debug_step',
+    'debug_inspect',
+    'debug_session_stop',
+  ] as const;
+
+  test('the instructions name the order of work, the formats, the evidence level and the approved boundary of rule 8', async () => {
     const { server } = captured(await bind(await plain()));
     const instructions = String((server.server as unknown as { _instructions?: string })._instructions ?? '');
     for (const part of [
@@ -433,11 +448,27 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
       'compiler_check',
       'scenario_run',
       'evidenceLevel',
+      'In those private simulations you may set inputs and step the program.',
       MCP_BOUNDARY,
+      ...DEBUG_STEPS,
     ])
       expect(instructions, part).toContain(part);
-    // the proposed rule 8 sentence for private simulators waits for the owner (plan-aix §2.1a)
-    expect(instructions).not.toMatch(/private (host )?simulat|set inputs and step/i);
+    expect(MCP_BOUNDARY).toBe(`Physical boundary (AGENTS.md rule 8): ${APPROVED_LIMIT}`);
+    expect(instructions).not.toContain('MCP cannot');
+    // Studio flashes no board and runs no shell, so neither is sent there
+    expect(instructions).toContain(
+      'a person deploys, forces and changes RUN/STOP in ZPLC Studio, and flashes a board outside Studio, with the steps of that board',
+    );
+    // every tool the instructions name is one the server serves
+    const named = instructions.match(/\b(?:project|plant|scenarios?|workspace|compiler|safety|tests|trace|runtime|debug|server)_\w+/g)!;
+    for (const name of named) expect(MCP_TOOL_NAMES as readonly string[], name).toContain(name);
+  });
+
+  test('the safety resource states the same boundary, and the prompt for a failing scenario names the debugging tools', async () => {
+    const { read, promptText } = captured(await bind(await plain()));
+    expect(await read('zplc://docs/safety')).toEqual({ topic: 'safety', text: MCP_BOUNDARY });
+    const text = JSON.stringify(promptText.get('debug_failing_scenario')!({ scenarioId: 'smoke' }));
+    for (const name of DEBUG_STEPS) expect(text, name).toContain(name);
   });
 
   test('the registered prompts are the closed list', async () => {

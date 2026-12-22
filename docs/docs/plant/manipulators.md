@@ -123,6 +123,6 @@ An action that a part does not have is refused with a located message.
 - The pad is the only body. The frame, the beam and the jaws are drawn, not simulated.
 - The gripping thresholds are the values of this release and can change.
 - Positions are exact to the model, not to a real axis: there is no backlash, vibration or following error.
-- The plant repeats exactly: the same scene, program and script give the same trace. This is pinned on Linux; macOS and Windows are not yet measured.
+- The plant repeats exactly: the same scene, program and script give the same trace. The reference runs of the 21 shipped scenes give the same trace hashes on Linux, macOS (arm64) and Windows (x64). Evidence level: host (`packages/zplc-ide/src/plant/ci/sceneCheck.test.ts`, IDE tests of the nightly run 51067437015 of 2026-12-22, commit `28f2cc76d`).
 - No frame rate, latency or hardware result is stated for manipulators. They are not yet measured on the reference machines.
 - A map for a gantry with numeric signals can exceed the exchange span of 64 bytes. See [Numeric signals](./numeric-signals.md#the-exchange-span).

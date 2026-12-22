@@ -15,17 +15,30 @@ const nativeTests = [
   'executes the canonical checked-in Ladder project',
 ];
 
-async function runGuardedFiles(env: { CI?: string; ZPLC_NATIVE_SIM_BIN: string }, files = guardedFiles) {
+/**
+ * Without `files`, only the three tests above: the rest of their files run in the suite already, and took this test to its limit on
+ * Windows.
+ */
+async function runGuardedFiles(env: { CI?: string; ZPLC_NATIVE_SIM_BIN: string }, files?: string[]) {
   const dir = await mkdtemp(join(tmpdir(), 'zplc-native-guard-'));
   try {
     const childEnv = { ...process.env, ...env };
     if (env.CI === undefined) delete childEnv.CI;
-    const child = Bun.spawn([process.execPath, 'test', '--reporter=junit', `--reporter-outfile=${join(dir, 'report.xml')}`, ...files], {
-      cwd: join(import.meta.dir, '../..'),
-      env: childEnv,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    });
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        'test',
+        '--reporter=junit',
+        `--reporter-outfile=${join(dir, 'report.xml')}`,
+        ...(files ?? ['-t', nativeTests.join('|'), ...guardedFiles]),
+      ],
+      {
+        cwd: join(import.meta.dir, '../..'),
+        env: childEnv,
+        stdout: 'ignore',
+        stderr: 'pipe',
+      },
+    );
     // The message is read from stderr: Bun 1.3.14 writes no text into the JUnit <failure/> element.
     const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
     const report = await readFile(join(dir, 'report.xml'), 'utf8');

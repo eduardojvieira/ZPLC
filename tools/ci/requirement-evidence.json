@@ -2291,6 +2291,8 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/ai/candidatePaths.test.ts","test":"the paths an assistant may read and propose (IDE-030)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ai/manifestPrivacy.test.ts","test":"the manifest an assistant reads or proposes (IDE-030)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/cli/changeSet.test.ts","test":"isolated candidate change sets (IDE-030)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/commands/bind/assistantEntry.dom.test.tsx","test":"IDE-030 does not open the key storage while no provider is configured and enabled"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/commands/bind/assistantEntry.dom.test.tsx","test":"IDE-030 offers the Assistant when the provider is enabled and its status is ready"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/ConsoleChangesTrace.dom.test.tsx","test":"the assistant proposes a change set that a person reviews and saves (IDE-030, S5)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/ReviewDocument.dom.test.tsx","test":"IDE-030 a change that moved since the review is stale and never saves"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/ReviewDocument.dom.test.tsx","test":"IDE-030 accepting and rejecting a change behave as in the Changes tab"},

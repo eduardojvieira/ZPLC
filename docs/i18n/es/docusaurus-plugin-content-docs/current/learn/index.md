@@ -9,7 +9,7 @@ tags: [learn, lessons, examples]
 
 # Aprender
 
-Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [ruta de hardware](./hardware-track.md) opcional repite la mayoría de las lecciones en ella.
+Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [ruta de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
 
 ## Qué es el curso
 
@@ -57,7 +57,7 @@ La primera lección termina en una salida que parpadea en simulación. Su proyec
 
 Para verlo funcionar, elija **Compilación** y luego **Compilar** en la barra de herramientas, y espere a que la pestaña **Salida** informe la compilación. Después pulse **Ejecutar** (F5). Una simulación no tiene **Conectar**: **Ejecutar** guarda el proyecto, lo compila cuando la compilación está desactualizada e inicia el programa. Abra la pestaña **Observación**: el [panel **E/S en vivo**](./faceplate.md) enumera las salidas del programa, y la lámpara de la lección se enciende y se apaga.
 
-Todas las lecciones menos una se pueden completar así, sin placa: el índice de lecciones rechaza una lección de base o intermedia que no pueda. La excepción, _Verificar mi placa_, existe para comprobar una placa. Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host de desarrollo (el recorrido 57 de `packages/zplc-ide/scripts/journeys.ts`) sigue exactamente estos controles visibles desde un perfil nuevo y ve cambiar la salida. No se mide cuánto tarda una persona: eso requiere una prueba cronometrada con personas que lo usan por primera vez.
+Todas las lecciones menos una se pueden completar así, sin placa: el índice de lecciones rechaza una lección de base o intermedia que no pueda. La excepción, _Verificar mi placa_, existe para comprobar una placa. En Windows tampoco se pueden comprobar las lecciones de Modbus y MQTT del módulo 10 (consulte [Sin conexión](#sin-conexión)). Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host de desarrollo (el recorrido 57 de `packages/zplc-ide/scripts/journeys.ts`) sigue exactamente estos controles visibles desde un perfil nuevo y ve cambiar la salida. No se mide cuánto tarda una persona: eso requiere una prueba cronometrada con personas que lo usan por primera vez.
 
 ## De la instalación a la primera lección de planta
 
@@ -67,7 +67,7 @@ El objetivo es de unas 2 horas y 15 minutos: unos 5 minutos para la instalación
 
 ## Sin conexión
 
-La ruta de simulación no necesita red, y eso incluye el módulo 10: sus bloques Modbus y MQTT hablan con un servidor y un broker que la simulación inicia en su computadora y detiene con ella. La ventana no carga ninguna fuente, script ni hoja de estilo de otro host, y la única solicitud que ZPLC puede hacer por su cuenta, la comprobación de una versión más nueva, está desactivada hasta que usted la active en las preferencias.
+La ruta de simulación no necesita red, y eso incluye el módulo 10: sus bloques Modbus y MQTT hablan con un servidor y un broker que la simulación inicia en su computadora y detiene con ella. El simulador de Windows no tiene los bloques Modbus ni MQTT, así que allí las lecciones que los usan se pueden leer y escribir, pero no comprobar ([límite conocido](../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)). La ventana no carga ninguna fuente, script ni hoja de estilo de otro host, y la única solicitud que ZPLC puede hacer por su cuenta, la comprobación de una versión más nueva, está desactivada hasta que usted la active en las preferencias.
 
 Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host de desarrollo en Linux (el recorrido 58 del mismo archivo) inicia, ejecuta y comprueba la primera lección y una lección de Comunicaciones mientras se rechaza toda solicitud a otro host, y una prueba de la compilación de producción no encuentra en ella ninguna carga remota. No se ejecutó un paquete instalado sin red.
 

@@ -29,7 +29,7 @@ The fallback keeps pause, resume, step and breakpoints, but it has no network bl
 ## 1. Build and run
 
 1. Build the project (**Build**, then **Compile**).
-2. In the toolbar, check that **Simulate** is selected. Press **Connect**, then **Run** (F5). The status line says **Running** and the cycle count rises.
+2. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). A simulation needs no **Connect**. The status line says **Running** and the cycle count rises.
 3. Open the **Watch** tab, press **+** and type a variable name. Its value follows the program. Double-click a value to write it.
 
 ![The Watch tab of ZPLC showing a variable of the running program](/img/screens/guide-watch.png)
