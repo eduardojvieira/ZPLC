@@ -12,6 +12,7 @@ import {
   NotRunnablePackaged,
   packagedRefusal,
   startHarness,
+  until,
 } from './journeyApp';
 import { BASELINE } from './ux/capture';
 import { failureLine } from './run-journeys';
@@ -305,5 +306,34 @@ describe('a reload before a recent project is clicked', () => {
     };
     await drawWindow(page, until, evaluate, () => undefined, true);
     expect(looks).toBe(2);
+  });
+});
+
+describe('the reason a wait gives up', () => {
+  test('an error is forgotten once a later look answers without throwing', async () => {
+    let looks = 0;
+    const failure = await until(
+      'a thing',
+      () => {
+        if (++looks === 1) throw new Error('Inspected target navigated or closed');
+        return undefined;
+      },
+      100,
+    ).catch((error: Error) => error.message);
+    expect(looks).toBeGreaterThan(1);
+    expect(failure).toBe('Timed out waiting for a thing');
+  });
+
+  test('the error of the last look is shown', async () => {
+    let looks = 0;
+    const failure = await until(
+      'a thing',
+      () => {
+        if (++looks === 1) return undefined;
+        throw new Error('the renderer is gone');
+      },
+      100,
+    ).catch((error: Error) => error.message);
+    expect(failure).toBe('Timed out waiting for a thing: the renderer is gone');
   });
 });
