@@ -34,8 +34,8 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
       ),
     );
     expect(index!.body('en')).toContain(
-      '| <Section id="two-axis-pick-and-place" to="/docs/plant/parts/manipulators#two-axis-pick-and-place">Two-axis pick and place</Section> | ' +
-        '`pick-place` | ',
+      '| <Section id="two-axis-pick-and-place" to="/docs/plant/parts/manipulators#two-axis-pick-and-place">' +
+        'Two-axis pick and place</Section> | `pick-place` | ',
     );
     expect(index!.body('es')).toContain('<Section id="sensor-óptico-difuso" to="/docs/plant/parts/sensors#sensor-óptico-difuso">');
     for (const lang of LANGS) {
