@@ -76,6 +76,7 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
   const page = (scrolls: boolean, folded = false) => ({
     querySelector: () => ({
       querySelectorAll: () => [line(19, 'END_PROGRAM'), line(0, 'PROGRAM\u00a0Main')],
+      querySelector: () => ({ style: { height: scrolls ? '57px' : '400px' } }),
       clientHeight: scrolls ? 38 : 400,
       closest: () => ({ querySelector: () => (folded ? {} : null) }),
     }),
@@ -92,6 +93,26 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
 
   test('refuses an editor that scrolls, whose hidden lines are not rendered', async () => {
     await expect(read(page(true))).rejects.toThrow('scrolls');
+  });
+
+  test('reads a text whose last line is only partly in view: it is rendered, so nothing is hidden', async () => {
+    // macOS, where Monaco draws lines of 21 px (19 px elsewhere): 25 lines under a padding of 8 px end at 533 px in a view of 524 px
+    const lines = Array.from({ length: 25 }, (_, index) => ({
+      style: { top: `${8 + 21 * index}px`, height: '21px' },
+      textContent: `line ${index + 1}`,
+    }));
+    const macPage = (contentHeight: number) => ({
+      querySelector: () => ({
+        querySelectorAll: () => lines,
+        querySelector: () => ({ style: { height: `${contentHeight}px` } }),
+        clientHeight: 524,
+        closest: () => ({ querySelector: () => null }),
+      }),
+    });
+    expect(await read(macPage(533))).toBe(lines.map((line) => line.textContent).join('\n'));
+    // the room of a horizontal scrollbar (10 px) is not a line; one line more is a line the editor did not render
+    expect(await read(macPage(543))).toContain('line 25');
+    await expect(read(macPage(554))).rejects.toThrow('scrolls');
   });
 
   test('refuses an editor with a folded region, whose folded lines are not rendered', async () => {
