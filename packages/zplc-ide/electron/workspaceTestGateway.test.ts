@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -225,7 +225,7 @@ describe('Workspace test gateway', () => {
     const ok = async () => 'ok';
     expect(await codeOf(gateway.run(7, { workspaceId: crypto.randomUUID() }, ok, root))).toBe('not-linked');
 
-    const stale = await gateway.register(7, root);
+    const stale = await gateway.register(7, other);
     const token = await gateway.register(7, root);
     expect(await codeOf(gateway.run(7, stale, ok, root))).toBe('not-linked');
     expect(await codeOf(gateway.run(7, token, ok, other))).toBe('not-linked');
@@ -306,9 +306,19 @@ describe('Workspace test gateway', () => {
   it('stales prior tokens and only lets the current owner revoke', async () => {
     const root = await workspace();
     const gateway = shown(root);
-    const first = await gateway.register(7, root);
+    const first = await gateway.register(7, await workspace());
     const second = await gateway.register(7, root);
     expect(second.workspaceId).not.toBe(first.workspaceId);
+    // a build registers the folder again: a check that was asked for just before it is still about the same project
+    expect(await gateway.register(7, root)).toEqual(second);
+    const replaced = `${root}-old`;
+    temporaryRoots.push(replaced);
+    await rename(root, replaced);
+    await mkdir(root);
+    expect((await gateway.register(7, root)).workspaceId).not.toBe(second.workspaceId);
+    await rm(root, { recursive: true });
+    await rename(replaced, root);
+    await gateway.register(7, root);
     await expect(gateway.run(7, first, async () => undefined)).rejects.toThrow('Workspace is unavailable');
     expect(gateway.revokeOwner(8)).toBe(false);
     expect(gateway.revokeOwner(7)).toBe(true);

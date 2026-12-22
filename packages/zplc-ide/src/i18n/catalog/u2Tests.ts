@@ -20,6 +20,16 @@ export const u2TestsEn = {
   'u2Tests.expectation.failedAt': '{kind}; it failed at {ms} ms',
   'u2Tests.expectation.plain': '{kind}',
   'u2Tests.retry': 'Try again',
+  'u2Tests.waiting': 'It starts when the build, test or check that is running ends.',
+  'u2Tests.unavailable.busy': 'Another build, test or check ran for too long. Wait for it to end, or cancel it, and try again.',
+  'u2Tests.unavailable.not-linked': 'The app lost track of the open project. Close the project, open it again and try again.',
+  'u2Tests.unavailable.folder-changed':
+    'The folder of the project was moved or replaced on the disk. Open the project again and try again.',
+  'u2Tests.unavailable.cancelled': 'It was cancelled before it ended. Start it again to get a result.',
+  'u2Tests.unavailable.timeout': 'It took too long and was stopped. Look for a loop in the program that never ends, and try again.',
+  'u2Tests.unavailable.run-failed': 'The simulator stopped before it gave a result. Try again; if it happens again, restart the app.',
+  'u2Tests.unavailable.unknown': 'It ended without a result. Try again; if it happens again, close the project and open it again.',
+  'u2Tests.unavailable.log': 'No answer to an operation of the project: {operation} ({reason})',
   'u2Tests.refused.title': 'The tests did not start',
   'u2Tests.refused.detail': 'The project is not ready to run tests. Open it again and try again.',
   'u2Tests.refused.save': 'The tests did not run because {files} could not be saved',
@@ -99,6 +109,20 @@ export const u2TestsEs: Record<keyof typeof u2TestsEn, string> = {
   'u2Tests.expectation.failedAt': '{kind}; falló a los {ms} ms',
   'u2Tests.expectation.plain': '{kind}',
   'u2Tests.retry': 'Intentar de nuevo',
+  'u2Tests.waiting': 'Empieza cuando termine la compilación, la prueba o la comprobación en curso.',
+  'u2Tests.unavailable.busy':
+    'Otra compilación, prueba o comprobación tardó demasiado. Espere a que termine, o cancélela, e inténtelo de nuevo.',
+  'u2Tests.unavailable.not-linked':
+    'La aplicación perdió el vínculo con el proyecto abierto. Cierre el proyecto, ábralo de nuevo e inténtelo otra vez.',
+  'u2Tests.unavailable.folder-changed':
+    'La carpeta del proyecto se movió o se reemplazó en el disco. Abra el proyecto de nuevo e inténtelo otra vez.',
+  'u2Tests.unavailable.cancelled': 'Se canceló antes de terminar. Iníciela de nuevo para obtener un resultado.',
+  'u2Tests.unavailable.timeout': 'Tardó demasiado y se detuvo. Busque en el programa un bucle que no termina e inténtelo de nuevo.',
+  'u2Tests.unavailable.run-failed':
+    'El simulador se detuvo antes de dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
+  'u2Tests.unavailable.unknown':
+    'Terminó sin dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, cierre el proyecto y ábralo otra vez.',
+  'u2Tests.unavailable.log': 'Sin respuesta a una operación del proyecto: {operation} ({reason})',
   'u2Tests.refused.title': 'Las pruebas no se iniciaron',
   'u2Tests.refused.detail': 'El proyecto no está listo para ejecutar pruebas. Ábralo de nuevo e intente otra vez.',
   'u2Tests.refused.save': 'Las pruebas no se ejecutaron porque no se pudo guardar {files}',

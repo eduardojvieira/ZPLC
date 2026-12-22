@@ -489,7 +489,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
             details: 'output',
             cancel: () => {
               cancelRequested = true;
-              void workspaceTests.cancel().catch(() => undefined);
+              void workspaceTests.cancel('compile').catch(() => undefined);
             },
           });
       const finishNotice = (result: Parameters<typeof notices.finish>[1]) => {

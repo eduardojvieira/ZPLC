@@ -37,11 +37,10 @@ export interface WorkspaceTestRunOptions {
 
 /** Why the gateway did not answer. `cause` is for the log of the main process; the renderer is told `code` and nothing else. */
 export class WorkspaceUnavailableError extends Error {
-  constructor(
-    readonly code: WorkspaceRefusal,
-    cause?: unknown,
-  ) {
+  readonly code: WorkspaceRefusal;
+  constructor(code: WorkspaceRefusal, cause?: unknown) {
     super('Workspace is unavailable', cause === undefined ? undefined : { cause });
+    this.code = code;
     this.name = 'WorkspaceUnavailableError';
   }
 }
@@ -147,8 +146,13 @@ export function createWorkspaceTestGateway() {
     try {
       const inspected = await inspect();
       if (pendingRegistration?.generation !== generation) throw unavailable();
+      // the same folder keeps its id: a request that was made just before the folder was registered again is still about it
+      const known =
+        workspace?.ownerWebContentsId === ownerWebContentsId &&
+        workspace.canonicalRoot === inspected.canonicalRoot &&
+        sameIdentity(workspace.identity, inspected.identity);
       workspace = {
-        workspaceId: randomUUID(),
+        workspaceId: known ? workspace!.workspaceId : randomUUID(),
         ownerWebContentsId,
         ...inspected,
       };

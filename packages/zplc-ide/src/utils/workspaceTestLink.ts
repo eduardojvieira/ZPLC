@@ -6,12 +6,13 @@
  * the compile, test and safety operations take. The renderer never names a path.
  */
 import { projectRootId } from '../ipc/projectFilesHandles';
+import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { isWorkspaceManifestRegistrationCurrent } from '../components/workspaceTestPresentation';
 import { useIDEStore } from '../store/useIDEStore';
 
 function registerProjectRoot() {
   const workspaceTests = globalThis.window?.electronAPI?.workspaceTests;
-  return typeof workspaceTests?.registerProjectRoot === 'function' ? workspaceTests.registerProjectRoot.bind(workspaceTests) : null;
+  return typeof workspaceTests?.registerProjectRoot === 'function' ? shownProjectBridge(workspaceTests).registerProjectRoot : null;
 }
 
 /** Whether the open project can be linked here: a desktop host that registers a project folder, and a folder the main process owns. */

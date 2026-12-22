@@ -12,6 +12,8 @@ import {
 import { trackTestRun } from '../components/workspaceTestNotifications';
 import { presentWorkspaceSafetyCheck, type WorkspaceSafetyPresentation } from '../components/workspaceSafetyPresentation';
 import { t } from '../i18n';
+import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { recordRefusal, refusalWords } from '../ipc/workspaceTurn';
 import { useWorkspaceTestResult } from '../shell/workspaceTestResult';
 import { useNotifications } from '../store/notifications';
 import { useIDEStore } from '../store/useIDEStore';
@@ -42,6 +44,8 @@ interface ProjectTestsState {
   cancelling: boolean;
   /** Why the last run did not start; null when it started or nothing was asked. */
   refusal: RunRefusal | null;
+  /** The words, as their key, for the last run that started and gave no result; null when it gave one. */
+  noResult: ReturnType<typeof refusalWords> | null;
   refresh: () => Promise<void>;
   run: (paths?: readonly string[]) => Promise<void>;
   /** Runs one test by the id its result names (the result lists ids, the list holds paths). */
@@ -103,7 +107,8 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
     try {
       const result = await bridge.safetyCheck({ workspaceId });
       set({ safety: current() ? { presentation: presentWorkspaceSafetyCheck(result) } : 'idle' });
-    } catch {
+    } catch (error) {
+      recordRefusal('safetyCheck', error);
       set({ safety: current() ? 'unavailable' : 'idle' });
     }
   },
@@ -132,6 +137,7 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
   running: null,
   cancelling: false,
   refusal: null,
+  noResult: null,
 
   refresh: async () => {
     const expected = useIDEStore.getState().projectSession;
@@ -189,7 +195,7 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
     if (get().running === null || get().cancelling) return;
     set({ cancelling: true });
     try {
-      await window.electronAPI?.workspaceTests?.cancel();
+      await shownProjectBridge(window.electronAPI?.workspaceTests)?.cancel('run');
     } catch {
       /* the active run remains authoritative */
     }
@@ -205,7 +211,7 @@ async function execute(
   get: () => ProjectTestsState,
 ): Promise<void> {
   if (get().running !== null || get().safety === 'running') return;
-  set({ running, cancelling: false, refusal: null });
+  set({ running, cancelling: false, refusal: null, noResult: null });
   try {
     const prepared = await prepareProjectTestRun(retry);
     if (!prepared.ok) {
@@ -240,9 +246,11 @@ async function runOne(
     if (!isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)) return notice.dismiss();
     get().publishResult(result, { projectSession, compilerRunId, ...(target ? { target } : {}) });
     notice.done(result);
-  } catch {
-    if (isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)) notice.unavailable();
-    else notice.dismiss();
+  } catch (error) {
+    const code = recordRefusal('run', error);
+    if (!isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)) return notice.dismiss();
+    set({ noResult: refusalWords(code) });
+    notice.noResult(code);
   }
 }
 
@@ -250,6 +258,7 @@ async function runOne(
 useIDEStore.subscribe((state, previous) => {
   if (state.projectSession !== previous.projectSession || state.compilerRunId !== previous.compilerRunId) {
     useWorkspaceTestResult.getState().publish(undefined);
+    useProjectTests.setState({ noResult: null });
     if (useProjectTests.getState().safety !== 'running') useProjectTests.setState({ safety: 'idle' });
   }
 });

@@ -10,9 +10,11 @@ import { useRef, useState } from 'react';
 
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import { workspaceFailure, type WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import type { LearnLessonGrade } from '../components/learnLesson';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { prepareProjectTestRun, type RunRefusal } from '../projectTests/runProjectTests';
 import { useProjectTests } from '../projectTests/useProjectTests';
 import { useSceneUnsaved } from '../plant/editSession';
@@ -24,7 +26,8 @@ type Outcome =
   | { status: 'done'; record: GradeRecord; testResult?: unknown }
   | { status: 'refused'; reason: string; codes: readonly string[] }
   | { status: 'declined'; why: RunRefusal }
-  | { status: 'error' };
+  /** No answer; `code` is the cause the main process gave, when it gave one. */
+  | { status: 'error'; code?: WorkspaceRefusal };
 
 interface Check {
   lessonId: string;
@@ -49,6 +52,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   const sceneUnsaved = useSceneUnsaved();
   const unsaved = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved;
   const [check, setCheck] = useState<Check | null>(null);
+  const waiting = useWaitingOperations((state) => state.waiting.includes('lessonCheck'));
   const busy = useRef(false);
 
   const current = (lessonId: string): Outcome | undefined =>
@@ -87,9 +91,10 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
             ...(answer.testResult === undefined ? {} : { testResult: answer.testResult }),
           };
         else if (answer) outcome = { status: 'refused', reason: answer.reason, codes: answer.codes };
+        else outcome = { status: 'error', code: recordRefusal('lessonCheck', new Error(workspaceFailure('run-failed'))) };
       }
-    } catch {
-      /* the outcome stays an error: the run was cancelled, refused or the host is gone */
+    } catch (error) {
+      outcome = { status: 'error', code: recordRefusal('lessonCheck', error) };
     }
     busy.current = false;
     if (useIDEStore.getState().projectSession !== session) {
@@ -112,7 +117,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   };
 
   const cancel = (): void => {
-    void bridge?.cancel().catch(() => undefined);
+    void bridge?.cancel('lessonCheck').catch(() => undefined);
   };
 
   /** The grade of the last check of this lesson in this project, in the shape the panel already shows. */
@@ -139,10 +144,13 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
       const outcome = current(lessonId);
       return typeof outcome === 'object' && outcome.status === 'declined' ? outcome.why : undefined;
     },
+    /** The words for a check of this lesson that gave no answer, as their key. */
     failed: (lessonId: string) => {
       const outcome = current(lessonId);
-      return typeof outcome === 'object' && outcome.status === 'error';
+      return typeof outcome === 'object' && outcome.status === 'error' ? refusalWords(outcome.code) : undefined;
     },
+    /** The check waits for a build, a test run or another operation of the project to end. */
+    waiting: (lessonId: string) => waiting && current(lessonId) === 'running',
     gradeOf,
     /** The end of the last check of this lesson, whatever it gave: one object per check, so that a caller can act once on each. */
     settled: (lessonId: string) => {

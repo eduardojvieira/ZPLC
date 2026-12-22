@@ -4,7 +4,7 @@
  * and only the person's accept saves: an accepted result that is still current and whose disk hash still matches.
  */
 import { isCandidateSourcePath } from '../ai/candidatePaths';
-import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { projectTurn, shownProjectBridge } from '../ipc/shownProjectBridge';
 import { useIDEStore } from '../store/useIDEStore';
 import { useReviewDocument } from '../store/useReviewDocument';
 import { readFileContent } from '../utils/fileSystem';
@@ -83,7 +83,8 @@ export async function reviewActiveChange(): Promise<void> {
       hold({ review: { kind: 'matches-disk' } });
       return;
     }
-    const result = await bridge.review({ workspaceId: snapshot.workspaceId, edit: { path: snapshot.path, content: snapshot.candidate } });
+    const edit = { path: snapshot.path, content: snapshot.candidate };
+    const result = await projectTurn('review', () => bridge.review({ workspaceId: snapshot.workspaceId, edit }));
     if (mine !== generation || !manualIsCurrent(snapshot)) return;
     hold({ review: { kind: 'result', snapshot, presentation: presentCandidateChangeSetReview(result, snapshot) } });
   } catch {
@@ -99,7 +100,7 @@ export async function cancelReview(): Promise<void> {
   generation += 1;
   hold({ review: { kind: 'cancelling' } });
   try {
-    await shownProjectBridge(window.electronAPI?.workspaceTests)?.cancel();
+    await shownProjectBridge(window.electronAPI?.workspaceTests)?.cancel('review');
   } catch {
     /* cancellation cannot publish a review */
   }
@@ -143,7 +144,7 @@ export async function reviewProposal(
     // every file of the proposal is read from the disk and checked against what the host read, then the whole set is reviewed on a copy
     const outcome = await reviewChangeSet(changes, {
       workspaceId,
-      bridge,
+      bridge: { ...bridge, review: (request) => projectTurn('review', () => bridge.review(request)) },
       getState: useIDEStore.getState,
       isCurrent: () => mine === generation,
     });

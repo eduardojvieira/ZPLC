@@ -142,12 +142,13 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     note({ lessonId: lesson.id, solution: true });
   };
   const declined = lessonCheck.declined(lesson.id);
+  const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = declined
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
     : refusal
       ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
-      : lessonCheck.failed(lesson.id)
-        ? t('learn.checkDidNotFinish')
+      : noAnswer
+        ? t(noAnswer)
         : '';
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
