@@ -517,8 +517,8 @@ export function checkOffenders(offenders: Map<string, string[]>, entries: Pinned
 export const pinKey = (file: string, read: string): string => createHash('sha256').update(`${file}\0${read}`).digest('hex').slice(0, 12);
 
 // The list as it was frozen on 2026-12-22, one pinKey per file and read. It lives here, not in git history, because the
-// CI job that runs the guard has a shallow checkout. Delete keys when entries leave the list; never add one.
-// ponytail: a removed pair whose key stays here could be listed again; deleting the key closes that.
+// CI job that runs the guard has a shallow checkout. The keys and the list match one to one: the change that removes an
+// entry or a read deletes its key, and no key is ever added.
 const FROZEN: ReadonlySet<string> = new Set(
   `
 064b610d13e9 07c2edb9c266 092de56d01ac 09a44b0761be 0b2be0f39b36 0cb29abacd6c 0f8282483bd7 11a0c7e4e7ab 1499e51c980f
@@ -537,26 +537,33 @@ d59f2eadabd3 d5fe30cc3cba d91da74986b8 da54a9d7d7d2 dc4533ec4b36 e013aea1a4f3 e0
 e1b8772fdd85 e65a34e3809a e9064efa38d6 e9476011db42 e9568a72d364 ea455e87a360 eab6bb5280f7 f22c742f5c6c f33ffc39b598
 f5d62ff65dd8 f5fc66150c7f f90837ef53e1 f9e06842f5f3 fa02ae7d49ef fa89622856a2 fdbfeb6fd362 fdebb45a6c98 fe25d53bd44a
 `
-    .trim()
-    .split(/\s+/),
+    .split(/\s+/)
+    .filter(Boolean),
 );
 
 /** The list may only lose entries (VF-006): every file and read on it must be a frozen one, so a swap fails too. */
 export function checkGrowth(entries: Pinned[], frozen: ReadonlySet<string> = FROZEN): string[] {
-  if (frozen.size === 0) return ['the frozen reference of pinned-source-offenders.json is empty, so growth cannot be checked'];
-  return entries.flatMap((entry) =>
-    entry.reads
-      .filter((read) => !frozen.has(pinKey(entry.file, read)))
-      .map(
-        (read) =>
+  if (frozen.size === 0 && entries.length > 0)
+    return ['the frozen reference of pinned-source-offenders.json is empty, so growth cannot be checked'];
+  const left = new Set(frozen);
+  const errors: string[] = [];
+  for (const entry of entries)
+    for (const read of entry.reads) {
+      const key = pinKey(entry.file, read);
+      left.delete(key);
+      if (!frozen.has(key))
+        errors.push(
           `the list grew: ${entry.file} reading ${read} is not among the frozen entries; tools/ci/pinned-source-offenders.json ` +
-          `may only lose entries, so test what the code does instead`,
-      ),
-  );
+            `may only lose entries, so test what the code does instead (a renamed test or product file needs the owner's decision)`,
+        );
+    }
+  for (const key of left)
+    errors.push(`no entry of pinned-source-offenders.json matches a frozen key: delete key ${key} from FROZEN in this change`);
+  return errors;
 }
 
 /** Every error of the guard for this repository (the tracked tree, read from disk); empty when the list matches. */
-export function runGuard(): { errors: string[]; offenders: number; tests: number } {
+export function runGuard(list?: unknown): { errors: string[]; offenders: number; tests: number } {
   const listed = Bun.spawnSync(['git', 'ls-files'], { cwd: ROOT.pathname });
   if (listed.exitCode !== 0) throw new Error(`git ls-files failed: ${listed.stderr.toString()}`);
   const tracked = listed.stdout
@@ -564,7 +571,7 @@ export function runGuard(): { errors: string[]; offenders: number; tests: number
     .split('\n')
     .filter((file) => file !== '');
   const files = tracked.filter((file) => TEST_FILE.test(file)).map((path) => ({ path, text: readFileSync(new URL(path, ROOT), 'utf8') }));
-  const entries: unknown = JSON.parse(readFileSync(LIST, 'utf8'));
+  const entries: unknown = list ?? JSON.parse(readFileSync(LIST, 'utf8'));
   const known = new Set(
     (JSON.parse(readFileSync(new URL('./requirements-index.json', import.meta.url), 'utf8')) as Array<{ id: string }>).map(
       (requirement) => requirement.id,

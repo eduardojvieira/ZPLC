@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import pinnedList from './pinned-source-offenders.json';
 import { checkGrowth, checkOffenders, pinKey, productReads, runGuard, validatePinned, type Pinned } from './test-source-guard';
 
 // The fixtures are built, not written out, so that this file holds no read call of its own for the guard to see.
@@ -285,20 +286,35 @@ describe('test source guard: the list may only lose entries', () => {
   const listed = [pin('a.test.ts', 'src/a.ts', 'src/b.ts'), pin('b.test.ts', 'src/c.ts')];
   const frozen = new Set(listed.flatMap((entry) => entry.reads.map((read) => pinKey(entry.file, read))));
 
-  it('accepts the unchanged list, and one that lost an entry or a read', () => {
+  it('accepts the unchanged list, and an empty one once every key is gone', () => {
     expect(checkGrowth(listed, frozen)).toEqual([]);
-    expect(checkGrowth([pin('a.test.ts', 'src/a.ts')], frozen)).toEqual([]);
+    expect(checkGrowth([], new Set())).toEqual([]);
   });
 
-  it('fails on an added entry and names it', () => {
-    expect(checkGrowth([...listed, pin('new.test.ts', 'src/a.ts')], frozen)).toEqual([
-      expect.stringContaining('the list grew: new.test.ts reading src/a.ts'),
+  it('fails on a removed entry or read until its key is deleted, so it cannot come back', () => {
+    expect(checkGrowth([pin('a.test.ts', 'src/a.ts')], frozen)).toEqual([
+      expect.stringContaining(`delete key ${pinKey('a.test.ts', 'src/b.ts')} from FROZEN`),
+      expect.stringContaining(`delete key ${pinKey('b.test.ts', 'src/c.ts')} from FROZEN`),
     ]);
   });
 
+  it('fails on an added entry and names it, and says who decides a rename', () => {
+    const errors = checkGrowth([...listed, pin('new.test.ts', 'src/a.ts')], frozen);
+    expect(errors).toEqual([expect.stringContaining('the list grew: new.test.ts reading src/a.ts')]);
+    expect(errors[0]).toContain("a renamed test or product file needs the owner's decision");
+  });
+
   it('fails on a swap that keeps the count, of an entry or of one of its reads', () => {
-    expect(checkGrowth([listed[0]!, pin('new.test.ts', 'src/c.ts')], frozen)).toEqual([expect.stringContaining('new.test.ts')]);
-    expect(checkGrowth([pin('a.test.ts', 'src/a.ts', 'src/z.ts'), listed[1]!], frozen)).toEqual([expect.stringContaining('src/z.ts')]);
+    expect(checkGrowth([listed[0]!, pin('new.test.ts', 'src/c.ts')], frozen).join('\n')).toContain('the list grew: new.test.ts');
+    expect(checkGrowth([pin('a.test.ts', 'src/a.ts', 'src/z.ts'), listed[1]!], frozen).join('\n')).toContain('reading src/z.ts');
+  });
+
+  it('checks the list the guard reads for both', () => {
+    const [gone, ...rest] = pinnedList as Pinned[];
+    const added = { ...gone!, file: 'tools/ci/added.test.ts', reads: ['generated assembly text'] };
+    const errors = runGuard([...rest, added]).errors.join('\n');
+    expect(errors).toContain('the list grew: tools/ci/added.test.ts');
+    expect(errors).toContain(`delete key ${pinKey(gone!.file, gone!.reads[0]!)} from FROZEN`);
   });
 
   it('fails when there is no reference to compare with, instead of passing', () => {
