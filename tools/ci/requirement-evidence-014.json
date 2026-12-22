@@ -1,4 +1,98 @@
 {
+  "FRZ-001": [
+    {
+      "kind": "unit",
+      "ref": "tools/ci/scope-list.test.ts",
+      "test": "FRZ-001 the scope list of 2.1.0",
+      "note": "Opened: scope.md is one table with a known state per row, a real commit on each done row and ids its spec defines. The test does not know whether a state is true; the rows were read against the repository on 2026-12-22."
+    }
+  ],
+  "FRZ-002": [
+    {
+      "kind": "manual",
+      "ref": "specs/014-zplc-2-1-release-quality/scope.md",
+      "test": "nothing new enters the scope after 2026-11-25 (S-21)",
+      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030)."
+    }
+  ],
+  "FRZ-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer, on the list of merges of candidate C: each change after 2026-11-25 names its finding or its journey step. No check reads this and nobody has audited it."
+    }
+  ],
+  "FRZ-004": [
+    {
+      "kind": "gate",
+      "ref": "tools/ci/requirement-coverage.ts",
+      "note": "The agent (front D, tools/ci): the check that fails when a requirement of specs 012 to 014 is neither covered, open nor a known limit does not exist; the three reports always exit 0. The other half, the list updated by the same change, has no check either and was not kept between 2026-12-06 and 2026-12-22."
+    }
+  ],
+  "BAR-001": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/bar.md",
+      "note": "The reviewer: bar.md holds the AI part only (2026-11-26); the other seven subjects are owed."
+    }
+  ],
+  "BAR-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/bar.md",
+      "note": "The reviewer: each AI criterion names its two references or its requirement; the other seven subjects are not written."
+    }
+  ],
+  "BAR-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/bar.md",
+      "note": "The reviewer: section 1 lists seven references with their class and what was read, for the AI part; those of the other subjects are owed."
+    }
+  ],
+  "BAR-004": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/bar.md",
+      "note": "The originality review of the reviewer and the signature of the owner (SCN-003). The records of origin of the generated assets are checked by tools/ci/oss-licences.test.ts; no check can see a copied layout, name or text."
+    }
+  ],
+  "BAR-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/handoff.md",
+      "note": "The reviewer confirms it at the signature. The logbook and the repository record no run of a compare-and-refine tool; the absence of a record is not proof that none was run."
+    }
+  ],
+  "BAR-006": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/handoff.md",
+      "note": "As BAR-005: it binds only if such a tool is used, and no use is recorded."
+    }
+  ],
+  "BAR-007": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/bar.md",
+      "note": "The reviewer, after the bar is whole (BAR-001): each of the 11 areas against its part. None is recorded; the AIX plan was read against the AI part on 2026-11-26."
+    }
+  ],
+  "JRN-001": [
+    {
+      "kind": "manual",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "test": "| 5 Agent over MCP |",
+      "note": "Opened: the five journeys, step by step from the install, each with an outcome a person can see (07968804, walked again in c266b5e68, 1691b9179 and 8c1f2c07e)."
+    }
+  ],
+  "JRN-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "Journey 2 on the packaged application: the owner, at the bench. Journeys 1, 3, 4 and 5 were walked on the packaged Linux application of 3a59d6cfd (2026-12-06, journeys.md); all five are walked again on the installers of C by the owner (cut-plan.md step 5)."
+    }
+  ],
   "JRN-003": [
     {
       "kind": "manual",
@@ -31,6 +125,13 @@
       "note": "The documented time target and step count of journey 1 (en and es): 5 + 10 + 100 + 20 minutes by the course outline, about 35 with Unlock all lessons. Walked and summarised in specs/014-zplc-2-1-release-quality/journeys.md on 2026-12-06."
     }
   ],
+  "JRN-004": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The agent (front C, finish.md WP4 item 3, SR-05): the stumble of journey 52, a failure notice over the Replay control that is dismissed first, is written in no record of the repository. A person records the others on the walks of C."
+    }
+  ],
   "JRN-005": [
     {
       "kind": "journey",
@@ -56,6 +157,411 @@
       "ref": "packages/zplc-ide/scripts/journeys014/jrn005Mcp.ts",
       "test": "JRN-005 Journey 5 a scripted agent over MCP reads, writes ST and LD, runs, debugs, and Studio follows",
       "note": "Automated journey 5 of spec 014, registered with proves JRN-005 (PASS 7.0 s on the packaged app)."
+    }
+  ],
+  "JRN-006": [
+    {
+      "kind": "gate",
+      "ref": "tools/hil/BENCH-2.1.md",
+      "note": "HIL: the owner walks journey 2 on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico and the record says what was seen. No run exists."
+    }
+  ],
+  "JRN-007": [
+    {
+      "kind": "gate",
+      "ref": "tools/ai-eval/README.md",
+      "note": "The owner, once per candidate: journeys 4 and 5 with a real model and a real client, with the model, the client and the date. The scripts are ready (9b71b53cc) and only their dry mode has run."
+    }
+  ],
+  "JRN-008": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The walks of C by the agent and the owner (cut-plan.md steps 3 and 5) show no gap and no stumble. The scanned tests prove two fixes, not the requirement. Known today: journey 2 step 13 is marked GAP, and the owner took it as a known limit for 2.2 (2026-12-06, spec.md 5.5); journeys.md still says it waits for him."
+    }
+  ],
+  "REV-001": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer: 11 areas (spec.md section 7). AI has its baseline (reviews/ai.md) and owes the second look; Look has part 1 of the short review; Plant view, Studio, Course, Words, Robustness and Documentation are owed; Hardware path waits for the bench, First use and Free project for C."
+    }
+  ],
+  "REV-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/reviews/ai.md",
+      "note": "The reviewer, in each review still owed (REV-001). The AI baseline drove the server and the product, at host level."
+    }
+  ],
+  "REV-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/reviews/ai.md",
+      "note": "The reviewer, in each review still owed (REV-001). The AI baseline states its method, its evidence level and what it did not check."
+    }
+  ],
+  "REV-004": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/reviews/ai.md",
+      "note": "The reviewer, in each review still owed (REV-001). The AI baseline gives AI-01 to AI-22 with id, severity, measure and place."
+    }
+  ],
+  "REV-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/reviews/ai.md",
+      "note": "The reviewer, in each review still owed (REV-001). The scripts of the AI baseline are in .cache/claude-ux-review/ai-check, outside the repository."
+    }
+  ],
+  "REV-006": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer: six areas are closed for the run and have no review yet (finish.md 2.5)."
+    }
+  ],
+  "AIX-001": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/ai/projectContext.test.ts",
+      "test": "one project context for the assistant and an MCP client (AIX-001)",
+      "note": "Opened: the parts, the signals and the map, the scenarios with their expectations, the failed checks and the plant facts are in the context both read; readTools.test.ts proves the MCP tools. Host."
+    }
+  ],
+  "AIX-002": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/lessonPrivacy.test.ts",
+      "test": "AIX-002 zplc://lesson/current reads the lesson goal and never its solution",
+      "note": "Opened: goal and hints are read, the solution never, and a missing or broken policy counts as hidden; projectContext.test.ts proves the stage and the same rule for the assistant. Host."
+    }
+  ],
+  "AIX-003": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/components/assistantEntryPoints.dom.test.tsx",
+      "test": "the Problems panel asks the Assistant (AIX-003)",
+      "note": "Opened: from a problem and from a failed test, with the context attached; Guide.test.tsx (lesson) and assistantEntry.dom.test.tsx (selection of text and of a diagram element) prove the others. In a diagram the selection is asked from the command palette only. Host."
+    }
+  ],
+  "AIX-004": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/components/AssistantView.dom.test.tsx",
+      "test": "AIX-004 a file and line of the answer is a button that opens that line; an unknown place stays text",
+      "note": "Opened: the places open on a click, and aiProvider.test.ts pins the one name and the glossary terms of the policy. Whether a real answer uses those words is seen in the run of JRN-007. Host."
+    }
+  ],
+  "AIX-005": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/electron/aiProvider.test.ts",
+      "test": "the system policy (AIX-005, AI-21, rule 8)",
+      "note": "Opened: the policy asks for a hint first, a solution only on a plain request and never while hidden, and never a pass; the hidden solution is not sent (AIX-002). It pins what the model is told, not what a model does: that is JRN-007. Host."
+    }
+  ],
+  "AIX-006": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/electron/aiProvider.test.ts",
+      "test": "assistant answer shapes (AI-14 / AIX-006)",
+      "note": "Opened: a fenced block and prose around the data still reach the person as a change; AssistantSettings.dom.test.tsx proves the reasons of a failed connection. Journey 4 was walked with a scripted local model, never a hosted provider. Host."
+    }
+  ],
+  "AIX-007": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/clientConfig.test.ts",
+      "test": "the MCP config of one client (AIX-007)",
+      "note": "Opened: Claude Code, Cursor and VS Code, each with its file; server.test.ts serves the 2025-11-25 handshake and explains a failed start; readTools.test.ts proves the self-check. No client product has been run: that is JRN-007. Host."
+    }
+  ],
+  "AIX-008": [
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/src/mcp/resources.ts",
+      "note": "The agent, one small unit: MCP_INSTRUCTIONS gives no step for debugging (no debug_ tool is named) and states the boundary in the wording of 2.0 (\"cannot force, run, stop\"), which the owner replaced on 2026-11-26 (plan-aix.md 2.1a and 2.2) and which contradicts debug_step and debug_set_inputs. readTools.test.ts pins the old text as waiting for the owner. The descriptions and the single evidence level are covered."
+    }
+  ],
+  "AIX-009": [
+    {
+      "kind": "gate",
+      "ref": "tools/ai-eval/README.md",
+      "note": "The owner: a run of the 15 tasks with a real model and Claude Code, recorded with the model, the client, the date and the result (with JRN-007). CI proves the set itself: every seeded fault fails and every reference passes (bun test ./tools/ai-eval)."
+    }
+  ],
+  "AIX-010": [
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/src/mcp/resources.ts",
+      "note": "The agent, in the unit of AIX-008: MCP_BOUNDARY, shown by the instructions and the self-check, does not say what rule 8 of AGENTS.md says since 2026-11-26. The rest is pinned and was opened: the closed list of 26 tools (deviceLink.test.ts, hilReach.test.ts), the proposals (proposals.test.ts), the sentence of the Assistant (aiProvider.test.ts) and the fields of a request against ai-privacy.md (jrn005Assistant.ts)."
+    }
+  ],
+  "AIX-011": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/workspaceWrite.test.ts",
+      "test": "workspace_write writes what validates, in the stable form of the editors (AIX-011)",
+      "note": "Opened: the five languages, zplc.json, scenarios, scene and map; whole refusal, confinement, credentials and the old file kept on failure in the same file. Host."
+    }
+  ],
+  "AIX-012": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/store/externalChangeWatch.test.ts",
+      "test": "Studio follows external edits (AIX-012)",
+      "note": "Opened: an unmodified file reloads with a notice that names it, a modified one asks; PlantDocument.test.tsx proves the scene. Host."
+    }
+  ],
+  "AIX-013": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/formats/formats.test.ts",
+      "test": "AIX-013 the six formats",
+      "note": "Opened: a schema, the accepted values and examples that the real parsers accept, for each of the six formats; readTools.test.ts serves them over MCP. Host."
+    }
+  ],
+  "AIX-014": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/debugSession.test.ts",
+      "test": "AIX-014 a breakpoint stops a private session at its element, in each of the five languages",
+      "note": "Opened: a stop in the five languages on the native runtime, with step, inputs, inspection, isolation and teardown in the same file. Host."
+    }
+  ],
+  "AIX-015": [
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/src/mcp/traceSweep.test.ts",
+      "note": "The agent: find why trace_get answered MCP_INTERNAL_ERROR, which names no cause, in 2 of the 215 calls of the 43-lesson sweep (ZPLC_TRACE_SWEEP=1, run on 0479d895e on 2026-12-22, Linux, load about 25): plant-lift-stacking in mode changes and plant-estop-interlocks-ladder in mode window. The same two calls passed 20 of 20 right after, so it is intermittent. CI does not run the sweep. No other call failed and every trace hash held; the bounds, the modes and the refusals with valid names are covered by the scanned tests."
+    }
+  ],
+  "UXV-001": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/shell/screensInventory.test.ts",
+      "test": "UXV-001 the inventory of the surfaces of Studio",
+      "note": "Opened: every surface of the registries of surfaces and views has its row in screens.md, with states, files and commands that exist. Host."
+    }
+  ],
+  "UXV-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The agent (front C): the final run in development after the train, whole in the conditions of D-36. The conditions are pinned by the scanned tests; the last whole run (.cache/claude-ux-review/uxv-2026-12-06-77a381522, 1451 captures, 2026-12-06) left 5 surfaces unreached, held no 3D frame (that set is apart, plant3d-7439ea128, 73 frames) and has 119 states with no capture, limits the owner signs (cut-plan.md section 7)."
+    }
+  ],
+  "UXV-003": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/scripts/ux/manifest.test.ts",
+      "test": "UXV-003 a capture is named by surface, state and condition",
+      "note": "Opened: names, conditions and byte-identical manifests; determinism.test.ts, compare.test.ts and uxvSet.test.ts hold the fixed data and the 3D set. The tool made whole runs with no person, the last one .cache/claude-ux-review/uxv-2026-12-06-77a381522. Host."
+    }
+  ],
+  "UXV-004": [
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/scripts/ux/detectors.test.ts",
+      "note": "The agent: PR #14 (XR-20), then the final run. Each defect has its detector and its test, but the measure of a scene its opening camera does not hold whole was \"unmeasured\" on the 73 frames of the last 3D set, and F-094 and F-095 are open in the index."
+    }
+  ],
+  "UXV-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer looks at every sheet of the final run and of the candidate. The scanned tests prove the index of findings, not that anybody looked. Done so far: review 2 (2026-12-06) and part 1 of the short review (2026-12-14)."
+    }
+  ],
+  "UXV-006": [
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/scripts/plant/bench.ts",
+      "note": "The owner announces the quiet window and the agent runs the bench sequence frames (each quality, GPU and software rendering); the reviewer sees the panels resized live and the waits. The stored bench record holds no frames sequence."
+    }
+  ],
+  "UXV-007": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer looks at one lesson of each kind in each module and at the 3D view of every plant lesson, on the final run. The lessons are planned by the scanned tests and captured in .cache/claude-ux-review/uxv-2026-12-06-77a381522."
+    }
+  ],
+  "UXV-008": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The agent (front C): the whole set captured again after the last wave and compared with uxv-2026-12-06-77a381522. The pair and compare tools are tested and were used for the fixes of the first two waves."
+    }
+  ],
+  "UXV-009": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The agent, on C (cut-plan.md step 4), with the plant view on macOS seen by the owner. The per-step capture of journeys 1, 3, 4 and 5 is merged (eabbf463c) and was tried on a local packaged Linux build on 2026-12-06; no installer of C exists."
+    }
+  ],
+  "FIX-001": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/scope.md",
+      "note": "The reviewer and the agent, after each review still owed (REV-001)."
+    }
+  ],
+  "FIX-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The reviewer, on the final run: the measure of each finding run again. The index has 64 of 97 findings fixed, 13 false positives, 17 known limits, 2 open and F-097, decided and not merged."
+    }
+  ],
+  "FIX-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
+      "note": "The agent and the reviewer, for the waves that the reviews still owed will open. The measured pass had its two waves (2026-12-05 and 2026-12-06)."
+    }
+  ],
+  "FIX-004": [
+    {
+      "kind": "gate",
+      "ref": "CHANGELOG.md",
+      "note": "The agent (front F): the Known limits part holds the 17 limits of the index, those of the compiler, A12 of the course and the verification limits of cut-plan.md section 7, each with its evidence level. The part exists and is not checked against those lists."
+    }
+  ],
+  "OSS-001": [
+    {
+      "kind": "manual",
+      "ref": "README.md",
+      "test": "one free desktop application",
+      "note": "Opened on 2026-12-22: the first screen says what ZPLC is in the four legs of section 2 and links the install of each system and the first lesson (eb9d31101); tools/docs/contributor_docs.test.ts holds its first lines and links. A stranger reads it in the Free project review (REV-001)."
+    }
+  ],
+  "OSS-002": [
+    {
+      "kind": "unit",
+      "ref": "tools/ci/oss-licences.test.ts",
+      "test": "OSS-002 licence and origin-record guard",
+      "note": "Opened: it passes on the real repository and fails on an asset family, a font or a generated image with no licence or record of origin (c6a704713)."
+    }
+  ],
+  "OSS-003": [
+    {
+      "kind": "manual",
+      "ref": "CONTRIBUTING.md",
+      "test": "## How a change is reviewed",
+      "note": "Opened on 2026-12-22: set-up, build, checks per layer and how a change is reviewed. The steps were run on a clean clone and an independent verifier rechecked them (eb9d31101, logbook L986); not run again since."
+    }
+  ],
+  "OSS-004": [
+    {
+      "kind": "gate",
+      "ref": "docs/docs/release-notes/index.md",
+      "note": "The agent (front F) reads the notes against the product as it is, with the fixes of the train and the final known limits. The page has the four parts, in English and Spanish (b7ad3f713)."
+    }
+  ],
+  "OSS-005": [
+    {
+      "kind": "unit",
+      "ref": "tools/ci/oss-crossrefs.test.ts",
+      "test": "OSS-005 cross-reference guard",
+      "note": "Opened: it passes on the real repository and fails on a wrong rule number, an unknown id and a path that does not exist (9a7cf1b69)."
+    }
+  ],
+  "PUB-001": [
+    {
+      "kind": "unit",
+      "ref": "tools/ci/scope-list.test.ts",
+      "test": "PUB-001 every scope item names its English and Spanish pages",
+      "note": "Opened: it fails on a row with no page and on a page missing in a language. No row carries a gap today. That a page says what it is, how to use it and its limits is read by the Documentation review (REV-001)."
+    }
+  ],
+  "PUB-002": [
+    {
+      "kind": "gate",
+      "ref": "docs/docs/release-notes/whats-new.md",
+      "note": "The agent, at the capture run on C: 6 markers of the page wait for their pictures. The text, the steps from 2.0 and the known limits are in, in English and Spanish (f838f8dc3)."
+    }
+  ],
+  "PUB-003": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 48 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
+    }
+  ],
+  "PUB-004": [
+    {
+      "kind": "gate",
+      "ref": "docs/src/components/LandingPage/captures.js",
+      "note": "The capture run on C (the plant in motion and the other pictures of the landing page), then the files and checksums of 2.1.0, which exist only when the owner publishes. The text is in both languages (landing_page.test.ts) and the build fails on a broken link (docusaurus.config.js)."
+    }
+  ],
+  "PUB-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/pub-005-proposal.md",
+      "note": "The owner publishes, then the public address is opened and checked: version, install links, both languages, search. The proposal is accepted and built (f89a38f22) and the triggers are pinned by workflow-triggers.test.ts."
+    }
+  ],
+  "RCN-001": [
+    {
+      "kind": "gate",
+      "ref": ".github/workflows/nightly-quality.yml",
+      "note": "A hosted run of ci.yml and one of nightly-quality.yml green on the same head, and again on C. The last finished runs, on 28f2cc76d (2026-12-22), are red: CI #110 on journey 65 only, nightly #73 on six journeys. No nightly of this branch has ever passed."
+    }
+  ],
+  "RCN-002": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The owner dispatches the rehearsal of C (step 2); the agent runs the journeys on its installers (step 3)."
+    }
+  ],
+  "RCN-003": [
+    {
+      "kind": "gate",
+      "ref": "tools/hil/BENCH-2.1.md",
+      "note": "HIL: the owner, at the bench, on two board families, before the first candidate (with JRN-006). No record exists."
+    }
+  ],
+  "RCN-004": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The owner: the five journeys on Linux and on Windows, one walk in each language, and the signature (step 5, D-34)."
+    }
+  ],
+  "RCN-005": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The owner and the agent: it applies only once a first candidate exists."
+    }
+  ],
+  "RCN-006": [
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
+      "note": "The agent makes C and D (steps 1 and 7) and runs check-cut.ts; the owner merges, tags and publishes (steps 9 to 13). The tree still says 2.0.1."
+    }
+  ],
+  "LNG-029": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/transpiler/stdFunctionDifferential.test.ts",
+      "test": "LNG-029 LNG-030 every registered function gives in FBD and in Ladder the value it gives in ST, on the native runtime",
+      "note": "Opened: the 297 functions against the same call in Structured Text, with a probe that catches a box that computes nothing; stGolden.test.ts pins the text of the earlier diagrams. Host."
+    }
+  ],
+  "LNG-030": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/transpiler/stdFunctionDifferential.test.ts",
+      "test": "LNG-029 LNG-030 every registered function gives in FBD and in Ladder the value it gives in ST, on the native runtime",
+      "note": "Opened: as LNG-029 for the rung; ldStdFunctions.test.ts proves EN and ENO, VOID, MUX and the located errors. Host."
     }
   ]
 }
