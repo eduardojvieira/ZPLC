@@ -1,0 +1,35 @@
+# The site, measured (SR-08 of site-redesign.md)
+
+The figures that the redesign of the site (S-26) is held to: accessibility 100, performance not under today's figure, layout shift
+under 0.1. A unit that measures again adds its rows here, with the same tool and profile.
+
+**How.** Lighthouse 13.9.1, its phone profile (412 by 823, simulated throttling), headless Chromium 159, 2026-12-22, on the built site
+served from the same machine with gzip. The median of five runs, the two builds in turn, one page at a time. **The machine was
+loaded** (a load of 17 to 34 on 12 cores, from other work): a difference of a few points of performance is noise, and one run of
+several pages fell 10 points or more under its median. Measure again on a quiet machine before a figure decides anything.
+
+- **Base**: `1119563c4`, the site before the redesign.
+- **W0**: `0905576c7`, the same pages after unit W0. The corrections of texts that followed it were not measured.
+
+| Page                      | Build | Performance | The five runs  | Accessibility, light / dark | SEO | Largest paint | Blocking time | Layout shift | Weight  |
+| ------------------------- | ----- | ----------- | -------------- | --------------------------- | --- | ------------- | ------------- | ------------ | ------- |
+| Landing, English          | Base  | 99          | 98 99 98 99 99 | 100 / 100                   | 100 | 901 ms        | 142 ms        | 0.0005       | 515 KiB |
+| Landing, English          | W0    | 98          | 98 99 82 94 98 | 100 / 100                   | 100 | 904 ms        | 171 ms        | 0.0005       | 515 KiB |
+| Landing, Spanish          | Base  | 99          | 99 99 93 96 99 | 100 / 100                   | 100 | 902 ms        | 136 ms        | 0.0042       | 520 KiB |
+| Landing, Spanish          | W0    | 98          | 98 88 99 95 98 | 100 / 100                   | 100 | 902 ms        | 167 ms        | 0.0050       | 519 KiB |
+| Download                  | Base  | 95          | 97 95 96 93 95 | 100 / 100                   | 100 | 902 ms        | 252 ms        | 0            | 402 KiB |
+| Download                  | W0    | 94          | 94 94 93 97 95 | 100 / 100                   | 100 | 901 ms        | 274 ms        | 0            | 401 KiB |
+| A long page, ide/features | Base  | 86          | 83 82 88 92 86 | **97 / 97**                 | 100 | 1111 ms       | 395 ms        | 0.0012       | 521 KiB |
+| A long page, ide/features | W0    | 89          | 89 78 79 94 92 | **97 / 97**                 | 100 | 977 ms        | 452 ms        | 0.0012       | 521 KiB |
+| A lesson, the first blink | Base  | 93          | 96 91 93 93 93 | 100 / 100                   | 66  | 2443 ms       | 191 ms        | 0.0223       | 427 KiB |
+| A lesson, the first blink | W0    | 93          | 91 93 95 98 92 | 100 / 100                   | 100 | 902 ms        | 254 ms        | 0.0279       | 469 KiB |
+| A scene, belt to sensor   | Base  | 95          | 92 97 95 93 96 | 100 / 100                   | 66  | 901 ms        | 202 ms        | 0            | 426 KiB |
+| A scene, belt to sensor   | W0    | 95          | 91 93 95 98 98 | 100 / 100                   | 100 | 902 ms        | 178 ms        | 0            | 453 KiB |
+
+**What is under the bar.** The long page: the colours of a code sample, 3.07 and 3.51 to 1 in light and 4.38 to 1 in dark, where 4.5
+is asked. It was so before W0 and is the work of W3.
+
+**The search index**, which a browser loads on the first search: English 6.72 MB before W0 and 9.03 MB after it (1.68 and 2.04 MB with
+gzip), Spanish 7.04 and 9.51 MB (1.76 and 2.13 MB). It grew because the 239 pages that were hidden are in it (SR-07).
+
+**Not measured**: the site by keyboard, and widths of 360 and 390 px.
