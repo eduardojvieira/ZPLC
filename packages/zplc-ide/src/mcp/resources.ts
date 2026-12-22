@@ -73,7 +73,9 @@ export const MCP_INSTRUCTIONS = [
   'Evidence: every tool result states evidenceLevel once (host-static, host-simulation, local-cross-build or repository-metadata). ' +
     'A host simulation is never evidence of hardware or HIL.',
   '',
-  `${MCP_BOUNDARY} When the user asks for one of these, say so in plain words and tell them to do it themselves in ZPLC Studio.`,
+  `${MCP_BOUNDARY} When the user asks for one of these, say so in plain words and say who does it: ` +
+    'a person deploys, forces and changes RUN/STOP in ZPLC Studio, and flashes a board outside Studio, with the steps of that board. ' +
+    'A person also opens any serial port or shell.',
 ].join('\n');
 
 export const MCP_PROMPT_NAMES = ['implement_program', 'debug_failing_scenario', 'explain_with_evidence'] as const;

@@ -455,6 +455,10 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
       expect(instructions, part).toContain(part);
     expect(MCP_BOUNDARY).toBe(`Physical boundary (AGENTS.md rule 8): ${APPROVED_LIMIT}`);
     expect(instructions).not.toContain('MCP cannot');
+    // Studio flashes no board and runs no shell, so neither is sent there
+    expect(instructions).toContain(
+      'a person deploys, forces and changes RUN/STOP in ZPLC Studio, and flashes a board outside Studio, with the steps of that board',
+    );
     // every tool the instructions name is one the server serves
     const named = instructions.match(/\b(?:project|plant|scenarios?|workspace|compiler|safety|tests|trace|runtime|debug|server)_\w+/g)!;
     for (const name of named) expect(MCP_TOOL_NAMES as readonly string[], name).toContain(name);
