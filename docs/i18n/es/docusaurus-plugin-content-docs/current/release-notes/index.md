@@ -115,7 +115,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - La página Aprender indica el camino desde la instalación hasta la primera lección con planta: la página de lectura y
   Practicar, el valor que la primera lección pide cambiar, Ejecutar sin Conectar en una simulación, dónde están las rutas
   con planta en el inicio de Aprender, las siete lecciones anteriores a la primera lección con planta, y un tiempo
-  objetivo de unas dos horas y media.
+  objetivo de unas 2 horas y 15 minutos.
 - **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
@@ -229,7 +229,9 @@ lazo) o manual.
 - Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`
   para rotar dentro de 16 bits; lo mismo vale para `ROR`, `SHL` y `SHR`. Evidencia: host.
 - Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
-  que maneja. Evidencia: host.
+  que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar un
+  programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:
+  host (`lessonKnownLimits.test.ts`).
 - En Windows el simulador no tiene los bloques Modbus ni MQTT, ni el bucle local (loopback), ni el enlace con el
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
   `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
@@ -248,9 +250,10 @@ lazo) o manual.
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
-- En el modo de E/S de planta ZPLC lee los conteos de tramas tardías y rechazadas de la placa y todavía no los muestra;
-  el tiempo de respuesta de la planta se muestra en la barra de estado. Queda para 2.2. Es el enunciado de un límite, no
-  una medición: no se midió ninguna placa.
+- En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra, y no avisa
+  cuando el enlace es demasiado lento para el pulso más corto de la escena; el tiempo de respuesta de la planta se muestra
+  en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Queda para 2.2. Es el
+  enunciado de un límite, no una medición: no se midió ninguna placa.
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
   medición.
@@ -266,6 +269,19 @@ lazo) o manual.
 - En las lecciones de planta, el documento bajo la vista 3D lista los controles de fallas y los de piezas antes de la
   línea de estado, así que en las lecciones de fallas ocupan más lugar que la planta. Queda para 2.2. Evidencia: host
   (capturas de pantalla de la aplicación empaquetada en Linux).
+- En un peldaño de escalera, un bloque de función con más de tres salidas muestra dos de ellas y una marca como "+2" mientras
+  corre, y una caja de función con cuatro operandos o más acorta sus nombres. **Propiedades del elemento** los tiene
+  completos. Evidencia: host.
+- La vista inicial de la planta deja espacio alrededor de algunas escenas, y _Paletizado de tres ejes_ se abre descentrada.
+  Mueva la cámara, o elija **Encuadrar la escena**. Queda para 2.2. Evidencia: host (capturas de pantalla).
+- Con la interfaz en un idioma distinto del idioma del sistema, unos pocos números conservan los separadores del sistema,
+  como el conteo de ciclos de la línea de estado. Evidencia: host (leído en el código).
+- En una ventana muy baja, una lista larga de archivos por recuperar puede ser más alta que la ventana, y el diálogo no se
+  desplaza. Evidencia: host (leído en el código).
+- En una lección en español el programa queda en inglés, incluidos sus nombres y comentarios. Es una decisión del curso.
+- No se miraron todos los estados de la interfaz: 119 estados de 55 superficies no tienen captura de pantalla, ni en un
+  instalador ni en desarrollo, algunos porque necesitan una placa. La lista está en la sección 7 de
+  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidencia: ninguna sobre el aspecto de esos estados.
 
 # Notas de la versión ZPLC 2.0.0
 

@@ -104,7 +104,7 @@ repository.
 
 - The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
   first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
-  seven lessons before the first plant lesson, and a time target of about two and a half hours.
+  seven lessons before the first plant lesson, and a time target of about 2 hours 15 minutes.
 - **Check** publishes its run to the **Test results** tab, with the recorded signals and assertions, without leaving the
   Guide. When a check fails, the Guide names the **Test results** tab and its evidence section and offers a button to
   open **Test results**.
@@ -209,7 +209,9 @@ manual.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`
   to rotate within 16 bits; the same holds for `ROR`, `SHL` and `SHR`. Evidence: host.
 - A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
-  Evidence: host.
+  For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
+  not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host
+  (`lessonKnownLimits.test.ts`).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
@@ -227,8 +229,10 @@ manual.
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured).
-- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them yet; the plant response
-  time is shown in the status bar. Left to 2.2. This is a statement of a limit, not a measurement: no board was measured.
+- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them, and it gives no warning
+  when the link is too slow for the shortest pulse of the scene; the plant response time is shown in the status bar. See
+  [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). Left to 2.2. This is a statement of a limit, not a
+  measurement: no board was measured.
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
@@ -241,6 +245,18 @@ manual.
 - In the plant lessons, the document under the 3D view lists the fault controls and the item controls before the status
   line, so in the fault lessons they take more room than the plant. Left to 2.2. Evidence: host (screen captures of the
   packaged application on Linux).
+- In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
+  and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
+- The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
+  camera, or choose **Fit scene**. Left to 2.2. Evidence: host (screen captures).
+- With the interface in a language other than that of the system, a few numbers keep the separators of the system, such as
+  the cycle count in the status line. Evidence: host (read in the code).
+- In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
+  Evidence: host (read in the code).
+- In a Spanish lesson the program stays in English, its names and comments included. This is a decision of the course.
+- Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
+  development, some because they need a board. The list is in section 7 of
+  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
 
 # ZPLC 2.0.0 release notes
 
