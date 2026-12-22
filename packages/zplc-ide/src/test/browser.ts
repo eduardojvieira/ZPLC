@@ -377,6 +377,8 @@ interface Running {
   server: ViteDevServer;
   browser: OwnedProcess;
   scratch: string;
+  /** The first load of the page, once somebody asked for the app. */
+  drawn?: Promise<void>;
 }
 let running: Promise<Running> | undefined;
 
@@ -407,7 +409,16 @@ export function browserApp(): Promise<BrowserApp> {
   })();
   // A failed start must not be remembered: the next test of the file would fail at once with the same stale error.
   running.catch(() => (running = undefined));
-  return running.then((value) => value.app);
+  // Handed over with its page drawn: a test that writes into a page still loading loses what it wrote when the document changes. Not
+  // part of the start: when only the load fails, closeBrowserApp still has the browser to close, and the next call loads again.
+  return running.then(async (value) => {
+    value.drawn ??= value.app.reload();
+    await value.drawn.catch((error) => {
+      value.drawn = undefined;
+      throw error;
+    });
+    return value.app;
+  });
 }
 
 /** Stops the browser and the server that `browserApp` started, and deletes the browser profile. */

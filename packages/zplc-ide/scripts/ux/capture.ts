@@ -62,6 +62,7 @@ import {
   SEQUENTIAL,
   STUB_RELEASE,
   page,
+  reveal,
   UNREACHED,
   simulatorCommand,
   type Launch,
@@ -70,7 +71,7 @@ import {
 import { captureSite, serveSite, sitePlan } from './site';
 import { EDITOR_ROUTES, statesProject, writeStatesFixture } from './statesEditor';
 import { duplicatePictures, ROUTES as BASE_ROUTES, stateReason } from './statesLearnPlant';
-import type { Harness } from '../journeyApp';
+import type { App, Harness } from '../journeyApp';
 
 /** The routes of routes.ts and statesLearnPlant.ts, then those of statesEditor.ts (XR-02). */
 const ROUTES = [...BASE_ROUTES, ...EDITOR_ROUTES];
@@ -195,6 +196,66 @@ const PAGE_OF: Record<string, string> = {
   'learn.readingFrame': '[data-reading-page]',
   'learn.tryIt': '[data-reading-page]',
 };
+/**
+ * A route script, which can wait longer than the 30 s one CDP call allows (a build, a run, a session starting): started in the page,
+ * then its answer read every `every` ms until it comes or `bound` ms have gone. It answers what the script answers.
+ */
+export async function runRoute(
+  evaluate: (expression: string) => Promise<unknown>,
+  script: string,
+  { bound = 300_000, every = 500 } = {},
+): Promise<string> {
+  await evaluate(
+    `(() => { const id = window.__uxvRouteId = (window.__uxvRouteId ?? 0) + 1; window.__uxvRoute = undefined; ` +
+      `Promise.resolve(${script}).then((v) => { if (window.__uxvRouteId === id) window.__uxvRoute = String(v); }, ` +
+      `(e) => { if (window.__uxvRouteId === id) window.__uxvRoute = 'threw ' + (e?.message ?? e); }); return true; })()`,
+  );
+  for (const end = Date.now() + bound; Date.now() < end; await Bun.sleep(every)) {
+    const answer = await evaluate('window.__uxvRoute ?? null');
+    if (typeof answer === 'string') return answer;
+  }
+  return `still running after ${bound / 1000} s`;
+}
+
+/**
+ * A held state, a moment of the page: the script brings it on and can stop the page itself (a `debugger` statement), and `show`
+ * takes it on the stopped page. It answers what the script answers; `show` runs only after 'ran'. The script is one evaluation,
+ * not runRoute: a page it stops answers no question asked afterwards. Every way out lets the page run on.
+ */
+export async function holdRoute(
+  app: Pick<App, 'eval'> & { cdp: Pick<App['cdp'], 'command'> },
+  script: string,
+  show: () => Promise<void>,
+): Promise<string> {
+  const evaluate = app.eval;
+  await app.cdp.command('Debugger.enable');
+  try {
+    const done = await app.eval<string>(script);
+    if (done !== 'ran') return done;
+    // (a page its script already stopped stays stopped: the pause is for one that was not)
+    await Bun.sleep(2000);
+    await app.cdp.command('Debugger.pause');
+    // on a page still running, the pause takes the next script that runs: give it one to stop in, not awaited (it answers on
+    // resume), or it stops inside the first question of `show`, which then never answers
+    void app.cdp.command('Runtime.evaluate', { expression: '0' }).catch(() => undefined);
+    // the paused page still answers an evaluation, but never one that waits for its result (`awaitPromise`), so those are plain
+    app.eval = async <T>(expression: string): Promise<T> => {
+      const answer = (await app.cdp.command('Runtime.evaluate', { expression, returnByValue: true })) as {
+        result?: { value?: T };
+        exceptionDetails?: { text?: string };
+      };
+      if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.text ?? 'Page evaluation failed');
+      return answer.result?.value as T;
+    };
+    await show();
+    return done;
+  } finally {
+    app.eval = evaluate;
+    await app.cdp.command('Debugger.resume').catch(() => undefined);
+    await app.cdp.command('Debugger.disable').catch(() => undefined);
+  }
+}
+
 /** The most pictures of one page; a page that needs more is reported in the notes of the run. */
 export const PART_CAP = 8;
 /** How many pictures a page of this height takes in a window of that height (part 1 included), and how many it would need. */
@@ -783,7 +844,7 @@ async function captureCondition(
   const takeIfShowing = async (plan: Plan) => {
     const scroll = SCROLL_TO[plan.surface.id];
     if (scroll && (await showing(`document.querySelector(${JSON.stringify(scroll)})`, plan.surface.id)))
-      await app.eval(`document.querySelector(${JSON.stringify(scroll)}).scrollIntoView({ block: 'center' })`);
+      await app.eval(page(reveal(`document.querySelector(${JSON.stringify(scroll)})`)));
     // a dialog left open over a surface is not that surface's picture; only the dialogs themselves are taken with one open (the
     // full-screen reading of a lesson is a modal region too, and it is the surface of learn.reading)
     if (
@@ -942,43 +1003,23 @@ async function captureCondition(
             failed.push({ surface: plan.surface.id, reason: `${plan.command} did not run after the lesson` });
             continue;
           }
-          // a held state's script can stop the page itself at the moment its state shows (a `debugger` statement)
-          if (plan.hold) await app.cdp.command('Debugger.enable');
-          const done = plan.script ? await app.eval<string>(plan.script) : 'ran';
-          if (done !== 'ran') {
-            if (plan.hold) await app.cdp.command('Debugger.disable').catch(() => undefined);
-            failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
-            continue;
-          }
-          // a state of a moment (the Guide while it checks): the page's scripts are paused as soon as the script has brought it on,
-          // and its marker is checked on the paused page; the compositor still paints a fresh frame of it for the picture
-          // the paused page still answers an evaluation, but never one that waits for its result (`awaitPromise`), so those are plain
-          const evaluate = app.eval;
-          if (plan.hold) {
-            // (a page its script already stopped stays stopped: the pause is for one that was not)
-            await Bun.sleep(2000);
-            await app.cdp.command('Debugger.pause');
-            held = true;
-            app.eval = async <T>(expression: string): Promise<T> => {
-              const answer = (await app.cdp.command('Runtime.evaluate', { expression, returnByValue: true })) as {
-                result?: { value?: T };
-                exceptionDetails?: { text?: string };
-              };
-              if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.text ?? 'Page evaluation failed');
-              return answer.result?.value as T;
-            };
-          }
-          try {
+          const show = async () => {
             await still();
             await takeIfShowing(plan);
-          } finally {
-            if (held) {
-              held = false;
-              app.eval = evaluate;
-              await app.cdp.command('Debugger.resume').catch(() => undefined);
-              await app.cdp.command('Debugger.disable').catch(() => undefined);
-            }
-          }
+          };
+          let done = 'ran';
+          if (plan.hold)
+            done = await holdRoute(app, plan.script!, async () => {
+              held = true;
+              try {
+                await show();
+              } finally {
+                held = false;
+              }
+            });
+          else if (plan.script) done = await runRoute(app.eval, plan.script);
+          if (done !== 'ran') failed.push({ surface: plan.surface.id, reason: `its script is ${done} after lesson ${plan.lesson.id}` });
+          else if (!plan.hold) await show();
           continue;
         }
         // the launches of routes.ts build one state on the one before; the shared workbench goes back to how it opened
@@ -988,7 +1029,7 @@ async function captureCondition(
         let outcome = 'ran';
         if (plan.open) outcome = await openFile(plan.open);
         if (outcome === 'ran' && plan.command) outcome = await run(plan.command);
-        if (outcome === 'ran' && plan.script) outcome = await app.eval<string>(plan.script);
+        if (outcome === 'ran' && plan.script) outcome = await runRoute(app.eval, plan.script);
         if (outcome !== 'ran') {
           failed.push({ surface: plan.surface.id, reason: `${how} is ${outcome} with the fixture project open` });
           continue;
