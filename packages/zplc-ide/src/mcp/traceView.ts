@@ -158,6 +158,62 @@ export function traceRefusal(value: unknown, scenarioId: string): McpToolResult 
   return undefined;
 }
 
+/**
+ * The answer for a run whose trace cannot be replayed (AIX-015). `run` is the public answer of that run: when it says why it
+ * failed, its evidence and execution stay beside the cause and the next step.
+ */
+export function runFailure(run: Record<string, unknown>): McpToolResult {
+  const first = (run.evidence as { diagnostics?: Array<{ code: string; path?: string }> } | undefined)?.diagnostics?.[0];
+  if (run.ok !== false || !first)
+    return traceError(
+      'MCP_INTERNAL_ERROR',
+      'The run did not answer a valid recorded trace.',
+      'Call the tool again; if it fails again, call server_self_check.',
+    );
+  const [error, message, nextStep] =
+    first.code === 'TEST_TIMEOUT'
+      ? [
+          'MCP_CANCELLED',
+          'The scenario run passed its time limit and was stopped, so there is no trace.',
+          'Call the tool again when the computer is less busy, or make the scenario shorter.',
+        ]
+      : first.code === 'SIMULATOR_UNAVAILABLE'
+        ? [
+            'MCP_CAPABILITY_UNAVAILABLE',
+            'The host simulator did not start, so there is no trace.',
+            'Call the tool again; if it fails again, call server_self_check, which says whether the simulator is found.',
+          ]
+        : first.code === 'RUNTIME_FAILED'
+          ? [
+              'MCP_INTERNAL_ERROR',
+              'The host simulator stopped with an error during the run, so there is no trace.',
+              'Call the tool again; if it fails again, call server_self_check.',
+            ]
+          : first.code === 'SCENARIO_ASSERTION_FAILED'
+            ? [
+                'MCP_INTERNAL_ERROR',
+                'The scenario ran and an expectation failed, but its recorded trace could not be read.',
+                'Call scenario_run for the failed expectations; if trace_get fails again, call server_self_check.',
+              ]
+            : [
+                'MCP_VALIDATION_FAILED',
+                `The scenario did not run: ${first.code}${first.path ? ` in ${first.path}` : ''}.`,
+                'Fix the diagnostics of evidence and call the tool again.',
+              ];
+  return answer({ ...run, error, message, nextStep }, true);
+}
+
+/** An exception of a tool: the tool and the code or class of the error, never its text, which can hold an absolute path. */
+export function unexpectedFailure(tool: string, error: unknown): McpToolResult {
+  const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown };
+  const kind = [code, name].find((value) => typeof value === 'string' && /^\w{1,64}$/.test(value)) ?? 'unknown error';
+  return traceError(
+    'MCP_INTERNAL_ERROR',
+    `${tool} stopped on an unexpected failure (${String(kind)}).`,
+    'Call the tool again; if it fails again, call server_self_check.',
+  );
+}
+
 const FULL_REFUSED_OPTIONS = ['signals', 'watchSignals', 'limit', 'fromSample', 'fromMs', 'toMs', 'includeInputs'] as const;
 /** The option that mode full would ignore, if the call names one: full is the whole 2.0 trace and takes none. */
 export function fullOption(args: Record<string, unknown>): string | undefined {
