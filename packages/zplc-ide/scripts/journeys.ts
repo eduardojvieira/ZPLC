@@ -2623,8 +2623,8 @@ export const JOURNEYS: Journey[] = [
       );
       assert(
         // the signals of the program are between the time and the scan: state and PC are counted from the end
-        cells.at(-4) === 'paused' && cells.at(-3) === '0x68',
-        `The newest Trace row should read state "paused" at PC 0x68: ${JSON.stringify(cells)}`,
+        cells.at(-4) === 'Paused' && cells.at(-3) === '0x68',
+        `The newest Trace row should read state "Paused" at PC 0x68: ${JSON.stringify(cells)}`,
       );
 
       // Pressing Start while stopped, then Resume: the scan that was interrupted finishes (its Forward and Reverse lines run) and the
@@ -8460,7 +8460,7 @@ export const JOURNEYS: Journey[] = [
         'a Trace row that says paused',
         async () =>
           (await app.eval<boolean>(
-            `document.querySelector('[id^="console-panel-"] table tbody tr:first-child')?.innerText.includes('paused') === true`,
+            `document.querySelector('[id^="console-panel-"] table tbody tr:first-child')?.innerText.includes('Paused') === true`,
           )) || undefined,
       );
       await app.eval(`document.querySelector('[id^="console-panel-"] table')?.scrollIntoView({ block: 'end' })`);

@@ -80,6 +80,18 @@ and version when the release is cut (see `RELEASING.md`).
   project left running, as Stop does.
 - On Windows, the simulation loads a program again after the first time. In 2.0.1 a later load could
   fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **A failed Check says what your program did not do.** The Guide brings the result into view and names, in words, what was
+  expected and when. In 2.0.1 it could write "expected FirstBlink.Lamp = false; observed FirstBlink.Lamp = false", with the
+  address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result.
+- Pressing **Check** while the tests or a build run, or the tests while a check runs, no longer fails: the second one waits,
+  says so and can be cancelled. In 2.0.1 it ended with "The check did not finish; try again." or without a result. When
+  there is no result, ZPLC says why and what to do.
+- **The Trace tab shows your program.** Each scan has the outputs and inputs of the program, up to eight of them, and the
+  time counts from the start of the run. In 2.0.1 the tab had no signal of the program, the time was the clock of the
+  computer, and a healthy program showed "9 halted" as its error.
+- The editor and **Watch** read a value by its type. In 2.0.1 a timer or a structure could show its first bytes as a number,
+  such as `Clock=131072001`, and a `SINT` or a `USINT` could take in the byte next to it. The editor now shows the outputs
+  of a timer or another block, and **Watch** names a member to watch.
 - **The tabs under the editor are fewer.** Output, Problems, **Test results**, Trace and Watch stay, and Terminal shows for
   a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
   review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
@@ -270,6 +282,8 @@ loop) or manual.
   machine has no WebGL 2. Evidence: manual.
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
   an `IF` in Structured Text. Evidence: host.
+- **Watch** and the editor show no value for an enumeration that is inside a function block or a structure; the row of
+  **Watch** says so. An enumeration declared in a program or as a global shows its number. Evidence: host.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`. Evidence: host.
