@@ -112,17 +112,23 @@ export const reveal = (element: string, block = 'center', inline = 'nearest'): s
   `await new Promise((r) => requestAnimationFrame(() => r(true))); })(${element}, ${js(block)}, ${js(inline)});`;
 
 /**
- * True when the element is visible: at least 40 px of each side (or all of a smaller side) inside the window and every clipping ancestor,
- * and the element at the center point is the element itself or its descendant. Same rule as statesEditor.ts shownAt.
+ * True when at least 40 px of each side (or all of a smaller side) of the element can be seen: inside the window and inside every
+ * ancestor below body that does not overflow visibly. With `onTop`, the element at the centre of that visible part is the element
+ * itself or its descendant; false for an element that is painted under another layer or takes no pointer events.
  */
 export const shownAt = (element: string, onTop = true): string =>
   `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const w = Math.min(b.right, innerWidth) - Math.max(b.left, 0); const h = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); ` +
-  `if (!(b.width > 0 && b.height > 0 && w >= Math.min(b.width, 40) && h >= Math.min(b.height, 40))) return false; ` +
+  `let left = Math.max(b.left, 0), top = Math.max(b.top, 0), right = Math.min(b.right, innerWidth), bottom = Math.min(b.bottom, ` +
+  `innerHeight); ` +
+  `for (let box = e.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) { ` +
+  `const style = getComputedStyle(box); if (![style.overflowX, style.overflowY].some((v) => v && v !== 'visible')) continue; ` +
+  `const c = box.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); ` +
+  `right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); } ` +
+  `if (!(b.width > 0 && b.height > 0 && right - left >= Math.min(b.width, 40) && bottom - top >= Math.min(b.height, 40))) return false; ` +
   `${
     onTop
-      ? `const hit = document.elementFromPoint((b.left + b.right)/2, (b.top + b.bottom)/2); ` +
-        `return Boolean(hit) && (e === hit || e.contains(hit));`
+      ? `const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return Boolean(hit) && (e === hit || ` +
+        `e.contains(hit));`
       : 'return true;'
   } })()`;
 
