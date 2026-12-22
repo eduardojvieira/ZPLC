@@ -43,6 +43,7 @@ Frame rate, link latency and supported boards are claims that need recorded evid
 
 - [The plant in the workbench](./workspace.md): the Plant activity, Add a plant, the plant map editor, the Inspector for a part and the Edit menu.
 - [The plant clock](./clock.md): one clock, and what a breakpoint does to the plant.
+- [Live plants](./live-plants.md): the motor, the conveyor, the tank and the crossing of the lessons, and the map that binds them to your program.
 - [Scene file format](./scene-format.md): the fields, the limits and `schemaVersion`.
 - [The shipped scenes](./scenes.md): what each scene teaches and what its scenario checks.
 - [The scene editor](./scene-editor.md): build or change a scene, bind its signals to your program and save it.

@@ -43,6 +43,7 @@ La tasa de cuadros, la latencia del enlace y las placas compatibles son afirmaci
 
 - [La planta en el entorno de trabajo](./workspace.md): la actividad Planta, Añadir una planta, el editor del mapa de la planta, el Inspector de una pieza y el menú Edición.
 - [El reloj de la planta](./clock.md): un solo reloj, y qué hace un punto de interrupción con la planta.
+- [Plantas en vivo](./live-plants.md): el motor, la cinta, el tanque y el cruce de las lecciones, y el mapa que los enlaza con su programa.
 - [Formato del archivo de escena](./scene-format.md): los campos, los límites y `schemaVersion`.
 - [Las escenas incluidas](./scenes.md): qué enseña cada escena y qué comprueba su escenario.
 - [El editor de escenas](./scene-editor.md): construya o cambie una escena, enlace sus señales a su programa y guárdela.
