@@ -8,7 +8,7 @@
  *   bun scripts/plant/capture.ts --concepts <dir of the concept images> [--out <dir>]
  *   bun scripts/plant/capture.ts --check states [--kinds belt,sensor diffuse] [--out <dir>]
  *   bun scripts/plant/capture.ts --check colours [--out <dir>]
- *   bun scripts/plant/capture.ts --uxv [--out <dir>]          (bun run capture:uxv-3d --out <dir>)
+ *   bun scripts/plant/capture.ts --uxv [--out <dir>] [--scenes a,b] [--sizes 1280x720] [--states a,b]   (bun run capture:uxv-3d)
  *
  * For each scene: one frame per size, display mode and quality level of the scene at work (belts running, an item on the way), a
  * contact sheet that labels each frame (`<scene>-looks.png`), and for belt-to-sensor the state pairs of VIS-016 in each display mode
@@ -33,7 +33,8 @@
  * a reduced set at each quality level, display mode and reduced motion) into a run of the UXV tools: `<name>.png`, `manifest.json`
  * and a sheet, which `bun run merge:uxv` joins to the other runs of a pass. Its `--out` (default
  * `<repository>/.cache/claude-ux-review/uxv-3d`) follows the rule of scripts/ux/capture.ts and is emptied; it exits 1 when a frame
- * could not be drawn.
+ * could not be drawn or none is selected. `--scenes`, `--sizes` and `--states` keep only the shots of those scenes, window shapes
+ * and states (a partial run, XR-21).
  *
  * `--fps` instead opens a real window with the GPU on (it needs a display and port 3000 free, which the application's development
  * window uses) and measures the frame rate of each scene per quality level on a 1920 x 1080 canvas, with the 1-minute load average
@@ -50,10 +51,10 @@ import { SCENE_INDEX } from '../../src/generated/sceneIndex';
 import { assertSafeOut } from '../ux/capture';
 import { CATALOGUE, catalogueCamera, catalogueKindCells, ITEMS } from './catalogueStates';
 import type { ColourRecord, StateRecord } from './e1Checks';
-import { colourProblems, stateProblems } from './e1Checks';
+import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
-import { runUxvSet } from './uxvSet';
+import { onlyShots, runUxvSet } from './uxvSet';
 import {
   assert,
   Cdp,
@@ -413,31 +414,6 @@ async function checkStates(page: Cdp): Promise<void> {
   assert(problems.length === 0, problems.join('\n'));
 }
 
-/** The colour words the lessons and scenes name for items ("red workpiece", "pieza azul", `"accepts": "blue"`), in English. */
-function colourWords(texts: readonly string[]): string[] {
-  const en = 'red|blue|green|yellow|orange|white|black|grey|gray|purple|brown|pink|violet|cyan|amber';
-  const es: Record<string, string> = {
-    roj: 'red',
-    azul: 'blue',
-    verde: 'green',
-    amarill: 'yellow',
-    blanc: 'white',
-    negr: 'black',
-    gris: 'grey',
-    naranj: 'orange',
-  };
-  const words = new Set<string>();
-  const noun = 'workpieces?|box(?:es)?|items?|parts?|lids?|bases?|crates?|cartons?|ones|pieces?';
-  for (const text of texts) {
-    for (const m of text.matchAll(new RegExp(`\\b(${en})(?: and (${en}))? (?:${noun})\\b`, 'gi')))
-      for (const w of [m[1], m[2]]) if (w) words.add(w.toLowerCase());
-    for (const m of text.matchAll(new RegExp(`"(?:colour|accepts|target)"\\s*:\\s*"(${en})"`, 'gi'))) words.add(m[1]!.toLowerCase());
-    for (const m of text.matchAll(/\b(?:piezas?|cajas?|tapas?|bases?) (roj|azul|verde|amarill|blanc|negr|gris|naranj)\w*/gi))
-      words.add(es[m[1]!.toLowerCase()]!);
-  }
-  return [...words].sort();
-}
-
 async function checkColours(page: Cdp): Promise<void> {
   const files = ['lessons', 'plant-scenes'].flatMap((dir) =>
     [...new Glob('**/*.{json,md}').scanSync(join(packageRoot, dir))].map((f) => join(packageRoot, dir, f)),
@@ -475,11 +451,13 @@ if (uxv) {
   assertSafeOut(out);
   await withWindow(false, async (page) => {
     const shoot = async (spec: object) => ((await call(page, `m.shot(${JSON.stringify(spec)})`)) as { png: string }).png;
+    const only = onlyShots(flag('sizes') ? sizes : undefined, flag('states')?.split(','));
     const { captures, failed } = await runUxvSet(
-      SCENE_INDEX.map((scene) => scene.id),
+      flag('scenes') ? scenes : SCENE_INDEX.map((scene) => scene.id),
       out,
       shoot,
       console.log,
+      only,
     );
     console.log(`uxv 3D: ${captures.length} frames, ${failed.length} not drawn; ${out}`);
     assert(failed.length === 0, failed.map((entry) => `${entry.surface}: ${entry.reason}`).join('\n'));
