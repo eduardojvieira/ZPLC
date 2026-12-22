@@ -11,9 +11,9 @@ afterAll(closeBrowserApp);
 describe('the start of the browser driver', () => {
   test('keeps the browser it started when the first load of the page fails, and hands that one over at the next call', async () => {
     const load = BrowserApp.prototype.reload;
-    let started: BrowserApp | undefined;
+    const started: BrowserApp[] = [];
     BrowserApp.prototype.reload = async function (this: BrowserApp) {
-      started = this;
+      started.push(this);
       throw new Error('no page');
     };
     try {
@@ -22,7 +22,7 @@ describe('the start of the browser driver', () => {
       BrowserApp.prototype.reload = load;
     }
     // the same one: a second browser would leave the first with nobody to close it
-    expect((await browserApp()) === started).toBe(true);
+    expect((await browserApp()) === started[0]).toBe(true);
   });
 });
 
