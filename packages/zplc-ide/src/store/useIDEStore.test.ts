@@ -3009,6 +3009,31 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(readFileSync(at('src/main.st'), 'utf8')).toBe('made by another program');
       });
 
+      it('when the rename of a folder cannot be undone, a text open under the new folder is not closed', async () => {
+        await openEdited();
+        mkdirSync(at('src/old'));
+        for (const name of ['main.st', 'Gone.st']) writeFileSync(at(`src/old/${name}`), `old ${name}`);
+        await store().refreshFileTree();
+        for (const name of ['main.st', 'Gone.st']) await store().openFile(`file:src/old/${name}`);
+        rmSync(at('src/old'), { recursive: true });
+        await store().refreshFileTree();
+        const rename = bridge().rename;
+        bridge().rename = async (request) => {
+          bridge().rename = async () => ({ ok: false, code: 'failed' });
+          const answer = await rename(request);
+          store().updateFileContent('file:src/old/main.st', 'typed meanwhile');
+          return answer;
+        };
+        await store().renameEntry('src/lib', 'old');
+        expect(store().loadedFiles.get('file:src/old/main.st')).toMatchObject({ content: EDIT, isModified: true });
+        expect(store().loadedFiles.get('file:src/old/main_copy.st')).toMatchObject({ content: 'typed meanwhile', isModified: true });
+        expect(store().openTabs).toEqual(['file:src/old/main.st', 'file:src/Pump.st', 'file:src/old/main_copy.st']);
+        await store().saveAllFiles();
+        expect(readFileSync(at('src/old/main.st'), 'utf8')).toBe(EDIT);
+        expect(readFileSync(at('src/old/main_copy.st'), 'utf8')).toBe('typed meanwhile');
+        expect(existsSync(at('src/lib'))).toBe(false);
+      });
+
       describe('a file whose reading ends after it was renamed', () => {
         /** Asks to open src/Spare.st and holds the answer, which was read before the rename. */
         const openSlowly = async () => {

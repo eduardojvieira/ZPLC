@@ -117,14 +117,18 @@ export function followRenames(session: number): (path: string) => string {
 }
 
 /**
- * Gives every open file with unsaved text under `to`, where the disk now has what was at `from`, a free name next to it:
- * both texts stay open, and each one is saved to its own file.
+ * Makes room at `to`, where the disk now has what was at `from`: an open file with unsaved text there gets a free name next
+ * to it, so both texts stay open and each one is saved to its own file; one without is closed.
  */
-function setAside(host: TreeActionsHost, open: OpenFilesState, from: string, to: string, handleAt: HandleAt): OpenFilesState {
+function makeRoom(host: TreeActionsHost, open: OpenFilesState, from: string, to: string, handleAt: HandleAt): OpenFilesState {
   const tree = host.get().fileTree;
   let next = open;
   for (const file of open.loadedFiles.values()) {
-    if (!file.isModified || remapPath(file.path, to, '') === null) continue;
+    if (remapPath(file.path, to, '') === null) continue;
+    if (!file.isModified) {
+      next = removeOpenFiles(next, file.path);
+      continue;
+    }
     const pathOf = (name: string) => joinPath(parentPath(file.path), name);
     // The tree and the open files still have the old path of what moved.
     const isTaken = (path: string | null) =>
@@ -164,7 +168,7 @@ async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, 
   }
   // From here to the end nothing waits: the disk has the new path, and what is open follows it in one step.
   const handleAt = (path: string) => fileHandleAt(root, path);
-  const kept = setAside(host, openFiles(host.get()), from, to, handleAt);
+  const kept = makeRoom(host, openFiles(host.get()), from, to, handleAt);
   const state = host.get();
   turns.moves.push({ from, to });
   for (const [id, file] of state.loadedFiles) {
@@ -174,7 +178,7 @@ async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, 
     turns.movedIds.set(id, fileTreeFileId(path));
   }
   const next = remapOpenFiles(
-    removeOpenFiles(kept, to),
+    kept,
     from,
     to,
     (path) => ({ id: fileTreeFileId(path), name: path, type: 'file', path, handle: handleAt(path) }),
