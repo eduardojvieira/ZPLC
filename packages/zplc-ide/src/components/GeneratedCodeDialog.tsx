@@ -54,7 +54,7 @@ export function GeneratedCodeDialog({ isOpen, onClose, sourceLanguage, generated
   const lineCount = generatedCode.split('\n').length;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} widthClass="max-w-4xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} widthClass="max-w-4xl" flush>
       {/* Stats & Actions Bar */}
       <div className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface-700)] border-b border-[var(--color-surface-600)]">
         <div className="flex items-center gap-4 text-sm text-[var(--color-surface-300)]">

@@ -907,5 +907,8 @@ async function main(): Promise<void> {
   if (process.argv.includes('--strict') && failed > 0) process.exit(1);
 }
 
-assert(existsSync(join(packageRoot, 'node_modules', 'electron', 'dist')), 'Electron is not installed');
-if (import.meta.main) await main();
+// Checked only when run: a test imports words() on lanes without the Electron dist.
+if (import.meta.main) {
+  assert(existsSync(join(packageRoot, 'node_modules', 'electron', 'dist')), 'Electron is not installed');
+  await main();
+}

@@ -117,7 +117,7 @@ export const journeysPlant: Journey[] = [
       await holdPushButton(app, 'StartButton', 'keyboard');
       await app.until('an item emitted by the key press', async () => (await plantFacts(app)).includes('Emitted: 1') || undefined, 30_000);
       // the item travels to the sensor and the belt stops there (the reference program of the scene)
-      await app.until('the sensor to see the item', async () => /EyeFar: 1 pulses/.test(await plantFacts(app)) || undefined, 30_000);
+      await app.until('the sensor to see the item', async () => /EyeFar: 1 pulse\./.test(await plantFacts(app)) || undefined, 30_000);
     },
   },
   {
@@ -195,7 +195,7 @@ export const journeysPlant: Journey[] = [
       await emitted(1);
       await stop();
       const stood = await plantFacts(app);
-      assert(stood.includes('Emitted: 1') && !/EyeFar: 1 pulses/.test(stood), `Stop did not leave the plant where it stood: ${stood}`);
+      assert(stood.includes('Emitted: 1') && !/EyeFar: 1 pulse\./.test(stood), `Stop did not leave the plant where it stood: ${stood}`);
       await runInSimulation(app);
       assert(!/Fault/.test(await rail()), `The rail says Fault after Run, Stop, Run: ${await rail()}`);
       assert((await plantFacts(app)).includes('Emitted: 1'), 'The second Run did not keep the plant where it stood.');
@@ -214,7 +214,7 @@ export const journeysPlant: Journey[] = [
       );
       // the emitter gives one item: the new run's program answers the press by moving the item that stood to the sensor
       await holdPushButton(app, 'StartButton', 'pointer');
-      await app.until('the sensor to see the item', async () => /EyeFar: 1 pulses/.test(await plantFacts(app)) || undefined, 60_000);
+      await app.until('the sensor to see the item', async () => /EyeFar: 1 pulse\./.test(await plantFacts(app)) || undefined, 60_000);
       await stop();
       await app.until(
         'Reset plant in the notice to become available',

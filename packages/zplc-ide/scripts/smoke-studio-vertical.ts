@@ -1837,7 +1837,8 @@ async function main(): Promise<void> {
     await waitFor('unsaved tab question', async () =>
       (await page().evaluate(
         `document.querySelector('[data-unsaved-changes-dialog]')?.closest('[role="alertdialog"]')?.textContent?.includes('Unsaved ` +
-          `changes in this tab') && document.querySelector('[data-unsaved-changes-dialog]')?.textContent?.includes('Motor.st') ? true : ` +
+          `changes before you close') && ` +
+          `document.querySelector('[data-unsaved-changes-dialog]')?.textContent?.includes('Motor.st') ? true : ` +
           `undefined`,
       )) === true
         ? true
@@ -2672,23 +2673,23 @@ async function main(): Promise<void> {
         `false }; })()`,
     )) as { dialog: string | null; project: boolean };
     assert(
-      closeDialog.dialog?.includes('Discard unsaved changes?'),
+      closeDialog.dialog?.includes('Unsaved changes before you close'),
       `Unsaved close confirmation did not open: ${JSON.stringify(closeDialog)}`,
     );
     assert(
       (await page().evaluate(
-        `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return dialog?.textContent?.includes('Changes to this ` +
-          `project will be lost when it closes.') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() ` +
-          `=== 'Continue editing') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Save all ` +
-          `and close') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Discard changes ` +
-          `and close'); })()`,
+        `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return dialog?.textContent?.includes('These have ` +
+          `changes that are not saved:') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() ` +
+          `=== 'Cancel') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Save all ` +
+          `and close') && [...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Discard and ` +
+          `close'); })()`,
       )) === true,
-      'Unsaved close confirmation must explain the loss and offer save, discard and cancel',
+      'Unsaved close confirmation must name what is unsaved and offer save, discard and cancel',
     );
     assert(
       (await page().evaluate(
         `(() => { const dialog = document.querySelector('[role="alertdialog"]'); return ` +
-          `Boolean(dialog?.contains(document.activeElement)) && document.activeElement?.textContent?.trim() === 'Continue editing'; })()`,
+          `Boolean(dialog?.contains(document.activeElement)) && document.activeElement?.textContent?.trim() === 'Cancel'; })()`,
       )) === true,
       'An alert dialog must start with focus on Cancel, inside the dialog',
     );
@@ -2699,13 +2700,10 @@ async function main(): Promise<void> {
       'Shift+Tab must wrap inside the dialog',
     );
     await press('Tab');
-    assert(
-      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Continue editing'`)) === true,
-      'Tab must wrap inside the dialog',
-    );
+    assert((await page().evaluate(`document.activeElement?.textContent?.trim() === 'Cancel'`)) === true, 'Tab must wrap inside the dialog');
     await press('Tab');
     assert(
-      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Discard changes and close'`)) === true,
+      (await page().evaluate(`document.activeElement?.textContent?.trim() === 'Discard and close'`)) === true,
       'Tab must stay within the dialog controls',
     );
     await press('Escape');
@@ -2720,7 +2718,7 @@ async function main(): Promise<void> {
     await waitFor('unsaved close confirmation reopened', async () =>
       (await page().evaluate(`document.querySelector('[role="alertdialog"]') ? true : undefined`)) === true ? true : undefined,
     );
-    await click('Discard changes and close');
+    await click('Discard and close');
     await waitFor('explicit unsaved project discard', async () =>
       (await page().evaluate(
         `!document.querySelector('[role="alertdialog"]') && window.__zplcSmoke.getState?.().isProjectOpen === false ? true : undefined`,

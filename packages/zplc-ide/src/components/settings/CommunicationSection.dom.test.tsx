@@ -61,4 +61,30 @@ describe('Communication settings (UX-013, COM-011, COM-014) in a DOM', () => {
       expect(Boolean(named)).toBe(true);
     }
   });
+
+  it('UXV F-079 names its scope without a version, and every MQTT field has a visible label, filled or empty', () => {
+    dom.render(<SectionHost Section={CommunicationSection} />);
+    expect(document.body.textContent).not.toContain('v1.5');
+    const mqtt = dom.screen.getByRole('heading', { level: 3, name: dom.t('mqtt.mqtt') }).parentElement!;
+    const fields = [...mqtt.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not([type="checkbox"]), select')];
+    expect(fields.length).toBeGreaterThan(6);
+    const unlabelled = fields.filter((field) => ![...(field.labels ?? [])].some((label) => label.textContent?.trim()));
+    expect(unlabelled.map((field) => field.getAttribute('aria-label') ?? field.getAttribute('placeholder'))).toEqual([]);
+  });
+
+  it('a labelled MQTT field still writes its value into the configuration (previous behaviour)', async () => {
+    let last: ZPLCProjectConfig | undefined;
+    const { user } = dom.render(
+      <SectionHost
+        Section={CommunicationSection}
+        onConfig={(config) => {
+          last = config;
+        }}
+      />,
+    );
+    const broker = dom.screen.getByRole('textbox', { name: dom.t('mqtt.broker') });
+    await user.clear(broker);
+    await user.type(broker, 'b');
+    expect(last?.communication?.mqtt?.broker).toBe('b');
+  });
 });

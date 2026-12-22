@@ -129,7 +129,7 @@ export function ControllerView() {
   if (!isConnected) {
     return (
       <div className="p-4 text-center">
-        <WifiOff size={32} className="mx-auto mb-2 text-[var(--color-surface-500)]" />
+        <WifiOff size={32} className="mx-auto mb-2 text-[var(--text-tertiary)]" />
         <p className="text-sm text-[var(--color-surface-400)]">{t('controller.noDeviceConnected')}</p>
         <p className="text-xs text-[var(--color-surface-400)] mt-1">{t('controller.useToolbarConnect')}</p>
       </div>
@@ -342,7 +342,7 @@ export function ControllerView() {
                             {entry.kind}
                           </span>
                           <span className="text-[var(--color-surface-400)]">{entry.type}</span>
-                          <span className="text-[var(--color-surface-500)]">{t('controller.x', { width: entry.width })}</span>
+                          <span className="text-[var(--text-tertiary)]">{t('controller.x', { width: entry.width })}</span>
                           <span className="ml-auto font-mono text-[var(--color-surface-400)]">
                             {t('console.0x', { value: entry.var_addr.toString(16).padStart(4, '0') })}
                           </span>
@@ -350,7 +350,7 @@ export function ControllerView() {
 
                         {entry.kind === 'modbus' ? (
                           <div className="mt-2 flex items-center gap-2">
-                            <span className="text-[var(--color-surface-500)]">
+                            <span className="text-[var(--text-tertiary)]">
                               {t('controller.serverMap', {
                                 effective_value: entry.effective_value,
                                 value: entry.width > 1 ? `-${entry.effective_value + entry.width - 1}` : '',
@@ -547,7 +547,7 @@ export function ControllerView() {
 
       {/* Last update time */}
       {lastUpdateTime && (
-        <div className="px-4 py-2 text-xs text-[var(--color-surface-500)] flex items-center gap-1">
+        <div className="px-4 py-2 text-xs text-[var(--text-tertiary)] flex items-center gap-1">
           <Clock size={10} />
           <span>{t('controller.updated', { value: new Intl.DateTimeFormat(locale, { timeStyle: 'medium' }).format(lastUpdateTime) })}</span>
         </div>
