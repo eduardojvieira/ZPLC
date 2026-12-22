@@ -52,7 +52,8 @@ async function open(app: BrowserApp): Promise<void> {
     const bus = await import('/src/commands/bus.ts');
     const config = JSON.parse(seed.config);
     window.__compile = () => compileMultiTaskProject(config, [{ name: 'ColourSeparation.st', content: seed.st, language: 'ST' }]).debugMap;
-    window.__board = createFakeBoard();
+    window.__outputs = false; // what the program of the board writes, in every output
+    window.__board = createFakeBoard({ program: () => window.__board.state.outputs.map(() => window.__outputs) });
     connectionManager.plantBoardPort = () => window.__board.port;
     const s = useIDEStore.getState();
     const json = (name, content) => ({ id: name, name, path: name, language: 'JSON', content, isModified: false, parentPath: null });
@@ -135,6 +136,21 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     await press(app, '[data-plant-io-stop]');
     await app.until('the exit', 'window.__board.state.active === false', 30_000);
     expect(await exits(app)).toBe(1);
+  });
+
+  test('LNK-007 the plant on screen moves under the program of the board, also after the layout built it again', async () => {
+    const app = await browserApp();
+    await open(app);
+    await feed(app);
+    const says = (words: string) => `document.querySelector('[data-plant-document]').textContent.includes('Pusher1: ${words}')`;
+    expect(await app.eval(says('retracted'))).toBe(true);
+    await app.eval('window.__outputs = true');
+    await app.until('the pusher out', says('extended'), 10_000);
+    await size(app, 1024);
+    await Bun.sleep(500);
+    await app.eval('window.__outputs = false');
+    await app.until('the pusher back', says('retracted'), 10_000);
+    expect(await exits(app)).toBe(0);
   });
 
   test('LNK-008 a covered plant goes on, and the status bar says so with the way back and the stop', async () => {
