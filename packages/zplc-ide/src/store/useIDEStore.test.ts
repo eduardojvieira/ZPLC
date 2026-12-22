@@ -2628,6 +2628,285 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(store().loadedFiles.get('file:src/lib/main.st')).toMatchObject({ content: EDIT, isModified: true });
       });
 
+      describe('a folder with several open files', () => {
+        const names = ['a.st', 'b.st', 'c.st'];
+        const textOf = (name: string) => (name === 'c.st' ? `disk ${name}` : `edit ${name}`);
+
+        /** src/lib holds a and b, open with unsaved text, and c, open with none. */
+        const openFolder = async () => {
+          seedFolder();
+          rmSync(at('src/main.st'));
+          mkdirSync(at('src/lib'));
+          mkdirSync(at('src/other'));
+          for (const name of names) writeFileSync(at(`src/lib/${name}`), `disk ${name}`);
+          await store().openProjectFromFolder();
+          for (const name of names) await store().openFile(`file:src/lib/${name}`);
+          for (const name of ['a.st', 'b.st']) store().updateFileContent(`file:src/lib/${name}`, `edit ${name}`);
+          store().setActiveFile('file:src/lib/b.st');
+        };
+        const expectFolderKept = (path: string) => {
+          expect(store().openTabs).toEqual(names.map((name) => `file:${path}/${name}`));
+          expect(store().activeFileId).toBe(`file:${path}/b.st`);
+          expect([...store().loadedFiles.values()].map((file) => [file.path, file.content, file.isModified])).toEqual(
+            names.map((name) => [`${path}/${name}`, textOf(name), name !== 'c.st']),
+          );
+        };
+        const expectFolderSaved = async (path: string) => {
+          await store().saveAllFiles();
+          for (const name of names) expect(readFileSync(at(`${path}/${name}`), 'utf8')).toBe(textOf(name));
+          expect(existsSync(at('src/lib'))).toBe(false);
+        };
+        const folderChanges = [
+          ['renaming', () => store().renameEntry('src/lib', 'drivers'), 'src/drivers'],
+          ['moving', () => store().moveEntry('src/lib', 'src/other'), 'src/other/lib'],
+        ] as const;
+
+        for (const [name, change, path] of folderChanges) {
+          it(`${name} it while a second refresh starts keeps every file, and Save all writes the new paths`, async () => {
+            await openFolder();
+            const gate = Promise.withResolvers<void>();
+            let second: Promise<void> | undefined;
+            duringTreeRead(() => {
+              duringTreeRead(() => gate.promise);
+              second = store().refreshFileTree();
+            });
+            await change();
+            expect(second).toBeDefined();
+            expectFolderKept(path);
+            gate.resolve();
+            await second;
+            expectFolderKept(path);
+            await expectFolderSaved(path);
+          });
+
+          it(`${name} it when the tree cannot be read afterwards keeps every file, and Save all writes the new paths`, async () => {
+            await openFolder();
+            const list = bridge().list;
+            bridge().list = async () => ({ ok: false, code: 'failed' });
+            await change();
+            bridge().list = list;
+            expectFolderKept(path);
+            await expectFolderSaved(path);
+          });
+        }
+
+        const watched = [
+          ['a file', () => store().renameEntry('src/lib/a.st', 'z.st'), ['src/lib/z.st', 'src/lib/b.st', 'src/lib/c.st']],
+          ['a folder', () => store().renameEntry('src/lib', 'drivers'), names.map((name) => `src/drivers/${name}`)],
+        ] as const;
+        for (const [name, change, paths] of watched) {
+          const batchOfRename = async () => {
+            const { followExternalChange, useExternalConflicts } = await import('./externalChangeWatch');
+            let asked = 0;
+            const stop = useExternalConflicts.subscribe((state) => {
+              asked += state.conflicts.length;
+            });
+            return {
+              batch: () => followExternalChange({ paths: ['src/lib/a.st', ...paths], overflow: false }),
+              expectSilent: () => {
+                stop();
+                expect(asked).toBe(0);
+                expect(store().openTabs).toEqual(paths.map((path) => `file:${path}`));
+                expect([...store().loadedFiles.values()].map((file) => file.content)).toEqual(names.map(textOf));
+                expect(consoleMessages().filter((message) => message.includes('deleted'))).toEqual([]);
+              },
+            };
+          };
+
+          it(`renaming ${name} is not taken for a deletion outside by a batch that asked for the old path before`, async () => {
+            await openFolder();
+            const { batch, expectSilent } = await batchOfRename();
+            const asked = Promise.withResolvers<void>();
+            const gate = Promise.withResolvers<void>();
+            const read = bridge().read;
+            bridge().read = async (request) => {
+              asked.resolve();
+              await gate.promise;
+              return read(request);
+            };
+            const following = batch();
+            await asked.promise;
+            duringTreeRead(async () => {
+              gate.resolve(); // the old path is read now, when the disk no longer has it
+              await following;
+            });
+            await change();
+            expectSilent();
+          });
+
+          it(`renaming ${name} is not taken for a deletion outside by a batch during the tree read`, async () => {
+            await openFolder();
+            const { batch, expectSilent } = await batchOfRename();
+            duringTreeRead(batch);
+            await change();
+            expectSilent();
+          });
+
+          it(`renaming ${name} is not taken for a deletion outside by a batch after it`, async () => {
+            await openFolder();
+            const { batch, expectSilent } = await batchOfRename();
+            await change();
+            await batch();
+            expectSilent();
+          });
+        }
+      });
+
+      it('a project opened while the disk renames keeps its own file of the old name', async () => {
+        await openEdited();
+        const rename = bridge().rename;
+        const other = new Map([...store().loadedFiles].slice(0, 1));
+        bridge().rename = async (request) => {
+          const answer = await rename(request);
+          useIDEStore.setState({ projectSession: store().projectSession + 1, loadedFiles: other });
+          return answer;
+        };
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect([...store().loadedFiles.keys()]).toEqual(['file:src/lib/main.st']);
+      });
+
+      it('a project opened while the tree is read is not touched when the rename ends', async () => {
+        await openEdited();
+        let opened: Partial<ReturnType<typeof store>> = {};
+        duringTreeRead(() => {
+          useIDEStore.setState({ projectSession: store().projectSession + 1, loadedFiles: new Map(), openTabs: [] });
+          const { fileTree, loadedFiles, openTabs, compilerRunId } = store();
+          opened = { fileTree, loadedFiles, openTabs, compilerRunId };
+        });
+        await store().renameEntry('src/lib/main.st', 'Drive.st');
+        expect(store().fileTree).toBe(opened.fileTree!);
+        expect(store().loadedFiles).toBe(opened.loadedFiles!);
+        expect(store().openTabs).toBe(opened.openTabs!);
+        expect(store().compilerRunId).toBe(opened.compilerRunId!);
+      });
+
+      describe('Save and a rename at the same moment', () => {
+        it('a rename asked while Save writes waits for it: the old file does not come back', async () => {
+          await openEdited();
+          const { write, rename } = bridge();
+          const events: string[] = [];
+          let renaming: Promise<void> | undefined;
+          bridge().rename = async (request) => {
+            events.push('rename');
+            return rename(request);
+          };
+          bridge().write = async (request) => {
+            bridge().write = write;
+            events.push('write starts');
+            renaming = store().renameEntry('src/lib/main.st', 'Drive.st');
+            const answer = await write(request);
+            events.push('write ends');
+            return answer;
+          };
+          await expect(store().saveFile('file:src/lib/main.st')).resolves.toBe(true);
+          await renaming;
+          expect(events).toEqual(['write starts', 'write ends', 'rename']);
+          expect(readFileSync(at('src/lib/Drive.st'), 'utf8')).toBe(EDIT);
+          expect(existsSync(at('src/lib/main.st'))).toBe(false);
+          expect(store().loadedFiles.get('file:src/lib/Drive.st')).toMatchObject({ content: EDIT, isModified: false });
+        });
+
+        for (const [name, save] of [
+          ['Save', () => store().saveFile('file:src/lib/main.st')],
+          ['Save all', () => store().saveAllFiles({ quiet: true })],
+        ] as const)
+          it(`${name} asked while the disk renames writes the new path only`, async () => {
+            await openEdited();
+            const { write, rename } = bridge();
+            const written: string[] = [];
+            bridge().write = async (request) => {
+              written.push(request.path);
+              return write(request);
+            };
+            let saving: Promise<unknown> | undefined;
+            bridge().rename = async (request) => {
+              const answer = await rename(request);
+              saving = save();
+              return answer;
+            };
+            await store().renameEntry('src/lib/main.st', 'Drive.st');
+            await saving;
+            expect(written.filter((path) => path !== 'zplc.json')).toEqual(['src/lib/Drive.st']);
+            expect(readFileSync(at('src/lib/Drive.st'), 'utf8')).toBe(EDIT);
+            expect(existsSync(at('src/lib/main.st'))).toBe(false);
+            expect(store().loadedFiles.get('file:src/lib/Drive.st')?.isModified).toBe(false);
+          });
+
+        it('a save that fails and a rename that is refused do not hold the next ones', async () => {
+          await openEdited();
+          const write = bridge().write;
+          bridge().write = async () => ({ ok: false, code: 'failed' });
+          await expect(store().saveFile('file:src/lib/main.st')).resolves.toBe(false);
+          bridge().write = write;
+          const rename = bridge().rename;
+          bridge().rename = async () => ({ ok: false, code: 'denied' });
+          await expect(store().renameEntry('src/lib/main.st', 'Drive.st')).rejects.toThrow('denied');
+          bridge().rename = rename;
+          await store().renameEntry('src/lib/main.st', 'Drive.st');
+          await expectSavedAt('src/lib/Drive.st');
+        });
+
+        it('a save that never answers does not hold the project opened after it', async () => {
+          await openEdited();
+          const write = bridge().write;
+          const asked = Promise.withResolvers<void>();
+          bridge().write = () => {
+            asked.resolve();
+            return new Promise(() => undefined);
+          };
+          void store().saveFile('file:src/lib/main.st');
+          await asked.promise;
+          void store().saveFile('file:src/Pump.st');
+          expect(store().closeProject({ discardUnsaved: true })).toBe(true);
+          bridge().write = write;
+          await store().openProjectFromFolder();
+          await store().openFile('file:src/lib/main.st');
+          store().updateFileContent('file:src/lib/main.st', EDIT);
+          await expect(store().saveFile('file:src/lib/main.st')).resolves.toBe(true);
+          await store().renameEntry('src/lib/main.st', 'Drive.st');
+          expect(readFileSync(at('src/lib/Drive.st'), 'utf8')).toBe(EDIT);
+        });
+      });
+
+      it('text typed under the new name while the disk renames is kept, and the rename is undone and refused', async () => {
+        await openEdited();
+        await store().moveEntry('src/lib/main.st', 'src');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        const rename = bridge().rename;
+        bridge().rename = async (request) => {
+          bridge().rename = rename;
+          const answer = await rename(request);
+          store().updateFileContent('file:src/Pump.st', 'typed meanwhile');
+          return answer;
+        };
+        await expect(store().renameEntry('src/main.st', 'Pump.st')).rejects.toThrow('unsaved');
+        expect(store().loadedFiles.get('file:src/Pump.st')).toMatchObject({ content: 'typed meanwhile', isModified: true });
+        expectKept('src/main.st');
+        expect(existsSync(at('src/main.st'))).toBe(true);
+        expect(existsSync(at('src/Pump.st'))).toBe(false);
+      });
+
+      it('the copy kept for a crash follows the rename at once, not after the typing delay', async () => {
+        const { flushRecovery, startRecoveryPersistence } = await import('./recoveryPersistence');
+        await openEdited();
+        const calls: string[] = [];
+        const record = (call: string) => async (_root: string, path: string) => calls.push(`${call} ${path}`) > 0;
+        Object.assign(window, { addEventListener: () => undefined, removeEventListener: () => undefined });
+        const stop = startRecoveryPersistence(useIDEStore, {
+          target: { write: record('write'), discard: record('discard') },
+          schedule: () => 0 as unknown as ReturnType<typeof setTimeout>, // the delay never ends
+          cancel: () => undefined,
+        });
+        try {
+          await flushRecovery();
+          await store().renameEntry('src/lib/main.st', 'Drive.st');
+          expect(calls).toEqual(['write src/lib/main.st', 'write src/lib/Drive.st', 'discard src/lib/main.st']);
+        } finally {
+          stop();
+        }
+      });
+
       it('a project closed while the tree is read is left closed', async () => {
         await openEdited();
         duringTreeRead(
