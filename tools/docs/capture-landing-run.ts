@@ -29,14 +29,25 @@ import {
 const ROOT = new URL('../../', import.meta.url).pathname;
 const PROGRAM = SOURCE.program.slice(SOURCE.project.length + 1);
 
-/** Scans between two pictures and scans that Start is held; a scan of the project is 10 ms. */
-const SCANS_PER_FRAME = 40;
+/**
+ * Scans between two pictures and scans that Start is held; a scan of the project is 10 ms. The box reaches the sensor about 3 s after the
+ * press, so the last pictures show the belt stopped; runJson refuses the run when they do not.
+ */
+const SCANS_PER_FRAME = 16;
 const SCANS_PRESSED = 40;
 /** Two pixels of the picture for each pixel of the interface. */
 const SCALE = 2;
 /** The window, and the width of the editor, in pixels of the interface: the plant beside it needs PLANT, and the rungs their own. */
 const WINDOW = { width: 1540, height: 960 };
 const PLANT = { width: 780, height: 430 };
+/**
+ * The 3D view has the size of the picture, so the application fits the scene to it. Left to the window, its size follows the length
+ * of the texts around it: another language, or a longer line of facts in the middle of the run, would change the picture. The bar
+ * that says how far the plant is behind the wall clock is not shown: a run stepped by hand has no speed.
+ */
+const VIEW_STYLE =
+  `[data-plant-canvas] { width: ${PLANT.width}px !important; height: ${PLANT.height}px !important } ` +
+  `[data-plant-slowdown] { display: none }`;
 
 const js = (value: unknown) => JSON.stringify(value);
 const module = (path: string) => `(await import(${js(path)}))`;
@@ -52,7 +63,7 @@ async function picture(app: App, clip: Box): Promise<Buffer> {
   return Buffer.from(shot.data, 'base64');
 }
 
-/** The picture once two in a row are the same: the camera has stopped, the textures are in, the last frame is drawn. */
+/** The picture once two in a row are the same: the camera has stopped, the last frame is drawn. */
 async function still(app: App, clip: Box): Promise<Buffer> {
   let last = await picture(app, clip);
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -67,16 +78,18 @@ async function still(app: App, clip: Box): Promise<Buffer> {
 const boxOf = (element: string) =>
   `(() => { const r = ${element}.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`;
 
-/** The part of the 3D view that the picture shows: PLANT, in the middle of the view. */
+/** The 3D view, which is the picture (VIEW_STYLE): all of it on the screen, with nothing over it. */
 async function plantBox(app: App): Promise<Box> {
-  const view = await app.eval<Box>(boxOf(`document.querySelector('[data-plant-canvas]')`));
-  if (view.width < PLANT.width || view.height < PLANT.height)
-    throw new Error(`the 3D view is ${view.width}x${view.height}, smaller than the picture (${PLANT.width}x${PLANT.height})`);
-  return {
-    x: Math.round(view.x + (view.width - PLANT.width) / 2),
-    y: Math.round(view.y + (view.height - PLANT.height) / 2),
-    ...PLANT,
-  };
+  const view = `document.querySelector('[data-plant-canvas]')`;
+  const box = await app.eval<Box>(boxOf(view));
+  const clear = await app.eval<boolean>(
+    `(() => { const r = ${view}.getBoundingClientRect(); const [w, h] = [r.width - 1, r.height - 1]; ` +
+      `const points = [[1, 1], [w, 1], [1, h], [w, h], [w / 2, h / 2]]; ` +
+      `return points.every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y) === ${view}); })()`,
+  );
+  if (!clear || box.width !== PLANT.width || box.height !== PLANT.height)
+    throw new Error(`the 3D view (${js(box)}) is covered, cut, or not ${PLANT.width}x${PLANT.height}`);
+  return box;
 }
 
 async function programBox(app: App): Promise<Box> {
@@ -146,10 +159,7 @@ async function openCopy(app: App, folder: string, locale: Locale, theme: Theme):
     `const shell = ${module('/src/store/useShellLayout.ts')}.useShellLayout.getState(); ` +
       `shell.setPrimaryVisible(false); shell.setSecondaryVisible(false); ` +
       `const ide = ${module('/src/store/useIDEStore.ts')}.useIDEStore.getState(); if (!ide.isConsoleCollapsed) ide.toggleConsole(); ` +
-      // The application says how far the plant is behind the wall clock. A run stepped by hand has no speed, and the bar would move
-      // the 3D view down in the middle of the run.
-      `const style = document.createElement('style'); style.textContent = '[data-plant-slowdown] { display: none }'; ` +
-      `document.head.append(style); return true;`,
+      `const style = document.createElement('style'); style.textContent = ${js(VIEW_STYLE)}; document.head.append(style); return true;`,
   );
 }
 
@@ -177,7 +187,10 @@ async function holdSimulation(app: App): Promise<void> {
   );
 }
 
-/** Runs `count` scans and returns, for each, its simulated time and what the program holds after it. */
+/**
+ * Runs `count` scans and returns, for each, its simulated time and what the program holds after it. The window draws nothing until the
+ * last one: a frame of the 3D view in software costs a second, and only the scans with a picture need it.
+ */
 const step = (app: App, count: number) =>
   page<Scan[]>(
     app,
@@ -185,9 +198,11 @@ const step = (app: App, count: number) =>
       `const { resolveVariable } = ${module('/src/monitoring/debugVariables.ts')}; ` +
       `const { debugMap } = ${module('/src/store/useIDEStore.ts')}.useIDEStore.getState().debug; ` +
       `const wanted = ${js(VARIABLES)}.map((name) => ({ ...resolveVariable(debugMap, ${js(PROGRAM)}, name), name })); const scans = []; ` +
-      `for (let n = 0; n < ${count}; n++) { await transport.step(); const { runtime, atMs } = window.__landing; ` +
+      `const draw = window.requestAnimationFrame; const held = []; window.requestAnimationFrame = (frame) => held.push(frame); ` +
+      `try { for (let n = 0; n < ${count}; n++) { await transport.step(); const { runtime, atMs } = window.__landing; ` +
       `const read = await runtime.readWatchVariables(wanted); ` +
-      `scans.push({ atMs, values: Object.fromEntries(read.map(({ name, value }) => [name, value])) }); } ` +
+      `scans.push({ atMs, values: Object.fromEntries(read.map(({ name, value }) => [name, value])) }); } } ` +
+      `finally { window.requestAnimationFrame = draw; held.forEach((frame) => draw.call(window, frame)); } ` +
       `if (transport.state !== 'paused') throw new Error('the simulation is ' + transport.state); return scans;`,
   );
 
@@ -212,12 +227,9 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
     await narrowEditor(app);
     await holdSimulation(app);
     await page(app, `return ${module('/src/commands/bus.ts')}.runCommand('view.fitPlantScene');`);
-    const plant = await plantBox(app);
     // the plant and the program at rest, on the first scans; the pictures start with the press
     await step(app, 5);
-    await still(app, plant);
-    if (process.env.ZPLC_LANDING_WINDOW)
-      writeFileSync(join(out, `window-${theme}-${locale}.webp`), await picture(app, { x: 0, y: 0, ...WINDOW }));
+    await still(app, await plantBox(app));
 
     const scans: Scan[] = [];
     const frames: number[] = [];
@@ -234,8 +246,7 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
       scans.push(...(await step(app, until - scans.length)));
       const { atMs, values } = scans.at(-1)!;
       frames.push(atMs);
-      if (js(await plantBox(app)) !== js(plant)) throw new Error(`the 3D view moved in the window at ${atMs} ms`);
-      writeFileSync(join(out, plantFile(theme, frame)), await still(app, plant));
+      writeFileSync(join(out, plantFile(theme, frame)), await still(app, await plantBox(app)));
 
       const state = stateOf(values);
       if (state === undefined || taken.has(state)) continue;
@@ -248,8 +259,8 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
       writeFileSync(join(out, programFile(theme, locale, state)), await still(app, program));
     }
     if (!program) throw new Error('the program reached none of its three states');
-    const size = (box: Box): [number, number] => [box.width * SCALE, box.height * SCALE];
-    return { scans, frames, size: { plant: size(plant), program: size(program) } };
+    const size = ({ width, height }: Pick<Box, 'width' | 'height'>): [number, number] => [width * SCALE, height * SCALE];
+    return { scans, frames, size: { plant: size(PLANT), program: size(program) } };
   } catch (error) {
     const shot = (await app.cdp.command('Page.captureScreenshot', { format: 'png' }).catch(() => undefined)) as
       { data: string } | undefined;
