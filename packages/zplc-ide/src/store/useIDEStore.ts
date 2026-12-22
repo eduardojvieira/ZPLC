@@ -829,20 +829,14 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
 
   navigateToCompilerDiagnostic: async (file, line, column) => {
     if (!file || line < 1) return false;
-    const tree = get().fileTree;
-    const compilerRunId = get().compilerRunId;
+    const { fileTree: tree, projectSession } = get();
     const node = tree ? findFileInTree(tree, file) : null;
     if (!node || node.type !== 'file' || node.path !== file) return false;
     await get().openFile(node.id);
     const opened = get().loadedFiles.get(node.id);
-    if (
-      !opened ||
-      opened.path !== file ||
-      get().activeFileId !== node.id ||
-      get().fileTree !== tree ||
-      get().compilerRunId !== compilerRunId
-    )
-      return false;
+    // Any write to the project folder has the tree read again, and can age the build results, while the file is read: the
+    // file still opens, so it opens at the place. Only another project or another file asked for later stops it.
+    if (!opened || opened.path !== file || get().activeFileId !== node.id || get().projectSession !== projectSession) return false;
     set({ showSettings: false, compilerNavigationTarget: { file, line, column: Math.max(1, column) } });
     return true;
   },
