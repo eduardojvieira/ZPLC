@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/two-axis-assembly-numeric. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/two-axis-assembly-numeric.png (SR-18) */}
+
 La misma tarea con la variante numérica: el programa fija las posiciones X e Y del manipulador en metros y lee su posición, en lugar de moverlo hasta los finales de carrera.
 
 ## Qué enseña

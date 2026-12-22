@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/latch-two-sensors. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/latch-two-sensors.png (SR-18) */}
+
 Una caja viaja por una cinta frente a dos sensores. El primer sensor arranca la cinta y el segundo la detiene. Es un biestable de activación y desactivación.
 
 ## Qué enseña

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/lift-stacking. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
+
 Gather up to five workpieces into one crate with a lift. A crate waits in the middle of the lift, the lift rises to the feeder, workpieces are fed one at a time and counted into the crate, and the full crate is lowered and sent out.
 
 ## What it teaches

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/tank-level-control. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/tank-level-control.png (SR-18) */}
+
 Hold the level of a tank at a set point with a PID loop. The set point comes from a potentiometer in metres, a second potentiometer opens the discharge valve as a disturbance, and a numeric display shows the level. The level and the set point arrive as INT raw values and the valves take REAL percentages.
 
 ## What it teaches

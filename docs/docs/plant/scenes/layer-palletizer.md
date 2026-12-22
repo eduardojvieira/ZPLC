@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/layer-palletizer. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/layer-palletizer.png (SR-18) */}
+
 Form layers of four boxes with a layer palletizer and stack three layers on a pallet. The pusher squares each layer against the plates before the clamp lifts it. The head starts at its lowest position, so the program raises it before boxes arrive.
 
 ## What it teaches

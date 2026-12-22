@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/balanced-production-line. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
+
 Produzca la misma cantidad de tapas y de bases con dos centros de maquinado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
 
 ## Qué enseña

@@ -488,7 +488,7 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
-      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 48 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
+      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 69 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
     }
   ],
   "PUB-004": [

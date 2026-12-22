@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/height-sorting-turntable. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/height-sorting-turntable.png (SR-18) */}
+
 Clasifique cajas por altura en tres retiradores con una cortina de luz y una mesa giratoria. La cortina de luz lee la altura de cada caja al pasar; la caja se detiene sobre la mesa, que gira para enviar las bajas de frente, las medianas a la derecha y las altas a la izquierda. La altura llega como un valor REAL.
 
 ## Qué enseña

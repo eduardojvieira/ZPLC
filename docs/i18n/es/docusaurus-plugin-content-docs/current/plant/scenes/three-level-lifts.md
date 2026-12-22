@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/three-level-lifts. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/three-level-lifts.png (SR-18) */}
+
 Lleve cinco cajas del nivel 1 al nivel 3 con dos elevadores y las cintas entre ellos. El elevador A lleva una caja de la entrada al nivel 2, una cinta de transferencia la lleva al elevador B, y el elevador B la sube a la salida en el nivel 3. Un paro de emergencia detiene la línea.
 
 ## Qué enseña

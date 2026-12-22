@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/buffer-release. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/buffer-release.png (SR-18) */}
+
 Cargue cinco cajas en una cinta de almacén, retenga las cajas en un tope retráctil y libere una caja por cada pulsación del botón de liberación. La caja siguiente no debe seguir a la liberada.
 
 ## Qué enseña

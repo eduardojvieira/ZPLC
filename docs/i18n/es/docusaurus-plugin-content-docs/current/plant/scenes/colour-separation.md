@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/colour-separation. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/colour-separation.png (SR-18) */}
+
 Clasifique piezas rojas y azules con un sensor de color. Cada pieza espera en un tope retráctil mientras el sensor de color la lee; un empujador envía las rojas a una cinta lateral y las azules siguen de largo.
 
 ## Qué enseña

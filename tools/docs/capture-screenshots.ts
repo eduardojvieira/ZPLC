@@ -24,6 +24,10 @@
 //                                       frames of the plant in motion, an animated WebP), the Plant activity, the plant map and the
 //                                       MCP connection; and journey 72 for the board picture. Into docs/static/img/screens,
 //                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
+//   bun run docs:screenshots -- --scenes
+//                                       every shipped scene drawn by the renderer of the application in its development window (a
+//                                       display; no journey), one picture for both languages, into docs/static/img/plant/scenes;
+//                                       the manifest records their commit and the scene pages are written again to show them
 //   bun tools/docs/capture-screenshots.ts --check
 //                                       exit 1 when a page shows an image that the manifest does not list, a listed image is
 //                                       missing or changed, a picture of the folder is not in the manifest, or a capture is pending
@@ -51,6 +55,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { markdownFiles } from './check_doc_claims';
 import { animateWebp } from './webp';
 
@@ -153,8 +158,25 @@ export const SITE_PICTURES = [
 /** The plant in motion: the frames journey 73 writes, `plant-in-motion-<locale>-NN.webp`, made into one animated WebP. */
 export const SITE_MOTION = { shot: 'plant-in-motion', file: 'landing/plant-in-motion', frames: 20, frameMs: 150 } as const;
 
+/**
+ * One picture for each shipped scene (SR-18 of spec 014, site-redesign.md): the scene as the renderer of the product draws
+ * it, with no label, so one file serves both languages. packages/zplc-ide/scripts/plant/capture.ts draws them; the generator of the
+ * scene pages (tools/docs/generate_scene_pages.ts) shows each once the manifest lists it.
+ */
+export const SCENES_COMMAND = 'bun run docs:screenshots -- --scenes';
+export const SCENES_DIR = `${IMAGE_DIR}/plant/scenes`;
+export const sceneFile = (id: string): string => `plant/scenes/${id}.png`;
+const SCENE_LOOK = { size: '1280x720', mode: 'light', level: 'high' } as const;
+/** The file capture.ts writes for a scene in that look. */
+export const sceneFrame = (id: string): string => `${id}-${SCENE_LOOK.size}-${SCENE_LOOK.mode}-${SCENE_LOOK.level}.png`;
+export const sceneCaptureArguments = (out: string): string[] => [
+  ...['scripts/plant/capture.ts', '--out', out, '--scenes', SCENE_INDEX.map(({ id }) => id).join(',')],
+  ...['--sizes', SCENE_LOOK.size, '--modes', SCENE_LOOK.mode, '--levels', SCENE_LOOK.level, '--no-states'],
+];
+
 /** The command that takes a picture below docs/static/img, or undefined when no capture command takes it. */
 export function captureCommandOf(file: string): string | undefined {
+  if (SCENE_INDEX.some(({ id }) => sceneFile(id) === file)) return SCENES_COMMAND;
   const site = EDITOR_LOCALES.flatMap((locale) => [
     ...SITE_PICTURES.flatMap(({ files }) => files.map((base) => `${base}-${locale}.png`)),
     `${SITE_MOTION.file}-${locale}.webp`,
@@ -380,7 +402,7 @@ export function checkManifest(
         message: 'is a picture that no results.json of the recorded check lists: a published image is a captured one',
       });
   for (const path of listed)
-    if ((path.startsWith(`${PICTURE_DIR}/`) || path.startsWith(`${EDITOR_DIR}/`) || path.startsWith(`${SCREENS_DIR}/`)) && !known.has(path))
+    if ([PICTURE_DIR, EDITOR_DIR, SCREENS_DIR, SCENES_DIR].some((directory) => path.startsWith(`${directory}/`)) && !known.has(path))
       problems.push({ where: path, message: 'is a picture that the manifest does not list: a published image is a captured one' });
   for (const { page, text } of pages) {
     for (const reference of imagesOf(text)) {
@@ -674,6 +696,47 @@ function captureSite(): void {
   }
 }
 
+/**
+ * The pictures of the scenes (`--scenes`): the plant capture script draws every shipped scene once, this script hashes them into the
+ * manifest and then writes the scene pages again, which show them. ZPLC_DOC_SHOTS_OUT writes them below another folder and leaves the
+ * manifest and the pages alone, as for `--site`.
+ */
+function captureScenes(): void {
+  const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
+  mkdirSync(cache, { recursive: true });
+  const scratch = mkdtempSync(join(cache, 'docs-scene-shots-'));
+  const trial = process.env.ZPLC_DOC_SHOTS_OUT;
+  const out = trial ?? join(ROOT, IMAGE_DIR);
+  const bun = (cwd: string, args: string[]) => {
+    const run = spawnSync('bun', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`bun ${args[0]} failed:\n${run.stdout}\n${run.stderr}`);
+  };
+  try {
+    bun(join(ROOT, 'packages/zplc-ide'), sceneCaptureArguments(scratch));
+    const missing = SCENE_INDEX.filter(({ id }) => !existsSync(join(scratch, sceneFrame(id))));
+    if (missing.length > 0) throw new Error(`the plant capture drew no ${missing.map(({ id }) => id).join(', ')}`);
+    const commit = git(['rev-parse', 'HEAD']);
+    mkdirSync(join(out, 'plant/scenes'), { recursive: true });
+    const images: ManifestImage[] = SCENE_INDEX.map(({ id, names }) => {
+      const bytes = readFileSync(join(scratch, sceneFrame(id)));
+      writeFileSync(join(out, sceneFile(id)), bytes);
+      const step = `The scene ${names.en}, drawn by the renderer of the application, ${SCENE_LOOK.mode} display`;
+      return { file: sceneFile(id), step, sha256: sha256(bytes), bytes: bytes.length, ...pngSize(bytes), commit };
+    });
+    if (trial) {
+      console.log(`docs-screenshots: ${images.length} scene pictures written to ${out} (the manifest and the pages are unchanged)`);
+      return;
+    }
+    const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest;
+    manifest.images = [...manifest.images.filter((image) => !image.file.startsWith('plant/scenes/')), ...images];
+    writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    bun(ROOT, ['tools/docs/generate_scene_pages.ts']);
+    console.log(`docs-screenshots: ${images.length} scene pictures of ${commit.slice(0, 8)} written to ${SCENES_DIR}, and their pages`);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /** The editor pictures: the helper of the IDE package takes them, this script hashes them into the manifest. */
 function captureEditors(): void {
   const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
@@ -764,7 +827,7 @@ function check(allowPending: boolean): number {
     page,
     text: readFileSync(join(ROOT, page), 'utf8'),
   }));
-  const listed = [PICTURE_DIR, EDITOR_DIR, LEARN_DIR, SCREENS_DIR].flatMap((directory) =>
+  const listed = [PICTURE_DIR, EDITOR_DIR, LEARN_DIR, SCREENS_DIR, SCENES_DIR].flatMap((directory) =>
     existsSync(join(ROOT, directory)) ? readdirSync(join(ROOT, directory)).map((name) => `${directory}/${name}`) : [],
   );
   const recorded = recordedImages();
@@ -823,5 +886,6 @@ if (import.meta.main) {
   else if (process.argv.includes('--learn')) captureLearn();
   else if (process.argv.includes('--screens')) captureScreens();
   else if (process.argv.includes('--site')) captureSite();
+  else if (process.argv.includes('--scenes')) captureScenes();
   else capture();
 }

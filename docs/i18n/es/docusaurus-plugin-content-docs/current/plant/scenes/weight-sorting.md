@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/weight-sorting. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/weight-sorting.png (SR-18) */}
+
 Clasifique cajas por peso con una báscula y un empujador. Cada caja espera sobre la báscula en un tope retráctil hasta que la lectura es estable; un empujador envía las cajas de más de 3.5 kg a una cinta lateral y las más livianas siguen de largo. El peso llega como un valor REAL en kilogramos.
 
 ## Qué enseña

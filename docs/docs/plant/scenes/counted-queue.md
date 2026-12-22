@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/counted-queue. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/counted-queue.png (SR-18) */}
+
 Send three boxes one after another and stop when three have left the belt. Each next box goes out when the previous one has left the emitter. A counter keeps the total.
 
 ## What it teaches

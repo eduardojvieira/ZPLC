@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-sensor. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/belt-to-sensor.png (SR-18) */}
+
 Arranque la cinta y envíe una caja. La cinta se detiene cuando el sensor lejano ve la caja.
 
 ## Qué enseña

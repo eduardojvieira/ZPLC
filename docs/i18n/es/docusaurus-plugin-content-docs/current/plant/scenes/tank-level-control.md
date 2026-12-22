@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/tank-level-control. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/tank-level-control.png (SR-18) */}
+
 Mantenga el nivel de un tanque en un valor de consigna con un lazo PID. La consigna viene de un potenciómetro en metros, un segundo potenciómetro abre la válvula de descarga como perturbación y un indicador numérico muestra el nivel. El nivel y la consigna llegan como valores crudos INT y las válvulas reciben porcentajes REAL.
 
 ## Qué enseña

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/balanced-production-line. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
+
 Produce equal numbers of lids and bases with two machining centres. Blanks arrive on one belt and a diverter arm sends every second blank to the machine that makes bases; the other machine makes lids and is faster. The finished products leave on two belts.
 
 ## What it teaches

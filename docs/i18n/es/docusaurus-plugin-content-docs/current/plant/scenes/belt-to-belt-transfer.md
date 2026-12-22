@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-belt-transfer. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/belt-to-belt-transfer.png (SR-18) */}
+
 Tome cajas de una cinta con un manipulador de dos ejes y déjelas en otra cinta. La cinta que recibe se detiene mientras se deja una caja, porque una caja cuenta como colocada solo cuando queda en reposo.
 
 ## Qué enseña

@@ -70,9 +70,8 @@ const RUNS_IN_THE_APPLICATION: L10n = {
     'This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page ' +
     'says what the lesson is about.',
   es:
-    'Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija ' +
-    '**Aprender**. Esta ' +
-    'página dice de qué trata la lección.',
+    'Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y ' +
+    'elija **Aprender**. Esta página dice de qué trata la lección.',
 };
 
 function lessonBody(lesson: Lesson, lang: Lang): string {

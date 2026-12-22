@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/counted-queue. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/counted-queue.png (SR-18) */}
+
 Envíe tres cajas una tras otra y deténgase cuando las tres hayan salido de la cinta. Cada caja siguiente sale cuando la anterior dejó el emisor. Un contador lleva el total.
 
 ## Qué enseña

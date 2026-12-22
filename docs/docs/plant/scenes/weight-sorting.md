@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/weight-sorting. Do not edit. >>> */}
 
+{/* capture-pending: plant/scenes/weight-sorting.png (SR-18) */}
+
 Sort boxes by weight with a scale and a pusher. Each box waits on the scale at a stop blade until the reading is stable; a pusher sends boxes heavier than 3.5 kg to a side belt and lighter boxes go straight on. The weight arrives as a REAL value in kilograms.
 
 ## What it teaches
