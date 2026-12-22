@@ -133,6 +133,18 @@ describe('neither page carries a notice about evidence, and neither claims anyth
     'Nadie ha ejecutado todavía un programa en una placa.',
     'Ninguna ha ejecutado todavía un programa en hardware.',
     'En cada paso indica qué se ha verificado y a qué nivel.',
+    // the same in other words (the verifier of W0)
+    'The boards have not been tried yet.',
+    'Untested on hardware',
+    'It has never run on a board.',
+    'No board has been proven.',
+    'Cross-compiled only',
+    'The firmware is only built, never flashed.',
+    'Las placas no se han probado.',
+    'Sin probar en hardware',
+    'Solo compilación',
+    'Nunca se ha ejecutado en una placa.',
+    'El firmware solo se compila.',
   ];
   const CLAIMS = [
     'From a first rung of Ladder to a board that controls a machine.',
@@ -141,6 +153,19 @@ describe('neither page carries a notice about evidence, and neither claims anyth
     'De un primer peldaño de escalera a una placa que controla una máquina.',
     'Está probado con una placa simulada.',
     'Todas las placas están verificadas.',
+    'Works on real hardware',
+    'Your program runs on seven boards.',
+    'Supported boards',
+    'ZPLC supports your board.',
+    'Seven tested boards',
+    'Boards that control machines',
+    'Control a real machine with your board.',
+    'Funciona en siete placas',
+    'Su programa se ejecuta en su placa.',
+    'Siete placas probadas',
+    'Placas compatibles',
+    'Placas que controlan máquinas',
+    'Controle una máquina real con una placa.',
   ];
   const INNOCENT = [
     'Programs run here with no board. You need no board on the desk.',
@@ -148,6 +173,11 @@ describe('neither page carries a notice about evidence, and neither claims anyth
     'Try it on your board and tell us how it went. Watch the program run a simulated machine.',
     'Aquí los programas se ejecutan sin placa. No necesita hardware.',
     'Véalo controlar una máquina simulada y pruébelo después en una placa.',
+    'No program is recorded.',
+    'The runtime builds for seven boards: try it on yours.',
+    'Your program runs in the simulator on your computer. Run it on your own board next.',
+    'El runtime se compila para siete placas: pruébelo en la suya.',
+    'Las máquinas simuladas que controla su programa. ¿Probó una placa? Cuéntenos.',
   ];
 
   test('refuses each notice they carried, on both pages', () => {
@@ -172,11 +202,29 @@ describe('neither page carries a notice about evidence, and neither claims anyth
       expect({ text, problems: problems(site({ '/': adding(`<p>${text}</p>`) })) }).toEqual({ text, problems: [] });
   });
 
-  test('reads the description that a search engine shows too', () => {
-    const dir = site();
-    const page = readFileSync(join(dir, 'index.html'), 'utf8');
-    write(dir, 'index.html', page.replace('<head>', '<head><meta name="description" content="No run on a board is recorded yet.">'));
-    expect(problems(dir)).toEqual([expect.stringContaining('/: carries a notice about evidence')]);
+  test('reads what a search engine, a shared link and a screen reader say too', () => {
+    for (const [at, words] of [
+      ['<title>ZPLC', '<title>Untested on hardware'],
+      ['<head>', '<head><meta name="description" content="Untested on hardware">'],
+      ['<head>', '<head><meta property="og:title" content="Untested on hardware">'],
+      ['<head>', '<head><meta property="og:description" content="Untested on hardware">'],
+      ['</main>', '<figure aria-label="Untested on hardware"></figure></main>'],
+      ['</main>', '<abbr title="Untested on hardware">ZPLC</abbr></main>'],
+      ['</main>', '<img src="/ZPLC/img/a.png" alt="Untested on hardware"></main>'],
+    ] as const) {
+      const dir = site();
+      write(dir, 'index.html', readFileSync(join(dir, 'index.html'), 'utf8').replace(at, words));
+      expect({ words, problems: problems(dir) }).toEqual({
+        words,
+        problems: ['/: carries a notice about evidence: "Untested on hardware"'],
+      });
+    }
+  });
+
+  test('reads one sentence or element at a time: two that are innocent alone make no notice and no claim', () => {
+    expect(
+      problems(site({ '/': adding('<ul><li>Boards</li><li>Tested in the simulator</li></ul><p>Works. On a board, try it.</p>') })),
+    ).toEqual([]);
   });
 
   test('keeps the notice where a person decides about a board', () => {
@@ -187,10 +235,14 @@ describe('neither page carries a notice about evidence, and neither claims anyth
       '/docs/safety-and-limitations/',
       '/docs/reference/capabilities-evidence/',
     ]);
+    // the name of the level, or a "nobody" about something else, is not the notice
+    const empty = ['Pruébela.', 'Every level: cross-build, target.', 'Nadie ha terminado el curso.', 'Nobody has time. Choose a board.'];
     for (const page of NOTICE_PAGES)
-      expect(problems(site({ [`/es${page}`]: () => '<h1>Placa</h1><p>Pruébela.</p>' }))).toEqual([
-        `/es${page}: does not say that no board has been proven, and a person decides about a board there`,
-      ]);
+      for (const text of empty)
+        expect({ text, problems: problems(site({ [`/es${page}`]: () => `<h1>Placa</h1><p>${text}</p>` })) }).toEqual({
+          text,
+          problems: [`/es${page}: does not say that no board has been proven, and a person decides about a board there`],
+        });
   });
 });
 

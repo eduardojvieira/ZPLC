@@ -14,6 +14,9 @@
 //
 // The rules about words are written for English and Spanish. Another language is held to the English page by the first two points, and
 // the words of a notice in English are refused in it too.
+//
+// A list of words cannot judge a page: it stops the old phrases and their plain variants from coming back, and a notice or a claim in
+// other words passes it. A person reads both pages, in each language, at each stop of site-redesign.md.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -50,34 +53,63 @@ const LEGS: Record<string, [string, RegExp][]> = {
   ],
 };
 
-/** A sentence that says what was not tested, or that something was only checked up to a level. */
+// The rules of the words read one sentence at a time, without its accents (`plain`).
+
+/** A sentence that says what was not tested, or that something was only built. */
 const NOTICE = [
-  /\bcross-build\b/i,
-  /\b(?:nobody|no one|not one)\b[^.]*\b(?:has|have)\b[^.]*\b(?:run|recorded|tested|tried|verified|flashed)\b/i,
-  /\bno (?:run|board|program)\b[^.]*\b(?:has|is|was)\b[^.]*\b(?:run|recorded|tested|tried|verified|flashed)\b/i,
-  /\bnot (?:yet )?(?:been )?(?:recorded|tested|verified|validated)\b/i,
-  /\bwhat has been verified\b/i,
-  /\bcompilaci[oó]n cruzada\b/i,
-  /\b(?:nadie|ninguna?)\b[^.]*\b(?:ha|han|est[aá]|fue)\b[^.]*\b(?:ejecutado|registrad[oa]|probad[oa]|verificad[oa]|grabado)\b/i,
-  /\b(?:todav[ií]a|a[uú]n) no (?:hay|se ha|est[aá])\b/i,
-  /\bqu[eé] se ha (?:verificado|probado)\b/i,
+  /\bcross-(?:build|compil)/i,
+  /\b(?:untested|unverified|unproven)\b/i,
+  /\b(?:builds?|built|compile[sd]?) only\b|\bonly (?:builds?|built|compile[sd]?)\b/i,
+  /\b(?:nobody|not? one|none|no (?:run|board))\b.*\b(?:has|have|is|are)\b.*\b(?:run|recorded|tested|tried|verified|proven|flashed)\b/i,
+  /\bno program has (?:ever |been )*run\b/i,
+  /\b(?:not|never)(?: yet| ever| been)* (?:tested|tried|verified|validated|proven)\b/i,
+  /\b(?:not|never)(?: yet| ever| been)* (?:run|recorded|flashed)\b.*\b(?:boards?|hardware)\b/i,
+  /\bwhat has been (?:verified|tested|proven)\b/i,
+  /\bcompila(?:cion|d[oa]s?) cruzad|\bcompilad[oa]s? de forma cruzada\b/i,
+  /\bsolo (?:se |esta |estan |de )?compila/i,
+  /\b(?:nadie|ningun[oa]?)\b.*\b(?:ha|han|esta|fue)\b.*\b(?:ejecutad|registrad|probad|verificad|grabad)/i,
+  /\b(?:todavia|aun) no (?:hay|se ha|esta)/i,
+  /\bno (?:se )?(?:ha|han|esta|estan|fue|fueron) (?:sido )?(?:probad|verificad|validad|comprobad)/i,
+  /\b(?:sin probar|sin verificar|no probad[oa]s?)\b/i,
+  /\bnunca (?:se )?(?:ha|han)\b.*\b(?:ejecutad|probad|verificad|grabad)/i,
+  /\bque se ha (?:verificado|probado)\b/i,
 ];
-/** A sentence that says that a board was proven, or that one controls a machine. */
+
+const A = '(?:(?:a|an|the|your|any|every|each|all|real|physical|seven) )*';
+const UNA = '(?:(?:una|un|la|las|su|sus|cada|cualquier|todas|siete) )*';
+const PROVEN = 'tested|verified|validated|proven|certified|supported|ready';
+const PROBADA = 'probad|verificad|validad|comprobad|certificad|soportad|admitid|compatible';
+/** A sentence that says that a board works, is supported or was proven, or that one controls a machine. */
 const CLAIM = [
-  /\bboards?\b[^.]*\bcontrols? (?:a|the|your) (?:real )?machine/i,
-  /\bboards?\b (?:is|are|was|were|has been|have been) (?:tested|verified|validated|proven|certified|ready)\b/i,
-  /\b(?:tested|verified|validated|proven) (?:on|with)\b[^.]*\b(?:boards?|hardware)\b/i,
-  /\bplacas?\b[^.]*\bcontrolan? (?:una|la|su) m[aá]quina/i,
-  /\bplacas?\b (?:est[aá]n?|fue|fueron|ha sido|han sido) (?:probad|verificad|validad|certificad)/i,
-  /\b(?:probad|verificad|validad|comprobad)[oa]s? (?:en|con)\b[^.]*\b(?:placas?|hardware)\b/i,
+  new RegExp(`\\bboards?\\b.*\\bcontrol(?:s|ling)? ${A}machines?\\b`, 'i'),
+  /\b(?:control|run|drive|operate)(?:s|ling|ning)? (?:a |the |your )?real (?:machine|plant)/i,
+  new RegExp(`\\b(?:works?|runs|running|${PROVEN}) (?:on|with|for) ${A}(?:\\w+ )?(?:boards?|hardware)\\b`, 'i'),
+  new RegExp(`\\b(?:compatible|working|${PROVEN}) boards?\\b`, 'i'),
+  /\bsupports?\b.*\bboards?\b/i,
+  new RegExp(`\\bboards? (?:works?|runs?|(?:is|are|was|were|has been|have been) (?:${PROVEN}))\\b`, 'i'),
+  new RegExp(`\\bplacas?\\b.*\\bcontrol(?:a|an|ar|e|en) ${UNA}maquinas?\\b(?! simulad)`, 'i'),
+  /\bcontrol(?:a|an|ar|e|en) (?:una |la |su |sus |las )?maquinas? real/i,
+  new RegExp(`\\b(?:funcionan?|se ejecutan?|(?:${PROBADA})\\w*) (?:en|con) ${UNA}(?:placas?|hardware)\\b`, 'i'),
+  new RegExp(`\\bplacas? (?:estan? |fue |fueron |ha sido |han sido |son )?(?:${PROBADA})`, 'i'),
 ];
-/** How a page of NOTICE_PAGES says it, in either language: nobody has done it, no board has it, or the level by its name. */
-const HAS_NOTICE =
-  /\b(?:nobody|no one|no board|nadie|ninguna placa)\b[^.|]*\b(?:has|ha|tiene)\b|\bcross-build\b|\bcompilaci[oó]n cruzada\b/i;
+
+/** How a page of NOTICE_PAGES says it, in either language: nobody has done it on a board, or no board has it. */
+const HAS_NOTICE = [
+  /\b(?:nobody|no one) has\b.*\b(?:executed|run|recorded|flashed|tested)\b.*\bboard\b/i,
+  /\bno board has (?:it|a|been)\b/i,
+  /\bnadie (?:la |lo |los )?ha\b.*\b(?:ejecutado|registrado|grabado|probado)\b.*\bplaca\b/i,
+  /\bninguna placa (?:lo )?(?:tiene|ha)\b/i,
+];
+
+/** What separates two elements in `Page.text`, so that no sentence runs from one into the next. */
+const BREAK = '\n';
+const INLINE = new Set(['a', 'abbr', 'b', 'code', 'em', 'i', 'span', 'strong']);
 
 interface Page {
-  /** What it says: its description, its visible text and the text of its images, an element apart from the next by a space. */
+  /** What it says: the title and the descriptions of its head, its visible text, and the texts that only a reader aid says. */
   text: string;
+  /** The same, by sentence and by element. */
+  sentences: string[];
   title: string;
   titles: number;
   headings: number;
@@ -94,14 +126,25 @@ function local(href: string, prefix: string): string {
 }
 
 function readPage(html: string, prefix: string): Page {
-  const page: Page = { text: '', title: '', titles: 0, headings: 0, links: new Set(), pictures: [] };
+  const page: Page = { text: '', sentences: [], title: '', titles: 0, headings: 0, links: new Set(), pictures: [] };
+  // the texts of attributes are kept apart, so that they do not cut the sentence of the element around them
+  let aside = '';
+  const say = (text: string | null) => void (aside += text ? `${BREAK}${text}` : '');
   let inTitle = false;
   const show = (address: string | null, noAlt = false) => {
     if (address && !address.startsWith('data:')) page.pictures.push({ file: local(address, prefix), noAlt });
   };
   new HTMLRewriter()
-    .on('meta[name="description"]', { element: (meta) => void (page.text += `${meta.getAttribute('content') ?? ''} `) })
-    .on('main *', { element: () => void (page.text += ' ') })
+    .on('head title', { text: (chunk) => void (page.text += chunk.text + (chunk.lastInTextNode ? BREAK : '')) })
+    .on('meta[name="description"], meta[property="og:title"], meta[property="og:description"]', {
+      element: (meta) => say(meta.getAttribute('content')),
+    })
+    .on('main *', {
+      element: (element) => {
+        page.text += INLINE.has(element.tagName) ? ' ' : BREAK;
+        for (const attribute of ['aria-label', 'title', 'alt']) say(element.getAttribute(attribute));
+      },
+    })
     .on('main', { text: (chunk) => void (page.text += chunk.text) })
     .on('main h1', {
       element: (heading) => {
@@ -113,12 +156,7 @@ function readPage(html: string, prefix: string): Page {
     })
     .on('main h1, main h2, main h3, main h4', { element: () => void (page.headings += 1) })
     .on('main a[href]', { element: (link) => void page.links.add(local(link.getAttribute('href')!, prefix)) })
-    .on('main img', {
-      element: (image) => {
-        page.text += ` ${image.getAttribute('alt') ?? ''} `;
-        show(image.getAttribute('src'), image.getAttribute('alt') === null);
-      },
-    })
+    .on('main img', { element: (image) => show(image.getAttribute('src'), image.getAttribute('alt') === null) })
     .on('main video, main source', { element: (media) => show(media.getAttribute('src')) })
     .on('main video', { element: (video) => show(video.getAttribute('poster')) })
     .on('main img, main source', {
@@ -127,7 +165,16 @@ function readPage(html: string, prefix: string): Page {
       },
     })
     .transform(html);
-  page.text = page.text.replace(/\s+/g, ' ');
+  page.sentences = `${page.text}${aside}`
+    .split(BREAK)
+    .flatMap((part) =>
+      part
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(/(?<=[.!?]) /),
+    )
+    .filter(Boolean);
+  page.text = page.sentences.join(' ');
   return page;
 }
 
@@ -150,12 +197,10 @@ export function pendingPictures(root = ROOT): Set<string> {
   return new Set(texts.flatMap((text) => [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => match[1]!)));
 }
 
-/** The words around what a rule found, to be told which sentence it is. */
-const found = (rules: RegExp[], text: string): string | undefined =>
-  rules
-    .map((rule) => rule.exec(text)?.[0])
-    .find((words) => words !== undefined)
-    ?.slice(0, 160);
+const plain = (sentence: string) => sentence.normalize('NFD').replace(/\p{M}/gu, '');
+/** The first sentence that a rule finds. */
+const found = (rules: RegExp[], sentences: string[]): string | undefined =>
+  sentences.find((sentence) => rules.some((rule) => rule.test(plain(sentence))))?.slice(0, 160);
 
 export function sitePageProblems(buildDir: string, tag: string, pending: ReadonlySet<string>, locales: readonly string[]): string[] {
   const problems: string[] = [];
@@ -175,10 +220,10 @@ export function sitePageProblems(buildDir: string, tag: string, pending: Readonl
       const say = (problem: string) => problems.push(`${prefix}${address.slice(1)}: ${problem}`);
       if (page.titles !== 1) say(`has ${page.titles} titles (h1) in its main part`);
       if (/\bLab\b/.test(page.text)) say('says "Lab"');
-      const notice = found(NOTICE, page.text);
+      const notice = found(NOTICE, page.sentences);
       if (notice) say(`carries a notice about evidence: "${notice}"`);
-      const claim = found(CLAIM, page.text);
-      if (claim && !notice) say(`lets a reader conclude that a board was proven: "${claim}"`);
+      const claim = found(CLAIM, page.sentences);
+      if (claim && claim !== notice) say(`lets a reader conclude that a board was proven: "${claim}"`);
 
       for (const { file, noAlt } of page.pictures) {
         if (!file.startsWith('/') || !existsSync(join(buildDir, prefix, file))) say(`shows ${file}, which the site does not have`);
@@ -209,7 +254,7 @@ export function sitePageProblems(buildDir: string, tag: string, pending: Readonl
     }
     for (const address of NOTICE_PAGES) {
       const page = read(address);
-      if (page && !HAS_NOTICE.test(page.text))
+      if (page && !found(HAS_NOTICE, page.sentences))
         problems.push(`${prefix}${address.slice(1)}: does not say that no board has been proven, and a person decides about a board there`);
     }
   }
