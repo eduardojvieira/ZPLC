@@ -68,6 +68,8 @@ export default {
     pictureAlt:
       'ZPLC after Check passed the first lesson: the program on the left, and the guide with one test of one passed on the right.',
     picture: 'Step 3, in the application.',
+    // said before each transition to a person who does not see its bar
+    condition: 'Condition:',
     choose: 'Then take one of two branches',
     plant: {
       when: 'passed, no board needed',

@@ -69,6 +69,7 @@ export default {
       'ZPLC después de aprobar la primera lección con Comprobar: el programa a la izquierda y la guía, con una prueba aprobada de una, ' +
       'a la derecha.',
     picture: 'El paso 3, en la aplicación.',
+    condition: 'Condición:',
     choose: 'Después, tome una de dos ramas',
     plant: {
       when: 'aprobada, sin placa',

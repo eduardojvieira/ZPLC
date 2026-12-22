@@ -329,6 +329,16 @@ a {
   color: var(--zplc-ink);
 }
 
+/* said by a screen reader and not drawn */
+.zplc-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* the landing and the download page: one width, whole words in a long button, and a height that a finger finds */
 .zplc-page {
   width: min(100% - 2 * var(--zplc-gutter), var(--zplc-container));

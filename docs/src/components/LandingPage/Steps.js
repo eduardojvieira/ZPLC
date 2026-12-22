@@ -9,9 +9,10 @@ import { BOARD, DOWNLOAD, REPORT, SCENES } from './links';
 import styles from './Steps.module.css';
 
 function Transition({ children }) {
+  const { condition } = useTexts().steps;
   return (
     <p className={styles.transition} data-transition="">
-      {children}
+      <span className="zplc-spoken">{condition}</span> {children}
     </p>
   );
 }
@@ -37,11 +38,7 @@ export function Path({ steps, label, from = 0 }) {
             <span>{text}</span>
           </span>
         );
-        const box = (
-          <span className={styles.number} aria-hidden="true">
-            {number}
-          </span>
-        );
+        const box = <span className={styles.number}>{number}</span>;
         return (
           <li key={title} data-step={number}>
             {number === 0 ? (
@@ -69,9 +66,7 @@ function Branch({ number, texts, children }) {
       <Transition>{texts.when}</Transition>
       <div className={styles.box} data-step={number}>
         <h3>
-          <span className={styles.number} aria-hidden="true">
-            {number}
-          </span>
+          <span className={styles.number}>{number}</span>
           <span>{texts.title}</span>
         </h3>
         <p>{texts.text}</p>

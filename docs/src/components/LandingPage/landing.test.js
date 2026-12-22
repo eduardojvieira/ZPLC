@@ -224,6 +224,14 @@ describe('the sections', async () => {
     }
   });
 
+  test('the chart says the number of each step and what each condition is to a person who hears it', async () => {
+    const html = await render('Steps', none, 'en');
+    expect(html).not.toContain('aria-hidden');
+    const conditions = [...html.matchAll(/data-transition="">(.*?)<\/p>/g)].map(([, text]) => text.replace(/<[^>]+>/g, ''));
+    expect(conditions).toHaveLength(7);
+    for (const text of conditions) expect(text).toStartWith('Condition: ');
+  });
+
   test('a section is whole without its captures, and shows them once they are there', async () => {
     const having = (...files) => ({ files, run: undefined });
     expect(await render('Steps')).not.toContain('<img');

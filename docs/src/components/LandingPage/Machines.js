@@ -40,7 +40,7 @@ export default function Machines() {
         <p>{machines.lead}</p>
       </div>
       <fieldset className={styles.picker}>
-        <legend>{machines.choose}</legend>
+        <legend className="zplc-spoken">{machines.choose}</legend>
         {MACHINES.map(({ id }) => {
           const small = scene(id, '-small');
           return (
