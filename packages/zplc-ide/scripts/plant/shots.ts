@@ -184,7 +184,7 @@ export async function automaticLevel(
         setLevel: (next) => stage.renderer.setQuality((current = next)),
         draw() {
           const ms = stage.renderer.measureFrame!(snapshot);
-          if (ms !== null) (drawn[current] ??= []).push(ms);
+          if (ms !== null && current !== 'low') (drawn[current] ??= []).push(ms); // low is drawn once, not measured
           return ms;
         },
         nextFrame: () => frames(1).then(() => true),
@@ -192,7 +192,10 @@ export async function automaticLevel(
       'high',
     );
     const slowest = (all: number[]) => {
-      const last = all.slice(-60).sort((a, b) => b - a);
+      const last = all
+        .slice(2)
+        .slice(-60)
+        .sort((a, b) => b - a); // the first two compile the shaders
       return last[Math.floor((last.length - 1) * 0.05)]!;
     };
     return { level, costMs: Object.fromEntries(Object.entries(drawn).map(([name, all]) => [name, slowest(all)])) };
