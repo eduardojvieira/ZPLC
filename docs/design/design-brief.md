@@ -32,6 +32,7 @@ The same steps as the application's ramps (`packages/zplc-ide/src/theme/tokens.t
 | `--zplc-canvas`        | `#F8FAF7`             | `#0F171B`                  | Page background                                        |
 | `--zplc-panel`         | `#FFFFFF`             | `#141E23`                  | Figures, boxes of the chart, controls                  |
 | `--zplc-band`          | `#EEF2EF`             | `#19262C`                  | The last word, the footer, inline code, table heads    |
+| `--zplc-ground`        | `#E7ECE8`             | `#0F171B`                  | The ground of an editor, around a capture of one       |
 | `--zplc-rule`          | `#D7DFDA`             | `#34464D`                  | 1 px separators (decorative, never a control boundary) |
 | `--zplc-rule-strong`   | `#7D8A86`             | `#6B7D82`                  | The border of a control or a figure                    |
 | `--zplc-ink`           | `#172127`             | `#E5EDEB`                  | Headings, body, the lines of the chart                 |

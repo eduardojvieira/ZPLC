@@ -343,6 +343,11 @@
 
 /* A phone keeps both branches side by side: one under the other they would read as one step after another. */
 @media (max-width: 640px) {
+  /* a whole window of the application cannot be read at this width */
+  .window {
+    display: none;
+  }
+
   .branches {
     gap: 0 var(--zplc-space-3);
   }

@@ -31,7 +31,8 @@ const config = {
   favicon: 'img/favicon.png',
   // the release is read by src/theme/Footer/Copyright too, which names it in the translated footer
   customFields: { releaseTag, captures: siteCaptures(fileURLToPath(new URL('.', import.meta.url)), preview) },
-  staticDirectories: [...(preview ? [preview] : []), 'static'],
+  // copied in this order when the site is built: a provisional capture replaces the published one of its name
+  staticDirectories: ['static', ...(preview ? [preview] : [])],
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {

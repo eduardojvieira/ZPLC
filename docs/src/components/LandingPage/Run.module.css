@@ -6,7 +6,7 @@
   --tall: clamp(25rem, 100svh - 17.75rem, 37rem);
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-columns: min(var(--tall) * var(--ratio), 52%) minmax(0, 1fr);
+  grid-template-columns: min(var(--tall) * var(--ratio) + 1rem, 52%) minmax(0, 1fr);
   margin: 0;
   border: 1px solid var(--zplc-rule-strong);
   border-radius: var(--zplc-radius-figure);
@@ -17,7 +17,7 @@
 .program {
   grid-row: 1 / -1;
   border-right: 1px solid var(--zplc-rule-strong);
-  background: var(--zplc-band);
+  background: var(--zplc-ground);
 }
 
 .plant {
@@ -47,6 +47,10 @@
 .tag span {
   color: var(--zplc-ink-2);
   font-weight: 400;
+}
+
+.rungs {
+  margin-inline: 0.5rem;
 }
 
 .rungsPicture {

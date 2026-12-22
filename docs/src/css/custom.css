@@ -52,6 +52,8 @@
   --zplc-canvas: #f8faf7;
   --zplc-panel: #ffffff;
   --zplc-band: #eef2ef;
+  /* the ground of the editors of the application, around a capture of one */
+  --zplc-ground: #e7ece8;
   --zplc-rule: #d7dfda;
   --zplc-rule-strong: #7d8a86;
   --zplc-ink: #172127;
@@ -176,6 +178,7 @@
   --zplc-canvas: #0f171b;
   --zplc-panel: #141e23;
   --zplc-band: #19262c;
+  --zplc-ground: #0f171b;
   --zplc-rule: #34464d;
   --zplc-rule-strong: #6b7d82;
   --zplc-ink: #e5edeb;
