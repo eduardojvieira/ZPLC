@@ -9,7 +9,7 @@ tags: [ide, tooling]
 
 # La aplicación ZPLC
 
-ZPLC es la aplicación de escritorio para escribir, compilar, probar, simular y revisar proyectos PLC. Un proyecto es una carpeta que usted elige, y la aplicación lee y escribe los archivos que contiene. Esta página da la visión general y explica cómo está construida la aplicación; las demás páginas de esta sección cubren el [entorno de trabajo](./features.md), los [editores](./editors.md), el [compilador](./compiler.md) y la [migración desde la versión 1](./migration-v1-to-v2.md).
+ZPLC es la aplicación de escritorio para escribir, compilar, probar, simular y revisar proyectos PLC. Un proyecto es una carpeta que usted elige, y la aplicación lee y escribe los archivos que contiene. Esta página da la visión general y explica cómo está construida la aplicación; las demás páginas de esta sección cubren el [entorno de trabajo](./features.md), los [proyectos y archivos](./projects.md), el [trabajo sin guardar y su recuperación](./unsaved-work.md), las [preferencias y el idioma](./preferences.md), el [menú, la paleta y los atajos](./commands.md), los [mensajes y las palabras](./messages.md) de la interfaz, la [accesibilidad](./accessibility.md) y la [migración desde la versión 1](./migration-v1-to-v2.md). Los [editores](./editors.md) y el [compilador](./compiler.md) están en **Escribir y compilar**, y cómo [ejecutar y observar](./run-and-watch.md) un programa está en **Simular, probar y depurar**.
 
 ## Camino rápido
 
