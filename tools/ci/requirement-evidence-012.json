@@ -17,7 +17,7 @@
     {
       "kind": "gate",
       "ref": "specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json",
-      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the latency and warns on a short pulse is covered by the scanned checks, at host level."
+      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the round trip is covered by the scanned checks, at host level. The warning on a short pulse is computed (pulseWarningOf) and no surface shows it: the owner decides whether it is shown in 2.1 or is a known limit for 2.2 (owner-queue 12)."
     }
   ],
   "LNK-016": [
@@ -85,7 +85,7 @@
       "kind": "manual",
       "ref": "packages/zplc-ide/src/learn/lessonLanguage.test.ts",
       "test": "LRN-029 no Spanish lesson or hint addresses the learner with \"tú\" or voseo",
-      "note": "An automated check of the IDE suite, the measure CRS-021 names for the register. The reading pages are held to the glossary by the rule above."
+      "note": "An automated check of the IDE suite, the measure CRS-021 names for the register. The reading pages are held to the glossary by the rule above; no test checks their register, which the Course review reads (REV-001)."
     }
   ],
   "CRS-023": [

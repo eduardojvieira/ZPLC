@@ -12,7 +12,7 @@
       "kind": "manual",
       "ref": "specs/014-zplc-2-1-release-quality/scope.md",
       "test": "nothing new enters the scope after 2026-11-25 (S-21)",
-      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030)."
+      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030), S-24 (UXV-009) and S-25 (the 3D rework, plant-look-2)."
     }
   ],
   "FRZ-003": [
@@ -232,10 +232,9 @@
   ],
   "AIX-002": [
     {
-      "kind": "unit",
-      "ref": "packages/zplc-ide/src/mcp/lessonPrivacy.test.ts",
-      "test": "AIX-002 zplc://lesson/current reads the lesson goal and never its solution",
-      "note": "Opened: goal and hints are read, the solution never, and a missing or broken policy counts as hidden; projectContext.test.ts proves the stage and the same rule for the assistant. Host."
+      "kind": "gate",
+      "ref": "packages/zplc-ide/src/mcp/resources.ts",
+      "note": "The agent, or the owner as a known limit: zplc://lesson/current gives the goal and the hints and never the solution (lessonPrivacy.test.ts), but not the stage the learner is at: lessonCurrentResource passes no stage. The assistant reads it (projectContext.test.ts, aiProvider.ts). Host."
     }
   ],
   "AIX-003": [
@@ -358,7 +357,7 @@
       "kind": "unit",
       "ref": "packages/zplc-ide/scripts/ux/manifest.test.ts",
       "test": "UXV-003 a capture is named by surface, state and condition",
-      "note": "Opened: names, conditions and byte-identical manifests; determinism.test.ts, compare.test.ts and uxvSet.test.ts hold the fixed data and the 3D set. The tool made whole runs with no person, the last one .cache/claude-ux-review/uxv-2026-12-06-77a381522. Host."
+      "note": "Opened: names, conditions and byte-identical manifests of one fixture; no check compares two real runs of one build; determinism.test.ts, compare.test.ts and uxvSet.test.ts hold the fixed data and the 3D set. The tool made whole runs with no person, the last one .cache/claude-ux-review/uxv-2026-12-06-77a381522. Host."
     }
   ],
   "UXV-004": [
