@@ -135,6 +135,8 @@ export interface GuardOptions {
   projectsDir?: string;
   /** Wall clock in ms; a test seam. */
   now?: () => number;
+  /** Removes the temporary copy of a project; a test seam. */
+  remove?: (path: string) => void;
   limitMs?: number;
   /** False skips the grading of the programs (the static rules and the siblings still run). */
   grade?: boolean;
@@ -195,7 +197,12 @@ async function gradeProgram(
     }
     return { faults: [], ms, passed: result.record.result === 'passed' };
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    // The grade is known by now: a temporary folder that stays behind is told, and is not a fault of the lesson.
+    try {
+      (options.remove ?? ((path: string) => rmSync(path, { recursive: true, force: true })))(root);
+    } catch (error) {
+      console.warn(`scene lessons: ${root} was not removed: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }
 

@@ -156,7 +156,7 @@ function readPage(html: string, prefix: string): Page {
     })
     .on('main h1, main h2, main h3, main h4', { element: () => void (page.headings += 1) })
     .on('main a[href]', { element: (link) => void page.links.add(local(link.getAttribute('href')!, prefix)) })
-    .on('main img', { element: (image) => show(image.getAttribute('src'), image.getAttribute('alt') === null) })
+    .on('main img', { element: (image) => show(image.getAttribute('src'), !image.hasAttribute('alt')) })
     .on('main video, main source', { element: (media) => show(media.getAttribute('src')) })
     .on('main video', { element: (video) => show(video.getAttribute('poster')) })
     .on('main img, main source', {
