@@ -857,12 +857,9 @@ function dispatcher(
         if (!sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) return errorResult('MCP_WORKSPACE_CHANGED');
         const refusal = trace.traceRefusal(value, ownValue(args, 'scenarioId') as string);
         if (refusal) return refusal;
-        const replay = replayFromScenario(
-          value,
-          ownValue(args, 'scenarioId') as string,
-          toolApi.finishToolExecution(executionStart, value),
-        );
-        if (!replay) return errorResult('MCP_INTERNAL_ERROR');
+        const execution = toolApi.finishToolExecution(executionStart, value);
+        const replay = replayFromScenario(value, ownValue(args, 'scenarioId') as string, execution);
+        if (!replay) return trace.runFailure(toMcpToolResult('scenario_run', value, execution).structuredContent);
         const requestedHash = ownValue(args, 'traceSha256');
         if (requestedHash !== undefined && requestedHash !== replay.traceSha256) return errorResult('MCP_WORKSPACE_CHANGED');
         if (signal.aborted || !sameIdentity(workspace.identity, await directoryIdentity(workspace.root)))
@@ -895,8 +892,8 @@ function dispatcher(
       // a wrong scenarioId keeps the 2.0 evidence and execution and adds the valid ids beside them (AIX-015)
       const missing = tool === 'scenario_run' ? trace.scenarioNotFound(value, ownValue(args, 'scenarioId') as string) : undefined;
       return missing ? asResult({ ...result.structuredContent, ...missing.structuredContent }, true) : result;
-    } catch {
-      return errorResult('MCP_INTERNAL_ERROR');
+    } catch (error) {
+      return trace.unexpectedFailure(tool, error);
     } finally {
       busy = false;
     }
