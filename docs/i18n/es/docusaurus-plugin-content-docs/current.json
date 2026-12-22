@@ -79,6 +79,10 @@
     "message": "Proyecto",
     "description": "The label for category 'Project' in sidebar 'docsSidebar'"
   },
+  "sidebar.docsSidebar.category.Write and build": {
+    "message": "Escribir y compilar",
+    "description": "The label for category 'Write and build' in sidebar 'docsSidebar'"
+  },
   "sidebar.docsSidebar.category.Plant": {
     "message": "Planta",
     "description": "The label for category 'Plant' in sidebar 'docsSidebar'"

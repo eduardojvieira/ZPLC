@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { VOCABULARY } from '../../packages/zplc-ide/src/i18n/vocabulary';
 
-const EN = 'docs/docs/ide/features.md';
-const ES = 'docs/i18n/es/docusaurus-plugin-content-docs/current/ide/features.md';
+const EN = 'docs/docs/ide/messages.md';
+const ES = 'docs/i18n/es/docusaurus-plugin-content-docs/current/ide/messages.md';
 
 /** The cells of every table row of a page, trimmed. */
 function rows(path: string): string[][] {

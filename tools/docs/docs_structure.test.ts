@@ -156,6 +156,52 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
   });
 });
 
+// SR-20: the workbench page answered everything at once and was split by question. Its address stays, and a link to a section that
+// moved lands on the row that names it, whose link leads to the section. The build fails if the section is not there (`onBrokenAnchors`).
+describe('docs structure: a link to a section of the workbench page still finds it after the split (SR-20)', () => {
+  // [the page that has the section, the anchor in English, the anchor in Spanish]; `whole` is a page that is that one section
+  const MOVED: [page: string, en: string, es: string, whole?: 'whole'][] = [
+    ['ide/projects', 'create-and-open-projects', 'crear-y-abrir-proyectos'],
+    ['ide/projects', 'recent-projects-and-session-restore', 'proyectos-recientes-y-restauración-de-sesión'],
+    ['ide/projects', 'files-and-folders-in-the-project-tree', 'archivos-y-carpetas-en-el-árbol-del-proyecto'],
+    ['ide/projects', 'declarations-and-library-folders', 'declaraciones-y-carpetas-de-biblioteca'],
+    ['ide/projects', 'project-archives', 'archivos-de-proyecto'],
+    ['ide/unsaved-work', 'closing-with-unsaved-changes', 'cerrar-con-cambios-sin-guardar'],
+    ['ide/unsaved-work', 'recovering-unsaved-work', 'recuperar-trabajo-sin-guardar'],
+    ['ide/unsaved-work', 'where-zplc-keeps-sessions-and-recovery-copies', 'dónde-guarda-zplc-las-sesiones-y-las-copias-de-recuperación'],
+    ['ide/preferences', 'preferences', 'preferencias'],
+    ['ide/preferences', 'interface-language', 'idioma-de-la-interfaz'],
+    ['ide/commands', 'application-menu-command-palette-and-shortcuts', 'menú-de-la-aplicación-paleta-de-comandos-y-atajos', 'whole'],
+    ['ide/run-and-watch', 'simulation-and-hardware', 'simulación-y-hardware'],
+    ['ide/run-and-watch', 'pause-resume-step-and-stop', 'pausa-reanudación-paso-y-stop'],
+    ['ide/run-and-watch', 'the-watch-table', 'la-tabla-de-observación'],
+    ['ide/run-and-watch', 'live-io', 'es-en-vivo'],
+    ['ide/run-and-watch', 'debugging-boundary', 'límite-de-la-depuración'],
+    ['plant/live-plants', 'live-plants', 'plantas-en-vivo', 'whole'],
+    ['ide/tests', 'declared-interlock-coverage', 'cobertura-de-enclavamientos-declarados'],
+    [
+      'ide/tests',
+      'one-result-from-the-application-the-cli-and-the-mcp-tools',
+      'un-resultado-desde-la-aplicación-la-cli-y-las-herramientas-mcp',
+    ],
+    ['ide/messages', 'notifications-messages-and-failures', 'notificaciones-mensajes-y-fallas'],
+    ['ide/messages', 'the-words-of-the-interface', 'las-palabras-de-la-interfaz'],
+    ['ide/accessibility', 'accessibility', 'accesibilidad', 'whole'],
+  ];
+  for (const [page, en, es, whole] of MOVED) {
+    it(`${en}: ${page}`, () => {
+      for (const [base, anchor] of [
+        [EN_DIR, en],
+        [ES_DIR, es],
+      ] as const) {
+        expect(text(`${base}/ide/features.md`)).toContain('scrollMarginTop'); // or the row hides under the top bar
+        const target = whole ? `/docs/${page}` : `/docs/${page}#${anchor}`;
+        expect(text(`${base}/ide/features.md`)).toContain(`<Section id="${anchor}" to="${target}">`);
+      }
+    });
+  }
+});
+
 describe('docs structure: the navigation and the footer are localised through the translation files (DOC-015)', () => {
   interface Label {
     label?: string;

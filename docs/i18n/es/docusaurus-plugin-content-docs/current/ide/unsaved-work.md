@@ -1,0 +1,39 @@
+---
+slug: /ide/unsaved-work
+id: unsaved-work
+title: 'Trabajo sin guardar y recuperación'
+sidebar_label: 'Trabajo sin guardar'
+description: 'Qué pasa con el texto sin guardar cuando usted cierra ZPLC o la aplicación se detiene, y dónde quedan las copias.'
+tags: [ide, user-guide]
+---
+
+# Trabajo sin guardar y recuperación
+
+Qué pasa con el texto que usted no ha guardado: al cerrar, cuando ZPLC se interrumpe o falla, y dónde quedan las copias.
+
+## Cerrar con cambios sin guardar
+
+ZPLC nunca descarta un archivo modificado sin preguntar. Cerrar una pestaña modificada, cerrar el proyecto, cerrar la ventana y salir de la aplicación preguntan cada uno si guardar, descartar o cancelar; **Cancelar** y Escape lo dejan todo como estaba, y un guardado que falla mantiene el archivo abierto y modificado. Una pestaña y el proyecto hacen la misma pregunta, **Cambios sin guardar antes de cerrar**, con **Cancelar**, **Descartar y cerrar** y **Guardar y cerrar** para una pestaña o **Guardar todo y cerrar** para el proyecto. Los atajos de recarga (`Ctrl+R`, `Ctrl+Mayús+R`, `Cmd+R`) no existen en una compilación empaquetada.
+
+## Recuperar trabajo sin guardar
+
+ZPLC guarda una copia de cada archivo modificado en su directorio privado de datos de usuario un segundo después de que usted deja de escribir, y como mínimo cada pocos segundos mientras sigue escribiendo. Guardar un archivo, descartarlo, o cerrar el proyecto o la ventana y responder **Guardar** o **Descartar** elimina la copia, de modo que una salida normal no deja nada.
+
+Si ZPLC se cerró de golpe o falló, abra el proyecto otra vez. Un diálogo **Recuperar cambios sin guardar** lista cada archivo que tenía texto modificado, con la hora en que se guardó la copia. **Restaurar** devuelve el texto al editor, todavía sin guardar; **Descartar** elimina la copia. Cerrar el diálogo no decide nada, y las copias se vuelven a ofrecer la próxima vez. Una copia igual al archivo en disco, o cuyo archivo ya no existe, se elimina sin preguntar.
+
+Límites: un proyecto conserva copias de 64 archivos como máximo y de unos 64 MB de texto, y los cambios de la configuración del proyecto (`zplc.json`) todavía no se copian.
+
+Nivel de evidencia: host. `packages/zplc-ide/electron/recoveryStore.test.ts` cubre el almacén, los mensajes y los tiempos, y el recorrido 19 de `bun run test:journeys` mata la aplicación real con SIGKILL, la inicia de nuevo y restaura el archivo.
+
+## Dónde guarda ZPLC las sesiones y las copias de recuperación
+
+La lista de proyectos recientes, la sesión de cada proyecto y las copias de recuperación viven en la carpeta de datos de usuario de ZPLC para su cuenta (`%APPDATA%\ZPLC` en Windows), nunca en la carpeta del proyecto. Importan porque una copia de recuperación guarda el texto de un archivo modificado tal como usted lo escribió, y un archivo del proyecto como `zplc.json` puede contener contraseñas. Cada sistema los protege de los demás usuarios de la computadora a su manera:
+
+| Sistema       | Cómo se protegen los archivos                                                                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux y macOS | ZPLC escribe los archivos con modo `0600` y sus carpetas con modo `0700`: solo su cuenta puede leerlos.                                                                                                           |
+| Windows       | Windows no tiene esos modos. Los archivos viven dentro de su perfil de usuario y heredan su lista de acceso, que no da acceso a los demás usuarios que no son administradores. ZPLC no cambia la lista de acceso. |
+
+En ambos, un administrador de la computadora todavía puede leerlos.
+
+Nivel de evidencia: host en Linux; en Windows, el runner de Windows de CI, donde una medición listó solo `SYSTEM`, `Administrators` y la propia cuenta. `packages/zplc-ide/electron/sessionStore.test.ts`, `recentProjects.test.ts` y `recoveryStore.test.ts` comprueban los modos en Linux y macOS; en Windows comprueban que cada archivo está dentro de `USERPROFILE` y que la lista que imprime `icacls` no da derecho de lectura a `Users`, `Everyone` ni `Authenticated Users`. Solo leen la lista.
