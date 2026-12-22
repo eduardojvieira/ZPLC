@@ -70,33 +70,28 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### Ejecución y depuración
 
-- En un proyecto con planta, Ejecutar después de Detener vuelve a iniciar el programa en lugar de terminar en una falla.
-  Detener no es Reiniciar: como en una placa, el programa empieza una ejecución nueva con los valores que tenían sus
-  variables, `RETAIN` y las demás por igual, mientras la planta sigue desde donde estaba. ZPLC muestra un aviso con
-  **Reiniciar la planta** cuando la escena no está en su estado inicial, y **Reiniciar la planta** la devuelve a él. Ejecutar
-  después de una falla empieza con un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados. El reloj
-  del programa sigue desde donde estaba, así que un temporizador en marcha mide un ciclo más en lugar de terminar de
-  golpe. Paso a paso sobre una planta detenida o en falla prepara una ejecución nueva de la misma manera y ejecuta su
-  primer ciclo.
-- Ejecutar pulsado mientras la compilación todavía está en curso espera esa compilación y luego ejecuta; ya no inicia una
-  segunda compilación que se detenía con "The project could not be opened", y una compilación fallida muestra su propio
-  error.
+- En una simulación, **Ejecutar** es una sola acción: guarda el proyecto, lo compila cuando la compilación está
+  desactualizada e inicia el programa, sin **Conectar**. En 2.0 se compilaba, se conectaba y luego se ejecutaba.
+- Con una planta, Ejecutar después de Detener empieza una ejecución nueva con los valores que tenían las variables del
+  programa, `RETAIN` y las demás por igual, como en una placa, mientras la planta sigue desde donde estaba. ZPLC muestra un
+  aviso con **Reiniciar planta** cuando la escena no está en su estado inicial. Ejecutar después de una falla empieza con
+  un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados.
 - Una simulación pertenece al proyecto que la inició: abrir otro proyecto o una lección detiene el programa que el
-  proyecto anterior dejó en ejecución, como lo hace Detener, así que Ejecutar en el proyecto nuevo ya no se detiene con
-  "INVALID_STATE".
+  proyecto anterior dejó en ejecución, como lo hace Detener.
+- En Windows, la simulación vuelve a cargar un programa después de la primera vez; en 2.0.1 una carga posterior podía
+  fallar con "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de
+  observación, y Buscar lee también los diagramas.
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
   los mismos forzados que la tabla de observación.
-- Con una planta abierta y Ejecutar pulsado, el panel de E/S en vivo ya no dice que la simulación está en pausa.
 
 ### La planta
 
 - Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
   guardarla, **Comprobar** de la lección pregunta primero, y la exportación del archivo del proyecto se niega hasta que
   se guarda.
-- **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita. Los botones Deshacer y Rehacer del
-  documento de la planta ya no están.
-- La planta 3D dibuja cada superficie con todos sus mapas de textura, cualquiera sea el que se carga último, y una vista
-  cerrada mientras carga no deja ningún renderizador detrás.
+- **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita, incluido un enlace del mapa de la
+  planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
   el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
   repetición del laboratorio se divide en columnas según el ancho de su panel, un veredicto de prueba pone su indicador
@@ -104,40 +99,40 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   función se leen con contraste suficiente.
 - Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
   `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
-- En español, la actividad **Planta**, los hechos de la planta y los rótulos de la vista 3D y del mapa de la planta
-  nombran en español una escena incluida o el piso vacío, el aviso que aparece cuando la vista 3D no puede iniciarse
-  (sin WebGL 2) da su motivo en español, y los encuadres de cámara de una escena incluida se nombran en español. El
-  archivo de la escena conserva cada nombre tal como se guardó. Algunos mensajes en español del editor de la planta, del
-  panel de la planta, de la página de bienvenida y de la vista vacía de la planta ahora tratan de "usted".
 
 ### Aprender
 
-- La página Aprender indica el camino desde la instalación hasta la primera lección con planta: la página de lectura y
-  Practicar, el valor que la primera lección pide cambiar, Ejecutar sin Conectar en una simulación, dónde están las rutas
-  con planta en el inicio de Aprender, las siete lecciones anteriores a la primera lección con planta, y un tiempo
-  objetivo de unas 2 horas y 15 minutos.
+- El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas. La ruta de escalera tiene 26
+  lecciones en lugar de 21.
+- Una lección abierta ya no está en la barra lateral izquierda: la Guía la tiene a la derecha, y la barra lateral izquierda
+  se oculta mientras la lección está abierta allí.
+- La [página Aprender](../learn/index.md#de-la-instalación-a-la-primera-lección-de-planta) indica el camino desde la
+  instalación hasta la primera lección de planta, con un tiempo objetivo de unas 2 horas y 15 minutos.
 - **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
-- La etapa Reflexione queda bloqueada hasta que la lección se aprueba o usted elige ver la solución.
+- La etapa Reflexione se abre cuando la lección se aprueba o usted elige ver la solución.
 - Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
   oculta en la Guía.
-- El contador de lecciones de la Guía cuenta el curso como lo hace el inicio de Aprender: 113 lecciones, una lección
-  ofrecida en texto estructurado y en escalera contada una vez, en lugar de 127.
-- Las lecciones del tanque del módulo 13 que no tenían página de lectura (el escalado de nivel y el tanque temporizado en
-  escalera, el lazo PID en texto estructurado y en FBD) ahora tienen una, con la máquina, un ejemplo resuelto y un
-  cuestionario, y la lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
+- La lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
 - Los peldaños de escalera de una página de lectura y de su laboratorio de prueba caben en su columna: las celdas vacías
   se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.
-- Los títulos largos de módulos y de lecciones en el índice del curso se ajustan en lugar de terminar en "…", las
-  respuestas largas de un cuestionario se ajustan dentro de su recuadro, y la pista de un interruptor de encendido y
+- Las respuestas largas de un cuestionario se ajustan dentro de su recuadro, y la pista de un interruptor de encendido y
   apagado queda bajo su rótulo.
 
 ### El entorno de trabajo
 
-- La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella.
-- En macOS, Ir atrás e Ir adelante son `Ctrl+-` y `Ctrl+Shift+-`; Windows y Linux conservan `Alt+Left` y `Alt+Right`.
-- Con el movimiento reducido activado en el sistema, el Inspector y la Guía se abren y permanecen abiertos.
+- Las pestañas bajo el editor son menos. Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las
+  ejecuta; la revisión de un cambio es un documento; la pestaña del laboratorio es el documento de la planta; la pestaña del
+  agente es el **Asistente**, en la barra lateral derecha; y Terminal aparece para una placa.
+- **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
+  `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
+  tareas.
+- **Preferencias** es un documento propio, que se abre con o sin un proyecto.
+- Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
+- La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
+  también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
+- Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
 - Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás. **Guardar
   todo** guarda también las conexiones de un mapa de la planta editado fuera de la edición de una escena, y al cerrar el
@@ -145,19 +140,16 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - `Ctrl+S` en un campo aplica primero lo que se escribió en él; un valor que el campo rechaza no se guarda, y se le
   indica cuál es el campo. `Ctrl+S` guarda con el foco en un campo del Inspector o de un formulario, y con un editor de
   configuración activo (tareas, E/S, el mapa de la planta) Guardar guarda esa configuración, no el programa.
-- Un comando elegido en la paleta se ejecuta de inmediato, y **Enfocar el otro grupo** mueve el foco de inmediato, de
-  modo que una tecla pulsada justo después ya no escribe en el editor que dejaron.
-- La fila de la paleta que muestra la actividad Planta de la barra lateral es ahora **Mostrar la barra lateral de la
-  planta**; **Mostrar la planta** sigue abriendo la planta junto al programa.
-- Las notificaciones se ubican a la izquierda de los botones de división y de maximizar, y con el Asistente, el
-  Inspector o la Guía abiertos se ubican a la izquierda de ese panel, de modo que ya no los cubren.
+- Un comando elegido en la paleta se ejecuta de inmediato, de modo que una tecla pulsada justo después ya no escribe en el
+  editor que usted dejó.
+- Las notificaciones aparecen arriba a la derecha, a la izquierda de un panel lateral abierto. En 2.0 tapaban la esquina
+  inferior derecha.
 - Cuando la barra de herramientas falla, su error ocupa una fila y la barra de actividades queda en la ventana. Las
   respuestas sobre pestañas sin guardar están traducidas, una discrepancia de despliegue se lee mejor en el tema oscuro, y
   las respuestas de un diálogo que no caben en una fila pasan a una segunda.
 - El rótulo de un botón más ancho que su lugar, como **Comprobar los enclavamientos declarados** en Pruebas, se ajusta en
-  lugar de salirse del panel. El selector de vistas de la barra lateral derecha y la fila de etapas de la lección en la
-  Guía se ajustan cuando la barra lateral es estrecha, la barra **Comprobar** de la Guía queda en pantalla a 1366 por
-  768, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del nombre del programa.
+  lugar de salirse del panel, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del
+  nombre del programa.
 - Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el idioma de
   la aplicación.
 
@@ -166,14 +158,11 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Tab y Shift+Tab ya no salen de la página de lectura de una lección, ni de ningún diálogo, desde un grupo de opciones
   como las respuestas de un cuestionario: el foco da la vuelta dentro de él. Shift+Tab desde el título de una página de
   lectura va a **Practicar**, y el diálogo del puerto serie se abre con el foco en el puerto seleccionado.
-- **Ctrl+Alt+C** pulsado justo después de un comando que muestra una vista deja el foco en la barra de comandos, y
-  pulsado en la barra de comandos vuelve a donde usted estaba justo antes, también cuando Ejecutar movió el foco a
-  **Pausar**.
+- **Ctrl+Alt+C** lleva el teclado a la barra de comandos, y una segunda pulsación lo devuelve a donde usted estaba.
 - Después de **Ejecutar**, **Pausar** o **Conectar** con el teclado, una paleta de comandos o un diálogo abierto mientras
   la acción estaba en curso conserva el foco.
-- Un lector de pantalla distingue los puntos de referencia: cada pregunta de autoevaluación de una página de lectura se
-  nombra por su pregunta, la barra lateral de la planta se llama **Barra lateral de la planta**, y los bloques de título
-  de la página de lectura y de la Guía ya no son puntos de referencia de encabezado sin nombre.
+- Un lector de pantalla distingue las preguntas de autoevaluación de una página de lectura: cada una es un punto de
+  referencia nombrado por su pregunta.
 
 ### El sitio de documentación
 

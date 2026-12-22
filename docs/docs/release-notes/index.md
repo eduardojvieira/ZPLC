@@ -66,84 +66,77 @@ repository.
 
 ### Running and debugging
 
-- In a project with a plant, Run after Stop starts the program again instead of ending in a fault. Stop is not Reset: as
-  on a board, the program starts a new run with the values its variables had, `RETAIN` and the others alike, while the
-  plant continues from where it stood. ZPLC shows a notice with **Reset plant** when the scene is not in its initial
-  state, and **Reset plant** returns it there. Run after a fault starts with a Reset, so the `RETAIN` variables return to
-  their declared values. The clock of the program goes on from where it stood, so a running timer measures one more scan
-  instead of ending at once. Step on a stopped or faulted plant prepares a new run the same way and runs its first scan.
-- Run pressed while Build is still building waits for that build and then runs; it no longer starts a second build that
-  stopped with "The project could not be opened", and a failed build shows its own error.
+- In a simulation, **Run** is one action: it saves the project, builds it when the build is out of date and starts the
+  program, with no **Connect**. In 2.0 you built, connected and then ran.
+- With a plant, Run after Stop starts a new run with the values the variables of the program had, `RETAIN` and the others
+  alike, as on a board, while the plant goes on from where it stood. ZPLC shows a notice with **Reset plant** when the scene
+  is not in its initial state. Run after a fault starts with a Reset, so the `RETAIN` variables return to their declared
+  values.
 - A simulation belongs to the project that started it: opening another project or a lesson stops the program the old
-  project left running, as Stop does, so Run in the new project no longer stops with "INVALID_STATE".
+  project left running, as Stop does.
+- On Windows, the simulation loads a program again after the first time; in 2.0.1 a later load could fail with
+  "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **Find all references** and **Go to definition** work across the five languages, the I/O mapping and the Watch table, and
+  Search reads the diagrams too.
 - Releasing a forced variable no longer leaves a stale force in the Watch table, and the Live I/O panel shows the same
   forces as the Watch table.
-- With a plant open and Run pressed, the Live I/O panel no longer says the simulation is paused.
 
 ### The plant
 
 - A scene you edited and did not save counts as unsaved work: closing the project or the window offers to save it, the
   lesson **Check** asks first, and the project archive export refuses until it is saved.
-- **Undo** and **Redo** of the Edit menu act on the scene you are editing. The Undo and Redo buttons of the plant
-  document are gone.
-- The 3D plant draws every surface with all its texture maps, whichever of them loads last, and a view closed while it is
-  loading leaves no renderer behind.
+- **Undo** and **Redo** of the Edit menu act on the scene you are editing, a binding of the plant map included.
 - In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
   **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
   a test verdict puts its boundary badge below the sentence when both do not fit, and the port types and the hint of a
   function-block monitor read with enough contrast.
 - A screen reader names each control of the Live I/O faceplate by the full path of its input, such as `Mixer.Big`, so
   inputs with the same name in two programs can be told apart.
-- In Spanish, the **Plant** activity, the plant facts and the labels of the 3D view and of the plant map name a shipped
-  scene or the empty floor in Spanish, the notice shown when the 3D view cannot start (no WebGL 2) gives its reason in
-  Spanish, and the camera presets of a shipped scene are named in Spanish. The scene file keeps every name as it was
-  saved. A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view now
-  address you as "usted".
 
 ### Learn
 
-- The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
-  first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
-  seven lessons before the first plant lesson, and a time target of about 2 hours 15 minutes.
+- The course has 113 lessons in 20 modules, where 2.0 had 68 in 12, and four paths. The Ladder path has 26 lessons instead
+  of 21.
+- An open lesson is no longer in the left sidebar: the Guide has it at the right, and the left sidebar is hidden while the
+  lesson is open there.
+- The [Learn page](../learn/index.md#from-the-install-to-the-first-plant-lesson) gives the way from the install to the first
+  plant lesson, with a time target of about 2 hours 15 minutes.
 - **Check** publishes its run to the **Test results** tab, with the recorded signals and assertions, without leaving the
   Guide. When a check fails, the Guide names the **Test results** tab and its evidence section and offers a button to
   open **Test results**.
-- The Reflect stage stays locked until the lesson passes or you choose to see the solution.
+- The Reflect stage opens once the lesson passes or you choose to see the solution.
 - With the classroom setting that hides solutions on, the last hint, which is the full answer, is hidden in the Guide too.
-- The lesson counter of the Guide counts the course as the Learn home does: 113 lessons, a lesson offered in Structured
-  Text and in Ladder counted once, instead of 127.
-- The tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the PID loop in
-  Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits lesson has
-  a worked example that follows one car wash scan by scan.
+- The step-bits lesson has a worked example that follows one car wash scan by scan.
 - The Ladder rungs of a reading page and of its try-it lab fit their column: empty cells narrow, so the coil is in view
   without scrolling sideways.
-- Long module and lesson titles in the course outline wrap instead of ending in "…", long quiz answers wrap inside their
-  box, and the hint of an on/off switch sits under its label.
+- Long quiz answers wrap inside their box, and the hint of an on/off switch sits under its label.
 
 ### The workbench
 
-- The command palette keeps what you type when a file finishes opening behind it.
-- On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`; Windows and Linux keep `Alt+Left` and `Alt+Right`.
-- With reduced motion set in the system, the Inspector and the Guide open and stay open.
+- The tabs under the editor are fewer. The interlocks are in the **Tests** activity, which lists the tests and runs them;
+  the review of a change is a document; the Lab tab is the plant document; the Agent tab is the **Assistant**, in the right
+  sidebar; and Terminal shows for a board.
+- **Go back** and **Go forward** return to the places you visited (`Alt+Left` and `Alt+Right`; `Ctrl+-` and
+  `Ctrl+Shift+-` on macOS), the editor area can be split in two groups, and the navigator creates programs, blocks and
+  tasks.
+- **Preferences** is a document of its own, open with or without a project.
+- A change made outside ZPLC to `zplc.json`, a scenario or a plant file is picked up without a restart.
+- The command palette keeps what you type when a file finishes opening behind it, and also finds files, PLC objects, I/O
+  points, lessons, preferences and scenes.
+- With reduced motion set in the system, the Inspector opens and stays open.
 - Drop-downs take the control height of the chosen density.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
   bindings of a plant map edited outside a scene edit, and closing the project or the window asks about them.
 - `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
   field. `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with a configuration editor active
   (tasks, I/O, the plant map) Save saves that configuration, not the program.
-- A command chosen in the palette runs at once, and **Focus the other group** moves the focus at once, so a key pressed
-  right after them no longer types into the editor they left.
-- The palette row that shows the Plant activity of the sidebar is now **Show the plant sidebar**; **Show the plant** still
-  opens the plant beside the program.
-- Notifications sit to the left of the split and Maximise buttons, and with the Assistant, the Inspector or the Guide
-  open they stand to the left of that panel, so they no longer cover them.
+- A command chosen in the palette runs at once, so a key pressed right after it no longer types into the editor you left.
+- Notifications appear at the top right, to the left of an open side panel. In 2.0 they covered the lower right corner.
 - When the toolbar fails, its error takes one row and the activity rail stays in the window. The unsaved-tab answers are
   translated, a deploy mismatch is easier to read in the dark theme, and dialog answers that do not fit on one row go on
   a second one.
 - A button label wider than its place, such as **Check declared interlocks** in Tests, wraps instead of running out of the
-  panel. The view switch of the right sidebar and the row of lesson steps in the Guide wrap when the sidebar is narrow,
-  the Guide's **Check** bar stays on screen at 1366 by 768, and a narrow Ladder editor moves **Fit to view** and **Add
-  rung** under the program name.
+  panel, and a narrow Ladder editor moves **Fit to view** and **Add rung** under the program name.
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the application.
 
 ### Keyboard and screen reader
@@ -151,13 +144,10 @@ repository.
 - Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
   quiz: the focus wraps inside it. Shift+Tab from the title of a reading page goes to **Practice**, and the serial-port
   dialog opens with the focus on the selected port.
-- **Ctrl+Alt+C** pressed right after a command that shows a view leaves the focus in the command bar, and pressed in the
-  command bar it goes back to where you were just before, also when Run moved the focus to **Pause**.
+- **Ctrl+Alt+C** takes the keyboard to the command bar, and a second press takes it back to where you were.
 - After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
   flight keeps the focus.
-- A screen reader can tell the landmarks apart: each self-check question of a reading page is named by its question, the
-  plant sidebar is named **Plant sidebar**, and the title blocks of the reading page and the Guide are no longer unnamed
-  header landmarks.
+- A screen reader can tell the self-check questions of a reading page apart: each is a landmark named by its question.
 
 ### The documentation site
 
