@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { checkOffenders, productReads, runGuard, validatePinned, type Pinned } from './test-source-guard';
+import { checkGrowth, checkOffenders, pinKey, productReads, runGuard, validatePinned, type Pinned } from './test-source-guard';
 
 // The fixtures are built, not written out, so that this file holds no read call of its own for the guard to see.
 const read = (path: string) => `const text = ${'readFile'}Sync(${path}, 'utf8');`;
@@ -277,6 +277,32 @@ describe('test source guard: the list of known offenders (VF-006)', () => {
     expect(errors.join('\n')).toContain('duplicate entry');
     expect(validatePinned([entry()], new Set(['VF-006']))).toEqual([]);
     expect(validatePinned([entry()], new Set(['VF-007']))).toEqual([expect.stringContaining('not in tools/ci/requirements-index.json')]);
+  });
+});
+
+describe('test source guard: the list may only lose entries', () => {
+  const pin = (file: string, ...reads: string[]) => ({ file, reads }) as Pinned;
+  const listed = [pin('a.test.ts', 'src/a.ts', 'src/b.ts'), pin('b.test.ts', 'src/c.ts')];
+  const frozen = new Set(listed.flatMap((entry) => entry.reads.map((read) => pinKey(entry.file, read))));
+
+  it('accepts the unchanged list, and one that lost an entry or a read', () => {
+    expect(checkGrowth(listed, frozen)).toEqual([]);
+    expect(checkGrowth([pin('a.test.ts', 'src/a.ts')], frozen)).toEqual([]);
+  });
+
+  it('fails on an added entry and names it', () => {
+    expect(checkGrowth([...listed, pin('new.test.ts', 'src/a.ts')], frozen)).toEqual([
+      expect.stringContaining('the list grew: new.test.ts reading src/a.ts'),
+    ]);
+  });
+
+  it('fails on a swap that keeps the count, of an entry or of one of its reads', () => {
+    expect(checkGrowth([listed[0]!, pin('new.test.ts', 'src/c.ts')], frozen)).toEqual([expect.stringContaining('new.test.ts')]);
+    expect(checkGrowth([pin('a.test.ts', 'src/a.ts', 'src/z.ts'), listed[1]!], frozen)).toEqual([expect.stringContaining('src/z.ts')]);
+  });
+
+  it('fails when there is no reference to compare with, instead of passing', () => {
+    expect(checkGrowth(listed, new Set())).toEqual([expect.stringContaining('growth cannot be checked')]);
   });
 });
 

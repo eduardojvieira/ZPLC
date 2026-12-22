@@ -12,7 +12,8 @@
 //
 //   - a test file that reads product source and is not on the list (a new offender),
 //   - a listed file that no longer reads product source, or reads fewer files than listed (a stale entry),
-//   - a listed file that reads a product source file its entry does not name (the list cannot grow by edits).
+//   - a listed file that reads a product source file its entry does not name,
+//   - a file and read on the list that was not there when it was frozen (FROZEN below; a swap counts too).
 //
 // The list can only shrink, and VF-006 requires it to be empty at GA.
 //
@@ -40,6 +41,7 @@
 //      that returns the text under another name is missed.
 // ponytail: a string scan, not a type-aware analysis. A path assembled by a function, or a directory walked
 // recursively, is missed; such a test should name the file once as a literal.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
@@ -494,8 +496,8 @@ export function checkOffenders(offenders: Map<string, string[]>, entries: Pinned
     const entry = pinned.get(file);
     if (!entry) {
       errors.push(
-        `new offender: ${file} proves behaviour by product source text (${read.join(', ')}); test what the code does instead, or pin it ` +
-          `with its requirement in tools/ci/pinned-source-offenders.json`,
+        `new offender: ${file} proves behaviour by product source text (${read.join(', ')}); test what the code does instead; ` +
+          `tools/ci/pinned-source-offenders.json takes no new entry`,
       );
       continue;
     }
@@ -509,6 +511,48 @@ export function checkOffenders(offenders: Map<string, string[]>, entries: Pinned
     if (!offenders.has(entry.file))
       errors.push(`stale entry: ${entry.file} no longer reads product source; remove it from tools/ci/pinned-source-offenders.json`);
   return errors;
+}
+
+/** One file and one product file it reads, as kept in FROZEN. */
+export const pinKey = (file: string, read: string): string => createHash('sha256').update(`${file}\0${read}`).digest('hex').slice(0, 12);
+
+// The list as it was frozen on 2026-12-22, one pinKey per file and read. It lives here, not in git history, because the
+// CI job that runs the guard has a shallow checkout. Delete keys when entries leave the list; never add one.
+// ponytail: a removed pair whose key stays here could be listed again; deleting the key closes that.
+const FROZEN: ReadonlySet<string> = new Set(
+  `
+064b610d13e9 07c2edb9c266 092de56d01ac 09a44b0761be 0b2be0f39b36 0cb29abacd6c 0f8282483bd7 11a0c7e4e7ab 1499e51c980f
+1ca885933c82 1d4ec88c4008 1d9e9f05b234 23cd63083aaa 25b80bce7858 28eb4dc25d04 2a233ad5b996 2c650478d951 2df89b5e339d
+309983d62c62 33ffe53ea85f 3486ba8b1f6b 349faf648709 357b4ca65abe 368be8b79fe1 3894eb4f1905 3b531d4be028 3bbe54919730
+3de0fec0df2b 3eae5880a197 479a8e0faa66 4e1da4140f28 54eb9fdc519c 5612519d316f 56e808861431 578da7435371 5840d0778dea
+5c726d1287b4 5d520b376a50 5dd0f431365c 6185dc48ad66 64c45ee67394 6507dde2935a 65e335f69f4d 69583ab6f22d 6c1e2400d0ae
+6e883406e9d5 6fb5738c8292 6fbb4cf7f172 71acc7f59324 7230320492a8 7713e117aed3 777d3900ef6a 79f0864f0845 7a446352b8db
+7b3c9c61ec9b 7c0bf7a6279d 7e0f135b9105 7e3b564d8e31 80907e8b9ef6 888ce2170e13 8943d32fe1c7 8a72e7c778c6 8b49633e0b78
+8c71abb4f65a 8cf9a143bf45 8d3276efe009 8d7dafa739e6 8daa418d5b69 95578ceff645 95ad23dfb628 96bd450f6b42 977756f082ed
+97c67f6ef970 9be3c97123c5 9e045f0bf32d 9e8929b8928d 9edd22f74d19 a32e8854f467 a3c269cbe7ce a4522e2aa978 a546791d7bae
+a78033ae0a17 a7b816dc8dfd a854b320d2d2 a92ba819a24a a9ebe6f34ef0 ae8d922f95fb b08cdf6a4450 b16be2bf8036 b234b8631820
+b2be85fcfd06 b837b1600d6f ba862a0622ad bbbe0b936ab2 be18f9a8895e beb10e227020 c2cca6fb8476 c394935cc79d c3cee4dedba7
+c3eea0f9be0a c3ff65a36bab c8cf880cac35 ca9bf03cd6f5 cc8cced2f2ec cd8a96650722 ceea70208db4 d3639d3c27fb d3a12fd99b1c
+d59f2eadabd3 d5fe30cc3cba d91da74986b8 da54a9d7d7d2 dc4533ec4b36 e013aea1a4f3 e0476ec1657b e04959ade52c e059ba1fd575
+e1b8772fdd85 e65a34e3809a e9064efa38d6 e9476011db42 e9568a72d364 ea455e87a360 eab6bb5280f7 f22c742f5c6c f33ffc39b598
+f5d62ff65dd8 f5fc66150c7f f90837ef53e1 f9e06842f5f3 fa02ae7d49ef fa89622856a2 fdbfeb6fd362 fdebb45a6c98 fe25d53bd44a
+`
+    .trim()
+    .split(/\s+/),
+);
+
+/** The list may only lose entries (VF-006): every file and read on it must be a frozen one, so a swap fails too. */
+export function checkGrowth(entries: Pinned[], frozen: ReadonlySet<string> = FROZEN): string[] {
+  if (frozen.size === 0) return ['the frozen reference of pinned-source-offenders.json is empty, so growth cannot be checked'];
+  return entries.flatMap((entry) =>
+    entry.reads
+      .filter((read) => !frozen.has(pinKey(entry.file, read)))
+      .map(
+        (read) =>
+          `the list grew: ${entry.file} reading ${read} is not among the frozen entries; tools/ci/pinned-source-offenders.json ` +
+          `may only lose entries, so test what the code does instead`,
+      ),
+  );
 }
 
 /** Every error of the guard for this repository (the tracked tree, read from disk); empty when the list matches. */
@@ -534,7 +578,7 @@ export function runGuard(): { errors: string[]; offenders: number; tests: number
       return undefined;
     }
   });
-  if (errors.length === 0) errors.push(...checkOffenders(offenders, entries as Pinned[]));
+  if (errors.length === 0) errors.push(...checkGrowth(entries as Pinned[]), ...checkOffenders(offenders, entries as Pinned[]));
   return { errors, offenders: offenders.size, tests: files.length };
 }
 
