@@ -221,6 +221,37 @@ const bounded = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
 /** How many times longer than its alone-on-the-machine bound a journey waits for a condition (see `until`). */
 const LOAD_PATIENCE = 3;
 
+// The bound of a wait is a hang guard, not a measurement (a wait ends the moment its condition holds), and the renderer of a
+// machine at a load average of 40 to 100 needs several times the seconds it needs alone. Journeys that measure time do so
+// with Date.now() around their own work, never through this bound.
+export const until: App['until'] = async (description, check, bound = 20_000) => {
+  waiting.what = description;
+  const limit = waitBound(bound * LOAD_PATIENCE);
+  const started = Date.now();
+  let last: unknown;
+  // A look that answers ends the reason of an earlier one; a look cut by the deadline answered nothing.
+  const look = async () => {
+    const value = await check();
+    last = undefined;
+    return value;
+  };
+  do {
+    try {
+      const value = waiting.deadline === undefined ? await look() : await checkWithin(look, started + limit.ms - Date.now());
+      if (value !== undefined && value !== false) {
+        if (process.env.ZPLC_JOURNEY_TRACE && Date.now() - started > 1_000)
+          console.log(`  slow wait ${Date.now() - started} ms: ${description}`);
+        return value;
+      }
+    } catch (error) {
+      if (error instanceof NotRunnablePackaged) throw error;
+      last = error;
+    }
+    await Bun.sleep(100);
+  } while (Date.now() - started < limit.ms);
+  throw timedOut(description, limit, last);
+};
+
 const BLOCKED = `JSON.parse(sessionStorage.getItem('__zplcBlocked') ?? '[]')`;
 /**
  * The loads the content security policy stopped, which never reach the network: the script that records them and how to read them.
@@ -324,30 +355,6 @@ async function connectApp(
   // sent as before.
   await page.command('Page.addScriptToEvaluateOnNewDocument', { source: KEY_RECORDER_SOURCE }).catch(() => undefined);
   await evaluate(KEY_RECORDER_SOURCE).catch(() => undefined);
-  // The bound of a wait is a hang guard, not a measurement (a wait ends the moment its condition holds), and the renderer of a
-  // machine at a load average of 40 to 100 needs several times the seconds it needs alone. Journeys that measure time do so
-  // with Date.now() around their own work, never through this bound.
-  const until: App['until'] = async (description, check, bound = 20_000) => {
-    waiting.what = description;
-    const limit = waitBound(bound * LOAD_PATIENCE);
-    const started = Date.now();
-    let last: unknown;
-    do {
-      try {
-        const value = waiting.deadline === undefined ? await check() : await checkWithin(check, started + limit.ms - Date.now());
-        if (value !== undefined && value !== false) {
-          if (process.env.ZPLC_JOURNEY_TRACE && Date.now() - started > 1_000)
-            console.log(`  slow wait ${Date.now() - started} ms: ${description}`);
-          return value;
-        }
-      } catch (error) {
-        if (error instanceof NotRunnablePackaged) throw error;
-        last = error;
-      }
-      await Bun.sleep(100);
-    } while (Date.now() - started < limit.ms);
-    throw timedOut(description, limit, last);
-  };
   await drawWindow(page, until, evaluate, (line) => notes.push(line), false);
   page.errors.splice(0);
   page.errorDetails.splice(0); // the headless bootstrap diagnostics are asserted by run-desktop-smoke.ts
