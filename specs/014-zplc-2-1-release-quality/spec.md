@@ -2,7 +2,7 @@
 
 **Implementation branch**: none of its own. Work lands on the 2.1 integration branch `feat/plant-simulation` through the threads of sections 6 and 9 (design default)  
 **Created**: 2026-11-24  
-**Status**: Adopted in its decisions. The owner's statements of section 5.1 are recorded. The decisions of section 5.2 were taken on 2026-11-24 by the reviewer, as statement S-19 delegates, D-31 was changed on 2026-11-25 by statement S-20, and D-36 was added the same day under S-21; D-37 was taken by the owner on 2026-11-26 with statement S-23, the one addition after the freeze; on 2026-12-06 the owner rewrote UXV-009 and changed D-34 and D-36 with statement S-24; the owner overturns any of them with a new statement  
+**Status**: Adopted in its decisions. The owner's statements of section 5.1 are recorded. The decisions of section 5.2 were taken on 2026-11-24 by the reviewer, as statement S-19 delegates, D-31 was changed on 2026-11-25 by statement S-20, and D-36 was added the same day under S-21; D-37 was taken by the owner on 2026-11-26 with statement S-23, the first addition after the freeze; on 2026-12-06 the owner rewrote UXV-009 and changed D-34 and D-36 with statement S-24; on 2026-12-22 the owner added the second look of the 3D plant with statement S-25; the owner overturns any of them with a new statement  
 **Baseline**: commit `ed3a95bb`, version `2.0.1`  
 **Builds on**: [spec 011](../011-zplc-2-0-remediation/spec.md) (principles P1 to P13), [spec 012](../012-zplc-2-1-plant-simulation/spec.md) (P14 to P17) and [spec 013](../013-zplc-2-1-studio-experience/spec.md) (P18 to P22). Their requirements stay in force  
 **Paths**: `IDE/` stands for `packages/zplc-ide/`
@@ -98,6 +98,7 @@ Measured on `ed3a95bb` unless a date is given.
 | S-22 | The release includes the update of the documentation and of the published site with everything that is new. | "Me imagino que también se incluye una actualización de la documentación y del Github pages para este reléase con todo lo nuevo" (2026-11-25) |
 | S-23 | A hole to fix: an FBD diagram and a Ladder rung are to place every standard function the compiler registers, and the build is to translate them. It enters 2.1.0 after the freeze of S-21 because the owner decides so (D-37). | "parece que hay un agujero que hay que arreglar, deberiamos hacer que el compilador los traduzca" (2026-11-26) |
 | S-24 | The owner decides guard (e) of the cut now (`cut-plan.md`). UXV-009 runs whole in development on the exact sources of C, and on the rehearsal installers of C on the surfaces of the golden journeys: every step of journeys 1, 3, 4 and 5, en and es, captured, measured (UXV-004) and compared with the same step in development, with seven surfaces covered at least once. The subset the capture tool reaches today on a packaged app does not count. The guard of the packaged app is not touched; on macOS the plant view stays the owner's hand check. Before C: the automated journeys 1 and 3 (JRN-005), written with a person's actions and runnable on the installer, and journey 5 corrected; journeys 1, 3, 4 and 5 walked again against the documentation and the packaged Linux app, journey 2 marked on its documentation, each with its time target and step count (JRN-003), and every remaining GAP or WRONG fixed (JRN-008). What the owner signs says which surfaces were seen on an installer and which only in development (D-34). Known limit for 2.2: capture routes that drive the app without development modules, so the whole set runs packaged. | Points 1 and 2 are quoted below the table; points 3 to 7 are in logbook L1366 (2026-12-06) |
+| S-25 | The scenes and the devices of the 3D plant are made again, more photorealistic and more educational, before the owner's review. It raises the bar of D-27, VIS-014 and VIS-015 of spec 012 and adds no part and no scene. The requirements are PL-01 to PL-25 of `plant-look-2.md`, with three stops that only the owner's word passes. | "antes de hacer revision rehagamos las escenas y los elementos 3d para hacerlos mas fotorealista y educativos" (2026-12-22) |
 
 S-24 in the owner's words, points 1 and 2 (2026-12-06, logbook L1366):
 
@@ -181,7 +182,7 @@ This spec adds requirements; it removes none. It extends IDE-030 (the assistant 
 
 ### FRZ: Scope freeze
 - **FRZ-001** The scope of 2.1.0 MUST be written as one list in the repository: each item, its spec, its state and who or what blocks it. The list replaces every other ledger as the answer to "what is left".
-- **FRZ-002** The scope MUST freeze at the point decision D-28 names. The freeze is a commit that says so. An item of the list of FRZ-001 MUST NOT move to 2.1.x without a statement of the owner (D-28). By statement S-21 the scope takes no addition after 2026-11-25. Statement S-22 adds nothing: it makes explicit what rule 5 of `AGENTS.md` and RCN-006 already asked. Statement S-23 adds LNG-029 and LNG-030 after the freeze, by the owner's decision (D-37); it is the one exception.
+- **FRZ-002** The scope MUST freeze at the point decision D-28 names. The freeze is a commit that says so. An item of the list of FRZ-001 MUST NOT move to 2.1.x without a statement of the owner (D-28). By statement S-21 the scope takes no addition after 2026-11-25. Statement S-22 adds nothing: it makes explicit what rule 5 of `AGENTS.md` and RCN-006 already asked. Statement S-23 adds LNG-029 and LNG-030 after the freeze, by the owner's decision (D-37), and statement S-25 (2026-12-22) adds the second look of the 3D plant (`plant-look-2.md`); they are the only two exceptions.
 - **FRZ-003** After the freeze a change MUST name the finding (REV-004) or the journey step (JRN) it closes. A change that names neither waits for 2.1.x.
 - **FRZ-004** The list of FRZ-001 MUST be updated by the same change that closes or adds an item, and a check MUST fail when a requirement of specs 012 to 014 is neither covered, nor listed as open, nor listed as a known limit.
 
@@ -364,6 +365,7 @@ The ids continue the numbering of spec 011, whose LNG-028 is the last (D-37). Th
 | S-22 | PUB-001 to PUB-005, OSS-001, OSS-004, RCN-006 |
 | S-23 | D-37, LNG-029, LNG-030, FRZ-002 |
 | S-24 | UXV-009, D-34, D-36, JRN-003, JRN-005, JRN-008 |
+| S-25 | PL-01 to PL-25 (`plant-look-2.md`), FRZ-002; VIS-014 and VIS-015 of spec 012 |
 
 ### 10.2 Requirements of earlier specs that this spec extends
 
