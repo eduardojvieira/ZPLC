@@ -3,7 +3,7 @@ title: "Ciclo de escaneo y memoria de un ciclo"
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "La lección scan-cycle-one-scan-memory: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ciclo de escaneo y memoria de un ciclo

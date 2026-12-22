@@ -3,7 +3,7 @@ title: 'Tank level control'
 sidebar_label: 'Tank level control'
 description: 'The scene tank-level-control: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tank level control

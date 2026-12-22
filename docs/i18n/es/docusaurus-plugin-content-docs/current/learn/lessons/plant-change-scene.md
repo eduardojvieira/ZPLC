@@ -3,7 +3,7 @@ title: "Modificar una escena: alimentar la segunda línea"
 sidebar_label: "plant-change-scene"
 description: "La lección plant-change-scene: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modificar una escena: alimentar la segunda línea

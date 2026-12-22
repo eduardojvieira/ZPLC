@@ -3,7 +3,7 @@ title: "Fill and drain with timers"
 sidebar_label: "plant-timed-tank"
 description: "The lesson plant-timed-tank: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fill and drain with timers

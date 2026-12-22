@@ -3,7 +3,7 @@ title: 'Unión de dos líneas'
 sidebar_label: 'Unión de dos líneas'
 description: 'La escena merge-lines: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Unión de dos líneas

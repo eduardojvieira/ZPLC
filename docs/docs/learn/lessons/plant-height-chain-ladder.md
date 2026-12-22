@@ -3,7 +3,7 @@ title: "Sort by height, chain transfer in Ladder"
 sidebar_label: "plant-height-chain-ladder"
 description: "The lesson plant-height-chain-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by height, chain transfer in Ladder

@@ -3,7 +3,7 @@ title: "Load and unload three boxes in Ladder"
 sidebar_label: "plant-counted-queue-ladder"
 description: "The lesson plant-counted-queue-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Load and unload three boxes in Ladder

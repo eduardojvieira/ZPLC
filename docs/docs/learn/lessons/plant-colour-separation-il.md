@@ -3,7 +3,7 @@ title: "The same sorting in Instruction List"
 sidebar_label: "plant-colour-separation-il"
 description: "The lesson plant-colour-separation-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # The same sorting in Instruction List

@@ -3,7 +3,7 @@ title: "Proyecto final: una estación de empaque, de la descripción al programa
 sidebar_label: "capstone-packing-station"
 description: "La lección capstone-packing-station: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Proyecto final: una estación de empaque, de la descripción al programa probado

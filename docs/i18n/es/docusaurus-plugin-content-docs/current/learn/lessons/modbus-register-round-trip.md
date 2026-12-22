@@ -3,7 +3,7 @@ title: "Modbus TCP: escribir un registro y volver a leerlo"
 sidebar_label: "modbus-register-round-trip"
 description: "La lección modbus-register-round-trip: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus TCP: escribir un registro y volver a leerlo

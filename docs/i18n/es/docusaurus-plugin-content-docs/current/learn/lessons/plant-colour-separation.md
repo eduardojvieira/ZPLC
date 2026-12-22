@@ -3,7 +3,7 @@ title: "Enviar cada color a su cinta"
 sidebar_label: "plant-colour-separation"
 description: "La lección plant-colour-separation: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enviar cada color a su cinta

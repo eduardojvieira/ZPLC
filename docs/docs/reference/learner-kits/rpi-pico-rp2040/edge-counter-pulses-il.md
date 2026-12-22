@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: counting pulses with a CTU on Raspberry Pi Pic
 sidebar_label: "edge-counter-pulses-il"
 description: "How to wire the lesson edge-counter-pulses-il on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: counting pulses with a CTU on Raspberry Pi Pico (RP2040)

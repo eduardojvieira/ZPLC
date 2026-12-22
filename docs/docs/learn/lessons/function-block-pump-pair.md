@@ -3,7 +3,7 @@ title: "Function blocks: one latch, two pumps"
 sidebar_label: "function-block-pump-pair"
 description: "The lesson function-block-pump-pair: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Function blocks: one latch, two pumps

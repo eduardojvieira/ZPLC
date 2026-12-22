@@ -3,7 +3,7 @@ title: "Your own function block in Ladder: two pumps, one block"
 sidebar_label: "ld-function-blocks"
 description: "The lesson ld-function-blocks: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Your own function block in Ladder: two pumps, one block

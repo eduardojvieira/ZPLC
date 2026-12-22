@@ -3,7 +3,7 @@ title: "Clasificar por altura, mesa giratoria"
 sidebar_label: "plant-height-turntable"
 description: "La lección plant-height-turntable: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por altura, mesa giratoria

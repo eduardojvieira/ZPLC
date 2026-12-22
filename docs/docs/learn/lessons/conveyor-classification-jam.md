@@ -3,7 +3,7 @@ title: "Conveyor classification and safe jam"
 sidebar_label: "conveyor-classification-jam"
 description: "The lesson conveyor-classification-jam: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Conveyor classification and safe jam

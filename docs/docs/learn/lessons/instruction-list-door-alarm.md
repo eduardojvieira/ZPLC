@@ -3,7 +3,7 @@ title: "Instruction List: the current result and the order of instructions"
 sidebar_label: "instruction-list-door-alarm"
 description: "The lesson instruction-list-door-alarm: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: the current result and the order of instructions

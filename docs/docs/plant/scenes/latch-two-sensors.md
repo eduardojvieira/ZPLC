@@ -3,7 +3,7 @@ title: 'Latch between two sensors'
 sidebar_label: 'Latch between two sensors'
 description: 'The scene latch-two-sensors: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latch between two sensors

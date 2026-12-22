@@ -3,7 +3,7 @@ title: "El ciclo de escaneo: por qué importa el orden de los peldaños"
 sidebar_label: "ld-scan-cycle"
 description: "La lección ld-scan-cycle: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # El ciclo de escaneo: por qué importa el orden de los peldaños

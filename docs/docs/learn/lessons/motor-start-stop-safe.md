@@ -3,7 +3,7 @@ title: "Safe motor start-stop"
 sidebar_label: "motor-start-stop-safe"
 description: "The lesson motor-start-stop-safe: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Safe motor start-stop

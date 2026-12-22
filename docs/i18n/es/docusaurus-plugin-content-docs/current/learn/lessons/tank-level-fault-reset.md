@@ -3,7 +3,7 @@ title: "Nivel de tanque, fallas y reset"
 sidebar_label: "tank-level-fault-reset"
 description: "La lección tank-level-fault-reset: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Nivel de tanque, fallas y reset

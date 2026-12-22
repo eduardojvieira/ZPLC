@@ -3,7 +3,7 @@ title: "Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo"
 sidebar_label: "edge-counter-pulses-ladder"
 description: "La lección edge-counter-pulses-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo

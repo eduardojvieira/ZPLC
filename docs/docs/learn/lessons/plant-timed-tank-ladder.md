@@ -3,7 +3,7 @@ title: "Fill and drain with timers in Ladder"
 sidebar_label: "plant-timed-tank-ladder"
 description: "The lesson plant-timed-tank-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fill and drain with timers in Ladder

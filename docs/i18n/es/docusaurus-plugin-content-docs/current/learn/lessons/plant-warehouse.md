@@ -3,7 +3,7 @@ title: "Almacenar y recuperar"
 sidebar_label: "plant-warehouse"
 description: "La lección plant-warehouse: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Almacenar y recuperar

@@ -3,7 +3,7 @@ title: "Command, feedback, and speed"
 sidebar_label: "motor-plant-feedback"
 description: "The lesson motor-plant-feedback: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Command, feedback, and speed

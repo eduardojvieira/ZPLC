@@ -3,7 +3,7 @@ title: "Boolean logic in Ladder: a two-hand guard"
 sidebar_label: "boolean-logic-two-hand-guard-ladder"
 description: "The lesson boolean-logic-two-hand-guard-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Boolean logic in Ladder: a two-hand guard

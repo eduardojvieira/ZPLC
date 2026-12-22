@@ -3,7 +3,7 @@ title: "Verificar mi placa"
 sidebar_label: "verify-my-board"
 description: "La lección verify-my-board: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Verificar mi placa

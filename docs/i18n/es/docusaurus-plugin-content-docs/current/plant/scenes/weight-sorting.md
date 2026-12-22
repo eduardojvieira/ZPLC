@@ -3,7 +3,7 @@ title: 'Clasificación por peso'
 sidebar_label: 'Clasificación por peso'
 description: 'La escena weight-sorting: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación por peso

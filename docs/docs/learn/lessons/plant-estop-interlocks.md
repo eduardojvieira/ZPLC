@@ -3,7 +3,7 @@ title: "Emergency stop and interlocks"
 sidebar_label: "plant-estop-interlocks"
 description: "The lesson plant-estop-interlocks: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Emergency stop and interlocks

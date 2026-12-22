@@ -3,7 +3,7 @@ title: "Simultaneous branches: fill and heat together"
 sidebar_label: "simultaneous-branches-sfc"
 description: "The lesson simultaneous-branches-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Simultaneous branches: fill and heat together

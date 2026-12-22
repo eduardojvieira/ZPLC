@@ -3,7 +3,7 @@ title: "Three blocks for a spray booth in Ladder"
 sidebar_label: "spray-booth-ladder"
 description: "The lesson spray-booth-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three blocks for a spray booth in Ladder

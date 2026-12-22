@@ -3,7 +3,7 @@ title: "Keep alarms in the bits of a WORD"
 sidebar_label: "st-bits-and-words"
 description: "The lesson st-bits-and-words: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Keep alarms in the bits of a WORD

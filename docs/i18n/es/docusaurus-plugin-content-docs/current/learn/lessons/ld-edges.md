@@ -3,7 +3,7 @@ title: "Flancos en escalera: contactos P y N y pulsos de un ciclo"
 sidebar_label: "ld-edges"
 description: "La lección ld-edges: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Flancos en escalera: contactos P y N y pulsos de un ciclo

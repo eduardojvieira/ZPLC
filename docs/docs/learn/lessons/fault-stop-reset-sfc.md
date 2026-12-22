@@ -3,7 +3,7 @@ title: "Faults, stop and reset in a chart"
 sidebar_label: "fault-stop-reset-sfc"
 description: "The lesson fault-stop-reset-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Faults, stop and reset in a chart

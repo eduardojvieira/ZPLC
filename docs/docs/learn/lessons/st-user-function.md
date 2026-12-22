@@ -3,7 +3,7 @@ title: "Write a function that keeps a setpoint in range"
 sidebar_label: "st-user-function"
 description: "The lesson st-user-function: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Write a function that keeps a setpoint in range

@@ -3,7 +3,7 @@ title: "On-delay and off-delay in Ladder: timers as blocks in a rung"
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "The lesson timers-on-delay-off-delay-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # On-delay and off-delay in Ladder: timers as blocks in a rung

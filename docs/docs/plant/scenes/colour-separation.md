@@ -3,7 +3,7 @@ title: 'Colour separation'
 sidebar_label: 'Colour separation'
 description: 'The scene colour-separation: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Colour separation

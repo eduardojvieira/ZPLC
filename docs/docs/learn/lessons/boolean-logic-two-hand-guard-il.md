@@ -3,7 +3,7 @@ title: "Instruction List: the current result in a two-hand control"
 sidebar_label: "boolean-logic-two-hand-guard-il"
 description: "The lesson boolean-logic-two-hand-guard-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: the current result in a two-hand control

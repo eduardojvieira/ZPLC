@@ -3,7 +3,7 @@ title: "Promedie lecturas en REAL y redondee el resultado a INT"
 sidebar_label: "st-real-numbers"
 description: "La lección st-real-numbers: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Promedie lecturas en REAL y redondee el resultado a INT

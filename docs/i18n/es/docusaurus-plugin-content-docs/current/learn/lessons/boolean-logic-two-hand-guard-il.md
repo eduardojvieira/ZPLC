@@ -3,7 +3,7 @@ title: "Lista de instrucciones: el resultado actual en un mando a dos manos"
 sidebar_label: "boolean-logic-two-hand-guard-il"
 description: "La lección boolean-logic-two-hand-guard-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: el resultado actual en un mando a dos manos

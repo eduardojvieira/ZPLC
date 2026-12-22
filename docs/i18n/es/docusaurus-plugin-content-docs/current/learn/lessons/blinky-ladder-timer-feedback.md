@@ -3,7 +3,7 @@ title: "Oscilador TON y realimentación de salida"
 sidebar_label: "blinky-ladder-timer-feedback"
 description: "La lección blinky-ladder-timer-feedback: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Oscilador TON y realimentación de salida

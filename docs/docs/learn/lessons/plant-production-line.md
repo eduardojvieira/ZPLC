@@ -3,7 +3,7 @@ title: "Balance a production line"
 sidebar_label: "plant-production-line"
 description: "The lesson plant-production-line: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Balance a production line

@@ -3,7 +3,7 @@ title: "Acumular y liberar"
 sidebar_label: "plant-buffer-release"
 description: "La lección plant-buffer-release: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Acumular y liberar

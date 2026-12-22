@@ -3,7 +3,7 @@ title: "Módulo 11: Proyecto final: una máquina pequeña, de la descripción al
 sidebar_label: "Módulo 11"
 description: "Las lecciones del módulo 11 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 11: Proyecto final: una máquina pequeña, de la descripción al programa probado

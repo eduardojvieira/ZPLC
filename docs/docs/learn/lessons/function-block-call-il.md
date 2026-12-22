@@ -3,7 +3,7 @@ title: "Instruction List: calling a function block and reading its outputs"
 sidebar_label: "function-block-call-il"
 description: "The lesson function-block-call-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: calling a function block and reading its outputs

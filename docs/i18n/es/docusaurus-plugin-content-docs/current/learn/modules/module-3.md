@@ -3,7 +3,7 @@ title: "Módulo 3: Temporizadores, flancos y contadores"
 sidebar_label: "Módulo 3"
 description: "Las lecciones del módulo 3 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 3: Temporizadores, flancos y contadores

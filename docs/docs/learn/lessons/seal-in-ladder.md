@@ -3,7 +3,7 @@ title: "Seal-in in Ladder: a motor that holds itself on"
 sidebar_label: "seal-in-ladder"
 description: "The lesson seal-in-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Seal-in in Ladder: a motor that holds itself on

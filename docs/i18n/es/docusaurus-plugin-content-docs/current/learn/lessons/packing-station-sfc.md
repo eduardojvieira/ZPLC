@@ -3,7 +3,7 @@ title: "Proyecto final: una estación de empaque como diagrama"
 sidebar_label: "packing-station-sfc"
 description: "La lección packing-station-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Proyecto final: una estación de empaque como diagrama

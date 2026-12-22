@@ -4,8 +4,8 @@
 //   bun tools/docs/generate_course_pages.ts --check   exit 1 when a page is missing or stale
 //
 // The source is packages/zplc-ide/src/generated/lessonIndex.ts, itself generated from the packages under
-// packages/zplc-ide/lessons (tools/ci/generate-lesson-index.ts --check holds it fresh). The pages are unlisted from the
-// sidebar (there are over a hundred of them) and reached from the course outline, which links the module index.
+// packages/zplc-ide/lessons (tools/ci/generate-lesson-index.ts --check holds it fresh). The pages are not items of the
+// sidebar (there are over a hundred of them): they show it, and are reached from the course outline, which links the module index.
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course.ts';
@@ -214,11 +214,11 @@ export const PAGES: ReferencePage[] = [
   },
 ];
 
-/** The pages as they must be on disk: unlisted, because the sidebar holds the outline and the outline links them. */
+/** The pages as they must be on disk: beside the sidebar and not in it, because it holds the outline and the outline links them. */
 export const outputs = () =>
   outputsOf(GENERATOR, PAGES).map((output) => ({
     ...output,
-    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, generated]\nunlisted: true'),
+    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, generated]\ndisplayed_sidebar: docsSidebar'),
   }));
 
 if (import.meta.main) process.exit(runGenerator(GENERATOR, outputs(), process.argv.slice(2)));

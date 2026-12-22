@@ -3,7 +3,7 @@ title: "Encontrar la falla"
 sidebar_label: "plant-fault-actions"
 description: "La lección plant-fault-actions: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Encontrar la falla

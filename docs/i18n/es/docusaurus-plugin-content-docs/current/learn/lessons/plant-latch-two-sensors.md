@@ -3,7 +3,7 @@ title: "Del sensor A al sensor B"
 sidebar_label: "plant-latch-two-sensors"
 description: "La lección plant-latch-two-sensors: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Del sensor A al sensor B

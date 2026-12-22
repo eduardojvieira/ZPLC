@@ -3,7 +3,7 @@ title: "Cableado: Enclavar una alarma en escalera: bobinas SET y RESET, y el ord
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "Cómo cablear la lección set-reset-alarm-latch-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)

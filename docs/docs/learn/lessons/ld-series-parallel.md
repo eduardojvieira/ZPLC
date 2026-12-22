@@ -3,7 +3,7 @@ title: "Series and parallel: AND and OR with contacts"
 sidebar_label: "ld-series-parallel"
 description: "The lesson ld-series-parallel: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Series and parallel: AND and OR with contacts

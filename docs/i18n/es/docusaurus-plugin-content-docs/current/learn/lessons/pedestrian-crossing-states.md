@@ -3,7 +3,7 @@ title: "Cruce peatonal y estados seguros"
 sidebar_label: "pedestrian-crossing-states"
 description: "La lección pedestrian-crossing-states: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cruce peatonal y estados seguros

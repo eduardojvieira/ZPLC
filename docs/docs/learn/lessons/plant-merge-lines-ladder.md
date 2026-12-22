@@ -3,7 +3,7 @@ title: "Merge two lines in Ladder"
 sidebar_label: "plant-merge-lines-ladder"
 description: "The lesson plant-merge-lines-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Merge two lines in Ladder

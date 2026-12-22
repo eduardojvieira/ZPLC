@@ -3,7 +3,7 @@ title: "Módulo 2: Lógica booleana y retención: contactos, bobinas, autorreten
 sidebar_label: "Módulo 2"
 description: "Las lecciones del módulo 2 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 2: Lógica booleana y retención: contactos, bobinas, autorretención, set y reset, parada segura

@@ -3,7 +3,7 @@ title: 'Cinta hasta un sensor'
 sidebar_label: 'Cinta hasta un sensor'
 description: 'La escena belt-to-sensor: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cinta hasta un sensor

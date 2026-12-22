@@ -3,7 +3,7 @@ title: "Diagnóstico reproducible: dos piezas, una decisión"
 sidebar_label: "conveyor-two-parts-diagnosis"
 description: "La lección conveyor-two-parts-diagnosis: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagnóstico reproducible: dos piezas, una decisión

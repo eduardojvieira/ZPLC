@@ -3,7 +3,7 @@ title: "Bloques de función: un biestable, dos bombas"
 sidebar_label: "function-block-pump-pair"
 description: "La lección function-block-pump-pair: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Bloques de función: un biestable, dos bombas

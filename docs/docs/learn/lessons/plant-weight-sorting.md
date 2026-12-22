@@ -3,7 +3,7 @@ title: "Sort by weight"
 sidebar_label: "plant-weight-sorting"
 description: "The lesson plant-weight-sorting: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by weight

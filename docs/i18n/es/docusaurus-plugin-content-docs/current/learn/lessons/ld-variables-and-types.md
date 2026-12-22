@@ -3,7 +3,7 @@ title: "Variables, tipos y direcciones en escalera: bits de memoria, valores TIM
 sidebar_label: "ld-variables-and-types"
 description: "La lección ld-variables-and-types: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S

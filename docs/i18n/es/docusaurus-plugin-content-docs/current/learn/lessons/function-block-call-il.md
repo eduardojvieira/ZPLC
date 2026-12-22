@@ -3,7 +3,7 @@ title: "Lista de instrucciones: llamar a un bloque de función y leer sus salida
 sidebar_label: "function-block-call-il"
 description: "La lección function-block-call-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: llamar a un bloque de función y leer sus salidas

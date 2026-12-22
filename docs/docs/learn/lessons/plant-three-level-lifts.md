@@ -3,7 +3,7 @@ title: "Move boxes between three levels"
 sidebar_label: "plant-three-level-lifts"
 description: "The lesson plant-three-level-lifts: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Move boxes between three levels

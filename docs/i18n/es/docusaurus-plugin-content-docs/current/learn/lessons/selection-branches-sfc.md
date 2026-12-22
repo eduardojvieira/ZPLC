@@ -3,7 +3,7 @@ title: "Ramas de selección: un camino entre dos"
 sidebar_label: "selection-branches-sfc"
 description: "La lección selection-branches-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ramas de selección: un camino entre dos

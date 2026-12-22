@@ -3,7 +3,7 @@ title: "Share one count between a program and its function block"
 sidebar_label: "st-global-variables"
 description: "The lesson st-global-variables: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Share one count between a program and its function block

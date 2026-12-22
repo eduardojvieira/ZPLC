@@ -3,7 +3,7 @@ title: "Mover cajas entre tres niveles"
 sidebar_label: "plant-three-level-lifts"
 description: "La lección plant-three-level-lifts: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Mover cajas entre tres niveles

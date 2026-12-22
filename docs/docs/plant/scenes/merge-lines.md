@@ -3,7 +3,7 @@ title: 'Merge two lines'
 sidebar_label: 'Merge two lines'
 description: 'The scene merge-lines: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Merge two lines

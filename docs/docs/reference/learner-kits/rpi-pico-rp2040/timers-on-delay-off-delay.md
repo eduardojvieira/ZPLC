@@ -3,7 +3,7 @@ title: "Wiring: Timers: an off-delay light and an on-delay filter on Raspberry P
 sidebar_label: "timers-on-delay-off-delay"
 description: "How to wire the lesson timers-on-delay-off-delay on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Timers: an off-delay light and an on-delay filter on Raspberry Pi Pico (RP2040)

@@ -3,7 +3,7 @@ title: "Contar hacia arriba y hacia abajo con CTUD en escalera"
 sidebar_label: "counter-down-up-down-ladder"
 description: "La lección counter-down-up-down-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contar hacia arriba y hacia abajo con CTUD en escalera

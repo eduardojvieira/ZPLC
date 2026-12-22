@@ -3,7 +3,7 @@ title: "Equilibrar una línea de producción"
 sidebar_label: "plant-production-line"
 description: "La lección plant-production-line: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Equilibrar una línea de producción

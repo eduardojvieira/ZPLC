@@ -3,7 +3,7 @@ title: "The same loop in function blocks"
 sidebar_label: "plant-tank-pid-fbd"
 description: "The lesson plant-tank-pid-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # The same loop in function blocks

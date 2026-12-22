@@ -3,7 +3,7 @@ title: "Clasificar por altura, transferencia de cadenas"
 sidebar_label: "plant-height-chain"
 description: "La lección plant-height-chain: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por altura, transferencia de cadenas

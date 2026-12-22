@@ -3,7 +3,7 @@ title: "Clasificar por código de identidad"
 sidebar_label: "plant-vision-sorting"
 description: "La lección plant-vision-sorting: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por código de identidad

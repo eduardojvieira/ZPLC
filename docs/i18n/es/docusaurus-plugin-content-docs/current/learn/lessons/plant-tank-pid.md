@@ -3,7 +3,7 @@ title: "Mantener el nivel con PID"
 sidebar_label: "plant-tank-pid"
 description: "La lección plant-tank-pid: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Mantener el nivel con PID

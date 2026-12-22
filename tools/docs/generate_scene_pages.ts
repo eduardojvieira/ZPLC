@@ -242,11 +242,11 @@ const singleQuoted = (content: string) =>
 export const outputsFor = (scenes: Scene[]) =>
   outputsOf(GENERATOR, pagesFor(scenes)).map((output) => ({
     ...output,
-    // The scene pages are reached from the index page, like the course pages from the outline, so the sidebar does not list them.
+    // The scene pages are reached from the index page, like the course pages from the outline, and show the sidebar without being items of it.
     content: singleQuoted(
       output.content.replace(
         'tags: [reference, generated]',
-        `tags: [plant, scenes, generated]${output.file.includes('/scenes/') ? '\nunlisted: true' : ''}`,
+        `tags: [plant, scenes, generated]${output.file.includes('/scenes/') ? '\ndisplayed_sidebar: docsSidebar' : ''}`,
       ),
     ),
   }));

@@ -3,7 +3,7 @@ title: "Wiring: Latching an alarm in Ladder: SET and RESET coils, and the order 
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "How to wire the lesson set-reset-alarm-latch-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Latching an alarm in Ladder: SET and RESET coils, and the order of the rungs on Raspberry Pi Pico (RP2040)

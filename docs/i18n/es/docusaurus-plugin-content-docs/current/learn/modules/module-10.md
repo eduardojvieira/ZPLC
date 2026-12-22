@@ -3,7 +3,7 @@ title: "Módulo 10: Comunicaciones: fundamentos de Modbus y MQTT"
 sidebar_label: "Módulo 10"
 description: "Las lecciones del módulo 10 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 10: Comunicaciones: fundamentos de Modbus y MQTT

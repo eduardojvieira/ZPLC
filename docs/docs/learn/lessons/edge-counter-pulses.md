@@ -3,7 +3,7 @@ title: "Edges and pulse counter"
 sidebar_label: "edge-counter-pulses"
 description: "The lesson edge-counter-pulses: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Edges and pulse counter

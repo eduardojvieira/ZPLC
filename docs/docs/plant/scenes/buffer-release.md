@@ -3,7 +3,7 @@ title: 'Buffer and release'
 sidebar_label: 'Buffer and release'
 description: 'The scene buffer-release: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Buffer and release

@@ -3,7 +3,7 @@ title: "Nivel de tanque, fallas y reset en escalera: biestables y orden de los p
 sidebar_label: "tank-level-fault-reset-ladder"
 description: "La lección tank-level-fault-reset-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños

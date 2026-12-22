@@ -3,7 +3,7 @@ title: "Step times: a horn before the gate opens"
 sidebar_label: "step-times-sfc"
 description: "The lesson step-times-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Step times: a horn before the gate opens

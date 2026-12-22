@@ -3,7 +3,7 @@ title: "Modbus en diagrama de bloques de función: escribir una bobina y volver 
 sidebar_label: "modbus-coil-fbd"
 description: "La lección modbus-coil-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla

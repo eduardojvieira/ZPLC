@@ -3,7 +3,7 @@ title: "The scan cycle: why the order of the rungs matters"
 sidebar_label: "ld-scan-cycle"
 description: "The lesson ld-scan-cycle: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # The scan cycle: why the order of the rungs matters

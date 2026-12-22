@@ -3,7 +3,7 @@ title: 'Stacker-crane warehouse'
 sidebar_label: 'Stacker-crane warehouse'
 description: 'The scene stacker-crane-warehouse: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Stacker-crane warehouse

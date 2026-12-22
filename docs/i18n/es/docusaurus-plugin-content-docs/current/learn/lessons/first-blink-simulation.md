@@ -3,7 +3,7 @@ title: "Su primer parpadeo en simulación"
 sidebar_label: "first-blink-simulation"
 description: "La lección first-blink-simulation: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Su primer parpadeo en simulación

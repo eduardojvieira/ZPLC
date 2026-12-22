@@ -3,7 +3,7 @@ title: "Cargar y descargar tres cajas"
 sidebar_label: "plant-counted-queue"
 description: "La lección plant-counted-queue: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cargar y descargar tres cajas

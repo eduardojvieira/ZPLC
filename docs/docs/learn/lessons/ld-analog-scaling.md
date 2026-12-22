@@ -3,7 +3,7 @@ title: "Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT"
 sidebar_label: "ld-analog-scaling"
 description: "The lesson ld-analog-scaling: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Analog scaling in Ladder: counts to percent with MUL, DIV and LIMIT

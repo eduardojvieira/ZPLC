@@ -3,7 +3,7 @@ title: "Types, arithmetic and comparison in Function Block Diagram: a total and 
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "The lesson types-arithmetic-comparison-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Types, arithmetic and comparison in Function Block Diagram: a total and three bands

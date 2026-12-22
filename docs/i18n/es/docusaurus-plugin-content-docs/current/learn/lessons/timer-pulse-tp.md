@@ -3,7 +3,7 @@ title: "Un pulso de duración fija con TP"
 sidebar_label: "timer-pulse-tp"
 description: "La lección timer-pulse-tp: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Un pulso de duración fija con TP

@@ -3,7 +3,7 @@ title: "Un pulso de duración fija con TP en escalera"
 sidebar_label: "timer-pulse-tp-ladder"
 description: "La lección timer-pulse-tp-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Un pulso de duración fija con TP en escalera

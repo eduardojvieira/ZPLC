@@ -3,7 +3,7 @@ title: "Enviar cada color a su cinta en diagrama de escalera"
 sidebar_label: "plant-colour-separation-ladder"
 description: "La lección plant-colour-separation-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enviar cada color a su cinta en diagrama de escalera

@@ -3,7 +3,7 @@ title: "Arme un texto de alarma y compruebe que cabe"
 sidebar_label: "st-strings"
 description: "La lección st-strings: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Arme un texto de alarma y compruebe que cabe

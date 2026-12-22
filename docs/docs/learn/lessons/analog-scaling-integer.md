@@ -3,7 +3,7 @@ title: "Analog scaling: from raw counts to a percentage"
 sidebar_label: "analog-scaling-integer"
 description: "The lesson analog-scaling-integer: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Analog scaling: from raw counts to a percentage

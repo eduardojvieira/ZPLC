@@ -3,7 +3,7 @@ title: "Latching an alarm: set and reset, and which one wins"
 sidebar_label: "set-reset-alarm-latch"
 description: "The lesson set-reset-alarm-latch: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latching an alarm: set and reset, and which one wins

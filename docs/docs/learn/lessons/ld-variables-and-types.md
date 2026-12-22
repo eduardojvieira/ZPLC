@@ -3,7 +3,7 @@ title: "Variables, types and addresses in Ladder: memory bits, TIME values and t
 sidebar_label: "ld-variables-and-types"
 description: "The lesson ld-variables-and-types: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map

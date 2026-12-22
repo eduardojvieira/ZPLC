@@ -3,7 +3,7 @@ title: "Sort by identity code"
 sidebar_label: "plant-vision-sorting"
 description: "The lesson plant-vision-sorting: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by identity code

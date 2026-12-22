@@ -3,7 +3,7 @@ title: "Interlocks in Ladder: a reversing motor"
 sidebar_label: "interlock-reversing-ladder"
 description: "The lesson interlock-reversing-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Interlocks in Ladder: a reversing motor

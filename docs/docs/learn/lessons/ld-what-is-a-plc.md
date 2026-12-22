@@ -3,7 +3,7 @@ title: "What a PLC is: your first rung"
 sidebar_label: "ld-what-is-a-plc"
 description: "The lesson ld-what-is-a-plc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # What a PLC is: your first rung

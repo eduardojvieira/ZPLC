@@ -3,7 +3,7 @@ title: "Enclavamientos y permisivos en diagrama de bloques de función: una prot
 sidebar_label: "interlock-guard-permissive-fbd"
 description: "La lección interlock-guard-permissive-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor

@@ -3,7 +3,7 @@ title: "Selection branches: one path out of two"
 sidebar_label: "selection-branches-sfc"
 description: "The lesson selection-branches-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Selection branches: one path out of two

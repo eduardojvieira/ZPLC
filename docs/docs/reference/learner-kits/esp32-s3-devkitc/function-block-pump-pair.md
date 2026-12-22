@@ -3,7 +3,7 @@ title: "Wiring: Function blocks: one latch, two pumps on ESP32-S3-DevKitC-1 (N8R
 sidebar_label: "function-block-pump-pair"
 description: "How to wire the lesson function-block-pump-pair on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Function blocks: one latch, two pumps on ESP32-S3-DevKitC-1 (N8R8)

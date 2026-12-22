@@ -3,7 +3,7 @@ title: "Cableado: Temporizadores: una luz con retardo a la desconexión y un fil
 sidebar_label: "timers-on-delay-off-delay"
 description: "Cómo cablear la lección timers-on-delay-off-delay en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión en ESP32-S3-DevKitC-1 (N8R8)

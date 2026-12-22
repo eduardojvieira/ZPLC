@@ -3,7 +3,7 @@ title: "Sort by height, chain transfer"
 sidebar_label: "plant-height-chain"
 description: "The lesson plant-height-chain: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by height, chain transfer

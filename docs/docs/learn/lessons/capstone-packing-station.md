@@ -3,7 +3,7 @@ title: "Capstone: a packing station, from description to tested program"
 sidebar_label: "capstone-packing-station"
 description: "The lesson capstone-packing-station: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Capstone: a packing station, from description to tested program

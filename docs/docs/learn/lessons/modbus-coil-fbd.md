@@ -3,7 +3,7 @@ title: "Modbus in Function Block Diagram: write a coil and read it back"
 sidebar_label: "modbus-coil-fbd"
 description: "The lesson modbus-coil-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus in Function Block Diagram: write a coil and read it back

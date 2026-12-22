@@ -3,7 +3,7 @@ title: "Lista de instrucciones: contar pulsos con un CTU"
 sidebar_label: "edge-counter-pulses-il"
 description: "La lección edge-counter-pulses-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: contar pulsos con un CTU

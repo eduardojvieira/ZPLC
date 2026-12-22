@@ -3,7 +3,7 @@ title: "Paro de emergencia y enclavamientos en diagrama de escalera"
 sidebar_label: "plant-estop-interlocks-ladder"
 description: "La lección plant-estop-interlocks-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paro de emergencia y enclavamientos en diagrama de escalera

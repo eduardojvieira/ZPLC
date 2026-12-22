@@ -3,7 +3,7 @@ title: "Una secuencia completa en escalera: el ciclo de una lavadora de piezas"
 sidebar_label: "step-sequence-ladder"
 description: "La lección step-sequence-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Una secuencia completa en escalera: el ciclo de una lavadora de piezas

@@ -3,7 +3,7 @@ title: "Analog scaling in Function Block Diagram: a high level alarm"
 sidebar_label: "analog-scaling-fbd"
 description: "The lesson analog-scaling-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Analog scaling in Function Block Diagram: a high level alarm

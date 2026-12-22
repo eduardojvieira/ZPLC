@@ -3,7 +3,7 @@ title: "Contactos NA y NC: un pulsador de parada que falla en modo seguro"
 sidebar_label: "ld-no-nc-contacts"
 description: "La lección ld-no-nc-contacts: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contactos NA y NC: un pulsador de parada que falla en modo seguro

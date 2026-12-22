@@ -3,7 +3,7 @@ title: "Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y 
 sidebar_label: "ld-analog-scaling"
 description: "La lección ld-analog-scaling: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT

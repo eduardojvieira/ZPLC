@@ -3,7 +3,7 @@ title: "Counting up and down with CTUD in Ladder"
 sidebar_label: "counter-down-up-down-ladder"
 description: "The lesson counter-down-up-down-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counting up and down with CTUD in Ladder

@@ -3,7 +3,7 @@ title: "Capstone: a packing station as a chart"
 sidebar_label: "packing-station-sfc"
 description: "The lesson packing-station-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Capstone: a packing station as a chart

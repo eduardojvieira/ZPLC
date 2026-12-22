@@ -3,7 +3,7 @@ title: "Module 4: Data: types, arithmetic, comparison, analog scaling"
 sidebar_label: "Module 4"
 description: "The lessons of module 4 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 4: Data: types, arithmetic, comparison, analog scaling

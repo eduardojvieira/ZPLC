@@ -3,7 +3,7 @@ title: "Change a scene: feed the second line"
 sidebar_label: "plant-change-scene-ladder"
 description: "The lesson plant-change-scene-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Change a scene: feed the second line

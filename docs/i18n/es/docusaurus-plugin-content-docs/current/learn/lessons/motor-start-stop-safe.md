@@ -3,7 +3,7 @@ title: "Arranque y parada seguros"
 sidebar_label: "motor-start-stop-safe"
 description: "La lección motor-start-stop-safe: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Arranque y parada seguros

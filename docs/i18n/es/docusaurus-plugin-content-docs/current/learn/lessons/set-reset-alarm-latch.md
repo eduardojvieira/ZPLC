@@ -3,7 +3,7 @@ title: "Retener una alarma: set y reset, y cuál tiene prioridad"
 sidebar_label: "set-reset-alarm-latch"
 description: "La lección set-reset-alarm-latch: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Retener una alarma: set y reset, y cuál tiene prioridad

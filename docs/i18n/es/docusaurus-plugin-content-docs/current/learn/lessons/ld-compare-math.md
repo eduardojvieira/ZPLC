@@ -3,7 +3,7 @@ title: "Bloques de comparación y de cálculo en escalera: una alarma de tanque 
 sidebar_label: "ld-compare-math"
 description: "La lección ld-compare-math: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura

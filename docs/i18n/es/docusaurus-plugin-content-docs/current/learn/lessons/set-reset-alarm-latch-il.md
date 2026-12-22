@@ -3,7 +3,7 @@ title: "Lista de instrucciones: S y R, y la línea que va al final"
 sidebar_label: "set-reset-alarm-latch-il"
 description: "La lección set-reset-alarm-latch-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: S y R, y la línea que va al final

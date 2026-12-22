@@ -101,10 +101,11 @@ describe('LRN-035 course pages: a page for every module and lesson, generated fr
     expect(PAGES.find((entry) => entry.path === 'learn/plants.md')!.body('es')).toContain('## Escenas');
   });
 
-  it('keeps the committed pages in step with the packages (drift check) and unlisted from the sidebar', () => {
+  it('keeps the committed pages in step with the packages (drift check), beside the sidebar and hidden from nobody (SR-07)', () => {
     for (const { file, content } of outputs()) {
       expect([file, readFileSync(`${ROOT}${file}`, 'utf8')]).toEqual([file, content]);
-      expect(content).toContain('unlisted: true');
+      expect(content).toContain('\ndisplayed_sidebar: docsSidebar\n');
+      expect(content).not.toContain('unlisted');
     }
   });
 });

@@ -3,7 +3,7 @@ title: "Flancos y contador de pulsos"
 sidebar_label: "edge-counter-pulses"
 description: "La lección edge-counter-pulses: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Flancos y contador de pulsos

@@ -3,7 +3,7 @@ title: "A pulse of fixed length with TP in Ladder"
 sidebar_label: "timer-pulse-tp-ladder"
 description: "The lesson timer-pulse-tp-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A pulse of fixed length with TP in Ladder

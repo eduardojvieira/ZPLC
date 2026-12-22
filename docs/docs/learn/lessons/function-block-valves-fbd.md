@@ -3,7 +3,7 @@ title: "Your own function block in Function Block Diagram: two valves, one block
 sidebar_label: "function-block-valves-fbd"
 description: "The lesson function-block-valves-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Your own function block in Function Block Diagram: two valves, one block

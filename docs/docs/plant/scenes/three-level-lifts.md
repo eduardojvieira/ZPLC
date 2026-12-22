@@ -3,7 +3,7 @@ title: 'Three-level lifts'
 sidebar_label: 'Three-level lifts'
 description: 'The scene three-level-lifts: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three-level lifts

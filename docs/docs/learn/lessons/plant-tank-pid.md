@@ -3,7 +3,7 @@ title: "Hold the level with PID"
 sidebar_label: "plant-tank-pid"
 description: "The lesson plant-tank-pid: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Hold the level with PID

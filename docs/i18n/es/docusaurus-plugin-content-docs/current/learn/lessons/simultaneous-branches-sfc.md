@@ -3,7 +3,7 @@ title: "Ramas simultáneas: llenar y calentar a la vez"
 sidebar_label: "simultaneous-branches-sfc"
 description: "La lección simultaneous-branches-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ramas simultáneas: llenar y calentar a la vez

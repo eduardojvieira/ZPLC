@@ -3,7 +3,7 @@ title: "Mover una caja hasta un sensor en diagrama de escalera"
 sidebar_label: "plant-belt-to-sensor-ladder"
 description: "La lección plant-belt-to-sensor-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Mover una caja hasta un sensor en diagrama de escalera

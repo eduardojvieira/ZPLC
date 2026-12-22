@@ -3,7 +3,7 @@ title: "Manual and automatic modes"
 sidebar_label: "plant-manual-auto-ladder"
 description: "The lesson plant-manual-auto-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Manual and automatic modes

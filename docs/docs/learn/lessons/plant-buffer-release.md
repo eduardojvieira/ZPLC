@@ -3,7 +3,7 @@ title: "Accumulate and release"
 sidebar_label: "plant-buffer-release"
 description: "The lesson plant-buffer-release: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Accumulate and release

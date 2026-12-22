@@ -3,7 +3,7 @@ title: "Temporizadores en diagrama de bloques de función: una luz con retardo a
 sidebar_label: "timers-on-delay-off-delay-fbd"
 description: "La lección timers-on-delay-off-delay-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión

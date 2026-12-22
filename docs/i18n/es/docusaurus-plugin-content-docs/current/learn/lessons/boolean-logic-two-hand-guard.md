@@ -3,7 +3,7 @@ title: "Lógica booleana: un mando a dos manos con protección"
 sidebar_label: "boolean-logic-two-hand-guard"
 description: "La lección boolean-logic-two-hand-guard: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lógica booleana: un mando a dos manos con protección

@@ -3,7 +3,7 @@ title: "Paro de emergencia y enclavamientos"
 sidebar_label: "plant-estop-interlocks"
 description: "La lección plant-estop-interlocks: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paro de emergencia y enclavamientos

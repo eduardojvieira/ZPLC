@@ -3,7 +3,7 @@ title: "Temporal assertions and jam fault"
 sidebar_label: "temporal-assertions-jam-fault"
 description: "The lesson temporal-assertions-jam-fault: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Temporal assertions and jam fault

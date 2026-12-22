@@ -3,7 +3,7 @@ title: "Diagnosing a Ladder program in simulation: watch, breakpoint, force and 
 sidebar_label: "ld-diagnosis-debugger"
 description: "The lesson ld-diagnosis-debugger: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagnosing a Ladder program in simulation: watch, breakpoint, force and trace

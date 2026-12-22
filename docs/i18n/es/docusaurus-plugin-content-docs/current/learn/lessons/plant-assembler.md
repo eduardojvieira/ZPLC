@@ -3,7 +3,7 @@ title: "Ensamblar tapas y bases"
 sidebar_label: "plant-assembler"
 description: "La lección plant-assembler: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamblar tapas y bases

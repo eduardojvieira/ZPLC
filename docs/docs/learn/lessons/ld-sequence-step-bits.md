@@ -3,7 +3,7 @@ title: "A sequence in Ladder: step bits move a tank from fill to mix to drain"
 sidebar_label: "ld-sequence-step-bits"
 description: "The lesson ld-sequence-step-bits: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A sequence in Ladder: step bits move a tank from fill to mix to drain

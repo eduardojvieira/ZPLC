@@ -3,7 +3,7 @@ title: 'Belt to sensor'
 sidebar_label: 'Belt to sensor'
 description: 'The scene belt-to-sensor: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Belt to sensor

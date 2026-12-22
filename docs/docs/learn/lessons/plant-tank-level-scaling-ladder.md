@@ -3,7 +3,7 @@ title: "Read the level in Ladder"
 sidebar_label: "plant-tank-level-scaling-ladder"
 description: "The lesson plant-tank-level-scaling-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Read the level in Ladder

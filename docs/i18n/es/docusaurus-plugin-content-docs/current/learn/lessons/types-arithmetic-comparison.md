@@ -3,7 +3,7 @@ title: "Tipos, aritmética y comparación: un total y tres rangos"
 sidebar_label: "types-arithmetic-comparison"
 description: "La lección types-arithmetic-comparison: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tipos, aritmética y comparación: un total y tres rangos

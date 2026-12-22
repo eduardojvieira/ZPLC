@@ -3,7 +3,7 @@ title: "Wiring: On-delay and off-delay in Ladder: timers as blocks in a rung on 
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "How to wire the lesson timers-on-delay-off-delay-ladder on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: On-delay and off-delay in Ladder: timers as blocks in a rung on ESP32-S3-DevKitC-1 (N8R8)

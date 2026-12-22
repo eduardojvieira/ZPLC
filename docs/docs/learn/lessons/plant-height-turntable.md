@@ -3,7 +3,7 @@ title: "Sort by height, turntable"
 sidebar_label: "plant-height-turntable"
 description: "The lesson plant-height-turntable: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by height, turntable

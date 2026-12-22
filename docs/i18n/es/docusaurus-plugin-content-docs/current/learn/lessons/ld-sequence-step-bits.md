@@ -3,7 +3,7 @@ title: "Una secuencia en escalera: los bits de paso llevan un tanque de llenado 
 sidebar_label: "ld-sequence-step-bits"
 description: "La lección ld-sequence-step-bits: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado

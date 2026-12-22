@@ -3,7 +3,7 @@ title: "Tipos, aritmética y comparación en diagrama de bloques de función: un
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "La lección types-arithmetic-comparison-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres rangos

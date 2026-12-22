@@ -3,7 +3,7 @@ title: "Structures and arrays: a panel of three calls"
 sidebar_label: "structures-arrays-call-panel"
 description: "The lesson structures-arrays-call-panel: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Structures and arrays: a panel of three calls

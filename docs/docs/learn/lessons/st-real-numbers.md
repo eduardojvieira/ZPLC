@@ -3,7 +3,7 @@ title: "Average readings in REAL and round the result to INT"
 sidebar_label: "st-real-numbers"
 description: "The lesson st-real-numbers: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Average readings in REAL and round the result to INT

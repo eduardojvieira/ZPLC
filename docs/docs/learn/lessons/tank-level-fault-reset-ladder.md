@@ -3,7 +3,7 @@ title: "Tank level, faults and reset in Ladder: latches and the order of the run
 sidebar_label: "tank-level-fault-reset-ladder"
 description: "The lesson tank-level-fault-reset-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tank level, faults and reset in Ladder: latches and the order of the rungs

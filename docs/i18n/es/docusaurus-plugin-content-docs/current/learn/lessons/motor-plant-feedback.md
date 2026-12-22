@@ -3,7 +3,7 @@ title: "Orden, realimentación y velocidad"
 sidebar_label: "motor-plant-feedback"
 description: "La lección motor-plant-feedback: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Orden, realimentación y velocidad

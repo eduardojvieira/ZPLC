@@ -3,7 +3,7 @@ title: "Módulo 6: Realimentación, fallas y enclavamientos"
 sidebar_label: "Módulo 6"
 description: "Las lecciones del módulo 6 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 6: Realimentación, fallas y enclavamientos

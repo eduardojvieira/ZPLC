@@ -3,7 +3,7 @@ title: "Timers in Function Block Diagram: an off-delay light and an on-delay fil
 sidebar_label: "timers-on-delay-off-delay-fbd"
 description: "The lesson timers-on-delay-off-delay-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Timers in Function Block Diagram: an off-delay light and an on-delay filter

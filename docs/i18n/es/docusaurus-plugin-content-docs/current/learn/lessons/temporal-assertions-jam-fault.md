@@ -3,7 +3,7 @@ title: "Aserciones temporales y falla por atasco"
 sidebar_label: "temporal-assertions-jam-fault"
 description: "La lección temporal-assertions-jam-fault: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Aserciones temporales y falla por atasco

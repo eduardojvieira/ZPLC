@@ -3,7 +3,7 @@ title: "Pedestrian crossing and safe states"
 sidebar_label: "pedestrian-crossing-states"
 description: "The lesson pedestrian-crossing-states: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Pedestrian crossing and safe states

@@ -3,7 +3,7 @@ title: 'Transferencia entre cintas'
 sidebar_label: 'Transferencia entre cintas'
 description: 'La escena belt-to-belt-transfer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Transferencia entre cintas

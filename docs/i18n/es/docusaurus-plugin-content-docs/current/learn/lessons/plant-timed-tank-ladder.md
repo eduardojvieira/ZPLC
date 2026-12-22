@@ -3,7 +3,7 @@ title: "Llenar y vaciar con temporizadores en diagrama de escalera"
 sidebar_label: "plant-timed-tank-ladder"
 description: "La lección plant-timed-tank-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Llenar y vaciar con temporizadores en diagrama de escalera

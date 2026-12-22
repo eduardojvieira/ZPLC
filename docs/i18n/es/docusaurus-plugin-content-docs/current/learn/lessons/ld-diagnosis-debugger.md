@@ -3,7 +3,7 @@ title: "Diagnóstico de un programa en escalera en simulación: observación, pu
 sidebar_label: "ld-diagnosis-debugger"
 description: "La lección ld-diagnosis-debugger: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza

@@ -3,7 +3,7 @@ title: "Compartir una cuenta entre un programa y su bloque de función"
 sidebar_label: "st-global-variables"
 description: "La lección st-global-variables: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Compartir una cuenta entre un programa y su bloque de función

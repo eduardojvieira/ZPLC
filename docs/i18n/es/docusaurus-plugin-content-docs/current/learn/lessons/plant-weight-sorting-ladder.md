@@ -3,7 +3,7 @@ title: "Clasificar por peso en diagrama de escalera"
 sidebar_label: "plant-weight-sorting-ladder"
 description: "La lección plant-weight-sorting-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por peso en diagrama de escalera

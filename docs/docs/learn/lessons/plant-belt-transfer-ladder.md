@@ -3,7 +3,7 @@ title: "Pick from one belt, place on another in Ladder"
 sidebar_label: "plant-belt-transfer-ladder"
 description: "The lesson plant-belt-transfer-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Pick from one belt, place on another in Ladder

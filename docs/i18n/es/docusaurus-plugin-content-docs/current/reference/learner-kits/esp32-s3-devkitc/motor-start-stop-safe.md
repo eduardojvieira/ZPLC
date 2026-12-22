@@ -3,7 +3,7 @@ title: "Cableado: Arranque y parada seguros en ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "motor-start-stop-safe"
 description: "Cómo cablear la lección motor-start-stop-safe en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Arranque y parada seguros en ESP32-S3-DevKitC-1 (N8R8)

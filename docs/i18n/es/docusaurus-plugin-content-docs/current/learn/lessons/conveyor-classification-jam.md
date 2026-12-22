@@ -3,7 +3,7 @@ title: "Cinta de clasificación y atasco seguro"
 sidebar_label: "conveyor-classification-jam"
 description: "La lección conveyor-classification-jam: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cinta de clasificación y atasco seguro

@@ -3,7 +3,7 @@ title: "Mover una caja hasta un sensor"
 sidebar_label: "plant-belt-to-sensor"
 description: "La lección plant-belt-to-sensor: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Mover una caja hasta un sensor

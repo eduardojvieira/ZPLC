@@ -3,7 +3,7 @@ title: "Enclavamientos en diagrama de escalera: un motor con inversión de giro"
 sidebar_label: "interlock-reversing-ladder"
 description: "La lección interlock-reversing-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enclavamientos en diagrama de escalera: un motor con inversión de giro

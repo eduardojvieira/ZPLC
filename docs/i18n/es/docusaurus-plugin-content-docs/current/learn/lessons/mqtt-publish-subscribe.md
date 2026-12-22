@@ -3,7 +3,7 @@ title: "MQTT: publicar un mensaje y recibirlo"
 sidebar_label: "mqtt-publish-subscribe"
 description: "La lección mqtt-publish-subscribe: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # MQTT: publicar un mensaje y recibirlo

@@ -3,7 +3,7 @@ title: "Edges in Ladder: P and N contacts and one-scan pulses"
 sidebar_label: "ld-edges"
 description: "The lesson ld-edges: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Edges in Ladder: P and N contacts and one-scan pulses

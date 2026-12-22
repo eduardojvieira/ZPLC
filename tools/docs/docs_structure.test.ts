@@ -39,7 +39,7 @@ const ids = (items: Item[]): string[] => items.flatMap((item) => (isCategory(ite
 const labels = (items: Item[]): string[] => items.flatMap((item) => (isCategory(item) ? [item.label, ...labels(item.items)] : []));
 
 /** The id of a page the way the site generator forms it: its front matter `id`, or its file name, inside its folder. */
-function pageId(path: string, text: string): { id: string; draft: boolean; unlisted: boolean } {
+function pageId(path: string, text: string): { id: string; draft: boolean; unlisted: boolean; shows?: string } {
   const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
   const field = (key: string) =>
     new RegExp(`^${key}:\\s*(.+)$`, 'm')
@@ -48,10 +48,15 @@ function pageId(path: string, text: string): { id: string; draft: boolean; unlis
       .replace(/^["']|["']$/g, '');
   const folder = dirname(path);
   const id = field('id') ?? (path.split('/').at(-1) ?? '').replace(/\.mdx?$/, '');
-  return { id: folder === '.' ? id : `${folder}/${id}`, draft: field('draft') === 'true', unlisted: field('unlisted') === 'true' };
+  return {
+    id: folder === '.' ? id : `${folder}/${id}`,
+    draft: field('draft') === 'true',
+    unlisted: field('unlisted') === 'true',
+    shows: field('displayed_sidebar'),
+  };
 }
 
-function pagesOf(base: string): Array<{ path: string; id: string; draft: boolean; unlisted: boolean }> {
+function pagesOf(base: string): Array<ReturnType<typeof pageId> & { path: string }> {
   return markdownFiles(ROOT, base).map((file) => {
     const path = file.slice(base.length + 1);
     return { path, ...pageId(path, text(file)) };
@@ -65,17 +70,17 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
     expect((await sidebar()).every(isCategory)).toBe(true);
   });
 
-  it('lists every published page of the site once, and only pages that exist in both languages', async () => {
+  // SR-07 (spec 014): the course, scene and wiring pages, some two hundred, are not items of the sidebar. They show it, no page hides
+  // itself from search engines, and the validator holds that links lead to each from a page of the sidebar (the cases below).
+  it('lists every published page of the site once or shows the sidebar beside it, hides none, and lists only pages of both languages', async () => {
     const listed = ids(await sidebar());
     expect(listed.filter((id, index) => listed.indexOf(id) !== index)).toEqual([]);
     for (const base of [EN_DIR, ES_DIR]) {
       const pages = pagesOf(base);
       const published = pages.filter((page) => !page.draft).map((page) => page.id);
-      // an unlisted page (the generated course pages, LRN-035) is published and linked from a listed page, not in the sidebar
-      expect({ base, missing: published.filter((id) => !listed.includes(id) && !pages.find((page) => page.id === id)!.unlisted) }).toEqual({
-        base,
-        missing: [],
-      });
+      const outside = pages.filter((page) => !page.draft && !listed.includes(page.id));
+      expect({ base, missing: outside.filter((page) => page.shows !== 'docsSidebar').map((page) => page.id) }).toEqual({ base, missing: [] });
+      expect({ base, hidden: pages.filter((page) => page.unlisted).map((page) => page.id) }).toEqual({ base, hidden: [] });
       expect({ base, dangling: listed.filter((id) => !published.includes(id)) }).toEqual({ base, dangling: [] });
     }
   });
@@ -199,6 +204,14 @@ describe('docs structure: a page is published only when both languages are compl
     const missingEnglish = validate({}, { 'guide/index.md': GOOD });
     expect(missingEnglish.code).toBe(1);
     expect(missingEnglish.output).toContain('es:guide/index.md: has no English page');
+  });
+
+  it('fails a page outside the sidebar that no listed page leads to by links, and passes it once one does (SR-07)', () => {
+    const outside = { 'guide/lesson.md': `---\ndisplayed_sidebar: docsSidebar\n---\n\n${GOOD}` };
+    const island = { 'guide/index.md': GOOD, ...outside };
+    expect(validate(island, island).output).toContain('es:guide/lesson.md: is not in the sidebar and no page of the sidebar leads to it');
+    const linked = { 'guide/index.md': `${GOOD}\n[Lesson](./lesson.md).\n`, ...outside };
+    expect(validate(linked, linked)).toMatchObject({ code: 0 });
   });
 
   it('lets a draft, which the site does not publish, exist in one language', () => {

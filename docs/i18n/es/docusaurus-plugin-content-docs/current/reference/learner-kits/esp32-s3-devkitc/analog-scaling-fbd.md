@@ -3,7 +3,7 @@ title: "Cableado: Escalado analógico en diagrama de bloques de función: una al
 sidebar_label: "analog-scaling-fbd"
 description: "Cómo cablear la lección analog-scaling-fbd en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Escalado analógico en diagrama de bloques de función: una alarma de nivel alto en ESP32-S3-DevKitC-1 (N8R8)

@@ -3,7 +3,7 @@ title: "Temporizadores: una luz con retardo a la desconexión y un filtro con re
 sidebar_label: "timers-on-delay-off-delay"
 description: "La lección timers-on-delay-off-delay: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión

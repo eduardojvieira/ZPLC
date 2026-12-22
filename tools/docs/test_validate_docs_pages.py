@@ -93,7 +93,7 @@ class DocsPageValidatorTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("empty", errors[0])
 
-    # Rule 2: every page is in the sidebar.
+    # Rule 2: every page is in the sidebar, or shows it and is reached by links from a page that is.
 
     def test_page_missing_from_sidebar_fails(self) -> None:
         errors = self.run_validator({"guide/index.md": GOOD, "guide/second.md": GOOD, "guide/orphan.md": GOOD})
@@ -112,9 +112,47 @@ class DocsPageValidatorTests(unittest.TestCase):
         errors = self.run_validator(pages, pages, sidebar="x = ['guide/index', 'guide/renamed'];")
         self.assertEqual(errors, [])
 
-    def test_unlisted_page_is_exempt(self) -> None:
-        pages = {"guide/index.md": GOOD, "guide/second.md": GOOD, "guide/old.md": "---\nunlisted: true\n---\n\nKept for old links.\n"}
+    OUTSIDE = "---\ndisplayed_sidebar: docsSidebar\n---\n\n# Outside\n\nReached by links.\n"
+
+    def test_a_page_outside_the_sidebar_shows_it_and_is_reached_by_links_from_a_listed_page(self) -> None:
+        # index (listed) leads to a module in a table, the module to a lesson with an anchor, a folder up
+        pages = {
+            "guide/index.md": "# Title\n\n| Module |\n| --- |\n| [One](./modules/one.md) |\n",
+            "guide/second.md": GOOD,
+            "guide/modules/one.md": f"{self.OUTSIDE}\n[Lesson](../lessons/a.md#facts).\n",
+            "guide/lessons/a.md": self.OUTSIDE,
+        }
         self.assertEqual(self.run_validator(pages, pages), [])
+
+    def test_a_page_outside_the_sidebar_that_does_not_show_it_fails(self) -> None:
+        pages = {"guide/index.md": "# Title\n\n[Orphan](./orphan.md).\n", "guide/second.md": GOOD, "guide/orphan.md": GOOD}
+        errors = self.run_validator(pages)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("displayed_sidebar", errors[0])
+
+    def test_a_page_outside_the_sidebar_that_no_listed_page_leads_to_fails(self) -> None:
+        pages = {
+            # a link inside code is not a link
+            "guide/index.md": "# Title\n\n```md\n[Quoted](./a.md)\n```\n\nWrite `[Quoted](./a.md)`.\n",
+            "guide/second.md": GOOD,
+            # two pages that only link each other are an island
+            "guide/a.md": f"{self.OUTSIDE}\n[B](./b.md).\n",
+            "guide/b.md": f"{self.OUTSIDE}\n[A](./a.md).\n",
+        }
+        errors = self.run_validator(pages)
+        self.assertEqual(sorted(error.split(":")[0] for error in errors), ["guide/a.md", "guide/b.md"])
+        self.assertIn("no page of the sidebar leads to it", errors[0])
+
+    def test_each_language_must_lead_to_the_page_by_its_own_links(self) -> None:
+        en = {"guide/index.md": "# Title\n\n[Out](./out.md).\n", "guide/second.md": GOOD, "guide/out.md": self.OUTSIDE}
+        errors = self.run_validator(en, {**en, "guide/index.md": GOOD})
+        self.assertEqual([error.split(": ")[0] for error in errors], ["es:guide/out.md"])
+
+    def test_an_unlisted_page_fails_even_when_it_is_in_the_sidebar(self) -> None:
+        pages = {"guide/index.md": GOOD, "guide/second.md": "---\nunlisted: true\n---\n\nHidden from search engines.\n"}
+        errors = self.run_validator(pages)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("unlisted", errors[0])
 
     # Rule 3: English and Spanish pairs have the same shape.
 
@@ -163,17 +201,16 @@ class DocsPageValidatorTests(unittest.TestCase):
         pages = {"guide/index.md": GOOD, "guide/second.md": GOOD}
         self.assertEqual(self.run_validator({**pages, "guide/draft.md": draft}, pages), [])
 
-    def test_an_unlisted_page_is_published_so_it_needs_both_languages(self) -> None:
-        unlisted = "---\nunlisted: true\n---\n\nStill reachable by its address.\n"
-        pages = {"guide/index.md": GOOD, "guide/second.md": GOOD}
-        errors = self.run_validator({**pages, "guide/old.md": unlisted}, pages)
+    def test_a_page_outside_the_sidebar_is_published_so_it_needs_both_languages(self) -> None:
+        pages = {"guide/index.md": "# Title\n\n[Old](./old.md).\n", "guide/second.md": GOOD}
+        errors = self.run_validator({**pages, "guide/old.md": self.OUTSIDE}, pages)
         self.assertEqual(len(errors), 1)
         self.assertIn("guide/old.md", errors[0])
 
     # Rule 3, continued: a pair is one page.
 
     def test_a_pair_has_one_address_and_one_listing(self) -> None:
-        for key, english, spanish in (("slug", "/a", "/b"), ("id", "one", "two"), ("draft", "true", "false"), ("unlisted", "true", "false")):
+        for key, english, spanish in (("slug", "/a", "/b"), ("id", "one", "two"), ("draft", "true", "false"), ("displayed_sidebar", "docsSidebar", "other")):
             with self.subTest(key):
                 en = {"guide/index.md": f"---\n{key}: {english}\n---\n\nComplete.\n", "guide/second.md": GOOD}
                 es = {"guide/index.md": f"---\n{key}: {spanish}\n---\n\nCompleta.\n", "guide/second.md": GOOD}

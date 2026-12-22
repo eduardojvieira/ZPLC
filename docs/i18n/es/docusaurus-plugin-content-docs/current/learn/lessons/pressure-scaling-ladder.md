@@ -3,7 +3,7 @@ title: "Escalado de un transmisor de presión en escalera: un compresor entre do
 sidebar_label: "pressure-scaling-ladder"
 description: "La lección pressure-scaling-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escalado de un transmisor de presión en escalera: un compresor entre dos límites

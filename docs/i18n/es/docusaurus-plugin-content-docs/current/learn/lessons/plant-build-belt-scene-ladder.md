@@ -3,7 +3,7 @@ title: "Construir una escena de cinta desde el suelo vacío"
 sidebar_label: "plant-build-belt-scene-ladder"
 description: "La lección plant-build-belt-scene-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Construir una escena de cinta desde el suelo vacío

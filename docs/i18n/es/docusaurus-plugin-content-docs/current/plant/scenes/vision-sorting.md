@@ -3,7 +3,7 @@ title: 'Clasificación con visión'
 sidebar_label: 'Clasificación con visión'
 description: 'La escena vision-sorting: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación con visión

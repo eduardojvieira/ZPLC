@@ -3,7 +3,7 @@ title: "Escalado analógico en diagrama de bloques de función: una alarma de ni
 sidebar_label: "analog-scaling-fbd"
 description: "La lección analog-scaling-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escalado analógico en diagrama de bloques de función: una alarma de nivel alto

@@ -3,7 +3,7 @@ title: 'Búfer y liberación'
 sidebar_label: 'Búfer y liberación'
 description: 'La escena buffer-release: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Búfer y liberación

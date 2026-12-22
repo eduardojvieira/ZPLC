@@ -3,7 +3,7 @@ title: "Find the fault"
 sidebar_label: "plant-fault-actions"
 description: "The lesson plant-fault-actions: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Find the fault

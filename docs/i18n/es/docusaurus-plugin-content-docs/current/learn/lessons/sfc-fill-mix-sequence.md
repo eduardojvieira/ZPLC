@@ -3,7 +3,7 @@ title: "Una secuencia en diagrama funcional secuencial: llenar y luego mezclar"
 sidebar_label: "sfc-fill-mix-sequence"
 description: "La lección sfc-fill-mix-sequence: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Una secuencia en diagrama funcional secuencial: llenar y luego mezclar

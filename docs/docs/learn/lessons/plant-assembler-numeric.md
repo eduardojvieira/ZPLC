@@ -3,7 +3,7 @@ title: "The same with numeric positions"
 sidebar_label: "plant-assembler-numeric"
 description: "The lesson plant-assembler-numeric: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # The same with numeric positions

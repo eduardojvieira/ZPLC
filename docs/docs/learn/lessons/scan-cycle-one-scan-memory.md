@@ -3,7 +3,7 @@ title: "Scan cycle and one-scan memory"
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "The lesson scan-cycle-one-scan-memory: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Scan cycle and one-scan memory

@@ -3,7 +3,7 @@ title: "Choose one of three states with IF, ELSIF and ELSE"
 sidebar_label: "st-if-then-else"
 description: "The lesson st-if-then-else: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Choose one of three states with IF, ELSIF and ELSE

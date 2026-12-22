@@ -3,7 +3,7 @@ title: "Lo mismo con posiciones numéricas"
 sidebar_label: "plant-assembler-numeric"
 description: "La lección plant-assembler-numeric: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lo mismo con posiciones numéricas

@@ -3,7 +3,7 @@ title: 'Two-axis assembly, numeric'
 sidebar_label: 'Two-axis assembly, numeric'
 description: 'The scene two-axis-assembly-numeric: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Two-axis assembly, numeric

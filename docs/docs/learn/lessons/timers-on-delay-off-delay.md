@@ -3,7 +3,7 @@ title: "Timers: an off-delay light and an on-delay filter"
 sidebar_label: "timers-on-delay-off-delay"
 description: "The lesson timers-on-delay-off-delay: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Timers: an off-delay light and an on-delay filter

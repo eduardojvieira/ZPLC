@@ -3,7 +3,7 @@ title: 'Layer palletizer'
 sidebar_label: 'Layer palletizer'
 description: 'The scene layer-palletizer: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Layer palletizer

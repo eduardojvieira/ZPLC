@@ -3,7 +3,7 @@ title: "Qué es un PLC: su primer peldaño"
 sidebar_label: "ld-what-is-a-plc"
 description: "La lección ld-what-is-a-plc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Qué es un PLC: su primer peldaño

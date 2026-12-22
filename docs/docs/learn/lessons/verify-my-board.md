@@ -3,7 +3,7 @@ title: "Verify my board"
 sidebar_label: "verify-my-board"
 description: "The lesson verify-my-board: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Verify my board

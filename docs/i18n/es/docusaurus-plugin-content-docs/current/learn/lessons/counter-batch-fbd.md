@@ -3,7 +3,7 @@ title: "Contadores en diagrama de bloques de función: contar piezas hasta compl
 sidebar_label: "counter-batch-fbd"
 description: "La lección counter-batch-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contadores en diagrama de bloques de función: contar piezas hasta completar un lote

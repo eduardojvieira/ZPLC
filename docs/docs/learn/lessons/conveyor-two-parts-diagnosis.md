@@ -3,7 +3,7 @@ title: "Reproducible diagnosis: two parts, one decision"
 sidebar_label: "conveyor-two-parts-diagnosis"
 description: "The lesson conveyor-two-parts-diagnosis: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Reproducible diagnosis: two parts, one decision

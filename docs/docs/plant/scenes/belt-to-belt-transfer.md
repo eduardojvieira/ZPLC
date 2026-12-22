@@ -3,7 +3,7 @@ title: 'Transfer between belts'
 sidebar_label: 'Transfer between belts'
 description: 'The scene belt-to-belt-transfer: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Transfer between belts

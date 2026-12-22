@@ -3,7 +3,7 @@ title: "Scaling a pressure transmitter in Ladder: a compressor between two limit
 sidebar_label: "pressure-scaling-ladder"
 description: "The lesson pressure-scaling-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Scaling a pressure transmitter in Ladder: a compressor between two limits

@@ -3,7 +3,7 @@ title: "Final project in Ladder: a packing station, from description to tested p
 sidebar_label: "ld-final-project"
 description: "The lesson ld-final-project: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Final project in Ladder: a packing station, from description to tested program

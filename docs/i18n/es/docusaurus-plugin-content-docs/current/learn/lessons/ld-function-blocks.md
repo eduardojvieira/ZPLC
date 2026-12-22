@@ -3,7 +3,7 @@ title: "Su propio bloque de función en escalera: dos bombas, un bloque"
 sidebar_label: "ld-function-blocks"
 description: "La lección ld-function-blocks: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Su propio bloque de función en escalera: dos bombas, un bloque

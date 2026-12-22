@@ -3,7 +3,7 @@ title: "Your first blink in simulation"
 sidebar_label: "first-blink-simulation"
 description: "The lesson first-blink-simulation: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Your first blink in simulation

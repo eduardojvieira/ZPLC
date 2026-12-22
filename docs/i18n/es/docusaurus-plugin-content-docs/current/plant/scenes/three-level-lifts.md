@@ -3,7 +3,7 @@ title: 'Elevadores de tres niveles'
 sidebar_label: 'Elevadores de tres niveles'
 description: 'La escena three-level-lifts: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Elevadores de tres niveles

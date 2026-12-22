@@ -3,7 +3,7 @@ title: 'Biestable entre dos sensores'
 sidebar_label: 'Biestable entre dos sensores'
 description: 'La escena latch-two-sensors: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Biestable entre dos sensores

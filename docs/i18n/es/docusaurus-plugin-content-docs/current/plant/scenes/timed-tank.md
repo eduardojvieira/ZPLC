@@ -3,7 +3,7 @@ title: 'Tanque temporizado'
 sidebar_label: 'Tanque temporizado'
 description: 'La escena timed-tank: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tanque temporizado

@@ -3,7 +3,7 @@ title: "Build an alarm text and check that it fits"
 sidebar_label: "st-strings"
 description: "The lesson st-strings: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Build an alarm text and check that it fits

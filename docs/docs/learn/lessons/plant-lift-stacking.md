@@ -3,7 +3,7 @@ title: "Gather items into a crate"
 sidebar_label: "plant-lift-stacking"
 description: "The lesson plant-lift-stacking: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Gather items into a crate

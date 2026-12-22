@@ -3,7 +3,7 @@ title: "Proyecto final en escalera: una estación de empaque, de la descripción
 sidebar_label: "ld-final-project"
 description: "La lección ld-final-project: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Proyecto final en escalera: una estación de empaque, de la descripción al programa probado

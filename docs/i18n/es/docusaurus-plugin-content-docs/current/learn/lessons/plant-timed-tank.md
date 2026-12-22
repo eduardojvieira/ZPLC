@@ -3,7 +3,7 @@ title: "Llenar y vaciar con temporizadores"
 sidebar_label: "plant-timed-tank"
 description: "La lección plant-timed-tank: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Llenar y vaciar con temporizadores

@@ -3,7 +3,7 @@ title: "Build a belt scene from the empty floor"
 sidebar_label: "plant-build-belt-scene-ladder"
 description: "The lesson plant-build-belt-scene-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Build a belt scene from the empty floor

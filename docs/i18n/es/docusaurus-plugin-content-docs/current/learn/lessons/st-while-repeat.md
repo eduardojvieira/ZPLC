@@ -3,7 +3,7 @@ title: "Encontrar el primer hueco libre con WHILE y REPEAT"
 sidebar_label: "st-while-repeat"
 description: "La lección st-while-repeat: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Encontrar el primer hueco libre con WHILE y REPEAT

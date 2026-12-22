@@ -3,7 +3,7 @@ title: "Fusionar dos líneas en diagrama de escalera"
 sidebar_label: "plant-merge-lines-ladder"
 description: "La lección plant-merge-lines-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fusionar dos líneas en diagrama de escalera

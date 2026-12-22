@@ -3,7 +3,7 @@ title: "Clasificación en un transportador como diagrama"
 sidebar_label: "conveyor-sorting-sfc"
 description: "La lección conveyor-sorting-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación en un transportador como diagrama

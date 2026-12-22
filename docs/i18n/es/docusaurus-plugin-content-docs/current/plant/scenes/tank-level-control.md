@@ -3,7 +3,7 @@ title: 'Control de nivel de un tanque'
 sidebar_label: 'Control de nivel de un tanque'
 description: 'La escena tank-level-control: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Control de nivel de un tanque

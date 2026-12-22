@@ -3,7 +3,7 @@ title: "Instruction List: arithmetic, comparison and a jump on a rising edge"
 sidebar_label: "types-arithmetic-comparison-il"
 description: "The lesson types-arithmetic-comparison-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: arithmetic, comparison and a jump on a rising edge

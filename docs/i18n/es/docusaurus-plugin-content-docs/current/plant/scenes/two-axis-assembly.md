@@ -3,7 +3,7 @@ title: 'Ensamble de dos ejes'
 sidebar_label: 'Ensamble de dos ejes'
 description: 'La escena two-axis-assembly: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamble de dos ejes

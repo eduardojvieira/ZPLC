@@ -3,7 +3,7 @@ title: 'Clasificación por altura con transferencia de cadenas'
 sidebar_label: 'Clasificación por altura con transferencia de cadenas'
 description: 'La escena height-sorting-chain: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación por altura con transferencia de cadenas

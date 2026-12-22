@@ -3,7 +3,7 @@ title: 'Lift with stacking'
 sidebar_label: 'Lift with stacking'
 description: 'The scene lift-stacking: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lift with stacking

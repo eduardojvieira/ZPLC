@@ -3,7 +3,7 @@ title: "Clasificar por peso"
 sidebar_label: "plant-weight-sorting"
 description: "La lección plant-weight-sorting: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por peso

@@ -3,7 +3,7 @@ title: "Paletizar con un pórtico"
 sidebar_label: "plant-xyz-palletizing"
 description: "La lección plant-xyz-palletizing: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizar con un pórtico

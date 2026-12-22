@@ -3,7 +3,7 @@ title: "M처dulo 12: Primeras plantas: mover una caja con un sensor, una retenci�
 sidebar_label: "M처dulo 12"
 description: "Las lecciones del m처dulo 12 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # M처dulo 12: Primeras plantas: mover una caja con un sensor, una retenci처n y un contador

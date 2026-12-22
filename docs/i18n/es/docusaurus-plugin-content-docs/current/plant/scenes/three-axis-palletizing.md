@@ -3,7 +3,7 @@ title: 'Paletizado de tres ejes'
 sidebar_label: 'Paletizado de tres ejes'
 description: 'La escena three-axis-palletizing: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizado de tres ejes

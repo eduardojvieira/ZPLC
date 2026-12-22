@@ -3,7 +3,7 @@ title: "Find the first free slot with WHILE and REPEAT"
 sidebar_label: "st-while-repeat"
 description: "The lesson st-while-repeat: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Find the first free slot with WHILE and REPEAT

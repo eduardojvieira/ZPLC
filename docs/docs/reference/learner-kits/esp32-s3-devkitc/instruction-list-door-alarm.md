@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: the current result and the order of instructio
 sidebar_label: "instruction-list-door-alarm"
 description: "How to wire the lesson instruction-list-door-alarm on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: the current result and the order of instructions on ESP32-S3-DevKitC-1 (N8R8)

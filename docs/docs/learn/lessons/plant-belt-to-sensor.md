@@ -3,7 +3,7 @@ title: "Move a box to a sensor"
 sidebar_label: "plant-belt-to-sensor"
 description: "The lesson plant-belt-to-sensor: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Move a box to a sensor

@@ -3,7 +3,7 @@ title: "Tomar de una cinta y dejar en otra en diagrama de escalera"
 sidebar_label: "plant-belt-transfer-ladder"
 description: "La lección plant-belt-transfer-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tomar de una cinta y dejar en otra en diagrama de escalera

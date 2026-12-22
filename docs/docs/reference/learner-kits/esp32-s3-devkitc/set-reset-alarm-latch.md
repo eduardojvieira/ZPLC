@@ -3,7 +3,7 @@ title: "Wiring: Latching an alarm: set and reset, and which one wins on ESP32-S3
 sidebar_label: "set-reset-alarm-latch"
 description: "How to wire the lesson set-reset-alarm-latch on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Latching an alarm: set and reset, and which one wins on ESP32-S3-DevKitC-1 (N8R8)

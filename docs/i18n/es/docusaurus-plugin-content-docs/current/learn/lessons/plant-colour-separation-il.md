@@ -3,7 +3,7 @@ title: "La misma clasificación en Lista de instrucciones"
 sidebar_label: "plant-colour-separation-il"
 description: "La lección plant-colour-separation-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # La misma clasificación en Lista de instrucciones

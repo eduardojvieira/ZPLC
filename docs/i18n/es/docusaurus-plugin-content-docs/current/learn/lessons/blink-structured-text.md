@@ -3,7 +3,7 @@ title: "Escriba un parpadeador en texto estructurado"
 sidebar_label: "blink-structured-text"
 description: "La lección blink-structured-text: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escriba un parpadeador en texto estructurado

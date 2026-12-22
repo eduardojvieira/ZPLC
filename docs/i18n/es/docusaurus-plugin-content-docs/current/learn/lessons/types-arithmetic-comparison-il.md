@@ -3,7 +3,7 @@ title: "Lista de instrucciones: aritmética, comparación y un salto en un flanc
 sidebar_label: "types-arithmetic-comparison-il"
 description: "La lección types-arithmetic-comparison-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente

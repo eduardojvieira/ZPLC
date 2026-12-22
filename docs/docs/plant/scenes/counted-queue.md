@@ -3,7 +3,7 @@ title: 'Counted queue'
 sidebar_label: 'Counted queue'
 description: 'The scene counted-queue: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counted queue

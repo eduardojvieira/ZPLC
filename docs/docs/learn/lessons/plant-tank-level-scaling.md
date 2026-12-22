@@ -3,7 +3,7 @@ title: "Read the level"
 sidebar_label: "plant-tank-level-scaling"
 description: "The lesson plant-tank-level-scaling: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Read the level

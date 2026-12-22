@@ -3,7 +3,7 @@ title: "Instruction List: calling an off-delay and an on-delay timer"
 sidebar_label: "timers-on-delay-off-delay-il"
 description: "The lesson timers-on-delay-off-delay-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: calling an off-delay and an on-delay timer

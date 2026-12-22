@@ -3,7 +3,7 @@ title: 'Vision sorting'
 sidebar_label: 'Vision sorting'
 description: 'The scene vision-sorting: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Vision sorting

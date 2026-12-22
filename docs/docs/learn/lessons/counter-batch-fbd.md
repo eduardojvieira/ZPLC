@@ -3,7 +3,7 @@ title: "Counters in Function Block Diagram: count parts to a batch"
 sidebar_label: "counter-batch-fbd"
 description: "The lesson counter-batch-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counters in Function Block Diagram: count parts to a batch

@@ -3,7 +3,7 @@ title: "Palletize with a gantry"
 sidebar_label: "plant-xyz-palletizing"
 description: "The lesson plant-xyz-palletizing: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Palletize with a gantry

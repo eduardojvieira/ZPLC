@@ -3,7 +3,7 @@ title: "TON oscillator and output feedback"
 sidebar_label: "blinky-ladder-timer-feedback"
 description: "The lesson blinky-ladder-timer-feedback: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # TON oscillator and output feedback

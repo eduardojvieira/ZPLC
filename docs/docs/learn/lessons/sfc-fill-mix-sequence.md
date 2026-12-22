@@ -3,7 +3,7 @@ title: "A sequence in Sequential Function Chart: fill, then mix"
 sidebar_label: "sfc-fill-mix-sequence"
 description: "The lesson sfc-fill-mix-sequence: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A sequence in Sequential Function Chart: fill, then mix

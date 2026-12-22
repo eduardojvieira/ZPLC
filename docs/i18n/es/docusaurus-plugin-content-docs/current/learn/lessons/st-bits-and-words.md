@@ -3,7 +3,7 @@ title: "Guarde alarmas en los bits de una WORD"
 sidebar_label: "st-bits-and-words"
 description: "La lección st-bits-and-words: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Guarde alarmas en los bits de una WORD

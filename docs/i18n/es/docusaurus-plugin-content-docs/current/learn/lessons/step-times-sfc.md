@@ -3,7 +3,7 @@ title: "Tiempos de paso: una bocina antes de abrir la puerta"
 sidebar_label: "step-times-sfc"
 description: "La lección step-times-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tiempos de paso: una bocina antes de abrir la puerta

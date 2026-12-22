@@ -3,7 +3,7 @@ title: "Lógica booleana en escalera: un mando a dos manos"
 sidebar_label: "boolean-logic-two-hand-guard-ladder"
 description: "La lección boolean-logic-two-hand-guard-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lógica booleana en escalera: un mando a dos manos

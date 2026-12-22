@@ -3,7 +3,7 @@ title: "Pedestrian crossing as a chart"
 sidebar_label: "pedestrian-crossing-sfc"
 description: "The lesson pedestrian-crossing-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Pedestrian crossing as a chart

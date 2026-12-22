@@ -3,7 +3,7 @@ title: "Interlocks and permissives: a guard that stops the motor"
 sidebar_label: "interlock-guard-permissive"
 description: "The lesson interlock-guard-permissive: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Interlocks and permissives: a guard that stops the motor

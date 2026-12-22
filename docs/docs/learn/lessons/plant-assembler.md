@@ -3,7 +3,7 @@ title: "Assemble lids and bases"
 sidebar_label: "plant-assembler"
 description: "The lesson plant-assembler: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Assemble lids and bases

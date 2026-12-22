@@ -3,7 +3,7 @@ title: "Modbus TCP: write a register and read it back"
 sidebar_label: "modbus-register-round-trip"
 description: "The lesson modbus-register-round-trip: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus TCP: write a register and read it back

@@ -3,7 +3,7 @@ title: "Counting pulses in Ladder: a CTU counts the edges itself"
 sidebar_label: "edge-counter-pulses-ladder"
 description: "The lesson edge-counter-pulses-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counting pulses in Ladder: a CTU counts the edges itself

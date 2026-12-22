@@ -3,7 +3,7 @@ title: "Estructuras y arreglos: un panel de tres llamadas"
 sidebar_label: "structures-arrays-call-panel"
 description: "La lección structures-arrays-call-panel: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Estructuras y arreglos: un panel de tres llamadas

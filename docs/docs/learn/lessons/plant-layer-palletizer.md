@@ -3,7 +3,7 @@ title: "Palletize in layers"
 sidebar_label: "plant-layer-palletizer"
 description: "The lesson plant-layer-palletizer: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Palletize in layers

@@ -3,7 +3,7 @@ title: "NO and NC contacts: a stop button that fails safe"
 sidebar_label: "ld-no-nc-contacts"
 description: "The lesson ld-no-nc-contacts: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # NO and NC contacts: a stop button that fails safe

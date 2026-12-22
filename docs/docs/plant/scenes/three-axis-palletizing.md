@@ -3,7 +3,7 @@ title: 'Three-axis palletizing'
 sidebar_label: 'Three-axis palletizing'
 description: 'The scene three-axis-palletizing: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three-axis palletizing

@@ -3,7 +3,7 @@ title: "Lista de instrucciones: una protección que detiene el motor"
 sidebar_label: "interlock-guard-permissive-il"
 description: "La lección interlock-guard-permissive-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: una protección que detiene el motor

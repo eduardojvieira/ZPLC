@@ -3,7 +3,7 @@ title: "Cableado: Lógica booleana: un mando a dos manos con protección en Rasp
 sidebar_label: "boolean-logic-two-hand-guard"
 description: "Cómo cablear la lección boolean-logic-two-hand-guard en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Lógica booleana: un mando a dos manos con protección en Raspberry Pi Pico (RP2040)

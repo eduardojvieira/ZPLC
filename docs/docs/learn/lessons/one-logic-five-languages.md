@@ -3,7 +3,7 @@ title: "One logic in five languages: a gate that holds itself open"
 sidebar_label: "one-logic-five-languages"
 description: "The lesson one-logic-five-languages: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # One logic in five languages: a gate that holds itself open

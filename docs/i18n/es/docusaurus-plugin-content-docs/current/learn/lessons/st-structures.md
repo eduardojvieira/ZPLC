@@ -3,7 +3,7 @@ title: "Conserve la lectura que tenía un motor cuando se disparó"
 sidebar_label: "st-structures"
 description: "La lección st-structures: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Conserve la lectura que tenía un motor cuando se disparó

@@ -3,7 +3,7 @@ title: "Clasificar por altura, transferencia de cadenas en diagrama de escalera"
 sidebar_label: "plant-height-chain-ladder"
 description: "La lección plant-height-chain-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por altura, transferencia de cadenas en diagrama de escalera

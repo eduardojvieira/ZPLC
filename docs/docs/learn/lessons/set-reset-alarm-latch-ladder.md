@@ -3,7 +3,7 @@ title: "Latching an alarm in Ladder: SET and RESET coils, and the order of the r
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "The lesson set-reset-alarm-latch-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latching an alarm in Ladder: SET and RESET coils, and the order of the rungs

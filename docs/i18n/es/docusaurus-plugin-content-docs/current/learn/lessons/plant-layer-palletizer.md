@@ -3,7 +3,7 @@ title: "Paletizar por capas"
 sidebar_label: "plant-layer-palletizer"
 description: "La lección plant-layer-palletizer: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizar por capas

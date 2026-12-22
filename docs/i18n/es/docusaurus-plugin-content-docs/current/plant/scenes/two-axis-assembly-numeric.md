@@ -3,7 +3,7 @@ title: 'Ensamble de dos ejes, numérico'
 sidebar_label: 'Ensamble de dos ejes, numérico'
 description: 'La escena two-axis-assembly-numeric: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamble de dos ejes, numérico

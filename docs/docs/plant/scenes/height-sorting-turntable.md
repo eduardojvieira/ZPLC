@@ -3,7 +3,7 @@ title: 'Height sorting with turntable'
 sidebar_label: 'Height sorting with turntable'
 description: 'The scene height-sorting-turntable: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Height sorting with turntable

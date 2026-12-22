@@ -3,7 +3,7 @@ title: "Store and retrieve"
 sidebar_label: "plant-warehouse"
 description: "The lesson plant-warehouse: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Store and retrieve

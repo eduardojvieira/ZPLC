@@ -3,7 +3,7 @@ title: "Reunir piezas en un cajón"
 sidebar_label: "plant-lift-stacking"
 description: "La lección plant-lift-stacking: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Reunir piezas en un cajón

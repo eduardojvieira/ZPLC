@@ -3,7 +3,7 @@ title: "Keep the reading a motor had when it tripped"
 sidebar_label: "st-structures"
 description: "The lesson st-structures: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Keep the reading a motor had when it tripped

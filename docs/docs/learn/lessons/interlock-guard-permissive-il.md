@@ -3,7 +3,7 @@ title: "Instruction List: a guard that stops the motor"
 sidebar_label: "interlock-guard-permissive-il"
 description: "The lesson interlock-guard-permissive-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: a guard that stops the motor

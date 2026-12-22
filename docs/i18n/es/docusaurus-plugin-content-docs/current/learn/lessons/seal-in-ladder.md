@@ -3,7 +3,7 @@ title: "Autorretención en diagrama de escalera: un motor que se mantiene encend
 sidebar_label: "seal-in-ladder"
 description: "La lección seal-in-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Autorretención en diagrama de escalera: un motor que se mantiene encendido

@@ -3,7 +3,7 @@ title: "Comparison and math boxes in Ladder: a tank alarm and a safe division"
 sidebar_label: "ld-compare-math"
 description: "The lesson ld-compare-math: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Comparison and math boxes in Ladder: a tank alarm and a safe division

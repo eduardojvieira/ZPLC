@@ -3,7 +3,7 @@ title: "Fusionar dos líneas"
 sidebar_label: "plant-merge-lines"
 description: "La lección plant-merge-lines: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fusionar dos líneas

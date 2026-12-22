@@ -3,7 +3,7 @@ title: "Su propio bloque de función en diagrama de bloques de función: dos vá
 sidebar_label: "function-block-valves-fbd"
 description: "La lección function-block-valves-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque

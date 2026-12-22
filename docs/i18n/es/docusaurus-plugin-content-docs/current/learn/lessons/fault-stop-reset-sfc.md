@@ -3,7 +3,7 @@ title: "Fallas, parada y reinicio en un diagrama"
 sidebar_label: "fault-stop-reset-sfc"
 description: "La lección fault-stop-reset-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fallas, parada y reinicio en un diagrama

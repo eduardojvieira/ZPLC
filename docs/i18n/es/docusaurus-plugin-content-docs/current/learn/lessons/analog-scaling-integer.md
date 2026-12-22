@@ -3,7 +3,7 @@ title: "Escalado analógico: de cuentas en bruto a un porcentaje"
 sidebar_label: "analog-scaling-integer"
 description: "La lección analog-scaling-integer: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Escalado analógico: de cuentas en bruto a un porcentaje

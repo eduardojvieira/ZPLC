@@ -3,7 +3,7 @@ title: "Enclavamientos y permisivos: una protección que detiene el motor"
 sidebar_label: "interlock-guard-permissive"
 description: "La lección interlock-guard-permissive: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enclavamientos y permisivos: una protección que detiene el motor

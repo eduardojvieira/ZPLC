@@ -3,7 +3,7 @@ title: "Conveyor sorting as a chart"
 sidebar_label: "conveyor-sorting-sfc"
 description: "The lesson conveyor-sorting-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Conveyor sorting as a chart

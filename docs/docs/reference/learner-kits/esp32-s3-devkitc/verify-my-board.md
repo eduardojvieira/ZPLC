@@ -3,7 +3,7 @@ title: "Wiring: Verify my board on ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "verify-my-board"
 description: "How to wire the lesson verify-my-board on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Verify my board on ESP32-S3-DevKitC-1 (N8R8)

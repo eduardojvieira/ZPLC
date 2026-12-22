@@ -3,7 +3,7 @@ title: "Interlocks and permissives in Function Block Diagram: a guard that stops
 sidebar_label: "interlock-guard-permissive-fbd"
 description: "The lesson interlock-guard-permissive-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Interlocks and permissives in Function Block Diagram: a guard that stops the motor

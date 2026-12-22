@@ -3,7 +3,7 @@ title: "Cableado: Flancos y contador de pulsos en Raspberry Pi Pico (RP2040)"
 sidebar_label: "edge-counter-pulses"
 description: "Cómo cablear la lección edge-counter-pulses en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Flancos y contador de pulsos en Raspberry Pi Pico (RP2040)

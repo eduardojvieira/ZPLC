@@ -3,7 +3,7 @@ title: "Encontrar el mayor y la suma de cinco niveles con FOR"
 sidebar_label: "st-arrays-for"
 description: "La lección st-arrays-for: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Encontrar el mayor y la suma de cinco niveles con FOR

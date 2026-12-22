@@ -3,7 +3,7 @@ title: "Instruction List: S and R, and the line that comes last"
 sidebar_label: "set-reset-alarm-latch-il"
 description: "The lesson set-reset-alarm-latch-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: S and R, and the line that comes last

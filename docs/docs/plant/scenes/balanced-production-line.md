@@ -3,7 +3,7 @@ title: 'Balanced production line'
 sidebar_label: 'Balanced production line'
 description: 'The scene balanced-production-line: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Balanced production line

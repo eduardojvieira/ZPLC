@@ -3,7 +3,7 @@ title: 'Timed tank'
 sidebar_label: 'Timed tank'
 description: 'The scene timed-tank: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Timed tank

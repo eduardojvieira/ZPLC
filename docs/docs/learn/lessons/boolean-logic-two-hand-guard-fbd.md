@@ -3,7 +3,7 @@ title: "Function Block Diagram: a two-hand control with a guard"
 sidebar_label: "boolean-logic-two-hand-guard-fbd"
 description: "The lesson boolean-logic-two-hand-guard-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Function Block Diagram: a two-hand control with a guard

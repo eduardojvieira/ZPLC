@@ -3,7 +3,7 @@ title: "Del sensor A al sensor B en diagrama de escalera"
 sidebar_label: "plant-latch-two-sensors-ladder"
 description: "La lección plant-latch-two-sensors-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Del sensor A al sensor B en diagrama de escalera

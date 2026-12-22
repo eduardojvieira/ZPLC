@@ -3,7 +3,7 @@ title: "Merge two lines"
 sidebar_label: "plant-merge-lines"
 description: "The lesson plant-merge-lines: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Merge two lines

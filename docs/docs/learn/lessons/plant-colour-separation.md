@@ -3,7 +3,7 @@ title: "Send each colour to its belt"
 sidebar_label: "plant-colour-separation"
 description: "The lesson plant-colour-separation: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Send each colour to its belt

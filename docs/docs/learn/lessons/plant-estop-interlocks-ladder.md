@@ -3,7 +3,7 @@ title: "Emergency stop and interlocks in Ladder"
 sidebar_label: "plant-estop-interlocks-ladder"
 description: "The lesson plant-estop-interlocks-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Emergency stop and interlocks in Ladder

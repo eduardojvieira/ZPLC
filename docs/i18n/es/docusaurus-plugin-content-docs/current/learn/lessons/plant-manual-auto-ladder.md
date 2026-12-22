@@ -3,7 +3,7 @@ title: "Modos manual y automático"
 sidebar_label: "plant-manual-auto-ladder"
 description: "La lección plant-manual-auto-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modos manual y automático

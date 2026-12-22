@@ -3,7 +3,7 @@ title: 'Height sorting with a chain transfer'
 sidebar_label: 'Height sorting with a chain transfer'
 description: 'The scene height-sorting-chain: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Height sorting with a chain transfer

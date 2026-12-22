@@ -3,7 +3,7 @@ title: "Módulo 15: Manipuladores y ensamblaje: tomar, colocar y secuenciar"
 sidebar_label: "Módulo 15"
 description: "Las lecciones del módulo 15 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 15: Manipuladores y ensamblaje: tomar, colocar y secuenciar

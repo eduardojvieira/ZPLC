@@ -3,7 +3,7 @@ title: "El mismo lazo con bloques de función"
 sidebar_label: "plant-tank-pid-fbd"
 description: "La lección plant-tank-pid-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # El mismo lazo con bloques de función

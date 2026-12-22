@@ -3,7 +3,7 @@ title: "Find the largest and the sum of five levels with FOR"
 sidebar_label: "st-arrays-for"
 description: "The lesson st-arrays-for: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Find the largest and the sum of five levels with FOR

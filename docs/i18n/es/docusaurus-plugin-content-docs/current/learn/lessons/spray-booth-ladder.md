@@ -3,7 +3,7 @@ title: "Tres bloques para una cabina de pintura en escalera"
 sidebar_label: "spray-booth-ladder"
 description: "La lección spray-booth-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tres bloques para una cabina de pintura en escalera

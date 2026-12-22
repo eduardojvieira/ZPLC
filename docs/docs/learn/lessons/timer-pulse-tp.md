@@ -3,7 +3,7 @@ title: "A pulse of fixed length with TP"
 sidebar_label: "timer-pulse-tp"
 description: "The lesson timer-pulse-tp: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A pulse of fixed length with TP

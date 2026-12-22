@@ -3,7 +3,7 @@ title: 'Separación por color'
 sidebar_label: 'Separación por color'
 description: 'La escena colour-separation: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Separación por color

@@ -3,7 +3,7 @@ title: "Una lógica en cinco lenguajes: un portón que se mantiene abierto"
 sidebar_label: "one-logic-five-languages"
 description: "La lección one-logic-five-languages: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Una lógica en cinco lenguajes: un portón que se mantiene abierto

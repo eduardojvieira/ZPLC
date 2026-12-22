@@ -3,7 +3,7 @@ title: "Types, arithmetic and comparison: a total and three bands"
 sidebar_label: "types-arithmetic-comparison"
 description: "The lesson types-arithmetic-comparison: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Types, arithmetic and comparison: a total and three bands
