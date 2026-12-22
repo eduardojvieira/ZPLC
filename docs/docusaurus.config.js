@@ -5,7 +5,10 @@
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { themes as prismThemes } from 'prism-react-renderer';
+
+import { siteCaptures } from './site-captures.js';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -17,13 +20,18 @@ const releaseTag =
 // PUB-005: the version label of the pages is the major.minor of the same tag, so nothing about the version is written by hand.
 const versionLabel = releaseTag.replace(/^v/, '').split('.').slice(0, 2).join('.');
 
+// SR-16 of spec 014: the preview of a design shows provisional captures from a folder outside the repository, laid out as `static`. A
+// published build never sets it.
+const preview = process.env.ZPLC_SITE_PREVIEW;
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'ZPLC',
   tagline: 'Open-source IEC 61131-3 PLC runtime and development environment on Zephyr RTOS.',
   favicon: 'img/favicon.png',
-  // read by src/theme/Footer/Copyright, which names the release in the translated footer too
-  customFields: { releaseTag },
+  // the release is read by src/theme/Footer/Copyright too, which names it in the translated footer
+  customFields: { releaseTag, captures: siteCaptures(fileURLToPath(new URL('.', import.meta.url)), preview) },
+  staticDirectories: [...(preview ? [preview] : []), 'static'],
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {

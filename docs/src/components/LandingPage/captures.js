@@ -1,53 +1,40 @@
-// The captures that the landing page shows (PUB-003): pictures of the application taken from the release candidate by
-// `bun run docs:screenshots` (`-- --editors`, `-- --learn`, `-- --site`). While a capture is pending its marker stands here and
-// the page shows no picture of it, as before the capture run. The docs commit of the cut swaps each marker for one entry,
-// `<name>: '<file>',` (specs/014-zplc-2-1-release-quality/cut-plan.md), and nothing else changes in this file.
-export const CAPTURED = {
-  // capture-pending: editors/st-en.png (PUB-003)
-  // capture-pending: editors/st-en-dark.png (PUB-003)
-  // capture-pending: editors/st-es.png (PUB-003)
-  // capture-pending: editors/st-es-dark.png (PUB-003)
-  // capture-pending: editors/il-en.png (PUB-003)
-  // capture-pending: editors/il-en-dark.png (PUB-003)
-  // capture-pending: editors/il-es.png (PUB-003)
-  // capture-pending: editors/il-es-dark.png (PUB-003)
-  // capture-pending: editors/ld-en.png (PUB-003)
-  // capture-pending: editors/ld-en-dark.png (PUB-003)
-  // capture-pending: editors/ld-es.png (PUB-003)
-  // capture-pending: editors/ld-es-dark.png (PUB-003)
-  // capture-pending: editors/fbd-en.png (PUB-003)
-  // capture-pending: editors/fbd-en-dark.png (PUB-003)
-  // capture-pending: editors/fbd-es.png (PUB-003)
-  // capture-pending: editors/fbd-es-dark.png (PUB-003)
-  // capture-pending: editors/sfc-en.png (PUB-003)
-  // capture-pending: editors/sfc-en-dark.png (PUB-003)
-  // capture-pending: editors/sfc-es.png (PUB-003)
-  // capture-pending: editors/sfc-es-dark.png (PUB-003)
-  // capture-pending: learn/lesson-checked-en.png (PUB-003)
-  // capture-pending: learn/lesson-checked-en-dark.png (PUB-003)
-  // capture-pending: learn/lesson-checked-es.png (PUB-003)
-  // capture-pending: learn/lesson-checked-es-dark.png (PUB-003)
-  // capture-pending: landing/plant-at-speed-en.png (PUB-003)
-  // capture-pending: landing/plant-at-speed-es.png (PUB-003)
-  // capture-pending: landing/plant-in-motion-en.webp (PUB-003)
-  // capture-pending: landing/plant-in-motion-es.webp (PUB-003)
-};
+import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import ThemedImage from '@theme/ThemedImage';
 
-/** The file of a capture once it is taken, else undefined. */
-const taken = (captured, file) => (Object.values(captured).includes(file) ? file : undefined);
-/** A capture in the light and the dark theme of the page, shown only when both are taken. */
-function pair(captured, base) {
-  const light = taken(captured, `${base}.png`);
-  const dark = taken(captured, `${base}-dark.png`);
-  return light && dark ? { light, dark } : undefined;
+/**
+ * Finds the captures of the page (docs/site-captures.js). `find(name)` takes a function of the language and the look, `light` or `dark`,
+ * that names a file below static/img, and gives the addresses of both looks, or undefined while there is no such picture. A language
+ * without the capture shows the English one, and the dark page shows the light picture while it has no other.
+ */
+export function useCaptures() {
+  const { i18n, siteConfig } = useDocusaurusContext();
+  const { withBaseUrl } = useBaseUrlUtils();
+  const { files, run } = siteConfig.customFields.captures;
+  const find = (name) => {
+    for (const language of [i18n.currentLocale, i18n.defaultLocale]) {
+      const light = name(language, 'light');
+      if (!files.includes(light)) continue;
+      const dark = name(language, 'dark');
+      const address = (file) => withBaseUrl(`/img/${file}`);
+      return { light: address(light), dark: address(files.includes(dark) ? dark : light) };
+    }
+    return undefined;
+  };
+  return { find, run };
 }
 
-/** The captures of one language of the page: each one undefined while it is pending. */
-export function landingCaptures(lang, captured = CAPTURED) {
-  return {
-    editor: (id) => pair(captured, `editors/${id}-${lang}`),
-    lessonChecked: pair(captured, `learn/lesson-checked-${lang}`),
-    plantAtSpeed: taken(captured, `landing/plant-at-speed-${lang}.png`),
-    plantInMotion: taken(captured, `landing/plant-in-motion-${lang}.webp`),
-  };
+/** A capture in the look of the page. `loading="lazy"` keeps the hidden one from being fetched; only the first picture is `eager`. */
+export function Capture({ sources, alt, width, height, className, eager = false }) {
+  return (
+    <ThemedImage
+      sources={sources}
+      alt={alt}
+      width={width}
+      height={height}
+      className={className}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  );
 }

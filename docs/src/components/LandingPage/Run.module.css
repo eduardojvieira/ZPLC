@@ -1,0 +1,343 @@
+/* The recorded run: the program at its own size on the left, and on the right the plant, what happens in it and the chart of its signals.
+   It is as high as the window leaves, so that all of it is on the first screen. */
+.run {
+  --name: 10.25rem;
+  --value: 3.5rem;
+  --tall: clamp(25rem, 100svh - 17.75rem, 37rem);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: min(var(--tall) * var(--ratio), 52%) minmax(0, 1fr);
+  margin: 0;
+  border: 1px solid var(--zplc-rule-strong);
+  border-radius: var(--zplc-radius-figure);
+  background: var(--zplc-panel);
+  overflow: hidden;
+}
+
+.program {
+  grid-row: 1 / -1;
+  border-right: 1px solid var(--zplc-rule-strong);
+  background: var(--zplc-band);
+}
+
+.plant {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tag {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--zplc-space-4);
+  margin: 0;
+  padding: 0.25rem 1rem;
+  border-bottom: 1px solid var(--zplc-rule-strong);
+  background: var(--zplc-panel);
+  font-size: var(--zplc-text-sm);
+  font-weight: 600;
+}
+
+.tag b {
+  font-weight: inherit;
+}
+
+.tag span {
+  color: var(--zplc-ink-2);
+  font-weight: 400;
+}
+
+.rungsPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 12rem;
+}
+
+.plantPicture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+.say {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--zplc-space-5);
+  align-items: center;
+  min-height: 4.5rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--zplc-rule-strong);
+}
+
+.say p {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.invite {
+  display: block;
+  font-weight: 400;
+}
+
+.invite a {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* a push button of a cabinet, as wide as its longest name so that it does not move when it says Stop */
+.press {
+  display: inline-flex;
+  gap: 0.625rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 10.5rem;
+  border-color: var(--zplc-ink);
+  background: var(--zplc-ink);
+  color: var(--zplc-canvas);
+  font-family: inherit;
+}
+
+.press:hover {
+  border-color: var(--zplc-ink-2);
+  background: var(--zplc-ink-2);
+  color: var(--zplc-canvas);
+}
+
+.cap,
+.square {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: currentcolor;
+}
+
+.cap {
+  border-radius: 50%;
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+.chart {
+  position: relative;
+  padding: 0.5rem 1.25rem 0.5rem 1rem;
+  border-top: 1px solid var(--zplc-rule);
+}
+
+.signal {
+  display: grid;
+  grid-template-columns: var(--name) var(--value) minmax(0, 1fr);
+  align-items: center;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--zplc-ink-2);
+  font-size: var(--zplc-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zplc-ink);
+  font-weight: 700;
+}
+
+.on,
+.off {
+  font-family: var(--zplc-font-mono);
+  font-size: var(--zplc-text-xs);
+}
+
+.on {
+  color: var(--zplc-green);
+  font-weight: 700;
+}
+
+.off {
+  color: var(--zplc-ink-3);
+}
+
+.wave {
+  display: block;
+  width: 100%;
+  height: 1.625rem;
+}
+
+.wave path {
+  fill: none;
+  stroke: var(--zplc-ink-3);
+  stroke-width: 1.5;
+}
+
+.high {
+  fill: var(--zplc-green);
+  opacity: 0.32;
+}
+
+/* the range input lies over the traces, half a thumb wider at each end so that its value is under the cursor */
+.slider {
+  --from: calc(var(--name) + var(--value) + 1rem);
+  position: absolute;
+  inset: 0.5rem auto 0.5rem calc(var(--from) - 0.75rem);
+  width: calc(100% - var(--from) - 1.25rem + 1.5rem);
+  height: calc(100% - 1rem);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+}
+
+.slider::-webkit-slider-thumb {
+  width: 1.5rem;
+  height: 5rem;
+  appearance: none;
+  background: transparent;
+}
+
+.slider::-moz-range-thumb {
+  width: 1.5rem;
+  height: 5rem;
+  border: 0;
+  background: transparent;
+}
+
+/* the line that crosses the traces at the moment of the pictures */
+.cursor {
+  --from: calc(var(--name) + var(--value) + 1rem);
+  position: absolute;
+  top: 0.125rem;
+  bottom: 0.125rem;
+  left: calc(var(--from) + (100% - var(--from) - 1.25rem) * var(--at) - 1px);
+  width: 2px;
+  background: var(--zplc-ink);
+  pointer-events: none;
+}
+
+.cursor::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--zplc-ink);
+  content: "";
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+@media (min-width: 997px) and (max-height: 820px) {
+  .run {
+    --tall: clamp(25rem, 100svh - 16.25rem, 37rem);
+  }
+
+  .say {
+    min-height: 4rem;
+    padding-block: 0.25rem;
+  }
+
+  .say p {
+    font-size: 1rem;
+  }
+
+  .chart {
+    padding-block: 0.25rem;
+  }
+
+  .wave {
+    height: 1.375rem;
+  }
+}
+
+@media (max-width: 996px) {
+  .run {
+    --name: 4.25rem;
+  }
+
+  .name > span {
+    display: none;
+  }
+}
+
+/* A phone shows one rung, the one that acts, at a size that can be read. The four rungs of the picture have the same height. */
+@media (max-width: 640px) {
+  .run {
+    --value: 3rem;
+    display: flex;
+    flex-direction: column;
+    margin-inline: calc(-1 * var(--zplc-gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .program {
+    border-right: 0;
+    border-bottom: 1px solid var(--zplc-rule-strong);
+  }
+
+  .rungs {
+    aspect-ratio: calc(var(--ratio) * 4);
+    overflow: hidden;
+  }
+
+  .rungsPicture {
+    transform: translateY(calc((var(--rung) - 1) * -25%));
+  }
+
+  /* the rung says its own number and the plant is there to see: the one bar that stays says what the run is */
+  .program .tag,
+  .plant .tag b {
+    display: none;
+  }
+
+  .view {
+    flex: none;
+    height: 10.5rem;
+    min-height: 0;
+  }
+
+  .say {
+    gap: var(--zplc-space-3);
+    /* room for the longest text, the one with the invitation, so that nothing below it moves during the run */
+    min-height: 7.25rem;
+    padding: 0.5rem var(--zplc-gutter);
+  }
+
+  .say p {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .press {
+    min-width: 8.5rem;
+    padding-inline: 0.5rem;
+  }
+
+  .chart {
+    padding-block: 0.25rem;
+  }
+
+  .wave {
+    height: 1.25rem;
+  }
+
+  .on,
+  .off {
+    font-size: 0.75rem;
+  }
+}

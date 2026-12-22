@@ -1,19 +1,28 @@
 // bun test ./docs/src
 //
-// The texts, the captures and the sections of the landing and the download page as they are composed today. What a visitor must find
-// in them, whatever their composition, is held by tools/docs/check-site-pages.ts on the built site; this file changes with the design.
-import { describe, expect, mock, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// The texts, the run and the sections of the landing and the download page as they are composed today. What a visitor must find in them,
+// whatever their composition, is held by tools/docs/check-site-pages.ts on the built site; this file changes with the design.
+import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
+import { siteCaptures } from '../../../site-captures.js';
+import { over } from '../../texts/over.js';
 import { SYSTEMS } from '../DownloadPage/downloads';
+import { MACHINES } from './machineList.js';
+import { holdOf, isHigh, momentAt, PROGRAM_OF, readRun } from './recordedRun.js';
 
 const dir = new URL('.', import.meta.url).pathname;
-// the texts import a hook that only the Docusaurus bundler resolves
-mock.module('@docusaurus/useDocusaurusContext', () => ({
-  default: () => ({ i18n: { currentLocale: 'en' }, siteConfig: { customFields: { releaseTag: 'v2.1.0' } } }),
-}));
-const { getLandingPageContent, versionLabel } = await import('./content.js');
+const textsDir = join(dir, '../../texts');
+/** Every file of texts, by the code of its language. */
+const texts = Object.fromEntries(
+  await Promise.all(
+    readdirSync(textsDir)
+      .filter((name) => /^[a-z]{2}(-[A-Z]{2})?\.js$/.test(name))
+      .map(async (name) => [name.slice(0, -3), (await import(join(textsDir, name))).default]),
+  ),
+);
 
 /** Every key path of a value, arrays by index, so two languages can be compared shape for shape. */
 function keyPaths(value, prefix = '') {
@@ -22,84 +31,213 @@ function keyPaths(value, prefix = '') {
 }
 
 describe('the texts of the landing and the download page', () => {
-  test('have the same keys in English and Spanish', () => {
-    expect(keyPaths(getLandingPageContent('es'))).toEqual(keyPaths(getLandingPageContent('en')));
+  test('have one file for each language the site publishes, with the same keys', async () => {
+    const { default: config } = await import('../../../docusaurus.config.js');
+    expect(Object.keys(texts).sort()).toEqual([...config.i18n.locales].sort());
+    for (const locale of Object.keys(texts)) expect(keyPaths(texts[locale])).toEqual(keyPaths(texts.en));
   });
 
-  test('fall back to English for a language that has none', () => {
-    expect(getLandingPageContent('xx')).toEqual(getLandingPageContent('en'));
+  test('fall back to English one by one', () => {
+    const base = { a: 'one', b: { c: 'two', d: ['x', 'y'] } };
+    expect(over(base, { b: { c: 'dos', d: ['equis'] } })).toEqual({ a: 'one', b: { c: 'dos', d: ['equis', 'y'] } });
+    expect(over(base, undefined)).toEqual(base);
   });
 
-  test('have a label for every system and format of the download page', () => {
-    for (const locale of ['en', 'es']) {
-      const { systems, formats } = getLandingPageContent(locale).download;
+  test('have a label for every system and format of the download page, and a name and a task for every machine', () => {
+    for (const { downloadPage, machines } of Object.values(texts)) {
       for (const system of SYSTEMS) {
-        expect(systems[system.key]).toBeTruthy();
-        for (const format of system.formats) expect(formats[format]).toBeTruthy();
+        expect(downloadPage.systems[system.key]).toBeTruthy();
+        for (const format of system.formats) expect(downloadPage.formats[format]).toBeTruthy();
       }
+      for (const { id } of MACHINES) expect([machines.names[id], machines.tasks[id]]).toEqual([expect.any(String), expect.any(String)]);
     }
   });
 
   test('take the version from the release tag', () => {
-    for (const locale of ['en', 'es']) expect(getLandingPageContent(locale).hero.whatsNew.title).toContain('{version}');
-    expect(versionLabel('v2.1.0')).toBe('2.1');
-    expect(versionLabel('v2.1.0-rc.1')).toBe('2.1');
+    for (const { inside } of Object.values(texts)) expect([inside.news.title, inside.news.link].join()).toMatch(/\{version\}.*\{version\}/);
+  });
+
+  test('are asked for by no component by the name of a language (SR-23)', () => {
+    const src = join(dir, '../..');
+    const sources = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
+      (name) => /^(components\/(LandingPage|DownloadPage)|pages)\/.*\.js$/.test(name) && !name.endsWith('.test.js'),
+    );
+    expect(sources.length).toBeGreaterThan(5);
+    for (const name of sources)
+      expect({ name, asks: /['"](en|es)['"]/.test(readFileSync(join(src, name), 'utf8')) }).toEqual({ name, asks: false });
   });
 });
 
-// Precondition 3 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): the landing page shows a capture once
-// captures.js lists it, and no picture in its place while its marker stands there.
-const TAKEN = {
-  stEn: 'editors/st-en.png',
-  stEnDark: 'editors/st-en-dark.png',
-  lessonEn: 'learn/lesson-checked-en.png',
-  lessonEnDark: 'learn/lesson-checked-en-dark.png',
-  speedEn: 'landing/plant-at-speed-en.png',
-  motionEn: 'landing/plant-in-motion-en.webp',
+describe('the recorded run', () => {
+  // Start is pressed at the first picture and the box reaches EyeFar at 4 s; the pictures go on to 5 s
+  const recorded = {
+    frames: [0, 1000, 2000, 3000, 4000, 5000],
+    signals: { Start: [[0, 500]], EyeFar: [[4000, 5000]], Run: [[0, 4000]] },
+    end: 5000,
+  };
+
+  test('is shown only when its file says the times and every signal', () => {
+    expect(readRun(recorded)).toBe(recorded);
+    expect(readRun(undefined)).toBeUndefined();
+    expect(readRun({ ...recorded, frames: [0] })).toBeUndefined();
+    expect(readRun({ ...recorded, signals: { ...recorded.signals, Run: [] } })).toBeUndefined();
+  });
+
+  test('says at each picture what is TRUE and what the program does, the last one included', () => {
+    const at = (tell) => recorded.frames.map(tell);
+    expect(at((ms) => isHigh(recorded, 'Run', ms))).toEqual([true, true, true, true, false, false]);
+    expect(at((ms) => isHigh(recorded, 'EyeFar', ms))).toEqual([false, false, false, false, true, true]);
+    expect(at((ms) => momentAt(recorded, ms))).toEqual(['start', 'moving', 'moving', 'moving', 'stopped', 'stopped']);
+    expect(at((ms) => PROGRAM_OF[momentAt(recorded, ms)])).toEqual([0, 1, 1, 1, 2, 2]);
+  });
+
+  test('is played at double speed, and holds the pressed button long enough to be read', () => {
+    const holds = (run) => run.frames.map((_, frame) => holdOf(run, frame));
+    expect(holds(recorded)).toEqual([1500, 500, 500, 500, 500, 0]);
+    // two pictures of the pressed button share the hold
+    expect(holds({ ...recorded, frames: [0, 200, 1000, 4000, 5000] })).toEqual([750, 750, 1500, 500, 0]);
+  });
+});
+
+test('the signals of the gallery are those of the scenes that ship', () => {
+  for (const { id, sensors, commands } of MACHINES) {
+    const map = JSON.parse(readFileSync(join(dir, '../../../../packages/zplc-ide/plant-scenes', id, 'plant-map.json'), 'utf8'));
+    const points = (direction) =>
+      Object.values(map.signals)
+        .filter((signal) => signal.direction === direction)
+        .map((signal) => signal.point.split('.').at(-1))
+        .sort();
+    expect({ id, sensors: [...sensors].sort(), commands: [...commands].sort() }).toEqual({
+      id,
+      sensors: points('sensor'),
+      commands: points('command'),
+    });
+  }
+});
+
+const made = [];
+afterEach(() => made.splice(0).forEach((path) => rmSync(path, { recursive: true, force: true })));
+const tree = (files) => {
+  const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'site-captures-'));
+  made.push(root);
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), content);
+  }
+  return root;
 };
-const PICTURE = /\/img\/(editors|learn\/lesson-checked|landing\/plant-(at-speed|in-motion))/;
 
-describe('the captures of the landing page', () => {
-  test('captures.js holds a marker or an entry for each of them', () => {
-    const text = readFileSync(join(dir, 'captures.js'), 'utf8');
-    // the marker is spelled in two parts, so that the capture check does not take this line for one
-    for (const file of Object.values(TAKEN))
-      expect(text.includes(`${'capture'}-pending: ${file} `) || text.includes(`: '${file}',`)).toBe(true);
+describe('the captures the site has', () => {
+  // the marker is spelled in two parts, so that the capture check does not take this file for one that waits
+  const waiting = { 'src/any/File.js': `// ${'capture'}-pending: learn/lesson-checked-en.png (PUB-003)\n` };
+
+  test('are the files below static/img, without those that a marker of the sources still waits for', () => {
+    const recorded = { frames: [0, 1], signals: {} };
+    const root = tree({
+      ...waiting,
+      'static/img/landing/run/plant-light-00.webp': 'x',
+      'static/img/landing/run/run.json': JSON.stringify(recorded),
+      'static/img/learn/lesson-checked-en.png': 'an old one',
+    });
+    expect(siteCaptures(root)).toEqual({ files: ['landing/run/plant-light-00.webp'], run: recorded });
   });
 
-  test('a picture is in the content only once it is taken, a light and dark pair only when both are', () => {
-    const pending = getLandingPageContent('en', {});
-    expect(pending.hero.plantMotion).toBeNull();
-    expect(pending.languages.items.map((item) => item.shot)).toEqual([undefined, undefined, undefined, undefined, undefined]);
-    expect([pending.learn.shot, pending.debug.shot]).toEqual([undefined, undefined]);
+  test('are those of the preview folder too, which stand for the pending ones', () => {
+    const root = tree({ ...waiting, 'preview/img/learn/lesson-checked-en.png': 'provisional' });
+    expect(siteCaptures(root, join(root, 'preview'))).toEqual({ files: ['learn/lesson-checked-en.png'], run: undefined });
+  });
+});
 
-    const taken = getLandingPageContent('en', TAKEN);
-    expect(taken.hero.plantMotion).toBe('landing/plant-in-motion-en.webp');
-    expect(taken.languages.items[0].shot).toEqual({ light: 'editors/st-en.png', dark: 'editors/st-en-dark.png' });
-    expect(taken.languages.items[1].shot).toBeUndefined();
-    expect(taken.learn.shot).toEqual({ light: 'learn/lesson-checked-en.png', dark: 'learn/lesson-checked-en-dark.png' });
-    expect(taken.debug.shot).toBe('landing/plant-at-speed-en.png');
-    // the Spanish page shows the Spanish pictures only
-    expect(getLandingPageContent('es', TAKEN).debug.shot).toBeUndefined();
-    expect(getLandingPageContent('en', { lessonEn: 'learn/lesson-checked-en.png' }).learn.shot).toBeUndefined();
+describe('the sections', async () => {
+  // React of the site, from its own folder: the sections resolve it there
+  const fromSite = (module) => import(join(dir, '../../../node_modules', module));
+  const React = await fromSite('react/index.js');
+  const none = { files: [], run: undefined };
+  const site = { captures: none, locale: 'es' };
+  mock.module('@docusaurus/useDocusaurusContext', () => ({
+    default: () => ({
+      i18n: { currentLocale: site.locale, defaultLocale: 'en', locales: ['en', 'es'], localeConfigs: { en: {}, es: {} } },
+      siteConfig: { baseUrl: '/', customFields: { releaseTag: 'v2.1.0', captures: site.captures } },
+    }),
+  }));
+  mock.module('@docusaurus/Link', () => ({
+    default: ({ to, children, ...rest }) => React.createElement('a', { href: to, ...rest }, children),
+  }));
+  mock.module('@docusaurus/useBaseUrl', () => ({ default: (path) => path, useBaseUrlUtils: () => ({ withBaseUrl: (path) => path }) }));
+  mock.module('@docusaurus/useBrokenLinks', () => ({ default: () => ({ collectAnchor: () => {} }) }));
+  mock.module('@docusaurus/router', () => ({ useLocation: () => ({ pathname: '/' }) }));
+  mock.module('@theme/ThemedImage', () => ({
+    default: ({ sources, ...rest }) =>
+      ['light', 'dark'].map((theme) => React.createElement('img', { key: theme, 'data-look': theme, src: sources[theme], ...rest })),
+  }));
+  mock.module(join(textsDir, 'index.js'), () => ({ useTexts: () => texts[site.locale] ?? texts.en }));
+  for (const name of readdirSync(dir).filter((file) => file.endsWith('.module.css')))
+    mock.module(join(dir, name), () => ({ default: new Proxy({}, { get: (_, key) => String(key) }) }));
+  const { renderToStaticMarkup } = await fromSite('react-dom/server.node.js');
+  const render = async (name, captures = none, locale = 'es') => {
+    Object.assign(site, { captures, locale });
+    return renderToStaticMarkup(React.createElement((await import(join(dir, `${name}.js`))).default));
+  };
+  const frames = Array.from({ length: 24 }, (_, index) => `landing/run/plant-light-${String(index).padStart(2, '0')}.webp`);
+  const program = [0, 1, 2].map((state) => `landing/run/program-light-en-${state}.webp`);
+  const run = {
+    frames: frames.map((_, index) => index * 200),
+    signals: { Start: [[0, 200]], EyeFar: [[4000, 4600]], Run: [[0, 4000]] },
+    end: 4600,
+  };
+  const whole = { files: [...frames, ...program], run };
+
+  const still = { files: ['en', 'es'].map((language) => `landing/plant-belt-to-sensor-${language}.png`), run: undefined };
+
+  test('the first screen shows the run once every picture of it is there, and a still of the machine until then', async () => {
+    const pending = await render('Hero', still);
+    expect(pending).toContain('/img/landing/plant-belt-to-sensor-es.png');
+    expect(pending).not.toContain('landing/run/');
+    expect(await render('Hero', { files: frames, run })).not.toContain('landing/run/');
+    expect(await render('Hero', { ...whole, run: undefined })).not.toContain('landing/run/');
+    // the first picture, in the language that has one, in the light look while the dark one is missing
+    const html = await render('Hero', whole);
+    expect(html).toContain('data-look="dark" src="/img/landing/run/plant-light-00.webp"');
+    expect(html).toContain('data-look="light" src="/img/landing/run/program-light-en-0.webp"');
+    expect(html).not.toContain('plant-belt-to-sensor');
   });
 
-  test('the sections render the pictures once taken, and no picture while they are pending', async () => {
-    // React of the site, from its own folder: the sections resolve it there
-    const fromSite = (module) => import(join(dir, '../../../node_modules', module));
-    const React = await fromSite('react/index.js');
-    mock.module('@docusaurus/Link', () => ({ default: ({ to, children }) => React.createElement('a', { href: to }, children) }));
-    mock.module('@docusaurus/useBaseUrl', () => ({ default: (path) => path }));
-    mock.module(join(dir, 'LandingPage.module.css'), () => ({ default: new Proxy({}, { get: (_, key) => String(key) }) }));
-    const { renderToStaticMarkup } = await fromSite('react-dom/server.node.js');
-    const sections = await Promise.all(['Hero', 'Languages', 'Learn', 'Debug'].map((name) => import(join(dir, `${name}.js`))));
-    const render = (captured) =>
-      sections.map(({ default: Section }) => renderToStaticMarkup(React.createElement(Section, { captured }))).join('\n');
-    const pending = render({});
-    expect(pending).not.toMatch(PICTURE);
-    expect(pending).toContain('/img/landing/plant-belt-to-sensor-en.png');
-    const taken = render(TAKEN);
-    for (const file of Object.values(TAKEN)) expect(taken).toContain(`src="/img/${file}"`);
-    expect(taken).not.toContain('/img/landing/plant-belt-to-sensor-en.png');
+  test('the first screen leads to the download, the course and the first board', async () => {
+    const html = await render('Hero');
+    for (const to of ['/download', '/docs/learn/lessons/first-blink-simulation', '/docs/tutorials/first-board'])
+      expect(html).toContain(`href="${to}"`);
+  });
+
+  test('the run asks a screen reader to say nothing until the visitor starts it', async () => {
+    expect((await render('Hero', whole)).match(/aria-live="[^"]*"/g)).toEqual(['aria-live="off"']);
+  });
+
+  test('the chart has six steps, each once, and every step ends in a transition', async () => {
+    for (const locale of ['en', 'es']) {
+      const html = await render('Steps', none, locale);
+      const marks = [...html.matchAll(/data-(step|transition|line)="([^"]*)"/g)].map(([, kind, value]) => (kind === 'step' ? value : kind));
+      expect(marks).toEqual([
+        ...['0', 'transition', '1', 'transition', '2', 'transition', '3'],
+        // the divergence: one line, in each branch a transition, its step and the transition out of it, and the line that joins them
+        ...['line', 'transition', '4', 'transition', 'transition', '5', 'transition', 'line'],
+      ]);
+    }
+  });
+
+  test('a section is whole without its captures, and shows them once they are there', async () => {
+    const having = (...files) => ({ files, run: undefined });
+    expect(await render('Steps')).not.toContain('<img');
+    expect(await render('Steps', having('learn/lesson-checked-es.png'))).toContain('src="/img/learn/lesson-checked-es.png"');
+    // a language without its capture shows the English one
+    expect(await render('Steps', having('learn/lesson-checked-en.png'))).toContain('src="/img/learn/lesson-checked-en.png"');
+    const bare = await render('Machines');
+    expect(bare).not.toContain('<img');
+    for (const { id } of MACHINES) expect(bare).toContain(`value="${id}"`);
+    const machine = `plant/scenes/${MACHINES[0].id}`;
+    // the dark page shows the light picture while it has no other
+    expect(await render('Machines', having(`${machine}.webp`))).toContain(`data-look="dark" src="/img/${machine}.webp"`);
+    const both = await render('Machines', having(`${machine}.webp`, `${machine}-dark.webp`, `${machine}-small.webp`));
+    expect(both).toContain(`data-look="dark" src="/img/${machine}-dark.webp"`);
+    expect(both).toContain(`src="/img/${machine}-small.webp"`);
   });
 });

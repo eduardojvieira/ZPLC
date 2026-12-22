@@ -1,107 +1,30 @@
-import { useRef, useState } from 'react';
-import Link from '@docusaurus/Link';
-import useBaseUrl from '@docusaurus/useBaseUrl';
-import styles from './LandingPage.module.css';
-import { keepStandard, useLandingPageContent, withCode } from './content';
-import { nextTab } from './tabs';
+import { useLocation } from '@docusaurus/router';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import styles from './Languages.module.css';
 
-// The capture of the editor in the theme of the page (the dark one is the editor in its dark theme), once captures.js lists both.
-function EditorShot({ item }) {
-  const base = useBaseUrl('/img/');
-  return ['light', 'dark'].map((theme) => (
-    <img
-      key={theme}
-      className={`zplc-${theme}-only`}
-      src={`${base}${item.shot[theme]}`}
-      alt={item.alt}
-      width="1366"
-      height="768"
-      loading="lazy"
-      decoding="async"
-    />
-  ));
-}
-
-function Panel({ item, selected }) {
+/**
+ * The languages of this page, for a phone: the navigation bar keeps them inside its menu there, and SR-23 wants them on the first screen.
+ * Above 996 px the bar shows them and this list is hidden.
+ */
+export default function Languages({ label }) {
+  const { i18n, siteConfig } = useDocusaurusContext();
+  // the default language is at the root of the site and each other one below its code
+  const folder = (locale) => (locale === i18n.defaultLocale ? '' : `${locale}/`);
+  const page = useLocation().pathname.slice(siteConfig.baseUrl.length);
+  const root = siteConfig.baseUrl.slice(0, siteConfig.baseUrl.length - folder(i18n.currentLocale).length);
   return (
-    <div
-      role="tabpanel"
-      id={`language-panel-${item.id}`}
-      aria-labelledby={`language-tab-${item.id}`}
-      hidden={!selected}
-      className={styles.panel}
-    >
-      <figure className={styles.panelFigure}>
-        {item.shot && <EditorShot item={item} />}
-        <figcaption className={styles.panelCaption}>
-          <p>{item.text}</p>
-          <Link to={item.to}>{item.reference}</Link>
-        </figcaption>
-      </figure>
-    </div>
-  );
-}
-
-// The five languages: a tab per language with what its editor does and its capture once taken (captures.js), then what every
-// editor offers.
-export default function Languages({ captured } = {}) {
-  const { languages } = useLandingPageContent(captured);
-  const [active, setActive] = useState(0);
-  const tabs = useRef([]);
-  const items = languages.items;
-
-  const onKeyDown = (event) => {
-    const next = nextTab(event.key, active, items.length);
-    if (next === undefined) return;
-    event.preventDefault();
-    setActive(next);
-    tabs.current[next]?.focus();
-  };
-
-  return (
-    <section className={styles.section} aria-labelledby="languages-title">
-      <div className={styles.wrap}>
-        <h2 id="languages-title" className={styles.sectionTitle}>
-          {keepStandard(languages.title)}
-        </h2>
-        <p className={styles.sectionLead}>{withCode(languages.lead)}</p>
-
-        <div className={styles.languageLayout}>
-          <div role="tablist" aria-label={languages.tabsLabel} className={styles.tablist} onKeyDown={onKeyDown}>
-            {items.map((item, index) => (
-              <button
-                key={item.id}
-                ref={(element) => {
-                  tabs.current[index] = element;
-                }}
-                type="button"
-                role="tab"
-                id={`language-tab-${item.id}`}
-                aria-controls={`language-panel-${item.id}`}
-                aria-selected={index === active}
-                tabIndex={index === active ? 0 : -1}
-                className={styles.tab}
-                onClick={() => setActive(index)}
-              >
-                <span className={styles.tabCode}>{item.code}</span>
-                <span className={styles.tabName}>{item.name}</span>
-              </button>
-            ))}
-          </div>
-          {items.map((item, index) => (
-            <Panel key={item.id} item={item} selected={index === active} />
-          ))}
-        </div>
-
-        <dl className={styles.editorFeatures}>
-          {languages.features.map((feature) => (
-            <div key={feature.title}>
-              <dt>{feature.title}</dt>
-              <dd>{feature.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
+    <nav className={styles.languages} aria-label={label}>
+      {i18n.locales.map((locale) => (
+        <a
+          key={locale}
+          href={`${root}${folder(locale)}${page}`}
+          lang={locale}
+          hrefLang={locale}
+          aria-current={locale === i18n.currentLocale ? 'true' : undefined}
+        >
+          {i18n.localeConfigs[locale].label}
+        </a>
+      ))}
+    </nav>
   );
 }
