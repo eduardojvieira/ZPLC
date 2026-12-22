@@ -141,11 +141,11 @@ PAGE_LINK = re.compile(r"\]\(([^)\s#:]+\.mdx?)[#)\s]")
 
 
 def linked_pages(name: str, lines: list[str]) -> set[str]:
-    """The pages that a page links by their file (`[text](../folder/page.md#heading)`), outside code.
+    """The pages that a page links by their file (`[text](../folder/page.md#heading)`), outside code and comments.
 
     ponytail: a link written as an address (`/docs/...`) or in JSX is not followed; resolve slugs here if a page is reached only so.
     """
-    found: set[str] = set()
+    prose: list[str] = []
     fence = ""
     for line in lines:
         marker = FENCE.match(line)
@@ -155,9 +155,9 @@ def linked_pages(name: str, lines: list[str]) -> set[str]:
         elif marker:
             fence = marker.group(1)
         else:
-            for target in PAGE_LINK.findall(re.sub(r"`[^`]*`", "", line)):
-                found.add(posixpath.normpath(posixpath.join(posixpath.dirname(name), target)))
-    return found
+            prose.append(re.sub(r"`[^`]*`", "", line))
+    shown = re.sub(r"\{/\*.*?\*/\}|<!--.*?-->", "", "\n".join(prose), flags=re.DOTALL)
+    return {posixpath.normpath(posixpath.join(posixpath.dirname(name), target)) for target in PAGE_LINK.findall(shown)}
 
 
 def check_sidebar(root: Path) -> list[str]:
@@ -170,7 +170,7 @@ def check_sidebar(root: Path) -> list[str]:
         published = {name: page for name, page in read.items() if page[0].get("draft") != "true"}
         outside: dict[str, str] = {}
         for name, (meta, _) in published.items():
-            if meta.get("unlisted") == "true":
+            if re.match(r"true\b", meta.get("unlisted", ""), re.IGNORECASE):  # YAML reads True and TRUE as true
                 errors.append(f"{prefix}{name}: `unlisted: true` hides the page from search engines and shows a warning: remove it")
             folder = Path(name).parent.as_posix()
             doc_id = meta.get("id") or Path(name).stem

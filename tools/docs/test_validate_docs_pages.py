@@ -149,10 +149,20 @@ class DocsPageValidatorTests(unittest.TestCase):
         self.assertEqual([error.split(": ")[0] for error in errors], ["es:guide/out.md"])
 
     def test_an_unlisted_page_fails_even_when_it_is_in_the_sidebar(self) -> None:
-        pages = {"guide/index.md": GOOD, "guide/second.md": "---\nunlisted: true\n---\n\nHidden from search engines.\n"}
-        errors = self.run_validator(pages)
-        self.assertEqual(len(errors), 1, errors)
-        self.assertIn("unlisted", errors[0])
+        # every spelling that YAML reads as true
+        for value in ("true", "True", "TRUE", "true # for now"):
+            with self.subTest(value):
+                pages = {"guide/index.md": GOOD, "guide/second.md": f"---\nunlisted: {value}\n---\n\nHidden from search engines.\n"}
+                errors = self.run_validator(pages)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("unlisted", errors[0])
+
+    def test_a_link_inside_a_comment_leads_nowhere(self) -> None:
+        for comment in ("{/* [Out](./out.md) */}", "{/* a note\n[Out](./out.md)\n*/}", "<!-- [Out](./out.md) -->"):
+            with self.subTest(comment):
+                pages = {"guide/index.md": f"# Title\n\n{comment}\n\nDone.\n", "guide/second.md": GOOD, "guide/out.md": self.OUTSIDE}
+                errors = self.run_validator(pages)
+                self.assertEqual([error.split(":")[0] for error in errors], ["guide/out.md"])
 
     # Rule 3: English and Spanish pairs have the same shape.
 
