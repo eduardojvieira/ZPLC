@@ -10,8 +10,8 @@ import { encodePng } from '../ux/regionCause';
 import type { ShotSpec } from './shots';
 import { REDUCED_SCENES, SHAPES, UXV_3D_AREA, onlyShots, runUxvSet, sceneHold, uxvShots } from './uxvSet';
 
-/** A 1 by 1 PNG, what the stubbed renderer returns for every frame. */
-const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+/** What the stubbed renderer returns for every frame: a box on the floor, since a frame with nothing on it is now a render failure. */
+const DRAWN = `data:image/png;base64,${frame(30, 20, 150, 70).toString('base64')}`;
 
 const cacheFolder = () => {
   const root = join(mkdtempSync(join(tmpdir(), 'uxv-3d-')), '.cache');
@@ -78,7 +78,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     const { captures } = await runUxvSet(
       SCENE_INDEX.map((scene) => scene.id),
       join(cacheFolder(), '3d'),
-      async () => DOT,
+      async () => DRAWN,
       undefined,
       onlyShots(undefined, ['lamp-red', 'red-and-blue']),
     );
@@ -86,9 +86,9 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
   });
 
   test('a run that selects no frame fails and says so', async () => {
-    await expect(runUxvSet(['timed-tank'], join(cacheFolder(), '3d'), async () => DOT, undefined, onlyShots([[800, 600]]))).rejects.toThrow(
-      /no frame of the 3D set/,
-    );
+    await expect(
+      runUxvSet(['timed-tank'], join(cacheFolder(), '3d'), async () => DRAWN, undefined, onlyShots([[800, 600]])),
+    ).rejects.toThrow(/no frame of the 3D set/);
   });
 
   test('XR-21 a run can be restricted to some of its shots, and draws only those', async () => {
@@ -96,7 +96,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     const { captures } = await runUxvSet(
       ['colour-separation', 'timed-tank'],
       join(cacheFolder(), '3d'),
-      async (spec) => (asked.push(`${spec.scene} ${spec.width}x${spec.height} ${spec.mode}`), DOT),
+      async (spec) => (asked.push(`${spec.scene} ${spec.width}x${spec.height} ${spec.mode}`), DRAWN),
       undefined,
       (shot) => shot.spec.width === 1280,
     );
@@ -119,7 +119,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
     await runUxvSet(scenes, out, async (spec) => {
       asked.push(spec);
       if (spec.scene === 'timed-tank' && spec.width === 480) throw new Error('the stage did not open');
-      return DOT;
+      return DRAWN;
     });
     expect(asked).toHaveLength(3 * 3 + 2 * 5);
     const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as {
@@ -146,7 +146,7 @@ describe('the 3D set of D-36 (UXV-002, UXV-003)', () => {
   });
 
   test('UXV-003 the run refuses an output folder outside a .cache folder', async () => {
-    await expect(runUxvSet(['belt-to-sensor'], join(import.meta.dir, 'not-a-cache', '3d'), async () => DOT)).rejects.toThrow(
+    await expect(runUxvSet(['belt-to-sensor'], join(import.meta.dir, 'not-a-cache', '3d'), async () => DRAWN)).rejects.toThrow(
       /inside a .cache folder/,
     );
   });
@@ -189,5 +189,16 @@ describe('UXV-004 on the 3D set (XR-20): the opening camera holds the scene whol
     const merged = join(out, '..', 'merged');
     mergeRuns([out], merged);
     expect(readFileSync(join(merged, 'defects.md'), 'utf8')).toContain('scene-framing');
+  });
+
+  test('UXV-004 a uniform frame is a render failure of its scene: not a capture, and the run goes on', async () => {
+    const out = join(cacheFolder(), '3d');
+    const { captures, failed } = await runUxvSet(['timed-tank'], out, async (spec) =>
+      dataUrl(spec.width === 480 ? frame(-1, -1, -1, -1) : frame(30, 20, 150, 70)),
+    );
+    expect(failed).toEqual([{ surface: 'plant3d.timed-tank', reason: '480x640-light-medium: the frame is uniform: nothing was drawn' }]);
+    expect(captures.map((capture) => capture.condition)).toEqual(['1280x720-light-medium', '1920x1080-light-medium']);
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as { unreached: unknown[] };
+    expect(manifest.unreached).toEqual(failed);
   });
 });
