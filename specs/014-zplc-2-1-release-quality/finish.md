@@ -220,6 +220,8 @@ For each branch:
    it does>)`, push, `git branch -r --contains`, the logbook line, the row of `scope.md`.
 5. A failed check: no merge; the step and its message are written down; the next branch is taken.
 
+**Exception (P3): a journey that fails the same way on the integration head without the branch is recorded for WP3 and does not hold the branch.**
+
 What each branch still needs before its gate:
 
 - #10: classify CodeRabbit's journey 58 finding. Run each of the four scripts that are not journeys and now wait for the
@@ -300,10 +302,8 @@ Preconditions of `cut-plan.md` section 3, all four, and WP2 to WP5 done.
 
 ### WP7. After the owner's rehearsal
 
-Steps 3, 4, 6, 7 and 8 of `cut-plan.md`, as written there: the journeys on the rehearsal installers; UXV-009 (whole in
-development on C, and every step of journeys 1, 3, 4 and 5 on the installers, en and es); the capture run from a clean
-checkout of C; the docs commit D; `bun tools/ci/release/check-cut.ts --candidate <C> --docs <D>`. Then stop for the
-owner's steps 5, 9 and 10. After the tag: the agent's half of step 11.
+The agent does steps 3 and 4 and stops for the owner's signature (step 5). Only after it, steps 6, 7 and 8; then it
+stops for the owner's steps 9 and 10. After the tag: the agent's half of step 11.
 
 ## 6. Fronts
 
