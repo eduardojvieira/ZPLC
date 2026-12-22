@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 
 const dom = await setupDom();
@@ -7,9 +7,11 @@ const { StrictMode } = await import('react');
 const { PlantCanvas } = await import('./PlantCanvas');
 const { createSceneEditor } = await import('../editor/model');
 const { createCatalogue } = await import('../core/catalogue');
-import type { PartDefinition, PlantSceneFile, ScenePart } from '../contracts';
+const { FRAME_BUDGET_MS, PLANT_QUALITY_STORAGE_KEY } = await import('../view/quality');
+import type { PartDefinition, PlantSceneFile, PlantSnapshot, ScenePart } from '../contracts';
 import type { PlantEngine } from './loadPlantEngine';
-import type { PlantRenderer } from '../view/renderer';
+import type { PlantRenderer, RendererOptions } from '../view/renderer';
+import type { QualityLevel } from '../view/quality';
 import type { SnapshotFeed } from './usePlantSession';
 
 const conveyor: PartDefinition = {
@@ -74,6 +76,111 @@ function rig() {
 }
 // Pointer position as a canvas pixel; (50, 50) is the centre.
 const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1 });
+
+describe('PL-01 the automatic quality of the 3D canvas', () => {
+  const GPU = { webgl2: true, rendererString: 'AMD Radeon Graphics', maxTextureSize: 16384 };
+  /** A canvas of 800 by 450 on a machine that draws a frame of each level in `cost` ms. */
+  const open = async (name: string, cost: Record<QualityLevel, number>, quality?: QualityLevel) => {
+    const seen = { options: [] as RendererOptions[], levels: [] as QualityLevel[], sizes: [] as number[][], failures: [] as unknown[] };
+    const state = { level: 'low' as QualityLevel, measured: 0, p5: 60, scans: 0 };
+    const snapshot = { timeMs: 0, scans: 0, parts: [], items: [], facts: {} } as PlantSnapshot;
+    const fake = {
+      webgl2: true,
+      gpu: () => GPU,
+      setSnapshot: () => undefined,
+      setQuality: (level: QualityLevel) => {
+        state.level = level;
+        seen.levels.push(level);
+      },
+      measureFrame: () => ((state.measured += 1), cost[state.level]),
+      onContext: () => () => undefined,
+      fps: () => ({ current: state.p5, p5: state.p5 }),
+      resize: (width: number, height: number) => void seen.sizes.push([width, height]),
+      dispose: () => undefined,
+    } as unknown as PlantRenderer;
+    const engine = {
+      loadRenderer: async (_canvas: unknown, _scene: unknown, options: RendererOptions) => {
+        seen.options.push(options);
+        state.level = options.quality ?? options.initialQuality!(GPU);
+        return fake;
+      },
+    } as unknown as PlantEngine;
+    const feed: SnapshotFeed = { latest: () => snapshot, subscribe: () => () => undefined, count: () => (state.scans += 60) };
+    const named = { ...scene, name };
+    const element = (chosen: QualityLevel | undefined) => (
+      <PlantCanvas
+        engine={engine}
+        scene={named}
+        feed={feed}
+        visible
+        quality={chosen}
+        display={{ mode: 'light', reducedMotion: false }}
+        label="canvas"
+        timing={{ lostMs: 40, slowMs: 60, sampleMs: 20 }}
+        onRenderer={() => undefined}
+        onFailure={(failure) => void seen.failures.push(failure)}
+      />
+    );
+    const view = dom.render(element(quality));
+    await dom.settle();
+    return { ...seen, state, choose: (next: QualityLevel | undefined) => view.rerender(element(next)) };
+  };
+  const kept = () =>
+    (JSON.parse(localStorage.getItem(PLANT_QUALITY_STORAGE_KEY) ?? '{"scenes":[]}') as { scenes: { scene: string; level: string }[] })
+      .scenes;
+  const FAST = { low: 2, medium: 4, high: 6 };
+  const size = { width: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'), height: null as unknown };
+  beforeEach(() => {
+    localStorage.removeItem(PLANT_QUALITY_STORAGE_KEY);
+    size.height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 800 });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 450 });
+  });
+  afterEach(() => {
+    for (const [name, was] of [
+      ['clientWidth', size.width],
+      ['clientHeight', size.height],
+    ] as const)
+      if (was) Object.defineProperty(HTMLElement.prototype, name, was as PropertyDescriptor);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+  });
+
+  it('a renderer that arrives draws at the size the canvas has, is measured there, and the result is kept', async () => {
+    const v = await open('Measured', { ...FAST, high: FRAME_BUDGET_MS * 2 });
+    expect(v.options[0]).not.toHaveProperty('quality');
+    expect(v.sizes).toEqual([[800, 450]]);
+    await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: 'Measured', level: 'medium' }]), { timeout: 5000 });
+    expect(v.levels).toEqual(['medium']);
+    expect(v.failures).toEqual([]);
+  });
+
+  it('a level chosen in Preferences is not measured; Automatic chosen while the view is open is, at once', async () => {
+    const v = await open('Chosen', FAST, 'low');
+    expect(v.options[0]).toMatchObject({ quality: 'low' });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect([v.state.measured, v.levels, kept()]).toEqual([0, [], []]);
+    v.choose(undefined);
+    await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: 'Chosen', level: 'high' }]), { timeout: 5000 });
+    expect(v.levels).toEqual(['high']);
+  });
+
+  it('VIS-006 too slow while running steps down a level at a time, and the schematic is offered only at low', async () => {
+    const v = await open('Slow', FAST);
+    await dom.waitFor(() => expect(kept()).toHaveLength(1), { timeout: 5000 });
+    v.state.p5 = 12;
+    await dom.waitFor(() => expect(v.levels).toEqual(['medium']));
+    expect(v.failures).toEqual([]);
+    await dom.waitFor(() => expect(v.failures).toContainEqual({ kind: 'slow' }));
+    expect(v.levels).toEqual(['medium', 'low']);
+  });
+
+  it('VIS-006 a level chosen in Preferences is never stepped down: the schematic is offered', async () => {
+    const v = await open('Chosen and slow', FAST, 'high');
+    v.state.p5 = 12;
+    await dom.waitFor(() => expect(v.failures).toContainEqual({ kind: 'slow' }));
+    expect(v.levels).toEqual([]);
+  });
+});
 
 describe('the renderer of the 3D canvas', () => {
   it('VIS-006 a renderer that arrives after the view was closed is disposed, and nobody is told of it', async () => {

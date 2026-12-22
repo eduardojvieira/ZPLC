@@ -58,10 +58,157 @@ export interface GpuProbe {
   maxTextureSize: number;
 }
 
-const INTEGRATED = /Radeon.*Graphics|Intel|UHD|Iris|Apple M|llvmpipe|SwiftShader/i;
+const SOFTWARE = /llvmpipe|softpipe|SwiftShader|Microsoft Basic Render|Apple Software Renderer/i;
 
-/** First-run choice: integrated or software GPUs start at low, an unknown GPU never above medium. */
-export function chooseInitialQuality(probe: GpuProbe): QualityLevel {
-  if (!probe.webgl2 || probe.maxTextureSize < 4096) return 'low';
-  return INTEGRATED.test(probe.rendererString) ? 'low' : 'medium';
+/** What the name of the graphics decides (PL-01): a software renderer draws the low level, and a real GPU is measured. */
+export function chooseInitialQuality(probe: GpuProbe): QualityLevel | 'measure' {
+  return !probe.webgl2 || probe.maxTextureSize < 4096 || SOFTWARE.test(probe.rendererString) ? 'low' : 'measure';
+}
+
+/**
+ * The most a measured frame may cost, in ms, for its level to pass (PL-01).
+ *
+ * What is measured is the view alone: handing the snapshot over, drawing, and waiting for the GPU. The rest of a real frame is not in
+ * it: the plant step, the compositor that puts the canvas on the screen, and the interface around it. So the bar is not the 16.7 ms of
+ * 60 frames per second but 12, which leaves 4.7 ms for them. The plant step takes 0.35 ms of that in the largest shipped scene (3.3
+ * steps of 5 ms in a frame, 0.10 ms each at the slowest 5 %: evidence/bench-linux-x64.json of spec 012); the other 4.3 are an allowance
+ * for the compositor and the interface, which nobody has measured. A scene that needs more (the stress scene steps for 5.9 ms) is what
+ * the step-down while running is for.
+ */
+export const FRAME_BUDGET_MS = 12;
+/** Measured frames per level, and how many of them may be over the budget: the slowest 5 % is judged by its fastest frame. */
+const FRAMES = 60;
+const SLOW_ALLOWED = 2;
+/** Frames that are drawn and not judged: shaders compile, textures upload and an idle GPU raises its clocks. */
+const WARMUP_MS = 250;
+const WARMUP_FRAMES = 2;
+/** Time drawing in one animation frame: half of it at 60 Hz, so typing in the editor beside the view stays smooth. */
+const BATCH_MS = 8;
+
+export interface QualityPort {
+  /** Changes the level; the canvas is empty until the next `draw`. */
+  setLevel(level: QualityLevel): void;
+  /** Draws one frame and gives its cost in ms, the GPU's work included; null when the graphics context is lost. */
+  draw(): number | null;
+  /** Waits for the next animation frame; false when the view can no longer be measured. */
+  nextFrame(): Promise<boolean>;
+}
+
+/**
+ * The highest level, from `from` down, that the machine draws within the budget; undefined when the view went away first. `from` is the
+ * level the view already draws. Low is the floor and is never measured.
+ */
+export async function measureQuality(port: QualityPort, from: QualityLevel): Promise<QualityLevel | undefined> {
+  for (let at = qualityLevels.indexOf(from); at > 0; at--) {
+    const passed = await passes(port);
+    if (passed === undefined) return undefined;
+    if (passed) return qualityLevels[at];
+    // In one go: a cleared canvas must never reach the screen.
+    port.setLevel(qualityLevels[at - 1]!);
+    port.draw();
+  }
+  return 'low';
+}
+
+async function passes(port: QualityPort): Promise<boolean | undefined> {
+  let warmedMs = 0;
+  let warmed = 0;
+  let judged = 0;
+  let slow = 0;
+  while (await port.nextFrame()) {
+    for (let spent = 0; spent < BATCH_MS;) {
+      const ms = port.draw();
+      if (ms === null) return undefined;
+      spent += ms;
+      if (warmed < WARMUP_FRAMES || warmedMs < WARMUP_MS) {
+        warmed += 1;
+        warmedMs += ms;
+        continue;
+      }
+      judged += 1;
+      if (ms > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
+      if (judged === FRAMES) return true;
+    }
+  }
+  return undefined;
+}
+
+/** What a frame has to draw: pixels of the drawing buffer at the high level, and parts of the scene. */
+export interface DrawLoad {
+  pixels: number;
+  parts: number;
+}
+
+export interface KeptQuality extends DrawLoad {
+  /** The name of the scene. */
+  scene: string;
+  level: QualityLevel;
+}
+
+/** How much heavier than the measured one a view may be, and how much lighter, before the kept level stops holding. */
+const HEAVIER = 1.25;
+const LIGHTER = 0.5;
+
+/** The level a new measure starts from, or null while the kept result holds. */
+export function measureFrom(kept: KeptQuality | undefined, now: DrawLoad): QualityLevel | null {
+  if (!kept) return 'high';
+  // A heavier view cannot do better, so it is measured from the kept level down; at low there is nothing lower to find.
+  if (now.pixels > kept.pixels * HEAVIER || now.parts > kept.parts * HEAVIER) return kept.level === 'low' ? null : kept.level;
+  if (kept.level !== 'high' && now.pixels < kept.pixels * LIGHTER) return 'high';
+  return null;
+}
+
+export const PLANT_QUALITY_STORAGE_KEY = 'zplc-ide-plant-quality';
+
+/** Raise it with every change to what a level draws that changes its cost: the results measured on the old look are thrown away. */
+export const LOOK_REVISION = 1;
+
+/** What a kept result is true for: these graphics, this version of Studio, this look. */
+export const machineKey = (gpu: string, version: string, look = LOOK_REVISION): string => `${gpu}|${version}|${look}`;
+
+type QualityStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+const isKept = (value: unknown): value is KeptQuality => {
+  const v = value as KeptQuality | null;
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    typeof v.scene === 'string' &&
+    qualityLevels.includes(v.level) &&
+    Number.isFinite(v.pixels) &&
+    Number.isFinite(v.parts)
+  );
+};
+
+/** The results kept for this machine, the newest last; none when they are another machine's or cannot be read. */
+export function keptQualities(storage: QualityStorage | undefined, machine: string): KeptQuality[] {
+  try {
+    const stored = JSON.parse(storage?.getItem(PLANT_QUALITY_STORAGE_KEY) ?? 'null') as { machine?: unknown; scenes?: unknown } | null;
+    return stored?.machine === machine && Array.isArray(stored.scenes) ? stored.scenes.filter(isKept) : [];
+  } catch {
+    return [];
+  }
+}
+
+function store(storage: QualityStorage | undefined, machine: string, scenes: KeptQuality[]): void {
+  try {
+    storage?.setItem(PLANT_QUALITY_STORAGE_KEY, JSON.stringify({ machine, scenes }));
+  } catch {
+    // Not kept: the next open measures again.
+  }
+}
+
+const MAX_KEPT = 64;
+
+export function keepQuality(storage: QualityStorage | undefined, machine: string, result: KeptQuality): void {
+  const others = keptQualities(storage, machine).filter((entry) => entry.scene !== result.scene);
+  store(storage, machine, [...others, result].slice(-MAX_KEPT));
+}
+
+export function forgetQuality(storage: QualityStorage | undefined, machine: string, scene: string): void {
+  store(
+    storage,
+    machine,
+    keptQualities(storage, machine).filter((entry) => entry.scene !== scene),
+  );
 }

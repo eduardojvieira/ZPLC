@@ -29,7 +29,7 @@ import {
 import { epoxyFloor, partColour, roleLook, type Role, type Skin } from './look';
 import { controlStation } from './controlStations';
 import { partModel, sensorMount, type Piece, type PieceShape, type Section } from './models';
-import { chooseInitialQuality, lookFor, qualitySettings, type Look, type QualityLevel } from './quality';
+import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { MAP_NAMES, textureUrl, TILE_M, type MapName } from './textures';
 
 type Three = typeof THREE_NS;
@@ -75,6 +75,10 @@ export interface PlantRenderer {
   zoom(factor: number): void;
   onContext(listener: (event: ContextEvent) => void): () => void;
   fps(): { current: number; p5: number };
+  /** Draws `snapshot` now and gives what it cost in ms, the GPU's work included; null while the context is lost (PL-01). */
+  measureFrame?(snapshot: PlantSnapshot): number | null;
+  /** The graphics it draws on. */
+  gpu?(): GpuProbe;
   resize(width: number, height: number): void;
   dispose(): void;
 }
@@ -83,6 +87,8 @@ export interface RendererOptions {
   /** Aborted when the view closed while the renderer loaded: its canvas may belong to another renderer by then. */
   signal?: AbortSignal;
   quality?: QualityLevel;
+  /** The level to open with when `quality` is absent, asked with the graphics found (PL-01); by default medium, low on software. */
+  initialQuality?(gpu: GpuProbe): QualityLevel;
   /** How long a lost context may stay lost before `unavailable` is reported. */
   restoreTimeoutMs?: number;
 }
@@ -265,16 +271,20 @@ const LIGHTS = {
 /** Where the fog starts and ends, in metres from the camera: the floor fades into the background before its edge. */
 const FOG = { near: 18, far: 70 } as const;
 
-function probeGpu(): { webgl2: boolean; rendererString: string; maxTextureSize: number } | null {
+function gpuOf(gl: WebGL2RenderingContext): GpuProbe {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const rendererString = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return { webgl2: true, rendererString, maxTextureSize: Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) };
+}
+
+function probeGpu(): GpuProbe | null {
   if (typeof document === 'undefined') return null;
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) return { webgl2: false, rendererString: '', maxTextureSize: 0 };
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const rendererString = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    const maxTextureSize = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const found = gpuOf(gl);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return { webgl2: true, rendererString, maxTextureSize };
+    return found;
   } catch {
     return { webgl2: false, rendererString: '', maxTextureSize: 0 };
   }
@@ -365,7 +375,8 @@ export function createRenderer(
 ): PlantRenderer | RendererUnavailable {
   const probe = options.quality ? null : probeGpu();
   if (probe && !probe.webgl2) return { unavailable: 'WebGL 2 is not available', cause: 'noWebgl2' };
-  let quality: QualityLevel = options.quality ?? (probe ? chooseInitialQuality(probe) : 'medium');
+  const unmeasured = (gpu: GpuProbe): QualityLevel => (chooseInitialQuality(gpu) === 'low' ? 'low' : 'medium');
+  let quality: QualityLevel = options.quality ?? (probe ? (options.initialQuality ?? unmeasured)(probe) : 'medium');
 
   let gl: WebGL2RenderingContext | null = null;
   try {
@@ -687,7 +698,7 @@ export function createRenderer(
   let disposed = false;
   let paused = false;
   let raf = 0;
-  const stats = createFrameStats();
+  let stats = createFrameStats();
   const listeners = new Set<(event: ContextEvent) => void>();
 
   /** The sun's shadow covers the scene's bounds, from the same direction at any size. */
@@ -776,10 +787,7 @@ export function createRenderer(
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   };
-  const frame = (now: number): void => {
-    if (disposed) return;
-    raf = requestAnimationFrame(frame);
-    if (paused || !dirty) return;
+  const draw = (): void => {
     dirty = false;
     if (goal) {
       camState = animate && !near(camState, goal) ? easeToward(camState, goal) : goal;
@@ -788,6 +796,12 @@ export function createRenderer(
     }
     placeCamera();
     renderer.render(world, camera);
+  };
+  const frame = (now: number): void => {
+    if (disposed) return;
+    raf = requestAnimationFrame(frame);
+    if (paused || !dirty) return;
+    draw();
     stats.frame(now);
   };
   raf = requestAnimationFrame(frame);
@@ -1002,9 +1016,23 @@ export function createRenderer(
     world.add(highlight);
   };
 
+  /** Returns once the GPU has done everything asked of it: a pixel cannot be read before the frame it belongs to is drawn. */
+  const pixel = new Uint8Array(4);
+  const waitForGpu = (): void => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+
   let ghost: THREE_NS.Mesh | undefined;
-  return {
+  const api: PlantRenderer = {
     webgl2: true,
+    gpu: () => probe ?? gpuOf(gl),
+    measureFrame(snapshot) {
+      if (disposed || paused) return null;
+      waitForGpu(); // an earlier frame's work is not this one's
+      const from = performance.now();
+      api.setSnapshot(snapshot);
+      draw();
+      waitForGpu();
+      return performance.now() - from;
+    },
     cameraState: () => camState,
     setGhost(position) {
       if (disposed) return;
@@ -1079,6 +1107,7 @@ export function createRenderer(
     setQuality(level) {
       // ponytail: antialiasing is a context attribute and cannot change on a live canvas; it applies at creation.
       quality = level;
+      stats = createFrameStats(); // the rate of the old level says nothing about the new one
       applyLook();
     },
     setCameraPreset(name) {
@@ -1215,6 +1244,7 @@ export function createRenderer(
       renderer.dispose();
     },
   };
+  return api;
 }
 
 /** Loads three and its add-ons on demand (the only reach into them) and builds the renderer. */
