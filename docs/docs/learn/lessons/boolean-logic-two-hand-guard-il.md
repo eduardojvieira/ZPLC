@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard-il. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Read an Instruction List program as one current result that each line combines with an operand, and use it to enable a press only when both hands are on the push buttons and the guard is closed.
 
 ## Facts

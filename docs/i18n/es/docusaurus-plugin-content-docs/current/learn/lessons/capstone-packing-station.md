@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/capstone-packing-station. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Convierta la descripción escrita de una pequeña estación de empaque en un programa en texto estructurado: una cinta que sigue encendida y se detiene por cada motivo que da la descripción, un lote de tres piezas y una falla por un sensor bloqueado, y demuestre que funciona con un escenario que también comprueba lo que no debe ocurrir.
 
 ## Datos

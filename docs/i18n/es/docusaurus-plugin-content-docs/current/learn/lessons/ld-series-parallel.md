@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-series-parallel. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Combine contactos en serie para AND y en paralelo para OR, lea una tabla de verdad y termine un programa con una bocina que suena cuando se cumple cualquiera de dos condiciones.
 
 ## Datos

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-timed-tank-ladder. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Run one fill, hold and drain cycle of a tank with TON blocks in rungs, a panel start and an emergency stop.
 
 ## Facts

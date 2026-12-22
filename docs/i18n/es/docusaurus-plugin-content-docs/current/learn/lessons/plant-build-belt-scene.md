@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-build-belt-scene. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, un sensor y un pulsador de inicio con los nombres que da la lección, enlace sus señales en el mapa de la planta y escriba el programa que corre sobre ellos.
 
 ## Datos

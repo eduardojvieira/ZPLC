@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-structures. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Group the readings of one motor in a structure, give it to a function block as one value, and keep a record of the reading the motor had when it tripped.
 
 ## Facts

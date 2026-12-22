@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler-numeric. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Ordene a un ensamblador de dos ejes con consignas numéricas en centímetros y una tolerancia de posición, en lugar de finales de carrera.
 
 ## Datos

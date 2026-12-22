@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-variables-and-types. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Guarde una solicitud en un bit de memoria, almacene una duración en una variable TIME y vea qué variables están conectadas a la máquina mediante el mapa de E/S.
 
 ## Datos

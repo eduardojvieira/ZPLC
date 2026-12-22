@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset-ladder. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Control a tank pump with a seal-in, keep a fault on the alarm after its cause is gone, and clear it only with a fresh Reset, in a program that follows the plant level.
 
 ## Facts

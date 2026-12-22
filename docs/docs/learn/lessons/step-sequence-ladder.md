@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/step-sequence-ladder. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Write the step sequence of a parts washer from its declarations: wash, drip and dry, each step ended by its own time, and a Stop button that ends the cycle in any step.
 
 ## Facts

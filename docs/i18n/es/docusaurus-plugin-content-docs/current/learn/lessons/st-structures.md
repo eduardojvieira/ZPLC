@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-structures. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Agrupe las lecturas de un motor en una estructura, entréguela a un bloque de función como un solo valor y conserve un registro de la lectura que tenía el motor cuando se disparó.
 
 ## Datos

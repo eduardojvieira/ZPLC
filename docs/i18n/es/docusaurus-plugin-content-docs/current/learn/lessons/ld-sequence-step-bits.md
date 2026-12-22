@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-sequence-step-bits. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Agregue en una secuencia en escalera la transición del paso de mezcla al paso de vaciado, para que haya exactamente un bit de paso en ON a la vez y el tanque se vacíe después de la mezcla.
 
 ## Datos

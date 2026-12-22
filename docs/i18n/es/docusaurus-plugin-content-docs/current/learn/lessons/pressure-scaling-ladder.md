@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pressure-scaling-ladder. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Dibuje cada peldaño de un tanque de aire a partir de sus declaraciones: escale un transmisor de presión de 4 a 20 mA a décimas de bar, haga funcionar el compresor entre 6,0 y 8,0 bar y encienda una lámpara por debajo de 3,5 bar.
 
 ## Datos

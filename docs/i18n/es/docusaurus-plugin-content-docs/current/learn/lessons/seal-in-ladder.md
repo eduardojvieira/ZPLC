@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/seal-in-ladder. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Edite un peldaño en diagrama de escalera para que una pulsación de Start mantenga el motor encendido al soltar el pulsador, y una pulsación de Stop lo apague aunque Start siga pulsado.
 
 ## Datos

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-no-nc-contacts. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Learn the normally open and normally closed contacts, why a stop button is wired normally closed, and read a field stop signal correctly in a program that also lights a lamp when the stop circuit is open.
 
 ## Facts

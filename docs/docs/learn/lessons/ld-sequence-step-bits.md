@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-sequence-step-bits. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Add the transition from the mix step to the drain step in a Ladder sequence, so that exactly one step bit is on at a time and the tank drains after the mix.
 
 ## Facts

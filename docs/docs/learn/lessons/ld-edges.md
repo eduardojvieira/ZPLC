@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-edges. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Use a positive transition contact and a negative transition contact so that a box on a conveyor gives one pulse when it arrives and one when it leaves, however long the sensor stays on.
 
 ## Facts

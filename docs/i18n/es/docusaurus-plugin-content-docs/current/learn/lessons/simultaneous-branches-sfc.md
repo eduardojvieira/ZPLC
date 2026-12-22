@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/simultaneous-branches-sfc. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Inicie dos ramas a la vez, deje que cada una termine a su tiempo y únalas para que el mezclador arranque solo cuando ambas hayan terminado.
 
 ## Datos

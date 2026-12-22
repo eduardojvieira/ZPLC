@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-change-scene. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbitra las dos líneas, hasta que las dos líneas entreguen sus cajas.
 
 ## Datos

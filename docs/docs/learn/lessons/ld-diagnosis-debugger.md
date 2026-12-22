@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-diagnosis-debugger. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Find why a motor will not stop by watching its variables, stopping the program on a rung, forcing an input in simulation and reading the trace, then fix the rung and release every force.
 
 ## Facts

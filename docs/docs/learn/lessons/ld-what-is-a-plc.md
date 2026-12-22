@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-what-is-a-plc. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Meet the three parts of every PLC machine, inputs, a program and outputs, and finish a one-rung program that lights a lamp while a button is pressed.
 
 ## Facts

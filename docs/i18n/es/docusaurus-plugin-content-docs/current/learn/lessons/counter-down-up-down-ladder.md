@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/counter-down-up-down-ladder. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Muestre Full y Empty de un estacionamiento de tres plazas a partir de las señales de sus sensores de entrada y de salida, y ponga la cuenta a cero con un pulsador.
 
 ## Datos

@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-arrays-for. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Guarde los niveles de cinco tanques en un ARRAY y use un solo bucle FOR para encontrar el mayor y la suma, de modo que tres lámparas los sigan.
 
 ## Datos

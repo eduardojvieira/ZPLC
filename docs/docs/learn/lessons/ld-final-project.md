@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-final-project. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Turn the written description of a small packing station into a Ladder program with a seal-in, a stop and an emergency stop wired normally closed, a counter, a timer and a latched fault, and prove it with a scenario that also checks what must not happen.
 
 ## Facts

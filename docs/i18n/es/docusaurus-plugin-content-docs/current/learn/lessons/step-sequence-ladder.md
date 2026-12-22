@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/step-sequence-ladder. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declaraciones: lavado, escurrido y secado, cada paso terminado por su propio tiempo, y un pulsador Stop que termina el ciclo en cualquier paso.
 
 ## Datos

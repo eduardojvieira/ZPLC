@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timer-pulse-tp-ladder. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Encienda una bomba de lubricación durante un tiempo fijo con una pulsación, por mucho que se mantenga el pulsador y haga lo que haga la protección después.
 
 ## Datos

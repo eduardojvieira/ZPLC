@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/capstone-packing-station. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Turn a written description of a small packing station into a Structured Text program: a belt that stays on and stops for every reason the description gives, a batch of three parts and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.
 
 ## Facts

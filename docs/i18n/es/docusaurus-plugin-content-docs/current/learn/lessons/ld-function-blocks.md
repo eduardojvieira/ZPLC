@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-function-blocks. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Llame al bloque de función PumpCtl del proyecto desde un segundo peldaño de escalera para que la bomba 2 tenga su propia instancia, con su propia memoria, junto a la bomba 1.
 
 ## Datos

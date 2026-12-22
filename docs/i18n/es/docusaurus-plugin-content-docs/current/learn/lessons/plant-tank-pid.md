@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-tank-pid. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Mantenga el nivel de un tanque en una consigna con PID_Compact, consérvelo cuando se abra el vaciado y ajuste las ganancias a partir de lo que hace el nivel.
 
 ## Datos

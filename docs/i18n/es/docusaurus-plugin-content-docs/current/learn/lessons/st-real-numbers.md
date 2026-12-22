@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-real-numbers. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Convierta las lecturas de tres sondas de temperatura de una cámara frigorífica, en décimas de grado, en un promedio redondeado de vuelta a décimas enteras, para que dos lámparas se enciendan con las lecturas correctas.
 
 ## Datos

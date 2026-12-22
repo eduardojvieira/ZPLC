@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-what-is-a-plc. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Conozca las tres partes de toda máquina con PLC, entradas, un programa y salidas, y termine un programa de un peldaño que enciende una lámpara mientras un pulsador está pulsado.
 
 ## Datos

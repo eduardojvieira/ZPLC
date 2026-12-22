@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-timed-tank. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de retardo a la conexión, un arranque desde el panel y una parada de emergencia.
 
 ## Datos

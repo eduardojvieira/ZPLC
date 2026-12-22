@@ -64,6 +64,17 @@ function plantFact(lesson: Lesson, lang: Lang): string {
   return lesson.plant ? `[${code(lesson.plant)}](../plants.md)` : T.none[lang];
 }
 
+/** The first words of a lesson page (SR-06): a reader who comes from the site or a search engine must not take it for the lesson. */
+const RUNS_IN_THE_APPLICATION: L10n = {
+  en:
+    'This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page ' +
+    'says what the lesson is about.',
+  es:
+    'Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija ' +
+    '**Aprender**. Esta ' +
+    'página dice de qué trata la lección.',
+};
+
 function lessonBody(lesson: Lesson, lang: Lang): string {
   const text = lesson.text[lang];
   const facts = [
@@ -80,6 +91,7 @@ function lessonBody(lesson: Lesson, lang: Lang): string {
   ];
   const hardware = lesson.unsupported.hardware;
   return [
+    RUNS_IN_THE_APPLICATION[lang],
     prose(text.summary),
     `## ${T.facts[lang]}`,
     facts.join('\n'),

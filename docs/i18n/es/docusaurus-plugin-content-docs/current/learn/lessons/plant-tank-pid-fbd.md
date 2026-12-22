@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-tank-pid-fbd. Do not edit. >>> */}
 
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
+
 Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un bloque PID_Compact entre el nivel y la consigna escalados y la válvula de entrada.
 
 ## Datos

@@ -26,6 +26,21 @@ describe('LRN-035 course pages: a page for every module and lesson, generated fr
     expect(body).toContain(`(../modules/module-${lesson.module}.md)`);
   });
 
+  it('SR-06 opens every lesson page by saying that the lesson runs in the application, with the download, before anything else', () => {
+    for (const lesson of LESSON_INDEX.lessons) {
+      const page = PAGES.find((entry) => entry.path === `learn/lessons/${lesson.id}.md`)!;
+      const first = (lang: 'en' | 'es') => page.body(lang).split('\n\n')[0];
+      expect([lesson.id, first('en')]).toEqual([
+        lesson.id,
+        expect.stringMatching(/opens in the ZPLC application.*\]\(\/download\).*\*\*Learn\*\*/),
+      ]);
+      expect([lesson.id, first('es')]).toEqual([
+        lesson.id,
+        expect.stringMatching(/se abre en la aplicación ZPLC.*\]\(\/download\).*\*\*Aprender\*\*/),
+      ]);
+    }
+  });
+
   it('says whether the lesson opens on a reading page, so the Ladder path can be told from the other lessons', () => {
     const page = (id: string) => PAGES.find((entry) => entry.path === `learn/lessons/${id}.md`)!;
     // Every lesson has a reading page since 2026-12-05: each page is checked against its own package, not one of each kind.

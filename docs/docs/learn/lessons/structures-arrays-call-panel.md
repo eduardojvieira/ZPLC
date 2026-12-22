@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/structures-arrays-call-panel. Do not edit. >>> */}
 
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
+
 Keep three call buttons in an array of structures and write one FOR loop that holds each call until it is acknowledged and reports whether any call, or every call, is waiting.
 
 ## Facts
