@@ -2,7 +2,7 @@
 slug: /ide/unsaved-work
 id: unsaved-work
 title: 'Trabajo sin guardar y recuperación'
-sidebar_label: 'Trabajo sin guardar'
+sidebar_label: 'Trabajo sin guardar y recuperación'
 description: 'Qué pasa con el texto sin guardar cuando usted cierra ZPLC o la aplicación se detiene, y dónde quedan las copias.'
 tags: [ide, user-guide]
 ---
