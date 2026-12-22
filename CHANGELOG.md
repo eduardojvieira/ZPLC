@@ -136,7 +136,7 @@ and version when the release is cut (see `RELEASING.md`).
   16 MiB is refused before it is read.
 - `trace_get`, `simulation_start`, `simulation_step` and `runtime_snapshot` say why a run left no trace (the time limit, no
   simulator, a program that does not compile) and what to do next. Before, the answer was a bare `MCP_INTERNAL_ERROR`.
-- On macOS, ZPLC Studio no longer opens the system keychain when it starts, unless an AI provider is enabled.
+- On macOS, ZPLC no longer opens the system keychain when it starts, unless an AI provider is enabled.
 - Opening a declaration, a problem or a search result just after a file of the project was written goes to its place.
   Before, the file could open with the cursor on line 1.
 - An AI agent also reads the scene, the plant map, the scenarios, the goal of the open lesson and the file formats: the MCP
@@ -149,6 +149,12 @@ and version when the release is cut (see `RELEASING.md`).
   panel added a second record, which stayed after the release and showed the variable as forced; on a board, two names of
   one address could do the same, and releasing the stale row marked every force unconfirmed. The Watch table and the Live
   I/O panel now show the same forces, and bits that share a byte are forced and released together, as the runtime does.
+- With a value forced, the **Watch** list can be scrolled to the forced row under the force banner. Before, the
+  banner left the list a few pixels tall and the forced row could not be seen.
+- When one of several prepared Watch values cannot be written, its message stays on screen. Before, the next value that was
+  written removed it.
+- In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
+  force errors read in Spanish.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it, and with a configuration editor
   active (tasks, I/O, the plant map) it saves that configuration. `Ctrl+S` in a field, an FBD comment or an SFC step name
   first applies what you typed there; a value the field refuses is not saved, and you are told which field.

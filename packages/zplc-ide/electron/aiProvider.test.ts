@@ -255,7 +255,7 @@ describe('optional AI provider (IDE-030)', () => {
     });
     expect((result as { changes: Array<{ content: string }> }).changes[0]!.content).toContain('// fixed');
     expect(String(seen?.body)).toContain('"stream":false');
-    expect(String(seen?.body)).toContain('Never claim hardware action');
+    expect(String(seen?.body)).toContain('never claim hardware action');
     expect(String(seen?.body)).not.toContain('tool_choice');
     expect(seen?.redirect).toBe('error');
     expect((seen?.headers as Record<string, string>).Authorization).toBe('Bearer secret');
@@ -1301,7 +1301,13 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
         'flashes, deploys or opens a serial port there. ' +
         'It may set inputs and step a simulator that is private to it, one the MCP server starts for that agent alone (D-31, AIX-014).',
     );
-    expect(SYSTEM_POLICY).toContain('Never claim hardware action');
+    expect(SYSTEM_POLICY).toContain(
+      'Respect AGENTS.md rule 8: never claim hardware action, never request tools, and never initiate or propose forcing I/O, ' +
+        'RUN/STOP/reset, flashing, deploying, recovery, serial port access, plant I/O mode, or shell execution on hardware or on a ' +
+        'session a person runs, and never attach to a running session.',
+    );
+    // after the rule 8 sentences, whose "them" means the physical operations and not files or a shell
+    expect(SYSTEM_POLICY).toContain('(D-31, AIX-014). Never initiate filesystem operations or shell execution anywhere.');
   });
 
   it('carries the lesson stance of D-32: a hint first, a solution only when asked plainly and shown, never a pass', () => {
