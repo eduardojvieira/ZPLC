@@ -479,6 +479,24 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
     expect(prompts).toEqual([...MCP_PROMPT_NAMES]);
   });
 
+  test('the recorded trace and snapshot resources state the evidence level of a run that failed', async () => {
+    const root = await plain();
+    await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nMissing := TRUE;\nEND_PROGRAM\n');
+    const { resources } = captured(await bind(root));
+    for (const [name, uri, variables] of [
+      ['runtime-trace', 'zplc://runtime/trace/smoke', { scenarioId: 'smoke' }],
+      [
+        'runtime-snapshot',
+        `zplc://runtime/snapshot/smoke/0/${'a'.repeat(64)}`,
+        { scenarioId: 'smoke', cursor: '0', traceSha256: 'a'.repeat(64) },
+      ],
+    ] as const) {
+      const read = await resources.get(name)!.read(new URL(uri), variables, { mcpReq: { signal: signal() } });
+      const body = JSON.parse(read.contents[0]!.text) as Record<string, unknown>;
+      expect(body, name).toMatchObject({ ok: false, error: 'MCP_VALIDATION_FAILED', evidenceLevel: 'host-simulation' });
+    }
+  });
+
   test('every successful tool result states its evidence level once, at the top', async () => {
     const dispatch = createMcpDispatcher(await bind(await plain()));
     for (const tool of ['project_inspect', 'project_validate', 'compiler_check', 'symbols_list', 'safety_check'] as const) {

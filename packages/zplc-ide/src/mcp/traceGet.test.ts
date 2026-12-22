@@ -334,6 +334,30 @@ describe('a run that recorded no trace names what failed', () => {
     }
   });
 
+  test('a failure that carries the evidence of its run states the evidence level once, from every tool that replays a run', async () => {
+    const root = belt();
+    const late = operations((folder, id, options) => scenarioRun(folder, id, { ...options, timeoutMs: 0 }));
+    for (const [tool, args, ops] of [
+      ['trace_get', { scenarioId: 'smoke' }, late],
+      ['simulation_start', { scenarioId: 'smoke' }, late],
+      ['simulation_step', { scenarioId: 'smoke', cursor: 0, traceSha256: hash }, late],
+      ['runtime_snapshot', { scenarioId: 'smoke', cursor: 0, traceSha256: hash }, late],
+      ['scenario_run', { scenarioId: 'nope' }, operations(scenarioRun)],
+    ] as const) {
+      const result = await createMcpDispatcher((await openMcpWorkspace(root))!, ops)(tool, args, signal);
+      expect(content(result), tool).toMatchObject({ ok: false, evidenceLevel: 'host-simulation', evidence: { outcome: 'failed' } });
+      expect(content(result).error, tool).toBeString();
+      expect(result.content[0]!.text.match(/"evidenceLevel"/g), tool).toHaveLength(1);
+    }
+    // an error with no evidence of a run states no level
+    const refused = await createMcpDispatcher((await openMcpWorkspace(root))!, late)(
+      'trace_get',
+      { scenarioId: 'smoke', mode: 'x' },
+      signal,
+    );
+    expect(content(refused).evidenceLevel).toBeUndefined();
+  });
+
   test('a program that does not compile answers its diagnostics, with no absolute path', async () => {
     const root = await workspace();
     await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nMissing := TRUE;\nEND_PROGRAM\n');
