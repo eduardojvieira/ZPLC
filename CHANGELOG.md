@@ -178,8 +178,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
   configured. In 2.0 it was the **Agent** tab of the panel under the editor.
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
-- A long project name at the head of the Project view wraps instead of ending in "...", and in Spanish the Output and
-  Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
+- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...", and in
+  Spanish the Output and Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
 - Every dialog has one left edge: the title, the intro, the fields, the tables, the lists and the buttons of **New
   project**, **Deploy**, the unsaved-changes question and **Keyboard shortcuts** start on the same line, none on the
   border. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
