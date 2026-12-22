@@ -115,7 +115,7 @@ repository.
 
 - The tabs under the editor are fewer. The interlocks are in the **Tests** activity, which lists the tests and runs them;
   the review of a change and the plant are documents of the editor area; the Agent tab is the **Assistant**, in the right
-  sidebar; and Terminal shows for a board.
+  sidebar; and Terminal shows for a board, or once you open it.
 - **Go back** and **Go forward** return to the places you visited (`Alt+Left` and `Alt+Right`; `Ctrl+-` and
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups, and the navigator creates programs, blocks and
   tasks.
@@ -125,8 +125,7 @@ repository.
   points, lessons, preferences and scenes.
 - With reduced motion set in the system, the Inspector opens and stays open.
 - Drop-downs take the control height of the chosen density.
-- With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
-  bindings of a plant map edited outside a scene edit, and closing the project or the window asks about them.
+- With **Project settings** active, Save saves `zplc.json` instead of the program behind it.
 - `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
   field. `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with a configuration editor active
   (tasks, I/O, the plant map) Save saves that configuration, not the program.
@@ -219,9 +218,9 @@ manual.
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured).
-- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them, and it gives no warning
-  when the link is too slow for the shortest pulse of the scene; the plant response time is shown in the status bar. See
-  [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). Left to 2.2. This is a statement of a limit, not a
+- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
+  2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
+  in the status bar. See [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). This is a statement of a limit, not a
   measurement: no board was measured.
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.

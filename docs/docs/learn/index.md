@@ -9,7 +9,7 @@ tags: [learn, lessons, examples]
 
 # Learn
 
-Learn is a course in PLC programming that runs inside the ZPLC application, in English and in Spanish. You need no board, no network and no earlier knowledge: every lesson runs in the simulator on your computer, and none of them starts a physical operation. If you own a supported learner board, an optional [hardware track](./hardware-track.md) repeats 34 of the lessons on it.
+Learn is a course in PLC programming that runs inside the ZPLC application, in English and in Spanish. You need no board, no network and no earlier knowledge: every lesson but one, which checks a board, runs in the simulator on your computer, and none of them starts a physical operation. If you own a supported learner board, an optional [hardware track](./hardware-track.md) repeats 34 of the lessons on it.
 
 ## What the course is
 

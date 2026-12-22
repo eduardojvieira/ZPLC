@@ -9,7 +9,7 @@ tags: [learn, lessons, examples]
 
 # Aprender
 
-Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [ruta de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
+Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [ruta de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
 
 ## Qué es el curso
 

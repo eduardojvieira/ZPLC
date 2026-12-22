@@ -124,7 +124,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 - Las pestañas bajo el editor son menos. Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las
   ejecuta; la revisión de un cambio y la planta son documentos del área del editor; la pestaña del
-  agente es el **Asistente**, en la barra lateral derecha; y Terminal aparece para una placa.
+  agente es el **Asistente**, en la barra lateral derecha; y Terminal aparece para una placa, o cuando usted la abre.
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
   tareas.
@@ -134,9 +134,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
-- Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás. **Guardar
-  todo** guarda también las conexiones de un mapa de la planta editado fuera de la edición de una escena, y al cerrar el
-  proyecto o la ventana se pregunta por ellas.
+- Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás.
 - `Ctrl+S` en un campo aplica primero lo que se escribió en él; un valor que el campo rechaza no se guarda, y se le
   indica cuál es el campo. `Ctrl+S` guarda con el foco en un campo del Inspector o de un formulario, y con un editor de
   configuración activo (tareas, E/S, el mapa de la planta) Guardar guarda esa configuración, no el programa.
@@ -239,9 +237,9 @@ lazo) o manual.
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
-- En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra, y no avisa
-  cuando el enlace es demasiado lento para el pulso más corto de la escena; el tiempo de respuesta de la planta se muestra
-  en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Queda para 2.2. Es el
+- En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra; mostrarlos
+  queda para 2.2. Tampoco avisa cuando el enlace es demasiado lento para el pulso más corto de la escena. El tiempo de
+  respuesta de la planta se muestra en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
   enunciado de un límite, no una medición: no se midió ninguna placa.
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
@@ -296,8 +294,7 @@ qué deja de funcionar, los pasos para pasar desde 1.x y qué no se ha verificad
 
 ### Modo de lectura de Aprender y la ruta de escalera
 
-Aprender ahora enseña en dos pasos. Una lección que tiene una **página de lectura** la abre primero, sobre el banco de trabajo
-sobre el banco de trabajo: una explicación breve, dibujos de peldaños de escalera y un **laboratorio de prueba**.
+Aprender ahora enseña en dos pasos. Una lección que tiene una **página de lectura** la abre primero, sobre el banco de trabajo: una explicación breve, dibujos de peldaños de escalera y un **laboratorio de prueba**.
 **Practicar** cierra la página y abre la lección junto al editor, **Volver al curso** regresa al inicio de Aprender, y
 **Volver a leer** en el panel de la lección trae la página de nuevo.
 

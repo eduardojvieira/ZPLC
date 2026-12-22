@@ -81,14 +81,14 @@ and version when the release is cut (see `RELEASING.md`).
 - On Windows, the simulation loads a program again after the first time. In 2.0.1 a later load could
   fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
 - **The tabs under the editor are fewer.** Output, Problems, **Test results**, Trace and Watch stay, and Terminal shows for
-  a board. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
+  a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
   review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
   right sidebar shown while an AI provider is configured.
 - **Find all references** (`Shift+F12`) and **Go to definition** (`F12`) work across the five languages, the I/O mapping and
   the Watch table, Search reads the diagrams too, and **Go back** and **Go forward** return to the places you visited
   (`Alt+Left` and `Alt+Right`; `Ctrl+-` and `Ctrl+Shift+-` on macOS).
-- The navigator creates programs, function blocks, functions, data types, global variables and tasks, and renames, moves,
-  duplicates and deletes them. The editor area can be split in two groups, or a document maximised. The command palette
+- The navigator creates programs, function blocks, functions, data types, global variables and tasks by name, and
+  renames, moves, duplicates and deletes them there; 2.0 did this only for files, in the Files mode. The editor area can be split in two groups, or a document maximised. The command palette
   also finds files, PLC objects, I/O points, lessons, preferences and scenes, and `Ctrl+Alt+C` takes the keyboard to the
   command bar and back to where it was. **Reset the layout** puts the regions back as at the first start.
 - **Preferences** is a document of its own, open with or without a project, apart from **Project settings**.
@@ -105,7 +105,7 @@ and version when the release is cut (see `RELEASING.md`).
   any `BOOL` output of a block instance, such as `C1.QU`, not only `.Q`.
 - A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
   refused it.
-- Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 9. A
+- Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A
   name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a box it keeps its start and its
   end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in debug a
   block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
@@ -249,9 +249,9 @@ loop) or manual.
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured.
-- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them, and it gives no warning
-  when the link is too slow for the shortest pulse of the scene. The plant response time is in the status bar. Left to 2.2.
-  This is a statement of a limit, not a measurement: no board was measured.
+- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
+  2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
+  in the status bar. This is a statement of a limit, not a measurement: no board was measured.
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
