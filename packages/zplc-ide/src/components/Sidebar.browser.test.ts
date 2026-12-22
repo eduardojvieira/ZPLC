@@ -32,7 +32,11 @@ const measure = (selector: string) => {
     ellipsis: getComputedStyle(name).textOverflow === 'ellipsis',
     title: toolbar.querySelector('[title]:not(button)')?.getAttribute('title') ?? null,
     lines: new Set(lines.map((line) => Math.round(line.top))).size,
-    out: Math.round(Math.max(0, ...lines.map((line) => Math.max(line.right - box.right, box.left - line.left)))),
+    out: Math.round(
+      Math.max(0, ...lines.flatMap((line) => [line.right - box.right, box.left - line.left, line.bottom - box.bottom, box.top - line.top])),
+    ),
+    // the actions end where the padding of the toolbar begins, in either layout
+    actionsGap: Math.round(box.right - parseFloat(getComputedStyle(toolbar).paddingRight) - actions.right),
     besideActions: lines.length > 0 && lines[0]!.top < actions.bottom && lines[0]!.bottom > actions.top,
   };
 };
@@ -59,7 +63,8 @@ describe('the project name in the Explorer toolbar in a browser', () => {
         await size(width, height);
         for (const [kind, projectName] of Object.entries(NAMES)) {
           await app.eval(
-            `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ projectName: ${JSON.stringify(projectName)} }))`,
+            `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ ` +
+              `projectName: ${JSON.stringify(projectName)} }))`,
           );
           await app.until('the name', `document.querySelector('${TOOLBAR} span').textContent === ${JSON.stringify(projectName)}`);
           const at = `${width} ${kind}`;
@@ -71,6 +76,7 @@ describe('the project name in the Explorer toolbar in a browser', () => {
           found.push(...problems.map((problem) => `${at}: ${problem}`));
           if (seen.ellipsis || seen.title !== null || seen.text !== projectName) found.push(`${at}: the name is not shown whole`);
           if (seen.out > 1) found.push(`${at}: the name runs ${seen.out} px out of the toolbar`);
+          if (seen.actionsGap > 1) found.push(`${at}: the actions are ${seen.actionsGap} px away from the right edge`);
           if (kind === 'short' && !seen.besideActions) found.push(`${at}: a short name left the actions' row`);
           // beside the actions the name is one line; one that does not fit there has a row of its own
           if (seen.besideActions && seen.lines > 1) found.push(`${at}: the name wraps beside the actions`);
