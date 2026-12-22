@@ -74,7 +74,6 @@ export default function Run({ run }) {
       removeEventListener('load', watch);
     };
     // `run` is the same data at every render of the page
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
 
   const press = () => {
