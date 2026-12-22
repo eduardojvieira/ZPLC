@@ -3,6 +3,7 @@
 //   a. D differs from C only in:
 //      - pictures under docs/static/img/ (.png, .webp, .jpg, .jpeg) whose bytes really are PNG, WebP or JPEG;
 //      - docs/static/img/manifest.json;
+//      - docs/static/img/landing/run/run.json, the times of the pictures of the landing page, with the hash the manifest records;
 //      - text files under docs/ whose every hunk removes only `capture-pending:` marker lines and blank lines, and adds
 //        blank lines and, for each removed marker, at most one line that shows its picture, in one of the forms of
 //        PICTURE_LINES and nothing else on the line.
@@ -14,11 +15,14 @@
 // It prints `git diff --name-status C D`, then every problem; it exits 1 when there is one. It diffs from the root of the
 // repository, whatever the working folder.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 export const MANIFEST = 'docs/static/img/manifest.json';
 const IMAGE_DIR = 'docs/static/img/';
 const IMAGE = /^docs\/static\/img\/.+\.(png|webp|jpe?g)$/;
+/** What a capture command writes beside its pictures (`data` of the manifest): one file, by its whole path. */
+const DATA = `${IMAGE_DIR}landing/run/run.json`;
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FILE_MODE = '100644';
 /** A blank line: nothing but ASCII spaces and tabs (a no-break space or a byte order mark is content). */
@@ -106,6 +110,7 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
   // `:<old mode> <new mode> <old blob> <new blob> <status>` then the path, NUL separated
   const raw = git(top, 'diff', '--raw', '--no-renames', '--no-abbrev', '-z', c, d).split('\0');
   const changedPictures: string[] = [];
+  let dataSha256: string | undefined;
   for (let at = 0; at + 1 < raw.length; at += 2) {
     const [oldMode, newMode, , blob, status] = raw[at]!.slice(1).split(' ') as [string, string, string, string, string];
     const path = raw[at + 1]!;
@@ -122,6 +127,13 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
       continue;
     }
     if (path === MANIFEST && status !== 'D') continue;
+    if (path === DATA && status !== 'D') {
+      changedPictures.push(path.slice(IMAGE_DIR.length));
+      dataSha256 = createHash('sha256')
+        .update(run(top, ['cat-file', 'blob', blob]))
+        .digest('hex');
+      continue;
+    }
     const page = status === 'M' && path.startsWith('docs/');
     const spec = `:(literal)${path}`;
     // a binary file shows `-` in --numstat and no hunk in the diff: it is refused, not passed for having no hunk
@@ -140,7 +152,8 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
   if (!RELEASE_VERSION.test(version))
     problems.push(`package.json: the candidate is version ${version}; the captures must show a release version, not an rc`);
   if (changedPictures.length > 0) {
-    let manifest: { commit?: string; productVersion?: string; images?: { file: string; commit?: string }[] } = {};
+    type Entry = { file: string; commit?: string; sha256?: string };
+    let manifest: { commit?: string; productVersion?: string; images?: Entry[]; data?: Entry[] } = {};
     try {
       manifest = JSON.parse(git(top, 'show', `${d}:${MANIFEST}`));
     } catch {
@@ -149,9 +162,11 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
     if (manifest.productVersion !== version)
       problems.push(`${MANIFEST}: the captures record version ${manifest.productVersion}, the candidate is ${version}`);
     for (const file of changedPictures) {
-      const image = manifest.images?.find((entry) => entry.file === file);
+      const isData = `${IMAGE_DIR}${file}` === DATA;
+      const image = (isData ? manifest.data : manifest.images)?.find((entry) => entry.file === file);
       const from = image?.commit ?? manifest.commit;
       if (!image) problems.push(`${MANIFEST}: ${file} is not listed`);
+      else if (isData && image.sha256 !== dataSha256) problems.push(`${DATA}: differs from what the manifest records`);
       else if (from !== c) problems.push(`${MANIFEST}: ${file} was captured from ${from}, not from the candidate ${c}`);
     }
   }
