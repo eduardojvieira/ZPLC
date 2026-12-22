@@ -459,6 +459,9 @@ a {
 
 .menu__link {
   font-size: var(--zplc-text-sm);
+  /* a label may take two lines, as the Spanish ones do: its lines stay closer to each other than to the next label */
+  line-height: 1.35;
+  text-wrap: pretty;
   border-radius: var(--zplc-radius-control);
 }
 
@@ -565,6 +568,30 @@ a {
 .markdown td {
   padding: var(--zplc-space-2) var(--zplc-space-3);
   border-color: var(--zplc-rule);
+}
+
+/* a table on a phone: a column keeps room for words, and the table scrolls inside its own box, as Infima lets it */
+@media (max-width: 640px) {
+  .markdown th,
+  .markdown td {
+    min-width: 8.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* the place an address with an anchor leads to: a heading is seen by itself; in a table, the row and the link that took over the anchor */
+.markdown :target {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + var(--zplc-space-5));
+}
+
+.markdown tr:target,
+.markdown tr:has(:target) {
+  background: var(--zplc-cobalt-tint);
+  box-shadow: inset 2px 0 0 var(--zplc-cobalt);
+}
+
+.markdown td :target {
+  font-weight: 600;
 }
 
 .markdown blockquote {
