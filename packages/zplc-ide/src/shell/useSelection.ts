@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { SourceElementId } from '../models/sourceElements';
-import { presentAiProviderStatus } from '../components/aiProviderPresentation';
+import { presentAiProviderConfig, presentAiProviderStatus } from '../components/aiProviderPresentation';
 import { useLearnUi } from '../learn/learnUi';
 import { useIDEStore } from '../store/useIDEStore';
 
@@ -77,6 +77,9 @@ export const useAssistantProvider = create<{ available: boolean; refresh: () => 
     const provider = window.electronAPI?.aiProvider;
     if (!provider) return set({ available: false });
     try {
+      // The status opens the key storage of the system, in a call that stops the whole application while macOS asks about the
+      // keychain. This runs when the window opens, so it is asked only of a person who set a provider up.
+      if (!presentAiProviderConfig(await provider.getConfig())?.enabled) return set({ available: false });
       const status = presentAiProviderStatus(await provider.getStatus());
       set({ available: status.kind === 'ready' && status.configured && status.enabled });
     } catch {
