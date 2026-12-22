@@ -44,11 +44,11 @@ const PROBLEMS = `(() => {
     if (box.width <= 1 || box.height <= 1) continue;
     const name = element.tagName + ' "' + element.textContent.trim().slice(0, 40) + '"';
     if (box.right > wide + 1 || box.left < -1) problems.push('outside the page: ' + name);
-    const style = getComputedStyle(element);
-    if (style.overflowX !== 'visible' && style.overflowX !== 'auto' && element.scrollWidth > element.clientWidth + 1) problems.push('cut: ' + name);
+    if (element.scrollWidth <= element.clientWidth + 1) continue;
+    const { display, overflowX } = getComputedStyle(element);
+    if (overflowX !== 'visible' && overflowX !== 'auto') problems.push('cut: ' + name);
     // a text wider than the box around it, such as a word that no line can hold
-    if (style.display !== 'inline' && element.childElementCount === 0 && element.textContent.trim() && element.scrollWidth > element.clientWidth + 1)
-      problems.push('wider than its box: ' + name);
+    if (display !== 'inline' && element.childElementCount === 0 && element.textContent.trim()) problems.push('wider than its box: ' + name);
   }
   return problems;
 })()`;
