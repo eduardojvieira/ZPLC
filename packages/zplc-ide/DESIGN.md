@@ -118,7 +118,7 @@ One vocabulary shows the state of a value, defined once in `src/theme/signalTone
 | TRUE | `TRUE` | `●` | green | A confirmed TRUE value |
 | FALSE | `FALSE` | `○` | neutral | A FALSE value, never red |
 | Unknown | `---` | `◌` | neutral, dashed outline | A value that has not been read |
-| Forced | `FORCED` | `◆` | amber | A value the user forced; a forced Watch value also says "(forced)" |
+| Forced | `FORCED` | `◆` | amber | A value the user forced; a forced Watch value also says "(forced)", in the language of the interface |
 | Fault | `FAULT` | `▲` | red | A fault, and only a fault |
 | Value | `VALUE` | `#` | cobalt | A number or a string that is not a state |
 

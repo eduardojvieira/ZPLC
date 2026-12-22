@@ -90,6 +90,29 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(dom.screen.getAllByRole('alert').length).toBeGreaterThan(0);
   });
 
+  it('scrolls the message of a failed force into view, since the row that failed can lie far below it', async () => {
+    const start = { addr: 0, type: 'BOOL', region: 'IPI', size: 1, bitOffset: 0, tags: {} };
+    prepare({
+      mode: 'simulate',
+      watchVariables: ['Start'],
+      liveValues: new Map([['Start', false]]),
+      debugMap: { pou: { Motor: { type: 'PROGRAM', entryPoint: 0, vars: { Start: start }, sourceMap: [], breakpoints: [] } } },
+    });
+    const revealed: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      revealed.push(this);
+    };
+    try {
+      const { user } = dom.render(<DebugWatchPanel toggleForceValue={() => Promise.reject(new Error('no answer'))} />);
+      await user.click(dom.screen.getByRole('checkbox', { name: dom.t('workbench.watch.forcePath', { path: 'Start' }) }));
+      const message = await dom.screen.findByText(dom.t('panel.watch.forceChangeUnconfirmed'));
+      expect(revealed.includes(message)).toBe(true);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('the format choice is a named select', async () => {
     prepare({ watchVariables: ['A'] });
     const { user } = dom.render(<DebugWatchPanel />);

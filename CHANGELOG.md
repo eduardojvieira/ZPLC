@@ -177,8 +177,8 @@ and version when the release is cut (see `RELEASING.md`).
 - The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
   configured. In 2.0 it was the **Agent** tab of the panel under the editor.
 - With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
-- With a value forced, the **Watch** list keeps the forced row in view under the force banner: scroll the panel to
-  reach it. Before, the banner left the list a few pixels tall and the forced row could not be seen.
+- With a value forced, the **Watch** list can be scrolled to the forced row under the force banner. Before, the
+  banner left the list a few pixels tall and the forced row could not be seen.
 - In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
   force errors read in Spanish.
 - A long project name at the head of the Project view wraps instead of ending in "...", and in Spanish the Output and

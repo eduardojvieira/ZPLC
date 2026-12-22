@@ -35,7 +35,8 @@ describe('shownAt in a real layout', () => {
   test('an absolute box escapes a static clipper, which clips a box in flow', async () => {
     const clipper = (position: string) =>
       host(
-        `<div style="width: 10px; height: 10px; overflow: hidden">${box(`${position}; width: 100px; height: 100px; background: red`)}</div>`,
+        `<div style="width: 10px; height: 10px; overflow: ` +
+          `hidden">${box(`${position}; width: 100px; height: 100px; background: red`)}</div>`,
       );
     expect(await shown(clipper('position: absolute; left: 100px; top: 100px'), true)).toBe(true);
     expect(await shown(clipper('margin: 0'))).toBe(false);

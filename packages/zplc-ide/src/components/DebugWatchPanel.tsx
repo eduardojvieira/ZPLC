@@ -66,6 +66,11 @@ type ToggleForceValueFn = (
   maxLength?: number,
 ) => Promise<void>;
 
+/** Shows a message when it appears: the row that failed can lie far below it. One function, so a later render does not scroll again. */
+const reveal = (element: HTMLElement | null) => {
+  element?.scrollIntoView?.({ block: 'nearest' });
+};
+
 interface DebugWatchPanelProps {
   setValue?: SetValueFn;
   toggleForceValue?: ToggleForceValueFn;
@@ -381,6 +386,7 @@ export function DebugWatchPanel({
 
       {forceChangeError && (
         <div
+          ref={reveal}
           role="alert"
           className={
             'mx-3 mt-2 rounded border border-[var(--color-accent-red)]/60 bg-[var(--color-accent-red)]/10 px-2 py-1.5 text-xs ' +
