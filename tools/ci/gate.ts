@@ -2,11 +2,11 @@
 //   1. the integration worktree is clean and at origin's head, or the run does not start;
 //   2. the integration head is merged into the branch, in the branch's own worktree, and the branch is pushed;
 //   3. the checks run there;
-//   4. only when all are green: `git merge --no-ff` of the checked commit into the integration worktree, push, and
-//      `git branch -r --contains`.
-// The first failed step stops the run (later branches are not touched) and exits 1. The integration worktree is not
-// changed before the checks are green. If the push of the merge fails, the merge is taken back with `git reset --keep`
-// (never --hard: it refuses to lose a local change) and the worktree is brought to origin's head. Nothing is force pushed.
+//   4. only when all are green: the merge commit of the checked commit is built without touching a worktree
+//      (merge-tree, commit-tree), pushed, confirmed with `git branch -r --contains`, and only then the integration
+//      worktree is fast-forwarded to origin.
+// The first failed step stops the run (later branches are not touched) and exits 1. The integration worktree moves only
+// to a commit origin holds, so a failed step or a refused push leaves nothing to undo. Nothing is force pushed.
 //
 //   bun tools/ci/gate.ts <plan.json>
 //
@@ -15,6 +15,8 @@
 //                    "ideTests": ["src"], "compiler": false, "journeys": ["<journey name>"] }] }
 //
 // An empty or missing "ideTests" runs the whole IDE suite. CLANG_FORMAT and TMPDIR come from the environment.
+// finish.md P3, a journey that fails the same way on the integration head without the branch: add to the entry
+// "p3": [{ "journey": "<one of journeys>", "reason": "<evidence: head, run, log line>" }]. It still runs, and only warns.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +30,8 @@ export interface Entry {
   ideTests?: string[];
   compiler?: boolean;
   journeys?: string[];
+  /** finish.md P3: journeys that fail the same way on the integration head without the branch, each with its evidence. */
+  p3?: Array<{ journey: string; reason: string }>;
 }
 export interface Plan {
   integration: string;
@@ -73,6 +77,7 @@ export function repoChecks(entry: Entry): Step[] {
         command: xvfb('bun', 'run', 'smoke:journeys'),
         env: { ZPLC_JOURNEY_ONLY: journey },
         requirePass: true,
+        warnOnly: entry.p3?.some((exception) => exception.journey === journey),
       }),
     ),
   ];
@@ -143,6 +148,11 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   const before = must(at('integration worktree'), integration, 'rev-parse', 'HEAD');
   const target = must(at('integration worktree'), integration, 'rev-parse', upstream);
   if (before !== target) throw new Stop(at('integration worktree'), `HEAD ${before} differs from ${upstream} ${target}`);
+  for (const { journey, reason } of entry.p3 ?? []) {
+    if (!reason?.trim() || !entry.journeys?.includes(journey))
+      throw new Stop(at('P3 exception'), `"${journey}" needs a reason and must be one of the branch's "journeys"`);
+    log(`P3 EXCEPTION: journey "${journey}" does not hold ${entry.branch}: ${reason}`);
+  }
 
   requireClean(at('branch worktree'), entry.worktree, entry.branch);
   must(at('branch behind origin'), entry.worktree, 'merge-base', '--is-ancestor', `origin/${entry.branch}`, 'HEAD');
@@ -164,12 +174,14 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   requireClean(at('merge'), integration, base);
   const unmoved = [upstream, 'HEAD'].every((ref) => must(at('merge'), integration, 'rev-parse', ref) === target);
   if (!unmoved) throw new Stop(at('merge'), `${base} moved while the checks ran; run the gate again`);
-  must(at('merge'), integration, 'merge', '--no-ff', checked, '-m', entry.message);
-  const merged = must(at('merge'), integration, 'rev-parse', 'HEAD');
+  // the merge commit `merge --no-ff` would make, built without touching the worktree
+  const tree = must(at('merge'), integration, 'merge-tree', '--write-tree', '--name-only', target, checked);
+  const merged = must(at('merge'), integration, 'commit-tree', tree, '-p', target, '-p', checked, '-m', entry.message);
 
+  // pushed from the branch worktree: a pre-push hook then checks the tree that is being pushed
   let failure = '';
   try {
-    must(at('push'), integration, 'push', '-q', 'origin', base);
+    must(at('push'), entry.worktree, 'push', '-q', 'origin', `${merged}:refs/heads/${base}`);
   } catch (error) {
     failure = (error as Error).message;
   }
@@ -182,12 +194,15 @@ function gateOne(plan: Plan, entry: Entry, checks: (entry: Entry) => Step[], log
   const contains = must(at('push'), integration, 'branch', '-r', '--contains', merged)
     .split('\n')
     .map((line) => line.trim());
-  if (!contains.includes(upstream)) {
-    must(at('push'), integration, 'reset', '-q', '--keep', before);
-    must(at('push'), integration, 'merge', '-q', '--ff-only', upstream);
-    throw new Stop(at('push'), `${merged} did not reach ${upstream}; the merge was taken back\n${failure}`);
-  }
-  log(`MERGED ${entry.branch} at ${merged}`);
+  if (!contains.includes(upstream))
+    throw new Stop(
+      at('push'),
+      `${merged} did not reach ${upstream}. The integration worktree was not touched: fix what refused the push, ` +
+        `then run the gate again.\n${failure}`,
+    );
+  if (failure) log(`${entry.branch}: the push reported an error, but ${upstream} holds ${merged}\n${failure}`);
+  must(at(`worktree update (${merged} is on ${upstream})`), integration, 'merge', '-q', '--ff-only', upstream);
+  log(`MERGED ${entry.branch} at ${merged}${entry.p3?.length ? `, with ${entry.p3.length} P3 EXCEPTION(S)` : ''}`);
 }
 
 export function gate(plan: Plan, checks: (entry: Entry) => Step[] = repoChecks, log: (line: string) => void = console.log): Outcome {

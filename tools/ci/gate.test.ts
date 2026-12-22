@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { gate, type Entry, type Plan } from './gate';
+import { gate, repoChecks, type Entry, type Plan } from './gate';
 import type { Step } from './steps';
 
 const base = join(process.env.TMPDIR ?? join(homedir(), '.cache', 'zplc-tmp'), 'gate-test-');
@@ -30,7 +30,11 @@ function fixture(...branches: string[]) {
   const integration = join(dir, 'integration');
   git(dir, 'init', '-q', '--bare', '-b', BASE, origin);
   git(dir, 'clone', '-q', origin, integration);
-  for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com'], ['commit.gpgsign', 'false']] as const)
+  for (const [key, value] of [
+    ['user.name', 't'],
+    ['user.email', 't@example.com'],
+    ['commit.gpgsign', 'false'],
+  ] as const)
     git(integration, 'config', key, value);
   git(integration, 'checkout', '-q', '-b', BASE);
   commit(integration, 'CHANGELOG.md', '# Changelog\n\n- first\n');
@@ -68,13 +72,16 @@ describe('gate', () => {
     const repo = fixture('work');
     advanceOrigin(repo, 'other.txt', 'other');
     git(repo.integration, 'pull', '-q', '--ff-only', 'origin', BASE);
+    const target = head(repo.integration);
     // the check runs in the branch worktree and sees the premerged integration head
     const code = `process.exit(require('node:fs').existsSync('other.txt') ? 0 : 1)`;
     const checks = (entry: Entry) => [{ ...script('premerged', code), cwd: entry.worktree }];
     expect(gate(repo.plan, checks, quiet)).toEqual({ ok: true });
     expect(head(repo.integration)).toBe(originHead(repo.origin));
-    expect(git(repo.integration, 'log', '-1', '--format=%s')).toBe('merge: work (test)');
-    expect(git(repo.integration, 'rev-list', '--parents', '-1', 'HEAD').split(' ')).toHaveLength(3);
+    // the parents and the message that `git merge --no-ff` would give
+    expect(git(repo.integration, 'log', '-1', '--format=%B')).toBe('merge: work (test)');
+    expect(git(repo.integration, 'log', '-1', '--format=%P').split(' ')).toEqual([target, head(repo.plan.branches[0]!.worktree)]);
+    expect(git(repo.integration, 'status', '--porcelain')).toBe('');
     expect(existsSync(join(repo.integration, 'work.txt'))).toBe(true);
   });
 
@@ -114,16 +121,63 @@ describe('gate', () => {
     expect(originHead(repo.origin)).toBe(before);
   });
 
-  it('takes the merge back and stops when the push is refused', () => {
+  it('goes on when origin holds the merge although the push reported an error', () => {
+    const repo = fixture('work');
+    const receive = join(repo.dir, 'receive-pack.sh');
+    // takes the push, then fails: what a connection lost after the update looks like
+    writeFileSync(receive, '#!/bin/sh\ngit-receive-pack "$@"\nexit 1\n');
+    chmodSync(receive, 0o755);
+    const lines: string[] = [];
+    // set by the checks, after the premerge push, so only the push of the merge goes through the failing receiver
+    const checks = () => {
+      git(repo.integration, 'config', 'remote.origin.receivepack', receive);
+      return green();
+    };
+    expect(gate(repo.plan, checks, (line) => lines.push(line))).toEqual({ ok: true });
+    expect(lines.join('\n')).toContain('the push reported an error');
+    expect(head(repo.integration)).toBe(originHead(repo.origin));
+    expect(git(repo.integration, 'log', '-1', '--format=%s')).toBe('merge: work (test)');
+  });
+
+  it('prints a P3 exception loudly, and refuses one without a reason or for a journey that does not run', () => {
+    const repo = fixture('work');
+    const entry = repo.plan.branches[0]!;
+    const before = originHead(repo.origin);
+    entry.journeys = ['J 1'];
+    for (const p3 of [
+      { journey: 'J 1', reason: ' ' },
+      { journey: 'J 2', reason: 'fails on the head too' },
+    ]) {
+      entry.p3 = [p3];
+      expect(gate(repo.plan, green, quiet)).toMatchObject({ ok: false, step: 'work: P3 exception' });
+      expect(originHead(repo.origin)).toBe(before);
+    }
+    entry.p3 = [{ journey: 'J 1', reason: 'fails on the head too' }];
+    const lines: string[] = [];
+    expect(gate(repo.plan, green, (line) => lines.push(line))).toEqual({ ok: true });
+    expect(lines.join('\n')).toContain('P3 EXCEPTION: journey "J 1" does not hold work: fails on the head too');
+  });
+
+  it('lets only the excepted journey warn', () => {
+    const p3 = [{ journey: 'J 1', reason: 'fails on the head too' }];
+    const steps = repoChecks({ branch: 'b', worktree: root, message: 'm', journeys: ['J 1', 'J 2'], p3 });
+    expect(steps.filter((step) => step.warnOnly).map((step) => step.name)).toEqual(['journey J 1']);
+  });
+
+  it('leaves the integration worktree untouched when the push is refused, and says what to do', () => {
     const repo = fixture('work');
     const before = originHead(repo.origin);
     const hook = join(repo.origin, 'hooks', 'pre-receive');
     writeFileSync(hook, `#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/${BASE} ] && exit 1; done\nexit 0\n`);
     chmodSync(hook, 0o755);
-    expect(gate(repo.plan, green, quiet)).toMatchObject({ ok: false, step: 'work: push' });
+    const result = gate(repo.plan, green, quiet);
+    expect(result).toMatchObject({ ok: false, step: 'work: push' });
+    expect(git(repo.integration, 'reflog', '--format=%gs')).not.toContain('reset');
+    expect(result.ok ? '' : result.message).toContain('run the gate again');
     expect(head(repo.integration)).toBe(before);
     expect(originHead(repo.origin)).toBe(before);
     expect(git(repo.integration, 'status', '--porcelain')).toBe('');
+    expect(git(repo.integration, 'rev-list', `origin/${BASE}..HEAD`)).toBe('');
   });
 
   it('does not merge when origin moved while the checks ran', () => {
