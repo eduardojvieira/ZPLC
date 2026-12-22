@@ -64,10 +64,18 @@ function pagesOf(base: string): Array<ReturnType<typeof pageId> & { path: string
 }
 
 describe('docs structure: the sidebar is organised by reader intent (DOC-002)', () => {
-  it("has the seven intents of the requirement, in the order of a reader's journey", async () => {
+  it("has the seven intents of the requirement and the plant (SR-20), in the order of a reader's journey", async () => {
     const top = (await sidebar()).filter(isCategory).map((category) => category.label);
-    expect(top).toEqual(['Start here', 'Learn', 'Program', 'Connect and deploy', 'Concepts', 'Reference', 'Project']);
+    expect(top).toEqual(['Start here', 'Learn', 'Program', 'Plant', 'Connect and deploy', 'Concepts', 'Reference', 'Project']);
     expect((await sidebar()).every(isCategory)).toBe(true);
+  });
+
+  it('keeps every page of the plant in the place of the plant, and only there (SR-20)', async () => {
+    const plant = (await sidebar()).filter(isCategory).find((category) => category.label === 'Plant');
+    const own = ids(plant?.items ?? []);
+    expect(own[0]).toBe('plant/index');
+    expect(own.filter((id) => !id.startsWith('plant/'))).toEqual([]);
+    expect(ids(await sidebar()).filter((id) => id.startsWith('plant/') && !own.includes(id))).toEqual([]);
   });
 
   // SR-07 (spec 014): the course, scene and wiring pages, some two hundred, are not items of the sidebar. They show it, no page hides

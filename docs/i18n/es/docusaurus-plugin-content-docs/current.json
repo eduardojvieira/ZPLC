@@ -78,5 +78,17 @@
   "sidebar.docsSidebar.category.Project": {
     "message": "Proyecto",
     "description": "The label for category 'Project' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Plant": {
+    "message": "Planta",
+    "description": "The label for category 'Plant' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Build a scene": {
+    "message": "Construir una escena",
+    "description": "The label for category 'Build a scene' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.Parts reference": {
+    "message": "Referencia de piezas",
+    "description": "The label for category 'Parts reference' in sidebar 'docsSidebar'"
   }
 }

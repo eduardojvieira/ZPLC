@@ -7,8 +7,8 @@ import { catalogue } from '../../packages/zplc-ide/src/plant/core/catalogue.ts';
 import '../../packages/zplc-ide/src/plant/core/plantCore.ts'; // registers the shipped parts into the catalogue
 
 import type { PartDefinition } from '../../packages/zplc-ide/src/plant/contracts.ts';
-import { PARTS, outputsFor, partsBody } from './plant-parts-reference';
-import { LANGS, staleOutputs } from './reference-lib';
+import { PARTS, outputsFor, pagesFor } from './plant-parts-reference';
+import { LANGS, staleOutputs, type Lang } from './reference-lib';
 
 const headings = (text: string) => [...text.matchAll(/^(#{2,6}) /gm)].map((m) => m[1]!.length);
 const rows = (text: string) =>
@@ -17,7 +17,43 @@ const rows = (text: string) =>
     .filter((l) => l.startsWith('|'))
     .map((l) => l.split(' | ').length);
 
+/** The index, with a table for each family; and the whole reference, the index and the pages of the families one after the other. */
+const indexBody = (parts: readonly PartDefinition[], lang: Lang) => pagesFor(parts)[0]!.body(lang);
+const partsBody = (parts: readonly PartDefinition[], lang: Lang) =>
+  pagesFor(parts)
+    .map((page) => page.body(lang))
+    .join('\n');
+
 describe('PRT-002 parts reference generated from the part definitions', () => {
+  it('SR-20 each family has its page, and an old link to a part lands on its row of the index, which leads to the part', () => {
+    const [index, ...families] = pagesFor(PARTS);
+    expect(index!.path).toBe('plant/parts.md');
+    expect(families.map((page) => page.path)).toEqual(
+      ['items', 'sources', 'conveyors', 'flow', 'sensors', 'panel', 'process', 'manipulators', 'stations'].map(
+        (family) => `plant/parts/${family}.md`,
+      ),
+    );
+    expect(index!.body('en')).toContain(
+      '| <Section id="two-axis-pick-and-place" to="/docs/plant/parts/manipulators#two-axis-pick-and-place">Two-axis pick and place</Section> | ' +
+        '`pick-place` | ',
+    );
+    expect(index!.body('es')).toContain('<Section id="sensor-óptico-difuso" to="/docs/plant/parts/sensors#sensor-óptico-difuso">');
+    for (const lang of LANGS) {
+      expect(index!.body(lang).match(/<Section id="/g)?.length).toBe(PARTS.length);
+      for (const part of PARTS) {
+        const page = families.find((family) => family.path === `plant/parts/${part.family}.md`);
+        expect(page!.body(lang)).toContain(`## ${part.names[lang]}\n`);
+      }
+    }
+    for (const { file, content } of outputsFor(PARTS)) {
+      const imports = content.includes("\nimport Link from '@docusaurus/Link';\n") && content.includes('scrollMarginTop');
+      expect({ file, imports }).toEqual({ file, imports: file.endsWith('plant/parts.md') });
+      // the contents of a family page are its parts, not `Settings`, `Signals` and `Fault actions` again for each
+      const short = content.includes('\ntoc_max_heading_level: 2\n');
+      expect({ file, short }).toEqual({ file, short: !file.endsWith('plant/parts.md') });
+    }
+  });
+
   it('PRT-002 the reference lists every catalogue part with its signals, ranges and fault actions', () => {
     expect(PARTS.length).toBeGreaterThan(0);
     for (const lang of LANGS) {
@@ -60,7 +96,7 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
     const process: PartDefinition = { ...PARTS[0]!, id: 'zz-process', family: 'process' };
     const titles = { en: 'Process', es: 'Proceso' } as const;
     for (const lang of LANGS) {
-      const body = partsBody([process, ...PARTS], lang);
+      const body = indexBody([process, ...PARTS], lang);
       const at = body.indexOf(`## ${titles[lang]}`);
       expect(at).toBeGreaterThan(-1);
       expect(body.indexOf('`zz-process`')).toBeGreaterThan(at);
@@ -95,11 +131,11 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
     const families = ['items', 'sources', 'conveyors', 'flow', 'sensors', 'panel', 'process', 'manipulators', 'stations'] as const;
     const titles = {
       en: ['Items', 'Sources', 'Conveyors', 'Flow', 'Sensors', 'Panel', 'Process', 'Manipulators', 'Stations'],
-      es: ['Piezas', 'Fuentes', 'Transportadores', 'Flujo', 'Sensores', 'Panel', 'Proceso', 'Manipuladores', 'Estaciones'],
+      es: ['Elementos {#piezas}', 'Fuentes', 'Transportadores', 'Flujo', 'Sensores', 'Panel', 'Proceso', 'Manipuladores', 'Estaciones'],
     } as const;
     const stand = families.map((family): PartDefinition => ({ ...PARTS[0]!, id: `zz-${family}`, family }));
     for (const lang of LANGS) {
-      const body = partsBody(stand, lang);
+      const body = indexBody(stand, lang);
       expect([...body.matchAll(/^## (.+)$/gm)].map((m) => m[1])).toEqual([...titles[lang]]);
     }
   });
@@ -117,7 +153,7 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
       expect(body).toContain('| `variant` | `numeric` |');
       expect(body).toContain('| `variant` | `numeric` | xSet REAL, ySet REAL, xPos REAL, yPos REAL');
       expect(body).toContain('| `layerReady` | sensor | BOOL |');
-      expect(body).toContain('#### ' + (lang === 'es' ? 'Ecuaciones' : 'Equations'));
+      expect(body).toContain('### ' + (lang === 'es' ? 'Ecuaciones' : 'Equations'));
     }
   });
 
