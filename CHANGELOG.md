@@ -26,9 +26,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 - A lesson no longer opens with an empty Learn sidebar beside the editor: the primary sidebar is hidden while the lesson is
   open on the Learn activity, so the program and the plant get its width; the activity rail still opens it, and it comes
-  back when you leave the lesson. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
-- Closing the IDE during a lesson no longer leaves the primary sidebar hidden at the next start: it opens as you last set it
-  yourself.
+  back when you leave the lesson, unless you changed it yourself. This hide is not saved: the next start shows the sidebar
+  as you last set it. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
 - In a narrow primary sidebar the Plant view wraps its signals table and the buttons of each part, a search result shows
   its whole line instead of ending in "…", the names of the schematic no longer cover each other, and the Watch addresses
   are readable in the light theme.
