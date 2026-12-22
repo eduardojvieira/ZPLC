@@ -72,14 +72,17 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
 
   // SR-07 (spec 014): the course, scene and wiring pages, some two hundred, are not items of the sidebar. They show it, no page hides
   // itself from search engines, and the validator holds that links lead to each from a page of the sidebar (the cases below).
-  it('lists every published page of the site once or shows the sidebar beside it, hides none, and lists only pages of both languages', async () => {
+  it('lists every published page once or shows the sidebar beside it, hides none, and lists only pages of both languages', async () => {
     const listed = ids(await sidebar());
     expect(listed.filter((id, index) => listed.indexOf(id) !== index)).toEqual([]);
     for (const base of [EN_DIR, ES_DIR]) {
       const pages = pagesOf(base);
       const published = pages.filter((page) => !page.draft).map((page) => page.id);
       const outside = pages.filter((page) => !page.draft && !listed.includes(page.id));
-      expect({ base, missing: outside.filter((page) => page.shows !== 'docsSidebar').map((page) => page.id) }).toEqual({ base, missing: [] });
+      expect({ base, missing: outside.filter((page) => page.shows !== 'docsSidebar').map((page) => page.id) }).toEqual({
+        base,
+        missing: [],
+      });
       expect({ base, hidden: pages.filter((page) => page.unlisted).map((page) => page.id) }).toEqual({ base, hidden: [] });
       expect({ base, dangling: listed.filter((id) => !published.includes(id)) }).toEqual({ base, dangling: [] });
     }

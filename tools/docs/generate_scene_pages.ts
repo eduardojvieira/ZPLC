@@ -242,7 +242,7 @@ const singleQuoted = (content: string) =>
 export const outputsFor = (scenes: Scene[]) =>
   outputsOf(GENERATOR, pagesFor(scenes)).map((output) => ({
     ...output,
-    // The scene pages are reached from the index page, like the course pages from the outline, and show the sidebar without being items of it.
+    // The scene pages are reached from the index page, like the course pages from the outline, and show the sidebar as they do.
     content: singleQuoted(
       output.content.replace(
         'tags: [reference, generated]',

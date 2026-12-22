@@ -94,7 +94,10 @@ describe('CRS-011 the pages of the shipped scenes are generated from the scene d
 
   it('SR-07 a scene page shows the sidebar it is not an item of, and is hidden from nobody', () => {
     for (const { file, content } of outputsFor(scenes)) {
-      expect({ file, outside: content.includes('\ndisplayed_sidebar: docsSidebar\n') }).toEqual({ file, outside: file.includes('/scenes/') });
+      expect({ file, outside: content.includes('\ndisplayed_sidebar: docsSidebar\n') }).toEqual({
+        file,
+        outside: file.includes('/scenes/'),
+      });
       expect(content).not.toContain('unlisted');
     }
   });
