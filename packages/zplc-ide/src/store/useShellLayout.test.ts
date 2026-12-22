@@ -137,7 +137,7 @@ describe('what the shell remembers (UX-011, UX-012, UX-017)', () => {
     expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
   });
 
-  it('UX-012 outside a lesson a primary sidebar the person hides is saved hidden', () => {
+  it('XR-10 outside a lesson a primary sidebar the person hides is saved hidden', () => {
     useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
     useShellLayout.getState().togglePrimary();
     expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(false);
