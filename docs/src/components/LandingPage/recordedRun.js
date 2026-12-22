@@ -11,8 +11,6 @@ export const SIGNALS = ['Start', 'EyeFar', 'Run'];
 export const PROGRAM_OF = { start: 0, moving: 1, stopped: 2 };
 /** The rung that acts at each moment, which a phone shows alone. */
 export const RUNG_OF = { start: 1, moving: 3, stopped: 2 };
-/** The run is played at double speed, and the page says so (`note` of the texts). */
-const SPEED = 2;
 /** The pictures with Start pressed stay this long together, so that a person can read what the press does. */
 const PRESS_MS = 1500;
 
@@ -29,10 +27,10 @@ export function momentAt(run, at) {
   return isHigh(run, 'Run', at) ? 'moving' : 'stopped';
 }
 
-/** How long a picture stays on the page, in milliseconds. */
+/** How long a picture stays on the page, in milliseconds: the pace of the recording, except while Start is pressed. */
 export function holdOf(run, frame) {
   if (frame + 1 >= run.frames.length) return 0;
-  const pace = (run.frames[frame + 1] - run.frames[frame]) / SPEED;
+  const pace = run.frames[frame + 1] - run.frames[frame];
   if (momentAt(run, run.frames[frame]) !== 'start') return pace;
   return Math.max(pace, PRESS_MS / run.frames.filter((at) => momentAt(run, at) === 'start').length);
 }

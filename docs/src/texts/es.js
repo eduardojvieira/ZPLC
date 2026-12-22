@@ -23,13 +23,11 @@ export default {
     label: 'Una ejecución de ZPLC, grabada en su simulador',
     program: 'El programa, en escalera',
     plant: 'La planta simulada',
-    note: 'Grabada en ZPLC, al doble de velocidad',
+    note: 'Una ejecución grabada en ZPLC',
     programAlt:
       'El editor de escalera de ZPLC con los cuatro peldaños del programa: Start activa Running, EyeFar lo borra, Run sigue a ' +
       'Running y Start pone una caja en la cinta. Cada contacto y cada bobina muestra su valor.',
-    plantAlt:
-      'La planta simulada en 3D: una cinta transportadora con un pulsador de arranque en un extremo, un sensor en el otro y una ' +
-      'caja entre los dos.',
+    plantAlt: 'La planta simulada en 3D: una cinta transportadora con un pulsador de arranque en un extremo y un sensor en el otro.',
     play: 'Pulsar Start',
     again: 'Repetir',
     stop: 'Detener',

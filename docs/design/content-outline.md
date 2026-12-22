@@ -37,7 +37,6 @@ for each language (SR-23 of `specs/014-zplc-2-1-release-quality/site-redesign.md
 | Five IEC 61131-3 languages, a simulated plant in 3D, a course from zero                                | `docs/docs/languages/index.md`; `docs/docs/plant/index.md`; `docs/docs/learn/index.md`                                               |
 | The same program can go to a board, to try it                                                          | `docs/docs/tutorials/first-board.md`, where the link leads and where the notice is                                                   |
 | The four rungs, the plant, the values, the edges of the signals, and that the run was recorded in ZPLC | `docs/static/img/landing/run/`: the pictures and `run.json`, from one run of the lesson belt-to-sensor (`tools/docs/landing-run.ts`) |
-| "Shown at double speed"                                                                                | `SPEED` in `docs/src/components/LandingPage/recordedRun.js`, over the times of `run.json`                                            |
 | What each rung does                                                                                    | `packages/zplc-ide/projects/plant_belt_to_sensor_ladder/src/BeltToSensor.ld.json`                                                    |
 
 "Learn in ZPLC" leads to the page of the first lesson, which says at its top that the lesson opens in the application (SR-06).

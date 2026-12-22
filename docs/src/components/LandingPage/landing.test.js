@@ -91,11 +91,11 @@ describe('the recorded run', () => {
     expect(at((ms) => PROGRAM_OF[momentAt(recorded, ms)])).toEqual([0, 1, 1, 1, 2, 2]);
   });
 
-  test('is played at double speed, and holds the pressed button long enough to be read', () => {
+  test('is played at the pace of the recording, and holds the pressed button long enough to be read', () => {
     const holds = (run) => run.frames.map((_, frame) => holdOf(run, frame));
-    expect(holds(recorded)).toEqual([1500, 500, 500, 500, 500, 0]);
+    expect(holds(recorded)).toEqual([1500, 1000, 1000, 1000, 1000, 0]);
     // two pictures of the pressed button share the hold
-    expect(holds({ ...recorded, frames: [0, 200, 1000, 4000, 5000] })).toEqual([750, 750, 1500, 500, 0]);
+    expect(holds({ ...recorded, frames: [0, 200, 1000, 4000, 5000] })).toEqual([750, 800, 3000, 1000, 0]);
   });
 });
 

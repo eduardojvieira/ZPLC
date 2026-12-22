@@ -25,11 +25,11 @@ export default {
     label: 'A run of ZPLC, recorded in its simulator',
     program: 'The program, in Ladder',
     plant: 'The simulated plant',
-    note: 'Recorded in ZPLC, shown at double speed',
+    note: 'A run recorded in ZPLC',
     programAlt:
       'The Ladder editor of ZPLC with the four rungs of the program: Start sets Running, EyeFar clears it, Run follows Running, and ' +
       'Start puts a box on the belt. Each contact and coil shows its value.',
-    plantAlt: 'The simulated plant in 3D: a belt conveyor with a start button at one end, a sensor at the other, and a box between them.',
+    plantAlt: 'The simulated plant in 3D: a belt conveyor with a start button at one end and a sensor at the other.',
     play: 'Press Start',
     again: 'Run it again',
     stop: 'Stop',
