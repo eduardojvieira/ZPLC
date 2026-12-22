@@ -78,6 +78,14 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
     expect(ids(await sidebar()).filter((id) => id.startsWith('plant/') && !own.includes(id))).toEqual([]);
   });
 
+  it('gives no two pages of the plant the same label, so that the guide to a part is told from its reference', async () => {
+    const plant = (await sidebar()).filter(isCategory).find((category) => category.label === 'Plant');
+    for (const base of [EN_DIR, ES_DIR]) {
+      const labels = ids(plant!.items).map((id) => /^sidebar_label: ['"]?(.*?)['"]?$/m.exec(text(`${base}/${id}.md`))?.[1]);
+      expect({ base, repeated: labels.filter((label, index) => labels.indexOf(label) !== index) }).toEqual({ base, repeated: [] });
+    }
+  });
+
   it('answers /docs/ with a page that is the first of the sidebar and leads each kind of reader to a page (SR-20)', async () => {
     expect(ids(await sidebar())[0]).toBe('index');
     for (const base of [EN_DIR, ES_DIR]) {
@@ -200,6 +208,44 @@ describe('docs structure: a link to a section of the workbench page still finds 
       }
     });
   }
+
+  const FEATURES = /\/docs\/ide\/features\/?#([^'"\s)]+)|features\.md#([^)\s"]+)/g;
+
+  it('has no page of the site, landing page included, that goes through the old address of a section that moved', () => {
+    const moved = new Set(MOVED.flatMap(([, en, es]) => [en, es]));
+    const site = readdirSync(join(ROOT, 'docs/src'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(?:jsx?|tsx?|json|mdx?)$/.test(file) && !/\.test\./.test(file))
+      .map((file) => `docs/src/${file}`);
+    const found = [...site, ...markdownFiles(ROOT, EN_DIR), ...markdownFiles(ROOT, ES_DIR)].flatMap((file) =>
+      [...text(file).matchAll(FEATURES)].filter((link) => moved.has((link[1] ?? link[2])!)).map((link) => `${file}: ${link[0]}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('calls a page the workbench only when the link opens the workbench', () => {
+    const found = [...markdownFiles(ROOT, EN_DIR), ...markdownFiles(ROOT, ES_DIR)].flatMap((file) =>
+      [...text(file).matchAll(/\[(?:The |El )?(?:ZPLC workbench|entorno de trabajo de ZPLC)\]\(([^)#]*)[^)]*\)/gi)]
+        .filter((link) => !link[1]!.endsWith('features.md'))
+        .map((link) => `${file}: ${link[0]}`),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
+describe('docs structure: a generated page says how to write it again', () => {
+  it('names a command that runs its generator', () => {
+    const command = JSON.stringify((JSON.parse(text('docs/package.json')) as { scripts: Record<string, string> }).scripts);
+    const generators = new Set(
+      markdownFiles(ROOT, EN_DIR)
+        .flatMap((file) => {
+          const page = text(file);
+          return page.includes('run `bun run docs:generate`') ? [...page.matchAll(/>>> GENERATED \((tools\/docs\/[\w.-]+)\)/g)] : [];
+        })
+        .map((marker) => marker[1]!),
+    );
+    expect(generators.size).toBeGreaterThan(5);
+    expect([...generators].filter((generator) => !command.includes(generator))).toEqual([]);
+  });
 });
 
 describe('docs structure: the navigation and the footer are localised through the translation files (DOC-015)', () => {
