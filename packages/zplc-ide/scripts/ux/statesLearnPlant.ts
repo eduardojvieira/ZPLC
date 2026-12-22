@@ -15,7 +15,17 @@ import { join } from 'node:path';
 import { LESSON_SAMPLE } from './lessonSample';
 import type { LessonKind } from './manifest';
 import { translate } from '../../src/i18n/translate';
-import { PLANT_LESSON, ROUTES as BASE, SESSION, page, simulatorCommand, stateReason as baseReason, type Route } from './routes';
+import {
+  PLANT_LESSON,
+  ROUTES as BASE,
+  SESSION,
+  page,
+  reveal,
+  shownAt,
+  simulatorCommand,
+  stateReason as baseReason,
+  type Route,
+} from './routes';
 
 /** A route that starts a lesson first, as the Learn home's lesson button does (capture.ts runs those after every other surface). */
 export type LearnPlantRoute = Route & {
@@ -28,18 +38,14 @@ export type LearnPlantRoute = Route & {
 
 const js = JSON.stringify;
 /**
- * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), as markerOf asks, and the middle
- * of that part is the element itself, not a scroller that clips it or a panel over it.
+ * True when the element shows in the window: at least 40 px of each side (or all of a smaller side), inside every clipping ancestor
+ * and not under another element, as markerOf asks. The one visibility rule of the capture (shownAt of routes.ts).
  */
-const inView = (selector: string) =>
-  `(() => { const e = document.querySelector(${js(selector)}); if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `const l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
-  `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
-  `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); })()`;
+const inView = (selector: string) => shownAt(`document.querySelector(${js(selector)})`, true);
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
+/** The element scrolled into its own scrolling box, never the window (reveal of routes.ts). */
 const scrollTo = (selector: string, block = 'center', inline = 'nearest') =>
-  `document.querySelector(${js(selector)})?.scrollIntoView({ block: ${js(block)}, inline: ${js(inline)} }); ` +
-  `await new Promise((r) => requestAnimationFrame(() => r(true)));`;
+  reveal(`document.querySelector(${js(selector)})`, block, inline);
 const locale =
   `const { translate } = await import('/src/i18n/translate.ts'); ` +
   `const locale = document.documentElement.lang.startsWith('es') ? 'es' : 'en';`;
@@ -236,9 +242,12 @@ export const LEARN_PLANT_ROUTES: LearnPlantRoute[] = [
     lesson: { id: SCENE_LESSON, stage: 'exercise' },
     gl: true,
     command: 'view.plant',
+    // in the compact layout (1024x768) the sidebar shows the lesson first: its switch is set to the activity, as a person clicks it
     script: page(
-      `const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; const shown = await run('view.showPlant'); ` +
-        `if (shown !== 'ran') return shown; await until(() => document.querySelector(${js(BINDING)})); ` +
+      `${locale} const ran = await (${RUN_SCENE}); if (ran !== 'ran') return ran; const shown = await run('view.showPlant'); ` +
+        `if (shown !== 'ran') return shown; ` +
+        `document.querySelector(\`[role="group"][aria-label="\${translate(locale, 'shell.primary.secondaryView')}"] button\`)` +
+        `?.click(); await until(() => document.querySelector(${js(BINDING)})); ` +
         `${scrollTo(BINDING, 'nearest', 'end')} return 'ran';`,
     ),
     marker: `${inView('[data-activity="plant"][aria-current="true"]')} && ${inView(BINDING)} && ${SCENE_RUNS}`,

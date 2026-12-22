@@ -29,7 +29,7 @@ El teclado alcanza todas las acciones: Tab recorre los botones, y Enter o la bar
 
 ### Enclavamientos
 
-Una segunda vista de la actividad Pruebas, **Enclavamientos** (**Mostrar los enclavamientos** en la paleta de comandos), comprueba los enclavamientos que el proyecto declara en `safety.incompatibleOutputs` de `zplc.json`. **Comprobar los enclavamientos** lista cada par de salidas como **Cubierto** o **Falta la cobertura exacta de NEVER**, y la respuesta aparece en la pestaña Resultados de las pruebas bajo su propio título, **Cobertura de enclavamientos**. **Ejecutar todas** no inicia esta comprobación. Comprueba los escenarios, no la máquina.
+Una segunda vista de la actividad Pruebas, **Enclavamientos** (**Mostrar los enclavamientos** en la paleta de comandos), comprueba los enclavamientos que el proyecto declara en `safety.incompatibleOutputs` de `zplc.json`. **Comprobar los enclavamientos declarados** lista cada par de salidas como **Cubierto** o **Falta la cobertura exacta de NEVER**, y la respuesta aparece en la pestaña Resultados de las pruebas bajo su propio título, **Cobertura de enclavamientos**. **Ejecutar todas** no inicia esta comprobación. Comprueba los escenarios, no la máquina.
 
 ### Nueva prueba {#new-test}
 

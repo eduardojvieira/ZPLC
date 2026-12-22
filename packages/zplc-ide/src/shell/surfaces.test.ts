@@ -113,14 +113,13 @@ describe('surface registry (SHL-001, SHL-002, SHL-004)', () => {
   });
 
   it('SHL-008 the secondary sidebar shows one view at a time', () => {
-    useAssistantProvider.setState({ available: true, refresh: async () => {} });
+    dom.patchStore(useAssistantProvider, { available: true, refresh: async () => {} });
     useSecondaryView.getState().show('assistant');
     dom.render(createElement(SecondarySidebar));
     const frame = dom.screen.getByRole('complementary', { name: dom.t('shell.secondary.label') });
     expect(frame.querySelector(':scope > h2')?.textContent).toBe(dom.t('shell.secondary.assistant'));
     const inspector = dom.screen.queryByRole('complementary', { name: dom.t('workbench.inspector.region') });
     useSecondaryView.setState({ choice: null, inPrimary: false });
-    useAssistantProvider.setState({ available: false });
     expect(inspector).toBeNull();
   });
 

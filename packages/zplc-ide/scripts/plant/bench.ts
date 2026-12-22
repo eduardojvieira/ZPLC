@@ -794,8 +794,9 @@ async function securitySequence(): Promise<Json> {
       await holdPushButton(app, 'StartButton', 'pointer');
       await Bun.sleep(3_000);
       const sharedMemory = await app.eval<boolean>(`typeof SharedArrayBuffer !== 'undefined' || crossOriginIsolated === true`);
-      const cspBaseline = await app.eval<string[]>(`window.__cspBaseline ?? []`);
-      const cspViolations = (await app.eval<string[]>(`window.__csp ?? []`)).filter((violation) => !cspBaseline.includes(violation));
+      // told apart by when they came, not by their text: one that repeats a violation of the start counts against the plant
+      const csp = await app.eval<string[]>(`window.__csp ?? []`);
+      const atStart = await app.eval<number>(`Number(sessionStorage.getItem('__cspAtStart') ?? 0)`);
       const policyErrors = [...new Set([...app.errors, ...app.cdp.errors])].filter((message) =>
         message.includes('Content Security Policy'),
       );
@@ -803,8 +804,8 @@ async function securitySequence(): Promise<Json> {
         webgl2: gpu.webgl2,
         posture,
         sharedMemory,
-        cspViolationsBeforeAnyPlant: cspBaseline,
-        cspViolations,
+        cspViolationsBeforeAnyPlant: csp.slice(0, atStart),
+        cspViolations: csp.slice(atStart),
         policyErrors,
         consoleErrors: [...new Set(app.errors)],
       };
@@ -832,21 +833,22 @@ async function securitySequence(): Promise<Json> {
         await app.reload();
         await app.until('the Welcome screen', async () => (await app.visible(css('[data-recent-project]'))) || undefined);
         // What the application does by itself before any plant exists: zod's `new Function('')` probe, refused and caught, is one.
-        await app.eval(`window.__cspBaseline = window.__csp.slice()`);
+        await app.eval(`sessionStorage.setItem('__cspAtStart', String(window.__csp.length))`);
       },
     },
   );
   const remote = [...new Set(requests.values())].filter((url) => !/^(file|data|blob|devtools):/.test(url));
   const cspTest = runChecked(['bun', 'test', 'electron/security.test.ts']);
-  // The policy and its test are the ones of 2.0: since the tag only lines were added (the two methods the plant asks the native session
-  // for).
-  const sinceV2 = (() => {
+  // The policy is the one of 2.0; the lines that went away since then belong to the check of the AI requests, and a reviewer read them
+  // up to this commit (owner, 2026-12-22). After it, lines may only be added.
+  const reviewed = '28f2cc76d';
+  const sinceReview = (() => {
     try {
       const counts = (file: string) => {
-        const diff = execSync(`git diff v2.0.0 -- electron/${file}`, { cwd: packageRoot, encoding: 'utf8' }).split('\n');
+        const diff = execSync(`git diff ${reviewed} -- electron/${file}`, { cwd: packageRoot, encoding: 'utf8' }).split('\n');
         return { added: diff.filter((line) => /^\+(?!\+)/.test(line)).length, removed: diff.filter((line) => /^-(?!-)/.test(line)).length };
       };
-      return { base: 'v2.0.0', 'security.ts': counts('security.ts'), 'security.test.ts': counts('security.test.ts') };
+      return { base: reviewed, 'security.ts': counts('security.ts'), 'security.test.ts': counts('security.test.ts') };
     } catch {
       return null;
     }
@@ -861,9 +863,9 @@ async function securitySequence(): Promise<Json> {
     live.policyErrors.length === 0 &&
     remote.length === 0 &&
     cspTest.exitCode === 0 &&
-    sinceV2 !== null &&
-    sinceV2['security.ts'].removed === 0 &&
-    sinceV2['security.test.ts'].removed === 0 &&
+    sinceReview !== null &&
+    sinceReview['security.ts'].removed === 0 &&
+    sinceReview['security.test.ts'].removed === 0 &&
     bundleTest.exitCode === 0;
   return {
     ...live,
@@ -871,7 +873,7 @@ async function securitySequence(): Promise<Json> {
     failedRequests: failed,
     remoteRequests: remote,
     cspTest,
-    securityChangesSinceV2: sinceV2,
+    securityChangesSinceReview: sinceReview,
     bundleTest,
     verdict: verdict(ok),
   };

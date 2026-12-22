@@ -63,7 +63,7 @@ A numeric signal needs its own bytes. It cannot share a byte with another numeri
 
 ## Force
 
-A forced `BOOL` input keeps its forced value: the plant's write does not change it. A forced numeric input keeps its whole forced value too: an `INT` of 2 bytes and a `REAL` of 4 bytes stay as forced while the plant writes the input image every scan. This is checked by a test on the native runtime on Linux; macOS and Windows are not yet checked.
+A forced `BOOL` input keeps its forced value: the plant's write does not change it. A forced numeric input keeps its whole forced value too: an `INT` of 2 bytes and a `REAL` of 4 bytes stay as forced while the plant writes the input image every scan. Evidence level: host. `packages/zplc-ide/src/plant/ci/liveVersusGradedNumeric.test.ts` checks it on the native runtime on Linux, macOS (arm64) and Windows (x64) (IDE tests of the nightly run 51067437015 of 2026-12-22, commit `28f2cc76d`).
 
 ## Sorting sensors
 

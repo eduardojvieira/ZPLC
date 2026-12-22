@@ -115,7 +115,8 @@ describe('signal tone of a watched value (UX-009 stopgap: Ladder, FBD, SFC, Trac
   });
 
   it('marks a forced Watch value with text as well as colour, and colours the inline chips from the same tokens', () => {
-    expect(css).toMatch(/\[data-forced="true"\]::after\s*\{[^}]*content:\s*" \(forced\)"/);
+    // the word comes from the catalogue, through the attribute the Watch row sets (DebugWatchPanel.browser.test.ts reads it in es)
+    expect(css).toMatch(/\[data-forced="true"\]::after\s*\{[^}]*content:\s*" \(" attr\(data-forced-label\) "\)"/);
     expect(css).toMatch(/\.inline-debug-value-true\s*\{[^}]*--signal-true-fg/);
     expect(css).toMatch(/\.inline-debug-value-false\s*\{[^}]*--signal-false-fg/);
     expect(css).not.toContain('--debug-chip');
