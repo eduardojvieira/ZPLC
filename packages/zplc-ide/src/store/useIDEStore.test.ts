@@ -3065,6 +3065,51 @@ describe('useIDEStore project folders over the project-files bridge', () => {
           expect(readFileSync(at(path), 'utf8')).toBe('spare edit');
         };
 
+        it('opens with its own text when another file took its old name before the disk was read', async () => {
+          await openEdited();
+          const read = bridge().read;
+          const asked = Promise.withResolvers<void>();
+          const gate = Promise.withResolvers<void>();
+          bridge().read = async (request) => {
+            bridge().read = read;
+            asked.resolve();
+            await gate.promise;
+            return read(request);
+          };
+          const opening = store().openFile('file:src/Spare.st');
+          await asked.promise;
+          await store().renameEntry('src/Spare.st', 'Extra.st');
+          await store().renameEntry('src/Pump.st', 'Spare.st');
+          gate.resolve();
+          await opening;
+          expect(store().loadedFiles.get('file:src/Extra.st')?.content).toBe('PROGRAM Spare\nEND_PROGRAM\n');
+          expect(store().loadedFiles.get('file:src/Spare.st')?.content).toBe('PROGRAM Pump\nEND_PROGRAM\n');
+        });
+
+        it('opens with its own text when another program makes a file under the old name during the rename', async () => {
+          await openEdited();
+          const { read, rename } = bridge();
+          let opening: Promise<void> | undefined;
+          bridge().rename = async (request) => {
+            const answer = await rename(request);
+            writeFileSync(at('src/Spare.st'), 'made by another program');
+            const wasRead = Promise.withResolvers<void>();
+            bridge().read = async (asked) => {
+              bridge().read = read;
+              const bytes = await read(asked);
+              setTimeout(wasRead.resolve);
+              return bytes;
+            };
+            opening = store().openFile('file:src/Spare.st');
+            await wasRead.promise;
+            return answer;
+          };
+          await store().renameEntry('src/Spare.st', 'Extra.st');
+          await opening;
+          await expectOpenAt('src/Extra.st');
+          expect(readFileSync(at('src/Spare.st'), 'utf8')).toBe('made by another program');
+        });
+
         it('opens under the new path while the tree is still being read', async () => {
           const finish = await openSlowly();
           duringTreeRead(finish);

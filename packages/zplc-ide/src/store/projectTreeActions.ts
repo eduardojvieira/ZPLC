@@ -84,6 +84,8 @@ const noTurns = (session: number) => ({
   last: Promise.resolve(),
   moves: [] as { from: string; to: string }[],
   movedIds: new Map<string, string>(),
+  /** The rename that the disk is making now, and its end. */
+  renaming: null as { from: string; done: Promise<void> } | null,
 });
 let turns = noTurns(-1);
 
@@ -109,11 +111,21 @@ export function currentFileId(state: IDEState, id: string): string {
   return current;
 }
 
-/** Follows a path through the renames done after this call, for a file that is being read meanwhile and is not open yet. */
-export function followRenames(session: number): (path: string) => string {
-  const done = turns.session === session ? turns.moves.length : 0;
-  return (path) =>
-    turns.session === session ? turns.moves.slice(done).reduce((now, { from, to }) => remapPath(now, from, to) ?? now, path) : path;
+/**
+ * Reads the file at `path`, which is not open yet, and gives the path it has at the end. A rename of it meanwhile may have left another
+ * file under the path that was read, so it is read again where it went, until no rename touched it during the read.
+ */
+export async function readFollowingRenames<T>(session: number, path: string, read: (path: string) => Promise<T>): Promise<[string, T]> {
+  for (;;) {
+    const before = turns.session === session ? turns.moves.length : 0;
+    const answer = await Promise.allSettled([read(path)]);
+    while (turns.session === session && turns.renaming && remapPath(path, turns.renaming.from, '') !== null) await turns.renaming.done;
+    let now: string | null = null;
+    if (turns.session === session) for (const { from, to } of turns.moves.slice(before)) now = remapPath(now ?? path, from, to) ?? now;
+    if (now !== null) path = now;
+    else if (answer[0].status === 'rejected') throw answer[0].reason;
+    else return [path, answer[0].value];
+  }
 }
 
 /**
@@ -147,8 +159,24 @@ function makeRoom(host: TreeActionsHost, open: OpenFilesState, from: string, to:
   return next;
 }
 
-/** Renames the entry on disk and, in the same step, moves what is open under it to the new path. */
-async function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, session: number, from: string, to: string): Promise<void> {
+/** Waits for its turn, renames the entry on disk and moves what is open under it to the new path. */
+function relocate(host: TreeActionsHost, root: FileSystemDirectoryHandle, session: number, from: string, to: string): Promise<void> {
+  return inFileTurn(session, () => {
+    const mine = turns;
+    const work = relocateNow(host, root, session, from, to);
+    const end = () => void (mine.renaming = null);
+    mine.renaming = { from, done: work.then(end, end) };
+    return work;
+  });
+}
+
+async function relocateNow(
+  host: TreeActionsHost,
+  root: FileSystemDirectoryHandle,
+  session: number,
+  from: string,
+  to: string,
+): Promise<void> {
   // A file deleted outside can still be open with unsaved text under the name that is now free: that text is not replaced.
   const waiting = () => [...host.get().loadedFiles.values()].find((file) => file.isModified && remapPath(file.path, to, '') !== null);
   const refuseFor = (name: string) => refuse(t('store.nameOpenUnsaved', { name }));
@@ -270,7 +298,7 @@ export async function renameEntry(host: TreeActionsHost, path: string, rawName: 
       `${clash.name} already exists in ${parentPath(clash.path) || 'the project'}, and the build reads it as the same name as ${name}.`,
     );
   const to = joinPath(parent, name);
-  await inFileTurn(session, () => relocate(host, handle, session, path, to));
+  await relocate(host, handle, session, path, to);
   await settle(host, session, { from: path, to }, parent);
   report(host, 'success', `Renamed ${node.name} to ${name}`);
   if (node.type === 'file') await followTasks(host, session, node.name, name);
@@ -307,7 +335,7 @@ export async function moveEntry(host: TreeActionsHost, path: string, targetFolde
   if (folder === parentPath(path)) refuse(`${node.name} is already there.`);
   if (targetNode!.children?.some((child) => sameName(child.name, node.name))) refuse(`${node.name} already exists in that folder.`);
   const to = joinPath(folder, node.name);
-  await inFileTurn(session, () => relocate(host, handle, session, path, to));
+  await relocate(host, handle, session, path, to);
   await settle(host, session, { from: path, to }, folder);
   report(host, 'success', `Moved ${node.name} to ${folder || 'the project folder'}`);
   if (isProgramSourceFile(node.name) && folder !== 'src')
