@@ -151,6 +151,8 @@ and version when the release is cut (see `RELEASING.md`).
   I/O panel now show the same forces, and bits that share a byte are forced and released together, as the runtime does.
 - With a value forced, the **Watch** list can be scrolled to the forced row under the force banner. Before, the
   banner left the list a few pixels tall and the forced row could not be seen.
+- When one of several prepared Watch values cannot be written, its message stays on screen. Before, the next value that was
+  written removed it.
 - In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
   force errors read in Spanish.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it, and with a configuration editor
