@@ -30,7 +30,7 @@ import { NATIVE_PROGRAM_MAX_BYTES } from '../electron/security';
 import { en } from '../src/i18n/en';
 import { translate } from '../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
-import { button, css, launchPackagedApp, menuItem, notPossible, tab, type App, type Target } from './journeyApp';
+import { BLOCKED_LOADS, button, css, launchPackagedApp, menuItem, notPossible, tab, type App, type Target } from './journeyApp';
 import { domAuditExpression, type DomAuditResult } from './domAudit';
 import { attachEmulatedDevice } from './emulatedDevice';
 import { findTextOutOfBox } from './textFit';
@@ -6322,11 +6322,7 @@ export const JOURNEYS: Journey[] = [
       });
       await app.cdp.command('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
       // A remote load that the content security policy stops never reaches the network; the page records it as a violation.
-      await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', {
-        source:
-          `window.__zplcBlocked = []; document.addEventListener('securitypolicyviolation', (event) => ` +
-          `window.__zplcBlocked.push(event.blockedURI));`,
-      });
+      await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: BLOCKED_LOADS.install });
       await app.reload();
       await app.until(
         'the Welcome screen, loaded offline',
@@ -6436,7 +6432,7 @@ export const JOURNEYS: Journey[] = [
       await app.until('every lesson checked recorded as passed', () => passed() || undefined);
       // Only a load from another host counts: a policy report of "eval" or "inline" is not a network request.
       const blocked = async () =>
-        (await app.eval<string[]>('window.__zplcBlocked ?? []')).filter(
+        (await app.eval<string[]>(BLOCKED_LOADS.read)).filter(
           (uri) => /^(https?|wss?):\/\//.test(uri) && !/^\w+:\/\/(127\.0\.0\.1|localhost|\[::1\])[:/]/.test(uri),
         );
       assert(remote.length === 0, `The window tried to reach another host while offline: ${remote.join(', ')}`);

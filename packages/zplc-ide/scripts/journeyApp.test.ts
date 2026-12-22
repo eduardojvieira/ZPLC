@@ -3,7 +3,16 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { drawWindow, journeyExecutable, launchApp, NotPossible, NotRunnablePackaged, packagedRefusal, startHarness } from './journeyApp';
+import {
+  BLOCKED_LOADS,
+  drawWindow,
+  journeyExecutable,
+  launchApp,
+  NotPossible,
+  NotRunnablePackaged,
+  packagedRefusal,
+  startHarness,
+} from './journeyApp';
 import { BASELINE } from './ux/capture';
 import { failureLine } from './run-journeys';
 import { EDITOR_TEXT } from './journeys014/support';
@@ -160,6 +169,44 @@ describe('a reload of the window', () => {
     expect(loads).toBe(2);
     expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
     expect(page.errors).toEqual(['an old renderer error', 'some unrelated renderer error']);
+  });
+});
+
+describe('what a load leaves behind', () => {
+  test('a window that drew at its first load keeps the network error it logged: nothing was retried', async () => {
+    const late = 'Failed to load resource: net::ERR_NETWORK_CHANGED http://localhost/late.json';
+    const page = { errors: [] as string[], command: async () => void page.errors.push(late) };
+    const evaluate = async <T>(): Promise<T> => true as T;
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) =>
+      (await check()) as T;
+    await drawWindow(page, until, evaluate, () => undefined, true);
+    expect(page.errors).toEqual([late]);
+  });
+
+  test('the blocked loads a document recorded outlive the reload that replaces it', () => {
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    type Listener = (event: { blockedURI: string }) => void;
+    // each load is a new window and a new document; only the session storage outlives it
+    const load = () => {
+      const listeners: Listener[] = [];
+      const window = {};
+      const document = { addEventListener: (_type: string, listener: Listener) => void listeners.push(listener) };
+      new Function('window', 'document', 'sessionStorage', BLOCKED_LOADS.install)(window, document, sessionStorage);
+      return {
+        block: (blockedURI: string) => listeners.forEach((listener) => listener({ blockedURI })),
+        read: () => new Function('window', 'sessionStorage', `return ${BLOCKED_LOADS.read};`)(window, sessionStorage) as string[],
+      };
+    };
+    const first = load();
+    expect(first.read()).toEqual([]);
+    first.block('https://remote.example/a.js');
+    const second = load();
+    second.block('https://remote.example/b.js');
+    expect(second.read()).toEqual(['https://remote.example/a.js', 'https://remote.example/b.js']);
   });
 });
 

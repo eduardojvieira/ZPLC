@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import type { PlantSceneFile, ScenePart } from '../../src/plant/contracts';
 import { assert, Cdp, drain, freePort, HOST, packageRoot, stop, type OwnedProcess } from '../run-desktop-smoke';
 import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from '../journeyTiming';
-import { button, css, type App } from '../journeyApp';
+import { button, css, drawWindow, type App } from '../journeyApp';
 
 /** What a journey or the bench uses of an app; the development host's `App` and the launcher below both have it. */
 export type DriveApp = Pick<
@@ -396,35 +396,7 @@ export async function launchPackaged(
         ),
       text: () => evaluate<string>('document.body.innerText'),
       errors: page.errors,
-      reload: async () => {
-        const errorsAtStart = page.errors.length;
-        for (let attempt = 1; ; attempt++) {
-          if (attempt > 1) {
-            // the old document answers for a moment after Page.reload: a mark on it keeps it from passing for the new one
-            await evaluate('window.__zplcReplaced = true').catch(() => undefined);
-            await page.command('Page.reload');
-          }
-          const drawn = await evaluate<boolean>(
-            `Boolean(window.electronAPI?.isElectron && document.querySelector('h1')?.textContent === 'ZPLC')`,
-          ).catch((error: Error) => {
-            if (error.message.includes('Inspected target navigated or closed')) return false;
-            throw error;
-          });
-          if (drawn) {
-            // a recovered reload keeps the errors recorded before it, but not the ones it logged itself
-            page.errors.splice(
-              errorsAtStart,
-              page.errors.length,
-              ...page.errors.slice(errorsAtStart).filter((error) => !error.includes('net::ERR_NETWORK_CHANGED')),
-            );
-            return;
-          }
-          const aborted = page.errors.slice(errorsAtStart).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
-          if (aborted && attempt < 3) continue;
-          output.push(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
-          return;
-        }
-      },
+      reload: () => drawWindow(page, until, evaluate, (line) => output.push(line), true),
     };
     return { app, stop: dispose };
   } catch (error) {

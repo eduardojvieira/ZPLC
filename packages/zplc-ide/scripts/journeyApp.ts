@@ -221,6 +221,18 @@ const bounded = <T>(work: Promise<T>, ms: number): Promise<T | undefined> =>
 /** How many times longer than its alone-on-the-machine bound a journey waits for a condition (see `until`). */
 const LOAD_PATIENCE = 3;
 
+const BLOCKED = `JSON.parse(sessionStorage.getItem('__zplcBlocked') ?? '[]')`;
+/**
+ * The loads the content security policy stopped, which never reach the network: the script that records them and how to read them.
+ * They are kept in the session storage, so what a document recorded outlives the reload that drawWindow starts again.
+ */
+export const BLOCKED_LOADS = {
+  install:
+    `document.addEventListener('securitypolicyviolation', (event) => ` +
+    `sessionStorage.setItem('__zplcBlocked', JSON.stringify([...${BLOCKED}, event.blockedURI])));`,
+  read: BLOCKED,
+};
+
 /**
  * Waits for the window to draw the Welcome screen, after loading it again when `reload` is set. Chromium aborts every request in
  * flight when an interface of the host comes or goes (a container that restarts adds and drops one), and a window whose modules
@@ -264,10 +276,12 @@ export async function drawWindow(
       );
     });
     if (outcome === 'drawn') {
-      // a recovered reload keeps the errors recorded before it, but not the ones it logged itself
-      const fresh = page.errors.slice(errorsAtStart);
-      const kept = fresh.filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'));
-      page.errors.splice(errorsAtStart, page.errors.length, ...kept);
+      // a recovered load keeps the errors recorded before it, but not the network changes it recovered from
+      if (attempt > 1) {
+        const fresh = page.errors.slice(errorsAtStart);
+        const kept = fresh.filter((error) => !error.includes('net::ERR_NETWORK_CHANGED'));
+        page.errors.splice(errorsAtStart, page.errors.length, ...kept);
+      }
       return;
     }
     note(`the window was loaded again: its load ${attempt} met net::ERR_NETWORK_CHANGED`);
