@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 
+import type { WorkspaceRefusal } from '../shared/workspaceRefusal.js';
 import { isAllowedWorkspaceTestRequest } from './security.js';
+import { ToolWorkerError } from './toolWorkerHost.js';
 
 export interface WorkspaceTestToken {
   workspaceId: string;
@@ -33,10 +35,22 @@ export interface WorkspaceTestRunOptions {
   startedAt: string;
 }
 
-const UNAVAILABLE = 'Workspace is unavailable';
+/** Why the gateway did not answer. `cause` is for the log of the main process; the renderer is told `code` and nothing else. */
+export class WorkspaceUnavailableError extends Error {
+  constructor(
+    readonly code: WorkspaceRefusal,
+    cause?: unknown,
+  ) {
+    super('Workspace is unavailable', cause === undefined ? undefined : { cause });
+    this.name = 'WorkspaceUnavailableError';
+  }
+}
 
-function unavailable(): Error {
-  return new Error(UNAVAILABLE);
+const unavailable = (code: WorkspaceRefusal = 'not-linked', cause?: unknown): Error => new WorkspaceUnavailableError(code, cause);
+
+function runFailure(error: unknown, signal: AbortSignal): Error {
+  if (error instanceof ToolWorkerError && error.reason !== 'failed') return unavailable(error.reason, error);
+  return unavailable(signal.aborted ? 'cancelled' : 'run-failed', error);
 }
 
 function validOwner(ownerWebContentsId: unknown): ownerWebContentsId is number {
@@ -125,7 +139,8 @@ export function createWorkspaceTestGateway() {
     ownerWebContentsId: number,
     inspect: () => Promise<Pick<RegisteredWorkspace, 'canonicalRoot' | 'identity'>>,
   ): Promise<WorkspaceTestToken> => {
-    if (!validOwner(ownerWebContentsId) || busy) throw unavailable();
+    if (!validOwner(ownerWebContentsId)) throw unavailable();
+    if (busy) throw unavailable('busy');
     busy = true;
     const generation = ++registrationGeneration;
     pendingRegistration = { ownerWebContentsId, generation };
@@ -177,7 +192,9 @@ export function createWorkspaceTestGateway() {
       runner: (canonicalRoot: string, options: WorkspaceTestRunOptions) => Promise<T> | T,
       expectedRoot: string | null,
     ): Promise<T> {
-      if (!validOwner(ownerWebContentsId) || busy || !isAllowedWorkspaceTestRequest(request) || !workspace) throw unavailable();
+      if (!validOwner(ownerWebContentsId) || !isAllowedWorkspaceTestRequest(request)) throw unavailable();
+      if (busy) throw unavailable('busy');
+      if (!workspace) throw unavailable();
 
       const admittedWorkspace = workspace;
       if (
@@ -193,15 +210,15 @@ export function createWorkspaceTestGateway() {
       const execution = { owner: ownerWebContentsId, controller, jobId: randomUUID(), startedAt: new Date().toISOString() };
       active = execution;
       try {
-        if (!(await revalidateRoot(admittedWorkspace))) throw unavailable();
+        if (!(await revalidateRoot(admittedWorkspace))) throw unavailable('folder-changed');
         try {
           return await runner(admittedWorkspace.canonicalRoot, {
             signal: controller.signal,
             jobId: execution.jobId,
             startedAt: execution.startedAt,
           });
-        } catch {
-          throw unavailable();
+        } catch (error) {
+          throw runFailure(error, controller.signal);
         }
       } finally {
         if (active?.controller === controller) active = undefined;
