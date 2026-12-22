@@ -4,7 +4,8 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { PlantIoMode } = await import('./PlantIoMode');
-const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard, startIoMode, stopIoMode } = await import('../../store/ioModeStatus');
+const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard, startIoMode, stopIoMode } =
+  await import('../../store/ioModeStatus');
 const { useBoardPlantIo } = await import('./plantIoAdapter');
 const { createFakeBoard } = await import('../board/fakeBoard');
 const { createPlantIoController } = await import('../board/boardPlantLink');
@@ -205,10 +206,7 @@ function Harness({
   io?: typeof ioMap;
   pulse?: number;
 }) {
-  const { available, blocked } = useBoardPlantIo(
-    { core, map: plantMap, ioMap: io, idle, visible: true, shortestPulseMs: pulse },
-    deps,
-  );
+  const { available, blocked } = useBoardPlantIo({ core, map: plantMap, ioMap: io, idle, visible: true, shortestPulseMs: pulse }, deps);
   usePlantEditCommands();
   return <PlantIoMode boardConnected={available} {...(blocked ? { blocked } : {})} />;
 }
