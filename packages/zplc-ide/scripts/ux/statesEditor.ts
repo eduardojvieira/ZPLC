@@ -206,15 +206,18 @@ export const EDITOR_ROUTES: Route[] = [
     script: withRunning(`${WATCH} ${STEADY}`),
     marker:
       `${shown('[role="tabpanel"][aria-labelledby="console-tab-watch"]')} && [...document.querySelectorAll('tbody tr')]` +
-      `.some((r) => r.firstElementChild?.textContent === 'Level' && r.children[1]?.innerText.trim() === '84' && ` +
-      `r.getBoundingClientRect().bottom <= innerHeight && r.getBoundingClientRect().height > 0)`,
+      `.some((r) => r.firstElementChild?.textContent === 'Level' && r.children[1]?.innerText.trim() === '84' && ${shownAt('r')})`,
     after: RELEASE,
   },
   {
     surface: 'results.watch',
     state: 'forced',
     launch: 'simulation',
-    script: withRunning(`${WATCH} ${FORCED}`),
+    // the marker judges the box of the first row, which the scroll to the last one can leave under the sticky head: reveal its row
+    script: withRunning(
+      `const forced = await (async () => { ${WATCH} ${FORCED} })(); if (forced !== 'ran') return forced; ` +
+        `${reveal(`${FORCE_BOX}?.closest('tr')`, 'center')} return 'ran';`,
+    ),
     marker: `${FORCE_BOX}?.checked === true && ${shownAt(FORCE_BOX)}`,
     after: RELEASE,
   },

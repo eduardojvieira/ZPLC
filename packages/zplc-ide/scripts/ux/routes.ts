@@ -115,8 +115,9 @@ export const reveal = (element: string, block = 'center', inline = 'nearest'): s
 
 /**
  * True when at least 40 px of each side (or all of a smaller side) of the element can be seen: inside the window and inside every
- * ancestor below body that does not overflow visibly. With `onTop`, the element at the centre of that visible part is the element
- * itself or its descendant; false for an element that is painted under another layer or takes no pointer events.
+ * box that clips it, as `textFit.clippersOf` finds them: body included, without the ancestors an absolute or fixed box escapes. With
+ * `onTop`, the element at the centre of that visible part is the element itself or its descendant; false for an element that is painted
+ * under another layer or takes no pointer events.
  */
 export const shownAt = (element: string, onTop = true): string =>
   `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
