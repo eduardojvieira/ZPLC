@@ -120,11 +120,18 @@ interface ShellActions {
   reset: () => void;
 }
 
-// A change of the primary sidebar by anyone but the lesson is the person's own: the lesson no longer owns the hide.
+// A change of the primary sidebar by anyone but the lesson is the person's own: the lesson no longer owns the hide, and leaving a
+// maximised editor does not bring that hide back.
 const primaryTo =
   (primaryVisible: boolean) =>
-  (state: ShellState): Partial<ShellState & MaximiseState> =>
-    state.primaryVisible === primaryVisible ? {} : { primaryVisible, lessonHidPrimary: false };
+  (state: ShellState & MaximiseState): Partial<ShellState & MaximiseState> =>
+    state.primaryVisible === primaryVisible
+      ? {}
+      : {
+          primaryVisible,
+          lessonHidPrimary: false,
+          ...(state.lessonHidPrimary && state.restoreTo && { restoreTo: { ...state.restoreTo, primaryVisible: true } }),
+        };
 
 export const useShellLayout = create<ShellState & MaximiseState & ShellActions>((set, get) => ({
   ...read(),

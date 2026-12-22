@@ -125,6 +125,18 @@ describe('what the shell remembers (UX-011, UX-012, UX-017)', () => {
     expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
   });
 
+  it('XR-10 a sidebar opened again while maximised in a lesson is the choice of the person: restoring keeps it, and saves it shown', () => {
+    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+    const layout = () => useShellLayout.getState();
+    layout().hidePrimaryForLesson();
+    layout().maximise(false);
+    layout().togglePrimary();
+    expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
+    layout().leaveMaximise();
+    expect(layout().primaryVisible).toBe(true);
+    expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
+  });
+
   it('UX-012 outside a lesson a primary sidebar the person hides is saved hidden', () => {
     useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
     useShellLayout.getState().togglePrimary();
