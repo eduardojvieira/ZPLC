@@ -1,0 +1,6 @@
+{
+  "rung_1": { "en": "Start sets the Running memory.", "es": "Start activa la memoria Running." },
+  "rung_2": { "en": "EyeFar clears it, and wins when both are TRUE.", "es": "EyeFar la borra y gana si ambos están en TRUE." },
+  "rung_3": { "en": "The belt follows the memory.", "es": "La cinta sigue a la memoria." },
+  "rung_4": { "en": "A Start press puts one box on the belt.", "es": "Al pulsar Start, una caja entra en la cinta." }
+}
