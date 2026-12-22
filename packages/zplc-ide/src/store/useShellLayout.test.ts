@@ -114,6 +114,17 @@ describe('what the shell remembers (UX-011, UX-012, UX-017)', () => {
     useEditorView.getState().setMinimap(false);
   });
 
+  it('XR-10 a lesson left while maximised: restoring shows the sidebar the lesson hid, and saves it shown', () => {
+    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+    const layout = () => useShellLayout.getState();
+    layout().hidePrimaryForLesson();
+    layout().maximise(false);
+    layout().showPrimaryAfterLesson();
+    layout().leaveMaximise();
+    expect(layout().primaryVisible).toBe(true);
+    expect(parseShellState(localStorage.getItem(SHELL_STATE_KEY)).primaryVisible).toBe(true);
+  });
+
   it('UX-012 outside a lesson a primary sidebar the person hides is saved hidden', () => {
     useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null });
     useShellLayout.getState().togglePrimary();
