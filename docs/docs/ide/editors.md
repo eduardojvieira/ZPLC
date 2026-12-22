@@ -136,7 +136,9 @@ While a program runs under ZPLC, each editor shows what the program holds, read 
 
 A value is read in the program of its own file: two programs that each have a `_rung1_result` have two values. The variables an editor shows are read with the poll of the Watch table, and only the regions that show a value draw it again.
 
-Not covered: the wire between two elements of a rung is not lit, only the elements; an element of an array in ST has no inline value; the values on a board and stepping on hardware.
+On a Ladder rung the green, heavier wire is continuous from the left rail to the first element that does not pass the power, and neutral from there on. Each path of a branch shows its own power, the vertical wires included, and the wire after the join is live while any path is. A coil passes on the power that reaches it, so the wire on its right looks like the one on its left, whatever its variable holds. A function block passes on its own output: after a `TOF` the wire stays live until its time is over. With no session, or before a value of the rung is read, every wire is neutral. The values are read after the scan: when another rung changes a contact later in the same scan, the rung shows the last value and not the one it ran with.
+
+Not covered: an element of an array in ST has no inline value; the values on a board and stepping on hardware.
 
 Evidence level: host, against the real runtime. `packages/zplc-ide/src/monitoring/runtime.test.ts` builds a Ladder, an FBD and an SFC, loads them into the native runtime, scans them with inputs and reads the variables the map names, and checks the state of each element. Journeys 28b to 28e of `bun run test:journeys` show the values in the real application.
 

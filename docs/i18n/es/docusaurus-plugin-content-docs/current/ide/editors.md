@@ -136,7 +136,9 @@ Mientras un programa se ejecuta en ZPLC, cada editor muestra lo que contiene el 
 
 Un valor se lee en el programa de su propio archivo: dos programas que tienen cada uno un `_rung1_result` tienen dos valores. Las variables que muestra un editor se leen con el sondeo de la tabla de observación, y solo se vuelven a dibujar las regiones que muestran un valor.
 
-No cubierto: el cable entre dos elementos de un peldaño no se ilumina, solo los elementos; un elemento de un arreglo en ST no tiene valor en línea; los valores en una placa y el avance paso a paso en hardware.
+En un peldaño de escalera, el cable verde y más grueso es continuo desde el riel izquierdo hasta el primer elemento que no deja pasar la energía, y neutro a partir de ahí. Cada camino de una rama muestra su propia energía, incluidos los cables verticales, y el cable después de la unión está activo mientras lo esté algún camino. Una bobina deja pasar la energía que le llega, así que el cable de su derecha se ve como el de su izquierda, sin importar lo que contenga su variable. Un bloque de función entrega su propia salida: después de un `TOF` el cable sigue activo hasta que termina su tiempo. Sin sesión, o antes de que se lea un valor del peldaño, todos los cables son neutros. Los valores se leen después del ciclo: si otro peldaño cambia un contacto más adelante en el mismo ciclo, usted ve en el peldaño el último valor y no el que tenía al ejecutarse.
+
+No cubierto: un elemento de un arreglo en ST no tiene valor en línea; los valores en una placa y el avance paso a paso en hardware.
 
 Nivel de evidencia: host, contra el runtime real. `packages/zplc-ide/src/monitoring/runtime.test.ts` arma una escalera, un FBD y un SFC, los carga en el runtime nativo, los ejecuta con entradas y lee las variables que nombra el mapa, y comprueba el estado de cada elemento. Los recorridos 28b a 28e de `bun run test:journeys` muestran los valores en la aplicación real.
 
