@@ -19,7 +19,7 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 
 ## In the simulator
 
-1. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). Run builds the project when the build is out of date, and a simulation needs no **Connect**.
+1. Build the project, choose **Simulate**, press **Connect**, then **Run**.
 2. Open the **Watch** tab, press **+** and type the variable name.
 3. Tick **Force** in the variable's row. The panel status says `1 active force`.
 4. Double-click the **Value** cell, type the value and press Enter. The program reads the forced value from the next cycle on.
