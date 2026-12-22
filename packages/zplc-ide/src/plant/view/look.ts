@@ -156,24 +156,25 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
     case 'safety':
       return surface('plastic', tone(0xeab308), 0.45);
     case 'signalRed':
-      return light(flat ? 0xff4444 : 0xef4444);
+      return light(flat ? 0xff0000 : 0xef4444);
     case 'signalAmber':
       return light(flat ? 0xffaa00 : 0xf59e0b);
     case 'signalGreen':
       return light(flat ? 0x00ff00 : 0x22c55e);
-    // An unlit segment still shows its coloured cover, dimmed, as a real stack light does.
+    // An unlit segment still shows its coloured cover, dimmed, as a real stack light does. It is not lightened in high contrast:
+    // a lit segment must keep at least 3 to 1 against it (SR-02).
     case 'signalRedOff':
-      return surface(null, flat ? 0x5a0e0e : 0x7f1d1d, 0.35);
+      return surface(null, 0x5a0e0e, 0.35);
     case 'signalAmberOff':
-      return surface(null, flat ? 0x5a3d0e : 0x78350f, 0.35);
+      return surface(null, 0x78350f, 0.35);
     case 'signalGreenOff':
-      return surface(null, flat ? 0x14532d : 0x14532d, 0.25);
+      return surface(null, 0x14532d, 0.35);
     case 'lens':
       return surface(null, tone(0x0b0f14), 0.12);
     case 'lamp':
-      return light(flat ? 0xffff00 : 0xfacc15, flat ? 1 : 1);
+      return light(flat ? 0xffff00 : 0xfacc15);
     case 'lampOff':
-      return surface(null, flat ? 0x2a2a2c : 0x3f3f46, flat ? 0.2 : 0.5);
+      return surface(null, tone(0x3f3f46), 0.5);
     case 'beam':
       return light(palette.beam, flat ? 1 : 0.85);
     case 'head':
