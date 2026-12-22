@@ -93,12 +93,13 @@ export function createRecoverySaver({
     rootId = snapshot.rootId;
     const plan = planRecovery(kept, snapshot.modified);
     // The writes go first: after a rename the old path has the only copy of the text, maybe an older one, until the new path has one.
-    // So while a file has no entry at all, only the entries of saved files go: any other may be the one it was renamed from.
+    // So while a text could not be kept (an entry already there has another text), only the entries of saved files go: any other may be
+    // the one it was renamed from.
     let missing = false;
     await Promise.all(
       plan.write.map(async (file) => {
         if (await target.write(snapshot.rootId, file.path, file.content)) kept.set(file.path, file.content);
-        else if (!kept.has(file.path)) missing = true;
+        else missing = true;
       }),
     );
     await Promise.all(

@@ -257,6 +257,36 @@ describe('recovery saver (IDE-006)', () => {
     expect(sink.calls).toEqual(['discard r src/C.st', 'write r src/B.st text and more', 'discard r src/A.st']);
   });
 
+  it('keeps the entry of the old path when the new path has an older entry that cannot be replaced', async () => {
+    const time = clock();
+    const sink = target();
+    let snapshot: RecoverySnapshot = {
+      rootId: 'r',
+      modified: [
+        { path: 'src/A.st', content: 'text' },
+        { path: 'src/B.st', content: 'older, of another file' },
+        { path: 'src/C.st', content: 'other' },
+      ],
+    };
+    const saver = createRecoverySaver({
+      target: sink.api,
+      take: () => snapshot,
+      schedule: time.schedule,
+      cancel: time.cancel,
+      now: time.now,
+    });
+    await saver.flush();
+    sink.calls.length = 0;
+    // B went away and A was renamed to B before the next flush, and C was saved
+    snapshot = { rootId: 'r', modified: [{ path: 'src/B.st', content: 'text' }], saved: new Set(['src/C.st']) };
+    sink.failWrites(true);
+    await saver.flush();
+    expect(sink.calls).toEqual(['discard r src/C.st']);
+    sink.failWrites(false);
+    await saver.flush();
+    expect(sink.calls).toEqual(['discard r src/C.st', 'write r src/B.st text', 'discard r src/A.st']);
+  });
+
   it('discards what it kept when the project closes or another opens, and writes the new project under its own id', async () => {
     const time = clock();
     const sink = target();
