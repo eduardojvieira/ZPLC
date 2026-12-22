@@ -1,163 +1,252 @@
-// The first screen of the site (docs/src/components/LandingPage): it says what ZPLC is in the terms of spec 014 section 2,
-// shows what the release adds, and leads to the install, the first lesson and the what's-new page (PUB-004).
-import { describe, expect, mock, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// The landing and the download page of the site as a visitor gets them (PUB-004 of spec 014, with the owner's decision of S-26): what
+// ZPLC is, what the release adds, the way to the download and to the first lesson, in every language of the site; no notice about
+// evidence and no claim in its place (SR-04 of specs/014-zplc-2-1-release-quality/site-redesign.md); no picture that is missing or
+// still to be taken (SR-05).
+//
+// The rules live in check-site-pages.ts and read the HTML that `bun run docs:build` writes, after it, in `bun run check:docs` and CI.
+// Here each rule is tried on small pages. Nothing here or there names a component, a section, a file of texts or the number of
+// anything: the composition of the pages is free, and its own tests live beside it, in docs/src.
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
-// content.js imports a hook that only the Docusaurus bundler resolves; the text itself needs none of it
-mock.module('@docusaurus/useDocusaurusContext', () => ({
-  default: () => ({ i18n: { currentLocale: 'en' }, siteConfig: { customFields: { releaseTag: 'v2.1.0' } } }),
-}));
-const { getLandingPageContent, versionLabel } = await import('../../docs/src/components/LandingPage/content.js');
+import { installerNames } from '../ci/release/verify-installers';
+import { NOTICE_PAGES, pendingPictures, sitePageProblems } from './check-site-pages';
 
-type Hero = {
-  legs: { title: string; text: string }[];
-  whatsNew: { title: string; items: string[] };
-  links: { label: string; to: string }[];
-  plantMotion: unknown;
-  plantStill: string;
+const ROOT = new URL('../../', import.meta.url).pathname;
+const TAG = 'v2.1.0';
+const RELEASES = 'https://github.com/eduardojvieira/ZPLC/releases';
+const made: string[] = [];
+const scratch = (prefix: string) => {
+  const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+};
+afterEach(() => {
+  while (made.length) rmSync(made.pop()!, { recursive: true, force: true });
+});
+const write = (dir: string, name: string, content: string) => {
+  mkdirSync(dirname(join(dir, name)), { recursive: true });
+  writeFileSync(join(dir, name), content);
 };
 
-const hero = (locale: string) => getLandingPageContent(locale).hero as unknown as Hero;
+const landing = {
+  en:
+    '<h1>Learn and program a PLC</h1><p>ZPLC: write a program, simulate it, try it on a board.</p><h2>New in 2.1</h2>' +
+    '<a href="/ZPLC/download/">Download</a><a href="/ZPLC/docs/learn/lessons/first-blink-simulation/">First lesson</a>' +
+    '<a href="/ZPLC/docs/release-notes/whats-new/">What is new</a><img src="/ZPLC/img/a.png" alt="A program">',
+  es:
+    '<h1>Aprenda y programe un PLC</h1><p>ZPLC: aprenda, escriba un programa, simúlelo, pruébelo en una placa.</p><h2>Nuevo en 2.1</h2>' +
+    '<a href="/ZPLC/es/download/">Descargar</a><a href="/ZPLC/es/docs/learn/lessons/first-blink-simulation/">Primera lección</a>' +
+    '<a href="/ZPLC/es/docs/release-notes/whats-new/">Novedades</a><img src="/ZPLC/es/img/a.png" alt="Un programa">',
+};
+const files = [...installerNames('2.1.0').map((installer) => installer.name), 'SHA256SUMS'];
+const links = files.map((name) => `<a href="${RELEASES}/download/${TAG}/${name}">${name}</a>`).join('');
+const download = { en: `<h1>Download ZPLC</h1>${links}`, es: `<h1>Descargar ZPLC</h1>${links}` };
+const notice = {
+  en: '<h1>First board</h1><p>Nobody has executed it on a board.</p>',
+  es: '<h1>Primera placa</h1><p>Nadie la ha ejecutado en una placa.</p>',
+};
 
-/** Every key path of a value, arrays by index, so two locales can be compared shape for shape. */
-function keyPaths(value: unknown, prefix = ''): string[] {
-  if (value === null || typeof value !== 'object') return [prefix];
-  return Object.entries(value).flatMap(([key, child]) => keyPaths(child, `${prefix}.${key}`));
+/** A built site with every page the check reads, some of them changed: a key is an address, `/` or `/es/download/`. */
+function site(change: Record<string, (main: string) => string> = {}, more: Record<string, string> = {}): string {
+  const dir = scratch('site-pages-');
+  const pages: Record<string, string> = { ...more };
+  for (const [lang, prefix] of [
+    ['en', '/'],
+    ['es', '/es/'],
+  ] as const) {
+    pages[prefix] = landing[lang];
+    pages[`${prefix}download/`] = download[lang];
+    for (const page of NOTICE_PAGES) pages[`${prefix}${page.slice(1)}`] = notice[lang];
+    write(dir, `${prefix}img/a.png`, 'x');
+  }
+  for (const [address, main] of Object.entries(pages)) {
+    const body = change[address]?.(main) ?? main;
+    const head = '<head><title>ZPLC</title></head>';
+    write(dir, `${address}index.html`, `<!doctype html><html>${head}<body><nav><h1>Nav</h1></nav><main>${body}</main></body></html>`);
+  }
+  return dir;
 }
+const problems = (dir: string, pending: string[] = [], locales = ['en', 'es']) => sitePageProblems(dir, TAG, new Set(pending), locales);
+const adding = (part: string) => (html: string) => html + part;
 
-/** Every string of a value. */
-function strings(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
-  if (value === null || typeof value !== 'object') return [];
-  return Object.values(value).flatMap(strings);
-}
-
-describe('the landing page', () => {
-  test('has the same keys in English and Spanish', () => {
-    expect(keyPaths(getLandingPageContent('es'))).toEqual(keyPaths(getLandingPageContent('en')));
+describe('the landing page of the built site (PUB-004)', () => {
+  test('passes when it says what ZPLC is and what the release adds, and leads to the download and the first lesson', () => {
+    expect(problems(site())).toEqual([]);
   });
 
-  test('names the four legs of section 2 in the hero, in both languages', () => {
-    expect(hero('en').legs.map((leg) => leg.title)).toEqual(['Learn', 'Program', 'Simulate and check', 'Take it to hardware']);
-    expect(hero('es').legs.map((leg) => leg.title)).toEqual(['Aprender', 'Programar', 'Simular y comprobar', 'Llevarlo al hardware']);
-    for (const locale of ['en', 'es']) for (const leg of hero(locale).legs) expect(leg.text.length).toBeGreaterThan(20);
+  test('needs each of those things in each language', () => {
+    const without = (part: string) => (html: string) => html.replaceAll(part, '');
+    expect(problems(site({ '/': without('simulate') }))).toEqual(['/: does not say that ZPLC simulates']);
+    expect(problems(site({ '/es/': without('placa') }))).toEqual(['/es/: does not say that ZPLC goes on a board']);
+    expect(problems(site({ '/es/': without('2.1') }))).toEqual(['/es/: does not name the version it presents, 2.1']);
+    for (const address of ['/download/', '/docs/learn/lessons/first-blink-simulation/', '/docs/release-notes/whats-new/'])
+      expect(problems(site({ '/': (html) => html.replace(`/ZPLC${address}`, '/ZPLC/') }))).toContain(`/: has no link to ${address}`);
   });
 
-  test('shows what the release adds and links the first lesson, the install and the what is new page', () => {
-    for (const locale of ['en', 'es']) {
-      expect(hero(locale).whatsNew.items.length).toBeGreaterThanOrEqual(5);
-      expect(hero(locale).links.map((link) => link.to)).toEqual([
-        '/download',
-        '/docs/learn/lessons/first-blink-simulation',
-        '/docs/release-notes/whats-new',
-      ]);
-    }
+  test('has one title of its own, whatever the navigation around it holds', () => {
+    expect(problems(site({ '/': (html) => html.replace(/<h1>.*<\/h1>/, '') }))).toContain('/: has 0 titles (h1) in its main part');
   });
 
-  test('shows a still of the plant while its capture in motion is pending', () => {
-    for (const locale of ['en', 'es']) {
-      expect(hero(locale).plantMotion).toBeNull();
-      expect(hero(locale).plantStill).toBe(`landing/plant-belt-to-sensor-${locale}.png`);
-    }
+  test('says and offers the same in every language, each in its own words', () => {
+    expect(problems(site({ '/': adding('<a href="/ZPLC/docs/learn/">Learn</a>') }))).toEqual([
+      '/es/: does not lead to /docs/learn/, as the English page does',
+    ]);
+    expect(problems(site({ '/es/': (html) => html.replace(/<h1>.*<\/h1>/, '<h1>Learn and program a PLC</h1>') }))).toEqual([
+      '/es/: has the title of the English page',
+    ]);
+    expect(problems(site({ '/es/': adding('<h2>Más</h2>') }))).toEqual(['/es/: has 3 headings, the English page has 2']);
   });
 
-  test('never says "Lab" and writes no version by hand: the version comes from the release tag', () => {
-    for (const locale of ['en', 'es']) {
-      const text = strings(getLandingPageContent(locale));
-      expect(text.filter((line) => /\bLab\b/.test(line))).toEqual([]);
-      expect(text.filter((line) => /\b2\.\d\b/.test(line))).toEqual([]);
-      expect(hero(locale).whatsNew.title).toContain('{version}');
-    }
-    expect(versionLabel('v2.1.0')).toBe('2.1');
-    expect(versionLabel('v2.1.0-rc.1')).toBe('2.1');
+  test('holds a third language to the English page with no rule of its own (SR-23)', () => {
+    const dir = site(
+      {},
+      {
+        '/xx/': landing.en.replaceAll('/ZPLC/', '/ZPLC/xx/').replace(/<h1>.*<\/h1>/, '<h1>Zzyzx</h1>'),
+        '/xx/download/': download.en.replace('Download', 'Zzyzx'),
+        ...Object.fromEntries(NOTICE_PAGES.map((page) => [`/xx${page}`, notice.en])),
+      },
+    );
+    expect(problems(dir, [], ['en', 'es', 'xx'])).toEqual(['/xx/: shows /img/a.png, which the site does not have']);
+    write(dir, 'xx/img/a.png', 'x');
+    expect(problems(dir, [], ['en', 'es', 'xx'])).toEqual([]);
+    expect(problems(dir, [], ['en', 'es', 'yy'])).toContain('/yy/: is not in the site');
   });
 
-  // Owner rule 2026-12-04: an existing picture is shown only if it shows the product as it is today; the captures of the
-  // 2.0 layout (screen-reader-check/, editors/, learn/) are out, and a capture-pending marker names each file instead. A
-  // capture comes back only from captures.js, where the docs commit of the cut swaps its marker for its entry.
-  test('shows no capture of the 2.0 layout', () => {
-    const old = /screen-reader-check\/|editors\/|learn\/lesson-checked|landing\/plant-(at-speed|in-motion)/;
-    for (const locale of ['en', 'es']) expect(strings(getLandingPageContent(locale)).filter((line) => old.test(line))).toEqual([]);
-    const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
-    for (const file of readdirSync(dir).filter((name) => name.endsWith('.js'))) {
-      const code = readFileSync(join(dir, file), 'utf8').replace(/\/\/ capture-pending: .*|\{\/\* capture-pending: .*\*\/\}/g, '');
-      expect({ file, old: /screen-reader-check\//.test(code) }).toEqual({ file, old: false });
-    }
+  test('never says "Lab"', () => {
+    expect(problems(site({ '/': (html) => html.replace('ZPLC:', 'ZPLC Lab:') }))).toEqual(['/: says "Lab"']);
   });
 });
 
-// Precondition 3 of the cut plan (specs/014-zplc-2-1-release-quality/cut-plan.md): the landing page shows a capture once
-// captures.js lists it, and shows the page of today (no picture) while its marker stands there.
-const TAKEN = {
-  stEn: 'editors/st-en.png',
-  stEnDark: 'editors/st-en-dark.png',
-  lessonEn: 'learn/lesson-checked-en.png',
-  lessonEnDark: 'learn/lesson-checked-en-dark.png',
-  speedEn: 'landing/plant-at-speed-en.png',
-  motionEn: 'landing/plant-in-motion-en.webp',
-};
-const PICTURE = /\/img\/(editors|learn\/lesson-checked|landing\/plant-(at-speed|in-motion))/;
+describe('neither page carries a notice about evidence, and neither claims anything in its place (SR-04)', () => {
+  // what the two pages said until 2026-12-22, in both languages
+  const NOTICES = [
+    'The board builds are cross-build only: they compile.',
+    'No run on a physical board is recorded yet.',
+    'Nobody has run a program on a board yet.',
+    'Not one of them has run a program on hardware yet.',
+    'At every step it says what has been verified, and at what level.',
+    'Las compilaciones para placa son solo de compilación cruzada.',
+    'Todavía no hay registrada ninguna ejecución en una placa física.',
+    'Nadie ha ejecutado todavía un programa en una placa.',
+    'Ninguna ha ejecutado todavía un programa en hardware.',
+    'En cada paso indica qué se ha verificado y a qué nivel.',
+  ];
+  const CLAIMS = [
+    'From a first rung of Ladder to a board that controls a machine.',
+    'It is tested with a fake board, the simulator and the board builds.',
+    'Every board is tested.',
+    'De un primer peldaño de escalera a una placa que controla una máquina.',
+    'Está probado con una placa simulada.',
+    'Todas las placas están verificadas.',
+  ];
+  const INNOCENT = [
+    'Programs run here with no board. You need no board on the desk.',
+    'It never forces a value, flashes, deploys, or starts or stops a program on a board.',
+    'Try it on your board and tell us how it went. Watch the program run a simulated machine.',
+    'Aquí los programas se ejecutan sin placa. No necesita hardware.',
+    'Véalo controlar una máquina simulada y pruébelo después en una placa.',
+  ];
 
-describe('the captures of the landing page', () => {
-  test('captures.js holds a marker for every landing picture and no entry before the capture run', async () => {
-    const { CAPTURED } = await import('../../docs/src/components/LandingPage/captures.js');
-    expect(CAPTURED).toEqual({});
-    const text = readFileSync(new URL('../../docs/src/components/LandingPage/captures.js', import.meta.url), 'utf8');
-    const marked = [...text.matchAll(/capture-pending:\s*(\S+)/g)].map((match) => match[1]);
-    expect(marked.length).toBe(28);
-    for (const file of Object.values(TAKEN)) expect(marked).toContain(file);
+  test('refuses each notice they carried, on both pages', () => {
+    for (const address of ['/', '/es/', '/download/', '/es/download/'])
+      for (const text of NOTICES)
+        expect({ text, problems: problems(site({ [address]: adding(`<p>${text}</p>`) })) }).toEqual({
+          text,
+          problems: [expect.stringMatching(new RegExp(`^${address}: carries a notice about evidence: "`))],
+        });
   });
 
-  test('a picture is in the content only once it is taken, a light and dark pair only when both are', () => {
-    type Shown = {
-      hero: { plantMotion: unknown };
-      languages: { items: { id: string; shot?: unknown }[] };
-      learn: { shot?: unknown };
-      debug: { shot?: unknown };
-    };
-    const pending = getLandingPageContent('en', {}) as unknown as Shown;
-    expect(pending.hero.plantMotion).toBeNull();
-    expect(pending.languages.items.map((item) => item.shot)).toEqual([undefined, undefined, undefined, undefined, undefined]);
-    expect([pending.learn.shot, pending.debug.shot]).toEqual([undefined, undefined]);
+  test('refuses a sentence that says a board was tested or controls a machine', () => {
+    for (const text of CLAIMS)
+      expect({ text, problems: problems(site({ '/': adding(`<p>${text}</p>`) })) }).toEqual({
+        text,
+        problems: [expect.stringMatching(/^\/: lets a reader conclude that a board was proven: "/)],
+      });
+  });
 
-    const taken = getLandingPageContent('en', TAKEN) as unknown as Shown;
-    expect(taken.hero.plantMotion).toBe('landing/plant-in-motion-en.webp');
-    expect(taken.languages.items.map((item) => item.shot)).toEqual([
-      { light: 'editors/st-en.png', dark: 'editors/st-en-dark.png' },
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+  test('lets the pages say what needs no board and invite people to try one', () => {
+    for (const text of INNOCENT)
+      expect({ text, problems: problems(site({ '/': adding(`<p>${text}</p>`) })) }).toEqual({ text, problems: [] });
+  });
+
+  test('reads the description that a search engine shows too', () => {
+    const dir = site();
+    const page = readFileSync(join(dir, 'index.html'), 'utf8');
+    write(dir, 'index.html', page.replace('<head>', '<head><meta name="description" content="No run on a board is recorded yet.">'));
+    expect(problems(dir)).toEqual([expect.stringContaining('/: carries a notice about evidence')]);
+  });
+
+  test('keeps the notice where a person decides about a board', () => {
+    expect(NOTICE_PAGES).toEqual([
+      '/docs/tutorials/first-board/',
+      '/docs/guides/flash-firmware/',
+      '/docs/getting-started/',
+      '/docs/safety-and-limitations/',
+      '/docs/reference/capabilities-evidence/',
     ]);
-    expect(taken.learn.shot).toEqual({ light: 'learn/lesson-checked-en.png', dark: 'learn/lesson-checked-en-dark.png' });
-    expect(taken.debug.shot).toBe('landing/plant-at-speed-en.png');
-    // the Spanish page shows the Spanish pictures only
-    expect((getLandingPageContent('es', TAKEN) as unknown as Shown).debug.shot).toBeUndefined();
-    const half = getLandingPageContent('en', { lessonEn: 'learn/lesson-checked-en.png' }) as unknown as Shown;
-    expect(half.learn.shot).toBeUndefined();
+    for (const page of NOTICE_PAGES)
+      expect(problems(site({ [`/es${page}`]: () => '<h1>Placa</h1><p>Pruébela.</p>' }))).toEqual([
+        `/es${page}: does not say that no board has been proven, and a person decides about a board there`,
+      ]);
+  });
+});
+
+describe('the pictures of both pages', () => {
+  test('exist in the site, whatever element shows them, and say what they show', () => {
+    const shown = (part: string) => problems(site({ '/download/': adding(part) })).filter((problem) => problem.startsWith('/download/'));
+    expect(shown('<img src="/ZPLC/img/gone.png" alt="">')).toEqual(['/download/: shows /img/gone.png, which the site does not have']);
+    expect(shown('<picture><source srcset="/ZPLC/img/a.png 1x, /ZPLC/img/gone.webp 2x"></picture>')).toEqual([
+      '/download/: shows /img/gone.webp, which the site does not have',
+    ]);
+    expect(shown('<video src="/ZPLC/img/gone.webm" poster="/ZPLC/img/a.png"></video>')).toEqual([
+      '/download/: shows /img/gone.webm, which the site does not have',
+    ]);
+    expect(shown('<img src="https://example.org/a.png" alt="">')).toEqual([
+      '/download/: shows https://example.org/a.png, which the site does not have',
+    ]);
+    expect(shown('<img src="/ZPLC/img/a.png">')).toEqual(['/download/: shows /img/a.png with no alt text']);
   });
 
-  test('the sections render the pictures once taken, and no picture while they are pending', async () => {
-    const dir = new URL('../../docs/src/components/LandingPage/', import.meta.url).pathname;
-    // React of the site, from its own folder: the sections resolve it there
-    const fromSite = (module: string) => import(new URL(`../../docs/node_modules/${module}`, import.meta.url).pathname);
-    const React = (await fromSite('react/index.js')) as {
-      createElement: (type: unknown, props: object, ...children: unknown[]) => unknown;
-    };
-    const Link = ({ to, children }: { to: string; children: never }) => React.createElement('a', { href: to }, children);
-    mock.module('@docusaurus/Link', () => ({ default: Link }));
-    mock.module('@docusaurus/useBaseUrl', () => ({ default: (path: string) => path }));
-    mock.module(join(dir, 'LandingPage.module.css'), () => ({ default: new Proxy({}, { get: (_, key) => String(key) }) }));
-    const { renderToStaticMarkup } = (await fromSite('react-dom/server.node.js')) as { renderToStaticMarkup: (element: unknown) => string };
-    const sections = await Promise.all(['Hero', 'Languages', 'Learn', 'Debug'].map((name) => import(join(dir, `${name}.js`))));
-    const render = (captured: Record<string, string>) =>
-      sections.map(({ default: Section }) => renderToStaticMarkup(React.createElement(Section, { captured }))).join('\n');
-    const pending = render({});
-    expect(pending).not.toMatch(PICTURE);
-    expect(pending).toContain('/img/landing/plant-belt-to-sensor-en.png');
-    const taken = render(TAKEN);
-    for (const file of Object.values(TAKEN)) expect(taken).toContain(`src="/img/${file}"`);
-    expect(taken).not.toContain('/img/landing/plant-belt-to-sensor-en.png');
+  test('are never one that is still to be taken from the candidate, even when an old file has its name (SR-05)', () => {
+    expect(problems(site(), ['a.png'])).toEqual([
+      '/: shows /img/a.png, whose capture is pending',
+      '/es/: shows /img/a.png, whose capture is pending',
+    ]);
   });
+
+  test('are pending while a source of the site holds their marker', () => {
+    const src = scratch('site-src-');
+    write(src, 'docs/src/any/file.js', "// capture-pending: editors/st-en.png (PUB-003)\nconst x = 'editors/ld-en.png';\n");
+    expect(pendingPictures(src)).toEqual(new Set(['editors/st-en.png']));
+  });
+});
+
+describe('the download page of the built site', () => {
+  test('links every installer the release pipeline writes, and their checksums, in every language', () => {
+    const missing = files[3]!;
+    expect(problems(site({ '/es/download/': (html) => html.replaceAll(missing, 'other.exe') }))).toEqual([
+      `/es/download/: has no link to ${missing} of ${TAG}`,
+    ]);
+    expect(problems(site({ '/download/': (html) => html.replaceAll('SHA256SUMS', 'x') }))).toEqual([
+      `/download/: has no link to SHA256SUMS of ${TAG}`,
+    ]);
+  });
+});
+
+test('no source of the site writes a version of the product by hand: it comes from the release tag', () => {
+  const found: string[] = [];
+  const dir = join(ROOT, 'docs/src');
+  for (const name of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    if (!/\.(jsx?|tsx?|mdx?|json)$/.test(name) || /\.test\.|\.d\.ts$/.test(name)) continue;
+    readFileSync(join(dir, name), 'utf8')
+      .split('\n')
+      .forEach((line, index) => {
+        const comment = /^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line);
+        if (!comment && /\bv?2\.\d+(\.\d+)?\b/.test(line)) found.push(`${name}:${index + 1}: ${line.trim()}`);
+      });
+  }
+  expect(found).toEqual([]);
 });

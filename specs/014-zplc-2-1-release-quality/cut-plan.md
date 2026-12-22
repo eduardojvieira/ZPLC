@@ -45,7 +45,8 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
    `docs/src/components/LandingPage/captures.js`, one marker each, where D writes their entries (`stEn:
    'editors/st-en.png',`). The render code removed by 0fa55dbf4 and 3002f7e42 is back in `Hero.js`, `Languages.js`,
    `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
-   are listed) and no picture while it is pending, as today (`tools/docs/landing_page.test.ts`). The Markdown pages
+   are listed) and no picture while it is pending, as today (`docs/src/components/LandingPage/landing.test.js`;
+   `tools/docs/check-site-pages.ts` refuses a pending picture on the built page). The Markdown pages
    take the Markdown image form.
 4. **Open: the owner's statement S-24 of 2026-12-06 (logbook L1366).** C waits for each of these:
    - **The journey walk** (JRN-001, JRN-003, JRN-008): journeys 1, 3, 4 and 5 walked again against the documentation and
