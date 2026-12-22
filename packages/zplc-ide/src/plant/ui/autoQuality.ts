@@ -33,6 +33,8 @@ export interface AutoQualityHost {
   /** Pixels the high level draws; 0 while the view is not on the screen. */
   pixels(): number;
   snapshot(): PlantSnapshot | undefined;
+  /** The canvas holds the last picture of a level that is about to change by itself: the view can fade it into the next one. */
+  settle?(): void;
   storage: Pick<Storage, 'getItem' | 'setItem'> | undefined;
   steps?: Map<string, QualityLevel>;
   nextFrame?(): Promise<void>;
@@ -84,6 +86,13 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     renderer?.setQuality(next);
   };
 
+  /** A change nobody asked for. The canvas may be empty between two frames, so the old level is drawn once more for the fade. */
+  const change = (next: QualityLevel): void => {
+    const snapshot = host.snapshot();
+    if (snapshot && renderer?.measureFrame?.(snapshot) != null) host.settle?.();
+    set(next);
+  };
+
   const measure = async (): Promise<void> => {
     const pixels = host.pixels();
     if (!renderer?.measureFrame || !measurable || current || host.chosen() || host.flat() || steps.has(scene)) return;
@@ -91,11 +100,11 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     const from = measureFrom(kept(), { pixels, parts });
     if (!from) return;
     const mine = (current = ++count);
-    if (level !== from) set(from);
+    if (level !== from) change(from);
     await renderer.ready?.();
     const result = await measureQuality(
       {
-        setLevel: set,
+        setLevel: change,
         draw() {
           const snapshot = host.snapshot();
           return snapshot ? (renderer?.measureFrame?.(snapshot) ?? null) : null;
@@ -137,7 +146,7 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
       if (!lower) return false;
       steps.set(scene, lower);
       forgetQuality(storage, machine, scene);
-      set(lower);
+      change(lower);
       return true;
     },
     chosenChanged() {

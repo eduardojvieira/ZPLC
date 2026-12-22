@@ -49,6 +49,20 @@ const PICK_M = 1.5;
 const pixelsOf = (element: HTMLCanvasElement): number =>
   element.clientWidth * element.clientHeight * Math.min(globalThis.devicePixelRatio || 1, qualitySettings('high').pixelRatioCap) ** 2;
 
+/** Lays the picture the canvas holds over it and fades it out, so a change of level is not a flash. */
+function fadeFrom(element: HTMLCanvasElement): void {
+  const still = document.createElement('canvas');
+  const picture = still.getContext('2d');
+  if (!picture || !still.animate) return;
+  [still.width, still.height] = [element.width, element.height];
+  picture.drawImage(element, 0, 0);
+  still.className = 'pointer-events-none absolute inset-0 h-full w-full';
+  still.setAttribute('aria-hidden', 'true');
+  element.after(still);
+  const done = () => still.remove();
+  still.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease-in-out' }).finished.then(done, done);
+}
+
 function storage(): Storage | undefined {
   try {
     return window.localStorage;
@@ -95,6 +109,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
       flat: () => callbacks.current.display.mode === 'high-contrast',
       pixels: () => (visible.current && !document.hidden ? pixelsOf(element) : 0),
       snapshot: () => feed.latest(),
+      settle: () => fadeFrom(element),
       storage: storage(),
     });
     auto.current = automatic;

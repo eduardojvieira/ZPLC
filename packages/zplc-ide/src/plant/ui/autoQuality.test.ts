@@ -22,6 +22,9 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
   const view = { chosen: undefined as QualityLevel | undefined, flat: false, pixels: 1_000_000, parts: 4, frames: 0 };
   const open = (scene = 'A') => {
     const levels: QualityLevel[] = [];
+    /** What happened to the picture, each drawing repeated once. */
+    const log: string[] = [];
+    const note = (entry: string) => void (log.at(-1) !== entry && log.push(entry));
     let measured = 0;
     let level: QualityLevel;
     const auto = createAutoQuality({
@@ -33,6 +36,7 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
       snapshot: () => snapshot,
       storage,
       steps,
+      settle: () => note('settle'),
       nextFrame: async () => void (view.frames += 1),
     });
     const first = view.chosen ?? auto.initialQuality(gpu);
@@ -42,10 +46,11 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
       setQuality: (next) => {
         level = next;
         levels.push(next);
+        note(`set ${next}`);
       },
-      measureFrame: () => ((measured += 1), cost[level] ?? FAST),
+      measureFrame: () => (note(`draw ${level}`), (measured += 1), cost[level] ?? FAST),
     });
-    return { auto, first, levels, level: () => level, measured: () => measured };
+    return { auto, first, levels, log, level: () => level, measured: () => measured };
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   const kept = (scene = 'A') =>
@@ -54,6 +59,21 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
 }
 
 describe('PL-01 automatic quality of a scene', () => {
+  it(
+    'a level nobody asked for settles in: the old picture, drawn a moment before, is handed over for the fade; a choice is ' + 'not',
+    async () => {
+      const r = rig({ high: SLOW });
+      const v = r.open();
+      await r.settle();
+      v.auto.slow();
+      expect(v.log).toEqual(['draw high', 'settle', 'set medium', 'draw medium', 'settle', 'set low']);
+      r.view.chosen = 'high';
+      v.auto.chosenChanged();
+      expect(v.log.at(-1)).toBe('set high');
+      expect(v.log.filter((entry) => entry === 'settle')).toHaveLength(2);
+    },
+  );
+
   it('the first open measures from high and keeps the result; the next open uses it and draws nothing extra', async () => {
     const r = rig({ high: SLOW });
     const first = r.open();
