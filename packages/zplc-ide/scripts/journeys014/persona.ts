@@ -140,7 +140,7 @@ export function persona(app: App, root: string, locale: JourneyLocale = journeyL
       mkdirSync(join(root, 'profile'), { recursive: true });
       const projects = [{ id, path: real, lastOpenedAt: Date.now() }, ...kept.filter((entry) => entry.path !== real)];
       writeFileSync(file, JSON.stringify({ schemaVersion: 1, projects }));
-      await app.cdp.command('Page.reload');
+      await app.reload();
       await app.click(css(`[data-recent-project="${id}"] button`), `the recent project ${basename(real)}`);
       await app.until('the workbench', async () => (await app.visible(css('[role="toolbar"]'))) || undefined);
     },

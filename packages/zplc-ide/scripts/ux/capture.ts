@@ -872,7 +872,7 @@ async function captureCondition(
     await app.cdp.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     if (packaged) {
       await app.eval(packagedSettings(settings, condition.theme));
-      await app.cdp.command('Page.reload');
+      await app.reload();
     } else
       await app.eval(
         `(async () => { const { useAppSettings } = await import('/src/store/useAppSettings.ts'); ` +
