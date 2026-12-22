@@ -286,7 +286,7 @@ describe('plant I/O adapter: the M6 controller behind the shell link (PLS-008, L
     expect(plantScanMs(map, [task('Main', 50, ['Cell.st']), task('Alarm', 900, ['Cell.st'], 'event')])).toBe(50);
   });
 
-  it('LNK-011 what the failure left on the board: untouched when it refused, stopped once the mode ran, unknown with no answer', async () => {
+  it('LNK-011 the board after a failure: untouched when it refused, stopped once the mode ran, unknown with no answer', async () => {
     const refused = setup({ maxSlots: 0 });
     await refused.adapter.start().catch(() => undefined);
     expect(refused.adapter.boardAfter).toBe('untouched');

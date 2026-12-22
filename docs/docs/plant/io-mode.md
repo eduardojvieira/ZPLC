@@ -102,9 +102,7 @@ On every exchange ZPLC measures two times, over the last 200 exchanges:
 
 The board also reports its late and rejected counts with every response.
 
-A sensor pulse shorter than the gap between two frames can fall between them, and one scan of margin covers the latch. A pulse can be missed when the worst gap plus one scan is longer than the shortest pulse of the scene. ZPLC makes this comparison on every exchange, with the worst gap it measured and the interval of the task that reads the plant. While a pulse can be missed, the plant document shows a note under the button **Stop feeding the board**, for example:
-
-> **The program can miss a short pulse.** The shortest sensor pulse of this scene lasts 40 ms. On this connection a pulse has to last at least 47 ms to be seen for certain: up to 37 ms pass between two answers of the board, and one scan of the program takes 10 ms.
+A sensor pulse shorter than the gap between two frames can fall between them, and one scan of margin covers the latch. A pulse can be missed when the worst gap plus one scan is longer than the shortest pulse of the scene. ZPLC makes this comparison on every exchange, with the worst gap it measured and the interval of the task that reads the plant. While a pulse can be missed, the plant document shows a note under the button **Stop feeding the board**. Its title is **The program can miss a short pulse**, and it gives four times: the shortest sensor pulse of the scene, what a pulse has to last on this connection, the longest time between two answers of the board, and one scan of the program.
 
 The note is a warning, not a failure: the mode goes on and nothing changes on the board. A screen reader says it once each time the mode runs. It stays for a few seconds after the condition ends, so that it does not come and go while the gap moves around the limit, and it goes when the mode ends.
 

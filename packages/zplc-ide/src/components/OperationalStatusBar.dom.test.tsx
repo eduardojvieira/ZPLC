@@ -392,7 +392,7 @@ describe('PLS-008 plant I/O mode is a third state of the status rail', () => {
   });
 
   for (const locale of ['en', 'es'] as const)
-    it(`LNK-014 the details of the rail give the pulse of the scene and the one the link needs, only while it warns (${locale})`, async () => {
+    it(`LNK-014 the details give the pulse of the scene and the one the link needs, only while it warns (${locale})`, async () => {
       resetCommandsForTest();
       open();
       const t = dom.tFor(locale);

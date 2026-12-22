@@ -102,9 +102,7 @@ En cada intercambio ZPLC mide dos tiempos, sobre los últimos 200 intercambios:
 
 La placa también informa sus conteos de tardíos y rechazados con cada respuesta.
 
-Un pulso de sensor más corto que el intervalo entre dos frames puede caer entre ellos, y un ciclo de margen cubre la captura. Un pulso se puede perder cuando el peor intervalo más un ciclo es más largo que el pulso más corto de la escena. ZPLC hace esta comparación en cada intercambio, con el peor intervalo que midió y el intervalo de la tarea que lee la planta. Mientras un pulso se puede perder, el documento de la planta muestra una nota debajo del botón **Dejar de alimentar la placa**, por ejemplo:
-
-> **El programa puede perder un pulso corto.** El pulso de sensor más corto de esta escena dura 40 ms. En esta conexión un pulso tiene que durar al menos 47 ms para que se vea con seguridad: pasan hasta 37 ms entre dos respuestas de la placa, y un ciclo del programa tarda 10 ms.
+Un pulso de sensor más corto que el intervalo entre dos frames puede caer entre ellos, y un ciclo de margen cubre la captura. Un pulso se puede perder cuando el peor intervalo más un ciclo es más largo que el pulso más corto de la escena. ZPLC hace esta comparación en cada intercambio, con el peor intervalo que midió y el intervalo de la tarea que lee la planta. Mientras un pulso se puede perder, el documento de la planta muestra una nota debajo del botón **Dejar de alimentar la placa**. Su título es **El programa puede perder un pulso corto**, y da cuatro tiempos: el pulso de sensor más corto de la escena, lo que un pulso tiene que durar en esta conexión, el tiempo más largo entre dos respuestas de la placa y un ciclo del programa.
 
 La nota es un aviso, no una falla: el modo sigue en marcha y nada cambia en la placa. Un lector de pantalla la dice una vez cada vez que el modo corre. Permanece unos segundos después de que la condición termina, para que no aparezca y desaparezca mientras el intervalo se mueve alrededor del límite, y se va cuando el modo termina.
 
