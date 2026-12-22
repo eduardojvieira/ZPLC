@@ -293,10 +293,29 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             {lesson.sourcePath} · {lesson.scenarioPath}
           </p>
           <p className="mt-1 break-words font-mono">{t('u3Guide.files.scenario', { scenario })}</p>
+          {lesson.authorScenarioIds.length > 0 && (
+            <p className="mt-1 break-words">
+              {t('learn.includedRegressions')} <span className="font-mono">{lesson.authorScenarioIds.join(', ')}</span>
+            </p>
+          )}
           <p className="mt-1 leading-5">{t('learn.theStarterFailsThis')}</p>
           <p className="mt-1 leading-5">
             {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
           </p>
+          {shownGrade.kind === 'failed' && (
+            <>
+              <p className="mt-1 font-medium">{t('learn.failedAssertions')}</p>
+              <ul data-guide-failure-record className="space-y-1 font-mono">
+                {shownGrade.failures.map((failure) => (
+                  <li key={failure.index} className="break-all">
+                    {[`${failure.index + 1} ${failure.kind}`, ...(failure.atMs === null ? [] : [`${failure.atMs} ms`]), failure.trace?.uri]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </details>
         {lessonEntry?.hardware && (
           <details data-guide-board className="border-b border-[var(--color-surface-700)] pb-3">

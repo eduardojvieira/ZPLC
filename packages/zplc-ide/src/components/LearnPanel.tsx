@@ -93,16 +93,11 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
   const scenario = lesson.requiredScenario;
   const gradeCopy =
     shownGrade.kind === 'passed'
-      ? { title: t('learn.grade.passed.title'), body: tn('learn.grade.passed.body', shownGrade.assertions, { scenario }) }
+      ? { title: t('learn.grade.passed.title'), body: tn('learn.grade.passed.body', shownGrade.assertions) }
       : shownGrade.kind === 'failed'
         ? {
             title: t('learn.grade.failed.title'),
-            body: tn('learn.grade.failed.body', shownGrade.assertions, {
-              scenario,
-              tab: t('u2Panel.testResults'),
-              details: t('u2Tests.details.title'),
-              evidence: t('console.scenarioEvidenceRecordedTest'),
-            }),
+            body: tn('learn.grade.failed.body', shownGrade.assertions, { failed: shownGrade.failures.length }),
           }
         : shownGrade.kind === 'unrelated'
           ? { title: t('learn.grade.unrelated.title'), body: t('learn.grade.unrelated.body', { scenario }) }

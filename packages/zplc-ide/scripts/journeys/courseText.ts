@@ -212,9 +212,8 @@ async function pressCheck(app: App, label: string): Promise<{ kind: string; text
   return { kind: await grade(app), text: `${await gradeText(app)} ${await refusal()}`.trim(), failures: await gradeFailures(app) };
 }
 
-/** The sentence of a passed Check, with the scenario and the number of assertions the text gives. */
-const passedSentence = (scenario: string, asserts: string) =>
-  translatePlural('en', 'learn.grade.passed.body', Number(asserts), { scenario });
+/** The sentence of a passed Check, with the number of assertions the text gives. */
+const passedSentence = (asserts: string) => translatePlural('en', 'learn.grade.passed.body', Number(asserts));
 
 /** Whether the open file has changes that are not saved (the mark of its tab). */
 const unsaved = (app: App) =>
@@ -473,7 +472,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     const starter = await pressCheck(app, pressed!);
     assert(starter.kind === 'failed', `Check of the starting program says ${starter.kind}.`);
     assert(
-      new RegExp(`\\bat ${looked} ms\\b.*observed .*Lamp.*false`).test(starter.failures.replaceAll('\n', ' ')),
+      new RegExp(`\\bat ${looked} ms: .*Lamp = ON; it was OFF`, 'i').test(starter.failures.replaceAll('\n', ' ')),
       `The failed Check does not say that Lamp is OFF at the ${looked} ms of the text: ${starter.failures}`,
     );
   });
@@ -546,7 +545,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     assert(again.kind === 'passed', `Check says ${again.kind}.`);
     const [scenario, asserts] = L.checkpoint('run', /The scenario is named (\w+) and contains (\d+) assertions/);
     assert(
-      again.text.includes(passedSentence(scenario!, asserts!)),
+      again.text.includes(passedSentence(asserts!)),
       `The result does not name the scenario ${scenario} and its ${asserts} assertions: ${again.text}`,
     );
   });
@@ -598,7 +597,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     const wrong = await pressCheck(app, pressed!);
     assert(!(await unsaved(app)), 'Check did not save the project first, as the reading page says.');
     assert(wrong.kind === 'failed', `Check of the program with ${slower} says ${wrong.kind}, not that it is rejected.`);
-    assert(/\bat \d+ ms\b/.test(wrong.failures), `The rejection does not name a time of the scenario: ${wrong.failures}`);
+    assert(/\bat \d+ ms\b/i.test(wrong.failures), `The rejection does not name a time of the scenario: ${wrong.failures}`);
     await select(app, corrected.replace(/T#\d+ms/, slower!), 'text');
     await typeInEditor(app, corrected);
     await save(app);
@@ -719,10 +718,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
     const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
-    assert(
-      result.text.includes(passedSentence(scenario!, asserts!)),
-      `The result does not name ${scenario} and ${asserts}: ${result.text}`,
-    );
+    assert(result.text.includes(passedSentence(asserts!)), `The result does not name ${scenario} and ${asserts}: ${result.text}`);
   });
   const [run] = L.take('run', /press (Run \(F5\))/);
   await step('run', `press ${run}`, async () => {
