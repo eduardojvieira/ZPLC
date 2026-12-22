@@ -147,8 +147,8 @@ bun run simulate packages/zplc-ide/projects/motor_plant
 This runs the project's scenario tests on the native runtime, headless, in under a
 second, and prints `test passed` or the failing assertion. To work in the
 application instead, `bun run dev` builds the runtime and starts Studio in
-development mode (it needs a display). Studio's **Simulate** mode uses the same
-runtime.
+development mode (it needs a display). Studio's **Simulation** target uses the
+same runtime.
 
 ## Documentation
 
@@ -311,7 +311,7 @@ No dates: a gate closes when its checks pass. The full page is
 
 - **Done:** five IEC 61131-3 languages with all standard compiler functions
   available in FBD and Ladder; bundled native simulator with 3D plant simulation
-  and scripted scenarios; the built-in course (98 lessons in 20 modules, 14 of
+  and scripted scenarios; the built-in course (113 lessons in 20 modules, 14 of
   them in two languages, English and Spanish); built-in AI assistant and bundled
   `zplc-mcp` server for simulation-only write, test and debug; seven Zephyr board
   profiles at `cross-build` level; Linux firmware test method (`native_sim` and

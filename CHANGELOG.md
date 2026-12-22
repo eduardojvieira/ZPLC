@@ -24,178 +24,185 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
-- A lesson no longer opens with an empty Learn sidebar beside the editor: the primary sidebar is hidden while the lesson is
-  open on the Learn activity, so the program and the plant get its width; the activity rail still opens it, and it comes
-  back when you leave the lesson, unless you changed it yourself. This hide is not saved: the next start shows the sidebar
-  as you last set it. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
-- In a narrow primary sidebar the Plant view wraps its signals table and the buttons of each part, a search result shows
-  its whole line instead of ending in "…", the names of the schematic no longer cover each other, and the Watch addresses
-  are readable in the light theme.
-- The reason why breakpoints are not active in a project with more than one task, and the hover of a breakpoint dot, are
-  now in Spanish when the interface is in Spanish.
+- **A simulated plant.** Your program can run against a model of a small machine, in a 3D view that opens as a document
+  beside it: 21 scenes, from one belt and one sensor to a warehouse with a stacker crane, made of belts, sensors, buttons,
+  lamps, a tank, manipulators and stations. The plant and the program advance on one clock. The four plants of 2.0 (motor,
+  conveyor, tank and pedestrian crossing) keep their schematic.
+- With a plant, Run after Stop starts a new run of the program with the values its variables had, `RETAIN` and the others
+  alike, as on a board, while the plant goes on from where it stood; a notice offers **Reset plant** when the scene is not
+  in its initial state. Run after a fault starts with a Reset, which returns the `RETAIN` variables to their declared
+  values. Step on a stopped or faulted plant prepares a new run the same way.
+- **A scene editor.** You build a scene or change one: add parts, place them and set them in the Inspector, and bind their
+  signals to your variables in the plant map editor, which also writes the declarations. **Undo** and **Redo** of the Edit
+  menu act on the scene, bindings included; its problems are in the **Problems** tab under Plant; and an edited scene
+  counts as unsaved work when you save all, close the project or the window, run a lesson **Check** or export the project.
+- The **Plant** activity of the rail lists the parts and signals of the open plant, and **Show the plant** opens the plant.
+- **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
+  firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
+  response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
+  plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a
+  physical board is pending its bench record, and on Windows and macOS it is not measured.
+- A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
+- **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
+  modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
+  zero_, through 33 of the lessons, for someone who has never programmed a PLC, _Structured Text on simulated plants_ and
+  _Ladder diagram on simulated plants_.
+- New lessons in Structured Text before the plants: IF, ELSIF and ELSE (`st-if-then-else`), the TP pulse timer
+  (`timer-pulse-tp`), the CTUD up-down counter (`counter-down-up-down`), REAL (`st-real-numbers`), the bits of a WORD
+  (`st-bits-and-words`), a user FUNCTION (`st-user-function`), ARRAY and FOR (`st-arrays-for`), WHILE and REPEAT
+  (`st-while-repeat`), STRUCT (`st-structures`), global variables and RETAIN (`st-global-variables`) and STRING
+  (`st-strings`).
+- The Ladder path goes through 26 of the lessons, where it went through 21. It gains the TP timer (`timer-pulse-tp-ladder`), the CTUD counter
+  (`counter-down-up-down-ladder`) and the closing exercises of modules 4, 5 and 7, each a program written from its
+  declarations: _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder:
+  the cycle of a parts washer_ and _Three blocks for a spray booth in Ladder_. The step-bits lesson has a worked example
+  that follows one car wash scan by scan.
+- The lessons of a module now follow an order in which each explanation comes before the lesson that uses it, so
+  `mqtt-publish-subscribe` is one place later in module 10.
+- **The Guide.** An open lesson is the **Lesson** view of the right sidebar, with its stages, its hints and a bar that keeps
+  **Check** in view, and the Learn activity shows a **Course outline** that you can filter by title or id. **Practice** and
+  the **Lesson layout** command place the program, the plant and the Guide side by side. The primary sidebar is hidden
+  while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
+  saved as your choice.
+- The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
+  that hides solutions on, the last hint, which is the full answer, is hidden too.
+- **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under
+  **Details** → **Scenario evidence (recorded test result)**, without leaving the lesson. When it fails, the Guide names
+  that tab and offers a button to open it.
+- The Ladder rungs of a reading page and its try-it lab fit their column: empty cells narrow, so the coil is in view
+  without scrolling sideways. Long quiz answers wrap inside their box, and the hint of an on/off switch sits under its
+  label.
+- **Run is one action in a simulation.** It saves the project, builds it when the build is out of date and starts the
+  program, with no **Connect**; the target selector of the command bar chooses between the simulation and the board.
+  Whether Run saves first or asks is the preference **Before running and building**. In 2.0 you built, connected and then
+  ran.
 - A simulation belongs to the project that started it: opening another project or a lesson stops the program the old
-  project left running, as Stop does, so Run in the new project no longer stops with "INVALID_STATE".
-- Run pressed while Build is still building waits for that build and then runs; it no longer starts a second build that
-  stopped with "The project could not be opened", and a failed build shows its own error.
-- The Learn page gives the way from the install to the first plant lesson: the reading page and Practice, the value the
-  first lesson asks you to change, Run with no Connect in a simulation, where the plant paths are on the Learn home, the
-  seven lessons before the first plant lesson, and a time target of about two and a half hours.
-- The lesson counter of the Guide now counts the course as the Learn home does: 113 lessons, a lesson offered in
-  Structured Text and in Ladder counted once, instead of 127.
-- Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
-  quiz: the focus wraps inside it as it does from its last button. Shift+Tab from the title of a reading page now
-  goes to the control before it (Practice) instead of the last control of the page, and the serial-port dialog now
-  opens with the focus on the selected port.
-- The `zplc-mcp` that the installer carries finds the simulator installed beside it, so an agent connected from
-  **Connect an AI agent (MCP)** runs scenarios and debugging sessions, and **Run self-check** says it is ready, without
-  setting `ZPLC_NATIVE_SIM_BIN`.
-- A screen reader names each control of the live I/O faceplate (Force, the switch, Hold, the slider, the value box and
-  Set) by the full path of its input, such as Mixer.Big, so inputs with the same name in two programs can be told apart.
-- Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. That could
-  happen when the Explorer was reading the project at the same moment, or could not read it, and it also happened in 2.0.
-- After a crash, the offer to restore modified files shows when each file was kept in the language of the
-  application, and its whole line can be read.
-- Notifications sit to the left of the split and Maximise buttons, so they no longer cover them. When the
-  toolbar fails, its error takes one row and the activity rail stays in the window; in Spanish the error names the
-  region in Spanish. The unsaved-tab answers are translated, a deploy mismatch is easier to read in the dark theme, a
-  button beside a long description keeps its label on one line, and dialog answers that do not fit on one row go on a
-  second one. Buttons side by side, such as Fit to view and Add rung in a narrow Ladder editor, wrap their labels
-  instead of running out of the editor.
-- A notification no longer covers the side panel on the right: with the Assistant, the Inspector or the Guide open, it
-  stands to the left of that panel, so the Ask, Plan and Edit buttons stay in view while an error waits to be dismissed.
-- The Ladder rungs of a lesson's reading page and its try-it lab fit their column: empty cells narrow, so the coil is in
-  view without scrolling sideways. Text keeps its size, and the Ladder editor is unchanged.
-- With **Project settings** active, Save saves `zplc.json` instead of the program behind it. **Save all** also saves the
-  bindings of a plant map edited outside a scene edit, and closing the project or the window now asks about them.
-- `Ctrl+S` in a field first applies what was typed there; a value the field refuses is not saved, and you are told which
-  field. With a configuration editor active (tasks, I/O, the plant map), Save saves that configuration, not the program.
-  This includes an FBD node comment and an SFC step name being edited.
-- `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with the plant map shown it saves the scene
-  being edited with its bindings. A command chosen in the palette runs at once, and **Focus the other group** moves the
-  focus at once, so a key pressed right after them no longer types into the editor they left.
-- While a scene is edited, **Undo** and **Redo** of the Edit menu also take back a binding made in the plant map, in order
-  with the other edits of the scene; before, a binding could not be undone. In a field of the plant map or of a part, Ctrl+Z
-  takes back that last edit once what you typed in the field is applied.
-- A screen reader can tell the landmarks apart: each self-check question of a reading page is named by its question, the
-  plant sidebar is named **Plant sidebar** instead of a second **Plant**, and the title blocks of the reading page and the
-  Guide are no longer unnamed header landmarks.
-- Three new Ladder lessons close modules 4, 5 and 7 of the Ladder path, each a program written from its declarations:
-  _Scaling a pressure transmitter in Ladder: a compressor between two limits_, _A whole sequence in Ladder: the cycle of
-  a parts washer_ and _Three blocks for a spray booth in Ladder_.
-- The command palette had two rows named **Show the plant**: the one that shows the Plant activity of the sidebar is now
-  **Show the plant sidebar**, and **Show the plant** still opens the plant beside the program.
-- A few Spanish messages of the plant editor, the plant panel, the welcome page and the empty plant view said "tú"
-  ("Detén la planta", "Elige otro nombre"); they now say "usted" ("Detenga la planta", "Elija otro nombre").
-- The command palette keeps the typing focus: when a file you just opened finishes opening after you open the palette again, what you type stays in the palette and nothing goes into the open file.
-- In a project with a plant, Run after Stop (or after a fault) starts the program again instead of ending in Fault with "cannot start a session that is stopped; reset it first". Stop is not Reset: as on a board, the program starts a new run with the values its variables had, `RETAIN` and the others alike (`RETAIN` stored at Stop), while the plant continues from where it stood, and ZPLC shows a notice with **Reset plant** when the scene is not in its initial state; Reset plant returns the scene to its initial state and Reset performs a cold restart. Run after a fault starts with that Reset, so the `RETAIN` variables return to their declared values. The clock of the program goes on from where it stood, so a timer that was running measures one more scan instead of ending at once. Step on a stopped or faulted plant prepares a new run the same way and runs its first scan.
-- A function block on a Ladder rung now keeps its rung power when you save its parameters (such as a timer preset): in 2.0.1 and earlier, saving any parameter without an explicit `CONNECTED` input left the block's default power input (`IN` on timers, `CLK` on edge triggers, `CU`/`CD` on counters, `EN` on communication blocks) disconnected, so the block built without an error and never started. The bistables `SR` and `RS` never took rung power at all; they now take it on `S1` and `S`. The element properties panel now lets you edit every input and output pin of any function block (including counters' `CU`, `CD`, `R`, `LD`, `PV`, `QU`, `QD`, `CV` and project blocks) without adding unset defaults, and contacts can read any `BOOL` output of a block instance (such as `C1.QU` or `C1.QD`), not only `.Q`.
-- In Structured Text, `SEL` and `MUX` of two strings and the `STRING` result of a method can be stored in a `STRING`: `s := SEL(b, s, t)`, `s := MUX(n, s, t)` and `s := f.Nm()` build, where 2.0 stopped with "it is not a string". FBD and Ladder still refuse `SEL` of strings.
-- **Check** in the Learn Guide now publishes its scenario run to the **Test results** tab (with the recorded signals and assertions under **Details** → **Scenario evidence (recorded test result)**) without switching away from the Guide. When a check fails, the Guide names the real **Test results** tab and evidence section and offers a button to open **Test results** directly.
-- The 3D plant draws every surface with all its texture maps, whichever of them loads last (a belt or a metal part could be drawn without its roughness until the view was reopened), and a view closed while it is loading leaves no renderer behind.
-- On macOS, Go back and Go forward are `Ctrl+-` and `Ctrl+Shift+-`: `Option+Left` and `Option+Right` move the cursor by word in a text field or the code editor, so they never reached the command. Windows and Linux keep `Alt+Left` and `Alt+Right`.
-- With reduced motion set in the system (also usual in virtual machines and remote sessions), the Inspector and the Guide open and stay open again: the style rule for reduced motion turned every change of size into a transition, and the shell read the size from before it.
-- Drop-downs now take exactly the control height of the chosen density (UX-008: on macOS and Windows the Density drop-down measured its comfortable height in Compact).
-- A new lesson in module 3, `timer-pulse-tp`, teaches the TP pulse timer in Structured Text with a lubrication pump: each press switches the pump ON for half a second however long the button is held, a press with the guard open does nothing, and a pulse that has started runs to its end.
-- A new lesson in module 3, `counter-down-up-down`, teaches the CTUD up-down counter in Structured Text with a car park of three spaces: one counter follows the cars that enter and the cars that leave, Full and Empty show when the count is at its top and at zero, and a button clears the count.
-- A new lesson in module 3, `timer-pulse-tp-ladder`, teaches the TP pulse timer in Ladder diagram with the same lubrication pump as `timer-pulse-tp`: a press with the guard closed starts a pulse of half a second, and the learner decides where the guard goes in the rung. It follows `timers-on-delay-off-delay-ladder` in the Ladder path.
-- A new lesson in module 3, `counter-down-up-down-ladder`, teaches the CTUD up-down counter in Ladder diagram with the car park of `counter-down-up-down`: the starting program has no rung, and the learner draws the rungs so that Full and Empty stay true when a sensor signals at a full or an empty car park. It follows `edge-counter-pulses-ladder` and ends module 3 in the Ladder path.
-- A new lesson in module 4, `st-real-numbers`, teaches REAL in Structured Text: average temperature readings without losing the fraction, and round the result back to an INT, counting only the probes that work.
-- A new lesson in module 4, `st-bits-and-words`, teaches WORD in Structured Text: keep several alarms in the bits of one WORD, and read and change some bits without disturbing the others.
-- A new lesson in module 7, `st-user-function`, teaches the user FUNCTION in Structured Text: write a function that keeps a setpoint in range, call it inside an expression, and say why a function keeps nothing from one call to the next and when a function block is needed instead.
-- A new lesson in module 7, `st-arrays-for`, teaches ARRAY and FOR in Structured Text: find the largest and the sum of five tank levels with one loop.
-- A new lesson in module 7, `st-while-repeat`, teaches WHILE and REPEAT in Structured Text: find the first free slot of a rack, with a loop that ends on every scan whatever the rack holds.
-- A new lesson in module 7, `st-structures`, teaches STRUCT in Structured Text: keep the reading a motor had when it tripped, and give a structure to a function block as one value.
-- A new lesson in module 7, `st-global-variables`, teaches VAR_GLOBAL, VAR_EXTERNAL and RETAIN in Structured Text: share one count between a program and its function block.
-- A new lesson in module 10, `st-strings`, teaches STRING in Structured Text: build an alarm text with CONCAT and check that it fits, before the MQTT lesson uses a message.
-- In the course order, the lessons of one module now each have an order of their own, so that each explanation comes before the lesson that uses it. `mqtt-publish-subscribe` moves one place later in module 10, and `timer-pulse-tp` and `counter-down-up-down` take their places in module 3.
-- A new path in Learn, _Structured Text from zero_, takes a learner who has never programmed a PLC through 33 of its lessons, all in Structured Text, from what a PLC is to a small machine written from its description, and it reaches user functions, loops, structures, global variables and strings.
-- A new lesson in module 1, `st-if-then-else`, teaches IF, ELSIF and ELSE in Structured Text with a tank of three lamps: exactly one lamp must be ON, whatever the level did before.
-- The installer now carries `zplc-mcp`, the same executable the release publishes as a separate download (which remains), and the MCP panel writes its full path into the client configuration.
-- Releasing a forced variable no longer leaves a stale force in the Watch table. Editing the value in the Watch table after forcing it from the Live I/O panel used to add a second record under the short name. The simulator had released the force, but that record stayed and showed the variable as forced. On a board, releasing the stale row later made the device answer "Force entry not found" and marked every force unconfirmed. The Live I/O panel is not available on a board, so only the Watch table could do this there. The Live I/O panel now reads a force the way the Watch table does, so both show the same forces. Bits that share a byte are forced and released together, as the runtime always did.
-- With a plant document open and Run pressed, the Live I/O panel no longer says the simulation is paused while the status bar says it is running; its inputs and forces work again.
-- In the Guide, the Reflect stage is listed but locked, with the text of what opens it, until the lesson passes or you choose to see the solution; it then opens at once and stays open.
-- With the classroom setting that hides solutions on, the last hint of a lesson, which is the full answer, is hidden in the Guide too, as it already was for the assistant and `zplc://lesson/current`; the earlier hints and the notice stay.
-- **Feed the board from the plant** (the Online menu and a button of the plant document) now works with a connected board whose firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and response time, and the mode ends, leaving the board as it was, on Stop, disconnection, a project or plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a physical board is pending the owner's bench record, and on Windows and macOS it is not measured.
-- A plant scene you edited and did not save counts as unsaved work everywhere: closing the project or the window offers to save it with the other files (or discard it, after which another project opens), the lesson Check asks first, and the project archive export refuses until it is saved.
-- **Undo** and **Redo** of the Edit menu act on the scene you are editing in the plant document, and update the part list, the part form and the signals together; in a code editor they stay the code editor's. The Undo and Redo buttons of the plant document are gone, and **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette. The problems of a scene are in the Problems tab under Plant and select their part, the plant map's unbound signals open their row there, and an edited scene is saved by Save all, with its plant map, whether or not the editor is on screen.
+  project left running, as Stop does.
+- On Windows, the simulation loads a program again after the first time. In 2.0.1 a later load could
+  fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **The tabs under the editor are fewer.** Output, Problems, **Test results**, Trace and Watch stay, and Terminal shows for
+  a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
+  review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
+  right sidebar shown while an AI provider is configured.
+- **Find all references** (`Shift+F12`) and **Go to definition** (`F12`) work across the five languages, the I/O mapping and
+  the Watch table, Search reads the diagrams too, and **Go back** and **Go forward** return to the places you visited
+  (`Alt+Left` and `Alt+Right`; `Ctrl+-` and `Ctrl+Shift+-` on macOS).
+- The navigator creates programs, function blocks, functions, data types, global variables and tasks by name, and
+  renames, moves, duplicates and deletes them there; 2.0 did this only for files, in the Files mode. The editor area can be split in two groups, or a document maximised. The command palette
+  also finds files, PLC objects, I/O points, lessons, preferences and scenes, and `Ctrl+Alt+C` takes the keyboard to the
+  command bar and back to where it was. **Reset the layout** puts the regions back as at the first start.
+- **Preferences** is a document of its own, open with or without a project, apart from **Project settings**.
+- A change made outside ZPLC to `zplc.json`, a scenario or a plant file is picked up without a restart, and the notice of a
+  changed file offers **What changed**, **Restore** and, with unsaved changes, **Compare**.
 - A Function Block Diagram and a Ladder rung place every function of the compiler, the 240 type conversions included, so a
   `REAL` is converted with a block such as `REAL_TO_INT` and no second file in Structured Text is needed. `MUX` takes up
   to eight inputs.
-- An AI agent reads a long simulation trace in pieces: `trace_get` answers the changes, a window of samples or a
-  summary per signal, and a whole trace over 512 KiB is refused with the modes to use instead. A trace file over
-  16 MiB is refused before it is read.
-- Every MCP reply that carries `execution` also carries `audit` with its job id, permission and duration, and a wrong
-  scenario, signal or mode is answered with the valid values. The 2.0 fields keep their shape and values.
+- A function block on a Ladder rung keeps its rung power when you save its parameters. In 2.0.1 and earlier, saving a
+  parameter such as a timer preset disconnected the block's power input (`IN` on timers, `CLK` on edge triggers, `CU` or
+  `CD` on counters, `EN` on communication blocks), so the block built without an error and never started. `SR` and `RS`,
+  which never took rung power, now take it on `S1` and `S`.
+- The element properties of the Ladder editor edit every input and output pin of a function block, and a contact can read
+  any `BOOL` output of a block instance, such as `C1.QU`, not only `.Q`.
+- A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
+  refused it.
+- Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A
+  name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a box it keeps its start and its
+  end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in debug a
+  block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
+  written whole or in E notation (`1.2E7`).
+- In the Sequential Function Chart and Function Block Diagram editors, a key typed right after inserting a step (S) or
+  moving the cursor is no longer lost: S then F2 names the new step at once.
+- In Structured Text, `SEL` and `MUX` of two strings and the `STRING` result of a method can be stored in a `STRING`:
+  `s := SEL(b, s, t)`, `s := MUX(n, s, t)` and `s := f.Nm()` build, where 2.0 stopped with "it is not a string".
+- `NOT` of an untyped integer literal, or of an expression of such literals only, takes the width of its context, as `AND`,
+  `OR` and `XOR` do: 32 bits, and 64 bits for a 64-bit destination. `X : DWORD := NOT(1)` gives `16#FFFFFFFE`, where 2.0
+  gave 0, and `NOT(k)` into `BYTE`, `WORD`, `DWORD` and `LWORD` equals `NOT(BYTE#k)`, `NOT(WORD#k)`, `NOT(DWORD#k)` and
+  `NOT(LWORD#k)`. A `BOOL` destination is still refused. No example or lesson uses this form.
+- A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and the
+  64-bit conversions; 2.0 refused it at build time.
+- A call of a function that does not exist, such as `INT_TO_STRING(n)`, is reported as one, with at most three of the
+  nearest valid names, the standard ones and your own. 2.0 reported it as "it is not a string".
+- The installer carries `zplc-mcp`, the same executable as the separate download, which remains. **Connect an AI agent
+  (MCP)** writes its full path into the configuration of Claude Code, Cursor or VS Code, and it finds the simulator
+  installed beside it, so an agent runs scenarios and debugging sessions without setting `ZPLC_NATIVE_SIM_BIN`.
 - An AI agent writes project files through MCP: `workspace_write` creates or replaces programs in the five languages,
   `zplc.json`, scenarios, `scene.json` and `plant-map.json` only after they pass the check `workspace_check_write` runs
   without writing; a refused file is left as it was, and no tool deletes or renames a file.
 - An AI agent debugs in a simulation private to it: six `debug_*` MCP tools start a session, stop it at a breakpoint in
   any of the five languages, step it, set its inputs or plant actions and read variables, function block members, SFC
   steps and plant facts by name; two sessions at most, each stopped after 300 s idle and when the client disconnects.
-- `NOT` of an untyped integer literal, or of an expression made only of such literals such as `NOT(1 + 2)`, now takes the width of its context, as `AND`, `OR` and `XOR` do: 32 bits, and 64 bits
-  when the destination is 64 bits wide. Before, `X : DWORD := NOT(1)` gave 0, and `NOT(0)` gave 1 into any bit string;
-  now it gives `16#FFFFFFFE`, and `NOT(k)` into `BYTE`, `WORD`, `DWORD` and `LWORD` equals `NOT(BYTE#k)`, `NOT(WORD#k)`,
-  `NOT(DWORD#k)` and `NOT(LWORD#k)`. A `BOOL` destination is still refused. No published project or lesson uses this form,
-  and the bytecode of every project, file and documentation example is unchanged.
-- A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and the
-  64-bit conversions; 2.0 refused it at build time.
-- **Ctrl+Alt+C** pressed right after a command that shows a view, such as **Show the plant** from the palette, now
-  leaves the focus in the command bar. Before, the view could take the focus back a moment later, so Shift+Tab from
-  the bar started at the Plant tab and reached the code editor instead of the plant toolbar.
-- **Ctrl+Alt+C** pressed in the command bar now goes back to where you were just before the focus entered the bar, also
-  when Run moved it to **Pause**. Before, it could send you to the place of an older jump, such as a lesson heading.
-- In **Learn**, the tank lessons of module 13 that had no reading page (level scaling and the timed tank in Ladder, the
-  PID loop in Structured Text and in FBD) now have one, with the machine, a worked example and a quiz, and the step-bits
-  lesson has a worked example that follows one car wash scan by scan.
-- A button label wider than its place, such as **Set up the provider in the preferences** in the Assistant or **Check
-  declared interlocks** in Tests, now wraps onto a second line instead of running out of the panel. The view switch
-  of the secondary sidebar (**Lesson**, **Inspector**, **Assistant**) and the row of lesson steps in the Guide wrap when
-  the sidebar is narrow, and the Guide's **Check** bar stays on screen at 1366 by 768. The Ladder
-  editor header moves **Fit to view** and **Add rung** under the program name when the editor is narrow.
-- In **Learn**, long module and lesson titles in the course outline wrap instead of ending in "…", long quiz
-  answers wrap inside their box, and the hint of an on/off switch sits under its label so the label is no longer
-  squeezed out of its row.
-- The Ladder editor and the Ladder figures of **Learn** draw the variable under a contact, a coil and a block at the
-  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip. In Spanish,
-  the plant facts and the labels of the 3D view and the plant map name a shipped scene or the empty floor in Spanish.
-- Every text of a Ladder function box and function block is at the 11 px floor too, in the editor and in **Learn**. A
-  function box draws every operand, one a row or in two or three columns for a REPLACE or a MUX, and in debug a block
-  draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
-  written whole or in E notation (`1.2E7`). A name too long for its room keeps its start and its end (`Valve…ut1A`), so
-  two names that differ near the end stay apart.
-- In Spanish, the **Plant** activity names a shipped scene in Spanish, and the notice shown when the 3D view cannot
-  start (no WebGL 2) gives its reason in Spanish, and the 3D view's camera presets of a shipped scene are named in
-  Spanish. Only the screen changes: the scene file keeps every name as it was saved.
-- In the sequential function chart and function block diagram editors, a key typed right after inserting a step (S) or
-  moving the cursor is no longer lost: the canvas keeps the focus until the new element takes it, so S then F2 names the
-  new step at once.
-- In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
-  **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
-  so the **Scenario** list shows its whole name. A test verdict puts its boundary badge below the sentence when both do
-  not fit, and the port types and the hint of a function-block monitor read with enough contrast.
-- On the documentation site, the navbar shows "ZPLC" whole at 1024 px in Spanish, and the Spanish site's search box,
-  search page, color mode name, admonition titles and new-tab link label read in Spanish.
-- After **Run**, **Pause** or **Connect** by the keyboard, a command palette or dialog opened while the action was in
-  flight keeps the focus; otherwise the focus moves to the bar's control as before.
-- The Assistant is a view of the right sidebar, beside **Lesson** and **Inspector**, shown while an AI provider is
-  configured. In 2.0 it was the **Agent** tab of the panel under the editor.
-- With no lesson open, the **Learn** activity shows the **Course outline**, which filters its lessons by title or id.
-- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...", and in
-  Spanish the Output and Problems tabs read "1 nuevo" for a single new line, not "1 nuevos".
-- Every dialog has one left edge: the title, the intro, the fields, the tables, the lists and the buttons of **New
-  project**, **Deploy**, the unsaved-changes question and **Keyboard shortcuts** start on the same line, none on the
-  border. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
-  close**, with **Cancel**, **Discard and close** and the save answer on one row.
-- The plant status line counts in the singular for one ("1 item on the plant", "1 pulse"). The Communication editor
-  names its card **Communication scope** and shows a label above every MQTT and Modbus field. The **Plant** group of the project
-  tree folds and shows its count like the other groups. The empty **Trace** says that **Step one cycle** works while
-  the program is loaded and not running, and the lesson workspace text says no folder is asked for.
+- An AI agent reads a long simulation trace in pieces: `trace_get` answers the changes, a window of samples or a
+  summary per signal, and a whole trace over 512 KiB is refused with the modes to use instead. A trace file over
+  16 MiB is refused before it is read.
+- `trace_get`, `simulation_start`, `simulation_step` and `runtime_snapshot` say why a run left no trace (the time limit, no
+  simulator, a program that does not compile) and what to do next. Before, the answer was a bare `MCP_INTERNAL_ERROR`.
+- On macOS, ZPLC no longer opens the system keychain when it starts, unless an AI provider is enabled.
+- Opening a declaration, a problem or a search result just after a file of the project was written goes to its place.
+  Before, the file could open with the cursor on line 1.
+- An AI agent also reads the scene, the plant map, the scenarios, the goal of the open lesson and the file formats: the MCP
+  server has 26 tools and 26 resources, where 2.0 had 15 of each. Every MCP reply that carries `execution` also carries
+  `audit` with its job id, permission and duration, and a wrong scenario, signal or mode is answered with the valid
+  values. The 2.0 fields keep their shape and values.
+- The Assistant opens with its context attached from a problem, a failed test, a lesson or a selection, remembers the last
+  three exchanges, turns the places its answer names into links, and has a **Test connection** button for its provider.
+- Releasing a forced variable no longer leaves a stale force. Editing in the Watch table a value forced from the Live I/O
+  panel added a second record, which stayed after the release and showed the variable as forced; on a board, two names of
+  one address could do the same, and releasing the stale row marked every force unconfirmed. The Watch table and the Live
+  I/O panel now show the same forces, and bits that share a byte are forced and released together, as the runtime does.
+- With a value forced, the **Watch** list can be scrolled to the forced row under the force banner. Before, the
+  banner left the list a few pixels tall and the forced row could not be seen.
+- When one of several prepared Watch values cannot be written, its message stays on screen. Before, the next value that was
+  written removed it.
+- In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
+  force errors read in Spanish.
+- Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. That could
+  happen when the Explorer was reading the project at the same moment, or could not read it, and it also happened in 2.0.
+- With **Project settings** active, Save saves `zplc.json` instead of the program behind it, and with a configuration editor
+  active (tasks, I/O, the plant map) it saves that configuration. `Ctrl+S` in a field, an FBD comment or an SFC step name
+  first applies what you typed there; a value the field refuses is not saved, and you are told which field.
+- What you type in the command palette or a dialog stays there when a file finishes opening behind it, or when a **Run**,
+  **Pause** or **Connect** started by the keyboard ends. A command chosen in the palette runs at once, so the next key no
+  longer goes to the editor you left.
+- Tab and Shift+Tab no longer leave the lesson reading page, or any dialog, from a radio group such as the answers of a
+  quiz. Shift+Tab from the title of a reading page goes to the control before it, and the serial-port dialog opens with
+  the focus on the selected port.
+- A screen reader names each control of the Live I/O panel (Force, the switch, Hold, the slider, the value box and Set) by
+  the full path of its input, such as `Mixer.Big`, so inputs with the same name in two programs can be told apart. Each
+  self-check question of a reading page is a landmark named by its question, and the title block is no longer an unnamed
+  one.
+- Notifications appear at the top right, beside the tabs of the editor and to the left of an open side panel. In 2.0 they
+  covered the lower right corner, the panel on the right included.
+- Every dialog has one left edge for its title, fields, tables and buttons, and answers that do not fit on one row go on a
+  second one. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
+  close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
+- A button label wider than its place wraps instead of running out of its panel, such as **Check declared interlocks** in
+  Tests or **Fit to view** and **Add rung** in a narrow Ladder editor, which moves them under the program name.
+- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the names of the plant
+  schematic no longer cover each other, the **Live I/O** rows stack one cell per line, each led by its column name, the
+  replay of a run shows the whole name of its scenario, and the boundary badge of a test verdict goes below its sentence.
+- A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
+- A sidebar shown again after it was hidden opens at the width it had, not at its minimum. With reduced motion set in the
+  system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
+- Drop-downs take exactly the control height of the chosen density.
+- The Watch addresses are readable in the light theme, a deploy mismatch in the dark theme, and the port types and the hint
+  of a function-block monitor have enough contrast.
+- When the toolbar fails, its error takes one row and the activity rail stays in the window.
+- After a crash, the offer to restore modified files shows when each file was kept in the language of the application, and
+  its whole line can be read.
+- In the **Communication** editor every MQTT and Modbus field has a visible label, and the empty **Trace** says that
+  **Step one cycle** works while the program is loaded and not running.
+- In Spanish, the reason why breakpoints are not active in a project with more than one task and the hover of a breakpoint
+  dot are translated, a failed region is named in Spanish, the Welcome page says "usted", and a single new line reads
+  "1 nuevo".
+- The documentation gives the way from the install to the first plant lesson, with a time target of about 2 hours 15
+  minutes. In Spanish, the navbar of the site shows "ZPLC" whole at 1024 px, and the search box, the search page, the
+  color mode name, the admonition titles and the new-tab link label are translated.
 
 ### Breaking changes
 
-Each of these forms built in 2.0 into a program that did something else. The build now stops, with the line and column of
-the form and a message that names it. No example project, lesson or documentation example of 2.0.1 uses any of them, and
-the bytecode of every one is unchanged.
+Each of the forms of Structured Text below built in 2.0 into a program that did something else. The build now stops, with
+the line and column of the form and a message that names it. No example project, lesson or documentation example of 2.0.1
+uses any of them, and the bytecode of every one is unchanged. The last two entries are about the MCP server.
 
 - `CONCAT` with an argument that is not a `STRING` (`CONCAT(n, t)`, `CONCAT(1, t)`, `CONCAT(t, TRUE)`): the number was read
   as the address of a string. The message names the argument. Write the text you mean; there is no function that turns a
@@ -216,22 +223,11 @@ the bytecode of every one is unchanged.
   are unchanged: they compare the characters.
 - `=` and `<>` between a `STRING` and a value that is not text (`s = UPTIME()`, `s = NULL`, `s = fb`): the address of the
   string was compared. Compare it with a text, or test its length, as in `LEN(s) = 0`.
-- A call of a function that does not exist, such as `INT_TO_STRING(n)` in a string assignment, was reported as "it is not a
-  string". It is now reported as a function that does not exist, with at most three of the nearest valid names, the
-  standard ones and your own.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` was ignored whatever it named. It is now checked as in a program: a name with no
   `VAR_GLOBAL`, or a type different from the global's, is `INVALID_EXTERNAL_DECLARATION`. A function block or method that uses a
   global without declaring it is still accepted, as in a program.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
   `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
-
-Not breaking, but different: stored in a `REAL` or an `LREAL`, or computed with one, the `INT` of `LEN`, `FIND` and `STRCMP`
-now converts as an `INT` variable does, and the `DINT` of `UPTIME` and `CYCLE_TIME`, alone or in arithmetic with literals
-(`UPTIME() - CYCLE_TIME()`, `-UPTIME()`, `UPTIME() / 3`), as a `DINT` variable does. In 2.0 the integer was stored as the
-bits of a `REAL`, so `r := LEN(s)` gave a value near zero. A program that relied on that value was already wrong. Everywhere
-else these five results build as in 2.0, with the same bytecode: `IF FIND(a, b) THEN`, `b := FIND(a, b)` or `t := LEN(s)`
-are accepted as before.
-
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass
@@ -241,6 +237,13 @@ are accepted as before.
 - The resource `zplc://runtime/trace/{scenarioId}` answers the same as `trace_get` without `mode`: the changes of the
   run, no longer the whole trace.
 
+Not breaking, but different: stored in a `REAL` or an `LREAL`, or computed with one, the `INT` of `LEN`, `FIND` and `STRCMP`
+now converts as an `INT` variable does, and the `DINT` of `UPTIME` and `CYCLE_TIME`, alone or in arithmetic with literals
+(`UPTIME() - CYCLE_TIME()`, `-UPTIME()`, `UPTIME() / 3`), as a `DINT` variable does. In 2.0 the integer was stored as the
+bits of a `REAL`, so `r := LEN(s)` gave a value near zero. A program that relied on that value was already wrong. Everywhere
+else these five results build as in 2.0, with the same bytecode: `IF FIND(a, b) THEN`, `b := FIND(a, b)` or `t := LEN(s)`
+are accepted as before.
+
 ### Migration
 
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
@@ -248,47 +251,76 @@ are accepted as before.
    share its name with a variable of the block or the method.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
+3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
+   and the build gives no error.
 
 ### Known limits
 
-- In FBD and Ladder, `SEL` and `MUX` do not select strings: the build refuses them with `STRING` and says to use an `IF` in
-  Structured Text, where `s := SEL(b, s, t)` and `s := MUX(n, s, t)` work.
-- An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
-  low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
-  `SHL` and `SHR`.
-- A scenario checks only the BOOL outputs of a program; a numeric output reaches it only through the plant it drives.
-  Checking the texts and numbers of a program is planned for 2.2.
+Each limit says the evidence it holds: host (tests or screen captures on a computer), QEMU, target, HIL (hardware in the
+loop) or manual.
+
+- No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
+  **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
+  physical board is pending, and on Windows and macOS it is not measured.
+- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
+  2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
+  in the status bar. This is a statement of a limit, not a measurement: no board was measured.
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
 - The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
-  machine has no WebGL 2 (manual evidence).
+  machine has no WebGL 2. Evidence: manual.
+- In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
+  an `IF` in Structured Text. Evidence: host.
+- An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
+  low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
+  `SHL` and `SHR`. Evidence: host.
+- A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
+  For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
+  not build the alarm text. Compare your text with the reference solution. Checking the texts and numbers of a program is
+  planned for 2.2. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
   from a client outside ZPLC. This is a decision of this release, not a measurement.
-- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
-  beside it: a button at the top right of the document, the toolbar or the simulation badge. Dismiss the notice
-  to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures in development
-  and of the packaged application on Linux).
-- In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
-  title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
-  host (seen in screen captures, not measured).
-- In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them yet; the plant response
-  time is shown in the status bar. Left to 2.2. This is a statement of a limit, not a measurement: no board was measured.
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
-- The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
-  Evidence: host (read in the code; the screen captures find no way to open it).
+- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
+  beside it: a button at the top right of the document, the toolbar, the toolbar of the plant or the simulation badge.
+  Dismiss the notice to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures
+  in development and of the packaged application on Linux).
+- In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
+  and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
+- The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
+  camera, or choose **Fit scene**. Left to 2.2. Evidence: host (screen captures).
+- In the plant lessons, the document under the 3D view lists the fault controls and the item controls before the status
+  line, so in the fault lessons they take more room than the plant. Left to 2.2. Evidence: host (screen captures of the
+  packaged application on Linux).
 - With the Simulation target, the Terminal says "Use the shared connection from the toolbar" beside its own
   **Connect**, while in simulation the toolbar has no **Connect**. Left to 2.2. Evidence: host (screen captures).
 - A few names differ for the same thing: the breadcrumb of Network and Target says "Device" and Plant map has none,
   Project settings says **Save config** where the editors say **Save configuration**, and the Learn home offers
   **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
-- In the plant lessons, the document under the 3D view lists the fault controls and the item controls before the status
-  line, so in the fault lessons they take more room than the plant. Left to 2.2. Evidence: host (screen captures of the
-  packaged application on Linux).
+- The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
+  Evidence: host (read in the code; the screen captures find no way to open it).
+- With the interface in a language other than that of the system, a few numbers keep the separators of the system, such as
+  the cycle count in the status line. Evidence: host (read in the code).
+- In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
+  Evidence: host (read in the code).
+- In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
+  title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
+  host (seen in screen captures, not measured). The program of a lesson also stays in English, its comments included, by
+  a decision of the course.
+- Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
+  development, some because they need a board. The list is in section 7 of
+  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
 
 ### Details for contributors
 
+- FIX-004: what the known limits above do not say. F-036: no code draws the short message
+  (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
+  `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview. The pulse
+  warning of LNK-014 is computed (`pulseWarningOf`) and no surface shows it.
+- The host HAL replaces an existing file with `MoveFileExA` on Windows (`zplc_hal_posix.c`): `rename()` failed when the
+  target existed.
 - D-33 (spec 011 P1, "no silent failure"): the compiler checks a call of a string function against `STRING_SIGNATURES`
   (`stdlib/strings.ts`, held equal to the reference page by `reference.test.ts`); an order comparison or any other operator
   on `STRING` fails where it emitted a comment; `LEN`, `FIND` and `STRCMP` have the result type `INT` and `UPTIME` and

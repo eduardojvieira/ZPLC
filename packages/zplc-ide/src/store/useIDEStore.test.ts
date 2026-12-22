@@ -392,15 +392,6 @@ describe('useIDEStore compiler problem status', () => {
     await expect(useIDEStore.getState().navigateToCompilerDiagnostic(file.path, 2, 1)).resolves.toBe(false);
     expect(useIDEStore.getState().compilerNavigationTarget).toBeNull();
 
-    useIDEStore.setState({ fileTree: tree, loadedFiles: new Map(), activeFileId: null, openTabs: [], compilerNavigationTarget: null });
-    useIDEStore.setState({
-      openFile: async (id) => {
-        useIDEStore.setState({ loadedFiles: new Map([[id, file]]), activeFileId: id, openTabs: [id] });
-        useIDEStore.getState().clearCompilerMessages();
-      },
-    });
-    await expect(useIDEStore.getState().navigateToCompilerDiagnostic(file.path, 2, 1)).resolves.toBe(false);
-    expect(useIDEStore.getState().compilerNavigationTarget).toBeNull();
     useIDEStore.setState({ openFile: originalOpenFile });
   });
 
@@ -1484,6 +1475,50 @@ describe('useIDEStore openFile intent ordering', () => {
     expect([...state.loadedFiles.keys()]).toEqual(['b', 'a']);
     expect(state.openTabs).toEqual(['b', 'a']);
     expect(state.activeFileId).toBe('b');
+  });
+
+  it('goes to the place asked for when the tree is read again or the build results age while the file is read', async () => {
+    const text = deferred<string>();
+    const place = fileNode('a', text);
+    useIDEStore.setState({
+      projectSession: 403,
+      fileTree: tree(place),
+      loadedFiles: new Map(),
+      openTabs: [],
+      activeFileId: null,
+      compilerNavigationTarget: null,
+    });
+
+    const going = useIDEStore.getState().navigateToCompilerDiagnostic('src/a.st', 2, 3);
+    // What the watch of the project folder does after any write, Studio's own included.
+    useIDEStore.setState((state) => ({ fileTree: tree({ ...place }), compilerRunId: state.compilerRunId + 1 }));
+    text.resolve('(* A *)\nPROGRAM A\nEND_PROGRAM');
+
+    await expect(going).resolves.toBe(true);
+    expect(useIDEStore.getState()).toMatchObject({
+      activeFileId: 'a',
+      compilerNavigationTarget: { file: 'src/a.st', line: 2, column: 3 },
+    });
+  });
+
+  it('does not go to a place of a project that was replaced while the file was read', async () => {
+    const text = deferred<string>();
+    useIDEStore.setState({
+      projectSession: 404,
+      fileTree: tree(fileNode('a', text)),
+      loadedFiles: new Map(),
+      openTabs: [],
+      activeFileId: null,
+      compilerNavigationTarget: null,
+    });
+
+    const going = useIDEStore.getState().navigateToCompilerDiagnostic('src/a.st', 2, 3);
+    const other = { id: 'a', name: 'a.st', path: 'src/a.st', parentPath: 'src', language: 'ST' as const, content: '', isModified: false };
+    useIDEStore.setState({ projectSession: 405, loadedFiles: new Map([['a', other]]), openTabs: ['a'], activeFileId: 'a' });
+    text.resolve('PROGRAM A END_PROGRAM');
+
+    await expect(going).resolves.toBe(false);
+    expect(useIDEStore.getState().compilerNavigationTarget).toBeNull();
   });
 
   it('lets a loaded-file request win while an older load still warms its cache', async () => {

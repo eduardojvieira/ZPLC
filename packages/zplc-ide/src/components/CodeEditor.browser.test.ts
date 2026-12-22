@@ -130,6 +130,34 @@ describe('Structured Text editor in a browser (VF-007, LNG-015)', () => {
   });
 });
 
+describe('going to a place in a file that is not open yet', () => {
+  test('the cursor lands on the place when the project tree is read again while the file is read', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.st', language: 'ST', content: ST });
+    await app.eval(`(async () => {
+      const { useIDEStore } = await import('/src/store/useIDEStore.ts');
+      let release;
+      const text = new Promise((resolve) => (release = resolve));
+      const { fileTree } = useIDEStore.getState();
+      const file = { id: 'file:src/Debounce.st', name: 'Debounce.st', type: 'file', path: 'src/Debounce.st', language: 'ST',
+        handle: { getFile: async () => ({ text: () => text }) } };
+      useIDEStore.setState({ fileTree: { ...fileTree, children: [...fileTree.children, file] } });
+      const going = useIDEStore.getState().navigateToCompilerDiagnostic('src/Debounce.st', 2, 16);
+      useIDEStore.setState((state) => ({ fileTree: { ...state.fileTree } }));
+      release('(* A library file *)\\nFUNCTION_BLOCK Debounce\\nEND_FUNCTION_BLOCK\\n');
+      await going;
+      return true;
+    })()`);
+    const cursor = await app.until<{ lineNumber: number; column: number }>(
+      'Debounce.st in the editor, with the navigation done',
+      `Promise.all([import('/src/components/monacoRuntime.ts'), import('/src/store/useIDEStore.ts')]).then(([m, s]) => {
+        const editor = m.monacoEditor.getEditors().find((e) => e.getModel()?.uri.path.endsWith('/Debounce.st'));
+        return editor && s.useIDEStore.getState().compilerNavigationTarget === null ? editor.getPosition() : null; })`,
+    );
+    expect(cursor).toMatchObject({ lineNumber: 2, column: 16 });
+  });
+});
+
 /** One of every kind of token the Structured Text grammar colours: keywords, declarations, types, literals, addresses, comments. */
 const COLOURED = [
   'PROGRAM Main',

@@ -16,7 +16,7 @@ Lea esta página antes de confiar en ZPLC para algo que vaya más allá del apre
 - **No es un PLC de seguridad.** ZPLC no declara ningún nivel de integridad de seguridad, y ninguna de sus partes ha sido certificada ni evaluada frente a una norma de seguridad funcional.
 - **No debe controlar maquinaria** ni proteger personas, ya sea como parada de emergencia, enclavamiento o resguardo. La vista de enclavamientos comprueba que sus escenarios afirmen que un par de salidas nunca está activo a la vez; comprueba los escenarios, no la máquina.
 - **No garantiza tiempos.** El intervalo de una tarea es el período de una liberación y el plazo de un ciclo. Ninguna placa tiene un tiempo de ciclo, una variación (jitter) ni un tiempo de ejecución de peor caso medidos, y el simulador corre con un reloj propio.
-- **No es un producto calificado.** ZPLC 2.0 se publica para evaluación. Las [notas de la versión](./release-notes/index.md) enumeran lo que no está verificado, y la [hoja de ruta](./contributing/roadmap.md) dice qué viene después.
+- **No es un producto calificado.** ZPLC se publica para evaluación. Las [notas de la versión](./release-notes/index.md) enumeran lo que no está verificado, y la [hoja de ruta](./contributing/roadmap.md) dice qué viene después.
 - **No declara ninguna placa.** Cada placa de la tabla de [Compatibilidad de hardware](./reference/capabilities-evidence.md) está en el nivel que indican sus registros, y hoy ese nivel es compilación cruzada para todas.
 
 ## Niveles de evidencia: dónde se ha verificado cada parte
@@ -58,7 +58,7 @@ Las funciones del lenguaje que todavía no funcionan se enumeran, con los casos 
 
 ## Operaciones sobre un dispositivo
 
-- Compilar el firmware, grabarlo, cargar un programa y ejecutarlo o depurarlo son cuatro operaciones separadas, y una persona inicia cada una que toque un dispositivo físico. Los asistentes de IA y el servidor MCP no pueden grabar, cargar, forzar un valor, iniciar o detener un programa, abrir un puerto serie ni ejecutar una shell ([IA, privacidad y revisión humana](./ide/ai-privacy.md)).
+- Compilar el firmware, grabarlo, cargar un programa y ejecutarlo o depurarlo son cuatro operaciones separadas, y una persona inicia cada una que toque un dispositivo físico. Los asistentes de IA y el servidor MCP no pueden abrir un puerto serie ni ejecutar una shell, y no pueden grabar, cargar, forzar un valor ni iniciar o detener un programa en un equipo ni en una sesión que maneja una persona ([IA, privacidad y revisión humana](./ide/ai-privacy.md)).
 - Ningún mensaje que llegue por Modbus, MQTT o un servicio de nube cambia el estado de ejecución, activa o quita un forzado, ni descarga un programa ([Conectividad](./runtime/connectivity.md#qué-puede-hacer-un-mensaje-de-la-red)).
 
 ## Secretos y seguridad

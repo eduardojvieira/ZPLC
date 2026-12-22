@@ -5,6 +5,8 @@
  * simulator only, after a check that the run target is the simulation, and the close guards only ask and are cancelled.
  */
 
+import { clippersOf } from '../textFit';
+
 /**
  * The launch a route needs. `main` is the open fixture workbench, reset between surfaces; the others are one Electron each, whose
  * routes run in order on one workbench (each builds on the one before): `recovery` starts on a profile that holds recent projects
@@ -75,10 +77,11 @@ export function refusal(command: string, state: { mode: string; modified: number
 
 /**
  * A page script: an async body with `until(expression)` (polls for 30 s), `click(selector)`, `button(text)` and `run(command)`, the
- * only way a capture runs a command: through the guard. It answers 'ran' or a reason.
+ * only way a capture runs a command: through the guard. It answers 'ran' or a reason. `until` reads performance.now(): the capture
+ * holds Date still (CLOCK), and a wait on Date.now() would never give up.
  */
 export const page = (body: string): string =>
-  `(async () => { const until = async (test, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { ` +
+  `(async () => { const until = async (test, ms = 30000) => { const end = performance.now() + ms; while (performance.now() < end) { ` +
   `try { const v = await test(); if (v) return v; } catch {} await new Promise((r) => setTimeout(r, 200)); } return null; }; ` +
   `const click = (selector) => { const e = document.querySelector(selector); if (!e || e.disabled) return false; e.click(); return true; ` +
   `}; ` +
@@ -90,6 +93,46 @@ export const page = (body: string): string =>
   `return why ?? runCommand(command, { respectEnabled: true }); }; ` +
   `${body} })()`;
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
+
+/**
+ * A statement of a page script: scrolls `element` (an expression) into view inside each scrolling box above it (overflow auto or
+ * scroll), innermost first, then waits a frame. scrollIntoView would scroll the window and the shell's overflow-hidden boxes too, and
+ * the command bar would slide out of the picture; those are never moved here.
+ */
+export const reveal = (element: string, block = 'center', inline = 'nearest'): string =>
+  `await (async (e, block, inline) => { if (!e) return; ` +
+  `for (let box = e.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) { ` +
+  `const style = getComputedStyle(box); for (const [y, where] of [[true, block], [false, inline]]) { ` +
+  `if (!/auto|scroll|overlay/.test(style[y ? 'overflowY' : 'overflowX'])) continue; ` +
+  `if (!(y ? box.scrollHeight > box.clientHeight : box.scrollWidth > box.clientWidth)) continue; ` +
+  `const b = e.getBoundingClientRect(), c = box.getBoundingClientRect(); ` +
+  `const [from, to, top, end] = y ? [b.top, b.bottom, c.top, c.top + box.clientHeight] : ` +
+  `[b.left, b.right, c.left, c.left + box.clientWidth]; ` +
+  `const d = where === 'start' ? from - top : where === 'end' ? to - end : where === 'center' ? (from + to - top - end) / 2 : ` +
+  `from < top || to - from > end - top ? from - top : to > end ? to - end : 0; ` +
+  `if (y) box.scrollTop += d; else box.scrollLeft += d; } } ` +
+  `await new Promise((r) => requestAnimationFrame(() => r(true))); })(${element}, ${js(block)}, ${js(inline)});`;
+
+/**
+ * True when at least 40 px of each side (or all of a smaller side) of the element can be seen: inside the window and inside every
+ * box that clips it, as `textFit.clippersOf` finds them: body included, without the ancestors an absolute or fixed box escapes. With
+ * `onTop`, the element at the centre of that visible part is the element itself or its descendant; false for an element that is painted
+ * under another layer or takes no pointer events.
+ */
+export const shownAt = (element: string, onTop = true): string =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
+  `let left = Math.max(b.left, 0), top = Math.max(b.top, 0), right = Math.min(b.right, innerWidth), bottom = Math.min(b.bottom, ` +
+  `innerHeight); ` +
+  `for (const box of (${clippersOf.toString()})(e)) { if (box === e) continue; ` +
+  `const c = box.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); ` +
+  `right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); } ` +
+  `if (!(b.width > 0 && b.height > 0 && right - left >= Math.min(b.width, 40) && bottom - top >= Math.min(b.height, 40))) return false; ` +
+  `${
+    onTop
+      ? `const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return Boolean(hit) && (e === hit || ` +
+        `e.contains(hit));`
+      : 'return true;'
+  } })()`;
 
 /**
  * Runs in the native simulator only: compile and Run, each refused unless the run target is the simulation; the connection the

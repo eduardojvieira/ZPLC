@@ -9,7 +9,7 @@ tags: [learn, lessons, hardware]
 
 # Ruta de hardware
 
-Todas las lecciones se pueden aprobar en simulación, sin hardware. La ruta de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
+Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La ruta de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
 
 ## Elija su placa
 

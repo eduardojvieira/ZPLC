@@ -143,4 +143,4 @@ Una falla nunca cambia lo que la vista 3D dibuja de una pieza física: un elevad
 
 ## Qué está medido
 
-El núcleo de la planta es determinista y su traza está fijada en Linux; macOS y Windows aún no se han medido. La tasa de cuadros, la latencia del enlace y el costo por ciclo todavía no se miden en las máquinas de referencia, así que esta página no da ninguna cifra para ellos.
+El núcleo de la planta es determinista: las ejecuciones de referencia de las 21 escenas incluidas dan los mismos hashes de traza en Linux, macOS (arm64) y Windows (x64). Nivel de evidencia: host (`packages/zplc-ide/src/plant/ci/sceneCheck.test.ts`, pruebas del IDE de la ejecución nocturna 51067437015 del 2026-12-22, commit `28f2cc76d`). La tasa de cuadros, la latencia del enlace y el costo por ciclo todavía no se miden en las máquinas de referencia, así que esta página no da ninguna cifra para ellos.
