@@ -10,7 +10,7 @@ unlisted: true
 
 # Panel de E/S en vivo
 
-El panel es una sección de la pestaña **Observación** que enumera todas las entradas y salidas del programa que se simula y permite operar las entradas con el puntero o con el teclado. Funciona con cualquier proyecto, no solo con una lección, y no necesita placa. Si el panel solo dice "Compile el proyecto e inicie la simulación para ver sus entradas y salidas.", compile el proyecto y luego elija **Conectar** y **Ejecutar** en la barra de herramientas.
+El panel es una sección de la pestaña **Observación** que enumera todas las entradas y salidas del programa que se simula y permite operar las entradas con el puntero o con el teclado. Funciona con cualquier proyecto, no solo con una lección, y no necesita placa. Si el panel solo dice "Compile el proyecto e inicie la simulación para ver sus entradas y salidas.", pulse **Ejecutar** (F5) en la barra de comandos: compila el proyecto cuando la compilación está desactualizada, y una simulación no necesita **Conectar**.
 
 ## Qué muestra el panel
 

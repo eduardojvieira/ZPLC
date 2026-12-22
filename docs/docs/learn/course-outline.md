@@ -9,13 +9,13 @@ tags: [learn, lessons, course]
 
 # Course outline
 
-This page is the map of the whole course: every module in order, with its 113 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 21 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
+This page is the map of the whole course: every module in order, with its 113 lessons, and for each lesson the languages, tracks, plant, time and prerequisites. Use it to pick where to start or to see what a module needs first. If you have never programmed a PLC, take the Ladder path of 26 of these lessons, _Ladder diagram from zero_, or the Structured Text path of 33, _Structured Text from zero_, both described in [Learn](./index.md).
 
 The page follows `packages/zplc-ide/lessons/course.json` and the lesson packages beside it. A CI check fails when a lesson is missing here or a row disagrees with its lesson. Each module and each lesson also has its own generated page: start from the [course modules](./modules/index.md), and see the [lesson plants](./plants.md) for the simulated machines.
 
 How to read the tables:
 
-- **Simulation.** Every lesson can be completed in this track, on your computer, with no board.
+- **Simulation.** Every lesson but `verify-my-board` can be completed in this track, on your computer, with no board.
 - **Hardware.** A lesson lists this track when it has a wiring page for each learner board and its board check is defined. No hardware run has been recorded on a board yet.
 - **No track.** A lesson that does not offer a track says why and what to do instead.
 - **Stages.** Each lesson has six stages (Objective, Predict, Edit, Run, Observe, Reflect), two levels of hint and a reference solution you may ask to see. ZPLC records that you looked at the solution.

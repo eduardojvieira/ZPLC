@@ -9,7 +9,7 @@ tags: [learn, lessons, examples]
 
 # Learn
 
-Learn is a course in PLC programming that runs inside the ZPLC application, in English and in Spanish. You need no board, no network and no earlier knowledge: every lesson runs in the simulator on your computer, and none of them starts a physical operation. If you own a supported learner board, an optional [hardware track](./hardware-track.md) repeats most lessons on it.
+Learn is a course in PLC programming that runs inside the ZPLC application, in English and in Spanish. You need no board, no network and no earlier knowledge: every lesson runs in the simulator on your computer, and none of them starts a physical operation. If you own a supported learner board, an optional [hardware track](./hardware-track.md) repeats 34 of the lessons on it.
 
 ## What the course is
 
@@ -57,7 +57,7 @@ The first lesson ends in a blinking output in simulation. Its starter, `src/Firs
 
 To see it run, choose **Build** and then **Compile** on the toolbar, and wait until the **Output** tab reports the build. Then press **Run** (F5). A simulation has no **Connect**: **Run** saves the project, builds it when the build is out of date and starts the program. Open the **Watch** tab: the [**Live I/O** faceplate](./faceplate.md) lists the outputs of the program, and the lamp of the lesson turns on and off.
 
-Every lesson but one can be completed this way, with no board: the lesson index refuses a foundation or intermediate lesson that cannot. The exception, _Verify my board_, exists to check a board. Evidence level: host. A scripted run of the application on the development host (journey 57 of `packages/zplc-ide/scripts/journeys.ts`) follows exactly these visible controls from a fresh profile and sees the output change. How long a person takes is not measured: that needs a timed test with first-time users.
+Every lesson but one can be completed this way, with no board: the lesson index refuses a foundation or intermediate lesson that cannot. The exception, _Verify my board_, exists to check a board. On Windows, the Modbus and MQTT lessons of module 10 cannot be checked either (see [Offline](#offline)). Evidence level: host. A scripted run of the application on the development host (journey 57 of `packages/zplc-ide/scripts/journeys.ts`) follows exactly these visible controls from a fresh profile and sees the output change. How long a person takes is not measured: that needs a timed test with first-time users.
 
 ## From the install to the first plant lesson
 
@@ -67,7 +67,7 @@ The target is about 2 hours 15 minutes: about 5 minutes for the install, 10 for 
 
 ## Offline
 
-The simulation track needs no network, and that includes module 10: its Modbus and MQTT blocks talk to a server and a broker that the simulation starts on your computer and stops with it. The window loads no font, script or stylesheet from another host, and the one request ZPLC can make on its own, the check for a newer release, is off until you turn it on in the preferences.
+The simulation track needs no network, and that includes module 10: its Modbus and MQTT blocks talk to a server and a broker that the simulation starts on your computer and stops with it. The simulator on Windows has no Modbus or MQTT blocks, so there the lessons that use them can be read and written but not checked ([known limit](../getting-started/install.md#known-limit-on-windows-simulator-communication)). The window loads no font, script or stylesheet from another host, and the one request ZPLC can make on its own, the check for a newer release, is off until you turn it on in the preferences.
 
 Evidence level: host. A scripted run of the application on the development host on Linux (journey 58 of the same file) starts, runs and checks the first lesson and a Communications lesson while every request to another host is refused, and a test of the production build finds no remote load in it. An installed package was not run without a network.
 

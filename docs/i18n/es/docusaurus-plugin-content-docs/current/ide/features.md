@@ -264,7 +264,7 @@ La planta no tiene controles de ejecución propios: **Ejecutar** y **Pausar** de
 
 La planta es determinista: usa aritmética entera en milésimas con un paso fijo, y ningún reloj, número aleatorio ni coma flotante, así que el mismo programa y el mismo guion de entradas dan la misma traza en todas las plataformas. La planta en vivo es el mismo modelo que ejecuta el evaluador de escenarios (el motor está a velocidad desde 1000 milésimas, el tanque empieza en 200, la cinta se atasca sola cuando una pieza llega a la transferencia y toda pieza en el clasificador se lee como metálica), así que un programa que funciona en el panel en vivo pasa su verificación; las acciones de falla son la única adición y no cambian nada hasta que usted pulsa una. La ejecución registrada de un escenario sigue estando en **Repetición de una ejecución registrada**, que dice que es una repetición de una ejecución registrada del host POSIX nativo.
 
-Nivel de evidencia: host, simulación POSIX nativa, no hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` cubre cada planta y las trazas de referencia, y el recorrido 51 de `bun run test:journeys` ejecuta la lección del motor en la aplicación real solo con el teclado. Los hashes de las trazas se compararon solo en Linux.
+Nivel de evidencia: host, simulación POSIX nativa, no hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` cubre cada planta y las trazas de referencia, y el recorrido 51 de `bun run test:journeys` ejecuta la lección del motor en la aplicación real solo con el teclado. Las trazas de referencia son las mismas en Linux, macOS (arm64) y Windows (x64) (pruebas del IDE de la ejecución nocturna 51067437015 del 2026-12-22, commit `28f2cc76d`).
 
 ## Límite de la depuración
 

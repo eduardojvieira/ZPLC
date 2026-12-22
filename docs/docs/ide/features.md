@@ -264,7 +264,7 @@ The plant has no run controls of its own: **Run** and **Pause** of the command b
 
 The plant is deterministic: it uses integer arithmetic in permille with a fixed step, and no clock, random number or floating point, so the same program and input script give the same trace on every platform. The live plant is the same model the scenario grader runs (a motor is at speed from 1000 permille, a tank starts at 200, a belt jams by itself once a part reaches the transfer, and every part at the classifier reads as metal), so a program that behaves in the live panel passes its check; the fault actions are the only addition, and they change nothing until you press one. The recorded run of a scenario is still under **Replay of a recorded run**, which says it is a replay of a recorded native POSIX host run.
 
-Evidence level: host, native POSIX simulation, not hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` covers each plant and the golden traces, and journey 51 of `bun run test:journeys` runs the motor lesson in the real application with the keyboard alone. The trace hashes were compared on Linux only.
+Evidence level: host, native POSIX simulation, not hardware. `packages/zplc-ide/src/plants/plantEngine.test.ts` covers each plant and the golden traces, and journey 51 of `bun run test:journeys` runs the motor lesson in the real application with the keyboard alone. The golden traces are the same on Linux, macOS (arm64) and Windows (x64) (IDE tests of the nightly run 51067437015 of 2026-12-22, commit `28f2cc76d`).
 
 ## Debugging boundary
 
