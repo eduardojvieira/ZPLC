@@ -3009,6 +3009,49 @@ describe('useIDEStore project folders over the project-files bridge', () => {
         expect(readFileSync(at('src/main.st'), 'utf8')).toBe('made by another program');
       });
 
+      it('when the rename cannot be undone, the free name is not one that another program just made', async () => {
+        await openEdited();
+        await store().moveEntry('src/lib/main.st', 'src');
+        rmSync(at('src/Pump.st'));
+        await store().refreshFileTree();
+        const rename = bridge().rename;
+        bridge().rename = async (request) => {
+          bridge().rename = async () => ({ ok: false, code: 'failed' });
+          const answer = await rename(request);
+          store().updateFileContent('file:src/Pump.st', 'typed meanwhile');
+          writeFileSync(at('src/Pump_copy.st'), 'made by another program');
+          return answer;
+        };
+        await store().renameEntry('src/main.st', 'Pump.st');
+        await store().saveAllFiles();
+        expect(readFileSync(at('src/Pump_copy.st'), 'utf8')).toBe('made by another program');
+        expect(readFileSync(at('src/Pump_copy2.st'), 'utf8')).toBe('typed meanwhile');
+        expect(readFileSync(at('src/Pump.st'), 'utf8')).toBe(EDIT);
+      });
+
+      it('when the rename of a folder cannot be undone, a text that nothing moved onto keeps its name, and nothing is said', async () => {
+        await openEdited();
+        mkdirSync(at('src/old'));
+        writeFileSync(at('src/old/Gone.st'), 'old');
+        await store().refreshFileTree();
+        await store().openFile('file:src/old/Gone.st');
+        rmSync(at('src/old'), { recursive: true });
+        await store().refreshFileTree();
+        const rename = bridge().rename;
+        bridge().rename = async (request) => {
+          bridge().rename = async () => ({ ok: false, code: 'failed' });
+          const answer = await rename(request);
+          store().updateFileContent('file:src/old/Gone.st', 'typed meanwhile');
+          return answer;
+        };
+        await store().renameEntry('src/lib', 'old');
+        expect(store().openTabs).toEqual(['file:src/old/main.st', 'file:src/Pump.st', 'file:src/old/Gone.st']);
+        expect(store().loadedFiles.get('file:src/old/Gone.st')).toMatchObject({ content: 'typed meanwhile', isModified: true });
+        expect(consoleMessages().filter((message) => message.includes('Gone'))).toEqual([]);
+        await store().saveAllFiles();
+        expect(readFileSync(at('src/old/Gone.st'), 'utf8')).toBe('typed meanwhile');
+      });
+
       it('when the rename of a folder cannot be undone, a text open under the new folder is not closed', async () => {
         await openEdited();
         mkdirSync(at('src/old'));

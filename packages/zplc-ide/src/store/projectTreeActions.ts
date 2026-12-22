@@ -7,7 +7,14 @@
  * A refusal is an Error with a message for the user; nothing has changed when one is raised.
  */
 import type { IDEState } from './useIDEStore';
-import { createProjectFolder, readProjectFile, removeProjectEntry, renameProjectEntry, writeProjectFile } from '../ipc/projectOps';
+import {
+  createProjectFolder,
+  projectFolderNames,
+  readProjectFile,
+  removeProjectEntry,
+  renameProjectEntry,
+  writeProjectFile,
+} from '../ipc/projectOps';
 import {
   copyName,
   entryNameProblem,
@@ -129,10 +136,18 @@ export async function readFollowingRenames<T>(session: number, path: string, rea
 }
 
 /**
- * Makes room at `to`, where the disk now has what was at `from`: an open file with unsaved text there gets a free name next
- * to it, so both texts stay open and each one is saved to its own file; one without is closed.
+ * Makes room at `to`, where the disk now has what was at `from`: an open file with unsaved text whose name was taken gets a
+ * free one next to it, so both texts stay open and each one is saved to its own file; one without unsaved text is closed.
+ * `onDisk` has the names in each folder, or null when it could not be read: then any name may be taken.
  */
-function makeRoom(host: TreeActionsHost, open: OpenFilesState, from: string, to: string, handleAt: HandleAt): OpenFilesState {
+function makeRoom(
+  host: TreeActionsHost,
+  open: OpenFilesState,
+  from: string,
+  to: string,
+  onDisk: ReadonlyMap<string, readonly string[] | null>,
+  handleAt: HandleAt,
+): OpenFilesState {
   const tree = host.get().fileTree;
   let next = open;
   for (const file of open.loadedFiles.values()) {
@@ -141,6 +156,10 @@ function makeRoom(host: TreeActionsHost, open: OpenFilesState, from: string, to:
       next = removeOpenFiles(next, file.path);
       continue;
     }
+    const names = onDisk.get(parentPath(file.path)) ?? null;
+    const isOnDisk = (name: string) => names === null || names.some((other) => sameName(other, name));
+    const source = remapPath(file.path, to, from);
+    if (!isOnDisk(file.name) && !(source !== null && open.loadedFiles.has(fileTreeFileId(source)))) continue;
     const pathOf = (name: string) => joinPath(parentPath(file.path), name);
     // The tree and the open files still have the old path of what moved.
     const isTaken = (path: string | null) =>
@@ -148,6 +167,7 @@ function makeRoom(host: TreeActionsHost, open: OpenFilesState, from: string, to:
     const name = copyName(
       file.name,
       (candidate) =>
+        !isOnDisk(candidate) &&
         !isTaken(pathOf(candidate)) &&
         !isTaken(remapPath(pathOf(candidate), to, from)) &&
         !(tree !== null && nameClash(tree, candidate, null)),
@@ -178,7 +198,8 @@ async function relocateNow(
   to: string,
 ): Promise<void> {
   // A file deleted outside can still be open with unsaved text under the name that is now free: that text is not replaced.
-  const waiting = () => [...host.get().loadedFiles.values()].find((file) => file.isModified && remapPath(file.path, to, '') !== null);
+  const waiting = (isAsked: (path: string) => boolean = () => true) =>
+    [...host.get().loadedFiles.values()].find((file) => file.isModified && remapPath(file.path, to, '') !== null && isAsked(file.path));
   const refuseFor = (name: string) => refuse(t('store.nameOpenUnsaved', { name }));
   if (host.get().projectSession !== session) refuse(t('store.renameProjectChanged'));
   const before = waiting();
@@ -192,11 +213,16 @@ async function relocateNow(
       () => false,
     );
     if (undone) refuseFor(typedMeanwhile.name);
-    if (host.get().projectSession !== session) return;
   }
+  const onDisk = new Map<string, string[] | null>();
+  for (let file = waiting(); file; file = waiting((path) => !onDisk.has(parentPath(path)))) {
+    const folder = parentPath(file.path);
+    onDisk.set(folder, await projectFolderNames(root, folder).catch(() => null));
+  }
+  if (host.get().projectSession !== session) return;
   // From here to the end nothing waits: the disk has the new path, and what is open follows it in one step.
   const handleAt = (path: string) => fileHandleAt(root, path);
-  const kept = makeRoom(host, openFiles(host.get()), from, to, handleAt);
+  const kept = makeRoom(host, openFiles(host.get()), from, to, onDisk, handleAt);
   const state = host.get();
   turns.moves.push({ from, to });
   for (const [id, file] of state.loadedFiles) {
