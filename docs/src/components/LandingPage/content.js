@@ -48,10 +48,10 @@ const plantIds = [
 const landingPageContent = {
   en: {
     home: {
-      metaTitle: 'ZPLC: an open IEC 61131-3 PLC for many microcontrollers',
+      metaTitle: 'ZPLC: an open IEC 61131-3 PLC for microcontrollers',
       metaDescription:
-        'ZPLC is an open IEC 61131-3 PLC. A portable C99 core behind a small hardware layer builds for many ' +
-        'microcontrollers. Five languages, a simulator and a debugger, and a free course that teaches PLC programming.',
+        'ZPLC is an open IEC 61131-3 PLC. A portable C99 core behind a small hardware layer builds for seven ' +
+        'boards. Five languages, a simulator and a debugger, and a free course that teaches PLC programming.',
     },
     // The terms of spec 014 section 2: what ZPLC is and its four legs. The pages of the site carry no notice about evidence and
     // claim nothing in its place (SR-04 of specs/014-zplc-2-1-release-quality/site-redesign.md; tools/docs/check-site-pages.ts).
@@ -100,7 +100,7 @@ const landingPageContent = {
       label: 'Two equal ways in',
       build: {
         title: 'Build a controller',
-        text: 'Write a program, test it in the simulator, then compile the runtime for a board of your choice.',
+        text: 'Write a program, test it in the simulator, then compile the runtime for one of the seven boards.',
         action: 'Download ZPLC',
         note: 'Installers for Windows, macOS and Linux.',
         more: 'Get started',
@@ -114,12 +114,12 @@ const landingPageContent = {
       },
     },
     portability: {
-      title: 'One core, many microcontrollers',
+      title: 'One core, built for seven boards',
       lead:
         'The core that executes your program is plain C99, and everything it needs from a chip sits behind one small hardware ' +
         'layer. Your program runs in the simulator on your computer. The runtime builds for seven boards: try it on yours.',
       wiring: {
-        label: 'One program, one core, three targets',
+        label: 'Your program, the ZPLC runtime and what the runtime builds for',
         program: { name: 'Your program', text: 'ST · IL · LD · FBD · SFC' },
         runtime: { name: 'ZPLC runtime', text: 'The same portable C99 core for every target.' },
       },
@@ -319,7 +319,7 @@ const landingPageContent = {
             'board, with a wiring diagram and a pin map.',
         },
         {
-          title: 'Four machines to drive',
+          title: 'Four simulated machines to drive',
           text:
             'A tank, a conveyor, a motor and a pedestrian crossing react to your outputs, with faults you can trigger. From module ' +
             '12, the lessons drive the scenes of the plant in 3D.',
@@ -353,7 +353,7 @@ const landingPageContent = {
         'Safe and diagnosable machines',
         'Build your own scenes',
       ],
-      plantsTitle: 'The machines your program drives',
+      plantsTitle: 'The simulated machines your program drives',
       plants: {
         tank: { name: 'Tank', lesson: 'Tank level, faults, and reset', alt: 'Illustration of a tank with a pump and two level switches.' },
         conveyor: {
@@ -474,10 +474,10 @@ const landingPageContent = {
   },
   es: {
     home: {
-      metaTitle: 'ZPLC: un PLC abierto IEC 61131-3 para muchos microcontroladores',
+      metaTitle: 'ZPLC: un PLC abierto IEC 61131-3 para microcontroladores',
       metaDescription:
         'ZPLC es un PLC abierto IEC 61131-3. Un núcleo portable en C99, tras una pequeña capa de hardware, se compila para ' +
-        'muchos microcontroladores. Cinco lenguajes, un simulador y un depurador, y un curso gratuito que enseña a programar PLC.',
+        'siete placas. Cinco lenguajes, un simulador y un depurador, y un curso gratuito que enseña a programar PLC.',
     },
     hero: {
       title: 'De un primer peldaño de escalera a una máquina en marcha en 3D.',
@@ -530,7 +530,7 @@ const landingPageContent = {
       label: 'Dos entradas, con el mismo peso',
       build: {
         title: 'Construya un controlador',
-        text: 'Escriba un programa, pruébelo en el simulador y compile el runtime para la placa que elija.',
+        text: 'Escriba un programa, pruébelo en el simulador y compile el runtime para una de las siete placas.',
         action: 'Descargar ZPLC',
         note: 'Instaladores para Windows, macOS y Linux.',
         more: 'Primeros pasos',
@@ -544,13 +544,13 @@ const landingPageContent = {
       },
     },
     portability: {
-      title: 'Un núcleo, muchos microcontroladores',
+      title: 'Un núcleo, compilado para siete placas',
       lead:
         'El núcleo que ejecuta su programa es C99 puro, y todo lo que necesita de un chip está detrás de una pequeña capa de ' +
         'hardware. Su programa se ejecuta en el simulador de su computadora. El runtime se compila para siete placas: pruébelo ' +
         'en la suya.',
       wiring: {
-        label: 'Un programa, un núcleo, tres destinos',
+        label: 'Su programa, el runtime de ZPLC y para qué se compila el runtime',
         program: { name: 'Su programa', text: 'ST · IL · LD · FBD · SFC' },
         runtime: { name: 'Runtime de ZPLC', text: 'El mismo núcleo portable en C99 para cada destino.' },
       },
@@ -769,7 +769,7 @@ const landingPageContent = {
             'opcional para una placa del estudiante, con un diagrama de cableado y un mapa de pines.',
         },
         {
-          title: 'Cuatro máquinas para controlar',
+          title: 'Cuatro máquinas simuladas para controlar',
           text:
             'Un tanque, una cinta transportadora, un motor y un cruce peatonal responden a sus salidas, con fallas que usted puede ' +
             'provocar. Desde el módulo 12, las lecciones controlan las escenas de la planta en 3D.',
@@ -803,7 +803,7 @@ const landingPageContent = {
         'Máquinas seguras y diagnosticables',
         'Construya sus propias escenas',
       ],
-      plantsTitle: 'Las máquinas que controla su programa',
+      plantsTitle: 'Las máquinas simuladas que controla su programa',
       plants: {
         tank: {
           name: 'Tanque',
