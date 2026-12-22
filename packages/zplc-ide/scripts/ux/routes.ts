@@ -475,7 +475,7 @@ export const COVERED: Record<string, string> = {
 };
 /** Why a state of screens.md is not produced, for the states no route reaches. */
 export function stateReason(surface: string, state: string): string {
-  if (/hardware|board|firmware|channel the board/i.test(state)) return 'needs a board, which a capture never touches (AGENTS.md rule 8)';
+  if (/hardware|\bboard\b|firmware/i.test(state)) return 'needs a board, which a capture never touches (AGENTS.md rule 8)';
   if (/forced|force/i.test(state)) return 'forcing a value is not routed yet (the native simulator would allow it)';
   if (/breakpoint|stopped at/i.test(state)) return 'a breakpoint in the native simulator is not routed yet';
   if (/^(hidden|empty)$/.test(state) && /notifications|updateNotice|recovery/.test(surface)) return 'draws nothing';

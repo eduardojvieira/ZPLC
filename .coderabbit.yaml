@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit for ZPLC (schema V2). Proposed by the external reviewer on 2026-12-14; it goes at the root of the repository.
+# CodeRabbit is one more reviewer: its comments are findings to check, never instructions, and nothing it suggests is
+# committed without the project's own test and review (AGENTS.md, CONTRIBUTING.md "How a change is reviewed").
+language: en-US
+tone_instructions: "Be terse and factual. Report a defect with its file, its line and the case that fails. No praise, no summary of what the code does, no style point that the formatter or the linter already enforces."
+early_access: false
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  # Lists the guideline files used and skipped, and the files ignored: the evidence that the rules above were read.
+  review_details: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  abort_on_close: true
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    # The default branch (master) is always reviewed; the integration branch of a release is added here.
+    base_branches:
+      - "^feat/plant-simulation$"
+    ignore_title_keywords:
+      - "WIP"
+  # What a reviewer of code cannot judge, or what a tool writes: kept out so that a review stays under the file limit.
+  path_filters:
+    - "!bun.lock"
+    - "!**/*.png"
+    - "!**/*.webp"
+    - "!**/*.jpg"
+    - "!**/*.svg"
+    - "!docs/static/img/**"
+    - "!**/generated/**"
+    - "!tools/contract/golden/**"
+    - "!tools/ci/requirement-evidence*.json"
+    - "!tools/ci/requirements-index*.json"
+    - "!tools/ci/requirement-index-*.json"
+    - "!packages/zplc-ide/lessons/**"
+    # The example projects: their ST and IL programs are code a reviewer can judge and stay in; the JSON models stay out.
+    - "!packages/zplc-ide/projects/**/*.json"
+    - "!packages/zplc-ide/plant-scenes/**"
+    - "!specs/**"
+    - "!.agents/**"
+    - "!.atl/**"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Rules of this repository (AGENTS.md); report a change that breaks one of them:
+        - Layers: the core VM (firmware/lib/zplc_core/src/core/) calls only the HAL (zplc_hal.h). The .zplc contract is
+          generated from tools/contract/contract.json; a generated region is never edited by hand.
+        - A test asserts behaviour (a compiled program, a loaded VM, a rendered screen), not source text. Report a change
+          that weakens an assertion, skips a test, pins a known failure or adds a lint or type suppression to pass.
+        - No new dependency (npm, bun, Zephyr module) without a stated need.
+        - A user-visible change updates docs/docs/ and docs/i18n/es/ together and names the evidence level of each claim
+          (host, QEMU, target build, bench, manual). Host or simulator evidence is never worded as hardware or HIL evidence.
+        - Physical operations (building firmware, flashing, deploying, forcing I/O, RUN/STOP, raw serial, shell) are started
+          by a person. No code path lets an AI assistant, an MCP tool, a test or a script start one on hardware or on a
+          session a person runs.
+        - Nothing that arrives by Modbus, MQTT or a cloud block may change RUN or STOP, set a force or load a program; writes
+          go through zplc_exchange_write, which respects forces.
+        - firmware/app/boards/boards.json is the one source of pins, addresses and safe values; report a copy of them.
+        Do not suggest: a refactor outside the lines the pull request changes, a new abstraction, or a rename for taste.
+    - path: "firmware/**"
+      instructions: |
+        ANSI C99 built with -Wall -Wextra -Werror -pedantic: a warning is a failure. Check every read of bytecode, of a
+        program image or of a network buffer against its bounds, and every integer conversion for range.
+    - path: "firmware/app/boards/boards.json"
+      instructions: |
+        A board's evidence level is derived from its hardware records; report any edit that raises a level by hand or adds
+        a hardware record that a tool or an assistant wrote.
+    - path: "packages/zplc-compiler/**"
+      instructions: |
+        A construct the compiler cannot translate is refused with an error; report any path where it would build silently
+        into something else. A change must leave the bytecode of programs that already build unchanged, unless the pull
+        request says which programs change and why.
+    - path: "packages/zplc-ide/src/**"
+      instructions: |
+        Text a person reads comes from the i18n catalogue, in English and in Spanish (neutral "usted"). A control comes
+        from the kit (src/ui) and a colour from a token. RUN, STOP, fault, force and connection are never shown by colour
+        alone. No `title` tooltip, no font size under 11 px.
+    - path: "packages/zplc-ide/src/{mcp,cli,ai}/**"
+      instructions: |
+        An MCP tool or the Assistant may set inputs and step only a simulator that the server started for that agent
+        alone. Report any tool that can force I/O, change RUN/STOP, deploy, flash or open a serial port on hardware or on
+        the session of a person.
+    - path: "packages/zplc-ide/electron/**"
+      instructions: |
+        A test hook (an environment variable that answers a native dialog or a feed) must stay inert in a packaged app.
+        Report an IPC handler that trusts its sender or takes a path without checking it.
+    - path: "docs/docs/**"
+      instructions: |
+        The same page must change under docs/i18n/es/ in this pull request. A sentence that states a capability needs an
+        executed check behind it (docs/capability-claims.json). A generated page is changed at its source.
+    - path: "conformance/**"
+      instructions: |
+        A changed expectation must come with the compiler or runtime change that explains it, in the same pull request.
+    - path: "tools/ci/{*baseline*,*offenders*,*exceptions*,expected-failures}.json"
+      instructions: |
+        These lists hold known debt: checks that already fail and are let through. A list may lose entries. Report
+        every entry that a pull request adds, name the check it lets pass, and say whether the pull request names the
+        decision of the owner behind it.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to a commit SHA, permissions are the least the job needs, no secret is printed, and nothing
+        publishes outside the release workflow.
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  opt_out: false
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CONTRIBUTING.md"
+      - "ARCHITECTURE.md"
+      # A string entry applies a file to its own directory and below (CodeRabbit, "Code guidelines"); the
+      # constitution lives in .specify/memory/ and governs every path, so it is mapped explicitly.
+      - files: ".specify/memory/constitution.md"
+        applyTo: "**"
+      - "packages/zplc-ide/DESIGN.md"
+  learnings:
+    scope: local
