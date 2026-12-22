@@ -24,7 +24,7 @@
     {
       "kind": "gate",
       "ref": "specs/013-zplc-2-1-studio-experience/plan-u3.md",
-      "note": "References in the plant map are not built. The plant map became a configuration editor of the project (plan-u3 Task P4, 4f586bbbb), but src/refs/referenceIndex.ts reads no plant map (read on 0479d895e). The requirement is a SHOULD. The owner decides: build it in 2.1, or a known limit for 2.2 (FRZ-002). The watch table and the scenarios are covered by the scanned checks."
+      "note": "References in the plant map are not built. The plant map became a configuration editor of the project (plan-u3 Task P4, 4f586bbbb), but src/refs/referenceIndex.ts reads no plant map (read on 0479d895e). The requirement is a SHOULD. The owner left it to 2.2 on 2026-12-22, as a known limit of 2.1.0. The watch table and the scenarios are covered by the scanned checks."
     }
   ]
 }

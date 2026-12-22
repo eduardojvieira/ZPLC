@@ -102,19 +102,29 @@ On every exchange ZPLC measures two times, over the last 200 exchanges:
 
 The board also reports its late and rejected counts with every response.
 
-A sensor pulse shorter than the gap between two frames can fall between them, and one scan of margin covers the latch. A pulse can be missed when the worst gap plus one scan is longer than the shortest pulse of the scene. ZPLC makes this comparison on every exchange, but 2.1 does not show its result: no warning appears.
+A sensor pulse shorter than the gap between two frames can fall between them, and one scan of margin covers the latch. A pulse can be missed when the worst gap plus one scan is longer than the shortest pulse of the scene. ZPLC makes this comparison on every exchange, with the worst gap it measured and the interval of the task that reads the plant. While a pulse can be missed, the plant document shows a note under the button **Stop feeding the board**, for example:
+
+> **The program can miss a short pulse.** The shortest sensor pulse of this scene lasts 40 ms. On this connection a pulse has to last at least 47 ms to be seen for certain: up to 37 ms pass between two answers of the board, and one scan of the program takes 10 ms.
+
+The note is a warning, not a failure: the mode goes on and nothing changes on the board. A screen reader says it once each time the mode runs. It stays for a few seconds after the condition ends, so that it does not come and go while the gap moves around the limit, and it goes when the mode ends.
+
+What you can do:
+
+- Run the scene in simulation. The plant and the program take turns there, scan by scan, so no pulse falls into a gap of the link. This is the way to check a program that has to react to every pulse.
+- Look at the scan. When the time in the note is mostly the scan, a shorter interval of the task lowers what a pulse needs. ZPLC sends a frame every 20 ms, so with a task of 10 ms a pulse needs at least 30 ms on any connection: a scene with a shorter pulse, as _Layer palletizer_ (20 ms), always shows the warning.
+- In a scene of your own, `shortestPulseMs` of the [scene file](./scene-format.md) is the pulse that ZPLC compares. With no value there, ZPLC does not warn.
 
 The same rule decides which scenes may offer the hardware track: the shortest pulse must be at least the worst gap plus one scan on both learner boards over USB serial, and only a run recorded on a board at the bench counts. Every shipped scene declares its pulse. The four plants of 2.0 declare none, so ZPLC uses the shortest sensor pulse of the graded scenarios of their lessons, without changing any scenario, hash or grade: 20 ms for the motor, 10 ms for the conveyor, 20 ms for the tank and 60 ms for the pedestrian crossing. The table `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` is provisional: it is made from the fake board of the tests, not from a board, and it offers no scene and no plant.
 
 ### What you can see while it runs
 
-| What                                               | Where in ZPLC 2.1                                                                                                                                                     |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The plant moving under the program on the board    | The plant document                                                                                                                                                    |
-| The last and the worst round trip                  | The details of the status bar, **Plant response time**                                                                                                                |
-| Why the mode ended                                 | The plant document, except when you stop the mode, disconnect the board, or change the project or the plant: then no reason is shown                                  |
-| The late count and the rejected count of the board | Not shown. The bench tool `tools/hil/plant_io_bench.py` writes both in its record ([at the bench](../development/hardware-in-the-loop.md#plant-io-mode-at-the-bench)) |
-| The gap, and a pulse that can be missed            | Not shown. The shortest pulse of a shipped scene is on the page of the [scene](./scenes.md)                                                                           |
+| What                                                     | Where in ZPLC 2.1                                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The plant moving under the program on the board          | The plant document                                                                                                                                                                                                                                       |
+| The last and the worst round trip                        | The details of the status bar, **Plant response time**                                                                                                                                                                                                   |
+| Why the mode ended, and that the board stops its program | The plant document, except when you stop the mode, disconnect the board, or change the project or the plant: then no reason is shown, and the program is stopped all the same                                                                            |
+| The late count and the rejected count of the board       | Not shown. The bench tool `tools/hil/plant_io_bench.py` writes both in its record ([at the bench](../development/hardware-in-the-loop.md#plant-io-mode-at-the-bench))                                                                                    |
+| A pulse that can be missed, with the worst gap           | The plant document, as a note while it holds, and the details of the status bar, **Short pulse can be missed**, with the pulse of the scene and the one the link needs. The shortest pulse of a shipped scene is on the page of the [scene](./scenes.md) |
 
 - **The late count** is the number of scans that found no new frame. ZPLC sends a frame every 20 ms, so a task of 10 ms finds a new frame in about one scan of two and the count grows by the other. This is normal: it is information, not an error.
 - **The rejected count** is the number of frames that the board refused. You do not need it to know that something is wrong: ZPLC ends the mode at the first refused frame, and the plant document says "Plant I/O mode ended: the board rejected a frame that did not follow the protocol."
@@ -125,7 +135,7 @@ Evidence level: host, with the fake board of the tests. None of this has been se
 
 For a scene, the board needs only the connection to ZPLC: a USB serial cable to the computer. The inputs that the plant map binds need nothing on their terminals, because the plant supplies them. The outputs stay safe, so a lamp or a relay wired to an output does not follow the plant unless you turn mirroring on.
 
-No lesson offers the hardware track through plant I/O mode today. Every scene lesson is simulation only and says why. A scene can still feed a board outside a lesson: open a project that has a `scene.json` and a `plant-map.json`, for example the folder of a scene lesson, which is an ordinary project, choose the board in **Project settings**, **Target**, build it for the board and send it with **Deploy**. ZPLC does not say when a pulse of the scene can be missed on the link (see [the latency and the pulse warning](#the-latency-and-the-pulse-warning)). No scene is qualified for a board yet. When a lesson offers it, its page says what to connect for that lesson, and a check on the board is labelled as a hardware result, as in the [hardware track](../learn/hardware-track.md).
+No lesson offers the hardware track through plant I/O mode today. Every scene lesson is simulation only and says why. A scene can still feed a board outside a lesson: open a project that has a `scene.json` and a `plant-map.json`, for example the folder of a scene lesson, which is an ordinary project, choose the board in **Project settings**, **Target**, build it for the board and send it with **Deploy**. ZPLC warns while the link can miss the shortest pulse of the scene (see [the latency and the pulse warning](#the-latency-and-the-pulse-warning)). No scene is qualified for a board yet. When a lesson offers it, its page says what to connect for that lesson, and a check on the board is labelled as a hardware result, as in the [hardware track](../learn/hardware-track.md).
 
 ## What is not claimed
 

@@ -40,8 +40,10 @@ and version when the release is cut (see `RELEASING.md`).
 - **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
   firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
   response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
-  plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a
-  physical board is pending its bench record, and on Windows and macOS it is not measured.
+  plant change and closing ZPLC. While the link can miss the shortest sensor pulse of the scene, the plant document and the
+  details of the status bar say so, with the measured time and the pulse, and the mode goes on. When the board ends the
+  mode, the message says that its program stops. It is tested with a fake board, the native simulator and the board
+  builds; the proof on a physical board is pending its bench record, and on Windows and macOS it is not measured.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
   modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
@@ -261,8 +263,9 @@ loop) or manual.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
-  2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
-  in the status bar. This is a statement of a limit, not a measurement: no board was measured.
+  2.2. This is a statement of a limit, not a measurement: no board was measured.
+- **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
+  mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
@@ -315,8 +318,9 @@ loop) or manual.
 
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
-  `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview. The pulse
-  warning of LNK-014 is computed (`pulseWarningOf`) and no surface shows it.
+  `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
+- LNK-014: the pulse warning (`pulseWarningOf`) uses the interval of the task that runs a program the plant map binds, not a
+  fixed 10 ms (`plantScanMs`), and is held for 5 s after the condition leaves the window (`boardPlantLink.ts`).
 - The host HAL replaces an existing file with `MoveFileExA` on Windows (`zplc_hal_posix.c`): `rename()` failed when the
   target existed.
 - D-33 (spec 011 P1, "no silent failure"): the compiler checks a call of a string function against `STRING_SIGNATURES`

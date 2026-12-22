@@ -32,7 +32,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   de los cinco lenguajes y leer una traza larga por partes. Un asistente y el servidor MCP siguen sin grabar firmware,
   desplegar, forzar, iniciar ni detener un programa, abrir un puerto serie en crudo ni ejecutar una shell.
 - **Alimentar una placa desde la planta.** Con una placa conectada cuyo firmware ofrece E/S de planta, la placa ejecuta el
-  programa y la planta le da sus entradas y toma sus salidas. Consulte los límites conocidos para la evidencia que tiene.
+  programa y la planta le da sus entradas y toma sus salidas. ZPLC avisa mientras el enlace puede perder el pulso más corto
+  de la escena. Consulte los límites conocidos para la evidencia que tiene.
 
 ## Qué cambió
 
@@ -238,9 +239,10 @@ lazo) o manual.
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
 - En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra; mostrarlos
-  queda para 2.2. Tampoco avisa cuando el enlace es demasiado lento para el pulso más corto de la escena. El tiempo de
-  respuesta de la planta se muestra en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
+  queda para 2.2. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
   enunciado de un límite, no una medición: no se midió ninguna placa.
+- **Buscar todas las referencias** no lee el mapa de la planta (`plant-map.json`): lista los usos en los cinco lenguajes, el
+  mapeo de E/S, la tabla de observación y los escenarios. Queda para 2.2. Evidencia: host (leído en el código).
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
   medición.

@@ -37,6 +37,8 @@ The references open in the **References** mode of the Search view, which has two
 
 Choosing a use opens it, with the element selected in a diagram. A name the project does not declare is reported as such, and a name with no use says "No uses of" and the name. A very long list shows the first uses and says so.
 
+The list does not include the plant map of a project (`plant-map.json`), which ties the signals of a scene to variables of the program. Reading it is left to 2.2. Until then, look for the variable in the plant map itself, and correct the map by hand after you rename a variable that it binds.
+
 ## I/O addresses
 
 An I/O point can be written more than one way. Find all references reads every way as the same point, so the references of one form list the others:
