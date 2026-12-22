@@ -21,19 +21,19 @@ describe('the VM error codes the Console trace shows', () => {
     expect(new Set(VM_ERRORS.map((entry) => entry.code)).size).toBe(VM_ERRORS.length);
   });
 
-  // Fails while describeVmError returns the bare number.
+  // Fails while describeVmError returns the bare number, and while it writes the state of a healthy program as an error.
   it.each([
     [0, '0 ok'],
     [3, '3 division by zero'],
-    [9, '9 halted'],
+    [9, '—'],
     [10, '10 paused'],
   ])('shows %i as "%s"', (code, text) => {
     expect(describeVmError(code)).toBe(text);
   });
 
-  it('gives every known code a plain-English label that starts with its number', () => {
+  it('gives every known code but the normal end of a scan a plain-English label that starts with its number', () => {
     for (const entry of VM_ERRORS) {
-      expect(describeVmError(entry.code)).toBe(`${entry.code} ${entry.label}`);
+      expect(describeVmError(entry.code)).toBe(entry.name === 'ZPLC_VM_HALTED' ? '—' : `${entry.code} ${entry.label}`);
       expect(entry.label).toMatch(/^[a-z]+( [a-z]+)*$/);
     }
   });

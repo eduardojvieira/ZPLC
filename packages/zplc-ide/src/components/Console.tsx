@@ -11,7 +11,7 @@
 import { ProblemsPanel } from './ProblemsPanel';
 import { useUnseen } from './consoleAttention';
 import { ChevronDown, ChevronUp, Terminal, AlertTriangle, Trash2, Eye, FlaskConical, Activity } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useConsoleState } from '../store/regionSubscriptions';
 import { invalidateReview } from './reviewFlow';
@@ -20,7 +20,9 @@ import { ConsoleTabStrip, type ConsoleTabFace } from './ConsoleTabStrip';
 import { TerminalTab } from './TerminalTab';
 import { WatchTab } from './WatchTab';
 import type { DebugController } from '../hooks/useDebugController';
-import { describeVmError } from '../runtime/nativeTrace';
+import { describeVmError, traceSignals, traceValue } from '../runtime/nativeTrace';
+import { formatDebugValue } from '../hooks/formatDebugValue';
+import { SIGNAL_TEXT_CLASS, sampleTone } from '../theme/signalTone';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DevFaultProbe } from './DevFaultProbe';
@@ -38,6 +40,9 @@ import { entriesForLevel } from '../store/consoleEntries';
 import { OutputTab } from './console/OutputTab';
 import { TestsTab } from './console/TestsTab';
 import { useWorkspaceTestRunner } from './console/useWorkspaceTestRunner';
+
+/** The columns of the trace table for the signals of the program: more of them would be drawn 200 times, 20 times a second. */
+const TRACE_SIGNAL_COLUMNS = 8;
 
 interface ConsoleProps {
   debugController?: DebugController;
@@ -93,6 +98,8 @@ export function Console({ debugController }: ConsoleProps) {
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const debugMode = useIDEStore((state) => state.debug.mode);
   const latestNativeTrace = nativeTrace.at(-1);
+  const programSignals = useMemo(() => traceSignals(debugMap), [debugMap]);
+  const shownSignals = programSignals.slice(0, TRACE_SIGNAL_COLUMNS);
   const activeFile = activeFileId ? loadedFiles.get(activeFileId) : undefined;
   // a review of the review document is about the program as it was: a change of the program makes it stale. This panel is mounted with
   // the workbench, as the Changes tab that held the review was.
@@ -314,6 +321,11 @@ export function Console({ debugController }: ConsoleProps) {
                 />
               ) : (
                 <div className="overflow-x-auto">
+                  {programSignals.length > shownSignals.length && (
+                    <p className="mb-2 text-xs text-[var(--color-surface-400)]">
+                      {t('console.traceSignalLimit', { shown: shownSignals.length, total: programSignals.length, watch: t('panel.watch') })}
+                    </p>
+                  )}
                   <table className="w-full min-w-[560px] text-left text-xs tabular-nums">
                     <caption className="sr-only">{t('console.nativePosixHostTrace2')}</caption>
                     <thead className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-400)]">
@@ -321,6 +333,11 @@ export function Console({ debugController }: ConsoleProps) {
                         <th scope="col" className="px-2 py-1 font-medium">
                           {t('console.uptime')}
                         </th>
+                        {shownSignals.map((signal) => (
+                          <th key={signal.name} scope="col" data-trace-signal className="px-2 py-1 font-medium">
+                            {signal.name}
+                          </th>
+                        ))}
                         <th scope="col" className="px-2 py-1 font-medium">
                           {t('console.cycles')}
                         </th>
@@ -345,6 +362,14 @@ export function Console({ debugController }: ConsoleProps) {
                           className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-300)]"
                         >
                           <td className="px-2 py-1">{t('console.ms', { uptimeMs: sample.uptimeMs })}</td>
+                          {shownSignals.map((signal) => {
+                            const value = traceValue(sample, signal);
+                            return (
+                              <td key={signal.name} className={`px-2 py-1 ${SIGNAL_TEXT_CLASS[sampleTone({ value, type: signal.type })]}`}>
+                                {value === null ? '—' : formatDebugValue(value, signal.type)}
+                              </td>
+                            );
+                          })}
                           <td className="px-2 py-1">{sample.cycles}</td>
                           <td className="px-2 py-1">{sample.state}</td>
                           <td className="px-2 py-1">

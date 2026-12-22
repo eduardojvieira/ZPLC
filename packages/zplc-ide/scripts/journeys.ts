@@ -2611,7 +2611,7 @@ export const JOURNEYS: Journey[] = [
         'a Trace row with the VM error of the stop',
         async () =>
           (await app.eval<string | null>(
-            `document.querySelector('[id^="console-panel-"] table tbody tr td:nth-child(5)')?.innerText.trim() ?? null`,
+            `document.querySelector('[id^="console-panel-"] table tbody tr td:nth-last-child(2)')?.innerText.trim() ?? null`,
           )) ?? undefined,
       );
       assert(
@@ -2622,7 +2622,8 @@ export const JOURNEYS: Journey[] = [
         `[...document.querySelectorAll('[id^="console-panel-"] table tbody tr:first-child td')].map((cell) => cell.innerText.trim())`,
       );
       assert(
-        cells[2] === 'paused' && cells[3] === '0x68',
+        // the signals of the program are between the time and the scan: state and PC are counted from the end
+        cells.at(-4) === 'paused' && cells.at(-3) === '0x68',
         `The newest Trace row should read state "paused" at PC 0x68: ${JSON.stringify(cells)}`,
       );
 

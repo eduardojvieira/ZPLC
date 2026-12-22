@@ -56,7 +56,7 @@ END_PROGRAM
 ```
 
 1. Haga clic en el margen del editor junto a `Count := Count + 1;`. Un punto marca la línea.
-2. Pulse **Ejecutar**. El ciclo se detiene al llegar a la instrucción. La barra de herramientas ofrece **Reanudar** (F5), el editor marca la línea, **Salida** dice `Breakpoint hit at PC=0x..., line N` y la pestaña **Traza** muestra una fila que dice `paused`.
+2. Pulse **Ejecutar**. El ciclo se detiene al llegar a la instrucción. La barra de herramientas ofrece **Reanudar** (F5), el editor marca la línea, **Salida** dice `Breakpoint hit at PC=0x..., line N` y la pestaña **Traza** muestra una fila que dice `paused`. Cada fila de **Traza** es un ciclo, el más reciente primero, con el valor de las salidas y entradas del programa (las ocho primeras).
 3. Lea **Observación**. Los valores son los del ciclo que se detuvo. Fije una entrada, o [fuerce un valor](./force-values.md), y vuelva a leer.
 4. Pulse **Reanudar** (F5) para terminar el ciclo y seguir hasta la siguiente detención, o **Avanzar un ciclo** (F10) para ejecutar un ciclo y detenerse en el siguiente límite de ciclo o en el siguiente punto de interrupción.
 

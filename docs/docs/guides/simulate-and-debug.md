@@ -56,7 +56,7 @@ END_PROGRAM
 ```
 
 1. Click in the gutter of the editor next to `Count := Count + 1;`. A dot marks the line.
-2. Press **Run**. The cycle stops when it reaches the statement. The toolbar offers **Resume** (F5), the editor marks the line, **Output** says `Breakpoint hit at PC=0x..., line N`, and the **Trace** tab shows a row that says `paused`.
+2. Press **Run**. The cycle stops when it reaches the statement. The toolbar offers **Resume** (F5), the editor marks the line, **Output** says `Breakpoint hit at PC=0x..., line N`, and the **Trace** tab shows a row that says `paused`. Each row of **Trace** is one scan, the newest first, with the value of the outputs and inputs of the program (the first eight of them).
 3. Read **Watch**. The values are those of the cycle that stopped. Set an input, or [force a value](./force-values.md), and read again.
 4. Press **Resume** (F5) to finish the cycle and run to the next stop, or **Step one cycle** (F10) to run one cycle and stop at the next cycle boundary or the next breakpoint.
 
