@@ -523,7 +523,7 @@ async function noGpuSequence(): Promise<Json> {
       'the plant to run and the sensor to see the item',
       async () => {
         const text = await plantFacts(app);
-        return /Emitted: 1/.test(text) && /EyeFar: 1 pulse/.test(text) ? text : undefined;
+        return /Emitted: 1/.test(text) && /EyeFar: 1 pulse\./.test(text) ? text : undefined;
       },
       30_000,
     );

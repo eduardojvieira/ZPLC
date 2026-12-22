@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 import { plan } from './capture';
 import { parseScreens } from './manifest';
@@ -89,7 +90,7 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
 });
 
 describe('XR-03 two captures of different names are never the same picture', () => {
-  const folder = () => mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'uxv-same-'));
+  const folder = () => mkdtempSync(join(tmpdir(), 'uxv-same-'));
   const write = (dir: string, files: Record<string, string>) => {
     for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, `${name}.png`), body);
     return dir;
