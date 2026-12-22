@@ -136,7 +136,7 @@ and version when the release is cut (see `RELEASING.md`).
   16 MiB is refused before it is read.
 - `trace_get`, `simulation_start`, `simulation_step` and `runtime_snapshot` say why a run left no trace (the time limit, no
   simulator, a program that does not compile) and what to do next. Before, the answer was a bare `MCP_INTERNAL_ERROR`.
-- On macOS, ZPLC Studio no longer opens the system keychain when it starts, unless an AI provider is enabled.
+- On macOS, ZPLC no longer opens the system keychain when it starts, unless an AI provider is enabled.
 - Opening a declaration, a problem or a search result just after a file of the project was written goes to its place.
   Before, the file could open with the cursor on line 1.
 - An AI agent also reads the scene, the plant map, the scenarios, the goal of the open lesson and the file formats: the MCP
