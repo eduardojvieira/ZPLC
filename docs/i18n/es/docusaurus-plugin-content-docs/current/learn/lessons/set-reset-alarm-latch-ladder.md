@@ -3,12 +3,14 @@ title: "Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los 
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "La lección set-reset-alarm-latch-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Mantenga una falla en memoria con bobinas SET y RESET, y compruebe que en escalera el peldaño que va al final decide cuál gana.
 

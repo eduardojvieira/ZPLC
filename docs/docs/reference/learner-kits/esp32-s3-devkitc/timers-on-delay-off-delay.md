@@ -3,7 +3,7 @@ title: "Wiring: Timers: an off-delay light and an on-delay filter on ESP32-S3-De
 sidebar_label: "timers-on-delay-off-delay"
 description: "How to wire the lesson timers-on-delay-off-delay on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Timers: an off-delay light and an on-delay filter on ESP32-S3-DevKitC-1 (N8R8)

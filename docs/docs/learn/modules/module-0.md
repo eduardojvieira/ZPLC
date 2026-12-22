@@ -3,7 +3,7 @@ title: "Module 0: Getting ready: a tour of ZPLC, the simulation and, for hardwar
 sidebar_label: "Module 0"
 description: "The lessons of module 0 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 0: Getting ready: a tour of ZPLC, the simulation and, for hardware, checking your board

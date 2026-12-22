@@ -3,12 +3,14 @@ title: 'Three-axis palletizing'
 sidebar_label: 'Three-axis palletizing'
 description: 'The scene three-axis-palletizing: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three-axis palletizing
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/three-axis-palletizing. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/three-axis-palletizing.png (SR-18) */}
 
 Place boxes on a pallet in two layers with a three-axis gantry that takes numeric positions. The gantry raises its pad first, takes each box at the stop blade and puts it on a pallet slot.
 

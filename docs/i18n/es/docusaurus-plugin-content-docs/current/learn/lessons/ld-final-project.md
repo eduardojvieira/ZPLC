@@ -3,12 +3,14 @@ title: "Proyecto final en escalera: una estación de empaque, de la descripción
 sidebar_label: "ld-final-project"
 description: "La lección ld-final-project: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Proyecto final en escalera: una estación de empaque, de la descripción al programa probado
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-final-project. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Convierta la descripción escrita de una pequeña estación de empaque en un programa en escalera con una autorretención, un paro y un paro de emergencia cableados normalmente cerrados, un contador, un temporizador y una falla retenida, y compruébelo con un escenario que también verifica lo que no debe ocurrir.
 

@@ -3,12 +3,14 @@ title: 'Biestable entre dos sensores'
 sidebar_label: 'Biestable entre dos sensores'
 description: 'La escena latch-two-sensors: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Biestable entre dos sensores
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/latch-two-sensors. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/latch-two-sensors.png (SR-18) */}
 
 Una caja viaja por una cinta frente a dos sensores. El primer sensor arranca la cinta y el segundo la detiene. Es un biestable de activación y desactivación.
 

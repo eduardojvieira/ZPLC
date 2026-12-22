@@ -3,12 +3,14 @@ title: "Your own function block in Ladder: two pumps, one block"
 sidebar_label: "ld-function-blocks"
 description: "The lesson ld-function-blocks: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Your own function block in Ladder: two pumps, one block
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-function-blocks. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Call the project's function block PumpCtl from a second Ladder rung so that pump 2 has its own instance, with its own memory, beside pump 1.
 

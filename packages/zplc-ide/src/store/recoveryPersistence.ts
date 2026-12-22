@@ -22,6 +22,8 @@ export interface ModifiedFile {
 export interface RecoverySnapshot {
   rootId: string;
   modified: readonly ModifiedFile[];
+  /** The open files that are not modified: the disk has their text, so their entries can always go. */
+  saved?: ReadonlySet<string>;
 }
 export interface RecoveryPlan {
   write: ModifiedFile[];
@@ -90,14 +92,21 @@ export function createRecoverySaver({
     if (snapshot === null) return;
     rootId = snapshot.rootId;
     const plan = planRecovery(kept, snapshot.modified);
-    await Promise.all([
-      ...plan.write.map(async (file) => {
+    // The writes go first: after a rename the old path has the only copy of the text, maybe an older one, until the new path has one.
+    // So while a text could not be kept (an entry already there has another text), only the entries of saved files go: any other may be
+    // the one it was renamed from.
+    let missing = false;
+    await Promise.all(
+      plan.write.map(async (file) => {
         if (await target.write(snapshot.rootId, file.path, file.content)) kept.set(file.path, file.content);
+        else missing = true;
       }),
-      ...plan.discard.map(async (path) => {
-        if (await target.discard(snapshot.rootId, path)) kept.delete(path);
+    );
+    await Promise.all(
+      plan.discard.map(async (path) => {
+        if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) kept.delete(path);
       }),
-    ]);
+    );
   }
 
   /** Sends what changed now. Runs one at a time, in the order asked; never rejects. */
@@ -186,8 +195,12 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       const rootId = state.isProjectOpen === false ? null : rootIdOf(state);
       if (rootId === null) return null;
       const modified: ModifiedFile[] = [];
-      for (const file of state.loadedFiles.values()) if (file.isModified) modified.push({ path: file.path, content: file.content });
-      return { rootId, modified };
+      const saved = new Set<string>();
+      for (const file of state.loadedFiles.values()) {
+        if (file.isModified) modified.push({ path: file.path, content: file.content });
+        else saved.add(file.path);
+      }
+      return { rootId, modified, saved };
     },
     schedule: wiring.schedule,
     cancel: wiring.cancel,

@@ -3,7 +3,7 @@ title: "Wiring: One logic in five languages: a gate that holds itself open on Ra
 sidebar_label: "one-logic-five-languages"
 description: "How to wire the lesson one-logic-five-languages on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: One logic in five languages: a gate that holds itself open on Raspberry Pi Pico (RP2040)

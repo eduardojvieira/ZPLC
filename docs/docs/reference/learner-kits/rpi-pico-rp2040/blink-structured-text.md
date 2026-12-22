@@ -3,7 +3,7 @@ title: "Wiring: Write a blinker in Structured Text on Raspberry Pi Pico (RP2040)
 sidebar_label: "blink-structured-text"
 description: "How to wire the lesson blink-structured-text on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Write a blinker in Structured Text on Raspberry Pi Pico (RP2040)

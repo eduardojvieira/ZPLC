@@ -3,7 +3,7 @@ title: "Module 13: Timers and process control: delays, level scaling and a PID l
 sidebar_label: "Module 13"
 description: "The lessons of module 13 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 13: Timers and process control: delays, level scaling and a PID loop

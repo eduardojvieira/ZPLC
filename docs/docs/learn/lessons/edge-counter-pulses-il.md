@@ -3,12 +3,14 @@ title: "Instruction List: counting pulses with a CTU"
 sidebar_label: "edge-counter-pulses-il"
 description: "The lesson edge-counter-pulses-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: counting pulses with a CTU
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/edge-counter-pulses-il. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Call a CTU counter from Instruction List to count three discrete pulses, read its output with LD and reset the count.
 

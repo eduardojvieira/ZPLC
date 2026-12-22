@@ -3,12 +3,14 @@ title: "Capstone: a packing station as a chart"
 sidebar_label: "packing-station-sfc"
 description: "The lesson packing-station-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Capstone: a packing station as a chart
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/packing-station-sfc. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Build a packing station as a Sequential Function Chart from a written description, with a belt that runs after Start, a count of three parts, an emergency stop and a fault for a blocked sensor, and prove it with a scenario that also checks what must not happen.
 

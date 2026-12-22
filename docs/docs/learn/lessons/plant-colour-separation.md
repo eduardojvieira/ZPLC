@@ -3,12 +3,14 @@ title: "Send each colour to its belt"
 sidebar_label: "plant-colour-separation"
 description: "The lesson plant-colour-separation: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Send each colour to its belt
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-colour-separation. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Read the colour of each workpiece that waits at the stop blade, push the red ones onto the side belt and let the blue ones ride on.
 

@@ -3,12 +3,14 @@ title: "Nivel de tanque, fallas y reset"
 sidebar_label: "tank-level-fault-reset"
 description: "La lección tank-level-fault-reset: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Nivel de tanque, fallas y reset
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Recorra el control de nivel y las memorias de falla y de reset del ejemplo Tank Level.
 

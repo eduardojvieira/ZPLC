@@ -3,12 +3,14 @@ title: 'Vision sorting'
 sidebar_label: 'Vision sorting'
 description: 'The scene vision-sorting: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Vision sorting
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/vision-sorting. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/vision-sorting.png (SR-18) */}
 
 Separate two products with a vision sensor and a diverter arm. The vision sensor reads each box's product code as it passes; the arm swings across the belt to send code 2 to a side belt, and code 1 goes straight on. The code arrives as an INT value.
 

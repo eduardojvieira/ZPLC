@@ -3,7 +3,7 @@ title: "Module 12: First plants: move a box with a sensor, a latch and a counter
 sidebar_label: "Module 12"
 description: "The lessons of module 12 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 12: First plants: move a box with a sensor, a latch and a counter

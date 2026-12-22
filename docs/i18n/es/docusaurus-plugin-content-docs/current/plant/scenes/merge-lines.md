@@ -3,12 +3,14 @@ title: 'Unión de dos líneas'
 sidebar_label: 'Unión de dos líneas'
 description: 'La escena merge-lines: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Unión de dos líneas
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
 Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de unión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.
 

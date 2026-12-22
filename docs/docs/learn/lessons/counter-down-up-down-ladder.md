@@ -3,12 +3,14 @@ title: "Counting up and down with CTUD in Ladder"
 sidebar_label: "counter-down-up-down-ladder"
 description: "The lesson counter-down-up-down-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counting up and down with CTUD in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/counter-down-up-down-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Show Full and Empty for a car park of three spaces from the signals of its entry and exit sensors, and clear the count with a button.
 

@@ -3,7 +3,7 @@ title: "Wiring: One logic in five languages: a gate that holds itself open on ES
 sidebar_label: "one-logic-five-languages"
 description: "How to wire the lesson one-logic-five-languages on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: One logic in five languages: a gate that holds itself open on ESP32-S3-DevKitC-1 (N8R8)

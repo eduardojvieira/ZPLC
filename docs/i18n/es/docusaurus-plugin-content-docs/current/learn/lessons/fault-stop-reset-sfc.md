@@ -3,12 +3,14 @@ title: "Fallas, parada y reinicio en un diagrama"
 sidebar_label: "fault-stop-reset-sfc"
 description: "La lección fault-stop-reset-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Fallas, parada y reinicio en un diagrama
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/fault-stop-reset-sfc. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, mantenga la alarma en ON hasta que la falla haya desaparecido y alguien la reinicie, y entonces permita un nuevo ciclo.
 

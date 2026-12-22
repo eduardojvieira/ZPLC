@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: calling an off-delay and an on-delay timer on 
 sidebar_label: "timers-on-delay-off-delay-il"
 description: "How to wire the lesson timers-on-delay-off-delay-il on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: calling an off-delay and an on-delay timer on Raspberry Pi Pico (RP2040)

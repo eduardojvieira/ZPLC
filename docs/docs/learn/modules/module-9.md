@@ -3,7 +3,7 @@ title: "Module 9: Instruction List, and one logic in five languages"
 sidebar_label: "Module 9"
 description: "The lessons of module 9 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 9: Instruction List, and one logic in five languages

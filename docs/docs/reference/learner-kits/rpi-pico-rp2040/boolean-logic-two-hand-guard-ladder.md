@@ -3,7 +3,7 @@ title: "Wiring: Boolean logic in Ladder: a two-hand guard on Raspberry Pi Pico (
 sidebar_label: "boolean-logic-two-hand-guard-ladder"
 description: "How to wire the lesson boolean-logic-two-hand-guard-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Boolean logic in Ladder: a two-hand guard on Raspberry Pi Pico (RP2040)

@@ -3,12 +3,14 @@ title: "Compartir una cuenta entre un programa y su bloque de función"
 sidebar_label: "st-global-variables"
 description: "La lección st-global-variables: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Compartir una cuenta entre un programa y su bloque de función
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-global-variables. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Guarde el número de botellas de una caja en una variable declarada en su propio archivo, para que dos instancias de un bloque de función y el programa que enciende las lámparas trabajen con la misma cuenta.
 

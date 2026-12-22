@@ -3,7 +3,7 @@ title: "Wiring: Safe motor start-stop on ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "motor-start-stop-safe"
 description: "How to wire the lesson motor-start-stop-safe on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Safe motor start-stop on ESP32-S3-DevKitC-1 (N8R8)

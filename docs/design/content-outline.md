@@ -2,8 +2,9 @@
 
 What the landing page says, section by section, with the file that backs every claim. This is a design note for the owner's
 review. It is not a page of the site: Docusaurus serves `docs/docs/` and `docs/src/pages/`, never `docs/design/`. The landing
-text itself is in `docs/src/components/LandingPage/content.js`, which the capability-claims guard
-(`tools/docs/check_capability_claims.ts`) and the product-name guard (`tools/ci/product-name.ts`) read.
+text itself is in `docs/src/components/LandingPage/content.js`. The capability-claims guard
+(`tools/docs/check_capability_claims.ts`) and the product-name guard (`tools/ci/product-name.ts`) read every source of `docs/src`,
+and `tools/docs/check-site-pages.ts` reads the built page.
 
 ## The product page (owner, 2026-10-24)
 
@@ -19,7 +20,8 @@ The landing was rewritten from a project page into a product page (`odd/tasks/si
   controlar maquinaria. esta aclaracion dejala para la documentcion": the status line of the hero and the "What ZPLC is not"
   label are gone from the site, with the limits that rode inside other sections. The notice is in the documentation: the
   warning at the top of Getting Started (`docs/docs/getting-started/index.md`, and the Spanish page) states it in full, and
-  Safety and limitations (`docs/docs/safety-and-limitations.md`) keeps the detail.
+  Safety and limitations (`docs/docs/safety-and-limitations.md`) keeps the detail. The owner said it again on 2026-12-22 (S-26, SR-04
+  of `specs/014-zplc-2-1-release-quality/site-redesign.md`), and `tools/docs/check-site-pages.ts` holds it.
 - "Los dos por igual": building and learning are two ways in of the same size, each with its own primary action, in the hero
   and again at the close.
 
@@ -35,7 +37,7 @@ The landing was rewritten from a project page into a product page (`odd/tasks/si
 | Retentive variables from the source (`RETAIN`)                                 | Source-level `RETAIN` is not supported yet (`docs/docs/runtime/index.md`)                                      |
 | A count that differs from the repository                                       | The guard compares boards, lessons, examples, standard functions and standard function blocks with the sources |
 
-The guard reads `content.js` as one block of text and cuts it into sentences only at a full stop followed by a space, so a
+The guard reads each source as one block of text and cuts it into sentences only at a full stop followed by a space, so a
 sentence runs across the ends of strings. A chip name (RP2040, STM32, ESP32) must not share such a sentence with "runs",
 "works", "supports", "ready" or "tested", even across two properties.
 

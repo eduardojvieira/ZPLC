@@ -3,7 +3,7 @@ title: "Module 8: Testing and diagnosis: scenario tests, temporal assertions, tr
 sidebar_label: "Module 8"
 description: "The lessons of module 8 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 8: Testing and diagnosis: scenario tests, temporal assertions, trace, breakpoints

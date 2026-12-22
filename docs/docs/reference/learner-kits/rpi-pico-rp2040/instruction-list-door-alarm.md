@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: the current result and the order of instructio
 sidebar_label: "instruction-list-door-alarm"
 description: "How to wire the lesson instruction-list-door-alarm on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: the current result and the order of instructions on Raspberry Pi Pico (RP2040)

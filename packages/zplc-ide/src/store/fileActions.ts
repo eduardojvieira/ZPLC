@@ -17,7 +17,17 @@ import {
   fileTreeFileId,
   FileNameTakenError,
 } from '../utils/fileSystem';
-import { createFolder, deleteFolder, duplicateEntry, moveEntry, renameEntry } from './projectTreeActions';
+import {
+  createFolder,
+  currentFileId,
+  deleteFolder,
+  duplicateEntry,
+  fileHandleAt,
+  inFileTurn,
+  moveEntry,
+  readFollowingRenames,
+  renameEntry,
+} from './projectTreeActions';
 import { preserveExpansion } from '../project/treeOperations';
 import type { IDEState } from './ideStoreTypes';
 import { resolveTreeFile, findTreeFileWithParent, pruneTreeFile, appendTreeFile, isSafePathSegment } from './fileTreeLookup';
@@ -84,16 +94,25 @@ export const createFileActions: StateCreator<
   // File Actions
   // ==========================================================================
 
-  openFile: async (fileId: string) => {
+  openFile: async (askedId: string) => {
     const intent = ++openFileIntent;
-    const { fileTree, projectSession } = get();
+    const { fileTree, directoryHandle, projectSession } = get();
     if (!fileTree) return;
-    const node = resolveTreeFile(fileTree, fileId);
+    const node = resolveTreeFile(fileTree, askedId);
     if (!node) return;
+    /** The file as the tree has it, or where a rename took it since. */
+    const read = (path: string) => {
+      if (path === node.path) return loadFileFromTree(node);
+      const name = path.slice(path.lastIndexOf('/') + 1);
+      return loadFileFromTree({ ...node, id: fileTreeFileId(path), name, path, handle: fileHandleAt(directoryHandle!, path) });
+    };
     try {
-      const loaded = get().loadedFiles.get(fileId) ?? (await loadFileFromTree(node));
+      const loaded = get().loadedFiles.get(askedId) ?? (await readFollowingRenames(projectSession, node.path, read))[1];
       const current = get();
-      if (!loaded || current.projectSession !== projectSession || !current.fileTree || !resolveTreeFile(current.fileTree, fileId)) return;
+      if (!loaded || current.projectSession !== projectSession || !current.fileTree) return;
+      const fileId = loaded.path === node.path ? askedId : loaded.id;
+      // After a rename the tree has the old path until it is read again.
+      if (!resolveTreeFile(current.fileTree, fileId) && !resolveTreeFile(current.fileTree, askedId)) return;
       const loadedFiles = new Map(current.loadedFiles);
       if (!loadedFiles.has(fileId)) loadedFiles.set(fileId, loaded);
       const openTabs = current.openTabs.includes(fileId) ? current.openTabs : [...current.openTabs, fileId];
@@ -107,59 +126,62 @@ export const createFileActions: StateCreator<
     }
   },
 
-  saveFile: async (fileId: string, options = {}) => {
-    const { loadedFiles } = get();
-    const file = loadedFiles.get(fileId);
+  saveFile: (askedId: string, options = {}) => {
     const expectedProjectSession = get().projectSession;
+    return inFileTurn(expectedProjectSession, async () => {
+      if (get().projectSession !== expectedProjectSession) return false;
+      const fileId = currentFileId(get(), askedId);
+      const file = get().loadedFiles.get(fileId);
 
-    if (!file) {
-      console.error(`File not found: ${fileId}`);
-      return false;
-    }
-
-    if (!file.handle) {
-      console.error('File has no handle, cannot save');
-      return false;
-    }
-
-    try {
-      // The store may update the file while it is written: a flag or a late editor change keeps
-      // the save good; changed content is written again, up to 3 writes in all.
-      let written = file.content;
-      let saved = false;
-      for (let attempt = 0; attempt < 3 && !saved; attempt++) {
-        await writeFileContent(file.handle, written);
-        const latest = get();
-        const latestFile = latest.loadedFiles.get(fileId);
-        if (latest.projectSession !== expectedProjectSession || !latestFile) return false;
-        saved = latestFile.content === written;
-        const newLoadedFiles = new Map(latest.loadedFiles);
-        newLoadedFiles.set(fileId, { ...latestFile, isModified: !saved, diskContent: written });
-        set({ loadedFiles: newLoadedFiles });
-        if (!saved) written = latestFile.content;
+      if (!file) {
+        console.error(`File not found: ${fileId}`);
+        return false;
       }
-      if (!saved) return false;
 
-      if (!options.quiet) {
+      if (!file.handle) {
+        console.error('File has no handle, cannot save');
+        return false;
+      }
+
+      try {
+        // The store may update the file while it is written: a flag or a late editor change keeps
+        // the save good; changed content is written again, up to 3 writes in all.
+        let written = file.content;
+        let saved = false;
+        for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+          await writeFileContent(file.handle, written);
+          const latest = get();
+          const latestFile = latest.loadedFiles.get(fileId);
+          if (latest.projectSession !== expectedProjectSession || !latestFile) return false;
+          saved = latestFile.content === written;
+          const newLoadedFiles = new Map(latest.loadedFiles);
+          newLoadedFiles.set(fileId, { ...latestFile, isModified: !saved, diskContent: written });
+          set({ loadedFiles: newLoadedFiles });
+          if (!saved) written = latestFile.content;
+        }
+        if (!saved) return false;
+
+        if (!options.quiet) {
+          get().addConsoleEntry({
+            type: 'success',
+            message: t('store.savedFile', { name: file.name }),
+            source: 'system',
+          });
+        }
+
+        return true;
+      } catch (err) {
+        if (get().projectSession !== expectedProjectSession) return false;
+        const message = err instanceof Error ? err.message : 'Unknown error';
         get().addConsoleEntry({
-          type: 'success',
-          message: t('store.savedFile', { name: file.name }),
+          type: 'error',
+          message: t('store.saveFileFailed', { name: file.name, message }),
           source: 'system',
         });
+        set(SHOW_OUTPUT);
+        return false;
       }
-
-      return true;
-    } catch (err) {
-      if (get().projectSession !== expectedProjectSession) return false;
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      get().addConsoleEntry({
-        type: 'error',
-        message: t('store.saveFileFailed', { name: file.name, message }),
-        source: 'system',
-      });
-      set(SHOW_OUTPUT);
-      return false;
-    }
+    });
   },
 
   saveAllFiles: async (options = {}) => {

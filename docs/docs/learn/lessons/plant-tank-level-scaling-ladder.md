@@ -3,12 +3,14 @@ title: "Read the level in Ladder"
 sidebar_label: "plant-tank-level-scaling-ladder"
 description: "The lesson plant-tank-level-scaling-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Read the level in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-tank-level-scaling-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Scale the raw level of a tank, a whole number from 0 to 27648, to metres with function boxes, and use it to hold the level near a set point with a proportional inlet.
 

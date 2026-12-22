@@ -3,7 +3,7 @@ title: "Cableado: Una secuencia en diagrama funcional secuencial: llenar y luego
 sidebar_label: "sfc-fill-mix-sequence"
 description: "Cómo cablear la lección sfc-fill-mix-sequence en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Una secuencia en diagrama funcional secuencial: llenar y luego mezclar en ESP32-S3-DevKitC-1 (N8R8)

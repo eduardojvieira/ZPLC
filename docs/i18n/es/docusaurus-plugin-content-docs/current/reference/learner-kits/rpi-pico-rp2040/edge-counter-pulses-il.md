@@ -3,7 +3,7 @@ title: "Cableado: Lista de instrucciones: contar pulsos con un CTU en Raspberry 
 sidebar_label: "edge-counter-pulses-il"
 description: "Cómo cablear la lección edge-counter-pulses-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Lista de instrucciones: contar pulsos con un CTU en Raspberry Pi Pico (RP2040)

@@ -3,7 +3,7 @@ title: "Módulo 9: Lista de instrucciones y una misma lógica en cinco lenguajes
 sidebar_label: "Módulo 9"
 description: "Las lecciones del módulo 9 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 9: Lista de instrucciones y una misma lógica en cinco lenguajes

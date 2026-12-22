@@ -778,12 +778,12 @@ function asResult(structuredContent: Record<string, unknown>, isError: boolean):
 /** The answer of a read tool of `resources.ts`: its body as it is, an error when `ok` is false. */
 const readResult = (body: Record<string, unknown>) => asResult(body, body.ok !== true);
 
-/** Adds the evidence level after `ok` to every result that is not an error envelope. */
+/** Adds the evidence level after `ok` to every result, failures that carry the evidence of a run included; a bare error has none. */
 function withEvidenceLevel(tool: McpToolName, result: McpToolResult): McpToolResult {
   const { ok, ...rest } = result.structuredContent;
   // AI-12: every reply that carries the 2.0 execution adds its compact audit beside it; execution is unchanged
   const audit = rest.execution && !('audit' in rest) ? { audit: trace.audit(rest.execution as Record<string, unknown>) } : {};
-  if ('error' in rest) return 'audit' in audit ? asResult({ ok, ...rest, ...audit }, true) : result;
+  if ('error' in rest && !('evidence' in rest)) return 'audit' in audit ? asResult({ ok, ...rest, ...audit }, true) : result;
   return asResult({ ok, evidenceLevel: EVIDENCE_LEVEL[tool], ...rest, ...audit }, result.isError === true);
 }
 

@@ -3,7 +3,7 @@ title: "Wiring: Your own function block in Function Block Diagram: two valves, o
 sidebar_label: "function-block-valves-fbd"
 description: "How to wire the lesson function-block-valves-fbd on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Your own function block in Function Block Diagram: two valves, one block on Raspberry Pi Pico (RP2040)

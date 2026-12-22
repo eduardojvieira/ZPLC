@@ -3,12 +3,14 @@ title: "Change a scene: feed the second line"
 sidebar_label: "plant-change-scene-ladder"
 description: "The lesson plant-change-scene-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Change a scene: feed the second line
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-change-scene-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Open the finished merge scene and change it, without touching the program that arbitrates the two lines, until both lines deliver their boxes.
 

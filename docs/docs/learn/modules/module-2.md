@@ -3,7 +3,7 @@ title: "Module 2: Boolean logic and latching: contacts, coils, seal-in, set and 
 sidebar_label: "Module 2"
 description: "The lessons of module 2 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 2: Boolean logic and latching: contacts, coils, seal-in, set and reset, safe stop

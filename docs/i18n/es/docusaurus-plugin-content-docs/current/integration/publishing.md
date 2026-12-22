@@ -26,7 +26,7 @@ Es la cadena completa que CI reparte en dos flujos de trabajo: los generadores e
 
 - **`bun test ./tools/docs`** contiene las pruebas de los generadores y de las verificaciones, entre ellas los fragmentos de configuración, el manifiesto de capturas y las afirmaciones sobre capacidades (`check_capability_claims.ts`).
 - **El trabajo `docs-and-truth`** de `.github/workflows/ci.yml` ejecuta, en orden:
-  1. `python3 tools/docs/validate_docs_pages.py` rechaza una página que termina a mitad de frase, una página que no está en la barra lateral y una página en inglés cuya gemela en español tiene otra estructura (o al revés).
+  1. `python3 tools/docs/validate_docs_pages.py` rechaza una página que termina a mitad de frase, una página que la barra lateral no enumera y a la que tampoco conduce por enlaces, y una página en inglés cuya gemela en español tiene otra estructura (o al revés).
   2. El modo `--check` de los generadores de límites conocidos, referencia de funciones, referencias de código fuente y referencia de lenguajes: una página generada que difiere de lo que escribe su generador falla.
   3. `bun tools/docs/check_doc_claims.ts` verifica que existan los archivos, comandos y opciones que nombra una página.
   4. `bun tools/docs/check-docs-samples.ts` compila cada ejemplo `runnable` y ejecuta los que declaran un resultado.

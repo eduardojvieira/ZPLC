@@ -3,7 +3,7 @@ title: "Cableado: Su propio bloque de función en diagrama de bloques de funció
 sidebar_label: "function-block-valves-fbd"
 description: "Cómo cablear la lección function-block-valves-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque en Raspberry Pi Pico (RP2040)

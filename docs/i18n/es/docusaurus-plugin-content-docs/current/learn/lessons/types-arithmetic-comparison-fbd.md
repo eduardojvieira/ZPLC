@@ -3,12 +3,14 @@ title: "Tipos, aritmética y comparación en diagrama de bloques de función: un
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "La lección types-arithmetic-comparison-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres rangos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/types-arithmetic-comparison-fbd. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Mantenga un total acumulado en una variable INT con bloques ADD, SEL y R_TRIG, y conviértalo en tres resultados BOOL con bloques de comparación.
 

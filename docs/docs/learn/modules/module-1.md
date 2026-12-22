@@ -3,7 +3,7 @@ title: "Module 1: How a PLC thinks: the scan cycle, then a first blink"
 sidebar_label: "Module 1"
 description: "The lessons of module 1 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 1: How a PLC thinks: the scan cycle, then a first blink

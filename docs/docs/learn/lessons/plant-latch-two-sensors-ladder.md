@@ -3,12 +3,14 @@ title: "From sensor A to sensor B in Ladder"
 sidebar_label: "plant-latch-two-sensors-ladder"
 description: "The lesson plant-latch-two-sensors-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # From sensor A to sensor B in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Hold a belt on between two sensors: run the belt when sensor A sees a box and stop it when the box reaches sensor B.
 

@@ -3,7 +3,7 @@ title: "Wiring: Counting pulses in Ladder: a CTU counts the edges itself on Rasp
 sidebar_label: "edge-counter-pulses-ladder"
 description: "How to wire the lesson edge-counter-pulses-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Counting pulses in Ladder: a CTU counts the edges itself on Raspberry Pi Pico (RP2040)

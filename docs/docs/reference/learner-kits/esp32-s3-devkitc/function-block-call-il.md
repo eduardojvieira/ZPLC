@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: calling a function block and reading its outpu
 sidebar_label: "function-block-call-il"
 description: "How to wire the lesson function-block-call-il on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: calling a function block and reading its outputs on ESP32-S3-DevKitC-1 (N8R8)

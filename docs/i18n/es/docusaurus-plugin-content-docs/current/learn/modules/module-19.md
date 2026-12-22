@@ -3,7 +3,7 @@ title: "Módulo 19: Construya sus propias escenas: colocar piezas, enlazar seña
 sidebar_label: "Módulo 19"
 description: "Las lecciones del módulo 19 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 19: Construya sus propias escenas: colocar piezas, enlazar señales y ejecutar

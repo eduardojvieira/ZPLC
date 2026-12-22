@@ -3,7 +3,7 @@ title: "Cableado: Una lógica en cinco lenguajes: un portón que se mantiene abi
 sidebar_label: "one-logic-five-languages"
 description: "Cómo cablear la lección one-logic-five-languages en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Una lógica en cinco lenguajes: un portón que se mantiene abierto en Raspberry Pi Pico (RP2040)

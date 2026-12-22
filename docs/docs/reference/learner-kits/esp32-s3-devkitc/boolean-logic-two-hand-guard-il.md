@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: the current result in a two-hand control on ES
 sidebar_label: "boolean-logic-two-hand-guard-il"
 description: "How to wire the lesson boolean-logic-two-hand-guard-il on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: the current result in a two-hand control on ESP32-S3-DevKitC-1 (N8R8)

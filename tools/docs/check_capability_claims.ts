@@ -28,6 +28,7 @@ import { getAllFBNames, getAllFnNames } from '../../packages/zplc-compiler/src/c
 import { alternativePairs } from '../../packages/zplc-ide/src/learn/lessonSiblings';
 import type { LessonIndex } from '../../packages/zplc-ide/src/learn/lessonPackage';
 import { getWasmCapabilities } from '../../packages/zplc-ide/src/runtime/debugCapabilities';
+import { siteSources } from './check-site-pages';
 import { markdownFiles } from './check_doc_claims';
 import { loadInputs, type RowFacts } from './generate_language_reference';
 
@@ -453,8 +454,7 @@ export function surfaces(root = ROOT): Surface[] {
   add('CHANGELOG.md', 'release');
   add('docs/static/llm.txt', 'site');
   add('docs/docusaurus.config.js', 'metadata');
-  add('docs/src/components/LandingPage/content.js', 'site');
-  add('docs/src/pages/index.js', 'site');
+  for (const file of siteSources(root)) add(file, 'site');
   for (const directory of DOC_DIRS) for (const file of markdownFiles(root, directory)) add(file, 'page');
   // a draft is not published, so it is not public text
   return found.filter((surface) => !(surface.kind === 'page' && /^---\n(?:[^\n]*\n)*?draft:\s*true\s*$/m.test(surface.text.slice(0, 600))));

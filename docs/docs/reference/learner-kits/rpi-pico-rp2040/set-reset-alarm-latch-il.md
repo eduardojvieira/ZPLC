@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: S and R, and the line that comes last on Raspb
 sidebar_label: "set-reset-alarm-latch-il"
 description: "How to wire the lesson set-reset-alarm-latch-il on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: S and R, and the line that comes last on Raspberry Pi Pico (RP2040)

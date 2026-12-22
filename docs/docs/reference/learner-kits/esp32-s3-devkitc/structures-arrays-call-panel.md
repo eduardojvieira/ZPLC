@@ -3,7 +3,7 @@ title: "Wiring: Structures and arrays: a panel of three calls on ESP32-S3-DevKit
 sidebar_label: "structures-arrays-call-panel"
 description: "How to wire the lesson structures-arrays-call-panel on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Structures and arrays: a panel of three calls on ESP32-S3-DevKitC-1 (N8R8)

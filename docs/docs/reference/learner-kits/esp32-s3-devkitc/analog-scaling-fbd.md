@@ -3,7 +3,7 @@ title: "Wiring: Analog scaling in Function Block Diagram: a high level alarm on 
 sidebar_label: "analog-scaling-fbd"
 description: "How to wire the lesson analog-scaling-fbd on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Analog scaling in Function Block Diagram: a high level alarm on ESP32-S3-DevKitC-1 (N8R8)

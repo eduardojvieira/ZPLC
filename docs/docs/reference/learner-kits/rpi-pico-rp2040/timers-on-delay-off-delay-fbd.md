@@ -3,7 +3,7 @@ title: "Wiring: Timers in Function Block Diagram: an off-delay light and an on-d
 sidebar_label: "timers-on-delay-off-delay-fbd"
 description: "How to wire the lesson timers-on-delay-off-delay-fbd on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Timers in Function Block Diagram: an off-delay light and an on-delay filter on Raspberry Pi Pico (RP2040)

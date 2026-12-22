@@ -3,12 +3,14 @@ title: "Diagnóstico de un programa en escalera en simulación: observación, pu
 sidebar_label: "ld-diagnosis-debugger"
 description: "La lección ld-diagnosis-debugger: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagnóstico de un programa en escalera en simulación: observación, punto de interrupción, forzado y traza
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-diagnosis-debugger. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Encuentre por qué un motor no se detiene observando sus variables, deteniendo el programa en un peldaño, forzando una entrada en simulación y leyendo la traza; luego corrija el peldaño y libere todos los forzados.
 

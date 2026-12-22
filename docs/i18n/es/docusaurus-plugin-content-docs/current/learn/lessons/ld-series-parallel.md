@@ -3,12 +3,14 @@ title: "Serie y paralelo: AND y OR con contactos"
 sidebar_label: "ld-series-parallel"
 description: "La lección ld-series-parallel: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Serie y paralelo: AND y OR con contactos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-series-parallel. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Combine contactos en serie para AND y en paralelo para OR, lea una tabla de verdad y termine un programa con una bocina que suena cuando se cumple cualquiera de dos condiciones.
 

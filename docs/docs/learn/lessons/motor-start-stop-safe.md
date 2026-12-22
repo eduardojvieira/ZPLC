@@ -3,12 +3,14 @@ title: "Safe motor start-stop"
 sidebar_label: "motor-start-stop-safe"
 description: "The lesson motor-start-stop-safe: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Safe motor start-stop
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/motor-start-stop-safe. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Walk through a motor with seal-in, stop, and overload handling using the Motor Start Stop example.
 

@@ -3,12 +3,14 @@ title: "Three blocks for a spray booth in Ladder"
 sidebar_label: "spray-booth-ladder"
 description: "The lesson spray-booth-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Three blocks for a spray booth in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/spray-booth-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Run the fan and the paint valve of a spray booth from the latch, the purge timer and the run-on timer that its program declares, wiring each block from its declaration.
 

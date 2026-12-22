@@ -3,7 +3,7 @@ title: "Módulo 1: Cómo piensa un PLC: el ciclo de escaneo y un primer parpadeo
 sidebar_label: "Módulo 1"
 description: "Las lecciones del módulo 1 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 1: Cómo piensa un PLC: el ciclo de escaneo y un primer parpadeo
