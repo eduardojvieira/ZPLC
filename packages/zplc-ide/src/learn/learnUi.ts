@@ -10,7 +10,7 @@ import { useShellLayout } from '../store/useShellLayout';
 import { writeProjectConfig } from '../utils/fileSystem';
 import { parseAndMigrateProject } from '../project/projectModel';
 import { loadProject, loadProjectAssets } from '../utils/projectLoader';
-import { mayLeavePlant } from '../store/feedGuard';
+import { feedGuarded, mayLeavePlant } from '../store/feedGuard';
 import { openLessonWorkspaceFolder } from './managedWorkspace';
 import { createWorkspaceMemory, openLessonWorkspace, type WorkspaceDeps } from './lessonWorkspace';
 import { restoreStarterFiles } from './restoreStarter';
@@ -89,7 +89,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
   starting: false,
   async startLesson(id) {
     const entry = LESSON_INDEX.lessons.find((lesson) => lesson.id === id);
-    if (!entry || !(await mayLeavePlant())) return false;
+    if (!entry || (feedGuarded() && !(await mayLeavePlant()))) return false;
     set({ starting: true });
     try {
       const outcome = await openLessonWorkspace(workspaceDeps(), id, entry.starter.project);
@@ -131,7 +131,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
       !parsed?.ok
     )
       return false;
-    if (!(await mayLeavePlant())) return false;
+    if (feedGuarded() && !(await mayLeavePlant())) return false;
     try {
       await restoreStarterFiles(store.directoryHandle, assets);
       await writeProjectConfig(store.directoryHandle, parsed.project);

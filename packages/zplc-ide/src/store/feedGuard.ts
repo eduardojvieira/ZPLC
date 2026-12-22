@@ -15,6 +15,9 @@ export function guardFeed(next: Ask | undefined): void {
   listeners.forEach((listener) => listener());
 }
 
+/** A board is being fed. A caller that must not lose a turn asks this before it awaits the question. */
+export const feedGuarded = (): boolean => ask !== undefined;
+
 /** Whether the plant may go: true at once when it feeds no board. */
 export const mayLeavePlant = (): Promise<boolean> => ask?.() ?? Promise.resolve(true);
 
@@ -28,10 +31,7 @@ export function whenPlantMayGo(go: () => void): void {
 
 /** A board is being fed, so leaving asks. */
 export const useFeedGuarded = (): boolean =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-    () => ask !== undefined,
-  );
+  useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  }, feedGuarded);
