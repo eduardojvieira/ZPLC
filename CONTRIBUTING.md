@@ -218,6 +218,19 @@ What the limit does not cover, and why:
 
 When a change fails `format:check`, run `bun run format` and commit the result.
 
+`bun run hooks:install` installs a pre-push hook that runs the format check and the type check; it does not replace a
+different hook. A clang-format outside `PATH` is named with the `CLANG_FORMAT` environment variable.
+
+## Integrate work branches
+
+Maintainer tools, Linux only (they need `xvfb-run` and `cmake`):
+
+- `bun run gate <plan.json>` takes each branch of the plan in order: it merges the integration branch into it in the
+  branch's worktree, runs the checks there, and only when they are green merges it into the integration worktree and
+  pushes. The first failed step stops the run. The plan format is at the top of `tools/ci/gate.ts`.
+- `bun run pass:uxv --worktree <integration worktree> --review <folder>` runs the capture pass into a new folder and
+  stops at the first step that fails. Run it alone on the machine.
+
 ## Make a change
 
 1. Branch from `master` and keep the change to one purpose.

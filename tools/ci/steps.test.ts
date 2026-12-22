@@ -1,0 +1,72 @@
+// SR-01: the pass runs its steps in order and stops at the first that fails.
+import { afterAll, describe, expect, it } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { runSteps, type Step } from './steps';
+
+const base = join(process.env.TMPDIR ?? join(homedir(), '.cache', 'zplc-tmp'), 'steps-test-');
+mkdirSync(dirname(base), { recursive: true });
+const root = mkdtempSync(base);
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+/** A step that appends its name to `trail` and then runs `code`. */
+const step = (trail: string, name: string, code = '', extra: Partial<Step> = {}): Step => ({
+  name,
+  cwd: root,
+  command: [process.execPath, '-e', `require('node:fs').appendFileSync(${JSON.stringify(trail)}, '${name};'); ${code}`],
+  ...extra,
+});
+const trailFile = (name: string) => join(root, `${name}.trail`);
+
+describe('runSteps', () => {
+  it('runs in order and stops at the first failed step, with its message', () => {
+    const trail = trailFile('stop');
+    const result = runSteps(
+      [step(trail, 'one'), step(trail, 'two', `console.log('boom'); process.exit(3)`), step(trail, 'three')],
+      () => {},
+    );
+    expect(result).toMatchObject({ ok: false, step: 'two' });
+    expect(result.ok ? '' : result.message).toContain('boom');
+    expect(result.ok ? '' : result.message).toContain('exit 3');
+    expect(readFileSync(trail, 'utf8')).toBe('one;two;');
+  });
+
+  it('retries a step the given number of times and requires the file it promises', () => {
+    const trail = trailFile('manifest');
+    const result = runSteps(
+      [step(trail, 'capture', '', { produces: join(root, 'manifest.json'), attempts: 2 }), step(trail, 'merge')],
+      () => {},
+    );
+    expect(result).toMatchObject({ ok: false, step: 'capture' });
+    expect(result.ok ? '' : result.message).toContain('manifest.json');
+    expect(readFileSync(trail, 'utf8')).toBe('capture;capture;');
+    expect(existsSync(join(root, 'manifest.json'))).toBe(false);
+  });
+
+  it('goes on after a step that only warns', () => {
+    const trail = trailFile('warn');
+    const lines: string[] = [];
+    const result = runSteps([step(trail, 'index', 'process.exit(1)', { warnOnly: true }), step(trail, 'compare')], (line) =>
+      lines.push(line),
+    );
+    expect(result).toEqual({ ok: true });
+    expect(lines.join('\n')).toContain('WARN index');
+    expect(readFileSync(trail, 'utf8')).toBe('index;compare;');
+  });
+
+  it('wants a PASS line and no FAIL line from a journey, whatever its exit code', () => {
+    const trail = trailFile('journey');
+    const run = (code: string) => runSteps([step(trail, 'journey', code, { requirePass: true })], () => {});
+    expect(run(`console.log('PASS one')`)).toEqual({ ok: true });
+    expect(run('')).toMatchObject({ ok: false });
+    expect(run(`console.log('PASS one'); console.log('FAIL two')`)).toMatchObject({ ok: false });
+  });
+
+  it('gives a step a HOME of its own when it asks for one', () => {
+    const trail = trailFile('home');
+    const check = `process.exit(process.env.HOME === ${JSON.stringify(homedir())} || !process.env.ZPLC_PERSIST_ROOT ? 1 : 0)`;
+    expect(runSteps([step(trail, 'isolated', check, { freshHome: true })], () => {})).toEqual({ ok: true });
+  });
+});
