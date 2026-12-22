@@ -81,6 +81,15 @@ export const STATES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await s.run(400, 20);
   },
   released: async () => undefined,
+  /** SR-03, colour-separation: the infeed runs until a red and a blue workpiece are both on the line, whatever its seed draws. */
+  'red-and-blue': async (s) => {
+    const both = () => ['red', 'blue'].every((colour) => s.core.snapshot().items.some((item) => item.colour === colour));
+    s.core.apply({ 'Infeed.run': true });
+    for (let t = 0; t < 28_000 && !both(); t += 1000) await s.run(1000, 20);
+    if (!both()) throw new Error('no red and blue item on the line after 28 s');
+    await s.run(2000, 20); // the last one moves clear of the emitter
+    s.core.apply({ 'Infeed.run': false });
+  },
   /** XR-21: one lamp of every stack light lit, the others off (lamp-red, lamp-amber, lamp-green). */
   ...Object.fromEntries(
     (['red', 'amber', 'green'] as const).map((colour) => [

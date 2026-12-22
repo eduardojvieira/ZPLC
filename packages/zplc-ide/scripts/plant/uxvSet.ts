@@ -10,7 +10,9 @@
  * - Every frame is measured as UXV-004 asks (XR-20): does the opening camera hold the scene whole (sceneHold)? A frame that does
  *   not is a `scene-framing` defect of the run.
  * - The colour scenes (XR-21): colour-separation (red and blue items) and tank-level-control (a stack light), at 1280 by 720, in dark
- *   and in high contrast at medium, so a reviewer can tell whether colour still carries its meaning there.
+ *   and in high contrast at medium, so a reviewer can tell whether colour still carries its meaning there. The stack light is also
+ *   drawn with each lamp lit, in light, dark and high contrast (SR-02: lit against unlit), and colour-separation with a red and a
+ *   blue item in one frame, in dark and in high contrast (SR-03: at work it has emitted one item only).
  * - Software rendering: every frame of the tool is drawn by SwiftShader, so the whole set is software-rendered; a software GPU starts
  *   at the level chooseInitialQuality gives it (low), which is the low frame of each reduced scene. The manifest says so in a note.
  */
@@ -34,6 +36,8 @@ export const REDUCED_SCENES: readonly string[] = [SHIPPED.smallest, SHIPPED.larg
 export const COLOUR_SCENES: readonly string[] = ['colour-separation', 'tank-level-control'];
 export const UXV_3D_AREA = 'The 3D view: scenes and conditions';
 const STATE = 'working';
+const LAMP_SCENE = 'tank-level-control';
+const PAIR_SCENE = 'colour-separation';
 const SOFTWARE_LEVEL = chooseInitialQuality({ webgl2: true, rendererString: 'Google SwiftShader', maxTextureSize: 8192 });
 
 export interface UxvShot {
@@ -44,10 +48,18 @@ export interface UxvShot {
 }
 
 export function uxvShots(scenes: readonly string[]): UxvShot[] {
-  const shot = (scene: string, width: number, height: number, mode: ShotSpec['mode'], quality: ShotSpec['quality'], reduced = false) => {
+  const shot = (
+    scene: string,
+    width: number,
+    height: number,
+    mode: ShotSpec['mode'],
+    quality: ShotSpec['quality'],
+    reduced = false,
+    state = STATE,
+  ) => {
     const condition = `${width}x${height}-${mode}-${quality}${reduced ? '-reduced-motion' : ''}`;
-    const spec: ShotSpec = { scene, quality, mode, width, height, state: STATE, ...(reduced ? { reducedMotion: true } : {}) };
-    return { name: `plant3d.${scene}--${STATE}--${condition}`, scene, condition, spec };
+    const spec: ShotSpec = { scene, quality, mode, width, height, state, ...(reduced ? { reducedMotion: true } : {}) };
+    return { name: `plant3d.${scene}--${state}--${condition}`, scene, condition, spec };
   };
   const all = scenes.flatMap((scene) => SHAPES.map(([width, height]) => shot(scene, width, height, 'light', 'medium')));
   const reduced = scenes
@@ -60,8 +72,24 @@ export function uxvShots(scenes: readonly string[]): UxvShot[] {
   const colour = scenes
     .filter((scene) => COLOUR_SCENES.includes(scene))
     .flatMap((scene) => (['dark', 'high-contrast'] as const).map((mode) => shot(scene, 1280, 720, mode, 'medium')));
-  return [...new Map([...all, ...reduced, ...colour].map((entry) => [entry.name, entry])).values()];
+  const lamps = scenes
+    .filter((scene) => scene === LAMP_SCENE)
+    .flatMap((scene) =>
+      ['lamp-red', 'lamp-amber', 'lamp-green'].flatMap((state) =>
+        (['light', 'dark', 'high-contrast'] as const).map((mode) => shot(scene, 1280, 720, mode, 'medium', false, state)),
+      ),
+    );
+  const pairs = scenes
+    .filter((scene) => scene === PAIR_SCENE)
+    .flatMap((scene) => (['dark', 'high-contrast'] as const).map((mode) => shot(scene, 1280, 720, mode, 'medium', false, 'red-and-blue')));
+  return [...new Map([...all, ...reduced, ...colour, ...lamps, ...pairs].map((entry) => [entry.name, entry])).values()];
 }
+
+/** Keeps the shots of these window sizes and these states; an absent list keeps them all (capture.ts --sizes, --states). */
+export const onlyShots =
+  (sizes?: ReadonlyArray<readonly [number, number]>, states?: readonly string[]) =>
+  ({ spec }: UxvShot): boolean =>
+    (!sizes || sizes.some(([w, h]) => spec.width === w && spec.height === h)) && (!states || states.includes(spec.state));
 
 /** A pixel is the scene when a channel differs from the floor (the median colour of the frame) by more than this. */
 const NOT_FLOOR = 48;
@@ -126,17 +154,21 @@ export async function runUxvSet(
   log: (line: string) => void = () => undefined,
   only: (shot: UxvShot) => boolean = () => true,
 ): Promise<{ captures: CaptureRecord[]; failed: Array<{ surface: string; reason: string }> }> {
+  const shots = uxvShots(scenes).filter(only);
+  if (shots.length === 0) throw new Error('nothing to draw: no frame of the 3D set matches --scenes, --sizes and --states');
   prepareOut(out);
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
-  for (const { name, scene, condition, spec } of uxvShots(scenes).filter(only)) {
+  for (const { name, scene, condition, spec } of shots) {
     let png: string;
     try {
       png = await shoot(spec);
     } catch (error) {
       failed.push({
         surface: `plant3d.${scene}`,
-        reason: `${condition}: ${(error instanceof Error ? error.message : String(error)).split('\n')[0]}`,
+        reason: `${spec.state === STATE ? '' : `${spec.state} `}${condition}: ${
+          (error instanceof Error ? error.message : String(error)).split('\n')[0]
+        }`,
       });
       log(`  failed: ${name}`);
       continue;
@@ -148,7 +180,7 @@ export async function runUxvSet(
     captures.push({
       name,
       surface: `plant3d.${scene}`,
-      state: STATE,
+      state: spec.state,
       condition,
       file: `${name}.png`,
       area: UXV_3D_AREA,

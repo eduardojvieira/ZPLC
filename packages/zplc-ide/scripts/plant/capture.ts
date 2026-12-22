@@ -8,7 +8,7 @@
  *   bun scripts/plant/capture.ts --concepts <dir of the concept images> [--out <dir>]
  *   bun scripts/plant/capture.ts --check states [--kinds belt,sensor diffuse] [--out <dir>]
  *   bun scripts/plant/capture.ts --check colours [--out <dir>]
- *   bun scripts/plant/capture.ts --uxv [--out <dir>] [--scenes a,b] [--sizes 1280x720]   (bun run capture:uxv-3d --out <dir>)
+ *   bun scripts/plant/capture.ts --uxv [--out <dir>] [--scenes a,b] [--sizes 1280x720] [--states a,b]   (bun run capture:uxv-3d)
  *
  * For each scene: one frame per size, display mode and quality level of the scene at work (belts running, an item on the way), a
  * contact sheet that labels each frame (`<scene>-looks.png`), and for belt-to-sensor the state pairs of VIS-016 in each display mode
@@ -33,7 +33,8 @@
  * a reduced set at each quality level, display mode and reduced motion) into a run of the UXV tools: `<name>.png`, `manifest.json`
  * and a sheet, which `bun run merge:uxv` joins to the other runs of a pass. Its `--out` (default
  * `<repository>/.cache/claude-ux-review/uxv-3d`) follows the rule of scripts/ux/capture.ts and is emptied; it exits 1 when a frame
- * could not be drawn. `--scenes` and `--sizes` keep only the shots of those scenes and window shapes (a partial run, XR-21).
+ * could not be drawn or none is selected. `--scenes`, `--sizes` and `--states` keep only the shots of those scenes, window shapes
+ * and states (a partial run, XR-21).
  *
  * `--fps` instead opens a real window with the GPU on (it needs a display and port 3000 free, which the application's development
  * window uses) and measures the frame rate of each scene per quality level on a 1920 x 1080 canvas, with the 1-minute load average
@@ -53,7 +54,7 @@ import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
-import { runUxvSet, type UxvShot } from './uxvSet';
+import { onlyShots, runUxvSet } from './uxvSet';
 import {
   assert,
   Cdp,
@@ -450,7 +451,7 @@ if (uxv) {
   assertSafeOut(out);
   await withWindow(false, async (page) => {
     const shoot = async (spec: object) => ((await call(page, `m.shot(${JSON.stringify(spec)})`)) as { png: string }).png;
-    const only = flag('sizes') ? (shot: UxvShot) => sizes.some(([w, h]) => shot.spec.width === w && shot.spec.height === h) : undefined;
+    const only = onlyShots(flag('sizes') ? sizes : undefined, flag('states')?.split(','));
     const { captures, failed } = await runUxvSet(
       flag('scenes') ? scenes : SCENE_INDEX.map((scene) => scene.id),
       out,
