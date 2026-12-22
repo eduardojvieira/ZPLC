@@ -10,12 +10,12 @@ import { join } from 'node:path';
 import type { PlantSceneFile, ScenePart } from '../../src/plant/contracts';
 import { assert, Cdp, drain, freePort, HOST, packageRoot, stop, type OwnedProcess } from '../run-desktop-smoke';
 import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from '../journeyTiming';
-import { button, css, type App } from '../journeyApp';
+import { button, css, drawWindow, type App } from '../journeyApp';
 
 /** What a journey or the bench uses of an app; the development host's `App` and the launcher below both have it. */
 export type DriveApp = Pick<
   App,
-  'cdp' | 'eval' | 'until' | 'click' | 'press' | 'type' | 'visible' | 'clickable' | 'text' | 'errors' | 'log'
+  'cdp' | 'eval' | 'until' | 'click' | 'press' | 'type' | 'visible' | 'clickable' | 'text' | 'errors' | 'log' | 'reload'
 >;
 
 export interface SceneProject {
@@ -216,7 +216,7 @@ export async function setSettingAndReload(app: DriveApp, field: string, value: u
       `JSON.stringify(stored)); ` +
       `${theme ? `localStorage.setItem('zplc-ide-theme', ${JSON.stringify(theme)});` : ''} })()`,
   );
-  await app.cdp.command('Page.reload');
+  await app.reload();
   await app.until('the Welcome screen', async () => (await app.visible(button('Open project', 'contains'))) || undefined);
   await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: true });
   await app.cdp.command('Page.bringToFront');
@@ -396,6 +396,7 @@ export async function launchPackaged(
         ),
       text: () => evaluate<string>('document.body.innerText'),
       errors: page.errors,
+      reload: () => drawWindow(page, until, evaluate, (line) => output.push(line), true),
     };
     return { app, stop: dispose };
   } catch (error) {
