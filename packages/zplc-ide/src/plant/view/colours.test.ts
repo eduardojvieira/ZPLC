@@ -3,6 +3,7 @@
  * a base and a lid have colours of their own, and the parts keep their own colours under every display mode.
  */
 import { describe, expect, it } from 'bun:test';
+import { contrastRatio } from '../../theme/color';
 import type { BodyPose } from '../contracts';
 import { paletteFor, type DisplayMode } from './displayModes';
 import { itemToneOf } from './geometry';
@@ -106,5 +107,21 @@ describe('material roles of the composed models (VIS-014, VIS-015)', () => {
       expect(liquid.opacity).toBeGreaterThan(glass.opacity);
       expect(glass.colour).not.toBe(liquid.colour);
     }
+  });
+});
+
+describe('stack light lamps (SR-02)', () => {
+  it('SR-02 a lit lamp has at least 3 to 1 against the same lamp unlit, in every display mode (material colours)', () => {
+    const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
+    const below: string[] = [];
+    for (const mode of MODES) {
+      const palette = paletteFor({ mode, reducedMotion: false });
+      for (const role of ['signalRed', 'signalAmber', 'signalGreen'] as const) {
+        const [lit, unlit] = [role, `${role}Off` as const].map((r) => hex(roleLook(r, 'stack-light', palette).colour));
+        const ratio = contrastRatio(lit!, unlit!);
+        if (ratio < 3) below.push(`${mode} ${role} ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(below).toEqual([]);
   });
 });
