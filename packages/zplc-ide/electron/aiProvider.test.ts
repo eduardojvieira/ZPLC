@@ -1306,7 +1306,8 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
         'RUN/STOP/reset, flashing, deploying, recovery, serial port access, plant I/O mode, or shell execution on hardware or on a ' +
         'session a person runs, and never attach to a running session.',
     );
-    expect(SYSTEM_POLICY).toContain('Never initiate filesystem operations or shell execution anywhere.');
+    // after the rule 8 sentences, whose "them" means the physical operations and not files or a shell
+    expect(SYSTEM_POLICY).toContain('(D-31, AIX-014). Never initiate filesystem operations or shell execution anywhere.');
   });
 
   it('carries the lesson stance of D-32: a hint first, a solution only when asked plainly and shown, never a pass', () => {

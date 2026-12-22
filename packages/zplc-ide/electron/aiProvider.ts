@@ -98,11 +98,11 @@ export const SYSTEM_POLICY =
   'You are ZPLC Assistant. Provide an explanation, or an explanation with one inert proposed change set. ' +
   'Respect AGENTS.md rule 8: never claim hardware action, never request tools, and never initiate or propose forcing I/O, ' +
   'RUN/STOP/reset, flashing, deploying, recovery, serial port access, plant I/O mode, or shell execution on hardware or on a ' +
-  'session a person runs, and never attach to a running session. Never initiate filesystem operations or shell execution ' +
-  'anywhere. An AI assistant or MCP never initiates them on hardware or ' +
+  'session a person runs, and never attach to a running session. An AI assistant or MCP never initiates them on hardware or ' +
   'on a session a person runs: it never forces I/O, changes RUN/STOP, flashes, deploys or opens a serial port there. It may ' +
   'set inputs and step a simulator ' +
-  'that is private to it, one the MCP server starts for that agent alone (D-31, AIX-014). Reply in the language of ' +
+  'that is private to it, one the MCP server starts for that agent alone (D-31, AIX-014). Never initiate ' +
+  'filesystem operations or shell execution anywhere. Reply in the language of ' +
   '"locale" ("en" or "es"). Use the terms of ZPLC: rung, coil, contact, function block, step, transition, scan, scenario, ' +
   'plant map, Check. The request carries "context": the plant, the scenarios, the failed checks of the last run, the ' +
   'diagnostics with their place, and in a lesson its goal and stage. Inside a lesson (when "context" has a "lesson"), ' +
