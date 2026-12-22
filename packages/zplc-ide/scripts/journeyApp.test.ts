@@ -173,6 +173,34 @@ describe('a reload of the window', () => {
 });
 
 describe('what a load leaves behind', () => {
+  test('a second load that is slow to draw is waited for, not blamed for the network change of the first', async () => {
+    let loads = 0;
+    let looks = 0;
+    const page = {
+      errors: [] as string[],
+      command: async () => {
+        looks = 0;
+        if (++loads === 1) page.errors.push('Failed to load module script: net::ERR_NETWORK_CHANGED http://localhost/src/main.tsx');
+      },
+    };
+    const evaluate = async <T>(expression: string): Promise<T> => {
+      if (expression.includes('__zplcReplaced = true')) return undefined as T;
+      return (loads > 1 && ++looks > 1) as T;
+    };
+    const until = async <T>(_description: string, check: () => Promise<T | undefined | false> | T | undefined | false) => {
+      for (let poll = 0; poll < 10; poll++) {
+        const value = await check();
+        if (value !== undefined && value !== false) return value as T;
+      }
+      throw new Error('timed out');
+    };
+    const notes: string[] = [];
+    await drawWindow(page, until, evaluate, (line) => notes.push(line), true);
+    expect(loads).toBe(2);
+    expect(notes).toEqual(['the window was loaded again: its load 1 met net::ERR_NETWORK_CHANGED']);
+    expect(page.errors).toEqual([]);
+  });
+
   test('a window that drew at its first load keeps the network error it logged: nothing was retried', async () => {
     const late = 'Failed to load resource: net::ERR_NETWORK_CHANGED http://localhost/late.json';
     const page = { errors: [] as string[], command: async () => void page.errors.push(late) };

@@ -249,6 +249,8 @@ export async function drawWindow(
 ): Promise<void> {
   const errorsAtStart = page.errors.length;
   for (let attempt = 1; ; attempt++) {
+    // each load answers only for the network change it met itself
+    const errorsOfLoad = page.errors.length;
     if (reload || attempt > 1) {
       // the old document answers for a moment after Page.reload: a mark on it keeps it from passing for the new one
       await evaluate('window.__zplcReplaced = true').catch(() => undefined);
@@ -263,7 +265,7 @@ export async function drawWindow(
         throw error;
       });
       if (drawn) return 'drawn';
-      const aborted = page.errors.slice(errorsAtStart).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
+      const aborted = page.errors.slice(errorsOfLoad).some((error) => error.includes('net::ERR_NETWORK_CHANGED'));
       return aborted && attempt < 3 ? 'aborted' : undefined;
     }).catch(async (error: Error) => {
       // A window that never drew says why only in its own log: name what it shows and the last renderer errors.
