@@ -8,6 +8,24 @@ import { BrowserApp, browserApp, closeBrowserApp } from './browser';
 setDefaultTimeout(60_000);
 afterAll(closeBrowserApp);
 
+describe('the start of the browser driver', () => {
+  test('keeps the browser it started when the first load of the page fails, and hands that one over at the next call', async () => {
+    const load = BrowserApp.prototype.reload;
+    let started: BrowserApp | undefined;
+    BrowserApp.prototype.reload = async function (this: BrowserApp) {
+      started = this;
+      throw new Error('no page');
+    };
+    try {
+      await expect(browserApp()).rejects.toThrow('no page');
+    } finally {
+      BrowserApp.prototype.reload = load;
+    }
+    // the same one: a second browser would leave the first with nobody to close it
+    expect((await browserApp()) === started).toBe(true);
+  });
+});
+
 describe('the click of the browser driver', () => {
   test('lands on an element that is still moving when the click is asked for', async () => {
     const app = await browserApp();
