@@ -30,7 +30,10 @@ describe('LNG-028 LNG-006 a function box in a read-only rung', () => {
 
   it('shows EN and ENO apart: a comparison that fails has power on its left wire and none on its right', () => {
     const wires = (powerOut: boolean | undefined) => {
-      const at = new Map([['rung:' + rung.id + '/cell:0,1', state(true, powerOut)]]);
+      const at = new Map([
+        ['rung:' + rung.id + '/cell:0,0', { ...state(true, true), value: true }],
+        ['rung:' + rung.id + '/cell:0,1', state(true, powerOut)],
+      ]);
       const markup = renderToStaticMarkup(<LDRungGrid rung={rung} readOnly elementStates={at} />);
       const wire = (name: string) => new RegExp(`stroke="([^"]+)" stroke-width="(\\d)" data-wire="${name}"`).exec(markup)!.slice(1);
       return { en: wire('en'), eno: wire('eno'), powered: /data-ld-cell="0,1" data-powered="(\w+)"/.exec(markup)?.[1] };

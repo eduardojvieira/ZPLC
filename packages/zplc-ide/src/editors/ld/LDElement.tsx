@@ -19,6 +19,7 @@ import { type LDElement as LDElementType, isContact, isCoil, isFunctionBlock } f
 import { getDefaultPorts } from '../../models/fbd';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
+import { wireOf } from './powerFlow';
 import { splitFBIdentifier } from './fbLabel';
 import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
@@ -49,8 +50,6 @@ const FB_ROW = 13;
 const FB_TEXT_LEFT = FB_BOX_X + (FB_BOX_WIDTH - BOX_TEXT_ROOM) / 2;
 const FB_TEXT_RIGHT = FB_TEXT_LEFT + BOX_TEXT_ROOM;
 const STROKE_WIDTH = 2;
-/** Power flow is a heavier wire as well as a green one: the line says it where the colour cannot (UX-009). */
-const ENERGIZED_STROKE_WIDTH = 3;
 
 // Colors
 const COLORS = {
@@ -66,12 +65,6 @@ const COLORS = {
   selected: 'var(--color-accent-blue)',
 };
 
-/** The wire of a state: TRUE power flow is the TRUE token and heavier; an idle wire is neutral. */
-const wireOf = (energized: boolean | undefined) => ({
-  color: energized ? SIGNAL_PAINT.true.border : COLORS.wire,
-  width: energized ? ENERGIZED_STROKE_WIDTH : STROKE_WIDTH,
-});
-
 // =============================================================================
 // Props
 // =============================================================================
@@ -81,7 +74,10 @@ interface LDElementProps {
   x: number; // Grid column (0-based)
   y: number; // Grid row (0-based)
   selected?: boolean;
-  energized?: boolean; // True when power flows through this element (debug mode)
+  /** Online, the power that reaches the element: its left wire. */
+  energized?: boolean;
+  /** Online, the power that leaves it: its right wire. */
+  energizedOut?: boolean;
   /** Debug values map for rich value display */
   debugValues?: DebugValuesMap;
   projectBlocks?: readonly ProjectBlock[];
@@ -196,19 +192,19 @@ interface ContactSymbolProps {
   variable?: string;
   selected?: boolean;
   energized?: boolean;
+  energizedOut?: boolean;
   /** Value display string (e.g., "T" for TRUE, "F" for FALSE) */
   valueDisplay?: string;
   /** The state of the value (UX-009) */
   valueTone?: SignalTone;
 }
 
-function ContactSymbol({ type, variable, selected, energized, valueDisplay, valueTone }: ContactSymbolProps) {
+function ContactSymbol({ type, variable, selected, energized, energizedOut, valueDisplay, valueTone }: ContactSymbolProps) {
   const isNC = type === 'contact_nc';
   const isEdge = type === 'contact_p' || type === 'contact_n';
   const edgeLetter = type === 'contact_p' ? 'P' : type === 'contact_n' ? 'N' : '';
 
   const strokeColor = selected ? COLORS.selected : isNC ? COLORS.contactNC : COLORS.contact;
-  const wire = wireOf(energized);
   const boxWidth = 20;
   const boxHeight = 24;
   const boxX = (CELL_WIDTH - boxWidth) / 2;
@@ -217,10 +213,10 @@ function ContactSymbol({ type, variable, selected, energized, valueDisplay, valu
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={boxX} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
+      <line x1={0} y1={WIRE_Y} x2={boxX} y2={WIRE_Y} {...wireOf(energized)} data-wire="in" />
 
       {/* Right wire segment */}
-      <line x1={boxX + boxWidth} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="out" />
+      <line x1={boxX + boxWidth} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energizedOut)} data-wire="out" />
 
       {/* Contact box (vertical lines) */}
       <line x1={boxX} y1={boxY} x2={boxX} y2={boxY + boxHeight} stroke={strokeColor} strokeWidth={STROKE_WIDTH} />
@@ -271,17 +267,17 @@ interface CoilSymbolProps {
   variable?: string;
   selected?: boolean;
   energized?: boolean;
+  energizedOut?: boolean;
   /** Value display string */
   valueDisplay?: string;
   /** The state of the value (UX-009) */
   valueTone?: SignalTone;
 }
 
-function CoilSymbol({ type, variable, selected, energized, valueDisplay, valueTone }: CoilSymbolProps) {
+function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDisplay, valueTone }: CoilSymbolProps) {
   const radius = 12;
   const centerX = CELL_WIDTH / 2;
   const centerY = WIRE_Y;
-  const wire = wireOf(energized);
 
   // Determine color and inner symbol
   let strokeColor = COLORS.coil;
@@ -315,10 +311,10 @@ function CoilSymbol({ type, variable, selected, energized, valueDisplay, valueTo
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={centerX - radius} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
+      <line x1={0} y1={WIRE_Y} x2={centerX - radius} y2={WIRE_Y} {...wireOf(energized)} data-wire="in" />
 
       {/* Right wire segment */}
-      <line x1={centerX + radius} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="out" />
+      <line x1={centerX + radius} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energizedOut)} data-wire="out" />
 
       {/* Coil circle (parentheses shape) */}
       <ellipse cx={centerX} cy={centerY} rx={radius} ry={radius - 2} fill="none" stroke={strokeColor} strokeWidth={STROKE_WIDTH} />
@@ -356,14 +352,14 @@ interface FBSymbolProps {
   instance?: string;
   selected?: boolean;
   energized?: boolean;
+  energizedOut?: boolean;
   /** Debug values map for port value display */
   debugValues?: DebugValuesMap;
   projectBlocks?: readonly ProjectBlock[];
 }
 
-function FBSymbol({ fbType, instance, selected, energized, debugValues, projectBlocks }: FBSymbolProps) {
+function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugValues, projectBlocks }: FBSymbolProps) {
   const strokeColor = selected ? COLORS.selected : COLORS.fb;
-  const wire = wireOf(energized);
 
   // Get ports for this FB type from the shared FBD/LD block spec
   const ports = fbType ? getDefaultPorts(fbType, projectBlocks) : { inputs: [], outputs: [] };
@@ -400,18 +396,10 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={FB_BOX_X} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
+      <line x1={0} y1={WIRE_Y} x2={FB_BOX_X} y2={WIRE_Y} {...wireOf(energized)} data-wire="in" />
 
       {/* Right wire segment */}
-      <line
-        x1={FB_BOX_X + FB_BOX_WIDTH}
-        y1={WIRE_Y}
-        x2={CELL_WIDTH}
-        y2={WIRE_Y}
-        stroke={wire.color}
-        strokeWidth={wire.width}
-        data-wire="out"
-      />
+      <line x1={FB_BOX_X + FB_BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energizedOut)} data-wire="out" />
 
       {/* FB box */}
       <rect
@@ -541,7 +529,7 @@ interface WireProps {
 function Wire({ hasWire, energized }: WireProps) {
   if (!hasWire) return null;
 
-  return <line x1={0} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wireOf(energized).color} strokeWidth={wireOf(energized).width} />;
+  return <line x1={0} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energized)} />;
 }
 
 // =============================================================================
@@ -554,6 +542,7 @@ export default function LDElement({
   y,
   selected,
   energized,
+  energizedOut,
   debugValues,
   projectBlocks,
   onClick,
@@ -620,6 +609,7 @@ export default function LDElement({
           variable={element.variable}
           selected={selected}
           energized={energized}
+          energizedOut={energizedOut}
           valueDisplay={elementDebug?.display}
           valueTone={elementDebug?.tone}
         />
@@ -633,6 +623,7 @@ export default function LDElement({
           variable={element.variable}
           selected={selected}
           energized={energized}
+          energizedOut={energizedOut}
           valueDisplay={elementDebug?.display}
           valueTone={elementDebug?.tone}
         />
@@ -646,6 +637,7 @@ export default function LDElement({
           instance={element.instance}
           selected={selected}
           energized={energized}
+          energizedOut={energizedOut}
           debugValues={debugValues}
           projectBlocks={projectBlocks}
         />

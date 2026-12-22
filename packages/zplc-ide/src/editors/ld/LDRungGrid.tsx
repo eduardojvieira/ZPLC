@@ -24,14 +24,15 @@ import {
 import { LDGridBackground } from './LDGridBackground';
 import { drawnRungWidth, useAvailableWidth } from './rungWidth';
 import LDFunctionBox from './LDFunctionBox';
-import LDElement, { CELL_WIDTH, CELL_HEIGHT, WIRE_Y, COLORS, type DebugValuesMap } from './LDElement';
+import LDElement, { CELL_WIDTH, CELL_HEIGHT, WIRE_Y, type DebugValuesMap } from './LDElement';
 import { cellElement } from '../../models/sourceElements';
+import { rungPower, wireOf } from './powerFlow';
 import type { ElementState } from '../../monitoring/elementStates';
 import { parseLDDropData, DRAG_MIME_TYPE, type LDDropData } from './ldDragData';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { t } from '../../i18n';
 import { Button } from '../../ui';
-import { PowerRail, VerticalLink, BranchConnector, DropZone, RungHeader, RAIL_WIDTH, PADDING, STROKE_WIDTH } from './LDRungParts';
+import { PowerRail, VerticalLink, BranchConnector, DropZone, RungHeader, RAIL_WIDTH, PADDING } from './LDRungParts';
 
 // =============================================================================
 // Constants
@@ -113,22 +114,6 @@ export default function LDRungGrid({
   const [isDragging, setIsDragging] = useState(false);
   const [draggedElementId, setDraggedElementId] = useState<string | null>(null);
 
-  // Whether power reaches an element, from the power flow of its rung as the debug map states it (LNG-006): an element
-  // whose state was not read is not shown as energized
-  const isElementEnergized = useCallback(
-    (element: LDElementType | null, row: number, col: number): boolean => {
-      if (!element || !elementStates) return false;
-      return elementStates.get(cellElement(rung.id, row, col))?.power === true;
-    },
-    [elementStates, rung.id],
-  );
-
-  // Whether power leaves an element: a function box shows ENO apart from EN, since a comparison that fails passes none on
-  const isElementEnergizedOut = useCallback(
-    (row: number, col: number): boolean => elementStates?.get(cellElement(rung.id, row, col))?.powerOut === true,
-    [elementStates, rung.id],
-  );
-
   // Convert legacy rung to grid-based if needed, then normalize
   const gridRung = useMemo(() => {
     let result: LDRung;
@@ -140,6 +125,9 @@ export default function LDRungGrid({
     // Always normalize to ensure proper sizing and hasWire flags
     return normalizeGridRung(result);
   }, [rung]);
+
+  // The power on every wire of the rung, from the states the debug map gives its elements (LNG-006)
+  const power = useMemo(() => rungPower(gridRung, elementStates), [gridRung, elementStates]);
 
   // Grid configuration
   const config = gridRung.gridConfig || DEFAULT_GRID_CONFIG;
@@ -368,8 +356,7 @@ export default function LDRungGrid({
               y1={y}
               x2={x2}
               y2={y}
-              stroke={COLORS.wire}
-              strokeWidth={STROKE_WIDTH}
+              {...wireOf(power.into(rowIdx, colIdx))}
               data-wire={`cell:${rowIdx},${colIdx}`}
             />,
           );
@@ -420,10 +407,10 @@ export default function LDRungGrid({
           )}
 
           {/* Left power rail */}
-          <PowerRail side="left" x={RAIL_WIDTH / 2} height={totalHeight} rows={rows} />
+          <PowerRail side="left" x={RAIL_WIDTH / 2} height={totalHeight} rows={rows} live={power.rail} />
 
           {/* Right power rail */}
-          <PowerRail side="right" x={drawnWidth - RAIL_WIDTH / 2} height={totalHeight} rows={rows} />
+          <PowerRail side="right" x={drawnWidth - RAIL_WIDTH / 2} height={totalHeight} rows={rows} live={power.end} />
 
           {/* Horizontal wires connecting to rails */}
           {Array.from({ length: rows }, (_, rowIdx) => {
@@ -440,23 +427,14 @@ export default function LDRungGrid({
             return (
               <g key={`rail-wires-${rowIdx}`}>
                 {/* Left rail to first cell */}
-                <line
-                  x1={RAIL_WIDTH / 2 + 10}
-                  y1={y}
-                  x2={gridOffsetX}
-                  y2={y}
-                  stroke={COLORS.wire}
-                  strokeWidth={STROKE_WIDTH}
-                  data-wire="rail-left"
-                />
+                <line x1={RAIL_WIDTH / 2 + 10} y1={y} x2={gridOffsetX} y2={y} {...wireOf(power.rail)} data-wire="rail-left" />
                 {/* Last cell to right rail */}
                 <line
                   x1={gridOffsetX + gridWidth}
                   y1={y}
                   x2={drawnWidth - RAIL_WIDTH / 2 - 10}
                   y2={y}
-                  stroke={COLORS.wire}
-                  strokeWidth={STROKE_WIDTH}
+                  {...wireOf(power.end)}
                   data-wire="rail-right"
                 />
               </g>
@@ -472,6 +450,7 @@ export default function LDRungGrid({
               key={`branch-${branch.id}`}
               branch={branch}
               gridOffsetX={shiftedOffset(branch.startCol)}
+              power={power}
               readOnly={readOnly}
               onDelete={handleBranchDelete}
             />
@@ -532,7 +511,7 @@ export default function LDRungGrid({
                   <g
                     key={cell.element.id}
                     data-ld-cell={`${rowIdx},${colIdx}`}
-                    data-powered={elementStates ? isElementEnergized(cell.element, rowIdx, colIdx) : undefined}
+                    data-powered={elementStates ? power.into(rowIdx, colIdx) : undefined}
                     style={{
                       opacity: draggedElementId === cell.element.id ? 0.4 : 1,
                       transition: 'opacity 0.15s ease',
@@ -544,8 +523,8 @@ export default function LDRungGrid({
                         x={colX(colIdx) / CELL_WIDTH}
                         y={rowIdx}
                         selected={cell.element.id === selectedElementId}
-                        energized={isElementEnergized(cell.element, rowIdx, colIdx)}
-                        energizedOut={isElementEnergizedOut(rowIdx, colIdx)}
+                        energized={power.into(rowIdx, colIdx)}
+                        energizedOut={power.outOf(rowIdx, colIdx)}
                         pins={elementStates?.get(cellElement(rung.id, rowIdx, colIdx))?.pins}
                         onClick={readOnly ? undefined : () => handleElementClick(cell.element!)}
                         draggable={!readOnly}
@@ -557,7 +536,8 @@ export default function LDRungGrid({
                         x={colX(colIdx) / CELL_WIDTH}
                         y={rowIdx}
                         selected={cell.element.id === selectedElementId}
-                        energized={isElementEnergized(cell.element, rowIdx, colIdx)}
+                        energized={power.into(rowIdx, colIdx)}
+                        energizedOut={power.outOf(rowIdx, colIdx)}
                         debugValues={debugValues}
                         projectBlocks={projectBlocks}
                         onClick={readOnly ? undefined : () => handleElementClick(cell.element!)}

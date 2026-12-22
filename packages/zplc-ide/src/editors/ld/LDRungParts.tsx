@@ -6,6 +6,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { type LDRung, type LDBranch } from '../../models/ld';
 import { CELL_WIDTH, CELL_HEIGHT, WIRE_Y, COLORS } from './LDElement';
+import { wireOf, type RungPower } from './powerFlow';
 import { t } from '../../i18n';
 import { TextField, Tooltip } from '../../ui';
 
@@ -22,9 +23,11 @@ interface PowerRailProps {
   x: number;
   height: number;
   rows: number;
+  /** Online, the wire of the main row at this rail has power; the other rows do not reach a rail. */
+  live: boolean;
 }
 
-export function PowerRail({ side, x, height, rows }: PowerRailProps) {
+export function PowerRail({ side, x, height, rows, live }: PowerRailProps) {
   // Calculate wire connection points for each row
   const wireConnections = Array.from({ length: rows }, (_, i) => PADDING + i * CELL_HEIGHT + WIRE_Y);
 
@@ -41,8 +44,7 @@ export function PowerRail({ side, x, height, rows }: PowerRailProps) {
           y1={wy}
           x2={side === 'left' ? x + 10 : x - 10}
           y2={wy}
-          stroke={COLORS.wire}
-          strokeWidth={STROKE_WIDTH}
+          {...wireOf(live && i === 0)}
           data-wire={`rail-${side}${i === 0 ? '' : `:${i}`}`}
         />
       ))}
@@ -90,11 +92,13 @@ export function VerticalLink({ col, fromRow, toRow, gridOffsetX, position }: Ver
 interface BranchConnectorProps {
   branch: LDBranch;
   gridOffsetX: number;
+  /** Online, the power on the wires of the rung. */
+  power: RungPower;
   readOnly?: boolean;
   onDelete?: (branchId: string) => void;
 }
 
-export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: BranchConnectorProps) {
+export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete }: BranchConnectorProps) {
   const sortedRows = [...branch.rows].sort((a, b) => a - b);
   const minRow = sortedRows[0];
   const maxRow = sortedRows[sortedRows.length - 1];
@@ -111,6 +115,8 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
   const endX = gridOffsetX + (branch.endCol + 1) * CELL_WIDTH;
   const endY1 = startY1;
   const endY2 = startY2;
+
+  const wire = (live: boolean) => ({ ...wireOf(live), ...(isHovered ? { stroke: COLORS.selected } : {}) });
 
   // Resize handler
   const handleResizeStart = (e: React.DragEvent) => {
@@ -135,8 +141,7 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
           y1={y}
           x2={startX + 8} // Small horizontal connection
           y2={y}
-          stroke={isHovered ? COLORS.selected : COLORS.wire}
-          strokeWidth={STROKE_WIDTH}
+          {...wire(power.into(row, branch.startCol))}
         />,
       );
     }
@@ -151,8 +156,7 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
           y1={y}
           x2={endX}
           y2={y}
-          stroke={isHovered ? COLORS.selected : COLORS.wire}
-          strokeWidth={STROKE_WIDTH}
+          {...wire(power.outOf(row, branch.endCol))}
         />,
       );
     }
@@ -161,26 +165,10 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
   return (
     <g className="branch-connector" onMouseEnter={() => !readOnly && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
       {/* Left vertical rail */}
-      <line
-        x1={startX}
-        y1={startY1}
-        x2={startX}
-        y2={startY2}
-        stroke={isHovered ? COLORS.selected : COLORS.wire}
-        strokeWidth={STROKE_WIDTH}
-        data-wire={`branch:${branch.id}:open`}
-      />
+      <line x1={startX} y1={startY1} x2={startX} y2={startY2} {...wire(power.opens(branch))} data-wire={`branch:${branch.id}:open`} />
 
       {/* Right vertical rail */}
-      <line
-        x1={endX}
-        y1={endY1}
-        x2={endX}
-        y2={endY2}
-        stroke={isHovered ? COLORS.selected : COLORS.wire}
-        strokeWidth={STROKE_WIDTH}
-        data-wire={`branch:${branch.id}:close`}
-      />
+      <line x1={endX} y1={endY1} x2={endX} y2={endY2} {...wire(power.closes(branch))} data-wire={`branch:${branch.id}:close`} />
 
       {/* Connection stubs */}
       {stubs}
