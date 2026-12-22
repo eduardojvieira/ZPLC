@@ -17,14 +17,27 @@ import type { FirmwareProtocol } from '../../runtime/link/firmwareProtocol';
 import type { IoMap } from '../../runtime/ioMap';
 import { LinkError } from '../../runtime/link/deviceLink';
 import { plantIoSupport } from '../board/support';
-import { bindIoModeLink, type IoModeLink, type IoModeState } from '../../store/ioModeStatus';
+import { bindIoModeLink, type BoardAfter, type IoModeLink, type IoModeState } from '../../store/ioModeStatus';
 import { useIDEStore } from '../../store/useIDEStore';
 import { createPlantIoController, type PlantIoController, type PlantIoPorts } from '../board/boardPlantLink';
 import type { PlantBoardPort } from '../board/portTypes';
 import type { PlantCore } from '../contracts';
+import type { TaskDefinition } from '../../types';
 
 /** What Studio asks for (plan-m6.md question 3, the rehearsal of the docs): a frame every 20 ms, a 10 ms scan, a 500 ms timeout. */
 export const PLANT_IO_DEFAULTS = { scanMs: 10, frameMs: 20, timeoutMs: 500 } as const;
+
+/**
+ * The scan of the pulse rule (R-M6-8): the program samples the plant at the interval of its task. The tasks that run a program the
+ * plant map binds a sensor of; when a file name does not say which, the slowest cyclic task, which warns early rather than late.
+ */
+export function plantScanMs(map: PlantMapV2, tasks: readonly TaskDefinition[] | undefined): number {
+  const units = new Set(Object.values(map.signals).flatMap((s) => (s.direction === 'sensor' ? [s.point.split('.')[0]!] : [])));
+  const cyclic = (tasks ?? []).filter((task) => task.trigger === 'cyclic');
+  const reading = cyclic.filter((task) => task.programs.some((file) => units.has(file.split('/').at(-1)!.split('.')[0]!)));
+  const intervals = (reading.length > 0 ? reading : cyclic).map((task) => task.interval_ms ?? task.interval ?? PLANT_IO_DEFAULTS.scanMs);
+  return intervals.length > 0 ? Math.max(...intervals) : PLANT_IO_DEFAULTS.scanMs;
+}
 
 export interface PlantIoAdapter extends IoModeLink {
   /** Stops the mode if it runs and releases the controller. Safe when off, and safe to call more than once. */
@@ -51,6 +64,9 @@ export function createPlantIoAdapter(
   let controller: PlantIoController | null = null;
   let unlisten: (() => void) | null = null;
   let failure: string | null = null;
+  let boardAfter: BoardAfter = 'untouched';
+  /** The entry was sent, so the board may have started the mode. */
+  let asked = false;
   let disposed = false;
   /** A person pressed Stop while the entry was pending: the board exits as soon as the entry is answered. */
   let stopAsked = false;
@@ -64,11 +80,14 @@ export function createPlantIoAdapter(
   /** What the controller says, as the located reason the shell shows. */
   const sync = () => {
     const snap = controller?.snapshot();
+    if (snap?.phase === 'entering') asked = true;
     if (snap?.phase === 'unsupported') {
       const reason = snap.unsupported ?? { en: '', es: '' };
       failure = currentLocale() === 'es' ? reason.es : reason.en;
-    } else if (snap?.phase === 'left' && snap.reason !== 'CLOSED')
+    } else if (snap?.phase === 'left' && snap.reason !== 'CLOSED') {
       failure = t(`plantIo.exit.${snap.reason ?? 'FAULT'}` as 'plantIo.exit.FAULT');
+      boardAfter = 'stopped';
+    }
     emit();
   };
   const stopQuietly = async (target: PlantIoController | null = controller) => {
@@ -96,11 +115,19 @@ export function createPlantIoAdapter(
     get failure() {
       return failure;
     },
+    get boardAfter() {
+      return boardAfter;
+    },
+    get pulseWarning() {
+      return controller?.snapshot().pulseWarning ?? null;
+    },
     async start() {
       if (disposed) return;
       release();
       failure = null;
       stopAsked = false;
+      asked = false;
+      boardAfter = 'untouched';
       try {
         controller = create(ports());
       } catch (error) {
@@ -114,6 +141,9 @@ export function createPlantIoAdapter(
         await started.start();
       } catch (error) {
         failure = located(error);
+        // a refusal is an answer; a grant that does not match was granted, and the exit that follows stops the program
+        if (asked && !(error instanceof LinkError))
+          boardAfter = messageOf(error).startsWith('plant: the board granted') ? 'stopped' : 'unknown';
         release();
         emit();
         throw new Error(failure);
@@ -221,6 +251,7 @@ export function useBoardPlantIo(input: BoardPlantIoInput, deps: BoardPlantIoDeps
         map,
         ioMap,
         ...PLANT_IO_DEFAULTS,
+        scanMs: plantScanMs(map, useIDEStore.getState().projectConfig?.tasks),
         ...(shortestPulseMs === undefined ? {} : { shortestPulseMs }),
         firmware: deps.firmware,
       };

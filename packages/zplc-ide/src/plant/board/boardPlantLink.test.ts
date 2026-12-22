@@ -285,6 +285,13 @@ describe('board plant link', () => {
     await fine.controller.stop();
   });
 
+  it('LNK-018 the fake board takes the bits of one byte, as the firmware does, and refuses the same bit twice', async () => {
+    const bits = (list: number[]) => list.map((bit) => ({ offset: 0, type: 'BOOL' as const, bit }));
+    const enter = (list: number[]) => createFakeBoard().port.enter({ timeoutMs: 100, inputs: bits(list), outputs: [] });
+    expect(await enter([0, 1, 2, 3])).toMatchObject({ inBytes: 1 });
+    await expect(enter([0, 1, 2, 1])).rejects.toThrow('overlap');
+  });
+
   it('LNK-014 the pulse warning does not flicker: it stays while the gap moves around the limit and goes when the link stays fast', async () => {
     // one slow answer in every 250 (the window holds 200): without a hold the warning would go and come back every time
     const rtt = Array.from({ length: 1400 }, (_, i) => (i > 0 && i < 800 && i % 250 === 0 ? 40 : 8));

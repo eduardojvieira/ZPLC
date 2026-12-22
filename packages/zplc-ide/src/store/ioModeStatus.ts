@@ -5,8 +5,15 @@
  * adapter that binds it absorbs the difference.
  */
 import { useSyncExternalStore } from 'react';
+import type { PulseWarning } from '../plant/board/latency';
 
 export type IoModeState = 'off' | 'starting' | 'running' | 'failed';
+
+/**
+ * What a failure left on the board: it refused the mode and goes on as it was; the mode ran, so the board stops its program with the
+ * outputs safe (LNK-011); or the entry got no answer, and nobody can say.
+ */
+export type BoardAfter = 'untouched' | 'stopped' | 'unknown';
 
 export interface IoModeLink {
   readonly state: IoModeState;
@@ -14,6 +21,10 @@ export interface IoModeLink {
   readonly latencyMs: { last: number; worst: number } | null;
   /** Why the link is not running when it ended or could not start, as located text; absent or null otherwise. */
   readonly failure?: string | null;
+  /** What that failure left on the board; absent reads as unknown. */
+  readonly boardAfter?: BoardAfter;
+  /** The link can miss the shortest pulse of the scene (LNK-014); absent or null otherwise. */
+  readonly pulseWarning?: PulseWarning | null;
   start(): Promise<void>;
   stop(): Promise<void>;
   setMirroring(on: boolean): Promise<void>;
@@ -26,11 +37,21 @@ export interface IoModeStatus {
   latencyMs: { last: number; worst: number } | null;
   /** Why the last start failed, as text (the located message of PLS-008). */
   failure: string | null;
+  boardAfter: BoardAfter;
+  pulseWarning: PulseWarning | null;
   /** The confirmation dialog is open. */
   confirming: boolean;
 }
 
-const OFF: IoModeStatus = { state: 'off', mirroring: false, latencyMs: null, failure: null, confirming: false };
+const OFF: IoModeStatus = {
+  state: 'off',
+  mirroring: false,
+  latencyMs: null,
+  failure: null,
+  boardAfter: 'unknown',
+  pulseWarning: null,
+  confirming: false,
+};
 
 let link: IoModeLink | null = null;
 let failure: string | null = null;
@@ -40,7 +61,15 @@ const listeners = new Set<() => void>();
 
 function refresh(): void {
   snapshot = link
-    ? { state: link.state, mirroring: link.mirroring, latencyMs: link.latencyMs, failure: failure ?? link.failure ?? null, confirming }
+    ? {
+        state: link.state,
+        mirroring: link.mirroring,
+        latencyMs: link.latencyMs,
+        failure: failure ?? link.failure ?? null,
+        boardAfter: link.boardAfter ?? 'unknown',
+        pulseWarning: link.pulseWarning ?? null,
+        confirming,
+      }
     : { ...OFF, failure, confirming };
   listeners.forEach((listener) => listener());
 }
@@ -69,6 +98,12 @@ export function useIoModeStatus(): IoModeStatus {
     getIoModeStatus,
     getIoModeStatus,
   );
+}
+
+/** The numbers of a pulse warning as text, in whole milliseconds; the measured time is rounded up, so the sum never reads as enough. */
+export function pulseValues({ sceneMs, worstGapMs, scanMs }: PulseWarning) {
+  const gap = Math.ceil(worstGapMs);
+  return { sceneMs: String(sceneMs), worstGapMs: String(gap), scanMs: String(scanMs), neededMs: String(gap + scanMs) };
 }
 
 /** Opens or closes the confirmation (LNK-008). It starts nothing. */
@@ -107,10 +142,15 @@ export function createFakeIoModeLink(options: { failStart?: string } = {}) {
     state: 'off' as IoModeState,
     mirroring: false,
     latencyMs: null as { last: number; worst: number } | null,
+    pulseWarning: null as PulseWarning | null,
     calls,
     emit: () => heard.forEach((listener) => listener()),
     measure(latency: { last: number; worst: number }) {
       fake.latencyMs = latency;
+      fake.emit();
+    },
+    warnPulse(warning: PulseWarning | null) {
+      fake.pulseWarning = warning;
       fake.emit();
     },
     async start() {
@@ -129,6 +169,7 @@ export function createFakeIoModeLink(options: { failStart?: string } = {}) {
       calls.push('stop');
       fake.state = 'off';
       fake.mirroring = false;
+      fake.pulseWarning = null;
       fake.emit();
     },
     async setMirroring(on: boolean) {

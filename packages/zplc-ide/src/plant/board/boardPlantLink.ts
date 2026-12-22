@@ -62,6 +62,12 @@ export interface PlantIoPorts {
   pace?: (ms: number) => Promise<void>;
 }
 
+/**
+ * How long a pulse warning stays after the last exchange that broke the rule left the window, so that it does not come and go
+ * while the gap moves around the limit (LNK-014).
+ */
+const PULSE_HOLD_MS = 5000;
+
 class ResponseTimeout extends Error {}
 
 function within<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -84,6 +90,15 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
   const counters = { mirror: false, late: 0, rejected: 0, frames: 0 };
   let session: { over: boolean; done: Promise<void> } | null = null;
   let unlisten: (() => void) | null = null;
+  let warned: { warning: PulseWarning; at: number } | undefined;
+
+  /** The rule R-M6-8 on what was measured, held for a while; none before the first gap and none once the mode is over. */
+  const pulseWarning = (worstGapMs: number): PulseWarning | undefined => {
+    const warning = live.phase === 'active' && worstGapMs > 0 && pulseWarningOf(ports.shortestPulseMs, worstGapMs, ports.scanMs);
+    if (warning) warned = { warning, at: now() };
+    else if (live.phase !== 'active' || (warned && now() - warned.at >= PULSE_HOLD_MS)) warned = undefined;
+    return warned?.warning;
+  };
 
   const unsupportedReason = (): { en: string; es: string } => {
     const support = plantIoSupport(ports.firmware?.() ?? null);
@@ -92,7 +107,7 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
 
   const build = (): PlantIoSnapshot => {
     const latency = stats.snapshot();
-    const warning = pulseWarningOf(ports.shortestPulseMs, latency.gapMs.worst, ports.scanMs);
+    const warning = pulseWarning(latency.gapMs.worst);
     return {
       phase: live.phase,
       ...(live.reason === undefined ? {} : { reason: live.reason }),

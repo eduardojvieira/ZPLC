@@ -10,7 +10,7 @@ import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
 import { Workflow } from 'lucide-react';
-import { useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
+import { pulseValues, useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
 import { useRegisteredPlantTransport } from '../store/useTransport';
@@ -134,9 +134,12 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
           {
             label: t('status.ioMode.latency'),
             value: ioMode.latencyMs
-              ? t('status.ioMode.latencyValue', { last: String(ioMode.latencyMs.last), worst: String(ioMode.latencyMs.worst) })
+              ? t('status.ioMode.latencyValue', { last: tenths(ioMode.latencyMs.last), worst: tenths(ioMode.latencyMs.worst) })
               : t('status.ioMode.latencyNone'),
           },
+          ...(ioMode.pulseWarning
+            ? [{ label: t('status.ioMode.pulse'), value: t('status.ioMode.pulseValue', pulseValues(ioMode.pulseWarning)) }]
+            : []),
         ]
       : []),
   ];
@@ -151,6 +154,9 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     />
   );
 }
+
+/** A measured time without the tail of a binary fraction. */
+const tenths = (ms: number) => String(Number(ms.toFixed(1)));
 
 /** The third state of the rail shows while the mode starts or runs; a failed start leaves the rail at Board (PLS-008). */
 const ioModeShown = (status: IoModeStatus) => status.state === 'starting' || status.state === 'running';

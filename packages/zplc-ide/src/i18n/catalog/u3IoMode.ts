@@ -6,6 +6,8 @@ export const u3IoModeEn = {
   'status.ioMode.latency': 'Plant response time',
   'status.ioMode.latencyValue': '{last} ms last, {worst} ms worst',
   'status.ioMode.latencyNone': 'Not measured yet',
+  'status.ioMode.pulse': 'Short pulse can be missed',
+  'status.ioMode.pulseValue': '{sceneMs} ms in the scene, {neededMs} ms needed',
   'plant.ioMode.dialog.title': 'Feed the board from the plant?',
   'plant.ioMode.dialog.description':
     "The board's outputs are held in their safe state while the plant feeds its inputs. Mirroring is off until you turn it on.",
@@ -21,6 +23,10 @@ export const u3IoModeEn = {
   'plant.ioMode.noProgram': 'Compile and load a program first: no input or output of it is known yet.',
   'plant.ioMode.noPort': 'no board is connected',
   'plant.ioMode.failedStaysBoard': 'The board stays as it was.',
+  'plant.ioMode.failedStoppedBoard':
+    'The board stops its program and puts its outputs at the safe level. To go on, run the program again: it then reads the terminals of the board.',
+  'plant.ioMode.failedUnknownBoard':
+    'It is not known whether the board started the mode. If it did, it stops its program by itself: check the program on the board.',
 } as const;
 export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'status.ioMode.label': 'Modo E/S de planta',
@@ -29,6 +35,8 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'status.ioMode.latency': 'Tiempo de respuesta de la planta',
   'status.ioMode.latencyValue': '{last} ms la última, {worst} ms la peor',
   'status.ioMode.latencyNone': 'Aún sin medir',
+  'status.ioMode.pulse': 'Se puede perder un pulso corto',
+  'status.ioMode.pulseValue': '{sceneMs} ms en la escena, hacen falta {neededMs} ms',
   'plant.ioMode.dialog.title': '¿Alimentar la placa desde la planta?',
   'plant.ioMode.dialog.description':
     'Las salidas de la placa quedan retenidas en su estado seguro mientras la planta alimenta sus entradas. La réplica de las salidas queda desactivada hasta que usted la active.',
@@ -44,4 +52,8 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'plant.ioMode.noProgram': 'Compile y cargue primero un programa: aún no se conoce ninguna entrada ni salida suya.',
   'plant.ioMode.noPort': 'no hay una placa conectada',
   'plant.ioMode.failedStaysBoard': 'La placa queda como estaba.',
+  'plant.ioMode.failedStoppedBoard':
+    'La placa detiene su programa y lleva sus salidas al nivel seguro. Para seguir, ejecute el programa de nuevo: entonces lee los terminales de la placa.',
+  'plant.ioMode.failedUnknownBoard':
+    'No se sabe si la placa inició el modo. Si lo inició, detiene su programa por sí sola: compruebe el programa en la placa.',
 };

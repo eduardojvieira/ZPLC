@@ -14,8 +14,10 @@ export const plantBoardEn = {
   'plantIo.exit.FAULT': 'Plant I/O mode ended: the board reported a fault.',
   'plantIo.exit.PROTOCOL': 'Plant I/O mode ended: the board rejected a frame that did not follow the protocol.',
   'plantIo.warn.pulse':
-    'The shortest pulse of this scene is {sceneMs} ms, but the link can leave {worstGapMs} ms between two frames with a scan of ' +
-    '{scanMs} ms. A pulse can be missed on this connection.',
+    'The shortest sensor pulse of this scene lasts {sceneMs} ms. On this connection a pulse has to last at least {neededMs} ms to be seen for certain: up to {worstGapMs} ms pass between two answers of the board, and one scan of the program takes {scanMs} ms.',
+  'plantIo.warn.pulse.title': 'The program can miss a short pulse',
+  'plantIo.warn.pulse.act':
+    'The mode goes on. To run the program without this limit of the connection, stop feeding the board and run the scene in simulation.',
   'plantIo.confirm.body':
     'The board will read its inputs from the simulated plant and not from its terminals, until you close the mode or the link ends. ' +
     'Check that nothing connected to its outputs can cause harm.',
@@ -37,8 +39,11 @@ export const plantBoardEs = {
   'plantIo.exit.FAULT': 'El modo de E/S de planta terminó: la placa informó una falla.',
   'plantIo.exit.PROTOCOL': 'El modo de E/S de planta terminó: la placa rechazó un frame que no cumplía el protocolo.',
   'plantIo.warn.pulse':
-    'El pulso más corto de esta escena es de {sceneMs} ms, pero el enlace puede dejar {worstGapMs} ms entre dos frames con un ciclo de ' +
-    '{scanMs} ms. En esta conexión se puede perder un pulso.',
+    'El pulso de sensor más corto de esta escena dura {sceneMs} ms. En esta conexión un pulso tiene que durar al menos {neededMs} ms para que se vea con seguridad: pasan hasta {worstGapMs} ms entre dos respuestas de la placa, y un ciclo del programa tarda {scanMs} ms.',
+  'plantIo.warn.pulse.title': 'El programa puede perder un pulso corto',
+  'plantIo.warn.pulse.act':
+    'El modo sigue en marcha. Para ejecutar el programa sin este límite de la conexión, deje de alimentar la placa y ejecute la escena ' +
+    'en simulación.',
   'plantIo.confirm.body':
     'La placa leerá sus entradas de la planta simulada y no de sus terminales, hasta que cierre el modo o termine el enlace. ' +
     'Compruebe que nada conectado a sus salidas pueda causar daño.',

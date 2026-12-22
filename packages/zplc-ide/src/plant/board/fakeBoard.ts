@@ -64,15 +64,15 @@ export function createFakeBoard(options: FakeBoardOptions = {}) {
   };
 
   const checkSlots = (slots: readonly PlantSlotDescriptor[], size: number, what: string, limit: number) => {
-    const owned = new Map<number, string>();
+    const owned = new Map<number, string[]>();
     for (const slot of slots) {
       if (slot.offset + WIDTH[slot.type] > Math.min(size, limit)) throw refuse('RANGE', `a ${what} lies outside its image`);
       for (let b = 0; b < WIDTH[slot.type]; b++) {
         const key = slot.offset + b;
         const mine = slot.type === 'BOOL' ? `bit${slot.bit ?? 0}` : 'all';
-        const other = owned.get(key);
-        if (other !== undefined && (other === 'all' || mine === 'all' || other === mine)) throw refuse('RANGE', `two ${what}s overlap`);
-        owned.set(key, other === undefined ? mine : 'all');
+        const others = owned.get(key) ?? [];
+        if (others.some((other) => other === 'all' || mine === 'all' || other === mine)) throw refuse('RANGE', `two ${what}s overlap`);
+        owned.set(key, [...others, mine]);
       }
     }
   };
