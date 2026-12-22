@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PlantSnapshot } from '../contracts';
 import { FRAME_BUDGET_MS, keptQualities, machineKey, type GpuProbe, type QualityLevel } from '../view/quality';
 import { ZPLC_REPO_VERSION } from '../../version';
-import { createAutoQuality } from './autoQuality';
+import { createAutoQuality, newSession } from './autoQuality';
 
 const GPU: GpuProbe = { webgl2: true, rendererString: 'AMD Radeon Graphics', maxTextureSize: 16384 };
 const SOFTWARE: GpuProbe = { ...GPU, rendererString: 'Google SwiftShader' };
@@ -15,10 +15,20 @@ function memory() {
   return { getItem: () => value, setItem: (_key: string, next: string) => void (value = next), written: () => value !== null };
 }
 
+/** Storages that keep nothing: absent, full, and one the browser denies. */
+const refuse = () => {
+  throw new Error('refused');
+};
+const REFUSING = {
+  absent: undefined,
+  full: { getItem: () => null, setItem: refuse },
+  denied: { getItem: refuse, setItem: refuse },
+} as const;
+
 /** A view on a machine whose levels cost `cost` ms a frame; `open` is what opening the scene does. */
-function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
+function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU, given?: keyof typeof REFUSING) {
   const storage = memory();
-  const steps = new Map<string, QualityLevel>();
+  let session = newSession();
   const view = { chosen: undefined as QualityLevel | undefined, flat: false, pixels: 1_000_000, parts: 4, frames: 0 };
   const open = (scene = 'A') => {
     const levels: QualityLevel[] = [];
@@ -34,9 +44,10 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
       flat: () => view.flat,
       pixels: () => view.pixels,
       snapshot: () => snapshot,
-      storage,
-      steps,
+      storage: given ? REFUSING[given] : storage,
+      session,
       settle: () => note('settle'),
+      reopen: () => note('reopen'),
       nextFrame: async () => void (view.frames += 1),
     });
     const first = view.chosen ?? auto.initialQuality(gpu);
@@ -53,9 +64,17 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU) {
     return { auto, first, levels, log, level: () => level, measured: () => measured };
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
-  const kept = (scene = 'A') =>
-    keptQualities(storage, machineKey(gpu.rendererString, ZPLC_REPO_VERSION)).find((entry) => entry.scene === scene)?.level;
-  return { view, storage, steps, open, settle, kept };
+  const all = () => keptQualities(storage, machineKey(gpu.rendererString, ZPLC_REPO_VERSION));
+  /** The newest result kept for a scene. */
+  const kept = (scene = 'A') => all().findLast((entry) => entry.scene === scene)?.level;
+  /** `n` seconds with the scene open. */
+  const seconds = async (auto: { tick(): void }, n: number) => {
+    for (let i = 0; i < n; i++) {
+      auto.tick();
+      await settle();
+    }
+  };
+  return { view, cost, storage, open, settle, seconds, kept, all, restart: () => void (session = newSession()) };
 }
 
 describe('PL-01 automatic quality of a scene', () => {
@@ -92,6 +111,100 @@ describe('PL-01 automatic quality of a scene', () => {
     await r.settle();
     expect([v.levels, r.kept()]).toEqual([[], 'high']);
     expect(v.measured()).toBeGreaterThan(60);
+  });
+
+  it('a storage that keeps nothing does not make it measure again: the result holds for the session', async () => {
+    for (const given of ['absent', 'full', 'denied'] as const)
+      for (const cost of [{}, { high: SLOW }]) {
+        const r = rig(cost, GPU, given);
+        const v = r.open();
+        await r.settle();
+        const once = [v.measured(), [...v.levels]];
+        await r.seconds(v.auto, 10);
+        expect([given, v.measured(), v.levels]).toEqual([given, ...once]);
+        const again = r.open();
+        await r.seconds(again.auto, 3);
+        expect([given, again.first, again.measured()]).toEqual([given, v.level(), 0]);
+      }
+  });
+
+  it('one busy moment does not decide for good: a result below high is measured once more at the next start', async () => {
+    const cost: Partial<Record<QualityLevel, number>> = { high: 14, medium: 14 };
+    const r = rig(cost);
+    r.open();
+    await r.settle();
+    expect(r.kept()).toBe('low');
+    cost.high = cost.medium = 3;
+    r.restart();
+    const second = r.open();
+    await r.settle();
+    expect([second.first, second.levels, r.kept()]).toEqual(['high', [], 'high']);
+    r.restart();
+    const third = r.open();
+    await r.settle();
+    expect([third.first, third.measured()]).toEqual(['high', 0]);
+  });
+
+  it('a result below high that the second start confirms is final, whatever the second start says, and high needs no second', async () => {
+    const cost: Partial<Record<QualityLevel, number>> = { high: SLOW, medium: SLOW };
+    const r = rig(cost);
+    r.open();
+    await r.settle();
+    cost.medium = FAST;
+    const drawn: number[] = [];
+    const seen: string[] = [];
+    for (let start = 2; start < 8; start++) {
+      r.restart();
+      const v = r.open();
+      await r.seconds(v.auto, 3);
+      drawn.push(v.measured());
+      seen.push(v.level());
+    }
+    expect(drawn[0]).toBeGreaterThan(0);
+    expect(drawn.slice(1)).toEqual([0, 0, 0, 0, 0]);
+    expect(new Set(seen)).toEqual(new Set(['medium']));
+    const fast = rig();
+    fast.open();
+    await fast.settle();
+    fast.restart();
+    const next = fast.open();
+    await fast.settle();
+    expect(next.measured()).toBe(0);
+  });
+
+  it('going between two sizes measures each once; a level that differs between them changes with no measure', async () => {
+    const r = rig({ high: SLOW });
+    const v = r.open();
+    await r.settle();
+    const goTo = async (pixels: number) => {
+      r.view.pixels = pixels;
+      await r.seconds(v.auto, 2);
+    };
+    await goTo(2_200_000);
+    const both = v.measured();
+    for (let i = 0; i < 3; i++) {
+      await goTo(1_000_000);
+      await goTo(2_200_000);
+    }
+    expect([v.measured(), v.levels]).toEqual([both, ['medium']]);
+
+    const cost: Partial<Record<QualityLevel, number>> = {};
+    const s = rig(cost);
+    const w = s.open();
+    await s.settle();
+    cost.high = SLOW;
+    s.view.pixels = 2_200_000;
+    await s.seconds(w.auto, 2);
+    const kept = w.levels.length;
+    s.view.pixels = 1_000_000;
+    await s.seconds(w.auto, 2);
+    s.view.pixels = 2_200_000;
+    await s.seconds(w.auto, 2);
+    expect([kept, w.levels]).toEqual([1, ['medium', 'high', 'medium']]);
+    expect(s.all().map((entry) => [entry.pixels, entry.level])).toEqual([
+      [1_000_000, 'high'],
+      [2_200_000, 'medium'],
+    ]);
   });
 
   it('each scene has its own result', async () => {
@@ -145,7 +258,7 @@ describe('PL-01 automatic quality of a scene', () => {
       pixels: () => 1000,
       snapshot: () => snapshot,
       storage: r.storage,
-      steps: r.steps,
+      session: newSession(),
       nextFrame: async () => undefined,
     });
     auto.initialQuality(GPU);
@@ -157,7 +270,7 @@ describe('PL-01 automatic quality of a scene', () => {
 
   it('going back to Automatic takes effect at once and measures again', async () => {
     const r = rig();
-    r.view.chosen = 'low';
+    r.view.chosen = 'medium';
     const v = r.open();
     r.view.chosen = undefined;
     v.auto.chosenChanged();
@@ -165,6 +278,38 @@ describe('PL-01 automatic quality of a scene', () => {
     await r.settle();
     expect(r.kept()).toBe('high');
     expect(v.measured()).toBeGreaterThan(60);
+  });
+
+  // A canvas opened at low has no antialiasing and can never get it: high would be measured, and drawn, without it.
+  it('going back to Automatic from Low opens the view again, and nothing is measured on the old canvas', async () => {
+    const r = rig();
+    r.view.chosen = 'low';
+    const v = r.open();
+    r.view.chosen = undefined;
+    v.auto.chosenChanged();
+    await r.seconds(v.auto, 3);
+    expect(v.log.filter((entry) => entry !== 'draw low')).toEqual(['settle', 'reopen']);
+    expect([v.levels, r.all()]).toEqual([[], []]);
+    expect(r.open().first).toBe('high');
+  });
+
+  it('a view kept at low that becomes much smaller is not raised on a canvas without antialiasing, only when it opens again', async () => {
+    const cost = { high: SLOW, medium: SLOW };
+    const r = rig(cost);
+    r.open();
+    await r.settle();
+    r.restart();
+    r.open();
+    await r.settle();
+    const v = r.open();
+    expect([v.first, r.kept()]).toEqual(['low', 'low']);
+    cost.high = cost.medium = FAST;
+    r.view.pixels = 300_000;
+    await r.seconds(v.auto, 3);
+    expect([v.levels, v.measured()]).toEqual([[], 0]);
+    const again = r.open();
+    await r.settle();
+    expect([again.first, again.level()]).toEqual(['high', 'high']);
   });
 
   it('on a software renderer Automatic goes back to low', () => {
@@ -188,7 +333,7 @@ describe('PL-01 automatic quality of a scene', () => {
     expect(again.auto.slow()).toBe(true);
     expect(again.auto.slow()).toBe(false); // already low: the panel offers the schematic
     expect(again.level()).toBe('low');
-    r.steps.clear(); // another start of Studio
+    r.restart(); // another start of Studio
     const next = r.open();
     expect(next.first).toBe('high');
     await r.settle();

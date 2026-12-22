@@ -9,6 +9,7 @@ import {
   machineKey,
   measureFrom,
   measureQuality,
+  resultFor,
   qualityLevels,
   qualitySettings,
   type KeptQuality,
@@ -178,6 +179,15 @@ describe('PL-01 the measure', () => {
     expect(await measureQuality(fakeProbe(() => FAST, 5).port, 'high')).toBeUndefined();
     let n = 0;
     expect(await measureQuality({ ...fakeProbe(() => FAST).port, draw: () => (++n > 20 ? null : FAST) }, 'high')).toBeUndefined();
+    // lost at the very draw that follows the last change of level
+    const p = fakeProbe(() => SLOW);
+    let level = 'high';
+    const port = {
+      ...p.port,
+      setLevel: (next: QualityLevel) => p.port.setLevel((level = next) as QualityLevel),
+      draw: () => (level === 'low' ? null : p.port.draw()),
+    };
+    expect(await measureQuality(port, 'high')).toBeUndefined();
   });
 });
 
@@ -222,6 +232,19 @@ describe('PL-01 the kept result', () => {
     expect(keptQualities(undefined, machine)).toEqual([]);
   });
 
+  it('is kept for a few sizes of a scene, the newest, and a new result replaces the one of its size and the one it checks', () => {
+    const storage = memory();
+    for (const pixels of [1e5, 2e5, 4e5, 8e5, 16e5, 32e5]) keepQuality(storage, machine, kept({ pixels }));
+    keepQuality(storage, machine, kept({ scene: 'B' }));
+    const sizes = () => keptQualities(storage, machine).flatMap((entry) => (entry.scene === 'A' ? [entry.pixels] : []));
+    expect(sizes()).toEqual([4e5, 8e5, 16e5, 32e5]);
+    keepQuality(storage, machine, kept({ pixels: 9e5 }));
+    expect(sizes()).toEqual([4e5, 16e5, 32e5, 9e5]);
+    keepQuality(storage, machine, kept({ pixels: 7e6 }), kept({ pixels: 4e5 }));
+    expect(sizes()).toEqual([16e5, 32e5, 9e5, 7e6]);
+    expect(keptQualities(storage, machine)).toHaveLength(5);
+  });
+
   it('holds a bounded number of scenes, the oldest going first', () => {
     const storage = memory();
     for (let i = 0; i < 80; i++) keepQuality(storage, machine, kept({ scene: `s${i}` }));
@@ -230,17 +253,21 @@ describe('PL-01 the kept result', () => {
     expect(scenes.at(-1)).toBe('s79');
   });
 
-  it('says where a new measure starts: high with no result, the kept level for a heavier view, high for a much lighter one', () => {
+  it('says which result holds for a view, the closest in size, and otherwise where a new measure starts', () => {
     const at = (pixels: number, parts = 10) => ({ pixels, parts });
-    expect(measureFrom(undefined, at(1))).toBe('high');
-    expect(measureFrom(kept(), at(1_000_000))).toBeNull();
-    expect(measureFrom(kept(), at(1_250_000))).toBeNull();
-    expect(measureFrom(kept(), at(600_000))).toBeNull();
-    expect(measureFrom(kept(), at(1_300_000))).toBe('medium');
-    expect(measureFrom(kept(), at(1_000_000, 13))).toBe('medium');
-    expect(measureFrom(kept({ level: 'high' }), at(1_300_000))).toBe('high');
-    expect(measureFrom(kept({ level: 'low' }), at(9_000_000))).toBeNull(); // nothing lower to find
-    expect(measureFrom(kept(), at(400_000))).toBe('high');
-    expect(measureFrom(kept({ level: 'high' }), at(400_000))).toBeNull();
+    const holds = (results: KeptQuality[], now: ReturnType<typeof at>) => resultFor(results, now)?.level;
+    expect(holds([], at(1))).toBeUndefined();
+    expect(measureFrom([], at(1))).toBe('high');
+    for (const pixels of [1_000_000, 1_250_000, 600_000]) expect(holds([kept()], at(pixels))).toBe('medium');
+    // a heavier view cannot do better, so it starts there
+    for (const now of [at(1_300_000), at(1_000_000, 13)])
+      expect([holds([kept()], now), measureFrom([kept()], now)]).toEqual([undefined, 'medium']);
+    expect(measureFrom([kept({ level: 'high' })], at(1_300_000))).toBe('high');
+    expect(holds([kept({ level: 'low' })], at(9_000_000))).toBe('low'); // nothing lower to find
+    expect([holds([kept()], at(400_000)), measureFrom([kept()], at(400_000))]).toEqual([undefined, 'high']);
+    expect(holds([kept({ level: 'high' })], at(400_000))).toBe('high');
+    const two = [kept({ level: 'high' }), kept({ pixels: 2_200_000 })];
+    expect([holds(two, at(1_100_000)), holds(two, at(2_000_000))]).toEqual(['high', 'medium']);
+    expect(measureFrom(two, at(3_000_000))).toBe('medium');
   });
 });

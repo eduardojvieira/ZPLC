@@ -105,7 +105,7 @@ export async function measureQuality(port: QualityPort, from: QualityLevel): Pro
     if (passed) return qualityLevels[at];
     // In one go: a cleared canvas must never reach the screen.
     port.setLevel(qualityLevels[at - 1]!);
-    port.draw();
+    if (port.draw() === null) return undefined;
   }
   return 'low';
 }
@@ -143,19 +143,35 @@ export interface KeptQuality extends DrawLoad {
   /** The name of the scene. */
   scene: string;
   level: QualityLevel;
+  /** A second start measured it too. A level below high is final only then: one busy moment must not decide for good. */
+  confirmed?: true;
 }
 
-/** How much heavier than the measured one a view may be, and how much lighter, before the kept level stops holding. */
+/** Whether a result kept by an earlier start is final; one that is not is measured once more. */
+export const isFinal = (result: KeptQuality): boolean => result.level === 'high' || result.confirmed === true;
+
+/** How much heavier than the measured one a view may be, and how much lighter, before a result stops holding for it. */
 const HEAVIER = 1.25;
 const LIGHTER = 0.5;
 
-/** The level a new measure starts from, or null while the kept result holds. */
-export function measureFrom(kept: KeptQuality | undefined, now: DrawLoad): QualityLevel | null {
-  if (!kept) return 'high';
-  // A heavier view cannot do better, so it is measured from the kept level down; at low there is nothing lower to find.
-  if (now.pixels > kept.pixels * HEAVIER || now.parts > kept.parts * HEAVIER) return kept.level === 'low' ? null : kept.level;
-  if (kept.level !== 'high' && now.pixels < kept.pixels * LIGHTER) return 'high';
-  return null;
+const isHeavier = (a: DrawLoad, b: DrawLoad): boolean => a.pixels > b.pixels * HEAVIER || a.parts > b.parts * HEAVIER;
+
+function holds(result: KeptQuality, now: DrawLoad): boolean {
+  // At low there is nothing lower to find for a heavier view, and at high nothing higher for a lighter one.
+  if (isHeavier(now, result)) return result.level === 'low';
+  return result.level === 'high' || now.pixels >= result.pixels * LIGHTER;
+}
+
+/** The result that says how to draw a view, if one does: of those that hold for it, the one measured at the closest size. */
+export function resultFor(results: readonly KeptQuality[], now: DrawLoad): KeptQuality | undefined {
+  const distance = (result: KeptQuality): number => Math.abs(Math.log(now.pixels / result.pixels));
+  return results.filter((result) => holds(result, now)).sort((a, b) => distance(a) - distance(b))[0];
+}
+
+/** The level a new measure starts from: a view cannot do better than a lighter one did. */
+export function measureFrom(results: readonly KeptQuality[], now: DrawLoad): QualityLevel {
+  const lighter = results.filter((result) => result.pixels <= now.pixels && result.parts <= now.parts);
+  return qualityLevels[Math.min(2, ...lighter.map((result) => qualityLevels.indexOf(result.level)))]!;
 }
 
 export const PLANT_QUALITY_STORAGE_KEY = 'zplc-ide-plant-quality';
@@ -176,6 +192,7 @@ const isKept = (value: unknown): value is KeptQuality => {
     typeof v.scene === 'string' &&
     qualityLevels.includes(v.level) &&
     Number.isFinite(v.pixels) &&
+    v.pixels > 0 &&
     Number.isFinite(v.parts)
   );
 };
@@ -194,15 +211,25 @@ function store(storage: QualityStorage | undefined, machine: string, scenes: Kep
   try {
     storage?.setItem(PLANT_QUALITY_STORAGE_KEY, JSON.stringify({ machine, scenes }));
   } catch {
-    // Not kept: the next open measures again.
+    // Not kept: it holds for this session (autoQuality.ts), and the next start measures again.
   }
 }
 
 const MAX_KEPT = 64;
+/** A split view, a maximised one, and the same on a second screen. */
+const MAX_SIZES = 4;
 
-export function keepQuality(storage: QualityStorage | undefined, machine: string, result: KeptQuality): void {
-  const others = keptQualities(storage, machine).filter((entry) => entry.scene !== result.scene);
-  store(storage, machine, [...others, result].slice(-MAX_KEPT));
+/** `results` with a new one: it replaces the one of its own size and `checked`, the one it measured again. Both counts are bounded. */
+export function withResult(results: readonly KeptQuality[], result: KeptQuality, checked?: DrawLoad): KeptQuality[] {
+  const same = (entry: KeptQuality): boolean =>
+    (!isHeavier(entry, result) && !isHeavier(result, entry)) || (entry.pixels === checked?.pixels && entry.parts === checked.parts);
+  const others = results.filter((entry) => entry.scene !== result.scene);
+  const sizes = results.filter((entry) => entry.scene === result.scene && !same(entry));
+  return [...others, ...sizes.slice(1 - MAX_SIZES), result].slice(-MAX_KEPT);
+}
+
+export function keepQuality(storage: QualityStorage | undefined, machine: string, result: KeptQuality, checked?: DrawLoad): void {
+  store(storage, machine, withResult(keptQualities(storage, machine), result, checked));
 }
 
 export function forgetQuality(storage: QualityStorage | undefined, machine: string, scene: string): void {
