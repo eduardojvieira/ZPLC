@@ -1,5 +1,5 @@
 import { ZPLC_CONTRACT } from '@zplc/compiler';
-import { MEMORY_MAP, bytesToValue, type IDebugAdapter, type RuntimeSnapshot, type VMState } from './debugAdapter';
+import { MEMORY_MAP, bytesToValue, getTypeSize, type IDebugAdapter, type RuntimeSnapshot, type VMState } from './debugAdapter';
 import type { DebugMap, DebugVarInfo } from '../compiler';
 import { readTypeOf, type ReadType } from '../monitoring/debugVariables';
 
@@ -425,13 +425,13 @@ export function traceSignals(debugMap: DebugMap | null): TraceSignal[] {
   return [...found.values()].sort((left, right) => Number(left.image === 'ipi') - Number(right.image === 'ipi'));
 }
 
-/** What a sample holds for a signal; null when the sample has no image. */
+/** What a sample holds for a signal; null when the sample does not hold all of its bytes. */
 export function traceValue(
   sample: NativeTraceSample,
   { image, offset, size, bitOffset, readAs }: TraceSignal,
 ): number | boolean | string | null {
   const bytes = sample[image].slice(offset, offset + size);
-  return bytes.length === size ? bytesToValue(Uint8Array.from(bytes), readAs, bitOffset) : null;
+  return bytes.length === size && size >= getTypeSize(readAs) ? bytesToValue(Uint8Array.from(bytes), readAs, bitOffset) : null;
 }
 
 export interface VmErrorCode {

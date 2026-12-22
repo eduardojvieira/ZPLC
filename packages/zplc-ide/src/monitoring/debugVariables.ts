@@ -27,12 +27,13 @@ export type ReadType = WatchVariable['type'];
 
 const READ_AS: Readonly<Record<string, ReadType>> = {
   BOOL: 'BOOL',
-  SINT: 'INT',
-  USINT: 'INT',
+  // each integer is read by its own size and sign: two bytes for a one-byte type took in the byte of its neighbour
+  SINT: 'SINT',
+  USINT: 'BYTE',
   INT: 'INT',
-  UINT: 'INT',
+  UINT: 'WORD',
   DINT: 'DINT',
-  UDINT: 'DINT',
+  UDINT: 'DWORD',
   // the 64-bit types are read as their 8 bytes (CMP-015): reading the low 4 bytes showed half of the value
   LINT: 'LINT',
   ULINT: 'ULINT',

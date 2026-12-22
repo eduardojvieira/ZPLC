@@ -8,6 +8,7 @@ await stubMonaco();
 const { compileSingleFileWithTask } = await import('../compiler');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { Console } = await import('./Console');
+const { formatDebugValue } = await import('../hooks/formatDebugValue');
 
 const image = (...first: number[]) => [...first, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8);
 const sample = (uptimeMs: number, over: Record<string, unknown> = {}) => ({
@@ -34,7 +35,7 @@ function show(source: string, name: string, nativeTrace: unknown[]) {
     isConsoleCollapsed: false,
     debug: { ...useIDEStore.getState().debug, debugMap, nativeTrace },
   } as never);
-  dom.render(<Console />);
+  return dom.render(<Console />);
 }
 
 describe('the signals of the program in the Trace tab', () => {
@@ -73,6 +74,56 @@ END_PROGRAM`,
     expect(rows[0]!.slice(0, 4)).toEqual([dom.t('console.ms', { uptimeMs: 500 }), 'TRUE', '16#9C40', 'FALSE']);
     expect(rows[1]!.slice(0, 4)).toEqual([dom.t('console.ms', { uptimeMs: 490 }), 'FALSE', '16#9C40', 'TRUE']);
     expect(rows.map((row) => row[7])).toEqual(['—', '—']);
+  });
+
+  // The value of the first output of a program that declares it, as the first cell after the uptime.
+  const cellOf = (declaration: string, opi: number[], types = '') => {
+    const view = show(`${types}PROGRAM One\nVAR_OUTPUT ${declaration} END_VAR\n;\nEND_PROGRAM`, 'One', [sample(10, { opi })]);
+    const cell = dom.screen.getAllByRole('row')[1]!.querySelectorAll('td')[1]!.textContent;
+    view.unmount();
+    return cell;
+  };
+  const bytesOf = (write: (view: DataView) => void) => {
+    const bytes = new Uint8Array(8);
+    write(new DataView(bytes.buffer));
+    return [...bytes];
+  };
+
+  const values: Array<[string, string, (view: DataView) => void, string]> = [
+    ['SINT', '%QB1', (view) => view.setInt8(1, -5), '-5'],
+    ['USINT', '%QB1', (view) => view.setUint8(1, 200), '16#C8'],
+    ['BYTE', '%QB7', (view) => view.setUint8(7, 0xa5), '16#A5'],
+    ['INT', '%QW0', (view) => view.setInt16(0, -300, true), '-300'],
+    ['UINT', '%QW0', (view) => view.setUint16(0, 40000, true), '16#9C40'],
+    ['WORD', '%QW0', (view) => view.setUint16(0, 0xbeef, true), '16#BEEF'],
+    ['DINT', '%QD0', (view) => view.setInt32(0, -70000, true), '-70000'],
+    ['UDINT', '%QD0', (view) => view.setUint32(0, 4000000000, true), '16#EE6B2800'],
+    ['DWORD', '%QD0', (view) => view.setUint32(0, 0xdeadbeef, true), '16#DEADBEEF'],
+    ['REAL', '%QD0', (view) => view.setFloat32(0, 1.5, true), '1.50000'],
+    ['LINT', '%QD0', (view) => view.setBigInt64(0, -9n, true), '-9'],
+    ['ULINT', '%QD0', (view) => view.setBigUint64(0, 18446744073709551615n, true), '18446744073709551615'],
+    ['LWORD', '%QD0', (view) => view.setBigUint64(0, 255n, true), '16#00000000000000FF'],
+    ['LREAL', '%QD0', (view) => view.setFloat64(0, 2.25, true), '2.25'],
+  ];
+  it.each(values)('reads a %s output at %s by its own size and sign', (type, at, write, text) => {
+    expect(cellOf(`Out AT ${at} : ${type};`, bytesOf(write))).toBe(text);
+  });
+
+  it('reads a TIME output and an enumeration', () => {
+    const milliseconds = bytesOf((view) => view.setInt32(0, 1500, true));
+    expect(cellOf('Out AT %QD0 : TIME;', milliseconds)).toBe(formatDebugValue(1500, 'TIME'));
+    expect(cellOf('Out AT %QW0 : Mode;', image(2), 'TYPE Mode : (Off, Slow, Fast); END_TYPE\n')).toBe('2');
+  });
+
+  it('reads a BOOL output at every bit of its byte', () => {
+    for (let bit = 0; bit < 8; bit += 1) {
+      expect(cellOf(`Out AT %Q1.${bit} : BOOL;`, image(0, 1 << bit))).toBe('TRUE');
+      expect(cellOf(`Out AT %Q1.${bit} : BOOL;`, image(0, 0xff & ~(1 << bit)))).toBe('FALSE');
+    }
+  });
+
+  it('writes a dash for a value that the sample does not hold, and keeps the table', () => {
+    expect(cellOf('Out AT %QD0 : DINT;', [1, 2])).toBe('—');
   });
 
   it('says how many signals it leaves out when the program has more than it shows', () => {

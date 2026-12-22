@@ -6,6 +6,7 @@ import { compileSingleFileWithTask } from '../compiler';
 import { buildDebugWatchRows } from '../components/debugWatchRows';
 import { describePolledDebugVariable } from '../hooks/debugPollingPaths';
 import { buildProjectIndex } from '../langsvc/projectIndex';
+import { bytesToValue, getTypeSize } from '../runtime/debugAdapter';
 import { monitorKey, resolveVariable } from './debugVariables';
 import { inlineValues, stInlineTargets } from './inlineValues';
 
@@ -69,6 +70,20 @@ describe('variables that have no value of their own', () => {
     expect(describePolledDebugVariable(map, 'M')).toMatchObject({ type: 'INT' });
     expect(describePolledDebugVariable(map, 'Clock.ET')).toMatchObject({ type: 'DINT' });
     expect(describePolledDebugVariable(map, 'P.Y')).toMatchObject({ type: 'INT' });
+  });
+
+  it('the poll reads an integer by its own size and sign, not with the byte of its neighbour', () => {
+    const source =
+      'PROGRAM Small\nVAR S : SINT; N : SINT; B : USINT; C : USINT; U : UINT; D : UDINT; END_VAR\nS := N; B := C; U := 1; D := 1;\nEND_PROGRAM';
+    const small = compileSingleFileWithTask(source, 'ST', { sourceRef: FILE, programName: 'Small' }).debugMap;
+    const read = (name: string, ...memory: number[]) => {
+      const { type } = describePolledDebugVariable(small, name)!;
+      return bytesToValue(Uint8Array.from(memory.slice(0, getTypeSize(type))), type);
+    };
+    expect(read('S', 0xfb, 1, 0, 0)).toBe(-5);
+    expect(read('B', 200, 1, 0, 0)).toBe(200);
+    expect(read('U', 0x40, 0x9c, 1, 0)).toBe(40000);
+    expect(read('D', 0, 0x28, 0x6b, 0xee)).toBe(4000000000);
   });
 
   it('a row of the Watch list names a member to watch, and does not wait for a value', () => {
