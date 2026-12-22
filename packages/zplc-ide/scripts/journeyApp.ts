@@ -375,7 +375,7 @@ async function connectApp(
       throw new NotRunnablePackaged(
         `it answers a native file dialog (${description}) through ${DEV_ONLY_VARIABLE}, a test hook the packaged app refuses`,
       );
-    const real = realpathSync(folder);
+    const real = realpathSync.native(folder); // the 8.3 name of a Windows temp folder expanded, as the app does
     const id = createHash('sha256').update(real, 'utf8').digest('hex');
     const file = join(packagedProfile!, 'zplc-recent-projects.v1.json');
     const kept = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { projects: Array<{ path: string }> }).projects : [];
