@@ -318,6 +318,21 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Monaco draws a text longer than 50 characters as several spans side by side: they are one chip, with no edge in the middle of a name. */
+.monaco-editor [class*="inline-debug-value"]:has(+ [class*="inline-debug-value"]) {
+  border-right-width: 0;
+  padding-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.monaco-editor [class*="inline-debug-value"] + [class*="inline-debug-value"] {
+  border-left-width: 0;
+  padding-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 /* The signal vocabulary (UX-009): the same tokens colour the Watch table, the status bar and these chips. */
 /* Default: numeric / string values */
 .monaco-editor .inline-debug-value {

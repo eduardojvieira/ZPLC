@@ -324,9 +324,11 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             </p>
           )}
           <p className="mt-1 leading-5">{t('learn.theStarterFailsThis')}</p>
-          <p className="mt-1 leading-5">
-            {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
-          </p>
+          {(record || shownGrade.kind !== 'failed') && (
+            <p className="mt-1 leading-5">
+              {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
+            </p>
+          )}
           {shownGrade.kind === 'failed' && (
             <>
               <p className="mt-1 font-medium">{t('learn.failedAssertions')}</p>

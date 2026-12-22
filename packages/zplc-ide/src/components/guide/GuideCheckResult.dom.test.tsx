@@ -139,5 +139,7 @@ describe('the words of the verdict in the Guide', () => {
     const files = document.querySelector<HTMLDetailsElement>('[data-guide-files]')!;
     expect(files.open).toBe(false);
     expect(files.textContent).toContain(`10 FALLING · 1100 ms · ${URI}`);
+    // the progress keeps passes only: the record does not say that nothing was checked above what the check found
+    expect(files.textContent).not.toContain(dom.t('u3Guide.files.noRecord'));
   });
 });
