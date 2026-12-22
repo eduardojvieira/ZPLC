@@ -4,7 +4,7 @@
  */
 import { CheckCircle, XCircle } from 'lucide-react';
 import { useT } from '../i18n';
-import type { FactExpect } from '../test-engine';
+import { unmetSignals, type FactExpect } from '../test-engine';
 import { Button } from '../ui';
 import { BoundaryBadge, type ResultBoundary } from './BoundaryBadge';
 
@@ -35,6 +35,19 @@ export interface TestVerdictProps {
 }
 
 const KINDS = new Set(['AT', 'WITHIN', 'FOR', 'EVENTUALLY', 'ALWAYS', 'NEVER', 'UNTIL', 'RISING', 'FALLING']);
+
+/**
+ * The rows under a failed expectation, each with the text that says what failed. The value is only part of the kinds that require one at
+ * an instant: a condition that must never hold did hold, an edge that did not come leaves the signal at any value, and an UNTIL may fail
+ * because its end never came. A signal that held what was required is not a row.
+ */
+function failedChecks({ kind, checks = [] }: VerdictFailure) {
+  if (kind === 'NEVER' || kind === 'RISING' || kind === 'FALLING')
+    return checks.map((check) => ({ ...check, text: `u2Tests.check.${kind}` as const }));
+  const unmet = unmetSignals(checks);
+  if (kind === 'UNTIL' && unmet.length === 0) return checks.map((check) => ({ ...check, text: 'u2Tests.check.UNTIL' as const }));
+  return unmet.map((check) => ({ ...check, text: 'u2Tests.check' as const }));
+}
 
 export function TestVerdict({
   sentence,
@@ -105,18 +118,18 @@ export function TestVerdict({
                       const kind = KINDS.has(failure.kind) ? word(`u2Tests.kind.${failure.kind}`) : failure.kind;
                       return failure.atMs === undefined
                         ? t('u2Tests.expectation.plain', { kind })
-                        : t('u2Tests.expectation.at', { kind, ms: failure.atMs });
+                        : t(failure.kind === 'AT' ? 'u2Tests.expectation.at' : 'u2Tests.expectation.failedAt', { kind, ms: failure.atMs });
                     })()}
                   </p>
                 )}
-                {failure.checks && failure.checks.length > 0 && (
+                {failedChecks(failure).length > 0 && (
                   <ul
                     aria-label={t('u2Tests.failed.expectations', { id: failure.id })}
                     className="font-mono text-[var(--color-surface-300)]"
                   >
-                    {failure.checks.map((check) => (
+                    {failedChecks(failure).map((check) => (
                       <li key={check.signal}>
-                        {t('u2Tests.check', { signal: check.signal, expected: value(check.expected), observed: value(check.observed) })}
+                        {t(check.text, { signal: check.signal, expected: value(check.expected), observed: value(check.observed) })}
                       </li>
                     ))}
                   </ul>
