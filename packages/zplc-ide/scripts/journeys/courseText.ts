@@ -298,7 +298,10 @@ async function openRecordedTrace(app: App, lesson: Reader): Promise<TraceRow[]> 
     /open (\w+) at the left edge of the window,? (?:and )?press ([\w ]+?)[.,].*? in the ([\w ]+) tab.*? open (\w+) and (.+?)[:;]/i,
   );
   await app.click(named('[data-activity]', activity!), `${activity} at the left edge of the window`);
-  await app.click(named('[data-sidebar-kind="primary"] button', runAll!), `${runAll} in ${activity}`);
+  const runTests = named('[data-sidebar-kind="primary"] button', runAll!);
+  await app.click(runTests, `${runAll} in ${activity}`);
+  // the trace is the one of this run, not of the check before it: the button is off while the tests run
+  await app.until(`the end of ${runAll}`, async () => (await app.eval<boolean>(`${runTests}?.disabled === false`)) || undefined, 60_000);
   await app.click(tabNamed(tab!), `the ${tab} tab`);
   const results = `document.querySelector('[data-test-results]')`;
   await app.click(named('summary', details!, results), `${details} in the ${tab} tab`);
