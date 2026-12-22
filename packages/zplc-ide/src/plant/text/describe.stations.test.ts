@@ -102,4 +102,13 @@ describe('describePlant M5 station facts', () => {
     expect(text).toContain('Delivered at Out1: 3.');
     expect(text).not.toContain('Tank1');
   });
+
+  it('UXV XR-11 every count of the status line agrees with its number, in English and in Spanish', () => {
+    const items: PlantSnapshot['items'] = [{ id: 'a', part: 'box', kind: 'item', size: [0.3, 0.3, 0.3], p: [0, 0, 0], q: [0, 0, 0, 1] }];
+    const one: PlantSnapshot = { ...snap({ 'count:S1': 1 }), items };
+    expect(describePlant(one, scene, 'en').text).toStartWith('Warehouse: 1 item on the plant. S1: 1 pulse.');
+    expect(describePlant(one, scene, 'es').text).toStartWith('Warehouse: 1 elemento en la planta. S1: 1 pulso.');
+    const many = describePlant(snap({ 'count:S1': 2 }), scene, 'es').text;
+    expect(many).toBe('Warehouse: 0 elementos en la planta. S1: 2 pulsos.');
+  });
 });

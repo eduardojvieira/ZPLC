@@ -159,7 +159,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   Guía se ajustan cuando la barra lateral es estrecha, la barra **Comprobar** de la Guía queda en pantalla a 1366 por
   768, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del nombre del programa.
 - Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el idioma de
-  la aplicación, y la vista del controlador muestra también en ese idioma la hora de su última actualización.
+  la aplicación.
 
 ### Teclado y lector de pantalla
 
@@ -241,6 +241,31 @@ lazo) o manual.
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
   un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.
+- Una notificación, o un aviso flotante como el que dice que un archivo cambió fuera de ZPLC, puede tapar un control
+  que está a su lado: un botón arriba a la derecha del documento, la barra de herramientas o la insignia de simulación.
+  Descarte el aviso para llegar al control. Un lugar fijo para las notificaciones queda para 2.2. Evidencia: host
+  (capturas de pantalla en desarrollo y de la aplicación empaquetada en Linux).
+- En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
+  suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
+  pantalla, no medido).
+- En el modo de E/S de planta ZPLC lee los conteos de tramas tardías y rechazadas de la placa y todavía no los muestra;
+  el tiempo de respuesta de la planta se muestra en la barra de estado. Queda para 2.2. Es el enunciado de un límite, no
+  una medición: no se midió ninguna placa.
+- Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
+  en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
+  medición.
+- La vista del controlador no se abre en 2.1: ningún paso de la aplicación la muestra. Si vuelve se decide en 2.2.
+  Evidencia: host (leído en el código; las capturas de pantalla no encuentran forma de abrirla).
+- Con el destino Simulación, la Terminal dice "Use la conexión compartida de la barra de herramientas" junto a su propio
+  **Conectar**, mientras que en simulación la barra de herramientas no tiene **Conectar**. Queda para 2.2. Evidencia:
+  host (capturas de pantalla).
+- Algunos nombres difieren para lo mismo: la ruta de navegación de Red y de Destino dice "Dispositivo" y la del mapa de
+  la planta no tiene ninguna, Configuración del proyecto dice **Guardar configuración** donde los editores dicen
+  **Guardar la configuración**, y el inicio de Aprender ofrece **Continuar la ruta:** antes de aprobar ninguna lección.
+  Queda para 2.2. Evidencia: host (capturas de pantalla).
+- En las lecciones de planta, el documento bajo la vista 3D lista los controles de fallas y los de piezas antes de la
+  línea de estado, así que en las lecciones de fallas ocupan más lugar que la planta. Queda para 2.2. Evidencia: host
+  (capturas de pantalla de la aplicación empaquetada en Linux).
 
 # Notas de la versión ZPLC 2.0.0
 

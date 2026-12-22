@@ -72,7 +72,7 @@ function NewObjectDialog({ kind, initialLanguage, onClose }: { kind: ObjectKind;
   };
   return (
     <Modal isOpen onClose={() => !busy && onClose()} title={t(`newObject.title.${kind}`)} widthClass="max-w-md" showCloseButton={!busy}>
-      <form className="p-4" onSubmit={submit} data-new-object-dialog>
+      <form onSubmit={submit} data-new-object-dialog>
         <TextField
           id="new-object-name"
           label={t('newObject.name')}

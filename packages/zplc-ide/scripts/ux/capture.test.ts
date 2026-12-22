@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { isNever, launchEnvironment, markerOf, packagedSettings, plan } from './capture';
+import { isNever, launchEnvironment, markerOf, packagedSettings, plan, runExitCode } from './capture';
 import { packagedRefusal } from '../journeyApp';
 import { conditionsFor, parseScreens } from './manifest';
 import { sitePlan } from './site';
@@ -151,5 +151,19 @@ describe('a marker requires its element inside every box that clips it (F-092)',
 
   it('F-092 still passes an element its scrolling box shows', () => {
     expect(shows(200)).toBe(true);
+  });
+});
+
+describe('the exit code of a capture run (F-073)', () => {
+  const run = { defects: 0, failedConditions: 0, failed: 0 };
+
+  it('exits 0 when the run completed, whatever defects it measured: the defects are data in manifest.json', () => {
+    expect(runExitCode({ ...run, defects: 12 })).toBe(0);
+    expect(runExitCode(run)).toBe(0);
+  });
+
+  it('exits non-zero when the run failed: a condition that crashed or a planned picture it did not take', () => {
+    expect(runExitCode({ ...run, failedConditions: 1 })).not.toBe(0);
+    expect(runExitCode({ ...run, failed: 1 })).not.toBe(0);
   });
 });

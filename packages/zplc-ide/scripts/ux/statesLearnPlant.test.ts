@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 import { plan } from './capture';
 import { parseScreens } from './manifest';
@@ -20,6 +21,7 @@ const one = (surface: string, state: string) => {
 
 describe('XR-02 the states of the learn-plant share are planned, each with its way in and its marker', () => {
   it.each([
+    ['secondary.guide', 'checking', 'lesson'],
     ['secondary.guide', 'failed', 'lesson'],
     ['secondary.guide', 'passed', 'lesson'],
     ['learn.reading', 'quiz answered', 'main'],
@@ -73,14 +75,22 @@ describe('XR-02 the states of the learn-plant share are planned, each with its w
     expect(one('activity.plant', 'running').gl).toBe(true);
   });
 
-  it('says why the Guide is not pictured while it checks', () => {
-    expect(stateReason('secondary.guide', 'checking')).toContain('60 ms');
+  it('pictures the Guide while it checks, the page held by the harness once the checking stage is on top', () => {
+    const checking = one('secondary.guide', 'checking');
+    expect(checking.lesson).toEqual({ id: 'motor-plant-feedback', stage: 'exercise' });
+    expect(checking.hold).toBe(true);
+    expect(checking.script).toContain('[data-learn-check][aria-disabled=');
+    expect(checking.script).toContain('debugger;');
+    expect(checking.script).toContain('Loading editor…');
+    for (const route of LEARN_PLANT_ROUTES) if (route.script) expect(() => new Function(`return ${route.script}`)).not.toThrow();
+    expect(checking.marker).toContain('[data-learn-check][aria-disabled=');
+    expect(checking.marker).toContain('elementFromPoint');
     expect(stateReason('learn.boardTrack', 'wiring')).toBe(baseReason('learn.boardTrack', 'wiring'));
   });
 });
 
 describe('XR-03 two captures of different names are never the same picture', () => {
-  const folder = () => mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'uxv-same-'));
+  const folder = () => mkdtempSync(join(tmpdir(), 'uxv-same-'));
   const write = (dir: string, files: Record<string, string>) => {
     for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, `${name}.png`), body);
     return dir;

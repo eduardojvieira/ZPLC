@@ -227,9 +227,7 @@ export function Specimens() {
           size="sm"
           footer={<Button onClick={() => setDialogOpen(false)}>Done</Button>}
         >
-          <div style={{ padding: '12px 16px' }}>
-            <TextField label="Name" defaultValue="MainTask" />
-          </div>
+          <TextField label="Name" defaultValue="MainTask" />
         </Dialog>
         <DialogSurface
           modal={false}
@@ -246,7 +244,7 @@ export function Specimens() {
             </>
           }
         >
-          <p style={{ padding: '12px 16px', margin: 0 }}>Two files had changes that were not saved.</p>
+          <p style={{ margin: 0 }}>Two files had changes that were not saved.</p>
         </DialogSurface>
       </Specimen>
       <Specimen name="Alert dialog">
@@ -285,7 +283,7 @@ export function Specimens() {
             </>
           }
         >
-          <p style={{ padding: '12px 16px', margin: 0 }}>Focus starts on Keep editing, so Enter never discards by accident.</p>
+          <p style={{ margin: 0 }}>Focus starts on Keep editing, so Enter never discards by accident.</p>
         </DialogSurface>
       </Specimen>
       <Specimen name="Badge">

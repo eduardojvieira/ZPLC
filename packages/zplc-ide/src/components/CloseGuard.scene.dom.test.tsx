@@ -96,7 +96,7 @@ describe('an unsaved scene and the project close (FLW-005)', () => {
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
-    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await view.user.click(button(dom.t('closeGuard.save.close')));
     await dom.settle();
     expect(written).toEqual(['A:Probe floor.scene.json']);
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
@@ -108,7 +108,7 @@ describe('an unsaved scene and the project close (FLW-005)', () => {
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
-    await view.user.click(button(dom.t('closeProject.discard')));
+    await view.user.click(button(dom.t('closeGuard.discard.close')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
     expect(useIDEStore.getState().hasUnsavedChanges()).toBe(false);
@@ -145,7 +145,7 @@ describe('an unsaved scene and the project close (FLW-005)', () => {
     closeProjectCommand();
     await dom.settle();
     expect(useNavigatorRequests.getState().closing).toBe(true);
-    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await view.user.click(button(dom.t('closeGuard.save.close')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
     expect(written).toEqual([]);
@@ -176,7 +176,7 @@ describe('a plant map edited outside a scene edit and the project close', () => 
     await dom.settle();
     const items = [...document.querySelectorAll('[data-unsaved-changes-dialog] li')].map((li) => li.textContent);
     expect(items).toEqual(['plant-map.json']);
-    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await view.user.click(button(dom.t('closeGuard.save.close')));
     await dom.settle();
     expect(written).toEqual(['A:plant-map.json']);
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
@@ -188,7 +188,7 @@ describe('a plant map edited outside a scene edit and the project close', () => 
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
-    await view.user.click(button(dom.t('closeProject.discard')));
+    await view.user.click(button(dom.t('closeGuard.discard.close')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(false);
     expect(written).toEqual([]);
@@ -204,7 +204,7 @@ describe('a plant map edited outside a scene edit and the project close', () => 
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
-    await view.user.click(button(dom.t('closeProject.continue')));
+    await view.user.click(button(dom.t('common.cancel')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(true);
     expect(written).toEqual([]);
@@ -517,7 +517,7 @@ describe('a save that fails keeps the close dialogs open (FLW-005)', () => {
     const view = dom.render(createElement(NavigatorDialogs));
     closeProjectCommand();
     await dom.settle();
-    await view.user.click(button(dom.t('closeProject.saveAll')));
+    await view.user.click(button(dom.t('closeGuard.save.close')));
     await dom.settle();
     expect(useIDEStore.getState().isProjectOpen).toBe(true);
     expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('disk full'))).toBe(true);

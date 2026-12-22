@@ -389,9 +389,11 @@
     font-size: var(--font-size-title);
     font-weight: var(--font-weight-strong);
   }
+  /* One left edge (UXV F-062): the header, the description, the body and the footer share the 16 px inset, so a caller's content
+     starts where the title starts. A body made of full-width bands (a toolbar, a code view) opts out with data-flush. */
   .ui-dialog-description {
     margin: 0;
-    padding: 12px 16px 0;
+    padding: 12px 16px;
     color: var(--text-secondary);
     font-size: var(--font-size-body);
   }
@@ -399,6 +401,16 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    padding: 0 16px 12px;
+  }
+  .ui-dialog-header + .ui-dialog-body {
+    padding-top: 12px;
+  }
+  .ui-dialog-body:empty {
+    display: none;
+  }
+  .ui-dialog-body[data-flush] {
+    padding: 0;
   }
   .ui-dialog-footer {
     display: flex;

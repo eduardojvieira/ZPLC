@@ -45,3 +45,37 @@ describe('the results panel in a browser (SHL-016)', () => {
     });
   }
 });
+
+/** Whether the only action of the empty Trace lies whole inside every clipping box around it, so it is seen without scrolling. */
+const stepHidden = (label: string): string[] => {
+  const button = [...document.querySelectorAll('[role="tabpanel"] button')].find((b) => b.textContent?.trim() === label);
+  if (!button) return [`no ${label} button`];
+  const at = button.getBoundingClientRect();
+  const out: string[] = [];
+  if (at.bottom > window.innerHeight + 1) out.push(`below the window at ${Math.round(at.bottom)}`);
+  for (let box = button.parentElement; box; box = box.parentElement) {
+    if (getComputedStyle(box).overflowY === 'visible') continue;
+    const edge = box.getBoundingClientRect();
+    if (at.bottom > edge.bottom + 1 || at.top < edge.top - 1) out.push(`cut by ${box.tagName} at ${Math.round(edge.bottom)}`);
+  }
+  return out;
+};
+
+describe('the empty Trace in a browser (UXV F-081)', () => {
+  for (const [width, height, locale, label] of [
+    [1024, 768, 'es', 'Avanzar un ciclo'],
+    [1024, 768, 'en', 'Step one cycle'],
+    [1440, 900, 'en', 'Step one cycle'],
+  ] as const)
+    test(`the Step one cycle action of the empty Trace is in view at ${width} by ${height} in ${locale}`, async () => {
+      const app = await browserApp();
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await app.open({ name: 'main.st', language: 'ST', content: ST }, locale);
+      await app.eval(
+        `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false, ` +
+          `activeConsoleTab: 'trace' }))`,
+      );
+      await app.until('the empty Trace', `document.querySelector('[role="tabpanel"] button') !== null`);
+      expect(await app.eval<string[]>(`(${stepHidden.toString()})(${JSON.stringify(label)})`)).toEqual([]);
+    });
+});

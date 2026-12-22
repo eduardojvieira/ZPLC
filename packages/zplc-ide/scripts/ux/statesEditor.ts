@@ -46,8 +46,8 @@ const opening = (key: string) => {
   const cut = (locale: 'en' | 'es') => translate(locale, key).split('{')[0]!.trim();
   return `(document.documentElement.lang.startsWith('es') ? ${js(cut('es'))} : ${js(cut('en'))})`;
 };
-/** The element is there, in the window and in every box that clips it, as markerOf of capture.ts reads it (shownAt of routes.ts). */
-const shown = (selector: string) => shownAt(`document.querySelector(${js(selector)})`);
+/** The element is there and can be seen (shownAt of routes.ts). */
+const shown = (selector: string, onTop = true) => shownAt(`document.querySelector(${js(selector)})`, onTop);
 
 /** The session of the simulation launch, started by the route (F-066) and running: a pause before it is resumed. */
 const RUNNING = page(
@@ -254,9 +254,10 @@ export const EDITOR_ROUTES: Route[] = [
           `useIDEStore.getState().toggleBreakpoint(file.id, line);`,
       )}); if (stopped !== 'ran') return stopped; ` +
         `[...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.includes('MotorPlant.st'))?.click(); ` +
-        `return (await until(() => ${shown('.monaco-editor .current-line-highlight')}, 10000)) ? 'ran' : 'the paused line is not shown';`,
+        `return (await until(() => ${shown('.monaco-editor .current-line-highlight', false)}, 10000)) ? 'ran' : 'the paused line is not ` +
+        `shown';`,
     ),
-    marker: `${shown('.monaco-editor .current-line-highlight')} && ${shown('.monaco-editor [class*="breakpoint-glyph"]')}`,
+    marker: `${shown('.monaco-editor .current-line-highlight', false)} && ${shown('.monaco-editor [class*="breakpoint-glyph"]')}`,
     after: page(`await (${STOP}); ${LESSON_FILE} useIDEStore.getState().clearBreakpoints(file.id);`),
   },
   // Blinky (one task) on the shared workbench: the breakpoint button of its first rung; execution stops at the rung
@@ -284,7 +285,7 @@ export const EDITOR_ROUTES: Route[] = [
         `'{ visibility: visible !important; }'; ` +
         `if (!(await until(() => document.querySelector('.react-flow [data-signal]'), 15000))) return 'no value on the diagram'; ${STEADY}`,
     ),
-    marker: shown('.react-flow [data-signal]'),
+    marker: shown('.react-flow [data-signal]', false),
     after: page(`document.getElementById('uxv-fixed-values')?.remove();`),
   },
   // the test that passes, run alone from its row; then every test, one of which fails
@@ -360,7 +361,7 @@ export const EDITOR_ROUTES: Route[] = [
     launch: 'unsaved',
     open: 'src/main.st',
     script: TYPE_ERROR,
-    marker: shown('.monaco-editor .squiggly-error'),
+    marker: shown('.monaco-editor .squiggly-error', false),
   },
   {
     surface: 'results.problems',

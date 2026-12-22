@@ -63,7 +63,7 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
 | 2 | Rehearsal of C: dispatch `release.yml` with `version` 2.1.0, `rehearsal` ticked, on the branch at C | owner | the run is green; it lists the pending captures in its summary (`--allow-pending`, `release.yml:96`) and publishes nothing (`scripts/release/resolve-release.ts:6-7`, `:63`); the installers are the `release-bundle-*-preview` artifacts (`release.yml:1190`, `:1319`, `:1456`) |
 | 3 | RCN-002: the journeys on the rehearsal installers, Linux under xvfb and Windows | agent | the journey report of each installer, no failure |
 | 4 | UXV-009, the final pass (guard e): whole in development on the exact sources of C, and every step of journeys 1, 3, 4 and 5, en and es, captured and measured (UXV-004) on the rehearsal installers of Windows, macOS and Linux, each compared with the same step in development | agent, the owner reads the sheets and checks the plant view on macOS by hand | the sheets and every difference between installer and development, each explained as a finding; a blocker gives a new C and the plan starts again at step 1 (RCN-005) |
-| 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C; what is signed says, surface by surface, whether it was seen on an installer, and on which systems, or only in development (D-34, S-24) |
+| 5 | D-34, the signature: the five journeys of D-30 on the rehearsal installers, Linux and Windows, one walk in each language, with the sheets of step 4 | owner | the owner signs C; what is signed says, surface by surface, whether it was seen on an installer, and on which systems, or only in development (D-34, S-24), and the verification limits of section 7 |
 | 6 | The capture run from a clean checkout of C (guard b) | agent | `bun run docs:screenshots` (the default run, which writes the manifest's `commit` and `productVersion`) and every capture command of precondition 2, en and es, light and dark where the page shows both; `manifest.json` names C with `worktreeClean: true` and records the version of C |
 | 7 | Make D: each marker removed or swapped for its picture line; `bun tools/docs/capture-screenshots.ts --check` (no `--allow-pending`) and `bun run check:docs` pass; one `docs:` commit on C, pushed | agent | D is pushed and written into the logbook |
 | 8 | Guards a and b: `bun tools/ci/release/check-cut.ts --candidate <C> --docs <D>` | agent, then owner | it prints `git diff --name-status C D` and `cut: D differs from C only in captures`, exit 0. Any `refused:` line stops the cut |
@@ -181,3 +181,79 @@ A published tag never moves. The path:
    `master` as usual, and 2.1.1 is cut from it with this same plan: C' with version 2.1.1, its rehearsal, UXV-009 on
    what the fix touches, the captures again from C' (they must show 2.1.1), D', the tag `v2.1.1`. The CHANGELOG of
    2.1.1 says that 2.1.0 was tagged and not published.
+
+## 7. Verification limits
+
+What the owner signs at step 5 (D-34) includes this list: the states of `screens.md` that no capture produces, so
+they were seen neither on an installer nor in development. Owner decision of 2026-12-06 (logbook L1411, item 2): what
+remains is a limit of the verification, written in what is signed.
+
+Source: `statesNotProduced` of the newest merged run, `.cache/claude-ux-review/uxv-2026-12-06-77a381522/manifest.json`
+(58 surfaces, 149 states), minus the 30 states that the two open branches now capture:
+`origin/uxv/xr02-states-editor` (run `states-editor-ba6db35e0`) and `origin/uxv/xr02-states-learn-plant` (runs
+`states-learn-plant-3078d63a3` and `states-learn-plant-dedda69dc-checking`, which adds `secondary.guide` checking).
+The reasons are those the runs record (`stateReasons`), else those of `stateReason` in
+`packages/zplc-ide/scripts/ux/routes.ts`; "not routed yet" means the capture tool has no safe route to the state.
+Assumption: the two branches merge before the signature; if one does not, its states return to this list.
+
+**119 states on 55 surfaces.** Not in the count: `editor.controller` and `shell.toast`, not shown in 2.1 (`screens.md`,
+"Not shown in 2.1"), and `activity.learn` a module expanded, listed in `screens.md` on 2026-12-06 with a capture route
+that no merged run has taken yet.
+
+| Surface | States not produced: reason |
+|---|---|
+| `shell.welcome` | a recent project that is gone, preferences shown: not routed yet |
+| `shell.commandBar` | compiled, busy, disabled: not routed yet; hardware connected: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `shell.activityRail` | one view active, primary sidebar hidden: not routed yet |
+| `shell.status` | error: not routed yet; hardware connected: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `shell.statusDetails` | error, hidden: not routed yet |
+| `shell.notifications` | empty: draws nothing |
+| `shell.updateNotice` | hidden: draws nothing; error: an answer that could not be had shows nothing (REL-021) |
+| `shell.recovery` | hidden: draws nothing |
+| `shell.boundaryBadge` | hardware: needs a board, which a capture never touches (AGENTS.md rule 8); replay: not routed yet |
+| `activity.project` | empty, full, declarations, library folder, renaming: not routed yet |
+| `activity.search` | full: not routed yet |
+| `activity.tests` | no project, empty, running, cancelled: not routed yet |
+| `activity.tests.interlocks` | covered, uncovered, error: not routed yet |
+| `activity.plant.group` | no scene, add a plant: not routed yet |
+| `activity.learn` | lesson in the Guide, failed assertion, grade unavailable: not routed yet |
+| `secondary.guide` | no lesson: not routed yet |
+| `secondary.inspector` | empty, an element, online values: not routed yet |
+| `secondary.assistant` | loading, waiting for the provider: not routed yet |
+| `results.output` | empty, full, error: not routed yet |
+| `results.problems` | warnings, full: not routed yet |
+| `results.tests` | running, cancelled: not routed yet |
+| `results.trace` | stopped at a breakpoint: a breakpoint in the native simulator is not routed yet; full: not routed yet |
+| `results.watch` | empty, prepared: not routed yet |
+| `results.terminal` | connected, error: not routed yet |
+| `editor.il` | modified, online values: not routed yet; breakpoint: a breakpoint in the native simulator is not routed yet |
+| `editor.ld` | empty, selection: not routed yet; forced: forcing a value is not routed yet (the native simulator would allow it) |
+| `editor.fbd` | empty, selection: not routed yet; forced: forcing a value is not routed yet (the native simulator would allow it); breakpoint: a breakpoint in the native simulator is not routed yet |
+| `editor.sfc` | empty, active step: not routed yet; forced: forcing a value is not routed yet (the native simulator would allow it); breakpoint: a breakpoint in the native simulator is not routed yet |
+| `editor.fbInstance` | live values: not routed yet |
+| `editor.config.tasks` | empty, invalid value: not routed yet |
+| `editor.config.io` | empty: not routed yet; a channel the board does not have: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `editor.config.plantMap` | empty (no plant), unbound signal, type mismatch: not routed yet |
+| `editor.config.network` | invalid value: not routed yet; disabled by the board: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `editor.config.communication` | invalid value: not routed yet; disabled by the board: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `editor.config.target` | firmware building, firmware error: needs a board, which a capture never touches (AGENTS.md rule 8) |
+| `editor.settings` | invalid value: not routed yet |
+| `editor.preferences` | assistant section, changed: not routed yet |
+| `editor.learn` | progress, offline: not routed yet |
+| `editor.changes` | a difference, saved: not routed yet |
+| `editor.plant` | loading, no runtime: not routed yet |
+| `learn.tryIt` | running, switch on: not routed yet |
+| `learn.exercise` | checking, passed, failed assertion: not routed yet |
+| `learn.result` | passed, grade unavailable: not routed yet |
+| `learn.boardTrack` | wiring, waiting for the learner: not routed yet |
+| `learn.lab` | live, paused, fault: not routed yet |
+| `plant.operate` | running: not routed yet; operated from the keyboard: not routed yet |
+| `plant.chooser` | a scene chosen: not routed yet |
+| `plant.editor` | empty: not routed yet |
+| `plant.live` | replay: not routed yet |
+| `plant.faceplate` | offline: not routed yet |
+| `dialog.palette` | results, no result, disabled commands: not routed yet |
+| `dialog.newProject` | from an example, invalid name: not routed yet |
+| `dialog.explorer` | invalid name, confirm delete: not routed yet |
+| `dialog.generatedCode` | assembly: not routed yet |
+| `dialog.deploy` | deploying: not routed yet |

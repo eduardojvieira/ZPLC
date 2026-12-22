@@ -148,7 +148,7 @@ export function Console({ debugController }: ConsoleProps) {
               {count}
             </Badge>
           ),
-          ariaLabel: t('console.tab.unseenOutput', { count }),
+          ariaLabel: tn('console.tab.unseenOutput', count),
         }
       : {};
   const tabs: ConsoleTabFace[] = [
@@ -161,7 +161,7 @@ export function Console({ debugController }: ConsoleProps) {
       count: unseenTab(unseen.problems).count,
       ariaLabel:
         t('console.tab.problemsAria', { summary: problemSummary }) +
-        (unseen.problems ? `, ${t('console.tab.unseen', { count: unseen.problems })}` : ''),
+        (unseen.problems ? `, ${tn('console.tab.unseen', unseen.problems)}` : ''),
     },
     {
       id: 'tests',
@@ -304,7 +304,11 @@ export function Console({ debugController }: ConsoleProps) {
               {nativeTrace.length === 0 ? (
                 <CommandEmptyState
                   title={t('panel.trace.empty.title')}
-                  description={t('panel.trace.empty.description')}
+                  description={t('panel.trace.empty.description', {
+                    step: t('toolbar.step.label'),
+                    run: t('command.debug.run'),
+                    pause: t('command.debug.pause'),
+                  })}
                   actions={['debug.step', 'online.connect']}
                   region="trace"
                 />

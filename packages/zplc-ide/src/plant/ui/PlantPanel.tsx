@@ -112,6 +112,10 @@ function Schematic({ scene }: { scene: PlantSceneFile }) {
           strokeWidth={2}
         />
       ))}
+      {model.labels.map(
+        ({ leader }, index) =>
+          leader && <line key={`leader:${index}`} {...leader} stroke="currentColor" strokeWidth={1} strokeDasharray="3 2" />,
+      )}
       {model.labels.map((label) => (
         <text
           key={`${label.x}:${label.y}:${label.text}`}

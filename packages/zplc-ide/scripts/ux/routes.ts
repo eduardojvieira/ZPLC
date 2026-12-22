@@ -95,22 +95,6 @@ export const page = (body: string): string =>
 const present = (selector: string) => `Boolean(document.querySelector(${js(selector)}))`;
 
 /**
- * A page expression, true when the element of `element` (an expression) shows: at least 40 px of each side (or all of a smaller side)
- * lies inside the window and inside every box that clips it (overflow auto, scroll, hidden or clip), so a row its scrolling box hides
- * does not pass (F-092). With `onTop`, the middle of the part that shows must also be the element itself, not a panel over it.
- */
-export const shownAt = (element: string, onTop = false): string =>
-  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
-  `let l = Math.max(b.left, 0), r = Math.min(b.right, innerWidth), t = Math.max(b.top, 0), d = Math.min(b.bottom, innerHeight); ` +
-  `for (const box of (${clippersOf.toString()})(e)) { if (box === e) continue; const c = box.getBoundingClientRect(); ` +
-  `l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); d = Math.min(d, c.bottom); } ` +
-  `if (!(b.width > 0 && b.height > 0 && r - l >= Math.min(b.width, 40) && d - t >= Math.min(b.height, 40))) return false; ` +
-  (onTop
-    ? `const hit = document.elementFromPoint((l + r) / 2, (t + d) / 2); return Boolean(hit) && (e === hit || e.contains(hit)); `
-    : `return true; `) +
-  `})()`;
-
-/**
  * A statement of a page script: scrolls `element` (an expression) into view inside each scrolling box above it (overflow auto or
  * scroll), innermost first, then waits a frame. scrollIntoView would scroll the window and the shell's overflow-hidden boxes too, and
  * the command bar would slide out of the picture; those are never moved here.
@@ -128,6 +112,26 @@ export const reveal = (element: string, block = 'center', inline = 'nearest'): s
   `from < top || to - from > end - top ? from - top : to > end ? to - end : 0; ` +
   `if (y) box.scrollTop += d; else box.scrollLeft += d; } } ` +
   `await new Promise((r) => requestAnimationFrame(() => r(true))); })(${element}, ${js(block)}, ${js(inline)});`;
+
+/**
+ * True when at least 40 px of each side (or all of a smaller side) of the element can be seen: inside the window and inside every
+ * ancestor below body that does not overflow visibly. With `onTop`, the element at the centre of that visible part is the element
+ * itself or its descendant; false for an element that is painted under another layer or takes no pointer events.
+ */
+export const shownAt = (element: string, onTop = true): string =>
+  `(() => { const e = ${element}; if (!e) return false; const b = e.getBoundingClientRect(); ` +
+  `let left = Math.max(b.left, 0), top = Math.max(b.top, 0), right = Math.min(b.right, innerWidth), bottom = Math.min(b.bottom, ` +
+  `innerHeight); ` +
+  `for (const box of (${clippersOf.toString()})(e)) { if (box === e) continue; ` +
+  `const c = box.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); ` +
+  `right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); } ` +
+  `if (!(b.width > 0 && b.height > 0 && right - left >= Math.min(b.width, 40) && bottom - top >= Math.min(b.height, 40))) return false; ` +
+  `${
+    onTop
+      ? `const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2); return Boolean(hit) && (e === hit || ` +
+        `e.contains(hit));`
+      : 'return true;'
+  } })()`;
 
 /**
  * Runs in the native simulator only: compile and Run, each refused unless the run target is the simulation; the connection the
@@ -513,7 +517,7 @@ export const COVERED: Record<string, string> = {
 };
 /** Why a state of screens.md is not produced, for the states no route reaches. */
 export function stateReason(surface: string, state: string): string {
-  if (/hardware|board|firmware|channel the board/i.test(state)) return 'needs a board, which a capture never touches (AGENTS.md rule 8)';
+  if (/hardware|\bboard\b|firmware/i.test(state)) return 'needs a board, which a capture never touches (AGENTS.md rule 8)';
   if (/forced|force/i.test(state)) return 'forcing a value is not routed yet (the native simulator would allow it)';
   if (/breakpoint|stopped at/i.test(state)) return 'a breakpoint in the native simulator is not routed yet';
   if (/^(hidden|empty)$/.test(state) && /notifications|updateNotice|recovery/.test(surface)) return 'draws nothing';
