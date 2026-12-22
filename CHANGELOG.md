@@ -24,6 +24,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### What changed for you
 
+- In the Project view, a project name that does not fit beside the buttons now takes a line of its own and wraps between
+  words, instead of being cut in the middle of a word.
 - A lesson no longer opens with an empty Learn sidebar beside the editor: the primary sidebar is hidden while the lesson is
   open on the Learn activity, so the program and the plant get its width; the activity rail still opens it, and it comes
   back when you leave the lesson. A sidebar shown again after it was hidden opens at the width it had, not at its minimum.
