@@ -1,7 +1,8 @@
 // The one step runner of the gate (tools/ci/gate.ts) and the capture pass (tools/ci/uxv-pass.ts), SR-01: steps run in the
 // foreground, in order; the first that fails stops the list and is named with the end of its output.
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -51,6 +52,22 @@ function expectedFailure({ journey, failure }: { journey: string; failure: strin
   return output.split('\n').find((line) => line.startsWith(`  FAILED ${journey}: `) && line.includes(failure));
 }
 
+/**
+ * Kills every process that inherited the mark: what a timed out step started, however deep and in whatever process group.
+ * Not `timeout(1)`: it moves the step out of the terminal's process group, and Ctrl-C would leave it running.
+ * ponytail: Linux only, like the gate; a process that rewrites its environment is missed, a cgroup would hold it.
+ */
+function killMarked(mark: string) {
+  for (const pid of existsSync('/proc') ? readdirSync('/proc') : []) {
+    try {
+      if (/^\d+$/.test(pid) && readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(mark))
+        process.kill(Number(pid), 'SIGKILL');
+    } catch {
+      // gone, or another user's
+    }
+  }
+}
+
 function attempt(step: Step, log: string): { why?: string; note?: string } {
   const env = { ...process.env, ...step.env };
   if (step.freshHome) {
@@ -58,6 +75,8 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
     env.ZPLC_PERSIST_ROOT = mkdtempSync(join(tmpdir(), 'zplc-persist-'));
   }
   const [program, ...args] = step.command;
+  const mark = randomUUID();
+  env.ZPLC_STEP_RUN = mark;
   const fd = openSync(log, 'w');
   const run = spawnSync(program!, args, {
     cwd: step.cwd,
@@ -72,8 +91,11 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
     const line = expectedFailure(step.excepted, output);
     if (line) return { note: `P3 EXCEPTION: ${step.name} failed as expected (${step.excepted.reason}): ${line.trim()}` };
   }
+  const timedOut = (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT';
+  if (timedOut) killMarked(`ZPLC_STEP_RUN=${mark}`);
   let why: string | undefined;
-  if (run.error) why = run.error.message;
+  if (timedOut) why = `timed out after ${(step.timeoutMs ?? TIMEOUT_MS) / 1000}s`;
+  else if (run.error) why = run.error.message;
   else if (run.status !== 0) why = `exit ${run.status ?? run.signal}`;
   else if (step.requirePass && (!/^PASS /m.test(output) || /^FAIL /m.test(output))) why = 'no PASS line, or a FAIL line';
   else if (step.produces && !existsSync(step.produces)) why = `no ${step.produces}`;

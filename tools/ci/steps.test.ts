@@ -74,6 +74,23 @@ describe('runSteps', () => {
     expect(missing.ok ? '' : missing.message).toContain('zplc-no-such-program');
   });
 
+  it.skipIf(process.platform !== 'linux')('leaves no process of a step that ran out of time, not even a detached one', async () => {
+    const pidFile = join(root, 'grandchild.pid');
+    const sleep = `process.on('SIGTERM', () => {}); setTimeout(() => {}, 30000)`;
+    const code =
+      `const child = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(sleep)}], ` +
+      `{ detached: true, stdio: 'ignore' }); require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(child.pid)); ` +
+      sleep;
+    const result = runSteps([step(trailFile('tree'), 'hang', code, { timeoutMs: 1500 })], () => {});
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    const alive = () => existsSync(`/proc/${pid}`) && !readFileSync(`/proc/${pid}/stat`, 'utf8').includes(') Z ');
+    for (let wait = 0; wait < 40 && alive(); wait += 1) await Bun.sleep(50);
+    const survived = alive();
+    if (survived) process.kill(pid, 'SIGKILL');
+    expect(survived).toBe(false);
+    expect(result.ok ? '' : result.message).toContain('timed out');
+  });
+
   it('excepts a journey only for its exact name and its expected failure', () => {
     const excepted = { journey: '21 Close: asks', reason: 'r', failure: 'timed out' };
     const run = (lines: string[], exit = 1, extra: Partial<Step> = {}) => {
