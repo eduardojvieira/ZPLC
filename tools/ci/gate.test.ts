@@ -142,6 +142,14 @@ describe('gate: the plan is checked before any git command', () => {
     writeFileSync(join(nowhere, 'packages/zplc-ide/src/a.test.ts'), '');
     refused(plan({ ideTests: ['src', 'srcc'] }), 'srcc');
     refused(plan({ ideTests: ['src/a.test.ts', 'src/generated'] }), 'src/generated');
+    writeFileSync(join(nowhere, 'packages/zplc-ide/src/generated/index.json'), '');
+    refused(plan({ ideTests: ['src/a.test.ts', 'src/generated'] }), 'src/generated');
+  });
+
+  it('refuses an ideTests path that is not in normal form', () => {
+    mkdirSync(join(nowhere, 'packages/zplc-ide/src'), { recursive: true });
+    writeFileSync(join(nowhere, 'packages/zplc-ide/src/a.test.ts'), '');
+    for (const path of ['./src', 'src//', 'src/../src', '../zplc-ide/src', '.', '/src']) refused(plan({ ideTests: [path] }), 'normal form');
   });
 
   it('refuses a P3 exception without reason or failure text, or for a journey that does not run', () => {
@@ -431,6 +439,110 @@ describe('gate', () => {
     expect(originHead(repo.origin, 'work')).toBe(branch);
   });
 
+  const SECRET_LINE = `${'pass' + 'word'} = "abcdefgh1234"\n`;
+
+  it('finds a secret in a binary or -diff file and whatever the git display settings, in the tree and in the history', () => {
+    type Repo = ReturnType<typeof fixture>;
+    const hide: Array<[string, (repo: Repo) => string]> = [
+      ['NUL byte', () => `\0\n${SECRET_LINE}`],
+      [
+        '-diff',
+        ({ entry }) => {
+          commit(entry.worktree, '.gitattributes', '*.md -diff\n');
+          return SECRET_LINE;
+        },
+      ],
+      [
+        'colour',
+        ({ integration }) => {
+          git(integration, 'config', 'color.ui', 'always');
+          return SECRET_LINE;
+        },
+      ],
+    ];
+    const missed: string[] = [];
+    for (const [name, prepare] of hide) {
+      // published already, so only the scan of the tree can see it
+      const tree = fixture('work');
+      commit(tree.entry.worktree, 'config.md', prepare(tree));
+      git(tree.entry.worktree, 'push', '-q', 'origin', 'work');
+      // removed again, so only the scan of the history can
+      const history = fixture('work');
+      commit(history.entry.worktree, 'config.md', prepare(history));
+      git(history.entry.worktree, 'rm', '-q', 'config.md');
+      git(history.entry.worktree, 'commit', '-q', '-m', 'remove');
+      for (const [scan, repo] of Object.entries({ tree, history })) {
+        const result = gate(repo.plan, green, quiet);
+        if (result.ok || result.step !== 'work: secret scan') missed.push(`${name}, ${scan}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it('finds a secret that only a merge commit of the branch added', () => {
+    const repo = fixture('work');
+    const { worktree } = repo.entry;
+    git(worktree, 'switch', '-q', '-c', 'side');
+    commit(worktree, 'side.md', 'side');
+    git(worktree, 'switch', '-q', 'work');
+    git(worktree, 'merge', '-q', '--no-ff', '--no-commit', 'side');
+    commit(worktree, 'config.md', SECRET_LINE);
+    commit(worktree, 'config.md', 'none\n');
+    expect(gate(repo.plan, green, quiet)).toMatchObject({ ok: false, step: 'work: secret scan' });
+  });
+
+  it('does not stop on a removed secret that origin already holds, in the branch or in the base', () => {
+    const branch = fixture('work');
+    commit(branch.entry.worktree, 'config.md', SECRET_LINE);
+    git(branch.entry.worktree, 'push', '-q', 'origin', 'work');
+    commit(branch.entry.worktree, 'config.md', 'none\n');
+    expect(gate(branch.plan, green, quiet)).toEqual({ ok: true });
+    const base = fixture('work');
+    commit(base.integration, 'config.md', SECRET_LINE);
+    commit(base.integration, 'config.md', 'none\n');
+    git(base.integration, 'push', '-q', 'origin', BASE);
+    expect(gate(base.plan, green, quiet)).toEqual({ ok: true });
+  });
+
+  it('publishes the inspected commit, not one added to the branch meanwhile', () => {
+    const repo = fixture('work');
+    commit(repo.entry.worktree, 'more.md', 'more');
+    const inspected = head(repo.entry.worktree);
+    const path = process.env.PATH;
+    const bin = join(repo.dir, 'bin');
+    mkdirSync(bin);
+    // a git that adds a commit to the branch just before the first push
+    const real = Bun.which('git')!;
+    shell(
+      join(bin, 'git'),
+      `[ "$1" = push ] && mkdir '${bin}/late' 2>/dev/null && '${real}' commit -q --allow-empty -m late\nexec '${real}' "$@"`,
+    );
+    process.env.PATH = `${bin}:${path}`;
+    try {
+      gate(repo.plan, green, quiet);
+    } finally {
+      process.env.PATH = path;
+    }
+    expect(git(repo.entry.worktree, 'log', '-1', '--format=%s')).toBe('late');
+    expect(originHead(repo.origin, 'work')).toBe(inspected);
+  });
+
+  it('stops when the premerge took away the last test of an ideTests path', () => {
+    const repo = fixture('work');
+    commit(repo.integration, 'packages/zplc-ide/src/core/a.test.ts', 'x');
+    commit(repo.integration, 'packages/zplc-ide/src/core/a.ts', 'x');
+    git(repo.integration, 'push', '-q', 'origin', BASE);
+    git(repo.entry.worktree, 'merge', '-q', BASE);
+    git(repo.integration, 'rm', '-q', 'packages/zplc-ide/src/core/a.test.ts');
+    git(repo.integration, 'commit', '-q', '-m', 'remove the test');
+    git(repo.integration, 'push', '-q', 'origin', BASE);
+    commit(repo.entry.worktree, 'packages/zplc-ide/src/core/a.ts', 'y');
+    repo.entry.ideTests = ['src/core'];
+    const result = gate(repo.plan, green, quiet);
+    expect(result).toMatchObject({ ok: false, step: 'work: coverage' });
+    expect(message(result)).toContain('src/core');
+  });
+
   it('takes a changed IDE path only under a selected ideTests path', () => {
     const run = (path: string, ideTests: string[]) => {
       const repo = fixture('work');
@@ -439,12 +551,16 @@ describe('gate', () => {
       repo.entry.ideTests = ideTests;
       return gate(repo.plan, green, quiet);
     };
-    for (const path of ['packages/zplc-ide/src/ui/panel.ts', 'packages/zplc-ide/src/core2/a.ts']) {
+    for (const path of [
+      'packages/zplc-ide/src/ui/panel.ts',
+      'packages/zplc-ide/src/core2/a.ts',
+      'packages/zplc-ide/lessons/one/reading.en.md',
+    ]) {
       const result = run(path, ['src/core']);
       expect(result).toMatchObject({ ok: false, step: 'work: coverage' });
       expect(message(result)).toContain(path);
     }
-    expect(run('packages/zplc-ide/src/core/b.ts', ['./src/core/'])).toEqual({ ok: true });
+    expect(run('packages/zplc-ide/src/core/b.ts', ['src/core/'])).toEqual({ ok: true });
     expect(run('packages/zplc-ide/src/ui/panel.ts', [])).toEqual({ ok: true });
   });
 

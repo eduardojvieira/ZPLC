@@ -23,8 +23,8 @@
 // finish.md P3, a journey that fails the same way on the integration head without the branch: add to the entry
 //   "p3": [{ "journey": "<full name, as in journeys>", "reason": "<what is known>", "failure": "<expected text>" }]
 // The gate proves it: before the checks it builds the integration worktree, at the head being merged into, and runs the
-// journey there; it must fail with that text in the first line of its failure. On the branch it still runs, and only that
-// same failure does not stop the run.
+// journey there; it must fail with that text in the first line of its failure (the journey's name does not count). On the
+// branch it still runs, and only the same first line does not stop the run; times, ports and temporary folders may differ.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
@@ -51,10 +51,13 @@ const PROTECTED = /(^|\/)(master|main|gh-pages|zplc-2\.0-candidate|feat\/plant-s
 // a short local name: no refspec syntax, no option, no remote-tracking or full ref spelling
 const BRANCH = /^(?!(refs|remotes|origin|heads)\/|HEAD$)[A-Za-z0-9][\w./-]*$/;
 
-/** A test file, or a folder with one below it. */
-const holdsTest = (path: string) =>
-  existsSync(path) &&
-  (statSync(path).isDirectory() ? (readdirSync(path, { recursive: true }) as string[]) : [path]).some((file) => /\.test\.tsx?$/.test(file));
+/** Whether an "ideTests" path of the worktree is a test file, or a folder with one below it. */
+function holdsTest(worktree: string, test: string): boolean {
+  const path = join(worktree, 'packages', 'zplc-ide', test);
+  if (!existsSync(path)) return false;
+  const files = statSync(path).isDirectory() ? (readdirSync(path, { recursive: true }) as string[]) : [path];
+  return files.some((file) => /\.test\.tsx?$/.test(file));
+}
 
 /** What is wrong with the plan, or nothing. */
 function planProblem(plan: unknown): string | undefined {
@@ -86,9 +89,11 @@ function planProblem(plan: unknown): string | undefined {
     if (!texts(ideTests)) return wrong('"ideTests" must be a list of paths');
     if (!texts(journeys)) return wrong('"journeys" must be a list of names');
     // bun takes a path that matches nothing as a filter and stays green when another one matches
-    for (const path of (ideTests ?? []) as string[])
-      if (!holdsTest(join(worktree as string, 'packages', 'zplc-ide', path)))
-        return wrong(`"ideTests" path "${path}" does not exist or holds no test`);
+    for (const path of (ideTests ?? []) as string[]) {
+      if (posix.normalize(path) !== path || /^(\.\.?(\/|$)|\/)/.test(path))
+        return wrong(`"ideTests" path "${path}" is not a relative path in normal form`);
+      if (!holdsTest(worktree as string, path)) return wrong(`"ideTests" path "${path}" does not exist or holds no test`);
+    }
     if (p3 !== undefined && !Array.isArray(p3)) return wrong('"p3" must be a list');
     for (const exception of (p3 ?? []) as unknown[]) {
       if (!object(exception)) return wrong('an entry of "p3" is not an object');
@@ -174,7 +179,7 @@ export function repoChecks(entry: Entry, integration?: string): Step[] {
 const COVERED = [
   /^tools\/(ci|docs)\/(?!.*\.py$)/,
   /^(docs|specs|\.github)\//,
-  /\.md$/,
+  /^(?!packages\/).*\.md$/,
   /^scripts\/[^/]+\.mjs$/,
   /^([^/]+\.json|bun\.lock|\.[^/]+)$/,
 ];
@@ -271,6 +276,8 @@ function premerge(step: string, entry: Entry, base: string) {
   }
 }
 
+// every line of every file, binary or marked -diff too, and no colour code before the "+"
+const PLAIN = ['--text', '--no-color'];
 const SECRET = /^\+.*(api[_-]?key|secret|password|token)\s*[:=]\s*["'][^"']{8,}/im;
 
 type Checks = (entry: Entry, integration: string) => Step[];
@@ -312,6 +319,9 @@ function gateOne(plan: Plan, entry: Entry, checks: Checks, log: (line: string) =
   premerge(at('premerge'), entry, base);
   const checked = must(at('premerge'), worktree, 'rev-parse', 'HEAD');
 
+  // the plan was checked before the merge, which may have taken the tests away
+  const empty = (entry.ideTests ?? []).filter((path) => !holdsTest(worktree, path));
+  if (empty.length > 0) throw new Stop(at('coverage'), `after the premerge these "ideTests" paths hold no test:\n${empty.join('\n')}`);
   const paths = must(at('coverage'), worktree, 'diff', '--name-only', '--no-renames', target, checked).split('\n').filter(Boolean);
   const uncovered = paths.filter((path) => !isCovered(path, entry));
   if (uncovered.length > 0)
@@ -319,10 +329,10 @@ function gateOne(plan: Plan, entry: Entry, checks: Checks, log: (line: string) =
       at('coverage'),
       `no step of the gate tests these changed paths (see "ideTests" and "compiler" in tools/ci/gate.ts):\n${uncovered.join('\n')}`,
     );
-  if (SECRET.test(must(at('secret scan'), worktree, 'diff', target, checked)))
+  if (SECRET.test(must(at('secret scan'), worktree, 'diff', ...PLAIN, target, checked)))
     throw new Stop(at('secret scan'), `an added line of ${target}..${checked} looks like a key, password or token`);
   // the push publishes every commit, so a secret that a later one removed counts too
-  const unpublished = ['log', '-p', '--cc', '--format=', checked, '--not', `origin/${branch}`, target];
+  const unpublished = ['log', '-p', '--cc', ...PLAIN, '--format=', checked, '--not', `origin/${branch}`, target];
   if (SECRET.test(must(at('secret scan'), worktree, ...unpublished)))
     throw new Stop(at('secret scan'), `a commit that origin does not have adds what looks like a key, password or token`);
   must(at('premerge push'), worktree, 'push', '-q', 'origin', `${checked}:refs/heads/${branch}`);

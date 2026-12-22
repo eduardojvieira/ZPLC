@@ -1,7 +1,7 @@
 // SR-01: the pass runs its steps in order and stops at the first that fails.
 import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { runSteps, type Step } from './steps';
@@ -19,6 +19,8 @@ const step = (trail: string, name: string, code = '', extra: Partial<Step> = {})
   ...extra,
 });
 const trailFile = (name: string) => join(root, `${name}.trail`);
+/** What the journey runner prints right after the results. */
+const table = '\nJourney             Example           Result        Known gap / notes';
 
 describe('runSteps', () => {
   it('runs in order and stops at the first failed step, with its message', () => {
@@ -113,24 +115,64 @@ describe('runSteps', () => {
       const code = `console.log(${JSON.stringify(text)}); process.exit(${exit})`;
       return runSteps([step(trailFile('must'), 'x', code, { requirePass: true, excepted, mustFail: true })], () => {});
     };
-    expect(run('FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: it timed out', 1)).toEqual({ ok: true });
+    expect(run(`FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: it timed out\n${table}`, 1)).toEqual({ ok: true });
     const passed = run('PASS         J 1 (blinky, 3.1s)', 0);
     expect(passed).toMatchObject({ ok: false });
     expect(passed.ok ? '' : passed.message).toContain('P3');
-    expect(run('FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: other', 1)).toMatchObject({ ok: false });
+    expect(run(`FAIL         J 1 (blinky, 3.1s)\n  FAILED J 1: other\n${table}`, 1)).toMatchObject({ ok: false });
+  });
+
+  it('excepts on the branch only the failure the integration head has', () => {
+    const run = (failure: string, head: string | undefined, branch: string, before = '', after = '') => {
+      const excepted = { journey: '21 Close: asks', reason: 'r', failure };
+      const failing = (name: string, why: string, mustFail: boolean, extra = ['', '']) => {
+        const text = `${extra[0]}FAIL         21 Close: asks (blinky, 3.1s)\n  FAILED 21 Close: asks: ${why}\n${extra[1]}${table}`;
+        return step(trailFile('same'), name, `console.log(${JSON.stringify(text)}); process.exit(1)`, { excepted, mustFail });
+      };
+      const steps = [failing('branch', branch, false, [before, after])];
+      if (head !== undefined) steps.unshift(failing('head', head, true));
+      return runSteps(steps, () => {});
+    };
+    const wait = 'Timed out waiting for the dialog';
+    expect(run('dialog', wait, wait)).toEqual({ ok: true });
+    // the name of the journey is not its failure
+    expect(run('asks', wait, wait)).toMatchObject({ ok: false, step: 'head' });
+    const other = run('Timed out', wait, 'Timed out waiting for the editor');
+    expect(other).toMatchObject({ ok: false, step: 'branch' });
+    expect(other.ok ? '' : other.message).toContain(`integration head: ${wait}\n  here:             Timed out waiting for the editor`);
+    // nothing to compare with
+    expect(run('dialog', undefined, wait)).toMatchObject({ ok: false });
+    // what differs between two runs of one failure
+    const varies = (ms: number, port: number, folder: string) =>
+      `no dialog after ${ms} ms at http://127.0.0.1:${port}/ in ${tmpdir()}/zplc-journeys-${folder}/project`;
+    expect(run('dialog', varies(812, 3581, 'aB3dE9'), varies(1204.5, 41233, 'Zz81qP'))).toEqual({ ok: true });
+    expect(run('dialog', 'dialog: expected 3, got 4', 'dialog: expected 3, got 5')).toMatchObject({ ok: false, step: 'branch' });
+    // an error nobody caught, before the failure or after it
+    const uncaught = 'error: boom\n      at stop (/repo/scripts/run-journeys.ts:10:3)\n';
+    expect(run('dialog', wait, wait, '  slow wait 900 ms: the dialog\n')).toEqual({ ok: true });
+    expect(run('dialog', wait, wait, uncaught)).toMatchObject({ ok: false, step: 'branch' });
+    expect(run('dialog', wait, wait, '', uncaught)).toMatchObject({ ok: false, step: 'branch' });
+    expect(run('dialog', wait, wait, '', 'boom\n')).toMatchObject({ ok: false, step: 'branch' });
   });
 
   it('excepts a journey only for its exact name and its expected failure', () => {
     const excepted = { journey: '21 Close: asks', reason: 'r', failure: 'timed out' };
-    const run = (lines: string[], exit = 1, extra: Partial<Step> = {}) => {
-      const code = `console.log(${JSON.stringify(lines.join('\n'))}); process.exit(${exit})`;
-      const log: string[] = [];
-      const result = runSteps([step(trailFile('p3'), 'x', code, { requirePass: true, excepted, ...extra })], (line) => log.push(line));
-      return { ok: result.ok, log: log.join('\n') };
-    };
     const fail = (name: string) => `FAIL         ${name} (blinky, 3.1s)`;
     const detail = (name: string, why: string) => `  FAILED ${name}: ${why}`;
     const same = [fail(excepted.journey), detail(excepted.journey, 'the dialog timed out')];
+    const run = (lines: string[], exit = 1, extra: Partial<Step> = {}) => {
+      const code = (text: string[], status: number) =>
+        `console.log(${JSON.stringify([...text, table].join('\n'))}); process.exit(${status})`;
+      const log: string[] = [];
+      const result = runSteps(
+        [
+          step(trailFile('p3'), 'head', code(same, 1), { excepted, mustFail: true }),
+          step(trailFile('p3'), 'x', code(lines, exit), { requirePass: true, excepted, ...extra }),
+        ],
+        (line) => log.push(line),
+      );
+      return { ok: result.ok, log: log.join('\n') };
+    };
     const expected = run(same);
     expect(expected.ok).toBe(true);
     expect(expected.log).toContain('P3 EXCEPTION');
@@ -141,6 +183,18 @@ describe('runSteps', () => {
     expect(run(['NOT-POSSIBLE 21 Close: asks (blinky, 0.0s)', ...same]).ok).toBe(false);
     expect(run(same, 137).ok).toBe(false);
     expect(run(same, 1, { command: ['zplc-no-such-program'] }).ok).toBe(false);
+  });
+
+  it('keeps the mark of an outer run, so its timeout also kills the steps of a nested one', () => {
+    const code = `process.exit(process.env.ZPLC_STEP_RUN.includes('outer-mark') ? 0 : 1)`;
+    const own = process.env.ZPLC_STEP_RUN;
+    process.env.ZPLC_STEP_RUN = 'outer-mark';
+    try {
+      expect(runSteps([step(trailFile('nested'), 'nested', code)], () => {})).toEqual({ ok: true });
+    } finally {
+      if (own === undefined) delete process.env.ZPLC_STEP_RUN;
+      else process.env.ZPLC_STEP_RUN = own;
+    }
   });
 
   it('gives a step a HOME of its own when it asks for one', () => {

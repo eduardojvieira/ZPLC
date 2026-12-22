@@ -19,7 +19,8 @@ export interface Step {
   requirePass?: boolean;
   /**
    * finish.md P3: the one failure the journey runner may report: exit 1, a single FAIL line for exactly this journey, and
-   * `failure` in the first line of its detail. Anything else still fails the step.
+   * `failure` in the first line of its detail, which must also be the one its `mustFail` step gave earlier in the list.
+   * Anything else still fails the step.
    */
   excepted?: { journey: string; reason: string; failure: string };
   /** Only the excepted failure is good, a pass is not: the run on the integration head that backs a P3 exception. */
@@ -46,13 +47,27 @@ export const xvfb = (...command: string[]) => [
   ...command,
 ];
 
-/** The detail line of the excepted failure, when that is the only thing the journey run reports. */
+/** The first line of the excepted failure, without the journey's name, when that is the only thing the run reports. */
 function expectedFailure({ journey, failure }: { journey: string; failure: string }, output: string): string | undefined {
   const name = journey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const results = output.match(/^(FAIL|NOT-POSSIBLE) .*$/gm) ?? [];
   if (results.length !== 1 || !new RegExp(`^FAIL +${name} \\([^(),]*, [\\d.]+s\\)$`).test(results[0]!)) return undefined;
-  return output.split('\n').find((line) => line.startsWith(`  FAILED ${journey}: `) && line.includes(failure));
+  // the runner prints the failure and then its table: anything between them, or a stack before them, is an error nobody caught
+  const table = output.search(/^\nJourney +Example +Result /m);
+  const before = output.slice(0, Math.max(table, 0)).trimEnd();
+  const prefix = `  FAILED ${journey}: `;
+  const line = before.slice(before.lastIndexOf('\n') + 1);
+  if (!line.startsWith(prefix) || /^\s+at .+:\d+:\d+\)?$/m.test(before)) return undefined;
+  const detail = line.slice(prefix.length);
+  return detail.includes(failure) ? detail : undefined;
 }
+
+/** A failure without what differs between two runs of it: temporary folders, ports and times. Any other number counts. */
+const steady = (detail: string) =>
+  detail
+    .replaceAll(new RegExp(`${tmpdir()}/[^/\\s'"]+`, 'g'), '<tmp>')
+    .replace(/\b(localhost|127\.0\.0\.1):\d+/g, '$1:<port>')
+    .replace(/\b\d+(\.\d+)? ?(ms|s|seconds)\b/g, '<time>');
 
 /**
  * Kills every process that inherited the mark: what a timed out step started, however deep and in whatever process group.
@@ -67,7 +82,7 @@ function killMarked(mark: string) {
     found = false;
     for (const pid of readdirSync('/proc')) {
       try {
-        if (!/^\d+$/.test(pid) || !readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').includes(mark)) continue;
+        if (!/^\d+$/.test(pid) || !readFileSync(`/proc/${pid}/environ`, 'utf8').includes(mark)) continue;
         found = true;
         process.kill(Number(pid), 'SIGKILL');
       } catch {
@@ -77,7 +92,8 @@ function killMarked(mark: string) {
   }
 }
 
-function attempt(step: Step, log: string): { why?: string; note?: string } {
+/** `heads` holds, per journey, the failure its `mustFail` step gave. */
+function attempt(step: Step, log: string, heads: Map<string, string>): { why?: string; note?: string } {
   const env = { ...process.env, ...step.env };
   if (step.freshHome) {
     env.HOME = mkdtempSync(join(tmpdir(), 'zplc-home-'));
@@ -85,7 +101,8 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
   }
   const [program, ...args] = step.command;
   const mark = randomUUID();
-  env.ZPLC_STEP_RUN = mark;
+  // the marks of the runs around this one stay, so their timeout reaches its steps too
+  env.ZPLC_STEP_RUN = `${process.env.ZPLC_STEP_RUN ?? ''} ${mark}`;
   const fd = openSync(log, 'w');
   const run = spawnSync(program!, args, {
     cwd: step.cwd,
@@ -96,14 +113,22 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
   });
   closeSync(fd);
   const output = readFileSync(log, 'utf8');
+  let differs: string | undefined;
   if (step.excepted && !run.error && run.status === 1) {
-    const line = expectedFailure(step.excepted, output);
-    if (line) return { note: `P3 EXCEPTION: ${step.name} failed as expected (${step.excepted.reason}): ${line.trim()}` };
+    const { journey, reason } = step.excepted;
+    const failed = expectedFailure(step.excepted, output);
+    if (failed !== undefined && step.mustFail) heads.set(journey, failed);
+    const head = heads.get(journey);
+    if (failed !== undefined && head !== undefined && steady(failed) === steady(head))
+      return { note: `P3 EXCEPTION: ${step.name} failed as expected (${reason}): ${failed}` };
+    if (failed !== undefined)
+      differs = `not the failure of the integration head\n  integration head: ${head ?? '(not run)'}\n  here:             ${failed}`;
   }
   const timedOut = (run.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT';
-  if (timedOut) killMarked(`ZPLC_STEP_RUN=${mark}`);
+  if (timedOut) killMarked(mark);
   let why: string | undefined;
-  if (timedOut) why = `timed out after ${(step.timeoutMs ?? TIMEOUT_MS) / 1000}s`;
+  if (differs) why = differs;
+  else if (timedOut) why = `timed out after ${(step.timeoutMs ?? TIMEOUT_MS) / 1000}s`;
   else if (run.error) why = run.error.message;
   else if (run.status !== 0) why = `exit ${run.status ?? run.signal}`;
   else if (step.mustFail) why = 'it does not fail here, so the P3 exception does not hold: take it out of the plan';
@@ -114,11 +139,12 @@ function attempt(step: Step, log: string): { why?: string; note?: string } {
 
 export function runSteps(steps: Step[], log: (line: string) => void = console.log): Outcome {
   const logs = mkdtempSync(join(tmpdir(), 'zplc-steps-'));
+  const heads = new Map<string, string>();
   for (const [index, step] of steps.entries()) {
     const started = Date.now();
     let message: string | undefined;
     for (let round = 0; round < (step.attempts ?? 1); round += 1) {
-      const { why, note } = attempt(step, join(logs, `${index}-${round}.log`));
+      const { why, note } = attempt(step, join(logs, `${index}-${round}.log`), heads);
       if (note) log(note);
       message = why;
       if (!message) break;

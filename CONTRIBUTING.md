@@ -228,7 +228,8 @@ Maintainer tools, Linux only (they need `xvfb-run` and `cmake`):
 - `bun run gate <plan.json>` takes each branch of the plan in order: it merges the integration branch into it in the
   branch's worktree and runs the checks there. Only when they are green it builds the merge commit, pushes it, confirms
   that `origin` holds it, and then fast-forwards the integration worktree; a refused push leaves that worktree as it was.
-  The first failed step stops the run. The plan format is at the top of `tools/ci/gate.ts`.
+  The first failed step stops the run. An entry with a `p3` exception also installs, builds and runs that journey in the
+  integration worktree. The plan format is at the top of `tools/ci/gate.ts`.
 - `bun run pass:uxv --worktree <integration worktree> --review <folder>` runs the capture pass into a new folder and
   stops at the first step that fails. The review folder must be inside a `.cache` folder. Run it alone on the machine.
 
