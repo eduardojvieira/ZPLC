@@ -123,7 +123,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 ### El entorno de trabajo
 
 - Las pestañas bajo el editor son menos. Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las
-  ejecuta; la revisión de un cambio es un documento; la pestaña del laboratorio es el documento de la planta; la pestaña del
+  ejecuta; la revisión de un cambio y la planta son documentos del área del editor; la pestaña del
   agente es el **Asistente**, en la barra lateral derecha; y Terminal aparece para una placa.
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y

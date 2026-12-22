@@ -114,7 +114,7 @@ repository.
 ### The workbench
 
 - The tabs under the editor are fewer. The interlocks are in the **Tests** activity, which lists the tests and runs them;
-  the review of a change is a document; the Lab tab is the plant document; the Agent tab is the **Assistant**, in the right
+  the review of a change and the plant are documents of the editor area; the Agent tab is the **Assistant**, in the right
   sidebar; and Terminal shows for a board.
 - **Go back** and **Go forward** return to the places you visited (`Alt+Left` and `Alt+Right`; `Ctrl+-` and
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups, and the navigator creates programs, blocks and
