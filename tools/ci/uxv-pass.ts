@@ -101,7 +101,7 @@ if (import.meta.main) {
   const result = runSteps([
     ...captures,
     run('merge', 'merge:uxv', '--out', out, ...captures.map((step) => join(runs, step.name))),
-    { ...run('index', 'index:uxv', 'add-run', out, '--type', values.type), warnOnly: true },
+    run('index', 'index:uxv', 'add-run', out, '--type', values.type),
     ...(values.previous
       ? [
           {
