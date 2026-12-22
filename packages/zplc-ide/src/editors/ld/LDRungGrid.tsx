@@ -362,7 +362,16 @@ export default function LDRungGrid({
           const y = PADDING + rowIdx * CELL_HEIGHT + WIRE_Y;
 
           wires.push(
-            <line key={`wire-${rowIdx}-${colIdx}`} x1={x1} y1={y} x2={x2} y2={y} stroke={COLORS.wire} strokeWidth={STROKE_WIDTH} />,
+            <line
+              key={`wire-${rowIdx}-${colIdx}`}
+              x1={x1}
+              y1={y}
+              x2={x2}
+              y2={y}
+              stroke={COLORS.wire}
+              strokeWidth={STROKE_WIDTH}
+              data-wire={`cell:${rowIdx},${colIdx}`}
+            />,
           );
         }
       });
@@ -431,7 +440,15 @@ export default function LDRungGrid({
             return (
               <g key={`rail-wires-${rowIdx}`}>
                 {/* Left rail to first cell */}
-                <line x1={RAIL_WIDTH / 2 + 10} y1={y} x2={gridOffsetX} y2={y} stroke={COLORS.wire} strokeWidth={STROKE_WIDTH} />
+                <line
+                  x1={RAIL_WIDTH / 2 + 10}
+                  y1={y}
+                  x2={gridOffsetX}
+                  y2={y}
+                  stroke={COLORS.wire}
+                  strokeWidth={STROKE_WIDTH}
+                  data-wire="rail-left"
+                />
                 {/* Last cell to right rail */}
                 <line
                   x1={gridOffsetX + gridWidth}
@@ -440,6 +457,7 @@ export default function LDRungGrid({
                   y2={y}
                   stroke={COLORS.wire}
                   strokeWidth={STROKE_WIDTH}
+                  data-wire="rail-right"
                 />
               </g>
             );

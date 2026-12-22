@@ -217,10 +217,10 @@ function ContactSymbol({ type, variable, selected, energized, valueDisplay, valu
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={boxX} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line x1={0} y1={WIRE_Y} x2={boxX} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
 
       {/* Right wire segment */}
-      <line x1={boxX + boxWidth} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line x1={boxX + boxWidth} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="out" />
 
       {/* Contact box (vertical lines) */}
       <line x1={boxX} y1={boxY} x2={boxX} y2={boxY + boxHeight} stroke={strokeColor} strokeWidth={STROKE_WIDTH} />
@@ -315,10 +315,10 @@ function CoilSymbol({ type, variable, selected, energized, valueDisplay, valueTo
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={centerX - radius} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line x1={0} y1={WIRE_Y} x2={centerX - radius} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
 
       {/* Right wire segment */}
-      <line x1={centerX + radius} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line x1={centerX + radius} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="out" />
 
       {/* Coil circle (parentheses shape) */}
       <ellipse cx={centerX} cy={centerY} rx={radius} ry={radius - 2} fill="none" stroke={strokeColor} strokeWidth={STROKE_WIDTH} />
@@ -400,10 +400,18 @@ function FBSymbol({ fbType, instance, selected, energized, debugValues, projectB
   return (
     <g>
       {/* Left wire segment */}
-      <line x1={0} y1={WIRE_Y} x2={FB_BOX_X} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line x1={0} y1={WIRE_Y} x2={FB_BOX_X} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} data-wire="in" />
 
       {/* Right wire segment */}
-      <line x1={FB_BOX_X + FB_BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={wire.color} strokeWidth={wire.width} />
+      <line
+        x1={FB_BOX_X + FB_BOX_WIDTH}
+        y1={WIRE_Y}
+        x2={CELL_WIDTH}
+        y2={WIRE_Y}
+        stroke={wire.color}
+        strokeWidth={wire.width}
+        data-wire="out"
+      />
 
       {/* FB box */}
       <rect

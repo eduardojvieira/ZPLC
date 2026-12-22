@@ -35,7 +35,16 @@ export function PowerRail({ side, x, height, rows }: PowerRailProps) {
 
       {/* Connection stubs to each row */}
       {wireConnections.map((wy, i) => (
-        <line key={i} x1={x} y1={wy} x2={side === 'left' ? x + 10 : x - 10} y2={wy} stroke={COLORS.wire} strokeWidth={STROKE_WIDTH} />
+        <line
+          key={i}
+          x1={x}
+          y1={wy}
+          x2={side === 'left' ? x + 10 : x - 10}
+          y2={wy}
+          stroke={COLORS.wire}
+          strokeWidth={STROKE_WIDTH}
+          data-wire={`rail-${side}${i === 0 ? '' : `:${i}`}`}
+        />
       ))}
     </g>
   );
@@ -121,6 +130,7 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
       stubs.push(
         <line
           key={`start-stub-${row}`}
+          data-wire={`branch:${branch.id}:open:${row}`}
           x1={startX}
           y1={y}
           x2={startX + 8} // Small horizontal connection
@@ -136,6 +146,7 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
       stubs.push(
         <line
           key={`end-stub-${row}`}
+          data-wire={`branch:${branch.id}:close:${row}`}
           x1={endX - 8}
           y1={y}
           x2={endX}
@@ -157,10 +168,19 @@ export function BranchConnector({ branch, gridOffsetX, readOnly, onDelete }: Bra
         y2={startY2}
         stroke={isHovered ? COLORS.selected : COLORS.wire}
         strokeWidth={STROKE_WIDTH}
+        data-wire={`branch:${branch.id}:open`}
       />
 
       {/* Right vertical rail */}
-      <line x1={endX} y1={endY1} x2={endX} y2={endY2} stroke={isHovered ? COLORS.selected : COLORS.wire} strokeWidth={STROKE_WIDTH} />
+      <line
+        x1={endX}
+        y1={endY1}
+        x2={endX}
+        y2={endY2}
+        stroke={isHovered ? COLORS.selected : COLORS.wire}
+        strokeWidth={STROKE_WIDTH}
+        data-wire={`branch:${branch.id}:close`}
+      />
 
       {/* Connection stubs */}
       {stubs}
