@@ -247,7 +247,6 @@ export function DebugWatchPanel({
     const currentRow = variables.find((entry) => entry.path === cell.path);
     const action = resolveWatchCommitAction(currentRow?.result.forceEntry?.state, hasActiveSerialSession);
     if (!canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))) return;
-    setForceChangeError(null);
     try {
       if (action === WATCH_COMMIT_ACTION.UPDATE_FORCE) {
         if (!toggleForceValue) return;
@@ -265,6 +264,8 @@ export function DebugWatchPanel({
   const handleWritePrepared = async () => {
     const entries = [...prepared.values()];
     setPrepared(new Map());
+    // once for the whole group: a write that works must not hide that an earlier one failed
+    setForceChangeError(null);
     for (const entry of entries) await commitValue(entry, entry.value);
   };
 
@@ -285,6 +286,7 @@ export function DebugWatchPanel({
         setEditing(null);
         return;
       }
+      setForceChangeError(null);
       await commitValue(editing, coerced);
       setEditing(null);
     } else if (e.key === 'Escape') {

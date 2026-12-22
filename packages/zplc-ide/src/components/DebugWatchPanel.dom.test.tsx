@@ -113,6 +113,33 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     }
   });
 
+  it('still says that a prepared write failed after the next one is written', async () => {
+    const at = (addr: number) => ({ addr, type: 'BOOL', region: 'IPI', size: 1, bitOffset: 0, tags: {} });
+    prepare({
+      mode: 'simulate',
+      watchVariables: ['One', 'Two'],
+      liveValues: new Map([
+        ['One', false],
+        ['Two', false],
+      ]),
+      debugMap: { pou: { Motor: { type: 'PROGRAM', entryPoint: 0, vars: { One: at(0), Two: at(1) }, sourceMap: [], breakpoints: [] } } },
+    });
+    const written: number[] = [];
+    const setValue = (address: number) => {
+      written.push(address);
+      return address === 0 ? Promise.reject(new Error('no answer')) : Promise.resolve();
+    };
+    const { user } = dom.render(<DebugWatchPanel setValue={setValue} />);
+    for (const name of ['One', 'Two']) {
+      const row = dom.screen.getByRole('cell', { name }).closest('tr')!;
+      await user.dblClick(row.querySelectorAll('td')[1]!.querySelector('span') ?? row.querySelectorAll('td')[1]!);
+      await user.keyboard('1{Shift>}{Enter}{/Shift}');
+    }
+    await user.click(dom.screen.getByRole('button', { name: dom.t('panel.watch.prepared.write') }));
+    await dom.waitFor(() => expect(written).toEqual([0, 1]));
+    expect(await dom.screen.findByText(dom.t('panel.watch.forceChangeUnconfirmed'))).toBeTruthy();
+  });
+
   it('the format choice is a named select', async () => {
     prepare({ watchVariables: ['A'] });
     const { user } = dom.render(<DebugWatchPanel />);
