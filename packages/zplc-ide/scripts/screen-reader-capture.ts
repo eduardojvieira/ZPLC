@@ -808,7 +808,7 @@ async function withSession(
         `stored.settings ?? stored; target.language ` +
         `= ${JSON.stringify(lang)}; target.unlockAllLessons = ${unlockAll}; localStorage.setItem(key, JSON.stringify(stored)); })()`,
     );
-    await launched.app.cdp.command('Page.reload');
+    await launched.app.reload();
     await launched.app.until(
       'the Welcome screen',
       async () =>
