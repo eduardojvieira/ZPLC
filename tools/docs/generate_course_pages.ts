@@ -141,10 +141,12 @@ function plantsBody(lang: Lang): string {
   const intro: L10n = {
     en:
       'A plant is a simulated machine that a lesson connects to your program: the lesson maps the signals of the plant to the inputs ' +
-      'and outputs of its starter project. This list is generated from the lesson packages.',
+      'and outputs of its starter project. [Live plants](../plant/live-plants.md) explains how a plant runs with your program. This ' +
+      'list is generated from the lesson packages.',
     es:
       'Una planta es una máquina simulada que una lección conecta a su programa: la lección asigna las señales de la planta a las ' +
-      'entradas y salidas de su proyecto inicial. Esta lista se genera de los paquetes de lecciones.',
+      'entradas y salidas de su proyecto inicial. [Plantas en vivo](../plant/live-plants.md) explica cómo corre una planta con su ' +
+      'programa. Esta lista se genera de los paquetes de lecciones.',
   };
   const sceneIntro: L10n = {
     en:
