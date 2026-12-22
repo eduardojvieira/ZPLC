@@ -4,7 +4,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { PlantIoMode } = await import('./PlantIoMode');
-const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard } = await import('../../store/ioModeStatus');
+const { bindIoModeLink, createFakeIoModeLink, getIoModeStatus, requestFeedBoard, startIoMode, stopIoMode } = await import('../../store/ioModeStatus');
 const { useBoardPlantIo } = await import('./plantIoAdapter');
 const { createFakeBoard } = await import('../board/fakeBoard');
 const { createPlantIoController } = await import('../board/boardPlantLink');
@@ -14,6 +14,7 @@ const { listedCommands } = await import('../../commands/bus');
 const { COMMAND_LIST } = await import('../../commands/registry');
 const { usePlantEditCommands } = await import('../../commands/bind/plantEdit');
 const { listIoMap } = await import('../../runtime/ioMap');
+const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { menuCommands } = await import('../../commands/menuEntry');
 
@@ -72,7 +73,8 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
     const alert = await dom.screen.findByRole('alert');
     expect(alert.textContent).toContain('the board did not answer the entry');
-    expect(alert.textContent).toContain(dom.t('plant.ioMode.failedStaysBoard'));
+    // with no answer nobody knows whether the board entered the mode
+    expect(alert.textContent).toContain(dom.t('plant.ioMode.failedUnknownBoard'));
   });
 
   it('LNK-008 the command asks the same question and starts nothing by itself', async () => {
@@ -82,6 +84,50 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     requestFeedBoard(true);
     await dom.screen.findByRole('alertdialog');
     expect(link.calls).toEqual([]);
+  });
+});
+
+describe('the warning of a pulse the link can miss (LNK-014)', () => {
+  const warning = { sceneMs: 40, worstGapMs: 51.2, scanMs: 10 };
+  const values = { sceneMs: '40', worstGapMs: '52', scanMs: '10', neededMs: '62' };
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-014 it says the pulse, the measured time and what to do, in words (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      const link = createFakeIoModeLink();
+      unbind = bindIoModeLink(link);
+      dom.render(<PlantIoMode boardConnected />, { locale });
+      await dom.act(() => startIoMode());
+      expect(dom.screen.queryByRole('note')).toBeNull();
+      dom.act(() => link.warnPulse(warning));
+      const note = dom.screen.getByRole('note');
+      expect(note.textContent).toContain(t('plantIo.warn.pulse.title'));
+      expect(note.textContent).toContain(t('plantIo.warn.pulse', values));
+      expect(note.textContent).toContain(t('plantIo.warn.pulse.act'));
+      expect(link.calls).toEqual(['start']);
+      dom.act(() => link.warnPulse(null));
+      expect(dom.screen.queryByRole('note')).toBeNull();
+      dom.act(() => link.warnPulse(warning));
+      await dom.act(() => stopIoMode());
+      expect(dom.screen.queryByRole('note')).toBeNull();
+    });
+
+  it('LNK-014 a screen reader hears it once in each run of the mode, not on every sample', async () => {
+    resetAnnouncements();
+    const link = createFakeIoModeLink();
+    unbind = bindIoModeLink(link);
+    dom.render(<PlantIoMode boardConnected />);
+    await dom.act(() => startIoMode());
+    for (const worstGapMs of [51, 58, 64]) dom.act(() => link.warnPulse({ ...warning, worstGapMs }));
+    dom.act(() => link.warnPulse(null));
+    dom.act(() => link.warnPulse(warning));
+    expect(announcementsSnapshot().polite).toMatchObject({ seq: 1 });
+    expect(announcementsSnapshot().polite.message).toContain(dom.t('plantIo.warn.pulse.title'));
+    expect(dom.screen.getByRole('note').closest('[aria-live]')).toBeNull();
+    await dom.act(() => stopIoMode());
+    await dom.act(() => startIoMode());
+    dom.act(() => link.warnPulse(warning));
+    expect(announcementsSnapshot().polite.seq).toBe(2);
   });
 });
 
@@ -127,7 +173,7 @@ const plantMap = {
 const makeCore = () =>
   ({ stepMs: 5, signals: [], apply: () => undefined, advance: () => undefined, sense: () => ({ 'start.pressed': true }) }) as never;
 
-function rig(options: { supported?: boolean; maxSlots?: number } = {}) {
+function rig(options: { supported?: boolean; maxSlots?: number; beforeAnswer?: () => Promise<void> } = {}) {
   const board = createFakeBoard({ program: () => [true], ...options });
   const log = { controllers: 0, enters: 0 };
   const port = {
@@ -151,13 +197,18 @@ function Harness({
   core,
   idle = true,
   io = ioMap,
+  pulse,
 }: {
   deps: ReturnType<typeof rig>['deps'];
   core: never;
   idle?: boolean;
   io?: typeof ioMap;
+  pulse?: number;
 }) {
-  const { available, blocked } = useBoardPlantIo({ core, map: plantMap, ioMap: io, idle, visible: true }, deps);
+  const { available, blocked } = useBoardPlantIo(
+    { core, map: plantMap, ioMap: io, idle, visible: true, shortestPulseMs: pulse },
+    deps,
+  );
   usePlantEditCommands();
   return <PlantIoMode boardConnected={available} {...(blocked ? { blocked } : {})} />;
 }
@@ -247,6 +298,45 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
     expect(alert.textContent).toContain(dom.t('plant.ioMode.failedStaysBoard'));
     expect(r.board.state.active).toBe(false);
   });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-014 a board that answers late warns about the short pulse of the scene, and the mode goes on (${locale})`, async () => {
+      hardware();
+      const t = dom.tFor(locale);
+      const r = rig({ beforeAnswer: () => new Promise((resolve) => setTimeout(resolve, 40)) });
+      dom.patchStore(useIDEStore, {
+        projectConfig: { tasks: [{ name: 'Main', trigger: 'cyclic', interval_ms: 30, priority: 1, programs: ['Cell.st'] }] } as never,
+      });
+      const { user } = dom.render(<Harness deps={r.deps} core={makeCore()} pulse={60} />, { locale });
+      await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
+      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
+      const note = await dom.screen.findByRole('note');
+      expect(note.textContent).toContain(t('plantIo.warn.pulse.title'));
+      // the pulse of the scene, and the scan of the project's own task: 40 ms of answer and 30 ms of scan need more than 60 ms
+      expect(getIoModeStatus().pulseWarning).toMatchObject({ sceneMs: 60, scanMs: 30 });
+      const frames = r.board.state.frames;
+      await dom.waitFor(() => expect(r.board.state.frames).toBeGreaterThan(frames));
+      expect([getIoModeStatus().state, r.board.state.active, r.board.state.mirror]).toEqual(['running', true, false]);
+      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.stop') }));
+      await dom.screen.findByRole('button', { name: t('command.plant.feedBoard') });
+      expect(dom.screen.queryByRole('note')).toBeNull();
+    });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-011 when the board ends the mode, the message says that its program stopped (${locale})`, async () => {
+      hardware();
+      const t = dom.tFor(locale);
+      const r = rig();
+      const { user } = dom.render(<Harness deps={r.deps} core={makeCore()} />, { locale });
+      await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
+      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
+      await dom.screen.findByRole('checkbox', { name: t('plant.ioMode.mirror') });
+      dom.act(() => r.board.raiseExit('TIMEOUT'));
+      const alert = dom.screen.getByRole('alert');
+      expect(alert.textContent).toContain(t('plant.ioMode.failedStoppedBoard'));
+      expect(alert.textContent).not.toContain(t('plant.ioMode.failedStaysBoard'));
+      expect(alert.textContent).not.toContain('..');
+    });
 
   it('LNK-009 the mode stops when the board disconnects, when the plant changes and when the panel closes (app close)', async () => {
     for (const how of ['disconnect', 'project change', 'close'] as const) {

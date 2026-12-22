@@ -285,6 +285,31 @@ describe('board plant link', () => {
     await fine.controller.stop();
   });
 
+  it('LNK-014 the pulse warning does not flicker: it stays while the gap moves around the limit and goes when the link stays fast', async () => {
+    // one slow answer in every 250 (the window holds 200): without a hold the warning would go and come back every time
+    const rtt = Array.from({ length: 1400 }, (_, i) => (i > 0 && i < 800 && i % 250 === 0 ? 40 : 8));
+    const { board, controller } = setup({ rtt, pulse: 50 });
+    const seen: boolean[] = [];
+    controller.subscribe(() => controller.snapshot().phase === 'active' && seen.push(controller.snapshot().pulseWarning !== undefined));
+    await controller.start();
+    await until(() => board.received.length >= 1390, 'frames');
+    const changes = seen.filter((shown, i) => i > 0 && shown !== seen[i - 1]).length;
+    expect({ first: seen[0], changes, last: seen.at(-1) }).toEqual({ first: false, changes: 2, last: false });
+    await controller.stop();
+  });
+
+  it('LNK-014 there is no pulse warning before a gap is measured, nor after the mode ends', async () => {
+    const { board, controller } = setup({ rtt: [8, 40, 8], pulse: 5 });
+    const early: unknown[] = [];
+    controller.subscribe(() => controller.snapshot().frames < 2 && early.push(controller.snapshot().pulseWarning));
+    await controller.start();
+    await until(() => board.received.length >= 4, 'frames');
+    expect(controller.snapshot().pulseWarning).toBeDefined();
+    expect(early.every((warning) => warning === undefined)).toBe(true);
+    board.raiseExit('LINK_LOST');
+    expect(controller.snapshot().pulseWarning).toBeUndefined();
+  });
+
   it('unsupported firmware: phase unsupported with the reason in both languages and no frame is ever sent', async () => {
     const { board, controller } = setup({ supported: false });
     await controller.start();

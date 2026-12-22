@@ -8,7 +8,7 @@ import { createFakeBoard, type FakeBoardOptions } from '../board/fakeBoard';
 import { stubProjectLoader } from '../../test/dom';
 
 await stubProjectLoader();
-const { createPlantIoAdapter } = await import('./plantIoAdapter');
+const { createPlantIoAdapter, plantScanMs } = await import('./plantIoAdapter');
 const { t } = await import('../../i18n');
 
 // One sensor and one command, enough to exercise every path of the link (LNK-007, LNK-008, LNK-010, LNK-014).
@@ -246,5 +246,70 @@ describe('plant I/O adapter: the M6 controller behind the shell link (PLS-008, L
     await started;
     expect(board.state.active).toBe(false);
     expect(adapter.state).toBe('off');
+  });
+
+  it('LNK-014 the pulse warning of the link reaches the shell while the mode runs, and goes with it', async () => {
+    const board = createFakeBoard({ program: () => [true], beforeAnswer: () => new Promise((resolve) => setTimeout(resolve, 15)) });
+    const adapter = createPlantIoAdapter(() => ({
+      link: board.port,
+      core,
+      map,
+      ioMap,
+      scanMs: 10,
+      frameMs: 5,
+      timeoutMs: 200,
+      shortestPulseMs: 20,
+    }));
+    expect(adapter.pulseWarning).toBeNull();
+    await adapter.start();
+    await until(() => adapter.pulseWarning !== null, 'the warning');
+    expect(adapter.pulseWarning).toMatchObject({ sceneMs: 20, scanMs: 10 });
+    expect(adapter.pulseWarning!.worstGapMs).toBeGreaterThan(10);
+    expect([adapter.state, board.state.active]).toEqual(['running', true]);
+    await adapter.stop();
+    expect(adapter.pulseWarning).toBeNull();
+  });
+
+  it('LNK-014 the scan of the rule is the interval of the task that reads the plant, not a fixed 10 ms', () => {
+    const task = (name: string, interval_ms: number, programs: string[], trigger: 'cyclic' | 'event' = 'cyclic') => ({
+      name,
+      trigger,
+      interval_ms,
+      priority: 1,
+      programs,
+    });
+    expect(plantScanMs(map, undefined)).toBe(10);
+    expect(plantScanMs(map, [])).toBe(10);
+    expect(plantScanMs(map, [task('Main', 100, ['main.st'])])).toBe(100);
+    expect(plantScanMs(map, [task('Fast', 20, ['Cell.st']), task('Slow', 500, ['Log.ld.json'])])).toBe(20);
+    expect(plantScanMs(map, [task('Fast', 20, ['a.st']), task('Slow', 500, ['b.st'])])).toBe(500);
+    expect(plantScanMs(map, [task('Main', 50, ['Cell.st']), task('Alarm', 900, ['Cell.st'], 'event')])).toBe(50);
+  });
+
+  it('LNK-011 what the failure left on the board: untouched when it refused, stopped once the mode ran, unknown with no answer', async () => {
+    const refused = setup({ maxSlots: 0 });
+    await refused.adapter.start().catch(() => undefined);
+    expect(refused.adapter.boardAfter).toBe('untouched');
+    const old = setup({ supported: false });
+    await old.adapter.start().catch(() => undefined);
+    expect(old.adapter.boardAfter).toBe('untouched');
+    for (const reason of ['LINK_LOST', 'TIMEOUT', 'RUN_CONTROL', 'FAULT'] as const) {
+      const ran = setup();
+      await ran.adapter.start();
+      ran.board.raiseExit(reason);
+      expect([reason, ran.adapter.state, ran.adapter.boardAfter]).toEqual([reason, 'failed', 'stopped']);
+    }
+    const board = createFakeBoard();
+    const silent = createPlantIoAdapter(() => ({
+      link: { ...board.port, enter: () => Promise.reject(new Error('no answer')) },
+      core,
+      map,
+      ioMap,
+      scanMs: 10,
+      frameMs: 5,
+      timeoutMs: 200,
+    }));
+    await silent.start().catch(() => undefined);
+    expect(silent.boardAfter).toBe('unknown');
   });
 });
