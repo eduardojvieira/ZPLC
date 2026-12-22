@@ -80,13 +80,20 @@ const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1 });
 describe('PL-01 the automatic quality of the 3D canvas', () => {
   const GPU = { webgl2: true, rendererString: 'AMD Radeon Graphics', maxTextureSize: 16384 };
   /** A canvas of 800 by 450 on a machine that draws a frame of each level in `cost` ms. */
-  const open = async (name: string, cost: Record<QualityLevel, number>, quality?: QualityLevel) => {
-    const seen = { options: [] as RendererOptions[], levels: [] as QualityLevel[], sizes: [] as number[][], failures: [] as unknown[] };
+  const open = async (name: string, cost: Record<QualityLevel, number>, quality?: QualityLevel, reducedMotion = false) => {
+    const seen = {
+      options: [] as RendererOptions[],
+      canvases: [] as unknown[],
+      levels: [] as QualityLevel[],
+      sizes: [] as number[][],
+      failures: [] as unknown[],
+    };
     const state = { level: 'low' as QualityLevel, measured: 0, p5: 60, scans: 0 };
     const snapshot = { timeMs: 0, scans: 0, parts: [], items: [], facts: {} } as PlantSnapshot;
     const fake = {
       webgl2: true,
       gpu: () => GPU,
+      viewpoint: () => ({ camera: CAMERA, fitted: false }),
       setSnapshot: () => undefined,
       setQuality: (level: QualityLevel) => {
         state.level = level;
@@ -99,8 +106,9 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
       dispose: () => undefined,
     } as unknown as PlantRenderer;
     const engine = {
-      loadRenderer: async (_canvas: unknown, _scene: unknown, options: RendererOptions) => {
+      loadRenderer: async (canvas: unknown, _scene: unknown, options: RendererOptions) => {
         seen.options.push(options);
+        seen.canvases.push(canvas);
         state.level = options.quality ?? options.initialQuality!(GPU);
         return fake;
       },
@@ -114,7 +122,7 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
         feed={feed}
         visible
         quality={chosen}
-        display={{ mode: 'light', reducedMotion: false }}
+        display={{ mode: 'light', reducedMotion }}
         label="canvas"
         timing={{ lostMs: 40, slowMs: 60, sampleMs: 20 }}
         onRenderer={() => undefined}
@@ -123,7 +131,8 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
     );
     const view = dom.render(element(quality));
     await dom.settle();
-    return { ...seen, state, choose: (next: QualityLevel | undefined) => view.rerender(element(next)) };
+    const choose = (next: QualityLevel | undefined) => view.rerender(element(next));
+    return { ...seen, state, choose, close: () => view.unmount() };
   };
   const kept = () =>
     (JSON.parse(localStorage.getItem(PLANT_QUALITY_STORAGE_KEY) ?? '{"scenes":[]}') as { scenes: { scene: string; level: string }[] })
@@ -159,9 +168,46 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
     expect(v.options[0]).toMatchObject({ quality: 'low' });
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect([v.state.measured, v.levels, kept()]).toEqual([0, [], []]);
+    // The canvas opened at low can never have antialiasing, so Automatic, which starts at high, takes a new one.
     v.choose(undefined);
     await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: 'Chosen', level: 'high' }]), { timeout: 5000 });
-    expect(v.levels).toEqual(['high']);
+    expect(v.options).toHaveLength(2);
+    expect(v.options[0]).not.toHaveProperty('viewpoint');
+    expect(v.options[1]).not.toHaveProperty('quality');
+    expect(v.options[1]).toMatchObject({ viewpoint: { camera: CAMERA, fitted: false } });
+    expect(v.canvases[1]).not.toBe(v.canvases[0]);
+    expect(document.querySelectorAll('[data-plant-canvas]')).toHaveLength(1);
+    expect(document.querySelector('[data-plant-canvas]')).toBe(v.canvases[1] as Element);
+    expect(v.levels).toEqual([]);
+  });
+
+  it('VIS-009 a level that changes by itself fades in, and with reduced motion, of the view or of the system, it does not', async () => {
+    const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
+    const was = { getContext: proto.getContext, animate: proto.animate, matchMedia: window.matchMedia };
+    let fades = 0;
+    proto.getContext = () => ({ drawImage: () => undefined });
+    proto.animate = () => ((fades += 1), { finished: Promise.resolve() });
+    const system = (reduce: boolean) =>
+      (window.matchMedia = ((query: string) => ({ matches: reduce && query.includes('reduced-motion') })) as typeof window.matchMedia);
+    try {
+      const seen: number[] = [];
+      for (const [name, reduced, asked] of [
+        ['Fades', false, false],
+        ['Still view', true, false],
+        ['Still system', false, true],
+      ] as const) {
+        fades = 0;
+        system(asked);
+        const v = await open(name, { ...FAST, high: FRAME_BUDGET_MS * 2 }, undefined, reduced);
+        await dom.waitFor(() => expect(v.levels).toEqual(['medium']), { timeout: 5000 });
+        seen.push(fades);
+        v.close();
+      }
+      expect(seen).toEqual([1, 0, 0]);
+    } finally {
+      Object.assign(proto, { getContext: was.getContext, animate: was.animate });
+      window.matchMedia = was.matchMedia;
+    }
   });
 
   it('VIS-006 too slow while running steps down a level at a time, and the schematic is offered only at low', async () => {

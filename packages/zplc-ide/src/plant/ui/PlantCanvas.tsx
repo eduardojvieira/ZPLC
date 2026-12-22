@@ -11,10 +11,11 @@ import type { PlantSceneFile, Vec3 } from '../contracts';
 import { catalogue as shippedCatalogue, type Catalogue } from '../core/catalogue';
 import { dragPlan, pointerToGround, type DragPlan } from '../editor/pointer';
 import type { SceneEditor } from '../editor/model';
+import { prefersReducedMotion } from '../../theme/motion';
 import { cameraKeyAction } from '../view/camera';
 import { applyDisplayPrefs, type DisplayPrefs, type DisplayTarget } from '../view/displayModes';
 import { qualitySettings, type QualityLevel } from '../view/quality';
-import type { PlantRenderer } from '../view/renderer';
+import type { PlantRenderer, Viewpoint } from '../view/renderer';
 import { createAutoQuality, type AutoQuality } from './autoQuality';
 import type { PlantEngine } from './loadPlantEngine';
 import { DEFAULT_TIMING, MIN_FPS, type CanvasFailure, type CanvasTiming, type SnapshotFeed } from './usePlantSession';
@@ -86,6 +87,9 @@ export function PlantCanvas(props: PlantCanvasProps) {
   const shown = hovered ?? props.focusedPart;
   const live = useRef<PlantRenderer | undefined>(undefined);
   const auto = useRef<AutoQuality | undefined>(undefined);
+  // Counted up to draw on a new canvas: what a graphics context was made with cannot change.
+  const [generation, setGeneration] = useState(0);
+  const viewpoint = useRef<Viewpoint | undefined>(undefined);
   // What the effects read without restarting the renderer.
   const visible = useRef(props.visible);
   const callbacks = useRef(props);
@@ -109,14 +113,23 @@ export function PlantCanvas(props: PlantCanvasProps) {
       flat: () => callbacks.current.display.mode === 'high-contrast',
       pixels: () => (visible.current && !document.hidden ? pixelsOf(element) : 0),
       snapshot: () => feed.latest(),
-      settle: () => fadeFrom(element),
+      settle: () => {
+        if (!callbacks.current.display.reducedMotion && !prefersReducedMotion()) fadeFrom(element);
+      },
+      reopen: () => {
+        viewpoint.current = live.current?.viewpoint?.();
+        setGeneration((n) => n + 1);
+      },
       storage: storage(),
     });
     auto.current = automatic;
+    const from = viewpoint.current;
+    viewpoint.current = undefined;
     cleanups.push(() => automatic.stop());
     void engine
       .loadRenderer(element, scene, {
         ...(quality ? { quality } : { initialQuality: automatic.initialQuality }),
+        ...(from ? { viewpoint: from } : {}),
         restoreTimeoutMs: timing.lostMs,
         signal: closed.signal,
       })
@@ -184,9 +197,9 @@ export function PlantCanvas(props: PlantCanvasProps) {
       live.current = undefined;
       callbacks.current.onRenderer(undefined);
     };
-    // The renderer is rebuilt for another scene or engine, never for a quality change (see below).
+    // The renderer is rebuilt for another scene or engine, and for a quality change only when its canvas cannot draw it (`reopen`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, scene, feed]);
+  }, [engine, scene, feed, generation]);
 
   useEffect(() => {
     if (live.current) auto.current?.chosenChanged();
@@ -212,7 +225,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [generation]);
 
   useEffect(() => {
     const renderer = live.current;
@@ -291,6 +304,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
   return (
     <div className="relative h-full min-h-64 w-full">
       <canvas
+        key={generation}
         ref={canvas}
         data-plant-canvas
         tabIndex={0}
