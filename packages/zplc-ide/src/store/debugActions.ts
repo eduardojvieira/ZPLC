@@ -58,9 +58,11 @@ export const createDebugActions: StateCreator<
         debugMap,
         debugMapRunId: debugMap ? state.compilerRunId : null,
         // a map is attached only while its build is the current one (`canCommitNativeLoad`): the files hold what was built
-        builtLadder: new Map(
-          [...state.loadedFiles.values()].filter((file) => file.language === 'LD').map((file) => [file.path, file.content] as const),
-        ),
+        builtLadder: debugMap
+          ? new Map(
+              [...state.loadedFiles.values()].filter((file) => file.language === 'LD').map((file) => [file.path, file.content] as const),
+            )
+          : undefined,
       },
     })),
 
