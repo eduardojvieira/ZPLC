@@ -72,9 +72,9 @@ A run ends with a block like this one, from `run.sh native32`:
 
 ```text
 PASS native32  zplc.core.vm_core                              1/1 cases
-PASS native32  zplc.scheduler_admission                       46/46 cases
-PASS native32  zplc.scheduler_run_control                     9/9 cases
-PASS native32  19/19 scenarios passed, 0 filtered out
+PASS native32  zplc.scheduler_admission                       52/52 cases
+PASS native32  zplc.scheduler_run_control                     13/13 cases
+PASS native32  48/48 scenarios passed, 0 filtered out
 ```
 
 To look at one scenario, open its log under the Twister output directory of the mode, or run it alone from the workspace:
@@ -214,15 +214,15 @@ Its unit tests are `tools/hil/test_hil_storage_partitions.py`. It is build-level
 
 ## Continuous integration
 
-| Job                                        | What it runs                                                                                                                                                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `host-core-sanitized`                      | The sanitized host build, then the host pass of `clang-tidy` (pinned to 23.1.3 with `pipx`, because the findings change between versions)                                                                                      |
-| `zephyr-twister`                           | `native` through its own Twister step, then `native32`, `qemu-m3` and `qemu-m0` through `run.sh`, in the same workspace; the unit tests of the report tools (`test_fwtest.py`, `test_footprint_report.py`)                     |
-| `zephyr-cross-build` (one per board)       | The size gate against `size-budget.json`, with the table written to the job summary; the Zephyr `clang-tidy` pass against the baseline of the board (the Xtensa board has no clang target and is skipped); the partition check |
-| `native-sim-twister` (nightly-quality.yml) | Twister on `native_sim/native/64`, run twice                                                                                                                                                                                   |
-| `loader-fuzz` (nightly-quality.yml)        | Fuzzes the loader verification (see the note below)                                                                                                                                                                            |
+| Job                                        | What it runs                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host-core-sanitized`                      | The sanitized host build, then the host pass of `clang-tidy` (pinned to 23.1.3 with `pipx`, because the findings change between versions)                                                                                                                                                                                                                                                                               |
+| `zephyr-twister`                           | `native` through its own Twister step, then `native32`, `qemu-m3` and `qemu-m0` through `run.sh`, in the same workspace; the application on `native_sim`, driven through its shell: the identity it reports, its framed device link and plant I/O mode (`firmware/tests/app_shell_identity`, `app_device_link` and `app_plant_link`); the unit tests of the report tools (`test_fwtest.py`, `test_footprint_report.py`) |
+| `zephyr-cross-build` (one per board)       | The size gate against `size-budget.json`, with the table written to the job summary; the Zephyr `clang-tidy` pass against the baseline of the board (the Xtensa board has no clang target and is skipped); the partition check                                                                                                                                                                                          |
+| `native-sim-twister` (nightly-quality.yml) | Twister on `native_sim/native/64`, run twice                                                                                                                                                                                                                                                                                                                                                                            |
+| `loader-fuzz` (nightly-quality.yml)        | Fuzzes the loader verification (see the note below)                                                                                                                                                                                                                                                                                                                                                                     |
 
-`test_fwtest.py` proves the size gate fails when a size is one byte over its budget. The partition step is authored in `.github/workflows/ci.yml` and has not been run in CI here; `run.sh size` runs the same check locally.
+`test_fwtest.py` proves the size gate fails when a size is one byte over its budget. `run.sh size` runs the size gate and the partition check of the cross-build job on your machine.
 
 The nightly `loader-fuzz` job of `.github/workflows/nightly-quality.yml` fuzzes the loader verification only, and no run of it is recorded yet.
 
@@ -239,8 +239,8 @@ The nightly `loader-fuzz` job of `.github/workflows/nightly-quality.yml` fuzzes 
 - `hal_gpio_policy.partial_required` and `post_shutdown` need the GPIO emulator and the LED alias of `native_sim`.
 - `scheduler_run_control` watches the physical level of output channel 0 through the same emulator and LED alias. On `qemu_cortex_m3`, which has neither, it checks the output image, the force table and the task scans only, so "outputs safe while paused" is observed on `native_sim` alone.
 - The `app` mode is not part of continuous integration yet: no job builds a board and then runs the host test.
-- The `firmware/app` baseline of the Zephyr `clang-tidy` pass is the list of findings still to fix there. It was proven against local board builds with one `clang-tidy` version. On a Linux workstation, on the Arduino Opta build only, the core and the Zephyr HAL reported nothing and `firmware/app` reported 24 findings, all within the baseline of that board. Reading them found no defect: the one `strcpy` is guarded by the length check above it, and the one `memcpy` writes a binary record. The baselines of the other boards were not measured in that run, and no hosted CI run of the pass is recorded.
-- Two integration cases in `test_vm_core.c` skip on every target, the host included, because the example binaries they load predate the CRC field. The `SKIP:` lines are in the suite log and the summary still reports a pass.
+- The `firmware/app` baseline of the Zephyr `clang-tidy` pass is the list of findings still to fix there. It was proven against local board builds with one `clang-tidy` version. On a Linux workstation, on the Arduino Opta build only, the core and the Zephyr HAL reported nothing and `firmware/app` reported 24 findings, all within the baseline of that board. Reading them found no defect: the one `strcpy` is guarded by the length check above it, and the one `memcpy` writes a binary record. The baselines of the other boards were not measured in that run; the `zephyr-cross-build` job holds each board to its own.
+- Two integration cases in `test_vm_core.c` load an example binary from the repository. They run in the host suites (`host`, `host32`) and skip in the Zephyr ones, which do not find the file. The `SKIP:` lines are in the suite log and the summary still reports a pass.
 
 ## Related pages
 

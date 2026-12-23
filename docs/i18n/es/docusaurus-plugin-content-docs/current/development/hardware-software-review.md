@@ -18,7 +18,7 @@ Los mismos escenarios están en `tools/hil/software-review/scenarios.json`. Ese 
 ## Cómo leer un escenario
 
 - **Placas** son las placas de aprendizaje `rpi_pico` y `esp32s3_devkitc`, u otras placas de `firmware/app/boards/boards.json` cuando el requisito las abarca.
-- **Código** lista los puntos de entrada como archivo y línea: la función del firmware, el HAL y el nodo del devicetree.
+- **Código** lista los puntos de entrada como archivo y línea: la función del firmware, el HAL y el nodo del devicetree. Los números de línea son los del árbol que leyeron los revisores el 2026-10-20 y han cambiado desde entonces: busque el nombre.
 - **Simulación** nombra la prueba existente, el paso del banco emulado, la ejecución en native_sim o QEMU, o la prueba en la computadora, con su comando. Los comandos que necesitan el espacio de trabajo de Zephyr usan una vista privada de él, como indica [Pruebas del firmware](./firmware-testing.md). "ninguna todavía" significa que hoy ninguna simulación cubre el escenario.
 - **Solo el silicio** es lo que queda fuera de un veredicto de software: electrónica de los pines, exactitud analógica, oscilador, desgaste de la flash, radio.
 
