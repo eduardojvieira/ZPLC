@@ -15,11 +15,15 @@ import { catalogue } from '../../core/catalogue';
 import {
   box,
   cable,
+  FACING,
   isClear,
   levellingLeg,
   piece,
   rod,
   slotted,
+  TAG,
+  tagPlate,
+  tagSize,
   type Axis,
   type ModelContext,
   type ModelFamily,
@@ -420,8 +424,9 @@ function streams(view: PartView, v: Vessel, valves: Record<Line, ValveState>, ha
     const value = view.signals[`${view.name}.${flow}`];
     return v.numeric && typeof value === 'number' ? value > 0.05 : (open ?? 0) > 0;
   };
-  // Down to the bottom at any level: in the liquid it is not seen.
-  const pieces = [piece('inlet-stream', rod(0.008, body, 'y'), [-0.3 * r, (rim + bottom) / 2, 0], 'liquid', runs('flowIn', valves.inlet))];
+  // Down to the bottom at any level: in the liquid it is not seen. On the left, where the scale of the gauge does not hide it.
+  const spout: Vec3 = [-0.47 * r, (rim + bottom) / 2, 0.42 * r];
+  const pieces = [piece('inlet-stream', rod(0.008, body, 'y'), spout, 'liquid', runs('flowIn', valves.inlet))];
   if (hasDrain) {
     const { height } = DRAIN;
     const gap = mouthOf(v);
@@ -432,6 +437,118 @@ function streams(view: PartView, v: Vessel, valves: Record<Line, ValveState>, ha
     );
   }
   return pieces;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The level gauge: a glass tube joined to the tank at its foot and at its lid, before a scale in metres (PL-23)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Its tube: how far to the right of the middle of the tank at most, how far before the front of the glass; the plate of its scale, which
+ * reaches from `left` to `right` of the tube; its numbers and its ring.
+ */
+const SIGHT = {
+  side: 0.06,
+  out: 0.036,
+  tube: 0.008,
+  fitting: 0.011,
+  plate: { out: 0.02, thick: 0.003, left: 0.018, right: 0.072 },
+  number: 0.012,
+  ring: { radius: 0.0125, height: 0.007 },
+} as const;
+
+/** How far apart the characters of a display or of a scale are, and the room of the point, for capitals of 1. */
+const [CELL, POINT] = [0.98, 0.42];
+
+/**
+ * A number in the characters of the engraved plates, its right end at `at`, read from the front. Each place has a slot for each character
+ * it has shown, so a number that changes only shows other pieces, and no shape is made again.
+ */
+function digits(id: string, text: string, at: Vec3, capital: number): Piece[] {
+  let right = at[0];
+  return [...text].reverse().map((c, place) => {
+    const width = (c === '.' ? POINT : CELL) * capital;
+    right -= width;
+    const x = right + width / 2;
+    return c === '.'
+      ? piece(`${id}-digit-${place}-point`, box([0.16 * capital, 0.16 * capital, 0.0004], 0), [x, at[1] - 0.42 * capital, at[2]], 'ink')
+      : piece(`${id}-digit-${place}-${c}`, { kind: 'text', text: c, height: capital }, [x, at[1], at[2]], 'ink');
+  });
+}
+
+/** The gauge: the liquid stands in its tube as high as in the tank, and a ring round the tube marks the exact level on the scale. */
+function gauge(view: PartView, v: Vessel): Piece[] {
+  const { r, bottom, rim, body, fraction } = v;
+  const { plate, ring } = SIGHT;
+  const x = Math.min(LEG * r - 0.029, SIGHT.side); // clear of the legs
+  const z = r + SIGHT.out;
+  const back = r + plate.out;
+  const face = back + plate.thick / 2;
+  const height = typeof view.state.heightM === 'number' ? view.state.heightM : view.pose.size[1];
+  const [low, high] = [bottom - 0.009, rim + 0.022];
+  const stay = (r + 0.006) * 0.9;
+  const [under, over] = [bottom - 0.016, rim + 0.034];
+  const nipple = (end: string, y: number, from: number): Piece =>
+    piece(`gauge-nipple-${end}`, rod(0.005, z - from, 'z'), [x, y, (z + from) / 2], 'steel');
+  return [
+    piece('gauge-tube', rod(SIGHT.tube, body + 0.012, 'y'), [x, (bottom + rim) / 2, z], 'glass'),
+    liquidColumn('gauge-liquid', v, SIGHT.tube - 0.0018, x, z),
+    collar('gauge-foot', [x, bottom - 0.015, z], 'y', SIGHT.fitting, 0.022),
+    collar('gauge-head', [x, rim + 0.023, z], 'y', SIGHT.fitting, 0.038),
+    nipple('low', under, 0.3 * r),
+    collar('gauge-boss', [x, bottom - 0.011, 0.3 * r], 'y', 0.008, 0.022),
+    nipple('high', over, 0.4 * r),
+    piece('gauge-bracket-low', box([0.02, 0.008, back - stay], 0), [x + 0.02, bottom + 0.012, (back + stay) / 2], 'steel'),
+    piece('gauge-bracket-high', box([0.02, 0.007, back - stay], 0), [x + 0.02, rim + 0.0155, (back + stay) / 2], 'steel'),
+    piece(
+      'gauge-scale',
+      box([plate.left + plate.right, high - low, plate.thick], 0.001),
+      [x + (plate.right - plate.left) / 2, (low + high) / 2, back],
+      'plate',
+    ),
+    ...Array.from({ length: GAUGE.ticks + 1 }, (_, k) => {
+      const long = k % (GAUGE.ticks / (GAUGE.labels.length - 1)) === 0;
+      const [length, thick] = long ? [0.012, 0.002] : [0.007, 0.0012];
+      return piece(
+        `gauge-tick-${k}`,
+        box([length, thick, 0.0006], 0),
+        [x + 0.0125 + length / 2, bottom + (k / GAUGE.ticks) * body, face + 0.0003],
+        'ink',
+      );
+    }),
+    ...GAUGE.labels.flatMap((f, k) =>
+      digits(`gauge-number-${k}`, (f * height).toFixed(2), [x + plate.right - 0.003, bottom + f * body, face + 0.0006], SIGHT.number),
+    ),
+    piece('gauge-ring', rod(ring.radius, ring.height, 'y'), [x, bottom + fraction * body, z], 'safety'),
+  ];
+}
+
+/** The plate with the name of the tank, on a rail between its two front legs and on one between its two back legs (PL-20). */
+function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
+  const room = bottom - floor;
+  const down = Math.min(0.052, 0.5 * room);
+  const natural = tagSize(view.name);
+  // Low legs leave room for a smaller plate.
+  const widest = (natural.width - 2 * TAG.border) * Math.min(1, room / TANK.leg);
+  return (['front', 'back'] as const).flatMap((side) => {
+    const out = side === 'front' ? 1 : -1;
+    return [
+      piece(`brace-${side}`, slotted(0.03, 0.03, 2 * LEG * r - 0.04, 'x'), [0, bottom - down, out * (LEG * r + 0.005)], 'frame'),
+      ...tagPlate(side, view.name, [0, bottom - down, out * (LEG * r + 0.02)], FACING[side], widest),
+    ];
+  });
+}
+
+/** What a tank that is too full loses: down the glass and into a pool on the floor. The ring at its rim is `overflow`. */
+function spill({ r, bottom, rim, body, floor }: Vessel, spilling: boolean): Piece[] {
+  return [
+    ...[20, 100, 160, 215, 260, 320].map((degrees, k) => {
+      const a = (degrees * Math.PI) / 180;
+      const at: Vec3 = [(r + 0.004) * Math.cos(a), (rim + bottom) / 2, (r + 0.004) * Math.sin(a)];
+      return piece(`overflow-run-${k}`, rod(0.006, body, 'y'), at, 'liquid', spilling);
+    }),
+    piece('overflow-pool', rod(r + 0.055, 0.002, 'y'), [0, floor + 0.001, 0], 'liquid', spilling),
+  ];
 }
 
 function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[] {
@@ -445,6 +562,9 @@ function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[
     ...valve('inlet', v, valves.inlet),
     ...valve('outlet', v, valves.outlet),
     ...streams(view, v, valves, room.drain),
+    ...gauge(view, v),
+    ...namePlates(view, v),
+    ...spill(v, view.state.spilling === true),
   ];
 }
 

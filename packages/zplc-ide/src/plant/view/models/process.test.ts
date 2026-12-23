@@ -554,7 +554,7 @@ describe('PL-22 PL-23 the tank tells its state', () => {
   });
 
   it('VIS-003 an open valve and a shut one differ by 1 % of the box of the tank from the opening view of its scene', async () => {
-    const cell = { w: 640, h: 360 };
+    const cell = { w: 480, h: 270 };
     const percents: number[] = [];
     for (const [id, variant] of [
       ['tank-level-control', 'numeric'],
@@ -615,7 +615,7 @@ describe('PL-22 PL-23 the tank tells its state', () => {
     for (const variant of VARIANTS) {
       const view = plantTank(0.5, flowing(variant, 1, 1));
       const before = cost(variant === 'digital' ? digital(view) : numeric(view), /^$/);
-      const after = cost(inPlant(view, variant), /-bar$|^gauge-ring$|-digit-|^level-(float|lamp)|-lamp$/);
+      const after = cost(inPlant(view, variant), /-bar$|^gauge-ring$|^(transmitter|inlet-meter|outlet-meter)-digit-|^level-(float|lamp)|-lamp$/);
       console.log(`${variant}: before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`);
       expect(after.triangles).toBeLessThan(16_000);
       expect(after.draws + after.inShadow).toBeLessThan(80);
