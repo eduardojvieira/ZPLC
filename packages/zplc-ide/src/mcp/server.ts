@@ -126,7 +126,10 @@ const WORKSPACE_CHECK_INPUT = z
 const WORKSPACE_WRITE_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check and write.'),
-    requireCompile: z.boolean().optional().describe('Refuse the write unless the project compiles; false when omitted.'),
+    requireCompile: z
+      .boolean()
+      .optional()
+      .describe('Refuse the write unless the project compiles with every program of the batch in it; false when omitted.'),
     expectedBaseSha256: z
       .record(z.string().max(512), z.string().regex(/^[0-9a-f]{64}$/))
       .refine((record) => Object.keys(record).length <= 8)
@@ -892,7 +895,11 @@ function dispatcher(
       const result = toMcpToolResult(tool, value, toolApi.finishToolExecution(executionStart, value));
       // a wrong scenarioId keeps the 2.0 evidence and execution and adds the valid ids beside them (AIX-015)
       const missing = tool === 'scenario_run' ? trace.scenarioNotFound(value, ownValue(args, 'scenarioId') as string) : undefined;
-      return missing ? asResult({ ...result.structuredContent, ...missing.structuredContent }, true) : result;
+      if (missing) return asResult({ ...result.structuredContent, ...missing.structuredContent }, true);
+      // the files a passed build left out, also when the project reports no warnings (R4-25)
+      const notCompiled =
+        tool === 'compiler_check' || tool === 'compiler_compile' ? (value as toolApi.CompilerCheckResult).notCompiled : [];
+      return notCompiled?.length && !result.isError ? asResult({ ...result.structuredContent, notCompiled }, false) : result;
     } catch (error) {
       return trace.unexpectedFailure(tool, error);
     } finally {
@@ -940,7 +947,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'compiler_check',
     {
       title: 'Check compiler',
-      description: 'Compile every program in memory: pass or fail, the code size and the located diagnostics. Use it after each edit.',
+      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },

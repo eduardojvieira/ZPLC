@@ -73,13 +73,7 @@ export async function directoryIdentity(path: string): Promise<DirectoryIdentity
   }
 }
 export function sameDirectoryIdentity(left: DirectoryIdentity, right: DirectoryIdentity | undefined): boolean {
-  return (
-    !!right &&
-    left.path === right.path &&
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.birthtimeNs === right.birthtimeNs
-  );
+  return !!right && left.path === right.path && left.dev === right.dev && left.ino === right.ino && left.birthtimeNs === right.birthtimeNs;
 }
 async function sameDirectory(identity: DirectoryIdentity): Promise<boolean> {
   return sameDirectoryIdentity(identity, await directoryIdentity(identity.path));

@@ -243,7 +243,7 @@ async function checkTogether(
   targets: Target[],
   compile: boolean,
   requireCompile: boolean,
-): Promise<Body | { compiled?: boolean; compileDiagnostics: ToolDiagnostic[] }> {
+): Promise<Body | { compiled?: boolean; compileDiagnostics: ToolDiagnostic[]; notCompiled?: ToolDiagnostic[] }> {
   const made = await materialize(workspace.root, targets);
   if ('body' in made) return made.body;
   const { copy } = made;
@@ -270,12 +270,16 @@ async function checkTogether(
     const checked = await compilerCheck(copy);
     const compileDiagnostics = checked.evidence.diagnostics.slice(0, MAX_DIAGNOSTICS);
     if (requireCompile && !checked.ok) return invalid(compileDiagnostics);
+    // a build that passes says nothing of a file it left out: only what it compiled is answered as compiled (R4-25)
+    const notCompiled = (checked.notCompiled ?? []).slice(0, MAX_DIAGNOSTICS);
+    const leftOut = (checked.notCompiled ?? []).filter((item) => item.path !== undefined && paths.has(item.path));
+    if (requireCompile && leftOut.length > 0) return invalid(leftOut);
     const scenarioPaths = targets.filter((target) => target.kind === 'scenario').map((target) => target.path);
     if (checked.ok && scenarioPaths.length > 0) {
       const bound = await scenariosCheck(copy, scenarioPaths);
       if (bound.length > 0) return invalid(bound);
     }
-    return { compiled: checked.ok, compileDiagnostics };
+    return { compiled: checked.ok && leftOut.length === 0, compileDiagnostics, ...(notCompiled.length > 0 ? { notCompiled } : {}) };
   } finally {
     await rm(copy, { recursive: true, force: true });
   }
@@ -445,6 +449,7 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     afterSha256: sha256(target.final),
     byteLength: Buffer.byteLength(target.final, 'utf8'),
   }));
+  const left = together.notCompiled ? { notCompiled: together.notCompiled } : {};
   if (!write)
     return answer({
       ok: true,
@@ -453,6 +458,7 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       ...(together.compiled === undefined ? {} : { compiled: together.compiled }),
       files,
       diagnostics: together.compileDiagnostics,
+      ...left,
     });
   // 4. the bytes a prior read saw are still there, and the workspace is the one that was checked
   for (const [path, expected] of Object.entries(args.expectedBaseSha256 ?? {})) {
@@ -480,5 +486,11 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     );
   const failure = await commit(workspace, targets);
   if (failure) return answer(failure);
-  return answer({ ok: true, written: files, compiled: together.compiled ?? false, compileDiagnostics: together.compileDiagnostics });
+  return answer({
+    ok: true,
+    written: files,
+    compiled: together.compiled ?? false,
+    compileDiagnostics: together.compileDiagnostics,
+    ...left,
+  });
 }

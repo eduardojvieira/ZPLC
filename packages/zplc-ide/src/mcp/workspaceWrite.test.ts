@@ -14,7 +14,7 @@ import { canonicalManifest } from '../ai/changeSetPrepare';
 import { formatById, type FormatId } from '../formats';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { serializeVisualDocument } from '../models/visualFileFormat';
-import { buildMcpServer, createMcpDispatcher, openMcpUserData, openMcpWorkspace, type McpWorkspace } from './server';
+import { buildMcpServer, createMcpDispatcher, openMcpUserData, openMcpWorkspace, type McpToolName, type McpWorkspace } from './server';
 import { __workspaceWriteTestHooks } from './workspaceWrite';
 
 const temporary: string[] = [];
@@ -53,12 +53,12 @@ async function project(prepare?: (root: string) => Promise<void>): Promise<{ roo
   return { root, workspace: workspace! };
 }
 
-type Call = (tool: 'workspace_check_write' | 'workspace_write' | 'project_inspect', args?: Record<string, unknown>) => Promise<Body>;
+type Call = (tool: McpToolName, args?: Record<string, unknown>) => Promise<Body>;
 type Body = Record<string, unknown> & { isError: boolean };
 function caller(workspace: McpWorkspace): Call {
   const dispatch = createMcpDispatcher(workspace);
   return async (tool, args = {}) => {
-    const result = await dispatch(tool as never, args, new AbortController().signal);
+    const result = await dispatch(tool, args, new AbortController().signal);
     expect(JSON.parse(result.content[0]!.text)).toEqual(result.structuredContent);
     return { ...result.structuredContent, isError: result.isError === true };
   };
@@ -98,7 +98,15 @@ describe('workspace_check_write: the same check, nothing written (AIX-011)', () 
       ],
     });
     expect(body.isError, JSON.stringify(body)).toBe(false);
-    expect(body).toMatchObject({ ok: true, evidenceLevel: 'host-static', dryRun: true, loadable: true, compiled: true });
+    expect(body).toMatchObject({ ok: true, evidenceLevel: 'host-static', dryRun: true, loadable: true, compiled: false });
+    // no task runs the four new programs, so the build that passed says nothing of them (R4-25)
+    expect((body.notCompiled as Array<{ path: string }>).map((item) => item.path)).toEqual([
+      'src/Cycle.sfc.json',
+      'src/Extra.st',
+      'src/Guard.fbd.json',
+      'src/Lamp.il',
+      'src/Main.st',
+    ]);
     const files = body.files as Array<Record<string, unknown>>;
     expect(files.map((file) => [file.path, file.action])).toEqual([
       ['src/Extra.st', 'create'],
@@ -251,6 +259,34 @@ describe('workspace_write writes what validates, in the stable form of the edito
     expect(loose.compiled).toBe(false);
     expect((loose.compileDiagnostics as Array<{ path?: string }>).some((item) => item.path === 'src/Main.st')).toBe(true);
     expect(await readFile(join(root, 'src/Main.st'), 'utf8')).toBe(broken);
+  });
+
+  test('compiled is true only for a program the build compiled: one that no task runs is named, and requireCompile refuses it (R4-25)', async () => {
+    const { root, workspace } = await project();
+    const call = caller(workspace);
+    const stray = { path: 'src/Bad.st', content: 'PROGRAM Bad\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n' };
+    const strict = await call('workspace_write', { files: [stray], requireCompile: true });
+    expect(strict).toMatchObject({ ok: false, error: 'MCP_VALIDATION_FAILED' });
+    expect(String(strict.cause)).toContain('no task runs it');
+    await expect(access(join(root, 'src/Bad.st'))).rejects.toThrow();
+    for (const tool of ['workspace_check_write', 'workspace_write'] as const) {
+      const loose = await call(tool, { files: [stray] });
+      expect(loose, tool).toMatchObject({ ok: true, compiled: false });
+      expect(
+        (loose.notCompiled as Array<{ path: string }>).map((item) => item.path),
+        tool,
+      ).toContain('src/Bad.st');
+    }
+    for (const tool of ['compiler_check', 'compiler_compile'] as const)
+      expect(
+        ((await call(tool)).notCompiled as Array<{ path: string }>).map((item) => item.path),
+        tool,
+      ).toContain('src/Bad.st');
+    // with a task of its own in the same batch the compiler reads it, and finds the name
+    const tasks = [...MANIFEST.tasks, { ...MANIFEST.tasks[0]!, name: 'Second', programs: ['Bad.st'] }];
+    const run = await call('workspace_check_write', { files: [stray, { path: 'zplc.json', content: compact({ ...MANIFEST, tasks }) }] });
+    expect(run).toMatchObject({ ok: true, compiled: false });
+    expect(compact(run.diagnostics)).toContain('nope');
   });
 
   test('a stale expectedBaseSha256 is MCP_WORKSPACE_CHANGED and nothing is written', async () => {

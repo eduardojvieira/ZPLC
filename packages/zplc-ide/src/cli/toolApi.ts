@@ -61,7 +61,10 @@ import {
 } from './workspace';
 
 export type CompilerSummary = { name: string; version: string; taskCount: number; codeSize: number; draftCounter: number };
-export type CompilerCheckResult = ToolResult<CompilerSummary>;
+export type CompilerCheckResult = ToolResult<CompilerSummary> & {
+  /** The files of `src` that a passed build holds no code of (R4-25), whatever warnings the project reports; non-enumerable. */
+  notCompiled?: ToolDiagnostic[];
+};
 export interface SymbolSummary {
   symbols: Array<{
     pou: string;
@@ -430,6 +433,27 @@ export async function projectValidate(root: string): Promise<ToolResult<{ name: 
     evidence: evidence('validate', 'passed'),
   };
 }
+/**
+ * The files of `src` that a build which passed holds no code of, with the reason: a program no task runs, and a file whose
+ * blocks or functions no program uses. The build reads at most their declarations, so an undeclared name in their code is not
+ * an error of it (R4-25).
+ */
+function notCompiledSources(workspace: WorkspaceProject, debugMap: DebugMap): CompilerWarning[] {
+  const built = new Set(Object.values(debugMap.pou).map((pou) => pou.sourceRef));
+  return programSources(workspace)
+    .filter((source) => !built.has(source.path))
+    .flatMap((source): CompilerWarning[] => {
+      const unit = source.language === 'ST' ? parse(source.content) : undefined;
+      const isProgram = !unit || unit.programs.length > 0;
+      // a file of types or global variables has no code: the build read all of it
+      if (!isProgram && unit.functions.length === 0 && unit.functionBlocks.length === 0) return [];
+      const reason = isProgram
+        ? 'no task runs it; name it in the programs of a task in zplc.json'
+        : 'no program uses what it declares; use it in a program that a task runs';
+      const message = `'${source.path}' is not compiled, so its code was not checked: ${reason}`;
+      return [{ code: 'SOURCE_NOT_COMPILED', message, line: 0, column: 0, sourceRef: source.path }];
+    });
+}
 type CompileOperation = 'check' | 'compile' | 'symbols-list';
 type CompileResult<Operation extends CompileOperation> = Operation extends 'symbols-list' ? SymbolsListResult : CompilerCompileResult;
 
@@ -480,17 +504,17 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     // What the build accepted that the language reference does not define: it passed, and says so (CMP-031).
     // The files of the project folder that no build reads are reported with the rest (CMP-046).
     const options = buildOptionsOf(loaded.workspace.project);
-    const notCompiled = selectWarnings(
-      loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
-        code: 'SOURCE_NOT_COMPILED',
-        message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
-        line: 0,
-        column: 0,
-        sourceRef: path,
-      })),
-      options.reportWarnings,
+    const unlisted = loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    }));
+    const notCompiled = notCompiledSources(loaded.workspace, result.debugMap);
+    const warnings = [...selectWarnings([...unlisted, ...notCompiled], options.reportWarnings), ...result.warnings].map(
+      (warning) => compilerWarningDiagnostics([warning])[0]!,
     );
-    const warnings = [...notCompiled, ...result.warnings].map((warning) => compilerWarningDiagnostics([warning])[0]!);
     const response: CompilerCompileResult = {
       ok: true,
       summary: {
@@ -502,6 +526,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
       },
       evidence: evidence(operation, 'passed', warnings, operation === 'symbols-list' ? [] : [artifact]),
     };
+    Object.defineProperty(response, 'notCompiled', { value: compilerWarningDiagnostics(notCompiled), enumerable: false });
     if (operation === 'compile') {
       markProgramInputs(result.debugMap, sources);
       const sourceFingerprints = Object.fromEntries(

@@ -38,7 +38,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | --- | --- | --- | --- | --- |
 | `project_inspect` | Inspect project |   | sí | Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first. |
 | `project_validate` | Validate project |   | sí | Check that zplc.json, the tasks and each LD, FBD and SFC file load; a failure names the place and the accepted values. |
-| `compiler_check` | Check compiler |   | sí | Compile every program in memory: pass or fail, the code size and the located diagnostics. Use it after each edit. |
+| `compiler_check` | Check compiler |   | sí | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out. |
 | `compiler_compile` | Compile workspace |   | sí | Compile the project to .zplc bytecode and answer its digest, size and diagnostics; the bytes stay on the server. |
 | `symbols_list` | List symbols |   | sí | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | sí | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |

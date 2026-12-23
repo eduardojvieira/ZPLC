@@ -106,6 +106,28 @@ describe('a library folder of the project (CMP-046)', () => {
     );
   });
 
+  it('names a program that no task runs, and a block that no program uses, as not compiled (R4-25)', async () => {
+    const files = {
+      'src/Main.st': PLAIN,
+      'src/Bad.st': 'PROGRAM Bad\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n',
+      'src/Idle.st': 'FUNCTION_BLOCK Idle\nVAR x : BOOL; END_VAR\nx := nope;\nEND_FUNCTION_BLOCK\n',
+      'src/Kinds.st': 'TYPE Kind : (Red, Green); END_TYPE\n',
+      'src/Lamp.il': 'PROGRAM Lamp\nVAR a : BOOL; END_VAR\nLD nope\nST a\nEND_PROGRAM\n',
+    };
+    const built = await compilerCompile(await workspace(files));
+    expect(built.ok, messages(built).join('\n')).toBe(true);
+    const warnings = built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED');
+    expect(warnings.map((warning) => [warning.path, /no task runs it|no program uses/.exec(warning.message)?.[0]])).toEqual([
+      ['src/Bad.st', 'no task runs it'],
+      ['src/Idle.st', 'no program uses'],
+      ['src/Lamp.il', 'no task runs it'],
+    ]);
+    // a project that reports no warnings still answers a caller that asks
+    const quiet = await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }));
+    expect(quiet.evidence.diagnostics).toEqual([]);
+    expect(quiet.notCompiled?.map((item) => item.path)).toEqual(['src/Bad.st', 'src/Idle.st', 'src/Lamp.il']);
+  });
+
   it.each([
     ['a folder outside the project', ['../outside'], 'libraries[0]'],
     ['an absolute path', ['/etc'], 'libraries[0]'],
