@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseFirmwareImagesResult } from '../electron/firmwareImagesProtocol';
 import { menuCommands } from '../src/commands/menuEntry';
-import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
 import { START_PAGE } from './startPage';
 
 const HOST = '127.0.0.1';
@@ -585,12 +584,7 @@ async function main(): Promise<void> {
       'Packaged renderer opened a new window or navigated away from its file:// document.',
     );
     await Bun.sleep(250);
-    const frame = (await cdp.command('Page.getFrameTree')) as { frameTree?: { frame?: { id?: string } } };
-    const version = JSON.parse(await Bun.file(join(packageRoot, 'node_modules', 'electron', 'package.json')).text()).version as string;
-    assert(
-      isElectronHeadlessBootstrapQuarantine(version, cdp.errorDetails, frame.frameTree?.frame?.id ?? ''),
-      `Unexpected renderer diagnostics: ${cdp.errorDetails.join(' | ')}`,
-    );
+    assert(cdp.errorDetails.length === 0, `Unexpected renderer diagnostics: ${cdp.errorDetails.join(' | ')}`);
     void cdp.command('Browser.close').catch(() => undefined);
     const exitCode = await Promise.race([electron.exited, Bun.sleep(3_000).then(() => null)]);
     cdp.close();
