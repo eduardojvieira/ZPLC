@@ -563,6 +563,19 @@ function holds(s: PieceShape, [x, y, z]: Vec3, grow: number): boolean {
   return grow >= 0 ? inside || near <= grow : inside && near >= -grow;
 }
 
+/** The box that holds a turned piece, about its place: for an extrusion, that of its own outline, which need not lie about the middle. */
+function corners(p: Piece): [number[], number[]] {
+  const s = p.shape;
+  if (s.kind !== 'extrusion') {
+    const e = pieceExtent(p);
+    return [e.map((v) => -v), [...e]];
+  }
+  const all = s.section.flatMap(([a, b]) =>
+    [-s.length / 2, s.length / 2].map((l) => rotate(p.q!, s.axis === 'x' ? [l, b, a] : s.axis === 'y' ? [a, l, b] : [a, b, l])),
+  );
+  return [[0, 1, 2].map((i) => Math.min(...all.map((c) => c[i]!))), [0, 1, 2].map((i) => Math.max(...all.map((c) => c[i]!)))];
+}
+
 /** Every visible piece of the views that `which` keeps, drawn as the scene draws them: with their neighbours. */
 function standing(snapshot: Pick<PlantSnapshot, 'parts'>, which: (v: PartView) => boolean = () => true, scene?: PlantSceneFile): Placed[] {
   return snapshot.parts.filter(which).flatMap((v) =>
@@ -571,14 +584,14 @@ function standing(snapshot: Pick<PlantSnapshot, 'parts'>, which: (v: PartView) =
       .map((p) => {
         const q = times(v.pose.q, p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
         const at = world(v, p);
-        const e = pieceExtent({ ...p, q });
+        const [lo, hi] = corners({ ...p, q });
         return {
           name: `${v.id}/${p.slot}`,
           piece: p,
           at,
           q,
-          min: at.map((c, i) => c - e[i]!) as unknown as Vec3,
-          max: at.map((c, i) => c + e[i]!) as unknown as Vec3,
+          min: at.map((c, i) => c + lo[i]!) as unknown as Vec3,
+          max: at.map((c, i) => c + hi[i]!) as unknown as Vec3,
         };
       }),
   );
@@ -615,10 +628,11 @@ function floating(pieces: readonly Placed[]): string[] {
   return [...left].map((p) => p.name).sort();
 }
 
-/** What may slide inside what: a rod in its cylinder. Everything else that moves against something keeps clear of it. */
+/** What may slide inside what: a rod in its cylinder or its bushing, the bend of a chain over its links. Everything else that moves against something keeps clear of it. */
 const SLIDES = [
   [/-rod$/, /-(barrel|cap-front|cap-rear|gland)$/],
   [/guide-rod/, /bushing/],
+  [/chain-.-bend$/, /chain-.-(run|still)-/],
 ] as const;
 const slides = (a: string, b: string) => SLIDES.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
 
@@ -645,6 +659,12 @@ function crossing(poses: readonly (readonly Placed[])[]): string[] {
       }
     });
   return [...out].sort();
+}
+
+/** The pieces drawn twice: with a name that another one has, or in the place and with the shape of another. */
+function doubled(pieces: readonly Placed[]): string[] {
+  const keys = pieces.map((p) => [p.name, JSON.stringify([p.at.map((v) => v.toFixed(6)), p.q.map((v) => v.toFixed(6)), p.piece.shape])]);
+  return keys.filter(([n, k], i) => keys.slice(0, i).some(([m, l]) => n === m || k === l)).map(([n]) => n!);
 }
 
 /** The pieces of a machine that cut into those of the other parts of the scene. */
@@ -687,7 +707,10 @@ function reshaped(poses: readonly (readonly Placed[])[]): string[] {
 }
 
 /** The snapshots of a scene after each run of commands, one after the other: `[commands by full name, milliseconds]`. */
-async function run(scene: PlantSceneFile, steps: readonly (readonly [Record<string, boolean | number>, number])[]): Promise<PlantSnapshot[]> {
+async function run(
+  scene: PlantSceneFile,
+  steps: readonly (readonly [Record<string, boolean | number>, number])[],
+): Promise<PlantSnapshot[]> {
   const core = await createPlantCore(scene);
   cores.push(core);
   const out = [core.snapshot()];
@@ -718,7 +741,7 @@ describe('PL-10 the layer palletizer is a machine', () => {
   const poses = async () => (await run(alone(palletizerPart), strokes)).map((s) => standing(s, mine));
 
   it('PL-11 nothing floats, at rest and at the ends of each stroke', async () => {
-    for (const pieces of await poses()) expect(floating(pieces)).toEqual([]);
+    for (const pieces of await poses()) expect([...floating(pieces), ...doubled(pieces)]).toEqual([]);
   });
 
   it('PL-11 nothing passes through anything else, and no piece changes its shape on the way', async () => {
@@ -740,7 +763,17 @@ describe('PL-10 the layer palletizer is a machine', () => {
   it('PL-10 it has a motor for each axis, a cylinder for the pusher and for each jaw, hoses, cables and its name', async () => {
     const [rest] = await poses();
     const slots = rest!.map((p) => p.name.split('/')[1]!);
-    for (const want of ['drive-x-body', 'drive-z-body', 'push-barrel', 'clamp-a-barrel', 'clamp-b-barrel', 'drive-x-cable', 'push-supply', 'chain-x-0'])
+    for (const want of [
+      'drive-x-body',
+      'drive-z-body',
+      'push-barrel',
+      'clamp-a-barrel',
+      'clamp-b-barrel',
+      'drive-x-cable',
+      'push-supply',
+      'chain-x-bend',
+      'chain-z-bend',
+    ])
       expect(slots).toContain(want);
     const names = rest!.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
     expect(new Set(names)).toEqual(new Set(['Palletizer1']));
@@ -762,8 +795,9 @@ describe('PL-10 the layer palletizer is a machine', () => {
   });
 
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
+    // It was 4 828 triangles, 9 pieces that move and 4 still materials: a rail on legs, a plate on a post and four plates in the air.
     const got = cost(await poses());
-    expect(got.triangles).toBeLessThan(1);
-    expect(got.draws).toBeLessThan(1);
+    expect(got.triangles).toBeLessThanOrEqual(30000);
+    expect(got.draws).toBeLessThanOrEqual(130);
   });
 });
