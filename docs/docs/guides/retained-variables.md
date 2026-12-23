@@ -62,7 +62,7 @@ The profile of every shipped board sets `CONFIG_ZPLC_RETAIN_PERSIST=y`, so the r
 CONFIG_ZPLC_RETAIN_PERSIST=y
 ```
 
-The write path has been tested on `native_sim`, and no board has been measured. A flash write can stall instruction fetch on a part that runs code from the same flash, and the erases per day are bounded by the flash budget of the board. A running program stores the region at most once per `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s by default unless the board file sets its own; 0 stores only on stop), and the build fails if the interval would wear the flash out. [Persistence and retained memory](../runtime/persistence.md#flash-wear-budget-per-board) has the wear budget of each board.
+The write path has been tested on `native_sim`, and no board has been measured. A flash write can stall instruction fetch on a part that runs code from the same flash, and the erases per day are bounded by the flash budget of the board. A running program stores the region at most once per `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s by default; every shipped board sets its own, from 60 to 600 s; 0 stores only on stop), and the build fails if the interval would wear the flash out. [Persistence and retained memory](../runtime/persistence.md#flash-wear-budget-per-board) has the wear budget of each board.
 
 The Nucleo-H743ZI keeps its records in ZMS, which only `native_sim` has run. If the backend fails on a board, the region is initialised at every start and the status says `io_error`.
 

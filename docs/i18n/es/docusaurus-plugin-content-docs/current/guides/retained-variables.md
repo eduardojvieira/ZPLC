@@ -62,7 +62,7 @@ El perfil de cada placa distribuida fija `CONFIG_ZPLC_RETAIN_PERSIST=y`, así qu
 CONFIG_ZPLC_RETAIN_PERSIST=y
 ```
 
-La ruta de escritura se probó en `native_sim`, y ninguna placa se ha medido. Una escritura en flash puede detener la captura de instrucciones en un componente que ejecuta código desde la misma flash, y los borrados por día están acotados por el presupuesto de flash de la placa. Un programa en ejecución almacena la región como máximo una vez por `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s por defecto salvo que el archivo de la placa fije el suyo; 0 almacena solo al detener), y la compilación falla si el intervalo desgastaría la flash. [Persistencia y memoria retentiva](../runtime/persistence.md#presupuesto-de-desgaste-de-flash-por-placa) tiene el presupuesto de desgaste de cada placa.
+La ruta de escritura se probó en `native_sim`, y ninguna placa se ha medido. Una escritura en flash puede detener la captura de instrucciones en un componente que ejecuta código desde la misma flash, y los borrados por día están acotados por el presupuesto de flash de la placa. Un programa en ejecución almacena la región como máximo una vez por `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s por defecto; cada placa distribuida fija el suyo, de 60 a 600 s; 0 almacena solo al detener), y la compilación falla si el intervalo desgastaría la flash. [Persistencia y memoria retentiva](../runtime/persistence.md#presupuesto-de-desgaste-de-flash-por-placa) tiene el presupuesto de desgaste de cada placa.
 
 La Nucleo-H743ZI guarda sus registros en ZMS, que solo `native_sim` ha ejecutado. Si el almacenamiento falla en una placa, la región se inicializa en cada arranque y el estado dice `io_error`.
 
