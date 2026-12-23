@@ -210,7 +210,10 @@ afterEach(async () => {
 });
 
 const text = () => document.querySelector('[data-plant-text]')?.textContent ?? '';
-const ready = () => dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+const ready = async () => {
+  await dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+  await dom.act(async () => undefined); // the plant becomes the transport in an effect that runs after the text is there
+};
 
 describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)', () => {
   it('VIS-001 the panel shows the 3D canvas as the content of the plant document', async () => {
@@ -287,6 +290,15 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
       'operate StartButton.pressed true',
       'operate StartButton.pressed false',
     ]);
+  });
+
+  it('VIS-010 the buttons that work the machine come right after it, before the choice of the scene (SU-14)', async () => {
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    const marks = ['data-plant-canvas', 'data-plant-press', 'data-plant-scene-file'];
+    const shown = [...document.querySelectorAll('[data-plant-canvas], [data-plant-press], [data-plant-scene-file]')];
+    expect(shown.map((node) => marks.find((mark) => node.hasAttribute(mark)))).toEqual(marks);
   });
 
   it('VIS-010 a fault action is triggered from the menu by keyboard', async () => {
