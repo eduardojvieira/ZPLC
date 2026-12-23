@@ -3622,7 +3622,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/scripts/release-config.test.ts","test":"offers no input that selects what to upload, and a rehearsal that is on unless a person turns it off (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"a rehearsal publishes nothing (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"the command line (REL-030)"},
-    {"kind":"manual","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | 2.0.1, commit bb0cc5237","note":"Both runs are in the Recorded runs table of RELEASING.md: the rehearsal (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26) and the tag release v2.0.1 (run 43429960360, 2026-11-13, 41 jobs passed). What the pipeline signs is what the notes of the release state: macOS ad hoc, Windows unsigned."}
+    {"kind":"manual","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | 2.0.0, commit 1b8e6ef50","note":"Both runs are in the Recorded runs table of RELEASING.md, and both are before GA: the rehearsal (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26) and the tag release v2.0.0 (run 43271361407, 2026-11-12, 41 jobs passed on the first attempt, before the owner published 2.0.0). What the pipeline signs is what the notes of the release state: macOS ad hoc, Windows unsigned."}
   ],
   "REL-031": [
     {"kind":"unit","ref":"scripts/release/release-notes.test.ts","test":"the title of a release says how complete a prerelease is (REL-031)"},
