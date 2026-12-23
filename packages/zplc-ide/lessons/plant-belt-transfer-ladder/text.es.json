@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "La pinza tarda en cerrar y una caja que aún se mueve no se toma: espere a que EyePick se mantenga un momento antes de bajar y espere Gripped antes de elevar. Detenga la cinta de salida mientras se deja la caja."
+      "text": "Guarde el movimiento en State: una caja EQ lo lee, y una caja MOVE escribe el número siguiente cuando llega la señal de ese movimiento. En el estado 2, un TON sobre EyePick dice que la caja está quieta. El estado 4 termina con Gripped, no con un tiempo. En los estados 7 y 8 la cinta de salida debe estar detenida. ¿Qué cuenta lleva del estado 10 al 2, y cuál lo lleva al 11?"
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que nada se mueve."]

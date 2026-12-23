@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The clamp takes time to close and a box that still moves is not taken: wait for EyePick to hold for a moment before lowering, and wait for Gripped before lifting. Stop the outfeed belt while the box is put down."
+      "text": "Keep the move in State: an EQ box reads it, and a MOVE box writes the next number when the signal of that move arrives. In state 2, a TON on EyePick says that the box stands still. State 4 ends on Gripped, not on a time. In states 7 and 8 the outfeed belt must stand still. Which count sends state 10 back to 2, and which one sends it to 11?"
     }
   ],
   "faultCases": ["The starter has no rungs, so nothing moves."]

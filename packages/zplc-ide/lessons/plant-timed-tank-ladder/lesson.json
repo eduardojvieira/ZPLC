@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-timed-tank-ladder",
-  "version": 10,
+  "version": 11,
   "order": 1131,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["timers-on-delay-off-delay"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "timers-on-delay-off-delay"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
