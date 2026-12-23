@@ -5,6 +5,10 @@ import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
+import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex';
+import { sceneFile } from './capture-screenshots';
+import { LANDING_RUN_FILES } from './landing-run';
+
 const ROOT = new URL('../../', import.meta.url).pathname;
 
 function trackedFiles(): string[] {
@@ -77,6 +81,12 @@ describe('repository hygiene: the non-functional items of the requirement are no
       'twister-out/',
     ];
     expect(builds.filter((path) => !isIgnored(path))).toEqual([]);
+  });
+
+  // the cut commits what the capture commands write: an ignored file would be left out of the release without a word
+  it('ignores no capture of the site, whatever its format', () => {
+    const scenes = SCENE_INDEX.flatMap(({ id }) => [sceneFile(id), sceneFile(id, 'dark'), sceneFile(id, 'dark', true)]);
+    expect([...LANDING_RUN_FILES, ...scenes].filter((file) => isIgnored(`docs/static/img/${file}`))).toEqual([]);
   });
 });
 

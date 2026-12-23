@@ -84,6 +84,11 @@ packages/zplc-ide/.impeccable/
 *.mp3
 *.m4a
 *.log
+# the captures of the site are part of it, and so is the video its browser test plays
+!docs/static/img/**/*.webp
+!docs/static/img/**/*.webm
+!docs/static/img/**/*.mp4
+!docs/src/components/PlantVideo/frame-number.webm
 
 # Temp files
 *.tmp
