@@ -44,6 +44,7 @@ import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { useNotifications } from '../store/notifications';
 import { vmInfoNow } from '../store/vmInfo';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
+import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace } from '../utils/workspaceTestLink';
@@ -1294,6 +1295,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // Render
   // ==========================================================================
 
+  // Every notice of the window stands in the status rail, or in a row of its own over a reading page, which has no rail (ST-09).
+  const notices = (
+    <>
+      <Notifications />
+      <ExternalNotices />
+    </>
+  );
+
   return (
     <>
       <div
@@ -1443,9 +1452,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
         />
       </div>
       {reading ? (
-        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">
-          <Notifications />
-        </div>
+        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
       ) : (
         <OperationalStatusBar
           mode={executionMode}
@@ -1454,7 +1461,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           status={status}
           connecting={isConnecting}
           faulted={vmState === 'error'}
-          notices={<Notifications />}
+          notices={notices}
         />
       )}
     </>

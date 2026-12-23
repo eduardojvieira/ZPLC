@@ -200,7 +200,7 @@ The connection indicator has three states: Simulation, Board, and Plant I/O mode
 
 ### Notices
 
-The notices of the window (build, save, run, tests, connection, plant) stand in the free part of the truth rail, before Details. They take room and lie over nothing, so no notice covers a control or a text. One short notice fits in the line of the rail and moves nothing; where it does not fit, or when there are several, the rail grows a line for each, up to 10rem, and then they scroll. A notice is one row: the icon and the left border of its status, the title, the detail, then its actions and Dismiss. Success (green) and information (blue, a normal event that offers something) leave by themselves; a warning, an error and a cancellation stay until dismissed.
+The notices of the window (build, save, run, tests, connection, plant, and a file changed outside ZPLC) stand in the free part of the truth rail, before Details. They take room and lie over nothing, so no notice covers a control or a text. One short notice fits in the line of the rail and moves nothing; where it does not fit, or when there are several, the rail grows a line for each, up to 10rem, and then they scroll. A notice is one row: the icon and the left border of its status, the title, the detail, then its actions and Dismiss. Success (green) and information (blue, a normal event that offers something) leave by themselves; a warning, an error and a cancellation stay until dismissed.
 
 ### Project view and Inspector
 

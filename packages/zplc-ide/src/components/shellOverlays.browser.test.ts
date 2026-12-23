@@ -25,9 +25,14 @@ const failure: Notice = {
   startedAt: 0,
 };
 const offer: Notice = { ...running, id: 'n3', kind: 'plant', status: 'warning', title: 'The plant continues from where it stood' };
+const changed: Notice = { path: 'src/main.st', name: 'main.st', kind: 'file', before: 'x := 1;', after: 'x := 2;' };
 
 /** Shows the notices with the plant beside the program, and a view in the secondary sidebar when one is asked for. */
-async function showNotices(app: BrowserApp, notices: Notice[], view?: string): Promise<void> {
+async function showNotices(app: BrowserApp, notices: Notice[], view?: string, outside: Notice[] = []): Promise<void> {
+  await app.eval(
+    `import('/src/store/externalChangeWatch.ts').then(({ useExternalConflicts }) => { ` +
+      `useExternalConflicts.setState({ notices: ${JSON.stringify(outside)} }); return true; })`,
+  );
   await app.eval(
     `Promise.all([import('/src/store/useShellLayout.ts'), import('/src/shell/useSelection.ts'), import('/src/store/notifications.ts'), ` +
       `import('/src/store/usePlantDocument.ts')]).then(([{ useShellLayout }, { useAssistantProvider, useSecondaryView }, ` +
@@ -48,12 +53,14 @@ async function showNotices(app: BrowserApp, notices: Notice[], view?: string): P
 /** The controls and the states of the window whose box the notices overlap, and how far the notices end outside the window. */
 const overlaps = (app: BrowserApp): Promise<{ covered: string[]; outside: number }> =>
   app.eval(
-    `(() => { const own = document.querySelector('[data-notification]').closest('section'); const stack = own.getBoundingClientRect(); ` +
+    `(() => { const notices = [...document.querySelectorAll('[data-notification], [data-external-notice]')]; ` +
+      `const stacks = [...new Set(notices.map((notice) => notice.closest('section')))]; ` +
+      `const boxes = stacks.map((stack) => stack.getBoundingClientRect()); ` +
       `const covered = [...document.querySelectorAll('button, [role="tab"], input, select, textarea, canvas, [data-status-item]')]` +
-      `.filter((b) => !own.contains(b)).filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.left < ` +
-      `stack.right - 0.5 && r.right > stack.left + 0.5 && r.top < stack.bottom - 0.5 && r.bottom > stack.top + 0.5; })` +
-      `.map((b) => b.getAttribute('aria-label') ?? b.textContent); ` +
-      `return { covered, outside: Math.max(0, stack.right - innerWidth, stack.bottom - innerHeight) }; })()`,
+      `.filter((b) => !stacks.some((stack) => stack.contains(b))).filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && ` +
+      `boxes.some((s) => r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5); })` +
+      `.map((b) => b.getAttribute('aria-label') ?? b.textContent); if (boxes.length === 0) covered.push('no notice on screen'); ` +
+      `return { covered, outside: Math.max(0, ...boxes.flatMap((s) => [s.right - innerWidth, s.bottom - innerHeight])) }; })()`,
   );
 
 describe('the notices (UXV F-041, F-067, ST-09)', () => {
@@ -71,6 +78,11 @@ describe('the notices (UXV F-041, F-067, ST-09)', () => {
       await openAt(app, width, height, locale);
       for (const notices of [[running], [failure], [running, failure, offer]]) {
         await showNotices(app, notices, view);
+        expect(await overlaps(app)).toEqual({ covered: [], outside: 0 });
+      }
+      // the notice of a file that changed outside ZPLC, alone and with the others
+      for (const notices of [[], [running, failure]]) {
+        await showNotices(app, notices, view, [changed]);
         expect(await overlaps(app)).toEqual({ covered: [], outside: 0 });
       }
     });
