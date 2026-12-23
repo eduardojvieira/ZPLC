@@ -60,6 +60,13 @@
         "LiftStacking.Green": true,
         "fact:count:CountEye": 4
       }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "LiftStacking.Green": true,
+        "fact:count:OutEye": false
+      }
     }
   ]
 }
