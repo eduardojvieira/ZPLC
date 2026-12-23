@@ -1438,19 +1438,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
         <CommandBarCenter />
 
-        {/* Settings */}
+        {/* Preferences; Project settings opens from the root of the navigator (SHL-011) */}
         <Button
           variant="bare"
           type="button"
-          onClick={toggleSettings}
+          onClick={() => runCommand('file.preferences')}
           className={
             'focus-ring p-1.5 rounded hover:bg-[var(--color-surface-700)] text-[var(--color-surface-200)] transition-colors ' +
             'max-[1100px]:hidden'
           }
-          aria-label={t('toolbar.settings')}
-          tooltip={t('toolbar.settings')}
-          data-project-settings
-          data-command="project.settings"
+          aria-label={t('preferences.title')}
+          tooltip={t('preferences.title')}
+          data-command="file.preferences"
         >
           <Settings size={16} />
         </Button>

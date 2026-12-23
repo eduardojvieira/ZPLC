@@ -12,7 +12,7 @@ const { useNotifications } = await import('../store/notifications');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
-const { runCommand } = await import('../commands/bus');
+const { bindCommands, runCommand } = await import('../commands/bus');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
@@ -30,7 +30,7 @@ describe('Command bar (IDE-001, UX-011, UX-015) in a DOM', () => {
     expect(dom.screen.getByRole('toolbar', { name: dom.t('toolbar.label') })).toBeTruthy();
     expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) })).toBeTruthy();
     expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('studio.flow.target.simulation')) })).toBeTruthy();
-    expect(dom.screen.getByRole('button', { name: dom.t('toolbar.settings') })).toBeTruthy();
+    expect(dom.screen.getByRole('button', { name: dom.t('preferences.title') })).toBeTruthy();
   });
 
   it('Save is disabled without an active file', () => {
@@ -53,12 +53,13 @@ describe('Command bar (IDE-001, UX-011, UX-015) in a DOM', () => {
     expect(isFocused(trigger)).toBe(true);
   });
 
-  it('Settings toggles the project settings view', async () => {
-    const toggleSettings = mock(() => undefined);
-    dom.patchStore(useIDEStore, { toggleSettings });
+  it('SHL-011 the gear opens Preferences, not Project settings (SU-37)', async () => {
+    const open = mock(() => undefined);
+    const unbind = bindCommands({ 'file.preferences': open });
     const { user } = dom.render(<Toolbar debugController={debugController} />);
-    await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.settings') }));
-    expect(toggleSettings).toHaveBeenCalledTimes(1);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('preferences.title') }));
+    expect(open).toHaveBeenCalledTimes(1);
+    unbind();
   });
 });
 
