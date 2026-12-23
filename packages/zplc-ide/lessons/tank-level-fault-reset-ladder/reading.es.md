@@ -72,7 +72,7 @@ Lo mismo vale para un peldaño que lee un bit. Ve lo que escribieron en este cic
 
 - Usar una bobina simple para una falla. La bobina sigue a la entrada, y la falla desaparece con ella.
 - Dejar que el reset borre la falla mientras la causa sigue presente.
-- Dejar que un pulsador de reset que ya está mantenido pulsado borre el biestable en el mismo instante en que la falla desaparece. En una ejecución del horno con `Reset` mantenido desde 0,5 s, la alarma pasó a OFF a 2 s, cuando terminó el sobrecalentamiento, y nadie había pulsado nada después de la falla. Un buen reset necesita una pulsación nueva después de que la falla terminó, es decir, el pulsador debe soltarse y volver a pulsarse.
+- Dejar que un pulsador de reset que ya está mantenido pulsado borre el biestable en el mismo instante en que la falla desaparece. En una ejecución del horno con `Reset` mantenido desde 0,5 s, la alarma pasó a OFF a 2 s, cuando terminó el sobrecalentamiento, y nadie había pulsado nada después de la falla. Un buen reset necesita una pulsación nueva después de que la falla terminó, es decir, el pulsador debe soltarse y volver a pulsarse. Un contacto que conduce solo en el ciclo de la pulsación lo consigue: el contacto P, un contacto de transición positiva, sobre `Reset`.
 - Leer un bit en un peldaño que está encima de los peldaños que lo escriben. El peldaño ve el valor del ciclo anterior.
 
 ## Compruebe lo aprendido

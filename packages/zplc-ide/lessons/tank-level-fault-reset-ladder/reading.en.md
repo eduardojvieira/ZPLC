@@ -8,7 +8,7 @@ This page explains how to make a program remember a fault, why the reset must be
 
 A sensor reading is **momentary**: it is true only while the condition lasts. A fault you want to keep needs a bit of **memory**, called a **latch**. A latch is a bit that is turned on by the fault and stays on after the fault is gone.
 
-Ladder has two coils made for this.
+The two coils that remember are made for this.
 
 - A **set** coil turns its bit on when power reaches it, and leaves it on, even after the power is gone.
 - A **reset** coil turns its bit off when power reaches it, and leaves it off.
@@ -72,7 +72,7 @@ The same applies to a rung that reads a bit. It sees what the rungs above it wro
 
 - Using a plain coil for a fault. The coil follows the input, so the fault disappears with the input.
 - Letting the reset clear the fault while the cause is still present.
-- Letting a reset button that is already held down clear the latch the moment the fault goes away. In a run of the oven with `Reset` held from 0.5 s, the alarm went OFF at 2 s, when the overheat ended, and nobody had pressed anything after the fault. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again.
+- Letting a reset button that is already held down clear the latch the moment the fault goes away. In a run of the oven with `Reset` held from 0.5 s, the alarm went OFF at 2 s, when the overheat ended, and nobody had pressed anything after the fault. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again. A contact that conducts only on the scan of the press does that: the P contact, a positive transition contact, on `Reset`.
 - Reading a bit in a rung that is above the rungs that write it. The rung sees the value of the previous scan.
 
 ## Check yourself

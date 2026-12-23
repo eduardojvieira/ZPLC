@@ -8,7 +8,7 @@ In Ladder both kinds are drawn as a small box in the rung, next to your contacts
 
 A **comparison box** takes two values and asks a question about them. `GT` asks "is the first greater than the second?". The others are `GE` (greater or equal), `EQ` (equal), `NE` (not equal), `LE` (less or equal) and `LT` (less than).
 
-The values the box works on are its **operands**. An operand is a variable or a plain number such as `100`.
+The values the box works on are its **operands**. An operand is a variable or a plain number such as `100`. The variables of this lesson have the type `DINT`: a whole number, positive or negative, without decimals.
 
 A comparison box behaves like a contact. It sits in series with the other elements of the rung, and power passes through it only if the power arriving from the left is on **and** the comparison is true. In the figure, the lamp `HighAlarm` is on while `Level` is greater than `100`. There is no button and no coil in between: the comparison is the condition.
 
