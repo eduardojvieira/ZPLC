@@ -226,7 +226,8 @@ and version when the release is cut (see `RELEASING.md`).
 
 ### Breaking changes
 
-Each of the forms of Structured Text below built in 2.0 into a program that did something else. The build now stops, with
+Almost every form below built in 2.0 into a program that did something else; the entry of a form that was right says so.
+The build now stops, with
 the line and column of the form and a message that names it. No example project, lesson or documentation example of 2.0.1
 uses any of them, and the bytecode of every one is unchanged. The last two entries are about the MCP server.
 
@@ -255,10 +256,17 @@ uses any of them, and the bytecode of every one is unchanged. The last two entri
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
   `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
 - `+` and `-` with a `DATE`, and a `DATE` compared or combined with a `TIME`, a `TOD` or a `DT`, are refused. A project that
-  uses them stops building; before, it built and most of these gave a wrong value (one day was 86400 ms). Use
-  `DATE_AND_TIME` (`DT`).
+  uses them stops building; before, it built and most of these gave a wrong value (one day was 86400 ms). Two forms were
+  right and stop building too. In place of `d + 86400`, the next day, write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. In
+  place of `TIME_TO_DINT(d - e) / 86400`, the days between two dates, write
+  `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, which is right for dates up to 24855 days (68 years) apart. In LD and
+  FBD, place a block written in Structured Text that does it. For a date with its time use `DATE_AND_TIME` (`DT`): the
+  difference of two is a `TIME`, right up to 49 days; past that it wraps with no message.
 - `SHL`, `SHR`, `ROL` and `ROR` of a `REAL`, an `LREAL` or a `BOOL`, and a count that is not an integer, are refused. A
   project that uses them stops building; before, the result was wrong. Use `*` or `/`, or convert the value first.
+- In Instruction List, a quoted text as the initial value of a variable that is not a `STRING` (`n : INT := '5';`,
+  `b : BOOL := 'TRUE';`, `t : TIME := 'T#1s';`) is refused: 2.0 dropped the quotes and it built. Write the value without
+  quotes.
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass

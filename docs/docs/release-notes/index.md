@@ -64,7 +64,10 @@ repository.
 - A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and
   the 64-bit conversions.
 - The build refuses `+` and `-` with a `DATE`, and a `DATE` compared or combined with a `TIME`, a `TOD` or a `DT`. Before,
-  most of these gave a wrong value: one day was 86400 ms.
+  most of these gave a wrong value: one day was 86400 ms. A few were right, and [Moving from 2.0](#moving-from-20) gives
+  what to write in their place.
+- With the application in Spanish, the messages of these refusals are in Spanish too. The other messages of the compiler
+  stay in English.
 - The build refuses `SHL`, `SHR`, `ROL` and `ROR` of a `REAL`, an `LREAL` or a `BOOL`, and a count that is not an integer.
   Before, the result was wrong.
 - A 64-bit count shifts and rotates a value of 32 bits or less correctly.
@@ -199,8 +202,18 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
    order two strings with `STRCMP(a, b) < 0`. A `VAR_EXTERNAL` in a function block or a method must now name a
    `VAR_GLOBAL` of the same type, and must not share its name with a variable of the block or the method. A
    `REF_TO STRING` given to a string function needs `^`: write `LEN(p^)`. A project that uses `+` or `-` with a `DATE`, or
-   mixes a `DATE` with a `TIME`, a `TOD` or a `DT`, stops building: use `DATE_AND_TIME` (`DT`). So does one that shifts or
-   rotates a `REAL`, an `LREAL` or a `BOOL`, or by a count that is not an integer: use `*` or `/`, or convert the value first.
+   mixes a `DATE` with a `TIME`, a `TOD` or a `DT`, stops building:
+   - For the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`. It takes the place of
+     `TIME_TO_DINT(d - e) / 86400`, which was right in 2.0, and holds for dates up to 24855 days (68 years) apart.
+   - For the next day write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. It takes the place of `d + 86400`, which was right too.
+   - In LD and FBD, place a block written in Structured Text that does it.
+   - For a date with its time use `DATE_AND_TIME` (`DT`). The difference of two is a `TIME`, right up to 49 days; past that
+     it wraps with no message.
+
+   A project that shifts or rotates a `REAL`, an `LREAL` or a `BOOL`, or by a count that is not an integer, stops building
+   too: use `*` or `/`, or convert the value first. In Instruction List, write the initial value of an `INT`, a `BOOL` or a
+   `TIME` without quotes: `n : INT := '5';` built in 2.0 and is refused now.
+
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
    the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`. `mode: "full"`
    takes no other option: a call that adds `signals`, `watchSignals`, `limit`, `fromSample`, `fromMs`, `toMs` or

@@ -68,7 +68,10 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Un literal de 64 bits con tipo (`LWORD#`, `ULINT#`, `LINT#`) compila como entrada de `SHL`, `SHR`, `ROL`, `ROR`, `ABS`,
   `NEG` y de las conversiones de 64 bits.
 - La compilación rechaza `+` y `-` con un `DATE`, y un `DATE` comparado o combinado con un `TIME`, un `TOD` o un `DT`.
-  Antes, la mayoría de estos daba un valor equivocado: un día era 86400 ms.
+  Antes, la mayoría de estos daba un valor equivocado: un día era 86400 ms. Unos pocos eran correctos, y
+  [Pasar desde 2.0](#pasar-desde-20) indica qué escribir en su lugar.
+- Con la aplicación en español, los mensajes de estos rechazos también están en español. Los demás mensajes del compilador
+  siguen en inglés.
 - La compilación rechaza `SHL`, `SHR`, `ROL` y `ROR` de un `REAL`, un `LREAL` o un `BOOL`, y una cantidad que no sea
   entera. Antes, el resultado era incorrecto.
 - Una cantidad de 64 bits desplaza y rota correctamente un valor de 32 bits o menos.
@@ -218,9 +221,19 @@ archivos del proyecto.
    `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
    nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método. Un
    `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`. Un proyecto que usa `+` o `-` con un
-   `DATE`, o que mezcla un `DATE` con un `TIME`, un `TOD` o un `DT`, deja de compilar: use `DATE_AND_TIME` (`DT`). También
-   deja de compilar uno que desplaza o rota un `REAL`, un `LREAL` o un `BOOL`, o con una cantidad que no es entera: use `*`
-   o `/`, o convierta antes el valor.
+   `DATE`, o que mezcla un `DATE` con un `TIME`, un `TOD` o un `DT`, deja de compilar:
+   - Para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`. Reemplaza a
+     `TIME_TO_DINT(d - e) / 86400`, que era correcta en 2.0, y vale para fechas separadas por hasta 24855 días (68 años).
+   - Para el día siguiente escriba `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. Reemplaza a `d + 86400`, que también era
+     correcta.
+   - En LD y FBD, coloque un bloque escrito en texto estructurado que lo haga.
+   - Para una fecha con su hora use `DATE_AND_TIME` (`DT`). La diferencia de dos es un `TIME`, correcta hasta 49 días;
+     después vuelve a empezar sin ningún mensaje.
+
+   También deja de compilar un proyecto que desplaza o rota un `REAL`, un `LREAL` o un `BOOL`, o con una cantidad que no es
+   entera: use `*` o `/`, o convierta antes el valor. En la lista de instrucciones, escriba sin comillas el valor inicial de
+   un `INT`, un `BOOL` o un `TIME`: `n : INT := '5';` compilaba en 2.0 y ahora se rechaza.
+
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
    `mode: "full"`. `mode: "full"` no acepta ninguna otra opción: una llamada que agrega `signals`, `watchSignals`,

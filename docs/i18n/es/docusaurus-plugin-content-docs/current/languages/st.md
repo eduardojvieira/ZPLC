@@ -172,7 +172,9 @@ END_PROGRAM
 ### DATE, TOD y DT
 
 - `TOD` y `DT` guardan milisegundos, la unidad de `TIME`. `TOD#12:30:00 + T#1h` es 13:30:00, y la diferencia de dos valores `DT` es un `TIME`, correcta hasta los 49 días que guarda un `TIME`. Un `TOD` no vuelve a cero a medianoche: `TOD#23:30:00 + T#1h` vale 24 h 30 min. Los tres tipos se asignan y se comparan.
-- `DATE` cuenta segundos, no milisegundos. Se asigna a un `DATE` y se compara con un `DATE` (`D#2024-01-01 < D#2025-06-30`). La compilación rechaza una suma o una resta con un `DATE` (con un `TIME`, un número u otro `DATE`: `cmp-017-date-arithmetic-is-rejected`), y una comparación, `MAX`, `MIN`, `LIMIT`, `SEL` o `MUX` que mezcle un `DATE` con un `TIME`, un `TOD` o un `DT` (`cmp-017-date-mixed-with-dt-is-rejected`). Use `DT` para la aritmética de fechas.
+- `DATE` cuenta segundos, no milisegundos. Se asigna a un `DATE` y se compara con un `DATE` (`D#2024-01-01 < D#2025-06-30`). La compilación rechaza una suma o una resta con un `DATE` (con un `TIME`, un número u otro `DATE`: `cmp-017-date-arithmetic-is-rejected`), y una comparación, `MAX`, `MIN`, `LIMIT`, `SEL` o `MUX` que mezcle un `DATE` con un `TIME`, un `TOD` o un `DT` (`cmp-017-date-mixed-with-dt-is-rejected`).
+- Para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, correcta para fechas separadas por hasta 24855 días (68 años) (`cmp-017-days-between-dates`). Para el día siguiente escriba `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)` (`cmp-017-next-day-of-a-date`). En LD y FBD, coloque un bloque escrito en texto estructurado que lo haga.
+- Use `DT` para una fecha con su hora, y solo para lapsos de hasta 49 días: una diferencia mayor de dos valores `DT` vuelve a empezar sin ningún mensaje, de modo que 1 de marzo menos 1 de enero da 10 días, no 60.
 - Un literal `DT#` se lee en la zona horaria de la máquina que compila, mientras que `D#` y `TOD#` se leen como UTC. El mismo código fuente compilado en dos zonas horarias da dos constantes `DT` distintas. Es un defecto, no un diseño, y todavía ningún caso de conformidad lo fija.
 
 ### Tipos no admitidos
