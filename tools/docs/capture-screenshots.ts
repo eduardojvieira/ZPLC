@@ -26,7 +26,8 @@
 //                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
 //   bun run docs:screenshots -- --scenes
 //                                       every shipped scene drawn by the renderer of the application in its development window (a
-//                                       display; no journey), light and dark, for both languages, into docs/static/img/plant/scenes;
+//                                       display; no journey), light and dark, for both languages, into docs/static/img/plant/scenes,
+//                                       and a small one of each scene of the gallery of the landing page, from the same frame;
 //                                       the manifest records their commit and the scene pages are written again to show them
 //   bun run docs:screenshots -- --landing
 //                                       the run of the first screen of the site (landing-run.ts), in the real application (a display,
@@ -186,16 +187,36 @@ export const SITE_MOTION = { shot: 'plant-in-motion', file: 'landing/plant-in-mo
  */
 export const SCENES_COMMAND = 'bun run docs:screenshots -- --scenes';
 export const SCENES_DIR = `${IMAGE_DIR}/plant/scenes`;
-export const sceneFile = (id: string, mode: Theme = 'light'): string => `plant/scenes/${id}${mode === 'dark' ? '-dark' : ''}.png`;
-const SCENE_LOOK = { size: '1280x720', level: 'high' } as const;
-/** The file capture.ts writes for a scene in that look. */
-export const sceneFrame = (id: string, mode: Theme = 'light'): string => `${id}-${SCENE_LOOK.size}-${mode}-${SCENE_LOOK.level}.png`;
+/** The scenes of the gallery of machines of the landing page: these also have a small picture, for the buttons that choose one. */
+export const GALLERY_SCENES: readonly string[] = [
+  'colour-separation',
+  'balanced-production-line',
+  'stacker-crane-warehouse',
+  'three-axis-palletizing',
+  'tank-level-control',
+];
+const sizeSuffix = (small: boolean) => (small ? '-small' : '');
+export const sceneFile = (id: string, mode: Theme = 'light', small = false): string =>
+  `plant/scenes/${id}${mode === 'dark' ? '-dark' : ''}${sizeSuffix(small)}.webp`;
+/** WebP: at this size a PNG of a scene weighs 780 to 970 KB, a WebP of this quality 15 to 35 KB. */
+const SCENE_LOOK = { size: '1280x720', small: '320x180', level: 'high', quality: 82 } as const;
+/** The file capture.ts writes for a scene in that look; the small one is the same frame. */
+export const sceneFrame = (id: string, mode: Theme = 'light', small = false): string =>
+  `${id}-${SCENE_LOOK.size}-${mode}-${SCENE_LOOK.level}${sizeSuffix(small)}.webp`;
 const SCENE_PICTURES = SCENE_INDEX.flatMap(({ id, names }) =>
-  THEMES.map((mode) => ({ id, name: names.en, mode, file: sceneFile(id, mode) })),
+  THEMES.flatMap((mode) =>
+    (GALLERY_SCENES.includes(id) ? [false, true] : [false]).map((small) => ({
+      name: names.en,
+      mode,
+      file: sceneFile(id, mode, small),
+      frame: sceneFrame(id, mode, small),
+    })),
+  ),
 );
 export const sceneCaptureArguments = (out: string): string[] => [
   ...['scripts/plant/capture.ts', '--out', out, '--scenes', SCENE_INDEX.map(({ id }) => id).join(',')],
   ...['--sizes', SCENE_LOOK.size, '--modes', THEMES.join(','), '--levels', SCENE_LOOK.level, '--no-states'],
+  ...['--webp', String(SCENE_LOOK.quality), '--small', SCENE_LOOK.small],
 ];
 
 /** The run of the first screen of the site (SR-17): landing-run.ts. */
@@ -749,15 +770,15 @@ function captureScenes(): void {
   };
   try {
     bun(join(ROOT, 'packages/zplc-ide'), sceneCaptureArguments(scratch));
-    const missing = SCENE_PICTURES.filter(({ id, mode }) => !existsSync(join(scratch, sceneFrame(id, mode))));
+    const missing = SCENE_PICTURES.filter(({ frame }) => !existsSync(join(scratch, frame)));
     if (missing.length > 0) throw new Error(`the plant capture drew no ${missing.map(({ file }) => file).join(', ')}`);
     const commit = git(['rev-parse', 'HEAD']);
     mkdirSync(join(out, 'plant/scenes'), { recursive: true });
-    const images: ManifestImage[] = SCENE_PICTURES.map(({ id, name, mode, file }) => {
-      const bytes = readFileSync(join(scratch, sceneFrame(id, mode)));
+    const images: ManifestImage[] = SCENE_PICTURES.map(({ name, mode, file, frame }) => {
+      const bytes = readFileSync(join(scratch, frame));
       writeFileSync(join(out, file), bytes);
       const step = `The scene ${name}, drawn by the renderer of the application, ${mode} display`;
-      return { file, step, sha256: sha256(bytes), bytes: bytes.length, ...pngSize(bytes), commit };
+      return { file, step, sha256: sha256(bytes), bytes: bytes.length, ...imageSize(bytes), commit };
     });
     if (trial) {
       console.log(`docs-screenshots: ${images.length} scene pictures written to ${out} (the manifest and the pages are unchanged)`);

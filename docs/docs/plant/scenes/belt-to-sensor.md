@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-sensor. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/belt-to-sensor.png (SR-18) */}
+{/* capture-pending: plant/scenes/belt-to-sensor.webp (SR-18) */}
 
 Start the belt and send one box. The belt stops when the far sensor sees the box.
 

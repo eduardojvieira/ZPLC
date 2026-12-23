@@ -9,6 +9,7 @@ import {
   captureCommandOf,
   checkManifest,
   failingProblems,
+  GALLERY_SCENES,
   imageSize,
   imagesOf,
   JOURNEY,
@@ -263,7 +264,7 @@ describe('the capture commands', () => {
         expect(captureCommandOf(sceneFile(id, mode))).toBe('bun run docs:screenshots -- --scenes');
     for (const file of LANDING_RUN_FILES) expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --landing');
     expect(captureCommandOf('landing/run/plant-light-24.webp')).toBeUndefined();
-    expect(captureCommandOf('plant/scenes/no-such-scene.png')).toBeUndefined();
+    expect(captureCommandOf('plant/scenes/no-such-scene.webp')).toBeUndefined();
     for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
       expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
     expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
@@ -275,17 +276,27 @@ describe('the pictures of the scenes', () => {
   it('are asked of the plant capture script in one size and quality, light and dark, for every shipped scene', () => {
     const ids = SCENE_INDEX.map(({ id }) => id);
     expect(sceneCaptureArguments('/scratch').join(' ')).toBe(
-      `scripts/plant/capture.ts --out /scratch --scenes ${ids.join(',')} --sizes 1280x720 --modes light,dark --levels high --no-states`,
+      `scripts/plant/capture.ts --out /scratch --scenes ${ids.join(',')} --sizes 1280x720 --modes light,dark --levels high --no-states ` +
+        `--webp 82 --small 320x180`,
     );
-    expect(sceneFrame('belt-to-sensor')).toBe('belt-to-sensor-1280x720-light-high.png');
-    expect(sceneFrame('belt-to-sensor', 'dark')).toBe('belt-to-sensor-1280x720-dark-high.png');
+    expect(sceneFrame('belt-to-sensor')).toBe('belt-to-sensor-1280x720-light-high.webp');
+    expect(sceneFrame('belt-to-sensor', 'dark')).toBe('belt-to-sensor-1280x720-dark-high.webp');
+    expect(sceneFrame('belt-to-sensor', 'dark', true)).toBe('belt-to-sensor-1280x720-dark-high-small.webp');
     // the scene pages show the light one; the gallery of the landing page has one for each theme
-    expect(sceneFile('belt-to-sensor')).toBe('plant/scenes/belt-to-sensor.png');
-    expect(sceneFile('belt-to-sensor', 'dark')).toBe('plant/scenes/belt-to-sensor-dark.png');
+    expect(sceneFile('belt-to-sensor')).toBe('plant/scenes/belt-to-sensor.webp');
+    expect(sceneFile('belt-to-sensor', 'dark')).toBe('plant/scenes/belt-to-sensor-dark.webp');
+  });
+
+  it('have a small one, light and dark, only for the scenes of the gallery', () => {
+    expect(sceneFile('tank-level-control', 'light', true)).toBe('plant/scenes/tank-level-control-small.webp');
+    expect(sceneFile('tank-level-control', 'dark', true)).toBe('plant/scenes/tank-level-control-dark-small.webp');
+    const small = SCENE_INDEX.filter(({ id }) => captureCommandOf(sceneFile(id, 'dark', true)) !== undefined).map(({ id }) => id);
+    expect(small.sort()).toEqual([...GALLERY_SCENES].sort());
+    expect(small).toHaveLength(5);
   });
 
   it('fail the check when the manifest does not list them, as every other picture does', () => {
-    const stray = 'docs/static/img/plant/scenes/belt-to-sensor.png';
+    const stray = 'docs/static/img/plant/scenes/belt-to-sensor.webp';
     expect(checkManifest(manifest(), [], read, ['docs/static/img/tutorials/a.png', stray]).map((problem) => problem.where)).toEqual([
       stray,
     ]);
