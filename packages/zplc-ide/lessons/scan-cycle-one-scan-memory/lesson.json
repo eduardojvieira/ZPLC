@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "scan-cycle-one-scan-memory",
-  "version": 8,
+  "version": 9,
   "order": 14,
   "module": 1,
   "level": "foundation",
@@ -23,7 +23,7 @@
     "file": "scenario.json",
     "id": "ScanSnapshot",
     "path": "tests/scan-snapshot.scenario.json",
-    "sha256": "3b92ab17ceffb8983942c1c5aae7efbf001afdadce99d7f8db02418c3f7797e2"
+    "sha256": "221fef574974fd5904aa9d0ad27fb443e6a51a97b65db7f2ca072589146dc1f4"
   },
   "regressionScenarios": [],
   "hardware": {

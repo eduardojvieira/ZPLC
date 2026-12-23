@@ -70,6 +70,15 @@
         "ModbusRegister.Written": false,
         "ModbusRegister.Match": false
       }
+    },
+    {
+      "kind": "EVENTUALLY",
+      "fromMs": 10,
+      "withinMs": 9000,
+      "condition": {
+        "ModbusRegister.Written": true,
+        "ModbusRegister.Match": false
+      }
     }
   ]
 }
