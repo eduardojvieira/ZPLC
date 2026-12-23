@@ -426,17 +426,24 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
 
   test('a field that may hold a credential is named, and its value is not answered', async () => {
     const { root, workspace } = await safeProject();
-    const address = 'mqtt://plant:hunter2-secret@b.example';
+    const address = 'mqtt://plant:hunter2-secret/w@b.example';
     await writeFile(
       join(root, 'zplc.json'),
-      pretty({ ...SAFE, communication: { mqtt: { enabled: false, broker: address } }, custom: { wifiPass: 'hunter2-secret' } }),
+      pretty({
+        ...SAFE,
+        description: 'password: hunter2-secret',
+        communication: { mqtt: { enabled: false, broker: address, username: 'hunter2-secret' } },
+        network: { wifi: { ssid: 'lab', passphrase: 'hunter2-secret' } },
+        custom: { note: 'hunter2-secret' },
+      }),
     );
     const body = await readResource(workspace, 'zplc://project/manifest');
-    expect(body.omitted).toEqual(['communication.mqtt.broker', 'custom.wifiPass']);
+    const omitted = ['communication.mqtt.broker', 'communication.mqtt.username', 'custom', 'description', 'network.wifi.passphrase'];
+    expect([...(body.omitted as string[])].sort()).toEqual(omitted);
     expect(JSON.stringify(body)).not.toContain('hunter2-secret');
-    // written back as it was read, the two would be lost: the write says so
+    // written back as it was read, they would be lost: the write says so
     const back = await caller(workspace)('workspace_write', { files: [{ path: 'zplc.json', content: compact(body.file) }] });
-    expect(back).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: ['communication.mqtt.broker', 'custom.wifiPass'] });
+    expect(back).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: omitted });
     expect(JSON.stringify(back)).not.toContain('hunter2-secret');
   });
 

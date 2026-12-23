@@ -9,7 +9,7 @@ import {
   type CandidateLanguage,
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
-import { manifestForAssistant, manifestSensitivePaths } from '../src/ai/manifestPrivacy.js';
+import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
@@ -525,8 +525,9 @@ export function createAiProvider(options: AiProviderOptions) {
     const summary: Record<string, unknown> = { programs };
     const text = await readProjectFile(root, 'zplc.json', MAX_MANIFEST);
     let manifest: unknown;
+    let omitted: string[] = [];
     try {
-      manifest = text === null ? undefined : manifestForAssistant(JSON.parse(text));
+      if (text !== null) ({ shown: manifest, omitted } = manifestView(JSON.parse(text)));
     } catch {
       manifest = undefined;
     }
@@ -536,8 +537,11 @@ export function createAiProvider(options: AiProviderOptions) {
     if (Array.isArray(tasks) && Buffer.byteLength(tasksText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(tasksText))
       summary.tasks = tasks;
     const manifestText = JSON.stringify(manifest);
-    if (withManifest && Buffer.byteLength(manifestText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(manifestText))
+    if (withManifest && Buffer.byteLength(manifestText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(manifestText)) {
       summary.manifest = manifest;
+      // named, so an answer that replaces zplc.json can say what it does not know of; never a value
+      if (omitted.length > 0) summary.manifestOmitted = omitted.slice(0, 32);
+    }
     return summary;
   }
   async function readJsonFile(root: string, path: string, limit: number): Promise<unknown> {
@@ -808,7 +812,7 @@ export function createAiProvider(options: AiProviderOptions) {
         });
       const shedding: Array<() => void> = [
         () => (state.history = []),
-        () => state.project && delete state.project.manifest,
+        () => state.project && delete state.project.manifest && delete state.project.manifestOmitted,
         () => (state.context = { ...state.context, scenarios: [] }),
         () => {
           const scene = state.context.plant?.scene;

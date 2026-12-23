@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
-import { manifestForAssistant, manifestSensitivePaths } from '../ai/manifestPrivacy';
+import { manifestView } from '../ai/manifestPrivacy';
 import { buildProjectContext, lessonOfFolder } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
@@ -505,8 +505,8 @@ export async function manifestFile(workspace: McpWorkspace): Promise<Body> {
   if (!read.ok) return {};
   try {
     const value = JSON.parse(Buffer.from(read.bytes).toString('utf8')) as unknown;
-    const omitted = manifestSensitivePaths(value);
-    return { file: manifestForAssistant(value), sha256: sha256(read.bytes), ...(omitted.length > 0 ? { omitted } : {}) };
+    const { shown, omitted } = manifestView(value);
+    return { file: shown, sha256: sha256(read.bytes), ...(omitted.length > 0 ? { omitted } : {}) };
   } catch {
     return {};
   }

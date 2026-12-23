@@ -45,6 +45,7 @@ import {
   previewSchema,
   aggregateTraceSchema,
 } from './resultSchemas';
+import { manifestView } from '../ai/manifestPrivacy';
 import * as trace from './traceView';
 import { workspaceWrite, type WorkspaceWriteArgs } from './workspaceWrite';
 import { debugArgumentsError, isDebugTool, McpDebugSessionManager, type DebugArgs } from './debugSession';
@@ -539,6 +540,9 @@ function validArtifacts(tool: McpToolName, ok: boolean, artifacts: Array<{ kind:
   return kinds.length === 0;
 }
 
+/** The name of the project as the filter of zplc.json lets it out: the resource and the two answers with a summary say the same. */
+const shownName = (name: unknown): string => (manifestView({ name }).shown as { name?: string }).name ?? '<name not shown>';
+
 function publicResult(tool: McpToolName, value: unknown, execution?: unknown): Record<string, unknown> | undefined {
   try {
     if (
@@ -560,6 +564,10 @@ function publicResult(tool: McpToolName, value: unknown, execution?: unknown): R
     const output: Record<string, unknown> = { ok, evidence: safeJson(evidence) };
     const summary = ownValue(value, 'summary');
     if (summary !== undefined) output.summary = safeJson(summary);
+    if (tool === 'project_inspect' && output.summary) {
+      const inspected = output.summary as Record<string, unknown>;
+      output.summary = { ...inspected, name: shownName(inspected.name) };
+    }
     const saved = ownValue(value, 'savedTestInputIdentity');
     if (saved !== undefined) output.savedTestInputIdentity = safeJson(saved);
     const preview = ownValue(value, 'preview');
@@ -814,7 +822,7 @@ export async function mcpSelfCheck(workspace: McpWorkspace | undefined): Promise
   if (workspace && sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) {
     const inspected = await toolApi.projectInspect(workspace.root);
     workspaceValid = inspected.ok && sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
-    if (inspected.ok) workspaceName = inspected.summary.name;
+    if (inspected.ok) workspaceName = shownName(inspected.summary.name);
   }
   return {
     serverVersion: MCP_SERVER_VERSION,

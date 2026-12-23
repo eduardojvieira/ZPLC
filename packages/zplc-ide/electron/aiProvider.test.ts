@@ -475,8 +475,18 @@ describe('optional AI provider (IDE-030)', () => {
           name: 'Plant',
           version: '1.0.0',
           tasks: [{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] }],
-          network: { wifi: { ssid: 'lab', password: 'hunter2-wifi' } },
-          communication: { mqtt: { broker: 'b.example', password: 'hunter2-mqtt', clientKeyPath: '/home/me/key.pem' } },
+          description: 'Belt. password: hunter2-text',
+          network: { wifi: { ssid: 'lab', password: 'hunter2-wifi', passphrase: 'hunter2-phrase' } },
+          communication: {
+            mqtt: {
+              broker: 'mqtt://b.example:1883?token=hunter2-query',
+              username: 'hunter2-user',
+              password: 'hunter2-mqtt',
+              clientKeyPath: '/home/me/hunter2.pem',
+              azureDpsEndpoint: 'mqtt://u:hunter2-dps/w@h',
+            },
+          },
+          ftp: { auth: 'hunter2-ftp' },
         }),
       );
       let seen: RequestInit | undefined;
@@ -485,15 +495,30 @@ describe('optional AI provider (IDE-030)', () => {
         return reply('ok');
       });
       await provider.request(root, { workspaceId: request.workspaceId, mode: 'plan', prompt: 'Review' }, new AbortController().signal);
-      const context = sent(seen) as { project: { programs: unknown[]; tasks: unknown[]; manifest: Record<string, unknown> } };
+      const context = sent(seen) as {
+        project: { programs: unknown[]; tasks: unknown[]; manifest: Record<string, unknown>; manifestOmitted: string[] };
+      };
       expect(context.project.programs).toEqual([
         { path: 'src/Lamp.ld.json', language: 'LD' },
         { path: 'src/Main.st', language: 'ST' },
       ]);
       expect(context.project.tasks).toEqual([{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] }]);
       expect(context.project.manifest.name).toBe('Plant');
-      for (const text of ['hunter2-wifi', 'hunter2-mqtt', 'key.pem', 'password', 'clientKeyPath'])
-        expect(JSON.stringify(context)).not.toContain(text);
+      expect(context.project.manifest.network).toEqual({ wifi: { ssid: 'lab' } });
+      expect(context.project.manifest.communication).toEqual({ mqtt: { broker: 'mqtt://b.example:1883' } });
+      expect(JSON.stringify(context)).not.toContain('hunter2');
+      // the fields it goes without are named, so an answer that replaces the file can say so
+      expect(context.project.manifestOmitted).toEqual([
+        'description',
+        'network.wifi.password',
+        'network.wifi.passphrase',
+        'communication.mqtt.broker',
+        'communication.mqtt.username',
+        'communication.mqtt.password',
+        'communication.mqtt.clientKeyPath',
+        'communication.mqtt.azureDpsEndpoint',
+        'ftp',
+      ]);
     });
 
     it('sends a project without a readable manifest as its list of programs, and never reads a symlinked manifest', async () => {
