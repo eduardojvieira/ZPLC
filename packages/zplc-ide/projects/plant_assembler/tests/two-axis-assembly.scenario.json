@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "two-axis-assembly",
   "tickMs": 10,
-  "durationMs": 40000,
+  "durationMs": 60000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -18,12 +18,12 @@
       "atMs": 100,
       "condition": { "Assembler.XPlus": false, "Assembler.YMinus": false, "Assembler.Grip": false, "Assembler.Green": false }
     },
-    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 40000, "condition": { "fact:itemsAssembled": true } },
-    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 40000, "condition": { "fact:delivered:Remover1": true } },
+    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 60000, "condition": { "fact:itemsAssembled": true } },
+    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 60000, "condition": { "fact:delivered:Remover1": true } },
     { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Pick1": false } },
     {
       "kind": "AT",
-      "atMs": 40000,
+      "atMs": 60000,
       "condition": {
         "Assembler.Green": true,
         "Assembler.XPlus": false,

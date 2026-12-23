@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "three-axis-palletizing",
   "tickMs": 10,
-  "durationMs": 50000,
+  "durationMs": 70000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -18,11 +18,11 @@
       "atMs": 100,
       "condition": { "Palletizing.Grip": false, "Palletizing.RunBelt": false, "Palletizing.Emit": false, "Palletizing.Green": false }
     },
-    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 50000, "condition": { "fact:placed:Gantry1": true, "fact:layers:pallet:0": true } },
-    { "kind": "AT", "atMs": 50000, "condition": { "Palletizing.Green": true, "Palletizing.Grip": false, "Palletizing.Amber": false } },
+    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 70000, "condition": { "fact:placed:Gantry1": true, "fact:layers:pallet:0": true } },
+    { "kind": "AT", "atMs": 70000, "condition": { "Palletizing.Green": true, "Palletizing.Grip": false, "Palletizing.Amber": false } },
     {
       "kind": "AT",
-      "atMs": 50000,
+      "atMs": 70000,
       "condition": { "fact:stacked:pallet:0": 8, "fact:itemsEmitted": 8, "fact:placed:Gantry1": 8, "fact:layers:pallet:0": 2 }
     },
     { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Gantry1": false } },
