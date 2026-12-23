@@ -330,11 +330,14 @@ export function parseIL(source: string): ILProgram {
         valTok.type === ILTokenType.INTEGER ||
         valTok.type === ILTokenType.FLOAT ||
         valTok.type === ILTokenType.TIME_LITERAL ||
-        valTok.type === ILTokenType.STRING_LITERAL ||
         valTok.type === ILTokenType.BOOL_TRUE ||
         valTok.type === ILTokenType.BOOL_FALSE
       ) {
         initialValue = advance().value;
+      } else if (valTok.type === ILTokenType.STRING_LITERAL) {
+        // the token holds the text without its quotes
+        const quote = dataType.toUpperCase() === 'WSTRING' ? '"' : "'";
+        initialValue = `${quote}${advance().value}${quote}`;
       } else if (valTok.type === ILTokenType.IDENTIFIER) {
         initialValue = advance().value;
       }

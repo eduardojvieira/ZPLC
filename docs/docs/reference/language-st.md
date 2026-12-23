@@ -81,7 +81,7 @@ The picture is a real screenshot of this editor, captured by automation from the
 | AT %I, AT %Q (bit, byte, word, double word) | Works | 4 | CMP-047, IO-003 |
 | AT %M | Works | 1 | CMP-044 |
 | Several names in one declaration | Works | 1 | CMP-030 |
-| Initial values | Works | 4 | CMP-025 |
+| Initial values | Works | 5 | CMP-025 |
 
 ### Program organisation units
 

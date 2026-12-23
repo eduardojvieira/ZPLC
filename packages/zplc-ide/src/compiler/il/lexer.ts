@@ -324,7 +324,8 @@ export function tokenizeIL(source: string): ILToken[] {
 
   const readNumber = (): void => {
     const startColumn = column;
-    let value = '';
+    // IL has no infix minus: one before a digit is the sign of the literal
+    let value = peek() === '-' ? advance() : '';
 
     // Check for hex/binary prefix
     if (peek() === '1' && peek(1) === '6' && peek(2) === '#') {
@@ -500,7 +501,7 @@ export function tokenizeIL(source: string): ILToken[] {
     }
 
     // Numbers
-    if (isDigit(ch)) {
+    if (isDigit(ch) || (ch === '-' && isDigit(peek(1)))) {
       readNumber();
       continue;
     }

@@ -36,6 +36,24 @@ describe('IL declarations with no space before the colon', () => {
   });
 });
 
+describe('IL initial values', () => {
+  it('a text keeps its quotes, empty too', () => {
+    const source = declared("    s1 : STRING := 'q';\n    s2 : STRING := '';", "    LD s1\n    EQ 'q'");
+    expect(source).toContain("s1 : STRING := 'q';");
+    expect(source).toContain("s2 : STRING := '';");
+  });
+
+  it('a number may be negative, there and as an operand', () => {
+    const source = declared('    n : INT := -3;\n    x : REAL := -1.5;', '    LD n\n    SUB -2\n    ST n\n    LD -1.5\n    ST x');
+    expect(source).toContain('n : INT := -3;');
+    expect(source).toContain('x : REAL := -1.5;');
+  });
+
+  it('a minus with no number after it is still an error', () => {
+    expect(() => parseIL('PROGRAM T\nVAR\n    n : INT := -;\nEND_VAR\n    LD 1\nEND_PROGRAM')).toThrow('Unexpected character: -');
+  });
+});
+
 describe('IL Lexer', () => {
   it('should tokenize basic IL program', () => {
     const source = `

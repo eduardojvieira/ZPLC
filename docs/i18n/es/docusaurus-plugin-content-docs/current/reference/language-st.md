@@ -81,7 +81,7 @@ La imagen es una captura de pantalla real de este editor, tomada de forma autom�
 | AT %I, AT %Q (bit, byte, palabra, palabra doble) | Funciona | 4 | CMP-047, IO-003 |
 | AT %M | Funciona | 1 | CMP-044 |
 | Varios nombres en una declaración | Funciona | 1 | CMP-030 |
-| Valores iniciales | Funciona | 4 | CMP-025 |
+| Valores iniciales | Funciona | 5 | CMP-025 |
 
 ### Unidades de organización de programa
 
