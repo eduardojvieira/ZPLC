@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, sep } from 'node:path';
-import { STAGED_PATHS } from './package-mac-release.mjs';
+import { buildIdentity, STAGED_PATHS } from './package-mac-release.mjs';
+import { treeIdentity } from '../../../tools/wasm-core/build';
 import { WASM_BUILD_SCRIPT } from './wasmRuntimePlugin';
 
 const CORE = 'firmware/lib/zplc_core';
@@ -64,6 +65,23 @@ describe('the macOS stage holds what the host runtime build reads', () => {
   // WebAssembly runtime plugin runs from the repository root by path, not by import.
   it('copies what the WebAssembly runtime plugin of the Vite build runs from the repository root', () => {
     expect(staged(WASM_BUILD_SCRIPT)).toBe(true);
+  });
+
+  // The stage has no .git: without these the runtimes of the macOS package reported the commit "unknown" (REL-023).
+  it('gives the builds of the stage the commit of the repository, which the WebAssembly runtime then reports', () => {
+    const inRepository = treeIdentity();
+    expect(inRepository.commit).toMatch(/^[0-9a-f]{40}$/);
+    const saved = { ...process.env };
+    try {
+      Object.assign(process.env, buildIdentity(ROOT));
+      expect(treeIdentity()).toEqual(inRepository);
+      expect(process.env.ZPLC_BUILD_COMMIT).toBe(inRepository.commit);
+    } finally {
+      for (const name of ['ZPLC_BUILD_COMMIT', 'ZPLC_BUILD_DIRTY']) {
+        if (saved[name] === undefined) delete process.env[name];
+        else process.env[name] = saved[name];
+      }
+    }
   });
 
   it('copies every file that the application imports from outside its package', () => {
