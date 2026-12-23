@@ -4,8 +4,8 @@
   "summary": "Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbitra las dos líneas, hasta que las dos líneas entreguen sus cajas.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita.",
-    "Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios."
+    "Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita.",
+    "Cambie una escena en el editor de escenas y su mapa de planta, y deje el programa sin cambios."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama change-scene y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, una caja retirada al final de la cinta de salida, la lámpara encendida y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "En el Editor de escenas, pulse Duplicar en la fila de EmitterA de la lista de piezas: la copia conserva su altura y su límite de tres cajas, mientras que {{ui:plantEditor.add}} dejaría una pieza nueva en el suelo, donde el formulario no puede subirla. Cambie el nombre de la copia a EmitterB, ponga Posición X en 0, Posición Z en 2 y Rotación en 90, para que quede al inicio del alimentador B. En la tabla de señales enlace EmitterB.emit, un comando, con MergeLines.EmitB, letra por letra, porque {{ui:learn.check}} lee el nombre exactamente. Después pulse {{ui:plantEditor.done}}, {{ui:plant.panel.saveToProject}} y {{ui:learn.check}}."
+      "text": "Duplique el emisor de la línea A en la lista de elementos: la copia conserva la altura y el límite de tres cajas, que un elemento nuevo no tendría. Dé a la copia el nombre que la tabla de elementos de la lectura muestra para la línea B, y colóquela y gírela según el inicio del alimentador B. Vea cómo está enlazado EmitterA en la tabla de señales y enlace la copia con la salida equivalente de la línea B."
     }
   ],
   "faultCases": [

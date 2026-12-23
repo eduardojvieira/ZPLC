@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-series-parallel",
-  "version": 6,
+  "version": 7,
   "order": 12,
   "module": 2,
   "level": "foundation",

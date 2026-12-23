@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-diagnosis-debugger",
-  "version": 7,
+  "version": 8,
   "order": 4,
   "module": 8,
   "level": "advanced",
@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "This lesson uses the Watch table, breakpoints, forcing and the trace of the simulator, and the program reads three digital inputs where the learner boards have four.",
-        "es": "Esta lección usa la tabla de observación, los puntos de interrupción, el forzado y la traza del simulador, y el programa lee tres entradas digitales cuando las placas del estudiante tienen cuatro."
+        "en": "This lesson practises the Watch table, breakpoints, forcing and the trace in the simulator, and it ships no wiring for the learner boards.",
+        "es": "Esta lección practica la tabla de observación, los puntos de interrupción, el forzado y la traza en el simulador, y no incluye cableado para las placas del estudiante."
       },
       "instead": {
         "en": "Complete it in Simulation, where forcing an input costs nothing and can be repeated.",

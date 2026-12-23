@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-what-is-a-plc",
-  "version": 5,
+  "version": 6,
   "order": 5,
   "module": 1,
   "level": "foundation",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "This lesson is about the simulated lab on your computer: the button and the lamp exist only in the simulation, so there is no board wiring to check.",
-        "es": "Esta lección trata del laboratorio simulado en su computadora: el botón y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar."
+        "es": "Esta lección trata del laboratorio simulado en su computadora: el pulsador y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar."
       },
       "instead": {
         "en": "Complete it in Simulation, which needs only your computer.",

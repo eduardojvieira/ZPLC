@@ -27,8 +27,8 @@ Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sen
 
 ## Objetivos
 
-- Mantener una salida activa entre dos eventos de sensor sin una variable de memoria aparte.
-- Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo.
+- Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte.
+- Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
 
 ## Etapas
 

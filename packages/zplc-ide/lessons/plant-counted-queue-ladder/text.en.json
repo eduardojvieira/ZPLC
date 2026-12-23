@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named counted-queue and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, a box taken away at the end of the belt, the lamp on with the belt stopped, and no box dropped or hit."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Set Active with Start. Place two CTU blocks with R set to FALSE and PV set to 3: Loaded fed by EyeIn with Q bound to LoadedQ, and Unloaded fed by EyeOut with Q bound to UnloadedQ. Drive Emit from Start in parallel with a falling-edge contact on EyeIn, in series with Active and a normally closed LoadedQ. Drive Done from UnloadedQ, and Run from Active in series with a normally closed UnloadedQ."
+      "text": "Each counter needs its own sensor, the size of the batch as its preset, and a BOOL variable for its Q. For the next box, wait until the last one has left EyeIn: a negative transition contact (falling edge) conducts only in the scan in which its variable goes from TRUE to FALSE. Which two conditions must also hold before you release a box? And which of the two counts stops the belt?"
     }
   ],
   "faultCases": ["The starting program has no rungs, so no box is loaded and the belt never moves."]
