@@ -25,9 +25,10 @@ function guideProblems(text: GuideText, names: readonly string[]): string[] {
   ];
 }
 
+const loaded = loadLessonPackages();
 const inScope = (() => {
   const ids = new Set((loadCourse().course?.paths ?? []).filter((path) => path.language === 'LD').flatMap((path) => path.lessons));
-  return loadLessonPackages().packages.filter((pkg) => ids.has(pkg.id));
+  return loaded.packages.filter((pkg) => ids.has(pkg.id));
 })();
 
 describe('the text the Guide shows of a Ladder lesson', () => {
@@ -42,6 +43,8 @@ describe('the text the Guide shows of a Ladder lesson', () => {
   test('the name of the scenario in the Run stage fails', () =>
     expect(guideProblems(text('Look.', 'The scenario is named SealIn.'), ['SealIn'])).toEqual(['the Run stage shows the name "SealIn"']));
 
+  // a package that does not load would leave the list without a word
+  test('every lesson package loads', () => expect(loaded.problems).toEqual([]));
   test('the Ladder paths have lessons', () => expect(inScope.length).toBeGreaterThan(0));
   for (const pkg of inScope) {
     for (const lang of ['en', 'es'] as const) {
