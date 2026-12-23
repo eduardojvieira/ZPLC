@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "TankLevel",
     "path": "tests/tank-level.scenario.json",
-    "sha256": "6f1e04df8a0ed33b60d95b2ed7c0229ff5eb9113225850e5d8a7ae1888bf3596"
+    "sha256": "d4efdbf4e12ed52f24b4efb0b03facaa434b80c58ba2bf00f4a827e1f4785df6"
   },
   "regressionScenarios": []
 }

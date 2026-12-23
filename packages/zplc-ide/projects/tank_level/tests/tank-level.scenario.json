@@ -44,6 +44,7 @@
     { "kind": "AT", "atMs": 370, "condition": { "TankLevel.Pump": false, "TankLevel.Alarm": true } },
     { "kind": "FOR", "fromMs": 370, "forMs": 40, "condition": { "TankLevel.Pump": false, "TankLevel.Alarm": true } },
     { "kind": "AT", "atMs": 420, "condition": { "TankLevel.Alarm": false } },
-    { "kind": "FOR", "fromMs": 530, "forMs": 10, "condition": { "TankLevel.Pump": false } }
+    { "kind": "FOR", "fromMs": 530, "forMs": 10, "condition": { "TankLevel.Pump": false } },
+    { "kind": "AT", "atMs": 130, "condition": { "TankLevel.Alarm": true, "TankLevel.Pump": false } }
   ]
 }
