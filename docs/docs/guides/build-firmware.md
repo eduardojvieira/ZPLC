@@ -17,7 +17,7 @@ Continuous integration builds every board of the manifest with `west build -p al
 
 ## 1. Create the workspace once
 
-Plan for about 15 GB free and network access the first time: the workspace is about 6.6 GB, the Zephyr SDK about 7 GB installed whole, and the build outputs take the rest. The script creates or verifies the Zephyr workspace outside the repository, in `~/zplc-zephyr-ws`. Set `ZPLC_FW_WS` to use another folder.
+Plan for about 15 GB free and network access the first time: the workspace is about 6.6 GB, the Zephyr SDK about 7 GB installed whole, and the build outputs take the rest. Install the Zephyr SDK 1.0.1 yourself first, in `~/zephyr-sdk-1.0.1` or in the folder that `ZEPHYR_SDK_INSTALL_DIR` names: without it the script stops and prints the command that installs it. The script creates or verifies the Zephyr workspace outside the repository, in `~/zplc-zephyr-ws`. Set `ZPLC_FW_WS` to use another folder.
 
 ```bash
 tools/firmware-test/setup.sh
@@ -34,12 +34,15 @@ tools/firmware-test/run.sh size rpi-pico-rp2040
 tools/firmware-test/run.sh size esp32-s3-devkitc
 ```
 
-The script runs `west build` for that board and compares the flash and RAM use with the recorded budget. The images are in `$ZPLC_FW_WS/out/size/<board>/zephyr/`: `zephyr.elf` for every board and `zephyr.uf2` for the Pico. The ESP32-S3 needs its HAL blobs once: `west blobs fetch hal_espressif`.
+The script runs `west build` for that board and compares the flash and RAM use with the recorded budget. The images are in `$ZPLC_FW_WS/out/size/<board>/zephyr/`: `zephyr.uf2` for the two RP2040 boards, `zephyr.bin` for the others, and `zephyr.elf`, for a debugger, for every board. For the ESP32-S3 the script also fetches the HAL blobs that Espressif publishes.
 
-The CI jobs and the release pipeline do not call the script. They run `west build` directly, pristine and with no overlay:
+The CI jobs and the release pipeline do not call the script. They run `west build` directly from the root of the workspace, where your checkout is the folder `zplc`, pristine and with no overlay. To do the same, load the environment first. The image is then in `build/zephyr/` of the workspace:
 
 ```bash
-west build -p always -b rpi_pico/rp2040 firmware/app
+. tools/firmware-test/env.sh
+cd "$ZPLC_FW_WS"
+west blobs fetch hal_espressif   # once, for the ESP32-S3
+west build -p always -b rpi_pico/rp2040 zplc/firmware/app
 ```
 
 ## 3. Next

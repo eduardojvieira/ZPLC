@@ -29,7 +29,7 @@ program in the simulator, which has been checked.
 | -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Build target         | `rpi_pico/rp2040`                                              | `esp32s3_devkitc/esp32s3/procpu`                                   |
 | Board in ZPLC        | `rpi_pico`                                                     | `esp32s3_devkitc`                                                  |
-| Example project      | `pico_blinky`                                                  | `esp32s3_blinky`                                                   |
+| Example project      | **Pico blinky** (`pico_blinky`)                                | **ESP32-S3 blinky** (`esp32s3_blinky`)                             |
 | First digital output | `DO0`, `%QX0.0`, pin GP0 (header pin 1)                        | `DO0`, `%QX0.0`, pin GPIO15 (header J1 pin 8)                      |
 | What to wire         | An LED and a 330 Ω resistor from the pin to GND (header pin 3) | An LED and a 330 Ω resistor from the pin to GND (header J1 pin 22) |
 | Link to ZPLC         | The USB cable of the board                                     | The USB cable, on the port marked USB (not UART)                   |
@@ -45,15 +45,17 @@ resets, or the board starts in download mode.
 
 The release pipeline builds one image of the runtime for every board of the manifest, for each release it makes, named
 `zplc-runtime-<version>-<board>.<ext>`, with its checksum in `SHA256SUMS` and the evidence level of the board in the
-release notes. The installers carry the images of the Raspberry Pi Pico and the ESP32-S3: in ZPLC, open **Project
-settings**, **Target**, choose the board, and ZPLC shows the file, its SHA-256, where it is and the steps to flash it.
+release notes. The installers carry the images of the Raspberry Pi Pico and the ESP32-S3: in ZPLC, open the example
+project of the table and choose **Target** under **Device** in the Project view (or **Target** in **Project settings**).
+ZPLC shows the file for the board, its SHA-256, where it is and the steps to flash it.
 ZPLC only shows them; you flash (step 2). Every release since ZPLC 2.0.0 carries these images ([Boards and
 releases](../release-notes/index.md#boards-and-releases)); none has yet been flashed and run on a board. To build the
 firmware yourself instead, use the repository script, which wraps the same `west build` and the same size check as the
 continuous integration job.
 
-Set up the Zephyr workspace once (about 6.6 GB, or about 15 GB with the Zephyr SDK and the build outputs; see
-[Firmware testing](../development/firmware-testing.md#one-time-setup)), then build the board:
+Install the Zephyr SDK 1.0.1 first: the setup script needs it and does not install it
+([Firmware testing](../development/firmware-testing.md#what-you-need)). Then set up the Zephyr workspace once (about 6.6 GB,
+or about 15 GB with the SDK and the build outputs), and build the board:
 
 ```bash
 tools/firmware-test/setup.sh
@@ -63,9 +65,11 @@ tools/firmware-test/run.sh size rpi-pico-rp2040
 The script runs `west build` for the board of the manifest and checks its flash and RAM against the recorded budget. The
 image is in `$ZPLC_FW_WS/out/size/rpi-pico-rp2040/zephyr/`: `zephyr.elf` and, for the Pico, `zephyr.uf2`; for the
 ESP32-S3, `zephyr.bin`. For the ESP32-S3 the board identifier of the script is `esp32-s3-devkitc`. To build one board
-without the script, run the command of its profile from the root of the Zephyr workspace:
+without the script, load the environment of the workspace and run the command of its profile from the root of your
+checkout; the image is then in `build/zephyr/`:
 
 ```bash
+. tools/firmware-test/env.sh
 west build -b rpi_pico/rp2040 firmware/app --pristine
 ```
 
@@ -78,16 +82,18 @@ Flashing writes the firmware to the device. **ZPLC's AI and MCP features never d
 has the steps of every board and the command line. In short, use the board's own Zephyr procedure:
 
 - **Raspberry Pi Pico:** the RP2040 boot loader accepts a UF2 file. Hold the BOOTSEL button while you plug the USB cable
-  in, and copy `zephyr.uf2` to the drive that appears.
+  in, and copy the `.uf2` image (`zephyr.uf2` if you built it) to the drive that appears.
 - **ESP32-S3:** hold BOOT, press and release RST, and release BOOT to enter the download mode. Then flash with
-  `west flash` from the build directory, or write `zephyr.bin` at `0x0` with `esptool`, and press RST.
+  `west flash` from the build directory, or write the `.bin` image (`zephyr.bin` if you built it) at `0x0` with `esptool`,
+  and press RST.
 
 If a board does not come back, use the recovery procedure of its profile: [Recovery boundaries](../operations/recovery.md).
 
 ## 3. Connect ZPLC
 
-1. Open the project of the example, build it (**Build**, **Compile**) and choose the board in the target selector of the
-   command bar instead of **Simulation**. **Connect**, **Disconnect** and **Deploy** appear once a board is the target.
+1. On the Welcome screen, in the group **Boards and hardware**, choose **Pico blinky** or **ESP32-S3 blinky** and an empty
+   folder, unless you opened it in step 1. Build it (**Build**, **Compile**) and choose the board in the target selector of
+   the command bar instead of **Simulation**. **Connect** appears, and **Deploy** joins it once the board is connected.
 
    ![The Raspberry Pi Pico example built, with the board as target and no board connected](/img/screens/first-board-hardware.png)
 
@@ -109,7 +115,8 @@ has run those steps on a board, and this page shows no picture that the capture 
 ## 4. Deploy and run (a person does this)
 
 1. Press **Deploy**. ZPLC shows the SHA-256 of the program, its size, the number of tasks and the board of the device,
-   and asks you to confirm. A deploy stops the current program and leaves the runtime **stopped**: it does not run it.
+   and asks you to confirm. The button of the question says **Deploy**, or **Stop PLC and deploy** when a program is running. A deploy
+   leaves the runtime **stopped**: it does not run the program.
 2. Check that the machine is in a state where an output may change.
 3. Press **Run** (F5) yourself. On a board, Run never connects or deploys: if the board is not connected or does not hold the current
    program, it offers **Connect**, **Build** or **Deploy** in a notice. The LED should switch every half second if the
@@ -117,8 +124,8 @@ has run those steps on a board, and this page shows no picture that the capture 
 
 ## 5. Observe
 
-Open the **Watch** tab and add `LED_Output`: its value follows the LED. Press **Stop** (Shift+F5). On a board, a stop also
-drives the physical outputs to their safe state, off ([Scheduler](../runtime/scheduler.md#pause-resume-step-and-stop)).
+Open the **Watch** tab and add `LED_Output`: its value follows the LED. Press **Stop** (Shift+F5) and confirm with **Stop PLC**: on
+a board ZPLC asks first. On a board, a stop also drives the physical outputs to their safe state, off ([Scheduler](../runtime/scheduler.md#pause-resume-step-and-stop)).
 
 ## What is verified
 

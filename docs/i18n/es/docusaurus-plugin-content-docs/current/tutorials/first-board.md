@@ -34,7 +34,7 @@ lo cual está verificado.
 | ---------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Destino de compilación | `rpi_pico/rp2040`                                                    | `esp32s3_devkitc/esp32s3/procpu`                                         |
 | Placa en ZPLC          | `rpi_pico`                                                           | `esp32s3_devkitc`                                                        |
-| Proyecto de ejemplo    | `pico_blinky`                                                        | `esp32s3_blinky`                                                         |
+| Proyecto de ejemplo    | **Blinky para Pico** (`pico_blinky`)                                 | **Blinky para ESP32-S3** (`esp32s3_blinky`)                              |
 | Primera salida digital | `DO0`, `%QX0.0`, pin GP0 (pin 1 del conector)                        | `DO0`, `%QX0.0`, pin GPIO15 (pin 8 del conector J1)                      |
 | Qué cablear            | Un LED y una resistencia de 330 Ω del pin a GND (pin 3 del conector) | Un LED y una resistencia de 330 Ω del pin a GND (pin 22 del conector J1) |
 | Interfaz con ZPLC      | El cable USB de la placa                                             | El cable USB, en el puerto marcado USB (no UART)                         |
@@ -54,16 +54,17 @@ descarga.
 El canal de publicación compila una imagen del runtime para cada placa del manifiesto, en cada versión que hace, con el nombre `zplc-runtime-<versión>-<placa>.<extensión>`; su
 suma de verificación está en `SHA256SUMS` y el nivel de evidencia de la placa, en las
 notas de la versión. Los instaladores llevan las imágenes de la Raspberry Pi Pico y
-de la ESP32-S3: en ZPLC, abra **Configuración del proyecto**, **Destino**, elija la placa, y
-ZPLC muestra el archivo, su SHA-256, dónde está y los pasos para grabarlo. ZPLC
+de la ESP32-S3: en ZPLC, abra el proyecto de ejemplo de la tabla y elija **Destino**, bajo **Dispositivo**, en la
+vista Proyecto (o **Destino** en **Configuración del proyecto**). ZPLC muestra el archivo de la placa, su SHA-256, dónde está
+y los pasos para grabarlo. ZPLC
 solo las muestra: usted graba (paso 2). Cada versión desde ZPLC 2.0.0 lleva estas imágenes ([Placas y
 versiones](../release-notes/index.md#placas-y-versiones)); ninguna se ha grabado ni ejecutado todavía en una placa. Para
 compilar el firmware usted mismo, use el script del repositorio, que envuelve el mismo `west build` y la misma comprobación
 de tamaño que el trabajo de integración continua.
 
-Prepare el espacio de trabajo de Zephyr una vez (unos 6,6 GB, o unos 15 GB con el SDK de Zephyr y las salidas de compilación; vea
-[Pruebas de firmware](../development/firmware-testing.md#preparación-única)), y
-luego compile la placa:
+Instale antes el SDK de Zephyr 1.0.1: el script de preparación lo necesita y no lo instala
+([Pruebas de firmware](../development/firmware-testing.md#qué-necesita)). Después prepare el espacio de trabajo de Zephyr una
+vez (unos 6,6 GB, o unos 15 GB con el SDK y las salidas de compilación) y compile la placa:
 
 ```bash
 tools/firmware-test/setup.sh
@@ -74,10 +75,11 @@ El script ejecuta `west build` para la placa del manifiesto y comprueba su flash
 su RAM contra el presupuesto registrado. La imagen está en
 `$ZPLC_FW_WS/out/size/rpi-pico-rp2040/zephyr/` (`zephyr.elf` y, para la Pico,
 `zephyr.uf2`; para la ESP32-S3, `zephyr.bin`). Para la ESP32-S3 el identificador de placa es `esp32-s3-devkitc`.
-Para compilar una placa sin el script, ejecute el comando de su perfil desde la raíz
-del espacio de trabajo de Zephyr:
+Para compilar una placa sin el script, cargue el entorno del espacio de trabajo y ejecute el comando de su perfil desde la
+raíz de su copia del repositorio; la imagen queda entonces en `build/zephyr/`:
 
 ```bash
+. tools/firmware-test/env.sh
 west build -b rpi_pico/rp2040 firmware/app --pristine
 ```
 
@@ -92,19 +94,20 @@ la placa:
 
 - **Raspberry Pi Pico:** el cargador de arranque del RP2040 acepta un archivo UF2.
   Mantenga pulsado el botón BOOTSEL mientras conecta el cable USB, y copie
-  `zephyr.uf2` en la unidad que aparece.
+  la imagen `.uf2` (`zephyr.uf2` si la compiló usted) en la unidad que aparece.
 - **ESP32-S3:** mantenga pulsado BOOT, pulse y suelte RST, y suelte BOOT para entrar
   en modo de descarga; luego ejecute `west flash` desde el directorio de compilación,
-  o escriba `zephyr.bin` en `0x0` con `esptool`, y pulse RST.
+  o escriba la imagen `.bin` (`zephyr.bin` si la compiló usted) en `0x0` con `esptool`, y pulse RST.
 
 Si una placa no vuelve, use el procedimiento de recuperación de su perfil:
 [Límites de la recuperación](../operations/recovery.md).
 
 ## 3. Conecte ZPLC
 
-1. Abra el proyecto del ejemplo, compílelo (**Compilación**, **Compilar**) y elija
-   la placa en el selector de destino de la barra de comandos en lugar de **Simulación**. **Conectar**, **Desconectar** y
-   **Cargar** aparecen cuando una placa es el destino.
+1. En la pantalla de bienvenida, en el grupo **Placas y hardware**, elija **Blinky para Pico** o **Blinky para ESP32-S3** y
+   una carpeta vacía, salvo que ya lo haya abierto en el paso 1. Compílelo (**Compilación**, **Compilar**) y elija la placa en
+   el selector de destino de la barra de comandos en lugar de **Simulación**. Aparece **Conectar**, y **Cargar** se le suma
+   cuando la placa está conectada.
 
    ![El ejemplo de la Raspberry Pi Pico compilado, con la placa como destino y ninguna placa conectada](/img/screens/first-board-hardware.png)
 
@@ -128,8 +131,9 @@ tomar.
 ## 4. Cargue y ejecute (lo hace una persona)
 
 1. Pulse **Cargar**. ZPLC muestra el SHA-256 del programa, su tamaño, la
-   cantidad de tareas y la placa del dispositivo, y le pide confirmar. Una carga
-   detiene el programa actual y deja el runtime **detenido**: no lo ejecuta.
+   cantidad de tareas y la placa del dispositivo, y le pide confirmar. El botón de
+   la pregunta dice **Cargar**, o **Detener PLC y cargar** cuando hay un programa en ejecución. Una carga deja el runtime
+   **detenido**: no ejecuta el programa.
 2. Compruebe que la máquina está en un estado en el que una salida puede cambiar.
 3. Pulse **Ejecutar** (F5) usted mismo. En una placa, Ejecutar nunca conecta ni carga: si la placa no está conectada o no tiene el programa actual,
    ofrece **Conectar**, **Compilar** o **Cargar** en un aviso. El LED debería conmutar cada medio segundo si el programa
@@ -138,7 +142,7 @@ tomar.
 ## 5. Observe
 
 Abra la pestaña **Observación** y agregue `LED_Output`: su valor sigue al LED. Pulse
-**Detener** (Shift+F5): en una placa una detención también lleva las salidas físicas a
+**Detener** (Mayús+F5) y confirme con **Detener PLC**: en una placa ZPLC pregunta antes. En una placa una detención también lleva las salidas físicas a
 su estado seguro, apagado
 ([Planificador](../runtime/scheduler.md#pausa-reanudación-paso-y-parada)).
 
