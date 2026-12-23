@@ -198,7 +198,7 @@ export const GALLERY_SCENES: readonly string[] = [
 const sizeSuffix = (small: boolean) => (small ? '-small' : '');
 export const sceneFile = (id: string, mode: Theme = 'light', small = false): string =>
   `plant/scenes/${id}${mode === 'dark' ? '-dark' : ''}${sizeSuffix(small)}.webp`;
-/** WebP: at this size a PNG of a scene weighs 780 to 970 KB, a WebP of this quality 15 to 35 KB. */
+/** WebP: at this size a PNG of a scene weighs 780 to 970 KB, a WebP of this quality 17 to 43 KB. */
 const SCENE_LOOK = { size: '1280x720', small: '320x180', level: 'high', quality: 82 } as const;
 /** The file capture.ts writes for a scene in that look; the small one is the same frame. */
 export const sceneFrame = (id: string, mode: Theme = 'light', small = false): string =>
