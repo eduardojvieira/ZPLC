@@ -478,8 +478,8 @@
           "summary": "Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declaraciones: lavado, escurrido y secado, cada paso terminado por su propio tiempo, y un pulsador Stop que termina el ciclo en cualquier paso.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo arranca y se detiene una bomba o un ventilador real.",
           "objectives": [
-            "Escribir una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.",
-            "Terminar el ciclo en cualquier paso con un pulsador Stop, y empezar un ciclo nuevo solo desde el estado de reposo."
+            "Escriba una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.",
+            "Termine el ciclo en cualquier paso con un pulsador Stop, y empiece un ciclo nuevo solo desde el estado de reposo."
           ],
           "stages": [
             {
@@ -658,8 +658,8 @@
           "summary": "Encuentre por qué un motor no se detiene observando sus variables, deteniendo el programa en un peldaño, forzando una entrada en simulación y leyendo la traza; luego corrija el peldaño y libere todos los forzados.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y forzar un valor o detenerse en un punto de interrupción son acciones que usted hace en el simulador, no en una máquina real.",
           "objectives": [
-            "Usar la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.",
-            "Corregir el peldaño para que el paro y la sobrecarga detengan el motor, y liberar todos los forzados antes de comprobar."
+            "Use la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.",
+            "Corrija el peldaño para que el paro y la sobrecarga detengan el motor, y libere todos los forzados antes de comprobar."
           ],
           "stages": [
             {
@@ -741,7 +741,7 @@
         "hardware": {
           "reason": {
             "en": "This lesson is about the simulated lab on your computer: the button and the lamp exist only in the simulation, so there is no board wiring to check.",
-            "es": "Esta lección trata del laboratorio simulado en su computadora: el botón y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar."
+            "es": "Esta lección trata del laboratorio simulado en su computadora: el pulsador y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar."
           },
           "instead": {
             "en": "Complete it in Simulation, which needs only your computer.",
@@ -10148,7 +10148,7 @@
       },
       "reading": {
         "en": "## What this is for\n\nThink of a parking garage with a \"FULL\" sign at the entrance. A sensor in the road notices every car that drives in. The sign must light when the garage holds its limit, and an attendant must be able to clear the count at the start of the day. Somebody has to keep the number, and that somebody is the PLC.\n\nCounting is everywhere in a plant: bottles per case, parts per batch, boxes per pallet, trucks per hour. A PLC counts with a **counter**, a block that adds one each time something happens.\n\n## The idea\n\nThe counter you will use is the **CTU**, an up counter. CTU stands for \"count up\". It has these parts.\n\n- **CU**, the count-up input. Each time CU goes from off to on, the counter adds one.\n- **R**, the reset input. While R is on, the count goes back to zero.\n- **PV**, the preset value: the number to count up to, such as `4`.\n- **CV**, the current value: the count so far. It is a whole number (type INT) that the counter keeps for you.\n- **Q**, the output. It turns on when CV has reached PV.\n\nThe counter counts **rising edges** of CU, not the time CU stays on. You met this idea in the lesson on edges: a car sits on the sensor loop for many scans, but it is one car. The counter looks at the change from off to on, so it adds one for the whole stay. You do not need to put an edge contact in front of it.\n\nIn a bottling plant the same block counts bottles into a case. A sensor beside the conveyor sees each bottle pass, the counter reaches twelve, and its output tells the case packer to close the box and start the next one. Nobody counts by hand, and the count is the same on every shift, because it is a number kept inside the program.\n\n## What the count does after the preset\n\nThe counter does not stop at PV. It keeps counting while R is off, so CV can be larger than PV. Q is on whenever CV is at or above PV. Only a reset sends the count back to zero. If a pulse arrives while R is held on, it is lost: the counter stays at zero until R is released and a new rising edge comes.\n\nZPLC also offers **CTD**, a down counter, which counts down from a preset toward zero, and **CTUD**, an up-down counter, which has both inputs. A count-down is useful for a stock of parts that you take one by one. The idea is the same: each block counts rising edges of its input.\n\n## Worked example\n\nThe parking garage holds four cars. In a rung, the sensor contact feeds the CU of the block, the reset button is wired to R, the preset is written in PV, and Q drives the coil, here the FULL sign. The count itself lives in the block and is named after its instance, for example `Cars.CV`.\n\n```ld-figure\nsrc: reading/parking-lot.ld.json\ncaption: CarSensor feeds CU, Attendant resets, and Q lights FullSign at four cars\n```\n\nPress the car sensor and release it, four times. The sign lights on the fourth car. Then press the attendant button.\n\n```ld-try\nsrc: reading/parking-lot.ld.json\ninputs:\n  - { name: CarSensor, kind: push }\n  - { name: Attendant, kind: push }\noutputs: [FullSign]\ntiming: [CarSensor, FullSign]\ncaption: Four presses of CarSensor light FullSign; Attendant clears it\n```\n\nNow press the sensor and hold it for a long time. It counts as one car. A counter is not fooled by a car that sits on the loop.\n\nThe diagram shows four cars and the sign. Each car makes the sensor rise and fall. The sign stays off until the fourth rise, and then it stays on until the attendant resets the counter.\n\n```timing\nspan: 6000\nsignals:\n  - { name: CarSensor, edges: [500, 800, 1500, 1800, 2500, 2800, 3500, 3800] }\n  - { name: FullSign, edges: [3500, 5000] }\n  - { name: Attendant, edges: [5000, 5300] }\nmarks:\n  - { from: 3500, to: 5000, label: sign on }\ncaption: The fourth rising edge turns Q on; the reset turns it off\n```\n\n## Common mistakes\n\n- Forgetting the reset. The count never returns to zero, and the sign stays lit.\n- Putting an edge contact in front of CU. It does no harm, but it is not needed.\n- Choosing the wrong preset by one. Count the cars that must pass, not the gaps between them.\n- Expecting the count to persist after a restart. A program that stops and starts begins again from its initial values.\n- Trusting every count. A bouncing sensor can add false counts, and a pulse shorter than one scan can be missed altogether.\n\n> [!WARNING]\n> A count in the program is information. Do not use it as the only guard of a dangerous limit: an emergency stop is wired in hardware and never depends on the PLC program.\n\n## Check yourself\n\n```quiz\nquestion: A box stays on a sensor for 30 scans. The counter has the sensor on CU. By how much does the count rise?\noptions:\n  - { text: 'By one', correct: true, feedback: 'Right. A counter adds one on the rising edge of CU, however long the input stays on.' }\n  - { text: 'By 30', feedback: 'That would be a counter that adds on every scan with CU on. A CTU adds only on the change from off to on.' }\n  - { text: 'By zero', feedback: 'The rising edge of the sensor is exactly what a CTU counts, so it does add one.' }\n```\n\n```quiz\nquestion: A CTU has PV 4 and R stays off. Five cars drive in. What are CV and Q?\noptions:\n  - { text: 'CV is 5 and Q is on', correct: true, feedback: 'Right. The counter keeps counting past PV, and Q is on whenever CV is at or above PV.' }\n  - { text: 'CV is 4 and Q is on', feedback: 'A CTU does not stop at PV. Only R sends the count back, so the fifth car is counted too.' }\n  - { text: 'CV is 0 and Q is off', feedback: 'Nothing reset the counter. R stayed off, so the count only went up.' }\n```\n\n## What you will do in the practice\n\nIn the practice a pulse input is copied straight to an output. You will make `CountReached` turn on at the third pulse, at 50 ms, and turn off when `Reset` is pressed at 70 ms. Then press Check.\n",
-        "es": "## Para qué sirve\n\nPiense en un estacionamiento con un letrero de \"LLENO\" en la entrada. Un sensor en el pavimento detecta cada auto que entra. El letrero debe encenderse cuando el estacionamiento llega a su límite, y un encargado debe poder borrar la cuenta al comenzar el día. Alguien tiene que llevar el número, y ese alguien es el PLC.\n\nContar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por paleta, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.\n\n## La idea\n\nEl contador que usará es el **CTU**, un contador ascendente. CTU significa \"count up\" (contar hacia arriba). Tiene estas partes.\n\n- **CU**, la entrada de conteo ascendente. Cada vez que CU pasa de inactiva a activa, el contador suma uno.\n- **R**, la entrada de reinicio. Mientras R esté activa, la cuenta vuelve a cero.\n- **PV**, el valor preestablecido: el número hasta el que se cuenta, como `4`.\n- **CV**, el valor actual: la cuenta hasta el momento. Es un número entero (tipo INT) que el contador guarda por usted.\n- **Q**, la salida. Se activa cuando CV ha llegado a PV.\n\nEl contador cuenta **flancos ascendentes** de CU, no el tiempo que CU permanece activa. Usted conoció esta idea en la lección de flancos: un auto permanece sobre el lazo del sensor durante muchos ciclos, pero es un solo auto. El contador mira el cambio de inactivo a activo, así que suma uno por toda la estancia. No hace falta poner un contacto de flanco delante.\n\nEn una planta embotelladora el mismo bloque cuenta botellas para llenar una caja. Un sensor junto al transportador ve pasar cada botella, el contador llega a doce, y su salida le indica a la empacadora que cierre la caja y comience la siguiente. Nadie cuenta a mano, y la cuenta es la misma en cada turno, porque es un número guardado dentro del programa.\n\n## Qué hace la cuenta después del valor preestablecido\n\nEl contador no se detiene en PV. Sigue contando mientras R está inactiva, así que CV puede ser mayor que PV. Q está activa siempre que CV sea igual o mayor que PV. Solo un reinicio devuelve la cuenta a cero. Si llega un pulso mientras R se mantiene activa, se pierde: el contador queda en cero hasta que se suelta R y llega un flanco ascendente nuevo.\n\nZPLC ofrece también **CTD**, un contador descendente, que cuenta hacia atrás desde un valor preestablecido hacia cero, y **CTUD**, un contador ascendente y descendente, que tiene ambas entradas. Una cuenta regresiva sirve para un stock de piezas que se retiran una a una. La idea es la misma: cada bloque cuenta flancos ascendentes de su entrada.\n\n## Ejemplo resuelto\n\nEl estacionamiento admite cuatro autos. En un peldaño, el contacto del sensor alimenta CU del bloque, el pulsador de reinicio se conecta a R, el valor preestablecido se escribe en PV y Q gobierna la bobina, aquí el letrero. La cuenta vive en el bloque y se nombra con su instancia, por ejemplo `Cars.CV`.\n\n```ld-figure\nsrc: reading/parking-lot.ld.json\ncaption: CarSensor alimenta CU, Attendant reinicia, y Q enciende FullSign con cuatro autos\n```\n\nPulse el sensor de autos y suéltelo, cuatro veces. El letrero se enciende con el cuarto auto. Luego pulse el pulsador del encargado.\n\n```ld-try\nsrc: reading/parking-lot.ld.json\ninputs:\n  - { name: CarSensor, kind: push }\n  - { name: Attendant, kind: push }\noutputs: [FullSign]\ntiming: [CarSensor, FullSign]\ncaption: Cuatro pulsaciones de CarSensor encienden FullSign; Attendant lo apaga\n```\n\nAhora pulse el sensor y manténgalo mucho tiempo. Cuenta como un solo auto. Un contador no se deja engañar por un auto detenido sobre el lazo.\n\nEl diagrama muestra cuatro autos y el letrero. Cada auto hace subir y bajar el sensor. El letrero permanece apagado hasta la cuarta subida, y luego permanece encendido hasta que el encargado reinicia el contador.\n\n```timing\nspan: 6000\nsignals:\n  - { name: CarSensor, edges: [500, 800, 1500, 1800, 2500, 2800, 3500, 3800] }\n  - { name: FullSign, edges: [3500, 5000] }\n  - { name: Attendant, edges: [5000, 5300] }\nmarks:\n  - { from: 3500, to: 5000, label: sign on }\ncaption: El cuarto flanco ascendente activa Q; el reinicio la desactiva\n```\n\n## Errores comunes\n\n- Olvidar el reinicio. La cuenta nunca vuelve a cero y el letrero queda encendido.\n- Poner un contacto de flanco delante de CU. No hace daño, pero no hace falta.\n- Elegir un valor preestablecido equivocado por uno. Cuente los autos que deben pasar, no los espacios entre ellos.\n- Esperar que la cuenta persista tras un reinicio. Un programa que se detiene y arranca empieza de nuevo con sus valores iniciales.\n- Confiar en cada cuenta. Un sensor que rebota puede sumar cuentas falsas, y un pulso más corto que un ciclo puede perderse por completo.\n\n> [!WARNING]\n> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.\n\n## Compruébelo usted\n\n```quiz\nquestion: Una caja permanece sobre un sensor durante 30 ciclos. El contador tiene el sensor en CU. ¿Cuánto sube la cuenta?\noptions:\n  - { text: 'En uno', correct: true, feedback: 'Correcto. Un contador suma uno en el flanco ascendente de CU, por más tiempo que la entrada permanezca activa.' }\n  - { text: 'En 30', feedback: 'Eso sería un contador que suma en cada ciclo con CU activa. Un CTU suma solo en el cambio de inactivo a activo.' }\n  - { text: 'En cero', feedback: 'El flanco ascendente del sensor es justo lo que cuenta un CTU, así que sí suma uno.' }\n```\n\n```quiz\nquestion: Un CTU tiene PV 4 y R permanece inactiva. Entran cinco autos. ¿Cuánto valen CV y Q?\noptions:\n  - { text: 'CV vale 5 y Q está activa', correct: true, feedback: 'Correcto. El contador sigue contando después de PV, y Q está activa siempre que CV sea igual o mayor que PV.' }\n  - { text: 'CV vale 4 y Q está activa', feedback: 'Un CTU no se detiene en PV. Solo R devuelve la cuenta, así que el quinto auto también se cuenta.' }\n  - { text: 'CV vale 0 y Q está inactiva', feedback: 'Nada reinició el contador. R siguió inactiva, así que la cuenta solo subió.' }\n```\n\n## Qué hará en la práctica\n\nEn la práctica una entrada de pulsos se copia directamente a una salida. Usted hará que `CountReached` se active con el tercer pulso, a los 50 ms, y se desactive cuando se pulse `Reset` a los 70 ms. Después pulse Comprobar.\n",
+        "es": "## Para qué sirve\n\nPiense en un estacionamiento con un letrero de \"LLENO\" en la entrada. Un sensor en el pavimento detecta cada auto que entra. El letrero debe encenderse cuando el estacionamiento llega a su límite, y un encargado debe poder borrar la cuenta al comenzar el día. Alguien tiene que llevar el número, y ese alguien es el PLC.\n\nContar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por tarima, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.\n\n## La idea\n\nEl contador que usará es el **CTU**, un contador ascendente. CTU significa \"count up\" (contar hacia arriba). Tiene estas partes.\n\n- **CU**, la entrada de conteo ascendente. Cada vez que CU pasa de inactiva a activa, el contador suma uno.\n- **R**, la entrada de reinicio. Mientras R esté activa, la cuenta vuelve a cero.\n- **PV**, el valor preestablecido: el número hasta el que se cuenta, como `4`.\n- **CV**, el valor actual: la cuenta hasta el momento. Es un número entero (tipo INT) que el contador guarda por usted.\n- **Q**, la salida. Se activa cuando CV ha llegado a PV.\n\nEl contador cuenta **flancos ascendentes** de CU, no el tiempo que CU permanece activa. Usted conoció esta idea en la lección de flancos: un auto permanece sobre el lazo del sensor durante muchos ciclos, pero es un solo auto. El contador mira el cambio de inactivo a activo, así que suma uno por toda la estancia. No hace falta poner un contacto de flanco delante.\n\nEn una planta embotelladora el mismo bloque cuenta botellas para llenar una caja. Un sensor junto al transportador ve pasar cada botella, el contador llega a doce, y su salida le indica a la empacadora que cierre la caja y comience la siguiente. Nadie cuenta a mano, y la cuenta es la misma en cada turno, porque es un número guardado dentro del programa.\n\n## Qué hace la cuenta después del valor preestablecido\n\nEl contador no se detiene en PV. Sigue contando mientras R está inactiva, así que CV puede ser mayor que PV. Q está activa siempre que CV sea igual o mayor que PV. Solo un reinicio devuelve la cuenta a cero. Si llega un pulso mientras R se mantiene activa, se pierde: el contador queda en cero hasta que se suelta R y llega un flanco ascendente nuevo.\n\nZPLC ofrece también **CTD**, un contador descendente, que cuenta hacia atrás desde un valor preestablecido hacia cero, y **CTUD**, un contador ascendente y descendente, que tiene ambas entradas. Una cuenta regresiva sirve para un stock de piezas que se retiran una a una. La idea es la misma: cada bloque cuenta flancos ascendentes de su entrada.\n\n## Ejemplo resuelto\n\nEl estacionamiento admite cuatro autos. En un peldaño, el contacto del sensor alimenta CU del bloque, el pulsador de reinicio se conecta a R, el valor preestablecido se escribe en PV y Q gobierna la bobina, aquí el letrero. La cuenta vive en el bloque y se nombra con su instancia, por ejemplo `Cars.CV`.\n\n```ld-figure\nsrc: reading/parking-lot.ld.json\ncaption: CarSensor alimenta CU, Attendant reinicia, y Q enciende FullSign con cuatro autos\n```\n\nPulse el sensor de autos y suéltelo, cuatro veces. El letrero se enciende con el cuarto auto. Luego pulse el pulsador del encargado.\n\n```ld-try\nsrc: reading/parking-lot.ld.json\ninputs:\n  - { name: CarSensor, kind: push }\n  - { name: Attendant, kind: push }\noutputs: [FullSign]\ntiming: [CarSensor, FullSign]\ncaption: Cuatro pulsaciones de CarSensor encienden FullSign; Attendant lo apaga\n```\n\nAhora pulse el sensor y manténgalo mucho tiempo. Cuenta como un solo auto. Un contador no se deja engañar por un auto detenido sobre el lazo.\n\nEl diagrama muestra cuatro autos y el letrero. Cada auto hace subir y bajar el sensor. El letrero permanece apagado hasta la cuarta subida, y luego permanece encendido hasta que el encargado reinicia el contador.\n\n```timing\nspan: 6000\nsignals:\n  - { name: CarSensor, edges: [500, 800, 1500, 1800, 2500, 2800, 3500, 3800] }\n  - { name: FullSign, edges: [3500, 5000] }\n  - { name: Attendant, edges: [5000, 5300] }\nmarks:\n  - { from: 3500, to: 5000, label: sign on }\ncaption: El cuarto flanco ascendente activa Q; el reinicio la desactiva\n```\n\n## Errores comunes\n\n- Olvidar el reinicio. La cuenta nunca vuelve a cero y el letrero queda encendido.\n- Poner un contacto de flanco delante de CU. No hace daño, pero no hace falta.\n- Elegir un valor preestablecido equivocado por uno. Cuente los autos que deben pasar, no los espacios entre ellos.\n- Esperar que la cuenta persista tras un reinicio. Un programa que se detiene y arranca empieza de nuevo con sus valores iniciales.\n- Confiar en cada cuenta. Un sensor que rebota puede sumar cuentas falsas, y un pulso más corto que un ciclo puede perderse por completo.\n\n> [!WARNING]\n> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.\n\n## Compruébelo usted\n\n```quiz\nquestion: Una caja permanece sobre un sensor durante 30 ciclos. El contador tiene el sensor en CU. ¿Cuánto sube la cuenta?\noptions:\n  - { text: 'En uno', correct: true, feedback: 'Correcto. Un contador suma uno en el flanco ascendente de CU, por más tiempo que la entrada permanezca activa.' }\n  - { text: 'En 30', feedback: 'Eso sería un contador que suma en cada ciclo con CU activa. Un CTU suma solo en el cambio de inactivo a activo.' }\n  - { text: 'En cero', feedback: 'El flanco ascendente del sensor es justo lo que cuenta un CTU, así que sí suma uno.' }\n```\n\n```quiz\nquestion: Un CTU tiene PV 4 y R permanece inactiva. Entran cinco autos. ¿Cuánto valen CV y Q?\noptions:\n  - { text: 'CV vale 5 y Q está activa', correct: true, feedback: 'Correcto. El contador sigue contando después de PV, y Q está activa siempre que CV sea igual o mayor que PV.' }\n  - { text: 'CV vale 4 y Q está activa', feedback: 'Un CTU no se detiene en PV. Solo R devuelve la cuenta, así que el quinto auto también se cuenta.' }\n  - { text: 'CV vale 0 y Q está inactiva', feedback: 'Nada reinició el contador. R siguió inactiva, así que la cuenta solo subió.' }\n```\n\n## Qué hará en la práctica\n\nEn la práctica una entrada de pulsos se copia directamente a una salida. Usted hará que `CountReached` se active con el tercer pulso, a los 50 ms, y se desactive cuando se pulse `Reset` a los 70 ms. Después pulse Comprobar.\n",
         "files": {
           "reading/parking-lot.ld.json": "{\n  \"name\": \"ParkingLot\",\n  \"description\": \"A sign that lights when four cars have entered.\",\n  \"version\": \"1.0.0\",\n  \"variables\": {\n    \"local\": [\n      {\n        \"name\": \"Cars\",\n        \"type\": \"CTU\",\n        \"comment\": \"Up counter: Cars.CV is the number of cars so far\"\n      }\n    ],\n    \"inputs\": [\n      {\n        \"name\": \"CarSensor\",\n        \"type\": \"BOOL\",\n        \"comment\": \"Entry sensor: TRUE while a car is on the loop\"\n      },\n      {\n        \"name\": \"Attendant\",\n        \"type\": \"BOOL\",\n        \"comment\": \"Attendant reset button: TRUE while pressed\"\n      }\n    ],\n    \"outputs\": [\n      {\n        \"name\": \"FullSign\",\n        \"type\": \"BOOL\",\n        \"comment\": \"Lot full sign\"\n      }\n    ]\n  },\n  \"rungs\": [\n    {\n      \"id\": \"rung_1\",\n      \"number\": 1,\n      \"comment\": \"Each car adds one; the sign lights at four; the attendant clears the count.\",\n      \"branches\": [],\n      \"gridConfig\": {\n        \"cols\": 8,\n        \"rows\": 1,\n        \"cellWidth\": 80,\n        \"cellHeight\": 60\n      },\n      \"grid\": [\n        [\n          {\n            \"element\": {\n              \"id\": \"no_CarSensor_00\",\n              \"type\": \"contact_no\",\n              \"variable\": \"CarSensor\",\n              \"row\": 0,\n              \"col\": 0\n            },\n            \"hasWire\": true\n          },\n          {\n            \"element\": null,\n            \"hasWire\": true\n          },\n          {\n            \"element\": null,\n            \"hasWire\": true\n          },\n          {\n            \"element\": null,\n            \"hasWire\": true\n          },\n          {\n            \"element\": null,\n            \"hasWire\": true\n          },\n          {\n            \"element\": null,\n            \"hasWire\": true\n          },\n          {\n            \"element\": {\n              \"id\": \"fb_Cars\",\n              \"type\": \"function_block\",\n              \"fbType\": \"CTU\",\n              \"instance\": \"Cars\",\n              \"parameters\": {\n                \"CU\": \"CONNECTED\",\n                \"R\": \"Attendant\",\n                \"PV\": \"4\"\n              },\n              \"row\": 0,\n              \"col\": 6\n            },\n            \"hasWire\": true\n          },\n          {\n            \"element\": {\n              \"id\": \"coil_FullSign_07\",\n              \"type\": \"coil\",\n              \"variable\": \"FullSign\",\n              \"row\": 0,\n              \"col\": 7\n            },\n            \"hasWire\": true\n          }\n        ]\n      ]\n    }\n  ],\n  \"metadata\": {\n    \"author\": \"ZPLC Team\",\n    \"created\": \"2026-11-05\",\n    \"iecStandard\": \"IEC 61131-3\",\n    \"notes\": []\n  }\n}\n"
         },
@@ -16102,8 +16102,8 @@
           "summary": "Convierta la descripción escrita de una pequeña estación de empaque en un programa en escalera con una autorretención, un paro y un paro de emergencia cableados normalmente cerrados, un contador, un temporizador y una falla retenida, y compruébelo con un escenario que también verifica lo que no debe ocurrir.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de una función de seguridad, la temporización de sensores ni el comportamiento de ninguna máquina real.",
           "objectives": [
-            "Convertir cinco requisitos escritos en un programa en escalera, planificando las entradas, las salidas, los pasos y las pruebas antes de dibujar.",
-            "Leer un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y usar sus aserciones fallidas para encontrar el requisito que omitió."
+            "Convierta cinco requisitos escritos en un programa en escalera y planifique las entradas, las salidas, los pasos y las pruebas antes de dibujar.",
+            "Lea un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que omitió."
           ],
           "stages": [
             {
@@ -24450,8 +24450,8 @@
           "summary": "Arranque una cinta con un pulsador y deténgala cuando una caja llegue al sensor del extremo.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Arrancar un actuador con la pulsación de un pulsador y recordar que está en marcha.",
-            "Detener el actuador cuando un sensor ve la caja."
+            "Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha.",
+            "Detenga el actuador cuando un sensor ve la caja."
           ],
           "stages": [
             {
@@ -24656,8 +24656,8 @@
           "summary": "Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sensor A vea una caja y deténgala cuando llegue al sensor B.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Mantener una salida activa entre dos eventos de sensor sin una variable de memoria aparte.",
-            "Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo."
+            "Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte.",
+            "Explique por qué un sensor que se apaga no puede mantener la salida por sí solo."
           ],
           "stages": [
             {
@@ -24878,8 +24878,8 @@
           "summary": "Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Contar elementos con un contador de valor preestablecido.",
-            "Usar un contador para dejar de cargar y otro para saber que el lote terminó."
+            "Cuente elementos con un contador de valor preestablecido.",
+            "Use un contador para dejar de cargar y otro para saber que el lote terminó."
           ],
           "stages": [
             {
@@ -25114,8 +25114,8 @@
           "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y una parada de emergencia.",
           "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
           "objectives": [
-            "Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
-            "Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo."
+            "Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
+            "Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo."
           ],
           "stages": [
             {
@@ -25199,8 +25199,8 @@
       "unsupported": {
         "hardware": {
           "reason": {
-            "en": "The MOVE, DIV and LIMIT boxes of this lesson scale a level that comes from the simulated tank, and the hardware track of the plant lessons opens in a later release, once the analog exchange of plant I/O mode has been measured on a learner board.",
-            "es": "Los cuadros MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el intercambio analógico del modo de E/S de planta se haya medido en una placa del estudiante."
+            "en": "The MOVE, DIV and LIMIT boxes of this lesson scale a level that comes from the simulated tank; a learner board has no tank, valves or level sensor to connect.",
+            "es": "Los cuadros MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado; una placa del estudiante no tiene tanque, válvulas ni sensor de nivel que conectar."
           },
           "instead": {
             "en": "Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.",
@@ -25381,8 +25381,8 @@
           "summary": "Escale con cuadros de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
           "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora, con un nivel analógico que sigue las reglas de escala del mapa de la planta. No dice nada sobre la exactitud, el ruido ni la calibración de un transmisor de nivel real, una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Escalar con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
-            "Leer el mapa de planta para hallar el rango crudo de cada señal, y ver qué hace al proceso una escala equivocada."
+            "Escale con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
+            "Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada."
           ],
           "stages": [
             {
@@ -25631,8 +25631,8 @@
           "summary": "Arbitre con peldaños de enclavamiento dos alimentadores que comparten una salida: dé prioridad a la línea A, deje pasar una caja a la vez y bloquee entre sí los dos topes retráctiles.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Arbitrar dos peticiones con una prioridad: la línea A gana cuando ambas esperan.",
-            "Enclavar dos salidas para que nunca estén activas juntas y liberar la concesión solo cuando la caja haya despejado la fusión."
+            "Arbitre dos peticiones con una prioridad: la línea A gana cuando ambas esperan.",
+            "Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión."
           ],
           "stages": [
             {
@@ -25917,8 +25917,8 @@
           "summary": "Secuencie un carro con pinza usando finales de carrera y la señal de agarre para pasar cuatro cajas de una cinta de entrada a una cinta de salida.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
-            "Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla."
+            "Ordene en secuencia los movimientos de tomar y colocar, de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
+            "Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla."
           ],
           "stages": [
             {
@@ -26168,8 +26168,8 @@
           "summary": "Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a la cinta lateral y deje pasar las azules.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra el tiempo de respuesta del sensor ni la velocidad de la cinta.",
           "objectives": [
-            "Decidir una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
-            "Ejecutar un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
+            "Decida una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
+            "Ejecute un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
           ],
           "stages": [
             {
@@ -26422,8 +26422,8 @@
           "summary": "Compare la lectura de una báscula con un límite y envíe las cajas pesadas a la cinta lateral y las livianas de frente.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra la exactitud de la báscula.",
           "objectives": [
-            "Clasificar una pieza comparando un valor analógico con un límite.",
-            "Leer el valor solo cuando la báscula indica que es estable."
+            "Clasifique una pieza comparando un valor analógico con un límite.",
+            "Lea el valor solo cuando la báscula indica que es estable."
           ],
           "stages": [
             {
@@ -26698,8 +26698,8 @@
           "summary": "Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que la caja llegue a la transferencia de cadenas y envíela de frente, a la derecha o a la izquierda.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Decidir una ruta a partir de una combinación de dos sensores.",
-            "Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura."
+            "Decida una ruta a partir de una combinación de dos sensores.",
+            "Recuerde una decisión mientras la caja siguiente ya pasa por los sensores de altura."
           ],
           "stages": [
             {
@@ -26785,8 +26785,8 @@
       "unsupported": {
         "hardware": {
           "reason": {
-            "en": "The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit or lifts, and the hardware track comes with the HIL run.",
-            "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores, y la pista de hardware llega con la ejecución HIL."
+            "en": "The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit and no lifts.",
+            "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -26990,8 +26990,8 @@
           "summary": "Haga que una línea en marcha se detenga al pulsar el paro de emergencia, muéstrelo con la luz roja y rehúse reiniciar hasta que se pulse Start de nuevo.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Detener todas las salidas mientras el paro de emergencia está pulsado.",
-            "Recordar el paro, de modo que soltar el pulsador no reinicie la línea."
+            "Detenga todas las salidas mientras el paro de emergencia está pulsado.",
+            "Recuerde el paro, de modo que soltar el pulsador no reinicie la línea."
           ],
           "stages": [
             {
@@ -27078,7 +27078,7 @@
         "hardware": {
           "reason": {
             "en": "The rungs read five panel buttons and the limit switches of a two-axis pad and drive a vacuum grip; a learner board has four inputs and no pad, and the scene supplies the pad, the panel and the boxes.",
-            "es": "Los peldaños leen cinco botones de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas."
+            "es": "Los peldaños leen cinco pulsadores de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",
@@ -27317,8 +27317,8 @@
           "summary": "Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.",
-            "Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático."
+            "Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.",
+            "Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático."
           ],
           "stages": [
             {
@@ -27405,7 +27405,7 @@
         "hardware": {
           "reason": {
             "en": "The Ladder version of the lesson is about placing parts and binding signals in the Scene editor; a learner board has no scene to edit, and the editor only exists in Simulation.",
-            "es": "La versión en Ladder de la lección trata de colocar piezas y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación."
+            "es": "La versión en escalera de la lección trata de colocar elementos y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene editor and the scene are part of the lesson.",
@@ -27529,8 +27529,8 @@
           "summary": "Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, un sensor y un pulsador de inicio con los nombres que da la lección, enlace sus señales en el mapa de la planta y escriba el programa que corre sobre ellos.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Colocar los elementos de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa.",
-            "Ejecutar un programa sobre la escena que usted construyó y ver que Comprobar califica esa escena, no una copia."
+            "Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa.",
+            "Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia."
           ],
           "stages": [
             {
@@ -27615,7 +27615,7 @@
         "hardware": {
           "reason": {
             "en": "The Ladder version of the lesson changes a finished scene by adding a part and re-binding its signal; a learner board has no scene to change, and the scene is edited only in Simulation.",
-            "es": "La versión en Ladder de la lección modifica una escena terminada añadiendo una pieza y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
+            "es": "La versión en escalera de la lección modifica una escena terminada añadiendo un elemento y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
           },
           "instead": {
             "en": "Complete it in Simulation, where the scene editor and the scene are part of the lesson.",
@@ -27779,8 +27779,8 @@
           "summary": "Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbitra las dos líneas, hasta que las dos líneas entreguen sus cajas.",
           "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
           "objectives": [
-            "Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita.",
-            "Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios."
+            "Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita.",
+            "Cambie una escena en el editor de escenas y su mapa de planta, y deje el programa sin cambios."
           ],
           "stages": [
             {
