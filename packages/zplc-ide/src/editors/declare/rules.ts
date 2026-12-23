@@ -6,9 +6,8 @@
  * refuse is refused, in their words. Which field is at fault is found the same way, one field at a time.
  */
 
-import { CompilerError, compileMultiTaskProject, transpileToST, type ProgramSource } from '../../compiler';
+import { CompilerError, DataType, compileMultiTaskProject, getAllFBNames, transpileToST, type ProgramSource } from '../../compiler';
 import {
-  DECLARATION_SECTIONS,
   declarationsOf,
   type Declaration,
   type DeclarationPlace,
@@ -17,7 +16,7 @@ import {
   type VisualLanguage,
 } from '../../models/declarations';
 import { collectProjectBlocks, type ProjectSourceFile } from '../../models/projectBlocks';
-import { parseConstant } from '../fbd/keyboard';
+import { parseConstant } from '../fbd/constantText';
 
 export type DeclarationField = 'name' | 'type' | 'address' | 'initialValue' | 'comment';
 
@@ -32,7 +31,12 @@ const PROBE = 'DeclarationProbe';
 const OTHER_NAME = 'ProbedVariable';
 
 type Tables = Record<DeclarationSection, Declaration[]>;
-const tables = (section: DeclarationSection, variable: Declaration): Tables => ({ inputs: [], outputs: [], local: [], [section]: [variable] });
+const tables = (section: DeclarationSection, variable: Declaration): Tables => ({
+  inputs: [],
+  outputs: [],
+  local: [],
+  [section]: [variable],
+});
 
 /** A program of the language with these variables and nothing that reads them; `rest` are the names the diagram itself declares. */
 function probe(language: VisualLanguage, variables: Tables, rest: Record<string, unknown> = {}): string {
@@ -47,7 +51,8 @@ function probe(language: VisualLanguage, variables: Tables, rest: Record<string,
 /** What the diagram declares by itself beside the variables: the instances of its blocks, and its steps. */
 function declaredByDiagram(document: VisualDocument): Record<string, unknown> {
   if (document.language === 'FBD') return { blocks: document.model.blocks.filter((block) => block.instanceName !== undefined) };
-  if (document.language === 'SFC') return { steps: document.model.steps.map(({ id, name, isInitial, position }) => ({ id, name, isInitial, position })) };
+  if (document.language === 'SFC')
+    return { steps: document.model.steps.map(({ id, name, isInitial, position }) => ({ id, name, isInitial, position })) };
   return {};
 }
 
@@ -80,7 +85,8 @@ function refusedFields(
   variable: Declaration,
   project: readonly ProjectSourceFile[],
 ): DeclarationRefusal[] {
-  const problems = (where: DeclarationSection, candidate: Declaration) => problemsOf(probe(language, tables(where, candidate)), language, project);
+  const problems = (where: DeclarationSection, candidate: Declaration) =>
+    problemsOf(probe(language, tables(where, candidate)), language, project);
   if (problems(section, variable).length === 0) return droppedFields(language, section, variable);
   const refused: DeclarationRefusal[] = [];
   const name = problems('local', { name: variable.name, type: 'BOOL' });
@@ -101,7 +107,9 @@ function refusedFields(
 function droppedFields(language: VisualLanguage, section: DeclarationSection, variable: Declaration): DeclarationRefusal[] {
   const text = (candidate: Declaration) => transpileToST(probe(language, tables(section, candidate)), language).source;
   return (['address', 'initialValue'] as const)
-    .filter((field) => variable[field] !== undefined && variable[field] !== '' && text(variable) === text({ ...variable, [field]: undefined }))
+    .filter(
+      (field) => variable[field] !== undefined && variable[field] !== '' && text(variable) === text({ ...variable, [field]: undefined }),
+    )
     .map((field) => ({ field }));
 }
 
@@ -148,11 +156,29 @@ export function sampleOf(language: VisualLanguage, section: DeclarationSection, 
   if (!taken.has(key))
     taken.set(
       key,
-      SAMPLES[field].find(
-        (value) => refusedFields(language, section, { name: OTHER_NAME, type: 'BOOL', [field]: value }, []).length === 0,
-      ),
+      SAMPLES[field].find((value) => refusedFields(language, section, { name: OTHER_NAME, type: 'BOOL', [field]: value }, []).length === 0),
     );
   return taken.get(key);
+}
+
+const libraryTypes = new Map<string, string[]>();
+
+/**
+ * The types a variable of the section can have: the elementary ones and the blocks of the library that the build accepts there, then
+ * those of the project (`names`), which are asked with its files.
+ */
+export function typesOf(
+  language: VisualLanguage,
+  section: DeclarationSection,
+  names: readonly string[],
+  project: readonly ProjectSourceFile[],
+): string[] {
+  const accepted = (files: readonly ProjectSourceFile[]) => (type: string) =>
+    problemsOf(probe(language, tables(section, { name: OTHER_NAME, type })), language, files).length === 0;
+  const key = `${language} ${section}`;
+  if (!libraryTypes.has(key))
+    libraryTypes.set(key, [...new Set<string>([...Object.values(DataType), ...getAllFBNames()])].filter(accepted([])));
+  return [...libraryTypes.get(key)!, ...names.filter(accepted(project))];
 }
 
 /** The initial value a person typed, as the file holds it: TRUE, a number and a time as what they are, any other text as it is. */
@@ -170,5 +196,3 @@ export function initialValueText(value: unknown, type: string): string {
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
   return typeof value === 'string' && /^W?STRING\b/i.test(type.trim()) ? `'${value.replaceAll("'", "''")}'` : String(value);
 }
-
-export { DECLARATION_SECTIONS };

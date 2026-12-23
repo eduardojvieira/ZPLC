@@ -95,6 +95,22 @@ export function collectProjectBlocks(files: Iterable<ProjectSourceFile>): Projec
   return [...blocks.values()].sort((first, second) => (first.name.toUpperCase() < second.name.toUpperCase() ? -1 : 1));
 }
 
+/** The names of the types the project declares: its function blocks, structures, enumerations and aliases (LNG-031). */
+export function collectProjectTypes(files: Iterable<ProjectSourceFile>): string[] {
+  const names = new Map<string, string>();
+  for (const file of files) {
+    if (file.language !== 'ST') continue;
+    try {
+      const unit = parse(file.content);
+      for (const { name } of [...unit.functionBlocks, ...unit.typeDefinitions, ...(unit.typeAliases ?? [])])
+        if (!names.has(name.toUpperCase())) names.set(name.toUpperCase(), name);
+    } catch {
+      continue;
+    }
+  }
+  return [...names.values()];
+}
+
 /** The block of this name, when the project declares one. */
 export function findProjectBlock(blocks: readonly ProjectBlock[] | undefined, name: string): ProjectBlock | undefined {
   const key = name.toUpperCase();

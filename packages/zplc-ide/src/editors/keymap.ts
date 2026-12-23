@@ -217,6 +217,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'Set or clear the breakpoint of the selected rung',
     'Pone o quita el punto de parada del peldaño seleccionado',
   ),
+  ld(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
   ld('fitView', ['Ctrl+Alt+0'], 'other', 'Show every rung from its left edge', 'Muestra cada peldaño desde su borde izquierdo'),
   ld(
     'showCommands',
@@ -402,6 +409,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'structure',
     'Space three or more selected elements evenly from top to bottom',
     'Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo',
+  ),
+  fbd(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   fbd('fitView', ['Ctrl+Alt+0'], 'other', 'Fit the whole diagram in the view', 'Ajusta todo el diagrama a la vista'),
   fbd(
@@ -599,6 +613,20 @@ export const KEYMAP: readonly KeyAction[] = [
     'structure',
     'Space three or more selected elements evenly from top to bottom',
     'Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo',
+  ),
+  sfc(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
+  sfc(
+    'editElement',
+    ['A'],
+    'edit',
+    'Show or hide the actions of the selected step, or the priority of the selected transition',
+    'Muestra u oculta las acciones del paso seleccionado, o la prioridad de la transición seleccionada',
   ),
   sfc('fitView', ['Ctrl+Alt+0'], 'other', 'Fit the whole diagram in the view', 'Ajusta todo el diagrama a la vista'),
   sfc(

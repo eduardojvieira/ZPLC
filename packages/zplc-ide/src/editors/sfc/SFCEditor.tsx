@@ -57,6 +57,9 @@ import {
   type DebugTransitionInfo,
 } from './debugInfo';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
+import { useProjectGlobals } from '../useProjectBlocks';
+import { addDeclaration } from '../../models/declarations';
+import { togglePane } from '../declare/paneState';
 import { appliedNodeChanges, edgeChangesCommit, nodeChangesCommit } from '../gesture';
 import { useGestureCommit } from '../useGestureCommit';
 import { getVisualSelection, setVisualSelection, useVisualFileKey } from '../visualSelection';
@@ -218,6 +221,7 @@ function SFCEditorInner({
   activeSteps,
 }: SFCEditorInnerProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
+  const projectGlobals = useProjectGlobals();
   const { screenToFlowPosition, fitView } = useReactFlow();
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
@@ -249,7 +253,7 @@ function SFCEditorInner({
   const commitModel = useGestureCommit<SFCModel>(onChange);
 
   const commitGraph = useCallback(
-    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string) => {
+    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string, declare?: { name: string; type: string }) => {
       const before = sfcSelection(nodesRef.current, edgesRef.current);
       const after = sfcSelection(nextNodes, nextEdges);
       nodesRef.current = nextNodes;
@@ -259,7 +263,11 @@ function SFCEditorInner({
       setVisualSelection(fileKeyRef.current, after);
       if (!readOnly && onChange) {
         commitModel(
-          { ...model, steps: nodesToSteps(nextNodes), transitions: nodesToTransitions(nextNodes, nextEdges) },
+          {
+            ...(declare ? addDeclaration(model, 'local', declare) : model),
+            steps: nodesToSteps(nextNodes),
+            transitions: nodesToTransitions(nextNodes, nextEdges),
+          },
           { before, after, ...(coalesce === undefined ? {} : { coalesce }) },
         );
       }
@@ -481,6 +489,10 @@ function SFCEditorInner({
         announce(t('editor.fit.diagram'));
         return;
       }
+      if (command === 'showVariables' || command === 'editElement') {
+        togglePane(fileKeyRef.current, command === 'editElement' ? 'element' : 'variables');
+        return;
+      }
       if (command === 'toggleBreakpoint') {
         const elements = nodesRef.current
           .filter((node) => node.selected)
@@ -540,14 +552,14 @@ function SFCEditorInner({
     [breakpoints, commitGraph, debugActive, elementOfNode, fitView, model, readOnly, stepDebugInfo, transitionDebugInfo],
   );
 
-  const commands = useMemo(() => sfcCanvasCommands(model), [model]);
+  const commands = useMemo(() => sfcCanvasCommands(model, projectGlobals), [model, projectGlobals]);
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
     edgesRef,
     readOnly,
     wrapperRef: reactFlowWrapper,
-    commit: commitGraph,
+    commit: (nextNodes, nextEdges, declare) => commitGraph(nextNodes, nextEdges, undefined, declare),
     show: showGraph,
     decorate,
     editorCommand,

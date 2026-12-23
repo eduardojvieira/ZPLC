@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { declarationRefusal, parseInitialValue, sampleOf } from './rules';
-import { declare, countUses, type Declaration, type DeclarationSection, type VisualDocument, type VisualLanguage } from '../../models/declarations';
+import {
+  declare,
+  countUses,
+  type Declaration,
+  type DeclarationSection,
+  type VisualDocument,
+  type VisualLanguage,
+} from '../../models/declarations';
 import { createEmptyFileContent } from '../../types';
 import type { ProjectSourceFile } from '../../models/projectBlocks';
 
@@ -37,11 +44,20 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
     expect(refusal('SFC', 'local', { name: 'Init', type: 'BOOL' })?.field).toBe('name');
     const fbd = empty('FBD');
     const model = { ...fbd.model, blocks: [{ id: 't', type: 'TON', instanceName: 'TON_1', position: { x: 0, y: 0 } }] };
-    expect(declarationRefusal({ ...fbd, model } as VisualDocument, undefined, 'local', { name: 'TON_1', type: 'BOOL' }, [])?.field).toBe('name');
+    expect(declarationRefusal({ ...fbd, model } as VisualDocument, undefined, 'local', { name: 'TON_1', type: 'BOOL' }, [])?.field).toBe(
+      'name',
+    );
   });
 
   it('takes the types that the project declares', () => {
-    const project = [{ name: 'b.st', path: 'src/b.st', language: 'ST', content: 'FUNCTION_BLOCK Lamp\nVAR_INPUT On : BOOL; END_VAR\n;\nEND_FUNCTION_BLOCK' }];
+    const project = [
+      {
+        name: 'b.st',
+        path: 'src/b.st',
+        language: 'ST',
+        content: 'FUNCTION_BLOCK Lamp\nVAR_INPUT On : BOOL; END_VAR\n;\nEND_FUNCTION_BLOCK',
+      },
+    ];
     for (const language of LANGUAGES) {
       expect(refusal(language, 'local', { name: 'L1', type: 'Lamp' }, project)).toBeUndefined();
       expect(refusal(language, 'local', { name: 'L1', type: 'Lamp' })?.field).toBe('type');
@@ -60,8 +76,12 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
   it('lets a person correct one field of a declaration that has two wrong', () => {
     const document = withVariable(empty('LD'), { name: 'Start', type: 'BOOL', address: '%Z', comment: '(*' });
     const place = { section: 'local', index: 0 } as const;
-    expect(declarationRefusal(document, place, 'local', { name: 'Start', type: 'BOOL', address: '%MX0.0', comment: '(*' }, [])).toBeUndefined();
-    expect(declarationRefusal(document, place, 'local', { name: 'Start', type: 'BOOL', address: '%Y', comment: '(*' }, [])?.field).toBe('address');
+    expect(
+      declarationRefusal(document, place, 'local', { name: 'Start', type: 'BOOL', address: '%MX0.0', comment: '(*' }, []),
+    ).toBeUndefined();
+    expect(declarationRefusal(document, place, 'local', { name: 'Start', type: 'BOOL', address: '%Y', comment: '(*' }, [])?.field).toBe(
+      'address',
+    );
   });
 
   it('reads an initial value as the file holds it', () => {
@@ -96,18 +116,36 @@ describe('LNG-031 a rename follows into the diagram', () => {
 
   it('in a block diagram: the block shows the new name and type', () => {
     const diagram = withVariable(empty('FBD'), { name: 'Start', type: 'BOOL' });
-    const model = { ...diagram.model, blocks: [{ id: 'v', type: 'variable', variableName: 'Start', dataType: 'BOOL', position: { x: 0, y: 0 } }] };
+    const model = {
+      ...diagram.model,
+      blocks: [{ id: 'v', type: 'variable', variableName: 'Start', dataType: 'BOOL', position: { x: 0, y: 0 } }],
+    };
     const next = declare({ ...diagram, model } as VisualDocument, place, 'local', { name: 'Go', type: 'INT' }) as unknown as typeof model;
     expect(next.blocks[0]).toMatchObject({ variableName: 'Go', dataType: 'INT' });
   });
 
   it('in a rung: contacts, members of an instance, operands and pins', () => {
     const ladder = withVariable(empty('LD'), { name: 'Start', type: 'BOOL' });
-    const element = { id: 'e', type: 'function_block', instance: 'Start', variable: 'Start.Q', operands: ['Start', "'Start'"], parameters: { IN: 'CONNECTED', PT: 'Start' }, outputs: { Q: 'Start' } };
+    const element = {
+      id: 'e',
+      type: 'function_block',
+      instance: 'Start',
+      variable: 'Start.Q',
+      operands: ['Start', "'Start'"],
+      parameters: { IN: 'CONNECTED', PT: 'Start' },
+      outputs: { Q: 'Start' },
+    };
     const model = { ...ladder.model, rungs: [{ id: 'r', number: 1, grid: [[{ element, hasWire: true }]] }] };
     const document = { ...ladder, model } as unknown as VisualDocument;
     expect(countUses(document, 'Start')).toBe(5);
     const next = rename(document) as unknown as typeof model;
-    expect(next.rungs[0]!.grid[0]![0]!.element).toEqual({ ...element, instance: 'Go', variable: 'Go.Q', operands: ['Go', "'Start'"], parameters: { IN: 'CONNECTED', PT: 'Go' }, outputs: { Q: 'Go' } });
+    expect(next.rungs[0]!.grid[0]![0]!.element).toEqual({
+      ...element,
+      instance: 'Go',
+      variable: 'Go.Q',
+      operands: ['Go', "'Start'"],
+      parameters: { IN: 'CONNECTED', PT: 'Go' },
+      outputs: { Q: 'Go' },
+    });
   });
 });

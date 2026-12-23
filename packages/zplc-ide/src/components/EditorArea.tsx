@@ -57,6 +57,8 @@ interface VisualHistoryState {
 
 function isEditableShortcutTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  // a field of the declarations that holds what the document holds: the last change is a step of the diagram (LNG-031)
+  if (target.matches('[data-applied]')) return false;
   return target.matches('input, textarea, select') || target.isContentEditable || target.closest('[contenteditable="true"]') !== null;
 }
 

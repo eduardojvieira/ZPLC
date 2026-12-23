@@ -87,7 +87,7 @@ describe('UX-033 context menus of the diagram editors', () => {
 
   it('offers the palette, the paste, the fit and the command list on the empty canvas', () => {
     const items = canvasMenuItems(context({ target: 'canvas', selectedNodes: 0 }));
-    expect(items.map((item) => item.id)).toEqual(['openPalette', 'pasteSelection', 'fitView', 'showCommands']);
+    expect(items.map((item) => item.id)).toEqual(['openPalette', 'pasteSelection', 'showVariables', 'fitView', 'showCommands']);
     expect(byId(items, 'openPalette')?.shortcut).toBe('Insert');
   });
 

@@ -13,6 +13,7 @@ import { isContextMenuKey, openContextMenuOn } from './contextMenuKey';
 import { actionFor, actionsOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
 import { freeTextOf, type PickerItem } from './picker';
 import SearchList from './SearchList';
+import { declarationOf } from './declare/offer';
 
 type PromptKind = 'palette' | 'bind' | 'connect' | 'disconnect' | 'comment';
 
@@ -27,6 +28,10 @@ export interface CanvasOutcome {
   choices?: PickerItem[];
   title?: string;
   allowFreeText?: boolean;
+  /** The types that a name nobody declared may be declared with, as an answer to the question (LNG-032). */
+  declareTypes?: readonly string[];
+  /** A variable the command declares, in the same gesture. */
+  declare?: { name: string; type: string };
 }
 
 /** How one editor answers the questions its commands ask, and what it asks. */
@@ -42,13 +47,15 @@ export interface CanvasCommands<Argument> {
   /** The argument of the command that an answer to a question runs. */
   answer: {
     palette: (id: string) => Argument;
-    bind: (name: string) => Argument;
+    bind: (name: string, declare?: string) => Argument;
     connect: (wire: string) => Argument;
     disconnect: (edgeId: string) => Argument;
     comment: (text: string) => Argument;
   };
   /** What the commands that need the editor itself are: the clipboard and the breakpoints. */
   editorCommands: ReadonlySet<string>;
+  /** The declarations offered for a name that is not declared. */
+  declareItems: (types: readonly string[], text: string) => PickerItem[];
 }
 
 interface Ask {
@@ -57,6 +64,7 @@ interface Ask {
   items: PickerItem[];
   allowFreeText: boolean;
   placeholder?: string;
+  declareTypes?: readonly string[];
 }
 
 export interface CanvasKeyboardOptions<Argument> {
@@ -67,7 +75,7 @@ export interface CanvasKeyboardOptions<Argument> {
   /** The canvas wrapper, to move the focus to the selected element. */
   wrapperRef: RefObject<HTMLDivElement | null>;
   /** The nodes and wires of a command that changed the document: committed as one gesture. */
-  commit: (nodes: Node[], edges: Edge[]) => void;
+  commit: (nodes: Node[], edges: Edge[], declare?: { name: string; type: string }) => void;
   /** The nodes and wires of a command that only moved the cursor: shown, not committed. */
   show: (nodes: Node[], edges: Edge[]) => void;
   /** Gives a node made by a command what the canvas puts on each node (its callbacks). */
@@ -93,7 +101,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   const apply = useCallback(
     (outcome: CanvasOutcome, announced = false) => {
       const nodes = outcome.nodes.map(decorate);
-      if (outcome.changed) commit(nodes, outcome.edges);
+      if (outcome.changed) commit(nodes, outcome.edges, outcome.declare);
       else show(nodes, outcome.edges);
       // an alignment is said once, by the shared announcer; the status region says the rest (UX-033)
       if (announced) announce(outcome.say, outcome.refused ? 'assertive' : 'polite');
@@ -125,6 +133,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
           title: outcome.title ?? 'Choose',
           items: outcome.choices ?? [],
           allowFreeText: outcome.allowFreeText === true,
+          declareTypes: outcome.declareTypes,
         });
       }
       // the focus goes to the element of the cursor, so that a screen reader says it, and the canvas pans to it
@@ -218,12 +227,13 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
     const choose = (item: PickerItem) => {
       setAsk(null);
       const typed = freeTextOf(item);
+      const declared = declarationOf(item);
       switch (ask.kind) {
         case 'palette':
           run('insertElement', commands.answer.palette(item.id));
           break;
         case 'bind':
-          run('bindVariable', commands.answer.bind(typed ?? item.id));
+          run('bindVariable', declared ? commands.answer.bind(declared.name, declared.type) : commands.answer.bind(typed ?? item.id));
           break;
         case 'connect':
           run('connect', commands.answer.connect(item.id));
@@ -239,11 +249,13 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
           break;
       }
     };
+    const { declareTypes } = ask;
     return (
       <SearchList
         title={ask.title}
         items={ask.items}
         allowFreeText={ask.allowFreeText}
+        declare={declareTypes ? (text) => commands.declareItems(declareTypes, text) : undefined}
         freeTextLabel={
           ask.kind === 'comment'
             ? (text) => t('editors.canvas.setComment', { text })

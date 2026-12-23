@@ -1,0 +1,253 @@
+/**
+ * The variables of a diagram (LNG-031): the one table of the Ladder, FBD and SFC editors. Every cell is a field, so the mouse
+ * and the Tab key reach the same things; each change is one step of the history, and one the build refuses is not made.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useT, type MessageKey } from '../../i18n';
+import {
+  DECLARATION_SECTIONS,
+  addDeclaration,
+  countUses,
+  declarationsOf,
+  declare,
+  removeDeclaration,
+  type Declaration,
+  type DeclarationPlace,
+  type DeclarationSection,
+  type VisualDocument,
+  type VisualModel,
+} from '../../models/declarations';
+import { AlertDialog, Button, DataGrid, IconButton, Select, type DataGridColumn } from '../../ui';
+import { announce } from '../../utils/announce';
+import { openProjectFiles, useProjectTypes } from '../useProjectBlocks';
+import { CommitField } from './CommitField';
+import { declarationRefusal, initialValueText, parseInitialValue, sampleOf, typesOf, type DeclarationField } from './rules';
+
+type Row = DeclarationPlace & { variable: Declaration };
+/** The cells hold fields: less air at their sides, and the header stays while the rows scroll. */
+const GRID_CLASS =
+  '[&_td]:!px-1 [&_td]:!py-0.5 [&_th]:!px-1 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-[var(--color-surface-800)] ' +
+  '[&_th]:text-xs [&_td:last-child]:w-8 [&_.ui-input]:min-w-0';
+const keyOf = ({ section, index }: DeclarationPlace) => `${section}:${index}`;
+
+interface VariableTableProps {
+  document: VisualDocument;
+  readOnly: boolean;
+  onChange: (model: VisualModel) => void;
+}
+
+export function VariableTable({ document, readOnly, onChange }: VariableTableProps) {
+  const { t, tn } = useT();
+  const { language, model } = document;
+  const rows = declarationsOf(model);
+  const names = useProjectTypes();
+  const [refusal, setRefusal] = useState<{ at: string; text: string } | null>(null);
+  const [asked, setAsked] = useState<{ row: Row; uses: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // a row that is new, or that moved to another section, takes the focus when it is drawn
+  const wanted = useRef<string | null>(null);
+  useEffect(() => {
+    if (wanted.current === null) return;
+    const target = root.current?.querySelector<HTMLElement>(`[data-declare-field="${wanted.current}"]`);
+    if (!target) return;
+    wanted.current = null;
+    target.focus();
+    if (target instanceof HTMLInputElement) target.select();
+  });
+  const types = useMemo(
+    () => Object.fromEntries(DECLARATION_SECTIONS.map((section) => [section, typesOf(language, section, names, openProjectFiles())])),
+    [language, names],
+  ) as Record<DeclarationSection, string[]>;
+
+  /** Makes the change when the build accepts it; otherwise says which field it refuses, and why. */
+  const change = (row: Row, section: DeclarationSection, variable: Declaration): boolean => {
+    const { name } = row.variable;
+    const renamed = variable.name.toUpperCase() !== name.toUpperCase();
+    const refused = declarationRefusal(document, row, section, variable, openProjectFiles());
+    let text: string | undefined;
+    if (refused) {
+      const value = refused.field === 'initialValue' ? initialValueText(variable.initialValue, variable.type) : (variable[refused.field] ?? '');
+      text =
+        refused.field === 'name' && variable.name === ''
+          ? t('declare.refused.noName')
+          : `${t(`declare.refused.${refused.field}`, { value })} ${t('declare.refused.said', { reason: refused.reason ?? t('declare.noPlace') })}`;
+    } else if (renamed && countUses(document, variable.name) > 0) text = t('declare.refused.renameUsed', { name: variable.name });
+    if (text !== undefined) {
+      setRefusal({ at: keyOf(row), text });
+      return false;
+    }
+    setRefusal(null);
+    const uses = variable.name === name ? 0 : countUses(document, name);
+    onChange(declare(document, row, section, variable));
+    announce(
+      variable.name === name
+        ? t('declare.done.changed', { name })
+        : tn('declare.done.renamed', uses, { from: name, name: variable.name }),
+    );
+    return true;
+  };
+
+  const add = () => {
+    const files = openProjectFiles();
+    let number = 1;
+    const candidate = () => ({ name: `Variable_${number}`, type: 'BOOL' });
+    while (countUses(document, candidate().name) > 0 || declarationRefusal(document, undefined, 'local', candidate(), files)) {
+      number += 1;
+      if (number > 999) return; // the document has another problem, which the build says
+    }
+    wanted.current = `local:${model.variables?.local.length ?? 0}:name`;
+    setRefusal(null);
+    onChange(addDeclaration(model, 'local', candidate()));
+    announce(t('declare.done.added', candidate()));
+  };
+
+  const remove = (row: Row) => {
+    setAsked(null);
+    setRefusal(null);
+    onChange(removeDeclaration(model, row));
+    announce(t('declare.done.deleted', { name: row.variable.name }));
+    root.current?.querySelector<HTMLElement>('[data-declare-add]')?.focus();
+  };
+
+  const nameOf = (row: Row, column: MessageKey) => t('declare.cell', { column: t(column), name: row.variable.name });
+  const field = (row: Row, name: DeclarationField, column: MessageKey) => {
+    const { variable, section } = row;
+    const value = name === 'initialValue' ? initialValueText(variable.initialValue, variable.type) : ((variable[name] as string) ?? '');
+    const sample = name === 'address' || name === 'initialValue' ? sampleOf(language, section, name) : '';
+    // a section that takes no address, or no initial value, says so instead of taking one that the build would refuse or drop
+    if (sample === undefined && value === '')
+      return (
+        <span className="text-[var(--text-tertiary)]" aria-label={`${nameOf(row, column)}: ${t('declare.noPlace')}`} role="note">
+          —
+        </span>
+      );
+    return (
+      <CommitField
+        aria-label={nameOf(row, column)}
+        value={value}
+        readOnly={readOnly}
+        field={`${keyOf(row)}:${name}`}
+        placeholder={name === 'address' ? `${String(sample).slice(0, 2)}…` : undefined}
+        className={name === 'comment' ? 'w-full' : 'w-full font-mono'}
+        onRevert={() => setRefusal(null)}
+        onCommit={(text) => {
+          const typed = name === 'comment' ? text.trimEnd() : text.trim();
+          const next = { ...variable, [name]: name === 'initialValue' ? parseInitialValue(typed, variable.type) : typed };
+          if (!change(row, section, next)) return undefined;
+          return name === 'initialValue' ? initialValueText(next.initialValue, variable.type) : typed;
+        }}
+      />
+    );
+  };
+
+  const columns: DataGridColumn<Row>[] = [
+    { id: 'name', header: t('declare.column.name'), cell: (row) => field(row, 'name', 'declare.column.name') },
+    {
+      id: 'section',
+      header: t('declare.column.section'),
+      cell: (row) => (
+        <Select
+          aria-label={nameOf(row, 'declare.column.section')}
+          value={row.section}
+          disabled={readOnly}
+          data-applied=""
+          data-declare-field={`${keyOf(row)}:section`}
+          onChange={(event) => {
+            const section = event.target.value as DeclarationSection;
+            wanted.current = `${section}:${model.variables?.[section]?.length ?? 0}:section`;
+            if (!change(row, section, row.variable)) wanted.current = null;
+          }}
+        >
+          {DECLARATION_SECTIONS.map((section) => (
+            <option key={section} value={section}>
+              {t(`declare.section.${section}`)}
+            </option>
+          ))}
+        </Select>
+      ),
+    },
+    {
+      id: 'type',
+      header: t('declare.column.type'),
+      cell: (row) => {
+        const offered = types[row.section];
+        const listed = offered.some((type) => type.toUpperCase() === row.variable.type.toUpperCase());
+        return (
+          <Select
+            aria-label={nameOf(row, 'declare.column.type')}
+            className="font-mono"
+            value={listed ? offered.find((type) => type.toUpperCase() === row.variable.type.toUpperCase()) : row.variable.type}
+            disabled={readOnly}
+            data-applied=""
+            data-declare-field={`${keyOf(row)}:type`}
+            onChange={(event) => change(row, row.section, { ...row.variable, type: event.target.value })}
+          >
+            {!listed && <option value={row.variable.type}>{row.variable.type}</option>}
+            {offered.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </Select>
+        );
+      },
+    },
+    { id: 'address', header: t('declare.column.address'), cell: (row) => field(row, 'address', 'declare.column.address') },
+    { id: 'initialValue', header: t('declare.column.initialValue'), cell: (row) => field(row, 'initialValue', 'declare.column.initialValue') },
+    { id: 'comment', header: t('declare.column.comment'), cell: (row) => field(row, 'comment', 'declare.column.comment') },
+    ...(readOnly
+      ? []
+      : [
+          {
+            id: 'delete',
+            header: '',
+            cell: (row: Row) => (
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label={t('declare.delete', { name: row.variable.name })}
+                icon={<Trash2 size={14} aria-hidden="true" />}
+                onClick={() => {
+                  const uses = countUses(document, row.variable.name);
+                  if (uses === 0) remove(row);
+                  else setAsked({ row, uses });
+                }}
+              />
+            ),
+          },
+        ]),
+  ];
+
+  return (
+    <div ref={root} data-variable-table>
+      {rows.length === 0 ? (
+        <p className="px-1 py-2 text-xs text-[var(--text-secondary)]">{t('declare.empty')}</p>
+      ) : (
+        <DataGrid label={t('declare.table')} className={GRID_CLASS} columns={columns} rows={rows} rowId={keyOf} />
+      )}
+      {refusal && (
+        <p role="alert" className="px-1 py-1 text-xs text-[var(--color-accent-red)]">
+          {refusal.text}
+        </p>
+      )}
+      {!readOnly && (
+        <Button size="sm" className="mt-1" data-declare-add onClick={add}>
+          <Plus size={14} aria-hidden="true" />
+          {t('declare.add')}
+        </Button>
+      )}
+      <AlertDialog
+        open={asked !== null}
+        title={t('declare.deleteUsed.title', { name: asked?.row.variable.name ?? '' })}
+        description={asked ? tn('declare.deleteUsed.body', asked.uses, { name: asked.row.variable.name }) : ''}
+        actionLabel={t('declare.delete', { name: asked?.row.variable.name ?? '' })}
+        cancelLabel={t('common.cancel')}
+        destructive
+        onAction={() => asked && remove(asked.row)}
+        onCancel={() => setAsked(null)}
+      />
+    </div>
+  );
+}

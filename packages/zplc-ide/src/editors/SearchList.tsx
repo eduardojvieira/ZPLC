@@ -40,6 +40,7 @@ export default function SearchList({
   emptyText,
   allowFreeText,
   freeTextLabel,
+  declare,
   onChoose,
   onCancel,
 }: SearchListProps) {
@@ -48,8 +49,8 @@ export default function SearchList({
   const opener = useRef<Element | null>(null);
   const listId = useId();
   const shown = useMemo(
-    () => visibleItems(items, state.query, { allowFreeText, freeTextLabel }),
-    [items, state.query, allowFreeText, freeTextLabel],
+    () => visibleItems(items, state.query, { allowFreeText, freeTextLabel, declare }),
+    [items, state.query, allowFreeText, freeTextLabel, declare],
   );
   const active = Math.min(state.active, Math.max(0, shown.length - 1));
 

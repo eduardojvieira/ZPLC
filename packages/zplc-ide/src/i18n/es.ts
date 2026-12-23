@@ -24,6 +24,7 @@ import { studioNoticesEs } from './catalog/studioNotices';
 import { studioStatusEs } from './catalog/studioStatus';
 import { editorGesturesEs } from './catalog/editorGestures';
 import { ldEs } from './catalog/ld';
+import { declareEs } from './catalog/declare';
 import { importArchiveEs } from './catalog/importArchive';
 import { faceplateEs } from './catalog/faceplate';
 import { interlockEs } from './catalog/interlock';
@@ -683,6 +684,7 @@ export const es: Record<MessageKey, string> = {
   ...plantCourseEs,
   ...editorGesturesEs,
   ...ldEs,
+  ...declareEs,
   ...importArchiveEs,
   ...faceplateEs,
   ...interlockEs,

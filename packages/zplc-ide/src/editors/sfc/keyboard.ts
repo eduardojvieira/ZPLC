@@ -10,13 +10,15 @@
 
 import type { Edge, Node } from '@xyflow/react';
 import type { SFCModel } from '../../models/sfc';
+import type { ProjectGlobal } from '../../models/projectGlobals';
+import { declareItems } from '../declare/offer';
 import { SFC_PALETTE } from '../../models/sfcSupport';
 import { cursorNode, firstNode, freeId, freePosition, nearestNode, numberedId, selectOnly, type Direction } from '../graphNav';
 import type { PickerItem } from '../picker';
 import { EXTEND_COMMANDS, extendSelection, isExtendCommand } from '../extendSelection';
 import { ARRANGE_COMMANDS, arrangeSelection, isArrangeCommand } from '../arrange';
 import type { CanvasCommands } from '../useCanvasKeyboard';
-import { declaredSymbols, sameType, symbolItems } from '../symbols';
+import { availableSymbols, sameType, symbolItems } from '../symbols';
 import { connectSFC, nodesToSteps, sfcEdge } from './graphModel';
 import { t, tn } from '../../i18n';
 
@@ -41,6 +43,10 @@ export interface SFCOutcome extends SFCState {
   choices?: PickerItem[];
   title?: string;
   allowFreeText?: boolean;
+  /** The types that a name nobody declared may be declared with (LNG-032). */
+  declareTypes?: readonly string[];
+  /** A variable the command declares, in the same gesture. */
+  declare?: { name: string; type: string };
 }
 
 export interface SFCArgument {
@@ -50,6 +56,8 @@ export interface SFCArgument {
   position?: { x: number; y: number };
   /** The name of a step, or the condition of a transition. */
   name?: string;
+  /** The type `name` is declared with, as a local variable, before it is the condition. */
+  declare?: string;
   /** The id of the wire chosen from a connect prompt. */
   wire?: string;
   /** The id of the wire chosen from a disconnect prompt. */
@@ -79,7 +87,15 @@ export const SFC_MODEL_COMMANDS: readonly string[] = [
 ];
 
 /** The commands of the table that the editor runs because they need the screen: the clipboard, the breakpoint, the list. */
-export const SFC_EDITOR_COMMANDS: readonly string[] = ['copySelection', 'pasteSelection', 'toggleBreakpoint', 'showCommands', 'fitView'];
+export const SFC_EDITOR_COMMANDS: readonly string[] = [
+  'copySelection',
+  'pasteSelection',
+  'toggleBreakpoint',
+  'showVariables',
+  'editElement',
+  'showCommands',
+  'fitView',
+];
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -232,7 +248,13 @@ function wiresOf(state: SFCState, node: Node): PickerItem[] {
 // ---------------------------------------------------------------------------
 
 /** Runs one command of the table. A refusal gives the canvas back as it was, with the reason. */
-export function runSFCCommand(model: SFCModel, state: SFCState, command: string, argument: SFCArgument = {}): SFCOutcome {
+export function runSFCCommand(
+  model: SFCModel,
+  state: SFCState,
+  command: string,
+  argument: SFCArgument = {},
+  globals: readonly ProjectGlobal[] = [],
+): SFCOutcome {
   if (isArrangeCommand(command)) {
     const arranged = arrangeSelection(state.nodes, command);
     return {
@@ -279,7 +301,10 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
       return { ...state, changed: false, say: t('keyboard.palette.element'), prompt: { kind: 'palette' } };
     case 'bindVariable': {
       if (!here) return refuse(state, 'Select a step or a transition first.');
-      return argument.name === undefined ? askName(model, state, here) : setName(state, here, argument.name);
+      if (argument.name === undefined) return askName(model, state, here, globals);
+      return argument.declare === undefined
+        ? setName(state, here, argument.name)
+        : { ...setName(state, here, argument.name), declare: { name: argument.name, type: argument.declare } };
     }
     case 'connect': {
       if (!here) return refuse(state, 'Select a step or a transition first: a wire is drawn from or to it.');
@@ -367,7 +392,7 @@ function select(state: SFCState, node: Node): SFCOutcome {
   };
 }
 
-function askName(model: SFCModel, state: SFCState, node: Node): SFCOutcome {
+function askName(model: SFCModel, state: SFCState, node: Node, globals: readonly ProjectGlobal[]): SFCOutcome {
   if (isStep(node)) {
     return {
       ...state,
@@ -380,7 +405,7 @@ function askName(model: SFCModel, state: SFCState, node: Node): SFCOutcome {
     };
   }
   // a condition is a BOOL variable, or an expression typed
-  const symbols = declaredSymbols(model.variables).filter((symbol) => sameType(symbol.type, 'BOOL'));
+  const symbols = availableSymbols(model.variables, globals).filter((symbol) => sameType(symbol.type, 'BOOL'));
   return {
     ...state,
     changed: false,
@@ -388,6 +413,7 @@ function askName(model: SFCModel, state: SFCState, node: Node): SFCOutcome {
     prompt: { kind: 'bind', nodeId: node.id },
     choices: symbolItems(symbols),
     allowFreeText: true,
+    declareTypes: ['BOOL'],
     title: t('sfc.condition.title', { name: nodeTitle(node) }),
   };
 }
@@ -429,10 +455,11 @@ function drawWire(state: SFCState, wire: string): SFCOutcome {
 }
 
 /** What the canvas keyboard hook needs of the sequential function chart editor: the commands over its document, and its questions. */
-export function sfcCanvasCommands(model: SFCModel): CanvasCommands<SFCArgument> {
+export function sfcCanvasCommands(model: SFCModel, globals: readonly ProjectGlobal[] = []): CanvasCommands<SFCArgument> {
   return {
     editor: 'sfc',
-    run: (nodes, edges, command, argument) => runSFCCommand(model, { nodes, edges }, command, argument),
+    run: (nodes, edges, command, argument) => runSFCCommand(model, { nodes, edges }, command, argument, globals),
+    declareItems: (types, text) => declareItems({ language: 'SFC', model }, globals, types, text),
     palette: paletteChoices,
     paletteTitle: t('sfc.paletteTitle'),
     palettePlaceholder: t('sfc.palettePlaceholder'),
@@ -444,12 +471,14 @@ export function sfcCanvasCommands(model: SFCModel): CanvasCommands<SFCArgument> 
       'focusFirst',
       ...EXTEND_COMMANDS,
       'toggleBreakpoint',
+      'showVariables',
+      'editElement',
       'showCommands',
       'fitView',
     ]),
     answer: {
       palette: (id) => ({ elementType: id }),
-      bind: (name) => ({ name }),
+      bind: (name, declare) => ({ name, declare }),
       connect: (wire) => ({ wire }),
       disconnect: (edgeId) => ({ edgeId }),
       comment: (text) => ({ text }),

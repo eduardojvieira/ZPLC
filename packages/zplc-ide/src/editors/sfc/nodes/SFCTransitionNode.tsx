@@ -18,6 +18,7 @@ import { SIGNAL_CUES, SIGNAL_TEXT_CLASS, signalTone } from '../../../theme/signa
 interface TransitionData {
   condition: string;
   comment?: string;
+  priority?: number;
   // Debug properties
   debugActive?: boolean;
   conditionResult?: boolean; // Current evaluation of the condition
@@ -34,6 +35,7 @@ const SFCTransitionNode = memo(({ id, data, selected }: NodeProps) => {
   const {
     condition,
     comment,
+    priority,
     debugActive = false,
     conditionResult,
     isArmed = false,
@@ -164,6 +166,18 @@ const SFCTransitionNode = memo(({ id, data, selected }: NodeProps) => {
               className={`flex items-center gap-1 px-1 py-0.5 font-mono text-xs transition-colors
               ${debugActive ? SIGNAL_TEXT_CLASS[tone] : 'text-[var(--text-primary)] hover:text-[var(--color-accent-blue)]'}`}
             >
+              {priority !== undefined && (
+                <Tooltip content={t('declare.priority.shown', { priority })}>
+                  <span
+                    data-sfc-priority
+                    aria-label={t('declare.priority.shown', { priority })}
+                    role="note"
+                    className="shrink-0 rounded border border-[var(--border-color)] px-1 text-[var(--text-secondary)]"
+                  >
+                    {priority}
+                  </span>
+                </Tooltip>
+              )}
               <span className="max-h-[30px] overflow-hidden break-words">{condition || t('editors.sfc.true')}</span>
             </div>
           )}

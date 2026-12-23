@@ -23,6 +23,7 @@ import { studioNoticesEn } from './catalog/studioNotices';
 import { studioStatusEn } from './catalog/studioStatus';
 import { editorGesturesEn } from './catalog/editorGestures';
 import { ldEn } from './catalog/ld';
+import { declareEn } from './catalog/declare';
 import { importArchiveEn } from './catalog/importArchive';
 import { faceplateEn } from './catalog/faceplate';
 import { interlockEn } from './catalog/interlock';
@@ -678,6 +679,7 @@ export const en = {
   ...plantCourseEn,
   ...editorGesturesEn,
   ...ldEn,
+  ...declareEn,
   ...importArchiveEn,
   ...faceplateEn,
   ...interlockEn,

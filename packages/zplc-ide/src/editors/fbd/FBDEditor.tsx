@@ -57,7 +57,9 @@ import InstanceMonitor from './InstanceMonitor';
 import { useMonitor } from '../../monitoring/useMonitor';
 import type { Reading, SignalFlags } from '../../monitoring/elementStates';
 import { pinFlagsOf, pinValuesOf } from './pinState';
-import { useProjectBlocks } from '../useProjectBlocks';
+import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
+import { addDeclaration } from '../../models/declarations';
+import { togglePane } from '../declare/paneState';
 import { fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
 import { useElementSelection } from '../elementSelection';
@@ -162,6 +164,7 @@ function FBDEditorInner({
 }: FBDEditorInnerProps) {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
   const [nodes, replaceNodes] = useReducer(
@@ -198,7 +201,7 @@ function FBDEditorInner({
   const commitModel = useGestureCommit<FBDModel>(onChange);
 
   const commitGraph = useCallback(
-    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string) => {
+    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string, declare?: { name: string; type: string }) => {
       const before = fbdSelection(nodesRef.current, edgesRef.current);
       const after = fbdSelection(nextNodes, nextEdges);
       nodesRef.current = nextNodes;
@@ -209,7 +212,7 @@ function FBDEditorInner({
       if (!readOnly && onChange) {
         commitModel(
           {
-            ...model,
+            ...(declare ? addDeclaration(model, 'local', declare) : model),
             blocks: nodesToBlocks(nextNodes),
             connections: edgesToConnections(nextEdges),
           },
@@ -419,6 +422,10 @@ function FBDEditorInner({
         announce(t('editor.fit.diagram'));
         return;
       }
+      if (command === 'showVariables') {
+        togglePane(fileKeyRef.current, 'variables');
+        return;
+      }
       if (command === 'toggleBreakpoint') {
         for (const node of nodesRef.current.filter((candidate) => candidate.selected)) breakpoints.toggle(blockElement(node.id));
         return;
@@ -454,14 +461,14 @@ function FBDEditorInner({
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const commands = useMemo(() => fbdCanvasCommands(model, projectBlocks), [model, projectBlocks]);
+  const commands = useMemo(() => fbdCanvasCommands(model, projectBlocks, projectGlobals), [model, projectBlocks, projectGlobals]);
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
     edgesRef,
     readOnly,
     wrapperRef,
-    commit: commitGraph,
+    commit: (nextNodes, nextEdges, declare) => commitGraph(nextNodes, nextEdges, undefined, declare),
     show: showGraph,
     decorate,
     editorCommand,

@@ -9,6 +9,7 @@ import { PLC_LANGUAGES, type FileLanguage, type PLCLanguage, type ProjectFileWit
 import { serializeFBDModel, type FBDModel } from '../models/fbd';
 import { serializeLDModel, type LDModel } from '../models/ld';
 import { serializeSFCModel, type SFCModel } from '../models/sfc';
+import { serializeVisualDocument } from '../models/visualFileFormat';
 import { loadFBDFile, loadLDFile, loadSFCFile, type VisualFileLoad } from '../models/visualFileLoad';
 import { visualViolationText } from '../models/visualFileText';
 import { displayEditorFileName } from './editorFilePresentation';
@@ -30,6 +31,7 @@ import { PlaceBar } from './PlaceBar';
 const FBDEditor = lazy(() => import('../editors/fbd').then((module) => ({ default: module.FBDEditor })));
 const LDEditor = lazy(() => import('../editors/ld').then((module) => ({ default: module.LDEditor })));
 const SFCEditor = lazy(() => import('../editors/sfc').then((module) => ({ default: module.SFCEditor })));
+const DeclarePane = lazy(() => import('../editors/declare/DeclarePane').then((module) => ({ default: module.DeclarePane })));
 const ConfigEditorHost = lazy(() => import('../navigator/ConfigEditorHost').then((module) => ({ default: module.ConfigEditorHost })));
 const ProjectSettings = lazy(() => import('./settings/ProjectSettings').then((module) => ({ default: module.ProjectSettings })));
 const PreferencesDocument = lazy(() =>
@@ -232,19 +234,37 @@ export function EditorGroup({
     switch (file.language) {
       case 'FBD':
         return fbdLoad?.ok ? (
-          <FBDEditor model={fbdLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeFBDModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'FBD', model: fbdLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <FBDEditor model={fbdLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeFBDModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('FBD', fbdLoad)
         );
       case 'LD':
         return ldLoad?.ok ? (
-          <LDEditor model={ldLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeLDModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'LD', model: ldLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <LDEditor model={ldLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeLDModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('LD', ldLoad)
         );
       case 'SFC':
         return sfcLoad?.ok ? (
-          <SFCEditor model={sfcLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeSFCModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'SFC', model: sfcLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <SFCEditor model={sfcLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeSFCModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('SFC', sfcLoad)
         );

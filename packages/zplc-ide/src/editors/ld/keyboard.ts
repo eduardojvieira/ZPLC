@@ -29,9 +29,21 @@ import {
   type LDRung,
 } from '../../models/ld';
 import { ldElementKind, ldFunctionLabel, LD_MODBUS_HELPERS } from '../../models/ldSupport';
+import { addDeclaration } from '../../models/declarations';
+import { getDefaultPorts } from '../../models/fbd';
 import type { ProjectBlock } from '../../models/projectBlocks';
+import type { ProjectGlobal } from '../../models/projectGlobals';
 import type { PickerItem } from '../picker';
-import { boolOutputsOf, declaredSymbols, sameType, symbolItems } from '../symbols';
+import {
+  availableSymbols,
+  boolOutputsOf,
+  isProjectSymbol,
+  isWritable,
+  sameType,
+  symbolItems,
+  typesForSlot,
+  type DeclaredSymbol,
+} from '../symbols';
 import { NO_LD_SELECTION, type LDSelection } from './graphModel';
 import {
   emptyFunction,
@@ -85,6 +97,8 @@ export interface LDArgument {
   insert?: LDInsert;
   /** The name chosen from the list of declared symbols (or typed, where the list allows it). */
   variable?: string;
+  /** The type `variable` is declared with, as a local variable, before it is bound (LNG-032). */
+  declare?: string;
   /** The operand (or, after the last pin, the output) of a function box that `variable` is for. */
   slot?: number;
 }
@@ -139,6 +153,7 @@ export const LD_EDITOR_COMMANDS: readonly string[] = [
   'copyRung',
   'pasteRung',
   'toggleBreakpoint',
+  'showVariables',
   'showCommands',
   'clearSelection',
   'fitView',
@@ -351,30 +366,39 @@ export function newElement(
 /**
  * What an element can be bound to, from the declared symbols: a contact reads a BOOL variable or a BOOL output of a
  * declared function block (`Delay.Q`); a coil writes a BOOL variable that is not an input; a function block is one of
- * the declared variables of its type. `free` says whether a name that is not in the list may be typed.
+ * the declared variables of its type. The global variables of the project are offered with them. `free` says whether a name that
+ * is not in the list may be typed, and `declare` the types it may be declared with (LNG-032).
  */
 export function bindingChoices(
   model: LDModel,
   element: LDElement,
   projectBlocks?: readonly ProjectBlock[],
   slot = 0,
-): { items: PickerItem[]; free: boolean; title: string } {
-  const symbols = declaredSymbols(model.variables);
+  globals: readonly ProjectGlobal[] = [],
+): { items: PickerItem[]; free: boolean; title: string; declare: string[] } {
+  const symbols = availableSymbols(model.variables, globals);
   if (element.type === 'function') {
     // an operand is a declared symbol or a typed literal; the result goes to a variable that is not an input
     const pins = functionPins(element);
     const output = slot >= pins.length;
     return {
-      items: symbolItems(output ? symbols.filter((symbol) => symbol.section !== 'input') : symbols),
+      items: symbolItems(output ? symbols.filter(isWritable) : symbols),
       free: true,
+      declare: typesForSlot(slotType(element, slot, symbols)),
       title: output
         ? t('ld.bindResult', { name: element.functionName ?? '' })
         : t('ld.bindOperand', { pin: pins[slot] ?? '', name: element.functionName ?? '' }),
     };
   }
   if (isFunctionBlock(element.type)) {
-    const own = symbols.filter((symbol) => sameType(symbol.type, element.fbType));
-    return { items: symbolItems(own), free: false, title: t('ld.instanceOf', { type: element.fbType ?? t('ld.fallbackBlock') }) };
+    // the instance of a block in a rung is a variable of the document
+    const own = symbols.filter((symbol) => sameType(symbol.type, element.fbType) && !isProjectSymbol(symbol));
+    return {
+      items: symbolItems(own),
+      free: false,
+      declare: [],
+      title: t('ld.instanceOf', { type: element.fbType ?? t('ld.fallbackBlock') }),
+    };
   }
   const bools = symbols.filter((symbol) => sameType(symbol.type, 'BOOL'));
   if (isContact(element.type)) {
@@ -386,9 +410,22 @@ export function bindingChoices(
         group: t('ld.groupDeclared'),
       })),
     );
-    return { items: [...symbolItems(bools), ...members], free: true, title: t('ld.contactReads') };
+    return { items: [...symbolItems(bools), ...members], free: true, declare: ['BOOL'], title: t('ld.contactReads') };
   }
-  return { items: symbolItems(bools.filter((symbol) => symbol.section !== 'input')), free: true, title: t('ld.coilWrites') };
+  return { items: symbolItems(bools.filter(isWritable)), free: true, declare: ['BOOL'], title: t('ld.coilWrites') };
+}
+
+/** The type of a slot of a function box: the one of the pin, and for a generic pin the one of an operand that is already bound. */
+function slotType(element: LDElement, slot: number, symbols: readonly DeclaredSymbol[]): string | undefined {
+  const ports = getDefaultPorts(element.functionName ?? '');
+  const port = slot >= functionPins(element).length ? ports.outputs[0] : (ports.inputs[slot] ?? ports.inputs.at(-1));
+  if (port && !/^ANY(_|$)/i.test(port.type)) return port.type;
+  const generic = (element.operands ?? []).filter((_, index) =>
+    /^ANY(_|$)/i.test((ports.inputs[index] ?? ports.inputs.at(-1))?.type ?? 'ANY'),
+  );
+  return (
+    generic.flatMap((operand) => symbols.find((symbol) => symbol.name.toUpperCase() === operand.toUpperCase())?.type ?? [])[0] ?? port?.type
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -472,7 +509,14 @@ export function runLDCommand(model: LDModel, given: LDCursor | null, command: st
       };
     }
     case 'bindVariable':
-      return argument.variable === undefined ? askBinding(model, cursor) : bindAt(model, cursor, argument.variable, argument.slot);
+      return argument.variable === undefined
+        ? askBinding(model, cursor)
+        : bindAt(
+            argument.declare === undefined ? model : addDeclaration(model, 'local', { name: argument.variable, type: argument.declare }),
+            cursor,
+            argument.variable,
+            argument.slot,
+          );
     case 'editComment': {
       const place = placeOf(model, cursor);
       return place

@@ -62,6 +62,11 @@ export function filterItems(items: readonly PickerItem[], query: string): Picker
 export interface PickerOptions {
   /** The text typed may be taken as it is, when it is no item: a name that is not declared, an expression. */
   allowFreeText?: boolean;
+  /**
+   * The declarations offered for the text when no item has that name (LNG-032). They come before the other matches, but after a name
+   * that begins with the text: Enter on a name that is half typed takes that name, and declares nothing.
+   */
+  declare?: (text: string) => PickerItem[];
   /** How the free text is offered, `Use "{text}"` when absent. */
   freeTextLabel?: (text: string) => string;
 }
@@ -70,9 +75,13 @@ export interface PickerOptions {
 export function visibleItems(items: readonly PickerItem[], query: string, options: PickerOptions = {}): PickerItem[] {
   const shown = filterItems(items, query);
   const text = query.trim();
-  if (!options.allowFreeText || text === '' || shown.some((item) => item.label.toLowerCase() === text.toLowerCase())) return shown;
+  if (text === '' || shown.some((item) => item.label.toLowerCase() === text.toLowerCase())) return shown;
+  const begins = (item: PickerItem) => item.label.toLowerCase().startsWith(text.toLowerCase());
+  const declared = options.declare?.(text) ?? [];
+  const listed = declared.length === 0 ? shown : [...shown.filter(begins), ...declared, ...shown.filter((item) => !begins(item))];
+  if (!options.allowFreeText) return listed;
   return [
-    ...shown,
+    ...listed,
     { id: `${FREE_TEXT_PREFIX}${text}`, label: options.freeTextLabel?.(text) ?? t('picker.use', { text }), group: t('picker.groupTyped') },
   ];
 }

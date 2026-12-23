@@ -29,7 +29,8 @@ export interface DeclarationPlace {
   index: number;
 }
 
-export type VisualDocument = { language: 'LD'; model: LDModel } | { language: 'FBD'; model: FBDModel } | { language: 'SFC'; model: SFCModel };
+export type VisualDocument =
+  { language: 'LD'; model: LDModel } | { language: 'FBD'; model: FBDModel } | { language: 'SFC'; model: SFCModel };
 export type VisualLanguage = VisualDocument['language'];
 export type VisualModel = VisualDocument['model'];
 
@@ -50,7 +51,8 @@ export function declarationNamed(model: VisualModel, name: string): (Declaration
 /** A field that holds nothing is not written: the file says only what the person said. */
 function tidy(variable: Declaration): Declaration {
   const next = { ...variable };
-  for (const field of ['address', 'initialValue', 'comment'] as const) if (next[field] === undefined || next[field] === '') delete next[field];
+  for (const field of ['address', 'initialValue', 'comment'] as const)
+    if (next[field] === undefined || next[field] === '') delete next[field];
   return next;
 }
 
@@ -195,9 +197,7 @@ export function declare(
   variable: Declaration,
 ): VisualModel {
   const before = place && tablesOf(document.model)[place.section]?.[place.index];
-  const declared = place
-    ? replaceDeclaration(document.model, place, section, variable)
-    : addDeclaration(document.model, section, variable);
+  const declared = place ? replaceDeclaration(document.model, place, section, variable) : addDeclaration(document.model, section, variable);
   const renamed =
     before && before.name !== variable.name ? renameUses(withModel(document, declared), before.name, variable.name) : declared;
   return showDeclaration(withModel(document, renamed), variable);

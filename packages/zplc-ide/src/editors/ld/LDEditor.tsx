@@ -42,7 +42,8 @@ import {
   withOperandRemoved,
   withSlot,
 } from './ldFunctions';
-import { useProjectBlocks } from '../useProjectBlocks';
+import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
+import { togglePane } from '../declare/paneState';
 import { declaredSymbols } from '../symbols';
 import {
   copyLDRungFragment,
@@ -98,6 +99,7 @@ interface ElementPropertiesProps {
 /** The slot editor of an element: its variable, instance or comment, and for a function box its function, operands and output. */
 export function ElementProperties({ element, symbols = [], variables, projectBlocks = [], onChange, onClose }: ElementPropertiesProps) {
   const { t } = useT();
+  const projectGlobals = useProjectGlobals();
   const [variable, setVariable] = useState(element.variable || '');
   const [fbInstance, setFbInstance] = useState(element.instance || '');
   const [comment, setComment] = useState(element.comment || '');
@@ -146,7 +148,7 @@ export function ElementProperties({ element, symbols = [], variables, projectBlo
       if (Object.keys(nextOutputs).length > 0) updated.outputs = nextOutputs;
       else delete updated.outputs;
 
-      const errors = validateLDBlockPins(updated, variables, projectBlocks);
+      const errors = validateLDBlockPins(updated, variables, projectBlocks, projectGlobals);
       if (errors.length > 0) {
         setValidationErrors(errors);
         return;
@@ -425,6 +427,7 @@ const READ_ONLY_COMMANDS: ReadonlySet<string> = new Set([
   'firstRung',
   'lastRung',
   'toggleBreakpoint',
+  'showVariables',
   'showCommands',
   'clearSelection',
   'fitView',
@@ -464,6 +467,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const [focusRequest, setFocusRequest] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
 
   const lastModelRef = useRef(model);
   useEffect(() => {
@@ -752,7 +756,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
         }
         case 'pasteRung': {
           if (readOnly || !onChange || !selectedRungId || !clipboardRef.current) return;
-          const pasted = pasteLDRungFragment(latestModelRef.current, clipboardRef.current, selectedRungId);
+          const pasted = pasteLDRungFragment(latestModelRef.current, clipboardRef.current, selectedRungId, projectBlocks, projectGlobals);
           if (!pasted) return;
           latestModelRef.current = pasted;
           const copiedRung = pasted.rungs[pasted.rungs.findIndex((rung) => rung.id === selectedRungId) + 1];
@@ -761,6 +765,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
         }
         case 'toggleBreakpoint':
           if (selectedRungId) breakpoints.toggle(rungElement(selectedRungId));
+          return;
+        case 'showVariables':
+          togglePane(fileKey, 'variables');
           return;
         case 'showCommands':
           setAsk({ kind: 'commands' });
@@ -779,7 +786,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           applyOutcome(runLDCommand(latestModelRef.current, at, command, argument));
       }
     },
-    [applyOutcome, breakpoints, commit, onChange, readOnly, select, selectedRungId, t],
+    [applyOutcome, breakpoints, commit, fileKey, onChange, projectBlocks, projectGlobals, readOnly, select, selectedRungId, t],
   );
 
   // The menu of a rung acts on that rung: the cursor goes to it when it is elsewhere, and a command runs at the cursor (UX-033)
@@ -1121,9 +1128,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
               setAsk(null);
               insertItem(item);
             }}
-            onBind={(name) => {
+            onBind={(name, declare) => {
               setAsk(null);
-              runCommand('bindVariable', { variable: name, slot: ask.kind === 'bind' ? ask.slot : undefined });
+              runCommand('bindVariable', { variable: name, declare, slot: ask.kind === 'bind' ? ask.slot : undefined });
             }}
             onCommand={(command) => {
               setAsk(null);

@@ -41,7 +41,13 @@ export function canvasMenuItems(context: CanvasMenuContext): MenuItem[] {
   const commands = item('showCommands', t('editor.menu.commands'));
 
   if (target === 'canvas') {
-    return [item('openPalette', t('editor.menu.insert'), unless(editing)), paste, item('fitView', t('editor.fit.button')), commands];
+    return [
+      item('openPalette', t('editor.menu.insert'), unless(editing)),
+      paste,
+      item('showVariables', t('editor.menu.variables')),
+      item('fitView', t('editor.fit.button')),
+      commands,
+    ];
   }
   if (target === 'edge') {
     return [
@@ -54,6 +60,9 @@ export function canvasMenuItems(context: CanvasMenuContext): MenuItem[] {
   }
   return [
     item('bindVariable', editor === 'fbd' ? t('editor.menu.bind.fbd') : t('editor.menu.bind.sfc'), unless(one)),
+    ...(editor === 'sfc'
+      ? [item('editElement', t('editor.menu.actions'), unless(selectedNodes === 1 ? undefined : t('editor.menu.oneElement')))]
+      : []),
     item('editComment', t('editor.menu.comment'), unless(one)),
     ...(instanceMonitor
       ? [item('openInstanceMonitor', t('editor.menu.instanceMonitor'), { shortcut: undefined, onSelect: instanceMonitor })]

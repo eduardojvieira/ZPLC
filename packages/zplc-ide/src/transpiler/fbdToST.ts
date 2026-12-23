@@ -142,11 +142,7 @@ const NOT_BOOLEAN = [...REALS, 'TIME', 'LTIME', 'STRING'];
  * `blocks` are the function blocks and functions that the project declares (LNG-008): a diagram places them
  * like the standard ones, and the call names the ports of the declaration. `globals` are its global variables (LNG-032).
  */
-export function transpileFBDToST(
-  model: FBDModel,
-  blocks?: readonly ProjectBlock[],
-  globals?: readonly ProjectGlobal[],
-): TranspileResult {
+export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock[], globals?: readonly ProjectGlobal[]): TranspileResult {
   const errors = new Problems();
   const lines = new Listing();
 

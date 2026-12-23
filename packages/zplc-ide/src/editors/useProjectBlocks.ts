@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useProjectSources } from '../store/projectSources';
-import { collectProjectBlocks, type ProjectBlock, type ProjectSourceFile } from '../models/projectBlocks';
+import { collectProjectBlocks, collectProjectTypes, type ProjectBlock, type ProjectSourceFile } from '../models/projectBlocks';
 import { collectProjectGlobals, type ProjectGlobal } from '../models/projectGlobals';
 
 type Files = ReturnType<typeof useIDEStore.getState>['loadedFiles'];
@@ -35,4 +35,5 @@ function useProjectFiles<T>(collect: (files: ProjectSourceFile[]) => T): T {
 }
 
 export const useProjectBlocks = (): ProjectBlock[] => useProjectFiles(collectProjectBlocks);
+export const useProjectTypes = (): string[] => useProjectFiles(collectProjectTypes);
 export const useProjectGlobals = (): ProjectGlobal[] => useProjectFiles(collectProjectGlobals);

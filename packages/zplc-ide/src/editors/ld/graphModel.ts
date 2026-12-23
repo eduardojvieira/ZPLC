@@ -163,7 +163,13 @@ export function copyLDRungFragment(model: LDModel, rungId: string): LDClipboardF
 }
 
 /** Returns one fully validated model snapshot or nothing; no partial paste is exposed. */
-export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragment, afterRungId: string, blocks?: readonly ProjectBlock[], globals?: readonly ProjectGlobal[]): LDModel | undefined {
+export function pasteLDRungFragment(
+  model: LDModel,
+  fragment: LDClipboardFragment,
+  afterRungId: string,
+  blocks?: readonly ProjectBlock[],
+  globals?: readonly ProjectGlobal[],
+): LDModel | undefined {
   try {
     if (!fragment || typeof fragment !== 'object' || !fragment.rung || !Array.isArray(fragment.localVariables)) return undefined;
     const after = model.rungs.findIndex((rung) => rung.id === afterRungId);

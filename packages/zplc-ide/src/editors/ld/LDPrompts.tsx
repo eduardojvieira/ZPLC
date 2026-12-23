@@ -7,6 +7,8 @@ import { t } from '../../i18n';
 import { useMemo } from 'react';
 import type { LDElement, LDModel } from '../../models/ld';
 import type { ProjectBlock } from '../../models/projectBlocks';
+import { declarationOf, declareItems } from '../declare/offer';
+import { useProjectGlobals } from '../useProjectBlocks';
 import { actionsOf, keysText } from '../keymap';
 import SearchList from '../SearchList';
 import { freeTextOf, type PickerItem } from '../picker';
@@ -22,12 +24,14 @@ interface LDPromptsProps {
   element: LDElement | null;
   projectBlocks: readonly ProjectBlock[];
   onInsert: (item: LDInsert) => void;
-  onBind: (name: string) => void;
+  /** `declare` is the type the name is declared with first, when nothing declares it (LNG-032). */
+  onBind: (name: string, declare?: string) => void;
   onCommand: (id: string) => void;
   onClose: () => void;
 }
 
 export default function LDPrompts({ ask, model, element, projectBlocks, onInsert, onBind, onCommand, onClose }: LDPromptsProps) {
+  const globals = useProjectGlobals();
   const palette = useMemo(() => paletteItems(projectBlocks), [projectBlocks]);
   const commands = useMemo<PickerItem[]>(
     () => actionsOf('ld').map((action) => ({ id: action.id, label: action.description.en, detail: keysText(action) })),
@@ -59,7 +63,7 @@ export default function LDPrompts({ ask, model, element, projectBlocks, onInsert
     );
   }
   if (!element) return null;
-  const choices = bindingChoices(model, element, projectBlocks, ask.slot);
+  const choices = bindingChoices(model, element, projectBlocks, ask.slot, globals);
   return (
     // one list for each question: what was typed to answer the last one is not the start of the next (a palette, then an operand)
     <SearchList
@@ -70,7 +74,12 @@ export default function LDPrompts({ ask, model, element, projectBlocks, onInsert
       freeTextLabel={(text) => t('editors.ld.useUndeclared', { text })}
       placeholder={t('editors.ld.searchSymbols')}
       emptyText={choices.free ? t('editors.ld.noSymbol') : t('editors.ld.noVariable')}
-      onChoose={(item) => onBind(freeTextOf(item) ?? item.id)}
+      declare={(text) => declareItems({ language: 'LD', model }, globals, choices.declare, text)}
+      onChoose={(item) => {
+        const declared = declarationOf(item);
+        if (declared) onBind(declared.name, declared.type);
+        else onBind(freeTextOf(item) ?? item.id);
+      }}
       onCancel={onClose}
     />
   );
