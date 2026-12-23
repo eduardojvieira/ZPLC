@@ -160,7 +160,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
   const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
-  const masteryCopy = mastered.has(lesson.id) ? t('learn.previouslyCompleted') : t('learn.notCompleted');
+  const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   const passedOnHardware = progress?.lessons[lesson.id]?.hardware != null;
   const hardwareCopy = passedOnHardware
     ? t('learn.hardware.lesson.passed')
