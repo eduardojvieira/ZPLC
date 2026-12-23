@@ -56,6 +56,7 @@ async function project(prepare?: (root: string) => Promise<void>): Promise<{ roo
   return { root, workspace: workspace! };
 }
 
+type ReadTemplate = (uri: URL, variables: Record<string, string>, ctx: unknown) => Promise<{ contents: Array<{ text: string }> }>;
 type Call = (tool: McpToolName, args?: Record<string, unknown>) => Promise<Body>;
 type Body = Record<string, unknown> & { isError: boolean };
 /** An agent that reads before it writes: a write names the digest of each file it replaces unless the test gives its own. */
@@ -470,6 +471,51 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     // the answer of the write is the version for the next one
     const [{ afterSha256 }] = written.written as [{ afterSha256: string }];
     expect((await readResource(workspace, 'zplc://project/manifest')).sha256).toBe(afterSha256);
+  });
+
+  test('a folder put in the place of the project is not read: every resource refuses with the code alone', async () => {
+    const { root, workspace } = await project();
+    await rm(root, { recursive: true });
+    const other = 'OTHERFOLDER';
+    await mkdir(join(root, 'src'), { recursive: true });
+    await mkdir(join(root, 'tests'));
+    await writeFile(join(root, 'zplc.json'), pretty({ ...MANIFEST, name: other }));
+    await writeFile(join(root, 'src', 'Belt.ld.json'), pretty(example('ld')));
+    await writeFile(join(root, 'src', 'Main.st'), `PROGRAM Main\nVAR ${other} : BOOL; END_VAR\nEND_PROGRAM\n`);
+    await writeFile(join(root, 'tests', 'belt.scenario.json'), pretty(example('scenario')));
+    const { id } = example('scenario') as { id: string };
+    const server = buildMcpServer(workspace) as unknown as {
+      _registeredResources: Record<string, unknown>;
+      _registeredResourceTemplates: Record<string, { readCallback: ReadTemplate }>;
+    };
+    const templates: Record<string, [string, Record<string, string>]> = {
+      'project-source': ['zplc://project/source/Main.st', { name: 'Main.st' }],
+      'project-scenario': [`zplc://project/scenario/${id}`, { scenarioId: id }],
+      'runtime-trace': [`zplc://runtime/trace/${id}`, { scenarioId: id }],
+      'runtime-snapshot': [
+        `zplc://runtime/snapshot/${id}/0/${'a'.repeat(64)}`,
+        { scenarioId: id, cursor: '0', traceSha256: 'a'.repeat(64) },
+      ],
+    };
+    expect(Object.keys(server._registeredResourceTemplates).sort()).toEqual(Object.keys(templates).sort());
+    // valid files, and files that do not validate, whose diagnostics would quote them
+    for (const scene of [pretty(example('scene')).replace('{', `{\n  "${other}": 1,`), `{ "${other}": `]) {
+      await writeFile(join(root, 'scene.json'), scene);
+      await writeFile(join(root, 'plant-map.json'), scene);
+      const answers: Array<[string, Record<string, unknown>]> = [];
+      for (const uri of Object.keys(server._registeredResources)) answers.push([uri, await readResource(workspace, uri)]);
+      for (const [name, [uri, variables]] of Object.entries(templates)) {
+        const context = { mcpReq: { signal: new AbortController().signal } };
+        const read = await server._registeredResourceTemplates[name]!.readCallback(new URL(uri), variables, context);
+        answers.push([uri, JSON.parse(read.contents[0]!.text)]);
+      }
+      for (const [uri, body] of answers) {
+        expect(JSON.stringify(body), uri).not.toContain(other);
+        // the formats, the topics and the two notes on how to read a run are of the server, and the course is of the person
+        if (!/^zplc:\/\/(?:formats|docs|course)\/|^zplc:\/\/runtime\/\w+$/.test(uri))
+          expect([uri, body]).toEqual([uri, { ok: false, error: 'MCP_WORKSPACE_CHANGED' }]);
+      }
+    }
   });
 
   test('scene.json, plant-map.json, a scenario and a program answer their whole text or JSON with its sha256', async () => {

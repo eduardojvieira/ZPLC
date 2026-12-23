@@ -1211,8 +1211,11 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     },
     (args, ctx) => dispatch('debug_inspect', args, ctx.mcpReq.signal),
   );
-  const serve = (uri: string, body: Record<string, unknown>) => {
-    const text = JSON.stringify(body);
+  /** What a resource answers. One about the project says nothing of a folder that took its place, not even beside a refusal. */
+  const serve = async (uri: string, body: Record<string, unknown>) => {
+    const ofProject = /^zplc:\/\/(?:(?:project|target|lesson)\/|runtime\/\w+\/)/.test(uri);
+    const swapped = ofProject && !sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
+    const text = JSON.stringify(swapped ? { ok: false, error: 'MCP_WORKSPACE_CHANGED' } : body);
     return {
       contents: [
         {
@@ -1225,7 +1228,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   const resource = (uri: string, title: string, description: string, read: () => Promise<Record<string, unknown>>) =>
     server.registerResource(uri, uri, { title, description, mimeType: 'application/json' }, async () => {
       try {
-        return serve(uri, await read());
+        return await serve(uri, await read());
       } catch {
         return { contents: [{ uri, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
       }
@@ -1388,7 +1391,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
       { title, description, mimeType: 'application/json' },
       async (uri, variables, ctx) => {
         try {
-          return serve(uri.href, await read(variables, ctx.mcpReq.signal));
+          return await serve(uri.href, await read(variables, ctx.mcpReq.signal));
         } catch {
           return { contents: [{ uri: uri.href, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
         }
