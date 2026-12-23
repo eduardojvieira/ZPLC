@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Esta lección usa la tabla de observación, los puntos de interrupción, el forzado y la traza del simulador, y el programa lee tres entradas digitales cuando las placas del estudiante tienen cuatro. Complétela en Simulación, donde forzar una entrada no cuesta nada y se puede repetir.
+Esta lección practica la tabla de observación, los puntos de interrupción, el forzado y la traza en el simulador, y no incluye cableado para las placas del estudiante. Complétela en Simulación, donde forzar una entrada no cuesta nada y se puede repetir.
 
 {/* <<< END GENERATED: learn/lessons/ld-diagnosis-debugger <<< */}
 
