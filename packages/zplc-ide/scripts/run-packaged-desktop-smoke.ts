@@ -11,6 +11,8 @@ const HOST = '127.0.0.1';
 const TIMEOUT_MS = 20_000;
 /** The portable Windows executable unpacks the whole application before it starts: 11 to 12 s in 2.0.1, and it now holds zplc-mcp too. */
 const LAUNCH_TIMEOUT_MS = 90_000;
+/** The portable Windows executable ends only once it has deleted the copy that it unpacked. */
+const EXIT_TIMEOUT_MS = 30_000;
 const packageRoot = join(import.meta.dir, '..');
 type OwnedProcess = ReturnType<typeof Bun.spawn>;
 
@@ -591,10 +593,13 @@ async function main(): Promise<void> {
     await Bun.sleep(250);
     assert(cdp.errorDetails.length === 0, `Unexpected renderer diagnostics: ${cdp.errorDetails.join(' | ')}`);
     void cdp.command('Browser.close').catch(() => undefined);
-    const exitCode = await Promise.race([electron.exited, Bun.sleep(3_000).then(() => null)]);
+    const closing = Date.now();
+    const exit = await waitFor('the exit', () => electron!.exitCode ?? electron!.signalCode ?? undefined, EXIT_TIMEOUT_MS).catch(
+      () => 'still running',
+    );
     cdp.close();
     cdp = undefined;
-    assert(exitCode === 0, `Packaged Electron did not exit cleanly: ${exitCode}`);
+    assert(exit === 0, `Packaged Electron did not exit cleanly: ${exit} after ${((Date.now() - closing) / 1000).toFixed(1)} s`);
     console.log(
       `Packaged ${process.platform}/${process.arch} Electron launch smoke passed through file:// preload IPC. Host/package evidence ` +
         `only; not installer, HIL, or hardware evidence.`,
