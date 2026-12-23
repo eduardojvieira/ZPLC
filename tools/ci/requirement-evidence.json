@@ -48,7 +48,7 @@
   ],
   "VF-009": [
     {"kind":"unit","ref":"tools/ci/release-gate.test.ts","test":"the release is gated on the Linux journeys (VF-009)","partial":true,"note":"release.yml calls ci.yml, whose typescript job runs the journeys, and every build or publish job of the release needs that run to have succeeded; the workflows are parsed, not executed, and no hosted release run is recorded"},
-    {"kind":"manual","ref":".github/workflows/ci.yml","partial":true,"note":"the journeys run under xvfb in the typescript job (every pull request) and on macOS and Windows in the nightly-quality workflow; configuration only, no hosted run is recorded, and a release is not gated on the macOS and Windows run"}
+    {"kind":"manual","ref":".github/workflows/ci.yml","partial":true,"note":"the journeys run under xvfb in the typescript job (every pull request) and on macOS and Windows in the nightly-quality workflow; hosted runs: ci.yml 51351506068 (Linux, 0465da632, 2026-12-23) and nightly-quality.yml 51137780560 (macOS and Windows, a62f49aba, 2026-12-22, green on its second attempt), both success; the journeys that a runner cannot do are listed as not possible, and a release is not gated on the macOS and Windows run"}
   ],
   "VF-010": [
     {"kind":"unit","ref":"tools/ci/ci-workflow.test.ts","test":"ci.yml type-check (VF-010, VF-011)"},
@@ -93,7 +93,7 @@
   ],
   "VF-018": [
     {"kind":"unit","ref":"tools/ci/ci-workflow.test.ts","test":"ci.yml clang-tidy jobs (VF-018)"},
-    {"kind":"unit","ref":"tools/ci/test_run_clang_tidy.py","test":"HostUnits","partial":true,"note":"the host pass of clang-tidy runs in CI over the core, the POSIX HAL and the host application with warnings as errors; the Zephyr HAL and firmware/app are analysed only where a west build tree exists (run.sh tidy) and firmware/app carries a per-board baseline of findings; -Werror on the Zephyr library was applied without a Zephyr build; the Zephyr pass was run locally on the Arduino Opta build (core and HAL clean, firmware/app 24 findings within its baseline, none a defect), not in a hosted run"}
+    {"kind":"unit","ref":"tools/ci/test_run_clang_tidy.py","test":"HostUnits","partial":true,"note":"the host pass of clang-tidy runs in CI over the core, the POSIX HAL and the host application with warnings as errors; firmware/app carries a per-board baseline of findings; -Werror on the Zephyr library was applied without a Zephyr build; the Zephyr pass runs in CI on the build of each of the seven boards (the Zephyr cross-build jobs of ci.yml, all success in run 51351506068, 0465da632, 2026-12-23)"}
   ],
   "VF-019": [
     {"kind":"unit","ref":"tools/docs/test_validate_docs_pages.py","test":"test_endings_the_spec_rejects","note":"run by the docs-and-truth job of ci.yml (python3 tools/docs/test_validate_docs_pages.py) and by bun run check:docs: one fixture per rule of VF-019 (a page that stops mid-sentence, in the header of a table or inside a code block; a page that no sidebar entry names; an English and Spanish pair whose heading levels or number of code blocks differ), run over the English and the Spanish tree"}
@@ -119,7 +119,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/cli/nativeRuntimeGuard.test.ts","test":"the loopback tests on each platform (VF-023)"}
   ],
   "VF-024": [
-    {"kind":"manual","ref":".github/workflows/nightly-quality.yml","partial":true,"note":"the compiler and IDE unit tests run on macOS and Windows in the desktop-platforms job, nightly; configuration only, no hosted run is recorded and the IDE suite has never been run on those systems"}
+    {"kind":"manual","ref":".github/workflows/nightly-quality.yml","partial":true,"note":"the compiler and IDE unit tests run on macOS and Windows in the desktop jobs of the nightly; run 51137780560 (a62f49aba, 2026-12-22) passed on both, the eight IDE shards of each included, on its second attempt; run 51357604247 (cb3536c07, 2026-12-23) failed, and no release is gated on it"}
   ],
   "VF-025": [
     {"kind":"unit","ref":"tools/firmware-test/test_fwtest.py","test":"BudgetOfTheBoards","partial":true,"note":"the gate fails above the budget of the board (SizeGate in the same file), the budget file covers exactly the boards of the supported-boards manifest, and the cross-build job runs it on the linker table of each board, writes it to the job summary and keeps it as a file; only a hosted run shows the report published for every board"},
@@ -3622,7 +3622,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/scripts/release-config.test.ts","test":"offers no input that selects what to upload, and a rehearsal that is on unless a person turns it off (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"a rehearsal publishes nothing (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"the command line (REL-030)"},
-    {"kind":"gate","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | not yet recorded","note":"Needs one tag release made entirely by the hosted release pipeline, recorded in the Recorded runs table of RELEASING.md. The rehearsal is recorded there (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26). The tests check the workflow configuration only."}
+    {"kind":"manual","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | 2.0.1, commit bb0cc5237","note":"Both runs are in the Recorded runs table of RELEASING.md: the rehearsal (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26) and the tag release v2.0.1 (run 43429960360, 2026-11-13, 41 jobs passed). What the pipeline signs is what the notes of the release state: macOS ad hoc, Windows unsigned."}
   ],
   "REL-031": [
     {"kind":"unit","ref":"scripts/release/release-notes.test.ts","test":"the title of a release says how complete a prerelease is (REL-031)"},

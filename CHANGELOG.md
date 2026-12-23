@@ -265,6 +265,8 @@ loop) or manual.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
   in the status bar. This is a statement of a limit, not a measurement: no board was measured.
+- **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
+  mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.

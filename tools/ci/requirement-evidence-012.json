@@ -3,7 +3,7 @@
     {
       "kind": "gate",
       "ref": "packages/zplc-ide/scripts/plant/bench.ts",
-      "note": "The agent: a new Linux record of the bench sequence security, once its line rule in bench.ts compares against 28f2cc76d instead of v2.0.0 (owner, 2026-12-22, owner-queue 6). The stored record (bench-linux-x64.json, commit 6fd2843e4 of 2026-11-13) says pass and predates the Assistant work in electron/security.ts; on 28f2cc76d and on #10 the sequence fails on that line rule only. The scanned unit tests pass."
+      "note": "The agent, on the candidate: a new Linux record of the bench sequence security. Its rule compares against 28f2cc76d since a1f30fe3c (merged in 40098a15f), and a run on a packaged build passed on 2026-12-22 (logbook L1500), but the stored bench-linux-x64.json is older than the Assistant work in electron/security.ts. The scanned unit tests pass."
     }
   ],
   "SCN-003": [
@@ -17,7 +17,7 @@
     {
       "kind": "gate",
       "ref": "specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json",
-      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the round trip is covered by the scanned checks, at host level. The warning on a short pulse is computed (pulseWarningOf) and no surface shows it: the owner decides whether it is shown in 2.1 or is a known limit for 2.2 (owner-queue 12)."
+      "note": "The worst case of the link per transport, measured on the ESP32-S3-DevKitC-1 and the Raspberry Pi Pico by the owner at the bench (tools/hil/BENCH-2.1.md). The published file is of level fake and marked provisional: it is not a measurement of a board. That Studio measures and shows the round trip is covered by the scanned checks, at host level. The warning on a short pulse is shown in 2.1 by the decision of the owner (2026-12-22): it is written on feat/short-pulse-warning and not merged."
     }
   ],
   "LNK-016": [
@@ -102,6 +102,13 @@
       "ref": "packages/zplc-ide/src/learn/lessonCi.test.ts",
       "test": "wrong program that ${intent} stays RED",
       "note": "An automated check of the IDE suite, one case per wrong program, built and graded on the native runtime. Counted on 2026-12-22: the 127 packages have a checks.json, each with 2 or more wrong programs, and the validator refuses a file with fewer (lessonPackage.test.ts)."
+    }
+  ],
+  "CRS-009": [
+    {
+      "kind": "gate",
+      "ref": "tools/hil/BENCH-2.1.md",
+      "note": "The bench first: no board has a measured link (LNK-014), so no plant lesson can offer the hardware track yet. After the HIL runs the agent opens the track in the lessons whose scene qualifies and writes what to connect."
     }
   ]
 }

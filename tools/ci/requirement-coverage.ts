@@ -5,21 +5,22 @@
 //   bun tools/ci/requirement-coverage.ts --groups        the owning packages with the most requirements still to cover (--top N; 20)
 //   bun tools/ci/requirement-coverage.ts --json          everything as JSON
 //   bun tools/ci/requirement-coverage.ts --write         rewrite tools/ci/requirement-evidence.json from the tracked tree
-//   bun tools/ci/requirement-coverage.ts --check         CI: fail when that file is not what --write would produce
-//   bun tools/ci/requirement-coverage.ts --spec 012      the same report for spec 012 (2.1 plant simulation), alone (--list works)
-//   bun tools/ci/requirement-coverage.ts --spec 013      the same for spec 013 (2.1 Studio experience), with a `pending` column
+//   bun tools/ci/requirement-coverage.ts --check         CI: fail when that file is not what --write would produce, or when a
+//                                                        requirement of specs 012 to 014 is not accounted for (FRZ-004, below)
+//   bun tools/ci/requirement-coverage.ts --spec 012      the same report for spec 012, 013 or 014 alone (--list works)
 //
-// Spec 012 is report-only: its index is tools/ci/requirement-index-012.json, its evidence is scanned from the tree on each run,
-// it never changes the output or the exit code of the commands above, and `--spec 012` exits 0 however much is uncovered (spec
-// 012 section 7 item 1: a check for each requirement, or a recorded condition). Its recorded conditions are the hand-written
-// records of tools/ci/requirement-evidence-012.json (a gate with its note: a HIL run, an open question of a plan), which
-// --write never touches. A requirement a gate holds is reported `pending`, with what the gate still asks for, never covered.
-// Spec 013 is reported the same way (tools/ci/requirement-index-013.json, spec 013 section 8.2 item 1). Its index marks each
-// requirement `mapped` when the table "Spec 013 (milestones U0 and U1)" of the M1 plan delivers it. One that is not mapped
-// (milestones U2 and U3, which have no plan yet) and has no check is `pending`, not `uncovered`: nobody owes it a check yet.
-// Its recorded conditions are in tools/ci/requirement-evidence-013.json (a gate on the U3 task that delivers a requirement's
-// last leg), read and kept the same way as those of spec 012. The report of either spec has a `pending` column only when
-// one of its requirements can be pending.
+// Specs 012 to 014 are the scope of 2.1.0. Each has its index (tools/ci/requirement-index-<spec>.json) and its evidence is
+// scanned from the tree on each run; `--spec` only reports, and exits 0. What a person records about them, always with a note, is
+// in tools/ci/requirement-evidence-<spec>.json, which --write never touches: a gate (a HIL run, a review, an act of the owner), a
+// manual record, or a known limit. A requirement a gate holds is reported `pending`, with what the gate still asks for, never
+// covered. An index marks a requirement `mapped: false` when the plan of milestones U0 and U1 does not deliver it (spec 013) or
+// it has no plan (spec 014): with no check it is `pending` too. The `pending` column shows only when one can be pending.
+//
+// FRZ-004, part of --check: each requirement of those specs is in one of three states, and any other turns CI red.
+//   covered       a check covers it, as below
+//   open          a row of specs/014-zplc-2-1-release-quality/scope.md that is not done names it in its Spec column
+//   known limit   its `limit` record quotes, in `test`, words of the Known limits of the release in CHANGELOG.md; the note says
+//                 who took it as a limit. A limit closes nothing that a gate still holds
 //
 // A check names its requirement in its own metadata, so adding a check needs no edit to a registry:
 //   conformance  the "requirement" of a conformance/**/*.expect.json (VF-002)
@@ -49,7 +50,7 @@ import { ID_PATTERN, validateIndex, type Requirement } from './generate-requirem
 import { TEST_FILE, type Inventory } from './test-inventory';
 import { flattenConcatenations } from './source-text';
 
-export type Kind = 'conformance' | 'unit' | 'journey' | 'c-test' | 'manual' | 'hardware' | 'py-test' | 'decided' | 'gate';
+export type Kind = 'conformance' | 'unit' | 'journey' | 'c-test' | 'manual' | 'hardware' | 'py-test' | 'decided' | 'gate' | 'limit';
 export interface Check {
   kind: Kind;
   /** Repository-relative file that holds the check (or, for manual and hardware, its record). */
@@ -71,7 +72,7 @@ export interface Counts {
   uncovered: number;
 }
 
-export const KINDS: Kind[] = ['conformance', 'unit', 'journey', 'c-test', 'manual', 'hardware', 'py-test', 'decided', 'gate'];
+export const KINDS: Kind[] = ['conformance', 'unit', 'journey', 'c-test', 'manual', 'hardware', 'py-test', 'decided', 'gate', 'limit'];
 const CONFORMANCE_RUNNER = 'packages/zplc-ide/src/conformance/conformance.test.ts';
 const JOURNEYS = 'packages/zplc-ide/scripts/journeys.ts';
 const RUN_JOURNEYS = 'packages/zplc-ide/scripts/run-journeys.ts';
@@ -256,14 +257,14 @@ export function coverage(index: Array<Pick<Requirement, 'id' | 'workstream' | 't
   const kinds = new Map<string, Kind[]>();
   /** Covered requirements that still have a check on the expected-failure list: covered, but not yet green. */
   const withFailures: string[] = [];
-  /** Requirements held by a gate record: never covered, whatever their checks. */
+  /** Requirements held by a gate record or taken as a known limit: never covered, whatever their checks. */
   const gated: string[] = [];
   const empty = (): Counts => ({ total: 0, covered: 0, partial: 0, decided: 0, uncovered: 0 });
   const overall = empty();
   const byWorkstream: Record<string, Counts> = {};
   for (const { id, workstream } of index) {
     const all = evidence[id] ?? [];
-    const checks = all.filter((check) => check.kind !== 'gate');
+    const checks = all.filter((check) => check.kind !== 'gate' && check.kind !== 'limit');
     if (checks.length < all.length) gated.push(id);
     const passing =
       checks.length < all.length ? [] : checks.filter((check) => check.kind !== 'decided' && !check.partial && !isFailing(check, listed));
@@ -304,6 +305,97 @@ export function groups(index: Requirement[], states: Map<string, State>) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// The scope of 2.1.0 (FRZ-004)
+// ---------------------------------------------------------------------------------------------------------------------
+
+const SCOPE_FILE = 'specs/014-zplc-2-1-release-quality/scope.md';
+export interface ScopeRow {
+  item: string;
+  done: boolean;
+  /** The requirements its Spec column names, as "012 VIS-014". */
+  requirements: string[];
+}
+
+/** "012 VIS-014, LNK-001..002; plan-vis C8" is 012 VIS-014, 012 LNK-001 and 012 LNK-002; a plan task is not a requirement. */
+function requirementsOf(specCell: string): string[] {
+  return specCell.split(';').flatMap((group) => {
+    const [, spec, list = ''] = /^\s*(01[234]) (.+)$/.exec(group) ?? [];
+    return list.split(',').flatMap((token) => {
+      const [, prefix, from = '', to = from] = /^([A-Z]{3})-(\d{3})(?:\.\.(\d{3}))?$/.exec(token.trim()) ?? [];
+      if (prefix === undefined) return [];
+      const count = Number(to) - Number(from) + 1;
+      return Array.from({ length: count }, (_, i) => `${spec} ${prefix}-${String(Number(from) + i).padStart(3, '0')}`);
+    });
+  });
+}
+
+/** The rows of the one table of scope.md; tools/ci/scope-list.test.ts holds its form. */
+export function scopeRows(markdown: string): ScopeRow[] {
+  const [, , ...body] = markdown.split('\n').filter((line) => line.startsWith('|'));
+  return body.map((line) => {
+    const cells = line.slice(1, -1).split('|');
+    const [item = '', spec = '', state = ''] = cells.map((cell) => cell.trim());
+    return { item, done: state.startsWith('done'), requirements: requirementsOf(spec) };
+  });
+}
+
+/** The Known limits of the release being made: under Unreleased until the cut, under 2.1.0 after it. */
+export function releaseLimits(changelog: string): string {
+  return changelog
+    .split(/^## /m)
+    .filter((section) => /^(Unreleased\n|2\.1\.0 )/.test(section))
+    .flatMap((section) => section.split(/^### /m).filter((part) => part.startsWith('Known limits\n')))
+    .join('\n');
+}
+
+/** Finds each requirement that is neither covered, open in a row of scope.md nor a known limit, and says what to do about it. */
+export function scopeGate(
+  spec: string,
+  index: Array<Pick<Requirement, 'id' | 'workstream' | 'title'>>,
+  evidence: Evidence,
+  listed: string[],
+  scope: ScopeRow[],
+  limits: string,
+) {
+  const { states } = coverage(index, evidence, listed);
+  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const record = `tools/ci/requirement-evidence-${spec}.json`;
+  const problems: string[] = [];
+  /** The open rows that name each requirement. */
+  const rows = new Map<string, string[]>();
+  const counts = { covered: 0, open: 0, limits: 0 };
+  for (const { id, title } of index) {
+    const checks = evidence[id] ?? [];
+    for (const { kind, test } of checks) {
+      if (kind !== 'limit' || (test && flat(limits).includes(flat(test)))) continue;
+      problems.push(
+        `${id} (spec ${spec}) is recorded as a known limit, but the Known limits of CHANGELOG.md do not say "${test ?? ''}": write ` +
+          `the limit there in words for a user, and quote them in the "test" of its record in ${record}`,
+      );
+    }
+    const named = scope.filter((entry) => entry.requirements.includes(`${spec} ${id}`));
+    const open = named.filter((entry) => !entry.done).map((entry) => entry.item);
+    rows.set(id, open);
+    const gates = checks.filter((check) => check.kind === 'gate');
+    if (states.get(id) === 'covered') counts.covered++;
+    else if (gates.length === 0 && checks.some((check) => check.kind === 'limit')) counts.limits++;
+    else if (open.length > 0) counts.open++;
+    else {
+      const items = named.map((entry) => entry.item).join('; ');
+      const where = items ? `only done rows of ${SCOPE_FILE} name it (${items})` : `no row of ${SCOPE_FILE} names it`;
+      const heldBy = gates.map((gate) => ` It is held by: ${gate.note}`).join('');
+      problems.push(
+        `${id} (spec ${spec}) is not covered by a check, and ${where}: "${title}"${heldBy} Do one of three: cover it (a test title ` +
+          `that names ${id}, and no gate left in ${record}); or put "${spec} ${id}" in the Spec column of the row that holds its ` +
+          `work, with a state that is not done and who or what blocks it; or, when the owner takes it as a known limit, tell it ` +
+          `under Known limits in CHANGELOG.md and record it with "kind": "limit" in ${record}`,
+      );
+    }
+  }
+  return { problems, rows, counts };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The tracked tree
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -311,14 +403,14 @@ const INDEX_011 = 'tools/ci/requirements-index.json';
 const INDEX_012 = 'tools/ci/requirement-index-012.json';
 const INDEX_013 = 'tools/ci/requirement-index-013.json';
 const INDEX_014 = 'tools/ci/requirement-index-014.json';
-/** The conditions a person recorded for a report-only spec, by its index: hand-written records only, read for its `--spec` alone. */
-const REPORT_ONLY_RECORDS: Record<string, string> = {
+/** What a person recorded for a spec of 2.1.0, by its index: hand-written records only. */
+const RELEASE_RECORDS: Record<string, string> = {
   [INDEX_012]: 'tools/ci/requirement-evidence-012.json',
   [INDEX_013]: 'tools/ci/requirement-evidence-013.json',
   [INDEX_014]: 'tools/ci/requirement-evidence-014.json',
 };
-/** The specs reported alone and never gating: the number given to --spec, and its index. */
-const REPORT_ONLY_INDEX: Record<string, string> = { '012': INDEX_012, '013': INDEX_013, '014': INDEX_014 };
+/** The specs of 2.1.0, reported alone and held by the scope gate: the number given to --spec, and its index. */
+const RELEASE_INDEX: Record<string, string> = { '012': INDEX_012, '013': INDEX_013, '014': INDEX_014 };
 
 function load(indexFile = INDEX_011) {
   const read = (file: string) => readFileSync(new URL(file, ROOT), 'utf8');
@@ -335,17 +427,23 @@ function load(indexFile = INDEX_011) {
   const recorded = indexFile === INDEX_011 ? (JSON.parse(read('tools/ci/requirement-evidence.json')) as Evidence) : {};
   const prefixes = new Set(index.map((entry) => entry.workstream));
   const workflows = files.filter((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)).map(read);
-  const records = REPORT_ONLY_RECORDS[indexFile];
+  const records = RELEASE_RECORDS[indexFile];
   const hand = handWritten(records ? (JSON.parse(read(records)) as Evidence) : recorded);
   const evidence = mergeEvidence(scanFiles(files, read, inventory, prefixes, pythonFilesRunInCi(files, workflows)), hand);
   // a later spec may continue the numbering of a workstream of spec 011 (LNG-029 and LNG-030 of spec 014 follow LNG-028): its ids
   // match the prefixes of spec 011, but they are that spec's requirements, which its own report counts
   if (indexFile === INDEX_011) {
     const own = new Set(index.map((entry) => entry.id));
-    for (const other of Object.values(REPORT_ONLY_INDEX))
+    for (const other of Object.values(RELEASE_INDEX))
       for (const { id } of JSON.parse(read(other)) as Requirement[]) if (!own.has(id)) delete evidence[id];
   }
   return { index, evidence, recorded, listed: [...entries.map((entry) => entry.test), ...knownGaps] };
+}
+
+/** The scope gate of one spec, on the tree. */
+function scopeOf(spec: string, { index, evidence, listed } = load(RELEASE_INDEX[spec])) {
+  const read = (file: string) => readFileSync(new URL(file, ROOT), 'utf8');
+  return scopeGate(spec, index, evidence, listed, scopeRows(read(SCOPE_FILE)), releaseLimits(read('CHANGELOG.md')));
 }
 
 /** For the CI summary: the counts, the errors that must turn a job red, and the line to print. */
@@ -375,17 +473,17 @@ const row = (name: string, counts: Counts) =>
   )}`;
 
 /**
- * The report of a report-only spec (012, 013): the table of spec 011, then with `list` every requirement that has no passing
- * complete check. A requirement is `pending` when nobody owes it a check yet (spec 013: one the milestone plan does not map, with
- * no check) or when a gate holds it (spec 012: evidence that no test gives; spec 013: a leg a U3 task delivers; the gate's note is
- * printed under it). It counts in the pending column
- * alone, and the column is printed only when a requirement can be pending.
+ * The report of a spec of 2.1.0: the table of spec 011, then with `list` every requirement that has no passing complete check,
+ * with the notes that hold it and the open rows of scope.md that name it. A requirement is `pending` when no plan maps it and it
+ * has no check, when a gate holds it, and when it is a known limit. It counts in the pending column alone, and the column is
+ * printed only when a requirement can be pending.
  */
 export function reportOnlyLines(
   index: Array<Pick<Requirement, 'id' | 'workstream' | 'title' | 'mapped'>>,
   evidence: Evidence,
   listed: string[],
   list: boolean,
+  rows = new Map<string, string[]>(),
 ): string[] {
   const { states, gated } = coverage(index, evidence, listed);
   const isPending = (entry: (typeof index)[number]) =>
@@ -407,8 +505,11 @@ export function reportOnlyLines(
   if (list)
     for (const entry of index) {
       if (states.get(entry.id) === 'covered') continue;
-      lines.push(`  ${entry.id} ${isPending(entry) ? 'pending' : states.get(entry.id)}: ${entry.title}`);
-      for (const gate of (evidence[entry.id] ?? []).filter((check) => check.kind === 'gate')) lines.push(`        gate: ${gate.note}`);
+      const held = (evidence[entry.id] ?? []).filter((check) => check.kind === 'gate' || check.kind === 'limit');
+      const isLimit = held.length > 0 && held.every((check) => check.kind === 'limit');
+      lines.push(`  ${entry.id} ${isLimit ? 'known limit' : isPending(entry) ? 'pending' : states.get(entry.id)}: ${entry.title}`);
+      for (const { kind, note } of held) lines.push(`        ${kind}: ${note}`);
+      for (const item of rows.get(entry.id) ?? []) lines.push(`        row: ${item}`);
     }
   return lines;
 }
@@ -426,19 +527,20 @@ if (import.meta.main) {
       spec: { type: 'string' },
     },
   });
-  if (values.spec !== undefined && !(values.spec in REPORT_ONLY_INDEX)) {
+  if (values.spec !== undefined && !(values.spec in RELEASE_INDEX)) {
     console.error(`requirement-coverage: --spec knows only 012, 013 and 014, not ${values.spec}`);
     process.exit(1);
   }
-  const { index, evidence, listed, recorded } = load(values.spec === undefined ? INDEX_011 : REPORT_ONLY_INDEX[values.spec]);
+  const loaded = load(values.spec === undefined ? INDEX_011 : RELEASE_INDEX[values.spec]);
+  const { index, evidence, listed, recorded } = loaded;
   const order = index.map((entry) => entry.id);
   const wanted = serializeEvidence(evidence, order);
   const { overall, byWorkstream, states, kinds, withFailures, gated, errors } = coverage(index, evidence, listed);
   const behind = serializeEvidence(recorded, order) !== wanted;
 
   if (values.spec !== undefined) {
-    console.log(`spec ${values.spec} (report only: it never fails --check)`);
-    for (const line of reportOnlyLines(index, evidence, listed, values.list)) console.log(line);
+    console.log(`spec ${values.spec} (a report; --check fails when a requirement is neither covered, open nor a known limit)`);
+    for (const line of reportOnlyLines(index, evidence, listed, values.list, scopeOf(values.spec, loaded).rows)) console.log(line);
     process.exit(0);
   }
   if (values.write) {
@@ -463,6 +565,12 @@ if (import.meta.main) {
           overall.uncovered
         } uncovered, ${gated.length} gated`,
       );
+    for (const spec of Object.keys(RELEASE_INDEX).sort()) {
+      const { problems, counts } = scopeOf(spec);
+      errors.push(...problems);
+      if (problems.length === 0)
+        console.log(`scope of 2.1.0: spec ${spec}: ${counts.covered} covered, ${counts.open} open, ${counts.limits} known limits`);
+    }
   } else if (values.json) {
     const requirements = index.map((entry) => ({
       ...entry,

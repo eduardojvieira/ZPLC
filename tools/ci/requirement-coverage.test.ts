@@ -13,7 +13,10 @@ import {
   pythonChecks,
   pythonFilesRunInCi,
   reportOnlyLines,
+  releaseLimits,
   scanFiles,
+  scopeGate,
+  scopeRows,
   serializeEvidence,
   unitChecks,
   type Check,
@@ -432,7 +435,7 @@ describe('the committed evidence (VF-027)', () => {
   };
 
   it('gates the requirements that need a hosted run, another operating system, a person or a decision of the owner', () => {
-    expectGated(['IDE-027', 'HIL-007', 'REL-030', 'REL-036', 'REL-022', 'VF-014']);
+    expectGated(['IDE-027', 'HIL-007', 'REL-036', 'REL-022', 'VF-014']);
   });
 
   it('closes a gate only through a written decision of the owner that names the evidence it accepts instead', () => {
@@ -505,7 +508,7 @@ describe('the committed evidence (VF-027)', () => {
   });
 });
 
-// Spec 012 (the 2.1 plant simulation) is reported next to spec 011 but never gates CI (spec 012 section 7 item 1).
+// Spec 012 (the 2.1 plant simulation) is reported next to spec 011; the scope gate below holds it.
 describe('requirement coverage of spec 012', () => {
   const run = (...args: string[]) =>
     Bun.spawnSync(['bun', 'tools/ci/requirement-coverage.ts', ...args], { cwd: new URL('../../', import.meta.url).pathname });
@@ -523,11 +526,10 @@ describe('requirement coverage of spec 012', () => {
     expect(counts).toEqual({ PLT: 17, VIS: 19, PRT: 10, SCN: 16, LNK: 18, CRS: 25 });
   });
 
-  it('a requirement of spec 012 with no test and no condition is reported as uncovered, and the report never fails', () => {
+  it('spec 012 is reported with its 105 requirements, and the report never fails', () => {
     const result = run('--spec', '012', '--list');
     expect(result.exitCode).toBe(0);
     expect(text(result)).toContain('spec 012');
-    expect(text(result)).toMatch(/^ {2}(PLT|VIS|PRT|SCN|LNK|CRS)-\d{3} uncovered: /m);
     expect(text(result)).toMatch(/overall\s+\d+ \/\s+105/);
   });
 
@@ -611,7 +613,7 @@ describe('requirement coverage of spec 012', () => {
   });
 });
 
-// Spec 013 (the 2.1 Studio experience) is reported like spec 012: report only, never gating CI (spec 013 section 8.2 item 1).
+// Spec 013 (the 2.1 Studio experience) is reported like spec 012.
 // The plan of milestone M1 delivers U0 and U1; the requirements of U2 and U3 are pending, not uncovered.
 describe('requirement coverage of spec 013', () => {
   const run = (...args: string[]) =>
@@ -662,26 +664,18 @@ describe('requirement coverage of spec 013', () => {
     expect(states.get('FND-002')).toBe('covered');
   });
 
-  // The legs of U2's requirements that U3 delivers (plan-u2 Task Q1): a gate each, read from requirement-evidence-013.json.
-  it('gates the four requirements whose last leg U3 delivers on the task that closes it, and reports them pending', () => {
+  it('holds in its records only what a person knows, each with its note and a file that exists', () => {
     const records = JSON.parse(readFileSync(new URL('./requirement-evidence-013.json', import.meta.url), 'utf8')) as Record<
       string,
       Check[]
     >;
-    expect(Object.keys(records).sort()).toEqual(['FND-005', 'SHL-005', 'SHL-008', 'SHL-009']);
     const known = new Set(index013().map((entry) => entry.id));
     for (const [id, checks] of Object.entries(records))
       for (const check of checks) {
-        expect({ id, known: known.has(id), kind: check.kind }).toEqual({ id, known: true, kind: 'gate' });
-        expect({ id, task: /plan-u3 Tasks? [A-Z]\d/.test(check.note ?? '') }).toEqual({ id, task: true });
+        expect({ id, known: known.has(id), note: Boolean(check.note) }).toEqual({ id, known: true, note: true });
+        expect({ id, kind: ['gate', 'limit', 'manual'].includes(check.kind) }).toEqual({ id, kind: true });
         expect({ id, ref: existsSync(new URL(`../../${check.ref}`, import.meta.url)) }).toEqual({ id, ref: true });
       }
-    const result = run('--spec', '013', '--list');
-    expect(result.exitCode).toBe(0);
-    for (const id of Object.keys(records)) {
-      expect(text(result)).toContain(`  ${id} pending: `);
-      for (const check of records[id]!) expect(text(result)).toContain(`        gate: ${check.note}`);
-    }
   });
 
   it('spec 013 does not change the output or the exit code of spec 011 or 012', () => {
@@ -693,7 +687,7 @@ describe('requirement coverage of spec 013', () => {
   });
 });
 
-// Spec 014 (2.1 release quality) is reported like 012 and 013: report only until FRZ-004 makes it gate. It has no plan yet, so
+// Spec 014 (2.1 release quality) is reported like 012 and 013. It has no plan yet, so
 // every requirement without a check is pending, never uncovered.
 describe('requirement coverage of spec 014', () => {
   const run = (...args: string[]) =>
@@ -739,6 +733,95 @@ describe('requirement coverage of spec 014', () => {
     expect(text(run())).not.toContain('FRZ');
     expect(text(run('--spec', '013'))).not.toContain('FRZ');
     expect(run('--check').exitCode).toBe(0);
+  });
+});
+
+// FRZ-004: each requirement of specs 012 to 014 is covered by a check, open in a row of scope.md, or a known limit the reader is told.
+describe('the scope gate of specs 012 to 014 (FRZ-004)', () => {
+  const index = [{ id: 'PLT-001', workstream: 'PLT', title: 'The core runs headless.' }];
+  const covered: Check = { kind: 'unit', ref: REF, test: 'headless (PLT-001)' };
+  const gate: Check = { kind: 'gate', ref: 'tools/hil/BENCH-2.1.md', note: 'The owner, at the bench.' };
+  const limit: Check = { kind: 'limit', ref: 'CHANGELOG.md', test: 'never runs headless', note: 'owner, 2026-12-22' };
+  const table = (...rows: string[]) =>
+    scopeRows(['| Item | Spec | State | Blocked by | Pages |', '|---|---|---|---|---|', ...rows].join('\n'));
+  const open = table('| Headless run | none; 012 PLT-001 | waiting | owner | none: x |');
+  const done = table('| Headless run | 012 PLT-001 | done (abc) | none | none: x |');
+  const check = (checks: Check[], rows = table(), limits = '') => scopeGate('012', index, { 'PLT-001': checks }, [], rows, limits);
+
+  it('accepts a requirement that a check covers, whatever its rows', () => {
+    expect(check([covered]).problems).toEqual([]);
+    expect(check([covered], done).problems).toEqual([]);
+  });
+
+  it('refuses a requirement in none of the three states, and says what to do', () => {
+    for (const checks of [[], [gate], [covered, gate], [{ ...covered, partial: true }]]) {
+      const [problem = '', ...rest] = check(checks).problems;
+      expect(rest).toEqual([]);
+      expect(problem).toContain('PLT-001 (spec 012)');
+      expect(problem).toContain('no row of specs/014-zplc-2-1-release-quality/scope.md names it');
+      expect(problem).toContain('a test title that names PLT-001');
+      expect(problem).toContain('"012 PLT-001" in the Spec column');
+      expect(problem).toContain('"kind": "limit" in tools/ci/requirement-evidence-012.json');
+    }
+    expect(check([gate]).problems[0]).toContain('The owner, at the bench.');
+  });
+
+  it('accepts one that an open row names, and tells the row', () => {
+    const result = check([gate], open);
+    expect(result.problems).toEqual([]);
+    expect(result.rows.get('PLT-001')).toEqual(['Headless run']);
+  });
+
+  it('refuses one whose only rows are done, and names them', () => {
+    expect(check([gate], done).problems[0]).toContain(
+      'only done rows of specs/014-zplc-2-1-release-quality/scope.md name it (Headless run)',
+    );
+  });
+
+  it('does not read a row of another spec, a done row or a misspelt range as the open row', () => {
+    for (const spec of ['013 PLT-001', 'PLT-001', '012 PLT-002', '012 PLT-000 to PLT-009'])
+      expect(check([gate], table(`| Other | ${spec} | waiting | owner | none: x |`)).problems).toHaveLength(1);
+    expect(check([gate], table('| Range | 012 CRS-001, PLT-000..009; plan-x P1 | not started | owner | none: x |')).problems).toEqual([]);
+  });
+
+  it('accepts a known limit only when the changelog of the release tells it, and never while a gate still holds', () => {
+    const told = 'The plant\n  never runs\n  headless.';
+    expect(check([covered, limit], table(), told).problems).toEqual([]);
+    expect(check([limit], table(), 'nothing').problems[0]).toContain('Known limits of CHANGELOG.md do not say "never runs headless"');
+    expect(check([limit], open, 'nothing').problems).toHaveLength(1);
+    expect(check([limit, gate], table(), told).problems).toHaveLength(1);
+    expect(check([{ ...limit, test: undefined }], table(), told).problems).toHaveLength(1);
+  });
+
+  it('reads the known limits of the release being made, not those of an older one', () => {
+    const section = (name: string, text: string) =>
+      `## ${name}\n\n### Known limits\n\n- ${text}\n\n### Details for contributors\n\n- d-${text}\n`;
+    const old = section('2.0.1 - 2026-11-12', 'old');
+    for (const heading of ['Unreleased', '2.1.0 - 2027-01-15']) {
+      const limits = releaseLimits(`# Changelog\n\n${section(heading, 'new')}\n${old}`);
+      expect(limits).toContain('new');
+      expect(limits).not.toContain('d-new');
+      expect(limits).not.toContain('old');
+    }
+  });
+
+  it('a known limit is never covered, and the report lists it as one with its note', () => {
+    const lines = reportOnlyLines(index, { 'PLT-001': [covered, limit] }, [], true);
+    expect(lines).toContain('  PLT-001 known limit: The core runs headless.');
+    expect(lines).toContain('        limit: owner, 2026-12-22');
+    expect(coverage(index, { 'PLT-001': [covered, limit] }, []).states.get('PLT-001')).not.toBe('covered');
+  });
+
+  it('holds on the repository, in the command that CI and the merge gate run', () => {
+    const root = new URL('../../', import.meta.url);
+    const result = Bun.spawnSync([process.execPath, 'tools/ci/requirement-coverage.ts', '--check'], { cwd: root.pathname });
+    expect(result.stderr.toString()).toBe('');
+    expect(result.exitCode).toBe(0);
+    for (const spec of ['012', '013', '014'])
+      expect(result.stdout.toString()).toMatch(
+        new RegExp(`^scope of 2\\.1\\.0: spec ${spec}: \\d+ covered, \\d+ open, \\d+ known limits?$`, 'm'),
+      );
+    expect(readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8')).toContain('bun tools/ci/requirement-coverage.ts --check');
   });
 });
 
