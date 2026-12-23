@@ -6,7 +6,8 @@
  */
 import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
-import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from '../runtime/deviceHandshake';
+import { DeviceAdmissionError } from '../runtime/deviceHandshake';
+import { deployRefusalText } from '../runtime/refusalText';
 import { useDeployedProgram } from '../store/deployedProgram';
 import { useNotifications } from '../store/notifications';
 import { confirmDeploy, showDeployRefusal } from './deployConfirm';
@@ -55,7 +56,7 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       confirmation = await createHardwareDeployConfirmation(input);
     } catch (refusal) {
       // Say what does not match before the refusal is reported, so the person sees the rows and not only a sentence.
-      if (refusal instanceof DeviceAdmissionError) await showDeployRefusal(await gatherDeployFacts(input), refusal.detail);
+      if (refusal instanceof DeviceAdmissionError) await showDeployRefusal(await gatherDeployFacts(input), deployRefusalText(refusal, t));
       throw refusal;
     }
     if (!(await confirmDeploy(confirmation, deps.running))) {
@@ -108,19 +109,15 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       });
     }
   } catch (error) {
-    const preflightDenied = error instanceof DeviceAdmissionError && error.code !== DEVICE_ADMISSION_CODE.RESULT_UNKNOWN;
+    const denied = error instanceof DeviceAdmissionError ? deployRefusalText(error, t) : null;
+    const unconfirmed = programSendStarted && denied === null;
     deps.setProgramLoadState(PROGRAM_LOAD_STATE.EMPTY);
-    const failure =
-      programSendStarted && !preflightDenied
-        ? t('deploy.unconfirmed')
-        : error instanceof DeviceAdmissionError && error.detail
-          ? t('deploy.refused', { detail: error.detail })
-          : t('deploy.preflightFailed');
-    log({ type: 'error', message: failure, source: 'runtime' });
+    const failure = unconfirmed ? t('deploy.unconfirmed') : (denied ?? t('deploy.preflightFailed'));
+    log({ type: 'error', message: unconfirmed ? failure : `${t('refusal.title.deploy')}. ${failure}`, source: 'runtime' });
     const refusal = {
       kind: 'deploy' as const,
       status: 'error' as const,
-      title: t('notices.deploy.failed'),
+      title: t(unconfirmed ? 'notices.deploy.failed' : 'refusal.title.deploy'),
       detail: failure,
       details: 'output' as const,
     };

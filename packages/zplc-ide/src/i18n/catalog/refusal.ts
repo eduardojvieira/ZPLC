@@ -1,4 +1,4 @@
-/** Why the simulation or the board did not do what was asked (WE-06, WE-07), in English and in Spanish. Keys `refusal.*`. */
+/** Why the simulation or the board did not do what was asked (WE-06, WE-07), or why ZPLC sent no program (WE-20), in English and in Spanish. Keys `refusal.*`. */
 export const refusalEn = {
   'refusal.simulation.PROGRAM_LOAD_FAILED': 'The simulation could not load the program. Build it again.',
   'refusal.simulation.INVALID_REQUEST': 'The simulation did not understand the request. Restart the simulation.',
@@ -22,6 +22,20 @@ export const refusalEn = {
   'refusal.title.reset': 'Reset was not confirmed',
   'refusal.title.modeChange': 'The target did not change',
   'refusal.title.breakpoints': 'The program will not stop at the breakpoints',
+  'refusal.title.deploy': 'ZPLC did not send the program',
+  'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING': 'The project has no board. Choose one in the project settings and build again.',
+  'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_UNKNOWN': 'This version of ZPLC does not know the board of the project. Choose another board in the project settings.',
+  'refusal.deploy.ZPLC_DEVICE_BOARD_PROFILE_MISMATCH': 'The project is for another board. Choose the board of the project in its settings, or connect the right board.',
+  'refusal.deploy.ZPLC_DEVICE_BOARD_PROFILE_UNKNOWN': 'This version of ZPLC does not know the connected board. Connect a supported board or install the ZPLC firmware on this one.',
+  'refusal.deploy.ZPLC_DEVICE_HANDSHAKE_INVALID': 'The board did not say what it is in a form that ZPLC understands. Disconnect it and connect it again; if it repeats, install the firmware of this version of ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_PROTOCOL_UNSUPPORTED': 'The firmware of the board talks to ZPLC in another version. Install the firmware of this version of ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_BYTECODE_ABI_MISMATCH': 'The program and the firmware of the board are of different versions. Build the program again; if it repeats, install the firmware of this version of ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_ARTIFACT_INVALID': 'The build is not a complete program. Build it again.',
+  'refusal.deploy.ZPLC_DEVICE_ARTIFACT_TOO_LARGE': 'The program is too large for this board. Make it smaller or use a board with more memory.',
+  'refusal.deploy.ZPLC_DEVICE_IO_DESCRIPTION_MISSING': 'The firmware of the board does not say which inputs and outputs it has. Install the firmware of this version of ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_IO_DESCRIPTION_MISMATCH': 'The inputs and outputs of the firmware are not the ones ZPLC knows for this board. Install the firmware of this version of ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_IO_MISMATCH': 'The program uses inputs or outputs that this board does not have. Change their addresses in the program.',
+  'refusal.deploy.ZPLC_DEVICE_PREFLIGHT_STALE': 'The connection to the board changed in the meantime. Connect again and repeat the deploy.',
 } as const;
 
 export const refusalEs: Record<keyof typeof refusalEn, string> = {
@@ -48,4 +62,18 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
   'refusal.title.reset': 'No se confirmó el restablecimiento',
   'refusal.title.modeChange': 'El destino no cambió',
   'refusal.title.breakpoints': 'El programa no se detendrá en los puntos de interrupción',
+  'refusal.title.deploy': 'ZPLC no envió el programa',
+  'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING': 'El proyecto no tiene placa. Elija una en los ajustes del proyecto y compile de nuevo.',
+  'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_UNKNOWN': 'Esta versión de ZPLC no conoce la placa del proyecto. Elija otra placa en los ajustes del proyecto.',
+  'refusal.deploy.ZPLC_DEVICE_BOARD_PROFILE_MISMATCH': 'El proyecto es para otra placa. Elija la placa del proyecto en sus ajustes o conecte la placa correcta.',
+  'refusal.deploy.ZPLC_DEVICE_BOARD_PROFILE_UNKNOWN': 'Esta versión de ZPLC no conoce la placa conectada. Conecte una placa admitida o instale el firmware de ZPLC en esta.',
+  'refusal.deploy.ZPLC_DEVICE_HANDSHAKE_INVALID': 'La placa no se identificó de una forma que ZPLC entienda. Desconéctela y conéctela de nuevo; si se repite, instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_PROTOCOL_UNSUPPORTED': 'El firmware de la placa se comunica con ZPLC en otra versión. Instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_BYTECODE_ABI_MISMATCH': 'El programa y el firmware de la placa son de versiones distintas. Compile el programa de nuevo; si se repite, instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_ARTIFACT_INVALID': 'La compilación no es un programa completo. Compílelo de nuevo.',
+  'refusal.deploy.ZPLC_DEVICE_ARTIFACT_TOO_LARGE': 'El programa es demasiado grande para esta placa. Redúzcalo o use una placa con más memoria.',
+  'refusal.deploy.ZPLC_DEVICE_IO_DESCRIPTION_MISSING': 'El firmware de la placa no dice qué entradas y salidas tiene. Instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_IO_DESCRIPTION_MISMATCH': 'Las entradas y salidas del firmware no son las que ZPLC conoce para esta placa. Instale el firmware de esta versión de ZPLC.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_IO_MISMATCH': 'El programa usa entradas o salidas que esta placa no tiene. Cambie sus direcciones en el programa.',
+  'refusal.deploy.ZPLC_DEVICE_PREFLIGHT_STALE': 'Entretanto cambió la conexión con la placa. Conecte de nuevo y repita la carga.',
 };

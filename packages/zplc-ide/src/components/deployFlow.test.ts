@@ -6,6 +6,8 @@ import { useNotifications } from '../store/notifications';
 import { PROGRAM_LOAD_STATE, type LastCompileResult } from './debugSessionState';
 import { performHardwareDeploy, type DeployDeps } from './deployFlow';
 import { t } from '../i18n';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 function artifact(): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(ZPLC_CONSTANTS.HEADER_SIZE);
@@ -164,7 +166,26 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     await flow;
     expect(calls).toEqual([]);
     expect(states).toEqual([PROGRAM_LOAD_STATE.EMPTY]);
-    expect(logs).toEqual(['error: Hardware deploy preflight failed. No program was sent.']);
+    expect(logs).toEqual([
+      'error: ZPLC did not send the program. The project is for another board. Choose the board of the project in its settings, or connect the right board.',
+    ]);
+  });
+
+  it('WE-20 says that ZPLC did not send the program, and why, for a project without a board', async () => {
+    open();
+    const { deps, calls } = harness({ project: () => ({ session: 'session-1', board: undefined, name: 'Pump station' }) });
+    const flow = performHardwareDeploy(deps);
+    let shown = '';
+    await answerWhenAsked(false, (request) => {
+      shown = `${request.description} ${renderToStaticMarkup(request.body as ReactElement)}`;
+    });
+    await flow;
+    expect(calls).toEqual([]);
+    expect(shown).toContain('The project has no board.');
+    expect(shown).not.toContain('refused');
+    const notice = useNotifications.getState().items.find((item) => item.kind === 'deploy');
+    expect(notice?.title).toBe('ZPLC did not send the program');
+    expect(notice?.detail).toContain('The project has no board.');
   });
 
   it('COM-028 reports an unconfirmed device state when the transfer fails after it started', async () => {

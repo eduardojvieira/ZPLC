@@ -48,6 +48,8 @@ describe('UX-019 deploy dialog', () => {
     const stopped = deployRequest(facts, { running: false });
     expect(stopped).toMatchObject({ actionLabel: 'Deploy', cancelLabel: 'Cancel', destructive: false });
     expect(stopped.description).toContain('leaves the PLC stopped');
+    // WE-19: a rebuilt program has another identity, so the board does not restore the retained values
+    for (const request of [running, stopped]) expect(request.description).toContain('after a rebuild they start again from their declared values');
   });
 
   it('UX-019 compares the project and the device in a table with a header, row headers and a verdict in words and icon', () => {
@@ -115,7 +117,7 @@ describe('UX-019 deploy dialog', () => {
     );
     answerConfirmation(true);
     expect(await tooManyTasks).toBe(false);
-    const refused = showDeployRefusal({ ...facts, device: null }, undefined);
+    const refused = showDeployRefusal({ ...facts, device: null }, null);
     expect(currentConfirmation()).toMatchObject({ actionLabel: null, title: 'Deploy blocked' });
     answerConfirmation(true);
     expect(await refused).toBe(false);

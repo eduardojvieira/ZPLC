@@ -3,6 +3,7 @@
  * the exception of an IPC call, one of the board as an error of its link or a line of its shell: neither is a sentence for a person.
  */
 import type { Translator } from '../i18n';
+import { DEVICE_ADMISSION_CODE, type DeviceAdmissionError } from './deviceHandshake';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 
 const SIMULATION_CODES = [
@@ -23,6 +24,16 @@ function simulationCode(message: string): SimulationCode | undefined {
   if (message.includes('requires an unambiguous task')) return 'BREAKPOINTS_ONE_TASK';
   const code = /\(([A-Z_]+)\)\.?$/.exec(message)?.[1];
   return SIMULATION_CODES.find((known) => known === code);
+}
+
+/**
+ * Why ZPLC did not send a program to the board (WE-20): one sentence for each code, with what to do. What only the detail tells (which
+ * addresses, which numbers) follows in brackets. `null` when the program was sent and only its result is unknown.
+ */
+export function deployRefusalText(error: DeviceAdmissionError, t: Translator['t']): string | null {
+  if (error.code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN) return null;
+  const reason = t(`refusal.deploy.${error.code}`);
+  return error.detail ? `${reason} (${error.detail.replace(/\.$/, '')})` : reason;
 }
 
 export function refusalText(error: unknown, t: Translator['t']): string {
