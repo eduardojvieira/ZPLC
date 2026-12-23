@@ -145,6 +145,9 @@ export const PROJECT_FILES_EVENT = { changed: 'project-files:changed' } as const
 /** The application menu (UX-014, UX-015): the id of the command that a menu item chose, pushed to the window. */
 export const MENU_CHANNEL = { COMMAND: 'menu:command' } as const;
 
+/** Pushed by the main process: the window was minimised or hidden, which a page cannot tell from being covered (LNK-008). */
+export const WINDOW_VIEW_CHANNEL = { MINIMISED: 'window-view:minimised' } as const;
+
 /** The window reports its language and theme, which the main process needs for the menu and the window colour (UX-014, UX-016). */
 export const WINDOW_PREFERENCES_CHANNEL = { REPORT: 'window-preferences:report' } as const;
 
@@ -184,4 +187,5 @@ export const IPC_EVENT_CHANNELS: readonly string[] = [
   CLOSE_GUARD_CHANNEL.CLOSE_REQUESTED,
   PROJECT_FILES_EVENT.changed,
   MENU_CHANNEL.COMMAND,
+  WINDOW_VIEW_CHANNEL.MINIMISED,
 ];

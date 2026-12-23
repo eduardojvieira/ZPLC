@@ -23,8 +23,6 @@ export const plantBoardEn = {
   'plantIo.exit.tab': 'Plant I/O mode ended: the plant document was closed.',
   'plantIo.exit.window': 'Plant I/O mode ended: the window started to close.',
   'plantIo.exit.hidden': 'Plant I/O mode ended: the window was minimised or hidden, so the plant was not in view.',
-  'plantIo.exit.reading': 'Plant I/O mode ended: a reading page covered the plant.',
-  'plantIo.exit.covered': 'Plant I/O mode ended: another view covered the plant.',
   'plantIo.exit.crash': 'Plant I/O mode ended: an error closed a part of the ZPLC window.',
   'plantIo.leave.title': 'Stop feeding the board?',
   'plantIo.leave.description':
@@ -32,7 +30,6 @@ export const plantBoardEn = {
   'plantIo.leave.keep': 'Keep the tab open',
   'plantIo.leave.keepWindow': 'Keep the window open',
   'plantIo.leave.keepProject': 'Keep the project open',
-  'plantIo.leave.keepPlant': 'Keep the plant in view',
   'plantIo.warn.pulse':
     'The shortest sensor pulse of this scene lasts {sceneMs} ms. On this connection a pulse has to last at least {neededMs} ms to be seen for certain: up to {worstGapMs} ms pass between two answers of the board, and one scan of the program takes {scanMs} ms.',
   'plantIo.warn.pulse.title': 'The program can miss a short pulse',
@@ -67,8 +64,6 @@ export const plantBoardEs = {
   'plantIo.exit.tab': 'El modo de E/S de planta terminó: se cerró el documento de la planta.',
   'plantIo.exit.window': 'El modo de E/S de planta terminó: la ventana empezó a cerrarse.',
   'plantIo.exit.hidden': 'El modo de E/S de planta terminó: la ventana se minimizó o se ocultó, y la planta dejó de estar a la vista.',
-  'plantIo.exit.reading': 'El modo de E/S de planta terminó: una página de lectura cubrió la planta.',
-  'plantIo.exit.covered': 'El modo de E/S de planta terminó: otra vista cubrió la planta.',
   'plantIo.exit.crash': 'El modo de E/S de planta terminó: un error cerró una parte de la ventana de ZPLC.',
   'plantIo.leave.title': '¿Dejar de alimentar la placa?',
   'plantIo.leave.description':
@@ -76,7 +71,6 @@ export const plantBoardEs = {
   'plantIo.leave.keep': 'Seguir con la pestaña abierta',
   'plantIo.leave.keepWindow': 'Seguir con la ventana abierta',
   'plantIo.leave.keepProject': 'Seguir con el proyecto abierto',
-  'plantIo.leave.keepPlant': 'Seguir con la planta a la vista',
   'plantIo.warn.pulse':
     'El pulso de sensor más corto de esta escena dura {sceneMs} ms. En esta conexión un pulso tiene que durar al menos {neededMs} ms para que se vea con seguridad: pasan hasta {worstGapMs} ms entre dos respuestas de la placa, y un ciclo del programa tarda {scanMs} ms.',
   'plantIo.warn.pulse.title': 'El programa puede perder un pulso corto',

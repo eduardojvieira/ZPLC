@@ -93,7 +93,9 @@ export function useCommandShortcuts(): void {
 }
 
 const showPlant = (): void => {
-  useLearnUi.getState().hideHome(); // it covers the editor area
+  // both cover the editor area
+  useLearnUi.getState().hideHome();
+  useLearnUi.getState().closeReading();
   usePlantDocument.getState().show();
   focusSoon('#editor-tab-plant');
 };

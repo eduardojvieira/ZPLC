@@ -10,7 +10,7 @@ import { useShellLayout } from '../store/useShellLayout';
 import { writeProjectConfig } from '../utils/fileSystem';
 import { parseAndMigrateProject } from '../project/projectModel';
 import { loadProject, loadProjectAssets } from '../utils/projectLoader';
-import { feedGuarded, mayLeavePlant, whenPlantMayGo } from '../store/feedGuard';
+import { feedGuarded, mayLeavePlant } from '../store/feedGuard';
 import { openLessonWorkspaceFolder } from './managedWorkspace';
 import { createWorkspaceMemory, openLessonWorkspace, type WorkspaceDeps } from './lessonWorkspace';
 import { restoreStarterFiles } from './restoreStarter';
@@ -87,8 +87,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
   showHome: () => set({ homeOpen: true, reading: null }),
   hideHome: () => set({ homeOpen: false }),
   reading: null,
-  // the page covers the whole workbench, the plant and the status bar with it: a board that is fed is asked about (LNK-008)
-  openReading: (id) => whenPlantMayGo('plant', () => set({ reading: id, homeOpen: false })),
+  openReading: (id) => set({ reading: id, homeOpen: false }),
   closeReading: () => set({ reading: null }),
   select: (selected) => set({ selected }),
   starting: false,

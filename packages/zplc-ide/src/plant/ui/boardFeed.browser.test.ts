@@ -260,9 +260,10 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       `window.electronAPI = { ...window.electronAPI, windowView: { onMinimised: (tell) => (window.__minimise = tell, () => {}) } }`,
     );
     await feed(app);
-    const { targetId } = (await app.cdp.command('Target.createTarget', { url: 'about:blank' })) as { targetId: string };
+    const { windowId } = (await app.cdp.command('Browser.getWindowForTarget')) as { windowId: number };
+    const window = (windowState: string) => app.cdp.command('Browser.setWindowBounds', { windowId, bounds: { windowState } });
     try {
-      await app.cdp.command('Target.activateTarget', { targetId });
+      await window('minimized');
       await app.until('the page to be hidden', 'document.hidden', 30_000);
       await Bun.sleep(1_500); // Chromium slows the timers of the page from here on
       const before = await app.eval<number>('window.__board.state.frames');
@@ -276,7 +277,7 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       const why = await app.eval<string>(`import('/src/store/ioModeStatus.ts').then((m) => m.getIoModeStatus().ending?.exit)`);
       expect([why, await exits(app)]).toEqual(['hidden', 1]);
     } finally {
-      await app.cdp.command('Target.closeTarget', { targetId });
+      await window('normal');
     }
   });
 

@@ -34,8 +34,6 @@ export interface IoModeEnding {
     | 'tab'
     | 'window'
     | 'hidden'
-    | 'reading'
-    | 'covered'
     | 'crash'
     | undefined;
   /** Why the start failed, as located text; read only without `exit`. */
@@ -142,6 +140,10 @@ export const getIoModeStatus = (): IoModeStatus => snapshot;
 export function useIoModeStatus(): IoModeStatus {
   return useSyncExternalStore(subscribeIoMode, getIoModeStatus, getIoModeStatus);
 }
+
+const runs = (): boolean => snapshot.state === 'starting' || snapshot.state === 'running';
+/** The mode starts or runs. It changes only with that, not with every exchange of the board. */
+export const useIoModeRuns = (): boolean => useSyncExternalStore(subscribeIoMode, runs, runs);
 
 /** The numbers of a pulse warning as text, in whole milliseconds; the measured time is rounded up, so the sum never reads as enough. */
 export function pulseValues({ sceneMs, worstGapMs, scanMs }: PulseWarning) {

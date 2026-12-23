@@ -1,7 +1,7 @@
 /**
  * The window closes, or goes out of sight, while the plant feeds a board (LNK-008): the close is held by the main process, the question
- * is asked in the real window, the safe answer keeps it, and the other tells the board to leave before the window goes; a window that is
- * minimised ends the mode and says so. The board is the fake one of the tests, put in the place of the connected one: no port, no
+ * is asked in the real window, the safe answer keeps it, and the other tells the board to leave before the window goes; a window that
+ * leaves the screen ends the mode and says so. The board is the fake one of the tests, put in the place of the connected one: no port, no
  * device (rule 8).
  */
 import { join } from 'node:path';
@@ -86,7 +86,7 @@ export const journeysFeedBoardClose: Journey[] = [
     },
   },
   {
-    name: 'LNK-008 a minimised window ends plant I/O mode and says why',
+    name: 'LNK-008 a window that leaves the screen ends plant I/O mode and says why',
     example: 'plant_colour_separation',
     proves: [],
     partly: ['LNK-008', 'LNK-011'],
@@ -94,7 +94,7 @@ export const journeysFeedBoardClose: Journey[] = [
     run: async (app, { project }) => {
       const exits = await startFeeding(app, project);
       const page = <T>(expression: string) => app.eval<T>(expression);
-      await page(`console.log('journey: minimise the window')`);
+      await page(`console.log('journey: hide the window')`);
       await app.until('the page to be hidden', () => page<boolean>('document.hidden'), 15_000);
       const frames = await page<number>('window.__board.state.frames');
       await Bun.sleep(3_000);

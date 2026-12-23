@@ -21,6 +21,7 @@ import { bindIoModeLink, type BoardAfter, type IoModeLink, type IoModeState } fr
 import { useIDEStore } from '../../store/useIDEStore';
 import { createPlantIoController, type PlantIoController, type PlantIoPorts } from '../board/boardPlantLink';
 import type { PlantBoardPort } from '../board/portTypes';
+import { steadyPace } from '../board/steadyPace';
 import type { PlantCore } from '../contracts';
 import type { TaskDefinition } from '../../types';
 import { feedEnded, feeds, takeOverFeed, useIsFeeding, type PlantIoEnd } from './boardFeed';
@@ -235,12 +236,15 @@ export interface BoardPlantIoDeps {
   /** Calls the listener when the link information changes; returns the unsubscribe function. */
   subscribe(listener: () => void): () => void;
   create?: typeof createPlantIoController;
+  /** The wait between two frames; a test leaves the one of the link. */
+  pace?: (ms: number) => Promise<void>;
 }
 
 const connected: BoardPlantIoDeps = {
   port: () => connectionManager.plantBoardPort(),
   firmware: () => connectionManager.linkInfo.firmware?.protocol ?? null,
   subscribe: (listener) => connectionManager.onLinkInfoUpdate(listener),
+  pace: steadyPace,
 };
 
 export interface BoardPlantIoInput {
@@ -307,6 +311,7 @@ export function useBoardPlantIo(input: BoardPlantIoInput, deps: BoardPlantIoDeps
         scanMs: plantScanMs(map, useIDEStore.getState().projectConfig?.tasks, useIDEStore.getState().controllerStatus),
         ...(shortestPulseMs === undefined ? {} : { shortestPulseMs }),
         firmware: deps.firmware,
+        ...(deps.pace ? { pace: deps.pace } : {}),
       };
     };
     const adapter: PlantIoAdapter = createPlantIoAdapter(ports, deps.create, {

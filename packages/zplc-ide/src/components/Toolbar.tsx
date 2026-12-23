@@ -62,6 +62,7 @@ import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
 import { confirmAction } from '../store/actionConfirm';
 import { reveal } from '../shell/reveal';
+import { useIoModeRuns } from '../store/ioModeStatus';
 import { usePlantDocument } from '../store/usePlantDocument';
 
 // =============================================================================
@@ -121,6 +122,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const { t, tn } = useT();
   // A reading page owns the run controls (GDE-006, LRN-041): the bar shows none of its own and no status rail.
   const reading = useLearnLayout((state) => state.reading);
+  // While a board is fed the rail stays: its mark and its stop are never off the screen (LNK-008).
+  const feeding = useIoModeRuns();
   const {
     addConsoleEntry,
     addCompilerMessage,
@@ -1450,7 +1453,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
         />
       </div>
       <Notifications />
-      {!reading && (
+      {(!reading || feeding) && (
         <OperationalStatusBar
           mode={executionMode}
           adapterType={adapter?.type ?? null}

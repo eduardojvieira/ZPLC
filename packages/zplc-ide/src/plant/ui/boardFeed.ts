@@ -1,8 +1,8 @@
 /**
  * The life of a running Plant I/O mode (LNK-008, LNK-011). It starts when a person confirms and ends with their Stop, the board's
- * session, a real change of the scene, the plant map or the loaded program, the project, the window, a plant out of view
- * (`ENDS_OUT_OF_VIEW`) or an error that takes part of the window away: never because the layout rebuilt the panel that started it.
- * What would take the plant away asks first (`store/feedGuard.ts`). Every end is told, in the plant document or, when that is not the
+ * session, a real change of the scene, the plant map or the loaded program, the project, the window (closed or
+ * minimised) or an error that takes part of it away: never because the layout rebuilt the panel that started it, nor because something
+ * covers the plant, since the status bar keeps the mark of the mode and its stop on screen. What would take the plant away asks first (`store/feedGuard.ts`). Every end is told, in the plant document or, when that is not the
  * view on screen, as a notification.
  */
 import { useSyncExternalStore } from 'react';
@@ -30,22 +30,27 @@ export interface PlantIoEnd {
   boardAfter: BoardAfter;
 }
 
-type Cover = 'hidden' | 'reading' | 'covered';
-type Cause = 'project' | 'plant' | 'scene' | 'map' | 'program' | 'disconnected' | 'tab' | 'window' | 'crash' | Cover;
+type Cause = 'project' | 'plant' | 'scene' | 'map' | 'program' | 'disconnected' | 'tab' | 'window' | 'crash' | 'hidden';
 
 /**
- * What can take the plant out of view without closing it, and whether that ends the mode: the window minimised or hidden (its timers run
- * once a second, too late for a board), the reading page of a lesson (it covers the status bar too, so it asks before it opens), and
- * another tab or the Learn home over the plant. The last one is the owner's to decide: the mode goes on for now, with its mark and both
- * buttons in the status bar. This is the one line that decides it.
+ * Calls `tell` when the window is minimised (the owner, 2026-12-23): the plant and the mark of the mode are out of sight then. The page
+ * cannot tell that from another application over the window, which changes nothing, so the window says it. A browser has no such
+ * window: there, a page that is not shown counts as minimised.
  */
-export const ENDS_OUT_OF_VIEW: Record<Cover, boolean> = { hidden: true, reading: true, covered: false };
+function whenMinimised(tell: () => void): () => void {
+  const view = window.electronAPI?.windowView;
+  if (view) return view.onMinimised(tell);
+  const look = () => {
+    if (document.hidden) tell();
+  };
+  document.addEventListener('visibilitychange', look);
+  return () => document.removeEventListener('visibilitychange', look);
+}
 
-const cover = (): Cover | undefined => {
-  if (document.hidden) return 'hidden';
-  const learn = useLearnUi.getState();
-  if (learn.reading !== null) return 'reading';
-  return usePlantDocument.getState().shown && !learn.homeOpen ? undefined : 'covered';
+/** The plant document is what the person sees now, so what it says is seen. */
+const plantOnScreen = (): boolean => {
+  const { homeOpen, reading } = useLearnUi.getState();
+  return usePlantDocument.getState().shown && !homeOpen && reading === null && !document.hidden;
 };
 
 interface Feed {
@@ -81,7 +86,6 @@ const KEEP = {
   tab: 'plantIo.leave.keep',
   window: 'plantIo.leave.keepWindow',
   project: 'plantIo.leave.keepProject',
-  plant: 'plantIo.leave.keepPlant',
 } as const satisfies Record<Stay, string>;
 
 /**
@@ -211,14 +215,6 @@ let told: () => void = () => undefined;
 /** From the moment the entry is asked, the mode is kept here and not by the component that offered it. */
 export function takeOverFeed(adapter: PlantIoAdapter, plant: HeldPlant | undefined): void {
   const letGo = plant ? holdPlant(plant) : () => undefined;
-  let seen = cover();
-  /** Ends the mode when something takes the plant out of view, by the rule of `ENDS_OUT_OF_VIEW`. */
-  const look = () => {
-    const now = cover();
-    if (now === seen) return;
-    seen = now;
-    if (now && ENDS_OUT_OF_VIEW[now]) end(now);
-  };
   const { projectSession } = useIDEStore.getState();
   const offs = [
     // the project first: opening another one replaces its files and its program too, and the reason is the project
@@ -232,13 +228,11 @@ export function takeOverFeed(adapter: PlantIoAdapter, plant: HeldPlant | undefin
     usePlantDocument.subscribe((state, before) => {
       if (before.open && !state.open) end('tab');
     }),
-    usePlantDocument.subscribe(look),
-    useLearnUi.subscribe(look),
+    whenMinimised(() => end('hidden')),
     watchContent(plant),
   ];
   const close = () => end('window');
   window.addEventListener('beforeunload', close);
-  document.addEventListener('visibilitychange', look);
   feed = {
     adapter,
     cause: undefined,
@@ -246,7 +240,6 @@ export function takeOverFeed(adapter: PlantIoAdapter, plant: HeldPlant | undefin
     release: () => {
       offs.forEach((off) => off());
       window.removeEventListener('beforeunload', close);
-      document.removeEventListener('visibilitychange', look);
       letGo();
     },
   };
@@ -272,7 +265,7 @@ export function feedEnded(adapter: PlantIoAdapter, result: PlantIoEnd): void {
   const ending = { exit: cause ?? (result.ran ? result.exit : undefined), failure: result.failure, boardAfter: result.boardAfter };
   const text = ioModeEndingText(ending);
   const stopped = !cause && result.exit === 'CLOSED';
-  const seen = cover() === undefined;
+  const seen = plantOnScreen();
   if (stopped && seen) announce(`${text.what} ${text.board}`);
   else if (cause || !seen)
     useNotifications.getState().report({ kind: 'feed', status: 'warning', title: text.what, detail: text.board, details: 'output' });

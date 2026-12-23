@@ -58,6 +58,8 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
         <>
           <Checkbox
             label={t('plant.ioMode.mirror')}
+            aria-label={t('plant.ioMode.mirror')} // the hint is its description, not part of its name
+            hint={t('plant.ioMode.mirrorHint')}
             checked={status.mirroring}
             disabled={status.state !== 'running'}
             onChange={(event) => void setIoModeMirroring(event.target.checked)}
@@ -85,7 +87,7 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
       <AlertDialog
         open={status.confirming}
         title={t('plant.ioMode.dialog.title')}
-        description={t('plant.ioMode.dialog.description')}
+        description={`${t('plantIo.confirm.body')} ${t('plant.ioMode.dialog.description')}`}
         actionLabel={t('plant.ioMode.confirm')}
         cancelLabel={t('plant.ioMode.cancel')}
         onAction={() => void startIoMode()}

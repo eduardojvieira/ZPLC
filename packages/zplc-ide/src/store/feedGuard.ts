@@ -5,8 +5,8 @@
  */
 import { useSyncExternalStore } from 'react';
 
-/** What the safe answer keeps: the plant's tab, the window, the project, or the plant in view (a page that would cover it). */
-export type Stay = 'tab' | 'window' | 'project' | 'plant';
+/** What the safe answer keeps: the plant's tab, the window or the project. */
+export type Stay = 'tab' | 'window' | 'project';
 type Ask = (stay: Stay) => Promise<boolean>;
 let ask: Ask | undefined;
 let crashed: ((region: string) => void) | undefined;

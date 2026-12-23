@@ -45,12 +45,12 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
   });
 
   for (const [locale, terminals, harm, moves] of [
-    ['en', 'not from its terminals', 'Check that nothing connected to its outputs can cause harm.', 'the real outputs of the board move'],
+    ['en', 'not from its terminals', 'Check that nothing connected to its outputs can cause harm.', 'the real outputs of the board move.'],
     [
       'es',
       'no de sus terminales',
       'Compruebe que nada conectado a sus salidas pueda causar daño.',
-      'las salidas reales de la placa se mueven',
+      'las salidas reales de la placa se mueven.',
     ],
   ] as const)
     it(`LNK-008 the confirmation says what the board stops reading and what to check, and the mirroring box what moves (${locale})`, async () => {
