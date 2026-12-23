@@ -22,7 +22,11 @@ VAR_OUTPUT
     RecRun AT %QX0.3 : BOOL;
     LiveLow AT %QX0.4 : BOOL;
 END_VAR
-VAR Live : Reading; AtTrip : Reading; Guard : Overload; END_VAR
+VAR
+    Live : Reading;
+    AtTrip : Reading;
+    Guard : Overload;
+END_VAR
 (* Test bench: Running is the run feedback of the motor, and each switch Case1
    to Case4 stands for one current reading, in amperes: 12, 35, 8 and 41. With
    no switch on, the reading is 0. *)

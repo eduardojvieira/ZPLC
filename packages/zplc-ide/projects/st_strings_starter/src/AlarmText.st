@@ -11,7 +11,11 @@ END_VAR
 VAR_OUTPUT
     Fits AT %QX0.0 : BOOL; LineOk AT %QX0.1 : BOOL;
 END_VAR
-VAR Bench : AlarmBench; Panel : PanelCheck; Line : STRING[8]; END_VAR
+VAR
+    Bench : AlarmBench;
+    Panel : PanelCheck;
+    Line : STRING[8];
+END_VAR
 (* Exercise: write the program. The bench, in src/Bench.st, gives Bench.Name and
    Bench.Number: the name and the number of the machine of the alarm that the
    switches choose. Line is the alarm text: the name, a hyphen and the number in
