@@ -42,7 +42,7 @@ Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea u
 
 ## Qué cubre la evidencia
 
-La verificación en simulación de esta lección prueba el programa. La verificación de hardware califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.
+La verificación de esta lección califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.
 
 ## Cableado
 

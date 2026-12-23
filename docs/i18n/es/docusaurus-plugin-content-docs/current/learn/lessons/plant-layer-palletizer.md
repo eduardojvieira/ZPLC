@@ -27,8 +27,8 @@ Cargue cuatro cajas en una capa, escuádrela, llévela con un cabezal de pinza y
 
 ## Objetivos
 
-- Formar una capa contando pares de cajas y escuadrarla antes de que la pinza la tome.
-- Guardar el descenso de cada capa en un arreglo y llenarlo con un bucle FOR, de modo que cada capa se coloque una altura de caja más arriba que la inferior.
+- Forme una capa contando pares de cajas y escuádrela antes de que la pinza la tome.
+- Guarde el descenso de cada capa en un arreglo y llénelo con un bucle FOR, de modo que cada capa se coloque una altura de caja más arriba que la inferior.
 
 ## Etapas
 

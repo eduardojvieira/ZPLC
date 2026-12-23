@@ -27,8 +27,8 @@ Compare la lectura de una báscula con un límite y envíe las cajas pesadas a l
 
 ## Objetivos
 
-- Clasificar una pieza comparando un valor analógico con un límite.
-- Leer el valor solo cuando la báscula indica que es estable.
+- Clasifique una pieza comparando un valor analógico con un límite.
+- Lea el valor solo cuando la báscula indica que es estable.
 
 ## Etapas
 

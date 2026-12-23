@@ -27,8 +27,8 @@ Escriba la lógica de clasificación por color como una lista de instrucciones: 
 
 ## Objetivos
 
-- Convertir los estados de una secuencia de clasificación en bloques de comparar y saltar.
-- Llamar a un TON desde Lista de instrucciones con CAL y leer su salida Q.
+- Convierta los estados de una secuencia de clasificación en bloques de comparar y saltar.
+- Llame a un TON desde Lista de instrucciones con CAL y lea su salida Q.
 
 ## Etapas
 

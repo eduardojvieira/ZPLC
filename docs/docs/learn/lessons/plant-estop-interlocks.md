@@ -45,7 +45,7 @@ Passing means your program behaved correctly in the simulator on this computer. 
 
 ## On a board
 
-The emergency stop is a part of the simulated scene; a learner board has no emergency-stop circuit, and the hardware track comes with the HIL run. Complete it in Simulation, where the scene and its boxes are part of the scenario.
+The emergency stop is a part of the simulated scene; a learner board has no emergency-stop circuit and no lifts for the program to stop. Complete it in Simulation, where the scene and its boxes are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-estop-interlocks <<< */}
 

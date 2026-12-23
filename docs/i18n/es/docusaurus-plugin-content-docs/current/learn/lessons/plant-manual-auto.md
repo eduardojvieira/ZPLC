@@ -27,8 +27,8 @@ Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejec
 
 ## Objetivos
 
-- Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.
-- Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.
+- Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático.
 
 ## Etapas
 
