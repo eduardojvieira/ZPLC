@@ -55,7 +55,7 @@ export const u2SearchEn = {
 export const u2SearchEs: Record<keyof typeof u2SearchEn, string> = {
   'search.scopeAll':
     'Busca en el texto de los archivos de texto estructurado y de lista de instrucciones, y en los nombres, variables, comentarios y ' +
-    'expresiones de los diagramas de escalera, de bloques de función y de gráfico de funciones secuenciales, con los cambios sin guardar.',
+    'expresiones de los diagramas de escalera, de bloques de función y funcionales secuenciales, con los cambios sin guardar.',
   'search.noneSearched': 'Sin resultados en {files} archivos buscados',
   'search.openPlace': 'Abrir {file}, {place}',
   'search.table': "Tabla de variables, fila '{name}'",

@@ -51,7 +51,7 @@ export const u2NavigatorEs: Record<keyof typeof u2NavigatorEn, string> = {
   'newObject.language.IL': 'Lista de instrucciones',
   'newObject.language.LD': 'Escalera',
   'newObject.language.FBD': 'Diagrama de bloques de función',
-  'newObject.language.SFC': 'Diagrama de funciones secuenciales',
+  'newObject.language.SFC': 'Diagrama funcional secuencial',
   'newObject.itemActions': 'Acciones de {name}',
   'newObject.deleteTitle': '¿Eliminar {name}?',
   'newObject.deleteBody': 'El archivo {file} se quita del proyecto y del disco. No se puede deshacer.',

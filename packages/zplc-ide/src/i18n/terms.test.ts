@@ -35,4 +35,9 @@ describe('one word for one thing', () => {
     expect(en['newObject.name.invalid']).toContain('start with a letter or an underscore');
     expect(es['newObject.name.invalid']).toContain('empiece con una letra o un guion bajo');
   });
+
+  it('a raw value is "crudo" and SFC is "diagrama funcional secuencial", as in the glossary', () => {
+    expect(saying(/\bbrut[oa]s?\b/i)).toEqual([]);
+    expect(saying(/funciones secuenciales/i)).toEqual([]);
+  });
 });
