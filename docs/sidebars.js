@@ -6,6 +6,7 @@
  *   Start here          what ZPLC is, install it, run a first program without hardware, then on a board
  *   Learn               the course
  *   Program             write, run, test and debug a program: the languages and the application
+ *   Plant               the simulated machine a program runs against: use it, build scenes, look its parts up
  *   Connect and deploy  boards, firmware, deploying, operating and communications
  *   Concepts            understand how it works and what it does not claim
  *   Reference           look a fact up (generated from the source where a source exists)
@@ -25,6 +26,7 @@ const sidebars = {
       label: 'Start here',
       collapsed: false,
       items: [
+        'index',
         'getting-started/index',
         'getting-started/install',
         'platform-overview/index',
@@ -64,18 +66,33 @@ const sidebars = {
           items: [
             'ide/index',
             'ide/features',
-            'ide/tests',
-            'ide/find-and-references',
-            'ide/editors',
-            'ide/compiler',
+            'ide/projects',
+            'ide/unsaved-work',
+            'ide/preferences',
+            'ide/commands',
+            'ide/messages',
+            'ide/accessibility',
             'ide/migration-v1-to-v2',
           ],
         },
         {
           type: 'category',
+          label: 'Write and build',
+          collapsed: true,
+          items: ['ide/editors', 'ide/find-and-references', 'ide/compiler'],
+        },
+        {
+          type: 'category',
           label: 'Simulate, test and debug',
           collapsed: true,
-          items: ['guides/simulate-and-debug', 'guides/scenario-tests', 'guides/force-values', 'guides/troubleshooting'],
+          items: [
+            'ide/run-and-watch',
+            'guides/simulate-and-debug',
+            'ide/tests',
+            'guides/scenario-tests',
+            'guides/force-values',
+            'guides/troubleshooting',
+          ],
         },
         {
           type: 'category',
@@ -88,6 +105,49 @@ const sidebars = {
             'guides/command-line',
             'guides/ai-and-mcp',
             'ide/ai-privacy',
+          ],
+        },
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Plant',
+      collapsed: true,
+      items: [
+        'plant/index',
+        'plant/workspace',
+        'plant/scenes',
+        'plant/live-plants',
+        'plant/clock',
+        'plant/io-mode',
+        {
+          type: 'category',
+          label: 'Build a scene',
+          collapsed: true,
+          items: [
+            'plant/scene-editor',
+            'plant/scene-format',
+            'plant/sorting',
+            'plant/manipulators',
+            'plant/stations',
+            'plant/numeric-signals',
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Parts reference',
+          collapsed: true,
+          items: [
+            'plant/parts',
+            'plant/parts/items',
+            'plant/parts/sources',
+            'plant/parts/conveyors',
+            'plant/parts/flow',
+            'plant/parts/sensors',
+            'plant/parts/panel',
+            'plant/parts/process',
+            'plant/parts/manipulators',
+            'plant/parts/stations',
           ],
         },
       ],
@@ -183,18 +243,6 @@ const sidebars = {
             'reference/format-fbd',
             'reference/format-sfc',
             'reference/format-scene',
-            'plant/index',
-            'plant/workspace',
-            'plant/clock',
-            'plant/scene-format',
-            'plant/scenes',
-            'plant/scene-editor',
-            'plant/io-mode',
-            'plant/parts',
-            'plant/manipulators',
-            'plant/sorting',
-            'plant/stations',
-            'plant/numeric-signals',
             'reference/cli',
             'reference/mcp',
             'reference/diagnostic-codes',

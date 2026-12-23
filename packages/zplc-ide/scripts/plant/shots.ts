@@ -4,7 +4,7 @@
  */
 import type { CameraPreset, PlantSceneFile } from '../../src/plant/contracts';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
-import type { QualityLevel } from '../../src/plant/view/quality';
+import { measureQuality, type QualityLevel } from '../../src/plant/view/quality';
 import { draw, frames, openStage, partRect, pngOf, type Rect, type Stage } from './stage';
 
 export interface ShotSpec {
@@ -162,6 +162,46 @@ export async function sheet(title: string, cells: SheetCell[], columns: number, 
     g.drawImage(image, src.x, src.y, src.w, src.h, x + (cell.w - w) / 2, y + head + (cell.h - h) / 2, w, h);
   }
   return canvas.toDataURL('image/png');
+}
+
+/**
+ * What Automatic quality (PL-01) picks for a scene on this machine, and what a frame cost at each level it tried, in ms at the slowest
+ * 5 % of the last sixty: the product's own measure, on a canvas laid out like the one of `frameRate`.
+ */
+export async function automaticLevel(
+  scene: string,
+  width: number,
+  height: number,
+): Promise<{ level: QualityLevel | undefined; costMs: Partial<Record<QualityLevel, number>> }> {
+  const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
+  try {
+    await stage.renderer.ready?.();
+    const snapshot = stage.core.snapshot();
+    const drawn: Partial<Record<QualityLevel, number[]>> = {};
+    let current: QualityLevel = 'high';
+    const level = await measureQuality(
+      {
+        setLevel: (next) => stage.renderer.setQuality((current = next)),
+        draw() {
+          const ms = stage.renderer.measureFrame!(snapshot);
+          if (ms !== null && current !== 'low') (drawn[current] ??= []).push(ms); // low is drawn once, not measured
+          return ms;
+        },
+        nextFrame: () => frames(1).then(() => true),
+      },
+      'high',
+    );
+    const slowest = (all: number[]) => {
+      const last = all
+        .slice(2)
+        .slice(-60)
+        .sort((a, b) => b - a); // the first two compile the shaders
+      return last[Math.floor((last.length - 1) * 0.05)]!;
+    };
+    return { level, costMs: Object.fromEntries(Object.entries(drawn).map(([name, all]) => [name, slowest(all)])) };
+  } finally {
+    stage.dispose();
+  }
 }
 
 /**

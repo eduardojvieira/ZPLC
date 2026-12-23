@@ -1,6 +1,6 @@
 ---
 title: 'Estaciones: elevadores, cajones, transelevadores y mecanizado'
-sidebar_label: 'Estaciones'
+sidebar_label: 'Cómo funcionan las estaciones'
 description: 'Cómo funcionan en la planta el cajón, el elevador, el transelevador con su estante y el centro de mecanizado: niveles, las secuencias de transferencia, los enclavamientos, los hechos y las fallas.'
 tags: [plant, reference]
 ---

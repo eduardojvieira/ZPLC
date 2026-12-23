@@ -70,7 +70,7 @@ Where ZPLC cannot run the lesson check, the first button is **Open Tests** inste
 
 ## Keyboard
 
-Every control of the outline, the reading page and the guide is reached with Tab. `Ctrl+Alt+C` (`Cmd+Option+C` on macOS), **Go to the command bar**, moves the keyboard to the command bar from anywhere, for example from the guide to **Run**; a second press, or Escape, takes it back to where it was. **Lesson layout** and **Check the lesson** have no key and are in the command palette. The full list is in the [workbench shortcuts](../ide/features.md#application-menu-command-palette-and-shortcuts).
+Every control of the outline, the reading page and the guide is reached with Tab. `Ctrl+Alt+C` (`Cmd+Option+C` on macOS), **Go to the command bar**, moves the keyboard to the command bar from anywhere, for example from the guide to **Run**; a second press, or Escape, takes it back to where it was. **Lesson layout** and **Check the lesson** have no key and are in the command palette. The full list is in the [workbench shortcuts](../ide/commands.md).
 
 ## Evidence
 

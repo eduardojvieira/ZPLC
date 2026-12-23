@@ -1,6 +1,6 @@
 ---
 title: 'Sorting sensors and diverting parts'
-sidebar_label: 'Sorting and diverting'
+sidebar_label: 'How sorting works'
 description: 'How the plant tells items apart and sends them to different places: item properties, classes and thresholds, the sorting sensors, the diverting parts and the grading of a remover.'
 tags: [plant, reference]
 ---

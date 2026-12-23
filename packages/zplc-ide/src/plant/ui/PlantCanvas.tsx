@@ -1,6 +1,7 @@
 /**
  * The 3D canvas of the plant panel: it owns the renderer and reports what VIS-006 names (no WebGL 2, a context lost and not
- * restored in 3 s, fewer than 30 frames per second for 5 s) so the panel can offer the schematic. It draws only while the
+ * restored in 3 s, fewer than 30 frames per second for 5 s) so the panel can offer the schematic. With Automatic quality a view that
+ * is too slow first goes down a level (`autoQuality.ts`, PL-01). It draws only while the
  * document is visible (spec 013 PLS-010): a hidden canvas gets no snapshot and no resize, and the renderer draws only when it
  * has something new, so no frame is made. The plant core and the session never depend on it (P14).
  */
@@ -10,10 +11,12 @@ import type { PlantSceneFile, Vec3 } from '../contracts';
 import { catalogue as shippedCatalogue, type Catalogue } from '../core/catalogue';
 import { dragPlan, pointerToGround, type DragPlan } from '../editor/pointer';
 import type { SceneEditor } from '../editor/model';
+import { prefersReducedMotion } from '../../theme/motion';
 import { cameraKeyAction } from '../view/camera';
 import { applyDisplayPrefs, type DisplayPrefs, type DisplayTarget } from '../view/displayModes';
-import type { QualityLevel } from '../view/quality';
-import type { PlantRenderer } from '../view/renderer';
+import { qualitySettings, type QualityLevel } from '../view/quality';
+import type { PlantRenderer, Viewpoint } from '../view/renderer';
+import { createAutoQuality, type AutoQuality } from './autoQuality';
 import type { PlantEngine } from './loadPlantEngine';
 import { DEFAULT_TIMING, MIN_FPS, type CanvasFailure, type CanvasTiming, type SnapshotFeed } from './usePlantSession';
 
@@ -22,7 +25,7 @@ export interface PlantCanvasProps {
   scene: PlantSceneFile;
   feed: SnapshotFeed;
   visible: boolean;
-  /** `undefined` lets the renderer choose from the graphics at first run. */
+  /** The level chosen in Preferences; `undefined` is Automatic, which measures (PL-01). */
   quality: QualityLevel | undefined;
   display: DisplayPrefs;
   label: string;
@@ -43,6 +46,32 @@ const show = (renderer: PlantRenderer, prefs: DisplayPrefs): void => applyDispla
 // scene entry, not the drawn view); the hover label below picks with the renderer's raycaster.
 const PICK_M = 1.5;
 
+/** Pixels the canvas has on screen at the high level: what a frame costs grows with them. */
+const pixelsOf = (element: HTMLCanvasElement): number =>
+  element.clientWidth * element.clientHeight * Math.min(globalThis.devicePixelRatio || 1, qualitySettings('high').pixelRatioCap) ** 2;
+
+/** Lays the picture the canvas holds over it and fades it out, so a change of level is not a flash. */
+function fadeFrom(element: HTMLCanvasElement): void {
+  const still = document.createElement('canvas');
+  const picture = still.getContext('2d');
+  if (!picture || !still.animate) return;
+  [still.width, still.height] = [element.width, element.height];
+  picture.drawImage(element, 0, 0);
+  still.className = 'pointer-events-none absolute inset-0 h-full w-full';
+  still.setAttribute('aria-hidden', 'true');
+  element.after(still);
+  const done = () => still.remove();
+  still.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease-in-out' }).finished.then(done, done);
+}
+
+function storage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The scene part a drawn view belongs to: the same id, or `<part id>-<view>` for a secondary view (a gantry's frame). */
 const partOfView = (scene: PlantSceneFile, id: string) => scene.parts.find((p) => p.id === id || id.startsWith(`${p.id}-`));
 
@@ -57,6 +86,10 @@ export function PlantCanvas(props: PlantCanvasProps) {
   const [rendererReady, setRendererReady] = useState(0);
   const shown = hovered ?? props.focusedPart;
   const live = useRef<PlantRenderer | undefined>(undefined);
+  const auto = useRef<AutoQuality | undefined>(undefined);
+  // Counted up to draw on a new canvas: what a graphics context was made with cannot change.
+  const [generation, setGeneration] = useState(0);
+  const viewpoint = useRef<Viewpoint | undefined>(undefined);
   // What the effects read without restarting the renderer.
   const visible = useRef(props.visible);
   const callbacks = useRef(props);
@@ -73,8 +106,33 @@ export function PlantCanvas(props: PlantCanvasProps) {
     const closed = new AbortController();
     let renderer: PlantRenderer | undefined;
     const cleanups: Array<() => void> = [];
+    const automatic = createAutoQuality({
+      scene: scene.name,
+      parts: scene.parts.length,
+      chosen: () => callbacks.current.quality,
+      flat: () => callbacks.current.display.mode === 'high-contrast',
+      pixels: () => (visible.current && !document.hidden ? pixelsOf(element) : 0),
+      snapshot: () => feed.latest(),
+      settle: () => {
+        if (!callbacks.current.display.reducedMotion && !prefersReducedMotion()) fadeFrom(element);
+      },
+      reopen: () => {
+        viewpoint.current = live.current?.viewpoint?.();
+        setGeneration((n) => n + 1);
+      },
+      storage: storage(),
+    });
+    auto.current = automatic;
+    const from = viewpoint.current;
+    viewpoint.current = undefined;
+    cleanups.push(() => automatic.stop());
     void engine
-      .loadRenderer(element, scene, { ...(quality ? { quality } : {}), restoreTimeoutMs: timing.lostMs, signal: closed.signal })
+      .loadRenderer(element, scene, {
+        ...(quality ? { quality } : { initialQuality: automatic.initialQuality }),
+        ...(from ? { viewpoint: from } : {}),
+        restoreTimeoutMs: timing.lostMs,
+        signal: closed.signal,
+      })
       .then((result) => {
         if (disposed) {
           // It draws and holds its frame loop on a canvas that another renderer may already own.
@@ -90,8 +148,12 @@ export function PlantCanvas(props: PlantCanvasProps) {
         setRendererReady((n) => n + 1);
         callbacks.current.onRenderer(result);
         show(result, callbacks.current.display);
+        // The canvas got its size while three.js loaded, and no resize comes until it changes again.
+        if (visible.current && element.clientWidth > 0 && element.clientHeight > 0)
+          result.resize(element.clientWidth, element.clientHeight);
         const initial = feed.latest();
         if (initial && visible.current) result.setSnapshot(initial);
+        automatic.attach(result);
         cleanups.push(
           feed.subscribe((snapshot) => {
             if (visible.current) result.setSnapshot(snapshot);
@@ -111,6 +173,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
         let slowSince: number | undefined;
         let seen = feed.count();
         const sampler = setInterval(() => {
+          automatic.tick();
           const arrived = feed.count() - seen;
           seen = feed.count();
           const { p5 } = result.fps();
@@ -120,7 +183,9 @@ export function PlantCanvas(props: PlantCanvasProps) {
             return;
           }
           slowSince ??= Date.now();
-          if (Date.now() - slowSince >= timing.slowMs) callbacks.current.onFailure({ kind: 'slow' });
+          if (Date.now() - slowSince < timing.slowMs) return;
+          if (automatic.slow()) slowSince = undefined;
+          else callbacks.current.onFailure({ kind: 'slow' });
         }, timing.sampleMs);
         cleanups.push(() => clearInterval(sampler));
       });
@@ -132,12 +197,12 @@ export function PlantCanvas(props: PlantCanvasProps) {
       live.current = undefined;
       callbacks.current.onRenderer(undefined);
     };
-    // The renderer is rebuilt for another scene or engine, never for a quality change (see below).
+    // The renderer is rebuilt for another scene or engine, and for a quality change only when its canvas cannot draw it (`reopen`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, scene, feed]);
+  }, [engine, scene, feed, generation]);
 
   useEffect(() => {
-    if (quality) live.current?.setQuality(quality);
+    if (live.current) auto.current?.chosenChanged();
   }, [quality]);
   useEffect(() => {
     if (live.current) show(live.current, props.display);
@@ -160,7 +225,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [generation]);
 
   useEffect(() => {
     const renderer = live.current;
@@ -239,6 +304,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
   return (
     <div className="relative h-full min-h-64 w-full">
       <canvas
+        key={generation}
         ref={canvas}
         data-plant-canvas
         tabIndex={0}
