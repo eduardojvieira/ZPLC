@@ -36,7 +36,7 @@ Pause, resume and step keep the program where it is. **Stop** ends the scan in p
 - **In the simulation it erases them.** You cannot get the old values back. **Stop** keeps them.
 - **On a board it keeps them.** The board stores them, loads its stored program again and restores them. After a fault, it restores the last ones stored before the fault.
 
-A fault clears the image and the forces as Stop does. On a board, Pause, Step, Stop and Reset also drive the physical outputs to their safe state: off, unless the project declares another safe value. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) shows the physical outputs for each of those operations, without Reset, and names the Zephyr tests behind them, run on `native_sim` and QEMU with no board measured. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
+A fault clears the image and the forces as Stop does. On a board, Pause, Step, Stop and Reset also drive the physical outputs to their safe state: off, unless the project declares another safe value. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) shows the physical outputs for each of those operations and names the Zephyr tests behind them, run on `native_sim` and QEMU with no board measured. No test covers Reset on a board: that row was read in the code of the firmware. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
 
 ## The Watch table
 
