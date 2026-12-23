@@ -11,7 +11,7 @@ interface Stage {
 
 /**
  * One stage at a time, with Back, Next and a list to jump to any stage; the stage keeps its expected checkpoint.
- * The fault is shown from the Edit stage on: Objective and Predict ask the learner to find it.
+ * Objective and Predict ask the learner to find the fault; the text of Edit says it, and the stages after Edit repeat it here.
  * Reflect, found by its stage key, is listed but locked until `reflectOpen`; the locked item stays focusable so the reason can be read.
  */
 export function GuideStages({ stages, reflectOpen, fault }: { stages: readonly Stage[]; reflectOpen: boolean; fault?: string }) {
@@ -61,7 +61,7 @@ export function GuideStages({ stages, reflectOpen, fault }: { stages: readonly S
           </summary>
           <p className="mt-1 leading-5">{stage.checkpoint}</p>
         </details>
-        {fault && editAt >= 0 && at >= editAt && (
+        {fault && editAt >= 0 && at > editAt && (
           <p data-guide-fault className="mt-2 text-xs leading-5 text-[var(--color-surface-400)]">
             <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span> {fault}
           </p>
