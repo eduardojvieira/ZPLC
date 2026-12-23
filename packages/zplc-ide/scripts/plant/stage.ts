@@ -67,7 +67,7 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
     PerspectiveCamera: class extends THREE.PerspectiveCamera {
       constructor(...args: ConstructorParameters<typeof THREE.PerspectiveCamera>) {
         super(...args);
-        spy.camera = this;
+        spy.camera ??= this; // the first is the view; the reflection of the floor and the prefiltered room have their own
       }
     },
     Scene: class extends THREE.Scene {
