@@ -246,11 +246,6 @@ export const baseEn = {
   'explorer.closeProject': 'Close project',
   'explorer.project': 'Project',
   'explorer.files': 'Project files',
-  'explorer.mark.library': 'library',
-  'explorer.mark.library.why': 'A library folder: the build reads the Structured Text files directly in it (libraries of zplc.json).',
-  'explorer.mark.notCompiled': 'not compiled',
-  'explorer.mark.notCompiled.why':
-    'No build reads this file: it is neither in src nor directly in a library folder. List its folder under Declarations.',
   'explorer.loading': 'Loading...',
   'explorer.renameTitle': 'Rename {name}',
   'explorer.migration.heading': 'Migration preview',
