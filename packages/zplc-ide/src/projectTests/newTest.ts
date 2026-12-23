@@ -7,10 +7,10 @@
 import { compileMultiTaskProject } from '../compiler';
 import { t } from '../i18n';
 import { entryProgramPath } from '../project/entryProgram';
-import { configuredLibraries, projectSourceFiles } from '../project/libraries';
+import { configuredLibraries } from '../project/libraries';
 import { compileScenario } from '../test-engine';
 import type { FileLanguage, FileTreeNode, ZPLCProjectConfig } from '../types';
-import { findFileInTree } from '../utils/fileSystem';
+import { collectFilePaths, findFileInTree, isProgramSourceFile, sourceNameKey } from '../utils/fileSystem';
 import { buildSources } from '../utils/programSourceResolution';
 
 const TESTS_FOLDER = 'tests';
@@ -31,20 +31,29 @@ export type NewTestResult = { ok: true; path: string; id: string; fileId: string
 
 const refuse = (message: string): NewTestResult => ({ ok: false, message });
 
-const folderOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
-
-/** The debug map of the whole project, compiled from the sources that Build compiles; it throws where Build fails. */
-async function buildMap(ctx: NewTestContext, config: ZPLCProjectConfig, tree: FileTreeNode, files: readonly FileTreeNode[]) {
-  const read = new Set([
-    ...files.filter((node) => folderOf(node.path) === 'src' && node.language !== 'SCENARIO'),
-    ...projectSourceFiles(tree, configuredLibraries(config)),
-  ]);
+/**
+ * The debug map of the whole project, compiled from the sources that Build compiles; it throws where Build fails. Build reads the
+ * program files directly in `src` and in each library folder of zplc.json, and refuses a folder that is not there and two files
+ * with one name (cli/workspace.ts).
+ */
+async function buildMap(ctx: NewTestContext, config: ZPLCProjectConfig, tree: FileTreeNode) {
+  const folders = ['src', ...configuredLibraries(config)];
+  // the tree leaves out a folder with no program; one that is not on disk throws here
+  for (const path of folders.filter((folder) => !findFileInTree(tree, folder))) {
+    let directory = tree.dirHandle;
+    for (const name of path.split('/')) directory = await directory?.getDirectoryHandle(name);
+  }
+  const read = folders.flatMap((folder) => {
+    const children = findFileInTree(tree, folder)?.children ?? [];
+    const files = children.filter((child) => child.type === 'file' && isProgramSourceFile(child.name));
+    if (new Set(files.map((file) => sourceNameKey(file.name))).size !== files.length) throw new Error('one name twice');
+    return files.map((file) => ({ file, ...(folder === 'src' ? {} : { library: folder }) }));
+  });
   const sources = await Promise.all(
-    [...read].map(async ({ name, path, language }) => {
+    read.map(async ({ file: { name, path, language }, ...library }) => {
       const content = await ctx.read(path);
       if (content === null) throw new Error('unreadable');
-      const folder = folderOf(path);
-      return { name, path, content, language: language ?? 'ST', ...(folder === 'src' ? {} : { library: folder }) };
+      return { name, path, content, language: language ?? 'ST', ...library };
     }),
   );
   return compileMultiTaskProject(config, buildSources(config.tasks, sources)).debugMap;
@@ -53,20 +62,14 @@ async function buildMap(ctx: NewTestContext, config: ZPLCProjectConfig, tree: Fi
 export async function createTest(ctx: NewTestContext): Promise<NewTestResult> {
   const { config, tree } = ctx;
   if (!tree) return refuse(t('u2Tests.new.noProgram'));
-  const files: FileTreeNode[] = [];
-  const collect = (node: FileTreeNode): void => (node.type === 'file' ? void files.push(node) : node.children?.forEach(collect));
-  collect(tree);
-  const programPath = entryProgramPath(
-    config,
-    files.map((node) => node.path),
-  );
+  const programPath = entryProgramPath(config, collectFilePaths(tree));
   if (config === null || programPath === null) return refuse(t('u2Tests.new.noProgram'));
   const stem = programPath.slice(programPath.lastIndexOf('/') + 1).replace(/(\.(?:ld|fbd|sfc))?\.[^.]+$/i, '');
 
   // the debug map names each output with its type and its memory region
   let map: Awaited<ReturnType<typeof buildMap>>;
   try {
-    map = await buildMap(ctx, config, tree, files);
+    map = await buildMap(ctx, config, tree);
   } catch {
     return refuse(t('u2Tests.new.noBuild', { program: stem }));
   }
