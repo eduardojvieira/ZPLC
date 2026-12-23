@@ -241,7 +241,9 @@ export function ObjectNavigatorView({ groups, collapsed, onToggle, onOpen, plant
                           className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 pl-8 pr-2 text-left whitespace-normal"
                         >
                           <span className="truncate">{item.label}</span>
-                          {item.detail && <span className="ml-auto truncate text-[var(--color-surface-400)]">{item.detail}</span>}
+                          {item.detail && (
+                            <span className="ml-auto min-w-0 shrink-[999] truncate text-[var(--color-surface-400)]">{item.detail}</span>
+                          )}
                         </Button>
                         <ItemMenu item={item} />
                       </li>

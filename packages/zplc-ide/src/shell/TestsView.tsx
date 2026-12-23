@@ -187,7 +187,7 @@ export function TestsView() {
                     data-test-row={test.path}
                     data-command-exempt="shows the expectations of the test; Enter runs it"
 
-                    className="flex min-w-0 flex-1 items-baseline gap-2 rounded px-1 py-0.5 text-left"
+                    className="flex min-w-0 flex-1 flex-col items-start rounded px-1 py-0.5 text-left"
                     onClick={() => setTest(open ? null : test.path)}
                     onKeyDown={(event) => {
                       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -199,8 +199,8 @@ export function TestsView() {
                       }
                     }}
                   >
-                    <span className="truncate font-medium">{test.id}</span>
-                    <span className={`shrink-0 ${STATUS_TONE[status]}`}>{test.valid ? t(STATUS_KEY[status]) : t('u2Tests.invalid')}</span>
+                    <span className="max-w-full font-medium [overflow-wrap:anywhere]">{test.id}</span>
+                    <span className={STATUS_TONE[status]}>{test.valid ? t(STATUS_KEY[status]) : t('u2Tests.invalid')}</span>
                   </Button>
                   <Button
                     variant="secondary"
