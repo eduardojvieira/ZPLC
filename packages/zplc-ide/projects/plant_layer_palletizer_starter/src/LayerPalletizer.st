@@ -53,8 +53,8 @@ END_VAR
    For each layer, load two pairs of boxes (one Emit1 and one Emit2 pulse
    makes a pair; count the pairs with EyeIn), run the Infeed until
    LayerReady, then Square the block and wait for Squared. Retract the
-   pusher, lower the head a short timed jog, close the clamp, wait for
-   Gripped, raise the head all the way, travel to XMax, lower to YMin for
+   pusher, lower the head 0.60 m from YMax with a timed jog, close the
+   clamp, wait for Gripped, raise the head all the way, travel to XMax, lower to YMin for
    the first layer or for JogMs[Layer] ms for the others. Open the clamp,
    raise, travel back to XMin. Amber while working, Green at the end.
    Keep the sequence in a CASE on Step. *)

@@ -24,10 +24,11 @@ END_VAR
 (* Goal: a press of Start palletizes eight boxes, two layers of four, on the
    pallet. The gantry starts on the floor: raise it before it moves across the
    belt. Send one box, wait until EyePick has seen it rest at the blade for
-   0.6 s, lower the pad onto the box (Y 0.60 m), switch the vacuum on and wait
-   for Gripped, lift, travel in X and Z to the next place of a 2 by 2 pattern,
-   lower onto the pallet (0.144 m) or onto the first layer (0.444 m), switch
-   the vacuum off, lift and return. Compare each position with its command in
+   0.6 s, lower the pad onto the box (Y 0.60 m, X 0, Z 0), switch the vacuum on and
+   wait for Gripped, lift, travel in X and Z to the next place of a 2 by 2
+   pattern (X 0.88 or 1.32 m, Z 0.53 or 0.87 m), lower until the box rests on
+   the pallet (pad at Y 0.446 m) or on the first layer (pad at Y 0.746 m),
+   switch the vacuum off, lift and return. Compare each position with its command in
    raw counts (a difference of one count is 1.6 mm in X, 1.2 mm in Y and Z).
    Send the next box only when the pad is clear of the belt. When the eighth
    box is down, Green on and Amber off. *)
