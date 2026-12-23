@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-fault-actions",
-  "version": 9,
+  "version": 10,
   "order": 183,
   "module": 18,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "fault-actions",
     "path": "tests/fault-actions.scenario.json",
-    "sha256": "728f278eab69a720a0f977c2460340c01993caff46108272c4114e9d779917b1"
+    "sha256": "cd2655dce53c7dbb663f1606d0e04e74247d3d12aa7b5be63d33f4b0321fce91"
   },
   "regressionScenarios": []
 }
