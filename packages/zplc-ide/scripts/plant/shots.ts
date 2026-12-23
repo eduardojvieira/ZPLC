@@ -2,9 +2,10 @@
  * Page side of scripts/plant/capture.ts: draws one scene in one state, display mode, quality level and size and returns the frame as
  * a PNG data URL, composes labelled contact sheets, and measures the frame rate of a scene left running. See stage.ts for the method.
  */
+import { Color } from 'three';
 import type { CameraPreset, PlantSceneFile } from '../../src/plant/contracts';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
-import { measureQuality, type QualityLevel } from '../../src/plant/view/quality';
+import { chooseInitialQuality, measureQuality, type QualityLevel } from '../../src/plant/view/quality';
 import { PHASES, sampleCost, slowest5, median, type Cost, type Spread } from './frameCost';
 import { draw, frames, openStage, partRect, pngOf, type Rect, type Stage } from './stage';
 
@@ -22,6 +23,8 @@ export interface ShotSpec {
   focus?: string;
   /** A camera of the capture's own, added as a preset of the scene in the page (the file does not change); default the fitted view. */
   camera?: Omit<CameraPreset, 'name'>;
+  /** Also returns the frame without the hall and the floor, on one plain colour that no part has: what the scene itself covers. */
+  bare?: boolean;
 }
 
 const pulse = async (stage: Stage, signal: string) => {
@@ -107,8 +110,22 @@ export const STATES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   },
 };
 
+/** The stage as it stands, drawn without what surrounds the scene (surroundings.ts names its materials) and without the floor. */
+async function withoutHall(stage: Stage): Promise<ImageData> {
+  const world = stage.spy.world!;
+  world.traverse((o) => {
+    const { material } = o as { material?: { name?: string } };
+    if (['hall', 'line', 'contact', 'floor'].includes(material?.name ?? '')) o.visible = false;
+  });
+  // The hall sets the haze of each frame while it is drawn, and looks at its own group, not at each side.
+  world.fog = null;
+  for (const o of world.children) if (o.type === 'Group' && o.children.every((c) => !c.visible)) o.visible = false;
+  world.background = new Color(0xff00ff);
+  return draw(stage);
+}
+
 /** Draws one frame and returns it as a PNG data URL with the size it was drawn at, and the box of the focused part. */
-export async function shot(spec: ShotSpec): Promise<{ png: string; width: number; height: number; rect?: Rect }> {
+export async function shot(spec: ShotSpec): Promise<{ png: string; bare?: string; width: number; height: number; rect?: Rect }> {
   const stage = await openStage(spec.scene, spec);
   try {
     const state = STATES[spec.state];
@@ -118,10 +135,13 @@ export async function shot(spec: ShotSpec): Promise<{ png: string; width: number
       stage.scene.cameras.push({ name: 'capture', ...spec.camera });
       stage.renderer.setCameraAnimation?.(false); // jump to it; the state has already moved the bands
       stage.renderer.setCameraPreset('capture');
+      stage.renderer.setCameraAnimation?.(!spec.reducedMotion); // without motion the belts carry their still marks
     }
     const image = await draw(stage);
     const rect = spec.focus ? partRect(stage, spec.focus) : null;
-    return { png: pngOf(image), width: image.width, height: image.height, ...(rect ? { rect } : {}) };
+    const png = pngOf(image);
+    const bare = spec.bare ? { bare: pngOf(await withoutHall(stage)) } : {};
+    return { png, ...bare, width: image.width, height: image.height, ...(rect ? { rect } : {}) };
   } finally {
     stage.dispose();
   }
@@ -167,33 +187,35 @@ export async function sheet(title: string, cells: SheetCell[], columns: number, 
 
 /**
  * What Automatic quality (PL-01) picks for a scene on this machine, and what a frame cost at each level it tried, in ms at the slowest
- * 5 % of the last sixty: the product's own measure, on a canvas laid out like the one of `frameRate`.
+ * 5 % of the frames the product's own measure judged, on a canvas laid out like the one of `frameRate`. A software renderer is not
+ * measured by the application, which draws low on it: `picked` says so, and `level` is only what the measure would have said.
  */
 export async function automaticLevel(
   scene: string,
   width: number,
   height: number,
-): Promise<{ level: QualityLevel | undefined; costMs: Partial<Record<QualityLevel, number>> }> {
+): Promise<{ picked: QualityLevel | undefined; level: QualityLevel | undefined; costMs: Partial<Record<QualityLevel, number>> }> {
   const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
   try {
     await stage.renderer.ready?.();
     const snapshot = stage.core.snapshot();
-    const drawn: Partial<Record<QualityLevel, number[]>> = {};
+    const judged: Partial<Record<QualityLevel, number[]>> = {};
     let current: QualityLevel = 'high';
     const level = await measureQuality(
       {
         setLevel: (next) => stage.renderer.setQuality((current = next)),
-        draw() {
-          const ms = stage.renderer.measureFrame!(snapshot);
-          if (ms !== null && current !== 'low') (drawn[current] ??= []).push(ms); // low is drawn once, not measured
-          return ms;
-        },
+        draw: () => stage.renderer.measureFrame!(snapshot),
         nextFrame: () => frames(1).then(() => true),
+        judged: (ms) => (judged[current] ??= []).push(ms),
       },
       'high',
     );
-    const slowest = (all: number[]) => slowest5(all.slice(2).slice(-60)); // the first two compile the shaders
-    return { level, costMs: Object.fromEntries(Object.entries(drawn).map(([name, all]) => [name, slowest(all)])) };
+    const software = chooseInitialQuality(stage.renderer.gpu!()) === 'low';
+    return {
+      picked: software ? 'low' : level,
+      level,
+      costMs: Object.fromEntries(Object.entries(judged).map(([name, all]) => [name, slowest5(all)])),
+    };
   } finally {
     stage.dispose();
   }

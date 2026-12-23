@@ -14,6 +14,7 @@ import {
   qualitySettings,
   type KeptQuality,
   type QualityLevel,
+  sceneIdentity,
 } from './quality';
 
 const probe = (rendererString: string, maxTextureSize = 16384) => ({ webgl2: true, rendererString, maxTextureSize });
@@ -133,6 +134,29 @@ describe('PL-01 the measure', () => {
     expect(none.seen.drawn.low).toBe(1); // drawn once so the canvas is whole, not measured
   });
 
+  it('ends, without a result, when the clock stands still or the cost of a frame is not a number', async () => {
+    for (const cost of [0, NaN, Infinity, -1]) {
+      const p = fakeProbe((_level, n) => {
+        if (n > 5000) throw new Error('it draws without an end'); // the loop is synchronous: a test of it must stop it from within
+        return cost;
+      });
+      expect({ cost, level: await measureQuality(p.port, 'high') }).toEqual({ cost, level: undefined });
+      expect(p.seen.levels).toEqual([]);
+    }
+  });
+
+  it('a clock that moves in whole milliseconds still measures: many frames of 0 and one of 1', async () => {
+    const p = fakeProbe((_level, n) => (n % 3 === 0 ? 1 : 0));
+    expect(await measureQuality(p.port, 'high')).toBe('high');
+  });
+
+  it('says what each frame it judged cost, and nothing of the frames that warm it up', async () => {
+    const p = fakeProbe((_level, n) => (n < 2 ? 150 : FAST));
+    const judged: number[] = [];
+    await measureQuality({ ...p.port, judged: (ms) => judged.push(ms) }, 'high');
+    expect(judged).toEqual(Array(60).fill(FAST));
+  });
+
   it('starts below the top when it is told to, and never climbs', async () => {
     const p = fakeProbe(() => FAST);
     expect(await measureQuality(p.port, 'medium')).toBe('medium');
@@ -192,6 +216,15 @@ describe('PL-01 the measure', () => {
 });
 
 describe('PL-01 the kept result', () => {
+  it('belongs to a scene by what the scene holds, not by its name', () => {
+    const part = (x: number) => ({ id: 'a', position: [x, 0, 0] });
+    const scene = { name: 'Line', parts: [part(1), part(2)] };
+    expect(sceneIdentity(scene)).toBe(sceneIdentity({ name: 'Line', parts: [part(1), part(2)] }));
+    expect(sceneIdentity(scene)).not.toBe(sceneIdentity({ name: 'Line', parts: [part(1), part(3)] }));
+    expect(sceneIdentity(scene)).not.toBe(sceneIdentity({ name: 'Line 2', parts: [part(1), part(2)] }));
+    expect(sceneIdentity(scene).length).toBeLessThan(30);
+  });
+
   const kept = (over: Partial<KeptQuality> = {}): KeptQuality => ({ scene: 'A', level: 'medium', pixels: 1_000_000, parts: 10, ...over });
   const memory = (text?: string) => {
     let value = text ?? null;

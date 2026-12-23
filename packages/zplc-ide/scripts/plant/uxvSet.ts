@@ -147,13 +147,23 @@ function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
 }
 
 /**
- * Draws every shot with `shoot` (a PNG data URL back), or only those `only` keeps; a shot that throws or that draws nothing is recorded
+ * A frame, and the same one without the hall round the scene (`ShotSpec.bare`). The scene is measured on the second: in the first, the
+ * walls and the painted line are not floor either and reach every edge. Both must show something.
+ */
+export interface Drawn {
+  png: string;
+  bare: string;
+}
+const bytesOf = (dataUrl: string): Buffer => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+
+/**
+ * Draws every shot with `shoot` (PNG data URLs back), or only those `only` keeps; a shot that throws or that draws nothing is recorded
  * as not reached and the run goes on.
  */
 export async function runUxvSet(
   scenes: readonly string[],
   out: string,
-  shoot: (spec: ShotSpec) => Promise<string>,
+  shoot: (spec: ShotSpec) => Promise<string | Drawn>,
   log: (line: string) => void = () => undefined,
   only: (shot: UxvShot) => boolean = () => true,
 ): Promise<{ captures: CaptureRecord[]; failed: Array<{ surface: string; reason: string }> }> {
@@ -166,9 +176,11 @@ export async function runUxvSet(
     let file: Buffer;
     let measured: ReturnType<typeof sceneMeasure>;
     try {
-      const png = await shoot(spec);
-      file = Buffer.from(png.slice(png.indexOf(',') + 1), 'base64');
+      const drawn = await shoot(spec);
+      const { png, bare } = typeof drawn === 'string' ? { png: drawn, bare: undefined } : drawn;
+      file = bytesOf(png);
       measured = sceneMeasure(file);
+      if (bare) measured = sceneMeasure(bytesOf(bare));
     } catch (error) {
       failed.push({
         surface: `plant3d.${scene}`,

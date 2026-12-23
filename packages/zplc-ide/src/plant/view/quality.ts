@@ -114,6 +114,8 @@ const WARMUP_MS = 250;
 const WARMUP_FRAMES = 2;
 /** Time drawing in one animation frame: half of it at 60 Hz, so typing in the editor beside the view stays smooth. */
 const BATCH_MS = 8;
+/** Frames in one animation frame at most. If all of them took no time at all, the clock stands still and nothing can be measured. */
+const BATCH_FRAMES = 200;
 
 export interface QualityPort {
   /** Changes the level; the canvas is empty until the next `draw`. */
@@ -122,11 +124,13 @@ export interface QualityPort {
   draw(): number | null;
   /** Waits for the next animation frame; false when the view can no longer be measured. */
   nextFrame(): Promise<boolean>;
+  /** Told the cost of each frame that is judged, and of no other: for a report of what a level was judged by. */
+  judged?(ms: number): void;
 }
 
 /**
- * The highest level, from `from` down, that the machine draws within the budget; undefined when the view went away first. `from` is the
- * level the view already draws. Low is the floor and is never measured.
+ * The highest level, from `from` down, that the machine draws within the budget; undefined when the view went away first or its clock
+ * measures nothing. `from` is the level the view already draws. Low is the floor and is never measured.
  */
 export async function measureQuality(port: QualityPort, from: QualityLevel): Promise<QualityLevel | undefined> {
   for (let at = qualityLevels.indexOf(from); at > 0; at--) {
@@ -146,9 +150,13 @@ async function passes(port: QualityPort): Promise<boolean | undefined> {
   let judged = 0;
   let slow = 0;
   while (await port.nextFrame()) {
-    for (let spent = 0; spent < BATCH_MS;) {
+    for (let spent = 0, drawn = 0; spent < BATCH_MS; drawn++) {
+      if (drawn === BATCH_FRAMES) {
+        if (spent === 0) return undefined;
+        break;
+      }
       const ms = port.draw();
-      if (ms === null) return undefined;
+      if (ms === null || !Number.isFinite(ms) || ms < 0) return undefined;
       spent += ms;
       if (warmed < WARMUP_FRAMES || warmedMs < WARMUP_MS) {
         warmed += 1;
@@ -156,6 +164,7 @@ async function passes(port: QualityPort): Promise<boolean | undefined> {
         continue;
       }
       judged += 1;
+      port.judged?.(ms);
       if (ms > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
       if (judged === FRAMES) return true;
     }
@@ -170,7 +179,7 @@ export interface DrawLoad {
 }
 
 export interface KeptQuality extends DrawLoad {
-  /** The name of the scene. */
+  /** What the scene is (`sceneIdentity`): scenes of two projects may have one name. */
   scene: string;
   level: QualityLevel;
   /** A second start measured it too. A level below high is final only then: one busy moment must not decide for good. */
@@ -204,10 +213,21 @@ export function measureFrom(results: readonly KeptQuality[], now: DrawLoad): Qua
   return qualityLevels[Math.min(2, ...lighter.map((result) => qualityLevels.indexOf(result.level)))]!;
 }
 
+/** The identity of a scene by what it holds, short enough to be kept: two scenes with one name and as many parts are told apart. */
+export function sceneIdentity(scene: { name: string; parts: readonly unknown[] }): string {
+  const text = JSON.stringify([scene.name, scene.parts]);
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ text.charCodeAt(i), 1597334677);
+  }
+  return `${scene.name}#${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 export const PLANT_QUALITY_STORAGE_KEY = 'zplc-ide-plant-quality';
 
 /** Raise it with every change to what a level draws that changes its cost: the results measured on the old look are thrown away. */
-export const LOOK_REVISION = 1;
+export const LOOK_REVISION = 2;
 
 /** What a kept result is true for: these graphics, this version of Studio, this look. */
 export const machineKey = (gpu: string, version: string, look = LOOK_REVISION): string => `${gpu}|${version}|${look}`;

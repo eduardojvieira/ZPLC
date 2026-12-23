@@ -61,7 +61,7 @@ import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
 import { clockDuring, clockText, costLine, type ClockSample } from './frameCost';
 import type { automaticLevel, frameCosts, frameRate } from './shots';
-import { onlyShots, runUxvSet } from './uxvSet';
+import { onlyShots, runUxvSet, type Drawn } from './uxvSet';
 import {
   assert,
   Cdp,
@@ -413,7 +413,8 @@ async function measureRates(page: Cdp, card: readonly ClockSample[]): Promise<vo
     );
     automatic.push({ scene, ...picked });
     const costs = Object.entries(picked.costMs).map(([level, ms]) => `${level} ${ms.toFixed(1)} ms`);
-    console.log(`  ${scene}: Automatic picks ${picked.level} (a frame at the slowest 5 %: ${costs.join(', ')})`);
+    const why = picked.picked === picked.level ? '' : ` without measuring, as on every software renderer; the measure says ${picked.level}`;
+    console.log(`  ${scene}: Automatic picks ${picked.picked}${why} (a judged frame at the slowest 5 %: ${costs.join(', ')})`);
   }
   for (const scene of process.argv.includes('--no-rates') ? [] : scenes)
     for (const quality of LEVELS) {
@@ -421,8 +422,8 @@ async function measureRates(page: Cdp, card: readonly ClockSample[]): Promise<vo
       // A page task polled here: a run is longer than one protocol command may take.
       await page.evaluate(
         `(() => { window.__fps = undefined; import('/scripts/plant/shots.ts').then((m) => m.frameRate(${JSON.stringify(scene)}, ` +
-          `${JSON.stringify(quality)}, ${seconds}, ${fpsSize.join(', ')})).then((ok) => { window.__fps = { ok }; }, (e) => { window.__fps = ` +
-          `{ err: String((e && e.stack) || e) }; }); return true; })()`,
+          `${JSON.stringify(quality)}, ${seconds}, ${fpsSize.join(', ')})).then((ok) => { window.__fps = { ok }; }, (e) => { ` +
+          `window.__fps = { err: String((e && e.stack) || e) }; }); return true; })()`,
       );
       let result: { ok?: Awaited<ReturnType<typeof frameRate>>; err?: string } | undefined;
       for (const deadline = Date.now() + (seconds + 120) * 1000; !result && Date.now() < deadline; await Bun.sleep(500))
@@ -542,7 +543,7 @@ const check = flag('check');
 if (uxv) {
   assertSafeOut(out);
   await withWindow(false, async (page) => {
-    const shoot = async (spec: object) => ((await call(page, `m.shot(${JSON.stringify(spec)})`)) as { png: string }).png;
+    const shoot = async (spec: object) => (await call(page, `m.shot(${JSON.stringify({ ...spec, bare: true })})`)) as Drawn;
     const only = onlyShots(flag('sizes') ? sizes : undefined, flag('states')?.split(','));
     const { captures, failed } = await runUxvSet(
       flag('scenes') ? scenes : SCENE_INDEX.map((scene) => scene.id),

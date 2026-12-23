@@ -312,6 +312,41 @@ describe('PL-01 automatic quality of a scene', () => {
     expect([again.first, again.level()]).toEqual(['high', 'high']);
   });
 
+  it('R1 a view kept at low that becomes a size already known to be fast opens again at that level, once', async () => {
+    const cost: Partial<Record<QualityLevel, number>> = {};
+    const r = rig(cost);
+    r.view.pixels = 300_000;
+    r.open();
+    await r.settle();
+    expect(r.kept()).toBe('high'); // the small view is fast
+    cost.high = cost.medium = SLOW;
+    r.view.pixels = 1_000_000;
+    r.open();
+    await r.settle();
+    const large = r.open();
+    expect(large.first).toBe('low');
+    r.view.pixels = 300_000;
+    await r.seconds(large.auto, 3);
+    expect(large.log.filter((entry) => entry === 'reopen')).toHaveLength(1);
+    expect(large.levels).toEqual([]); // this canvas has no antialiasing: it never draws the higher level itself
+    expect(r.open().first).toBe('high');
+  });
+
+  it('a higher level chosen by hand on a canvas opened at low opens the view again, for its antialiasing', async () => {
+    const r = rig({ high: SLOW, medium: SLOW });
+    r.open();
+    await r.settle();
+    const v = r.open();
+    expect(v.first).toBe('low');
+    r.view.chosen = 'high';
+    v.auto.chosenChanged();
+    expect([v.levels, v.log.at(-1)]).toEqual([[], 'reopen']);
+    r.view.chosen = 'low';
+    const low = r.open();
+    low.auto.chosenChanged();
+    expect(low.log).not.toContain('reopen');
+  });
+
   it('on a software renderer Automatic goes back to low', () => {
     const r = rig({}, SOFTWARE);
     r.view.chosen = 'high';

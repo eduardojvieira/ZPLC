@@ -167,6 +167,24 @@ function frame(left: number, top: number, right: number, bottom: number): Buffer
 const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}`;
 
 describe('UXV-004 on the 3D set (XR-20): the opening camera holds the scene whole', () => {
+  test('a scene that stands in a hall is measured on its frame without the hall, and a hall with no scene in it fails', async () => {
+    const run = async (shoot: () => Promise<{ png: string; bare: string }>) =>
+      runUxvSet(['timed-tank'], join(cacheFolder(), '3d'), shoot, undefined, onlyShots([[1280, 720]]));
+    const hall = dataUrl(frame(0, 0, 199, 40)); // walls and racks reach the edges of every frame
+    const held = await run(async () => ({ png: hall, bare: dataUrl(frame(30, 20, 150, 70)) }));
+    expect(held.captures.map((c) => [c.measures.scene, c.defects])).toEqual([['held, smallest margin 20 px', []]]);
+    const cut = await run(async () => ({ png: hall, bare: dataUrl(frame(60, 25, 199, 75)) }));
+    expect(cut.captures[0]!.defects.map((d) => d.kind)).toEqual(['scene-framing']);
+    const uniform = dataUrl(frame(300, 300, 0, 0));
+    for (const pictures of [
+      { png: hall, bare: uniform },
+      { png: uniform, bare: dataUrl(frame(30, 20, 150, 70)) },
+    ])
+      expect((await run(async () => pictures)).failed.map((f) => f.reason)).toEqual([
+        '1280x720-light-medium: the frame is uniform: nothing was drawn',
+      ]);
+  });
+
   test('the box of what is not floor, its smallest margin, and held when no content is within 4 px of an edge', () => {
     expect(sceneHold(frame(30, 20, 150, 70))).toEqual({ held: true, margin: 20, box: { l: 30, r: 49, t: 20, b: 29 } });
     // cut at the right edge: the box reaches the last column

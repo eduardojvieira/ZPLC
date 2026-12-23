@@ -77,7 +77,8 @@ export async function sampleCost(port: CostPort, { row, everyMs }: Phase): Promi
     await port.nextFrame();
     const batch = port.now();
     if (ended !== undefined && calls.length > 0) pause.push(batch - ended);
-    for (let spent = 0; spent < BATCH_MS && calls.length * row < FRAMES;) {
+    for (let spent = 0, rows = 0; spent < BATCH_MS && calls.length * row < FRAMES; rows++) {
+      if (rows === 200) throw new Error(`200 rows of frames took ${spent} ms: the clock stands still or gives no number`);
       const start = port.now();
       for (let k = 0; k < row; k++) port.submit();
       const handed = port.now();
