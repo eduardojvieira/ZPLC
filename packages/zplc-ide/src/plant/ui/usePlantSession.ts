@@ -136,7 +136,10 @@ type Load =
   | { phase: 'loading' }
   /** `scene` when the text was read (its schematic can be drawn); `at` where the text stops being JSON when it was not (PLS-009). */
   | { phase: 'failed'; detail: string; scene?: PlantSceneFile | undefined; at?: { line: number; column: number } | undefined }
-  /** `map` is what a run needs, complete; `sceneText` and `mapText` what the files hold, for the editors (`plant/mapText.ts`), and `mapFile` its name. */
+  /**
+   * `map` is what a run needs, complete; `sceneText` and `mapText` what the files hold, for the editors (`plant/mapText.ts`), and
+   * `mapFile` its name.
+   */
   | {
       phase: 'ready';
       engine: PlantEngine;

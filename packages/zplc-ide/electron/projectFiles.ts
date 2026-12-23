@@ -139,7 +139,7 @@ const operations: Operations = {
     const directory = await existingPath(root, relative);
     const names = (await readdir(directory, { withFileTypes: true })).filter((entry) => !UNADDRESSABLE_NAME.test(entry.name));
     if (names.length > PROJECT_FILES_LIMITS.maxListEntries) throw new Refusal('too-large');
-    // The folders on the way here, by their real paths: a link back to one of them would list the project inside itself without end (RB-22).
+    // The folders on the way here, by their real paths: a link back to one would list the project inside itself without end (RB-22).
     const segments = projectPathSegments(relative);
     const way = names.some((entry) => entry.isSymbolicLink())
       ? await Promise.all(

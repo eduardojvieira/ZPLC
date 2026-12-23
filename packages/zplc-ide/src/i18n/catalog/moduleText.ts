@@ -81,7 +81,7 @@ export const moduleTextEn = {
   'debugger.connectionLost': 'Hardware connection lost. Force state is unconfirmed; reconnect and verify before operating.',
   'debugger.simulatorLost': 'The simulator closed',
   'debugger.simulatorLostDetail':
-    'It stopped answering or ended by itself, so the program is not running. Your project was not touched. Press Run to start it again.',
+    'It stopped answering or ended by itself, so the program is not running. Your project was not touched. You can run it again.',
   'debugger.error': 'Debug error: {message}',
   'debugger.atLine': ', line {line}',
   'debugger.breakpointHit': 'Breakpoint hit at PC=0x{pc}{line}',
@@ -428,7 +428,7 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
     'Se perdió la conexión con el hardware. No se confirmó el estado de los forzados; vuelva a conectar y verifique antes de operar.',
   'debugger.simulatorLost': 'El simulador se cerró',
   'debugger.simulatorLostDetail':
-    'Dejó de responder o terminó por sí solo, así que el programa no está en marcha. Su proyecto no cambió. Pulse Ejecutar para iniciarlo de nuevo.',
+    'Dejó de responder o terminó por sí solo, así que el programa no está en marcha. Su proyecto no cambió. Puede ejecutarlo de nuevo.',
   'debugger.error': 'Error de depuración: {message}',
   'debugger.atLine': ', línea {line}',
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',

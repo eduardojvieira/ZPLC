@@ -118,7 +118,7 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
 
     /**
      * Removes the leftovers of interrupted writes and the directories that hold nothing else. A copy is never removed here: a project that
-     * left the recent list, or a list that was damaged, is no reason to lose what a crash kept (RB-21). Only the person's answer removes one.
+     * left the recent list, or a list that was damaged, is no reason to lose what a crash kept (RB-21). Only an answer removes one.
      */
     prune(): Promise<void> {
       return serial(async () => {
