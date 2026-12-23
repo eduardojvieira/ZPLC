@@ -97,7 +97,7 @@ A device that uses AWS IoT fleet provisioning with a claim certificate:
 }
 ```
 
-The documentation check merges both fragments into a project and builds them. The host names, the scope and the template are placeholders, so use your own. The device holds the credentials. No command prints them ([Credentials](../runtime/connectivity.md#credentials)), and none of the boards has a protected store.
+The documentation check merges both fragments into a project and builds them. The host names, the scope and the template are placeholders, so use your own. A deploy does not carry these settings: put them on the board from its shell, as for [MQTT](./mqtt-sparkplug.md#3-put-the-settings-and-the-certificate-on-the-board). The device holds the credentials. No command prints them ([Credentials](../runtime/connectivity.md#credentials)), and none of the boards has a protected store.
 
 ## Use a block in the program
 

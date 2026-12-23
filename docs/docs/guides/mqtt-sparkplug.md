@@ -87,7 +87,23 @@ Keep `securityLevel` at `tls-server-verify` or stronger. Turning verification of
 
 ## 3. Put the settings and the certificate on the board
 
-Provisioning a board is a human action, and ZPLC sends these settings over the serial link. You can check what the device holds with the shell:
+You put the settings on the board yourself: a deploy does not carry the settings of `communication.mqtt`. Connect the board and type them in [its shell](../operations/shell.md#read-and-change-the-configuration), from a serial terminal or from the **Terminal** tab of ZPLC. For the fragment above, those that differ from the defaults of the firmware ([Secure defaults](../runtime/connectivity.md#secure-defaults)) are:
+
+```bash
+zplc config set mqtt_broker broker.example.org
+zplc config set mqtt_client_id zplc-line-1
+zplc config set mqtt_group_id Plant1
+zplc config set mqtt_protocol 0
+zplc config set mqtt_publish_interval 1000
+zplc config set mqtt_subscribe_qos 1
+zplc config set mqtt_lwt_enabled 1
+zplc config set mqtt_lwt_qos 1
+zplc config set mqtt_enabled 1
+zplc config save
+zplc sys reboot
+```
+
+`mqtt_protocol` is 0 for MQTT 3.1.1 and 1 for 5.0. `mqtt_profile` is 0, the default, for `sparkplug-b`, 1 for `generic-broker`, 2 for `aws-iot-core`, 3 for `azure-iot-hub` and 4 for `azure-event-grid-mqtt`. Check what the device holds with:
 
 ```bash
 zplc mqtt status

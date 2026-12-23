@@ -87,7 +87,23 @@ Mantenga `securityLevel` en `tls-server-verify` o más estricto. Desactivar la v
 
 ## 3. Cargue los ajustes y el certificado en la placa
 
-Cargar los ajustes en una placa es una acción humana, y ZPLC envía estos ajustes por el enlace serie. Puede comprobar lo que tiene el dispositivo con la consola:
+Usted pone los ajustes en la placa: una carga no lleva los ajustes de `communication.mqtt`. Conecte la placa y escríbalos en [su consola](../operations/shell.md#lea-y-cambie-la-configuración), desde una terminal serie o desde la pestaña **Terminal** de ZPLC. Para el fragmento de arriba, los que difieren de los valores por defecto del firmware ([Valores por defecto seguros](../runtime/connectivity.md#valores-por-defecto-seguros)) son:
+
+```bash
+zplc config set mqtt_broker broker.example.org
+zplc config set mqtt_client_id zplc-line-1
+zplc config set mqtt_group_id Plant1
+zplc config set mqtt_protocol 0
+zplc config set mqtt_publish_interval 1000
+zplc config set mqtt_subscribe_qos 1
+zplc config set mqtt_lwt_enabled 1
+zplc config set mqtt_lwt_qos 1
+zplc config set mqtt_enabled 1
+zplc config save
+zplc sys reboot
+```
+
+`mqtt_protocol` es 0 para MQTT 3.1.1 y 1 para 5.0. `mqtt_profile` es 0, el valor por defecto, para `sparkplug-b`, 1 para `generic-broker`, 2 para `aws-iot-core`, 3 para `azure-iot-hub` y 4 para `azure-event-grid-mqtt`. Compruebe lo que tiene el dispositivo con:
 
 ```bash
 zplc mqtt status

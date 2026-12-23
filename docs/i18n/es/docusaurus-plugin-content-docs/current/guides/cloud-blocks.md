@@ -97,7 +97,7 @@ Un dispositivo que usa el aprovisionamiento de flota de AWS IoT con un certifica
 }
 ```
 
-La comprobación de la documentación mezcla ambos fragmentos en un proyecto y los compila. Los nombres de host, el alcance y la plantilla son marcadores de posición, así que use los suyos. El dispositivo guarda las credenciales. Ningún comando las imprime ([Credenciales](../runtime/connectivity.md#credenciales)), y ninguna de las placas tiene un almacén protegido.
+La comprobación de la documentación mezcla ambos fragmentos en un proyecto y los compila. Los nombres de host, el alcance y la plantilla son marcadores de posición, así que use los suyos. Una carga no lleva estos ajustes: póngalos en la placa desde su consola, como para [MQTT](./mqtt-sparkplug.md#3-cargue-los-ajustes-y-el-certificado-en-la-placa). El dispositivo guarda las credenciales. Ningún comando las imprime ([Credenciales](../runtime/connectivity.md#credenciales)), y ninguna de las placas tiene un almacén protegido.
 
 ## Use un bloque en el programa
 

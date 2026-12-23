@@ -52,7 +52,7 @@ Una variable de 32 bits (`REAL`, `DINT`, `UDINT`, `DWORD`) ocupa dos registros c
 
 En el ejemplo, `Pressure` es el registro de retención en la dirección 0 y `PumpRun` es la bobina en la dirección 1. Mantenga separados los rangos de dos variables de la misma área.
 
-Puede hacer los mismos vínculos sin editar el código fuente. La sección **Comunicación** de **Configuración del proyecto** los lista como **Etiquetas de comunicación**, y cada una es una entrada `communication.bindings` de `zplc.json`. Una etiqueta tiene un área y una dirección en el cable, y la compilación escribe el número de la tabla: un registro de retención en la dirección 5 es `{modbus:40006}`.
+Puede hacer los mismos vínculos sin editar el código fuente. **Comunicación**, en la vista Proyecto, abre un editor que los lista en **Etiquetas de comunicación**, y cada una es una entrada `communication.bindings` de `zplc.json`. Una etiqueta tiene un área y una dirección en el cable, y la compilación escribe el número de la tabla: un registro de retención en la dirección 5 es `{modbus:40006}`.
 
 ### 2. Configure el servidor en el proyecto
 
@@ -81,16 +81,17 @@ La comprobación de la documentación mezcla este fragmento en un proyecto y lo 
 
 ### 3. Cargue los ajustes en la placa
 
-Cargar los ajustes en una placa es una acción humana: ZPLC envía los ajustes del proyecto al dispositivo por el enlace serie. Estos son los comandos que envía para el fragmento de arriba, y puede escribirlos en la consola del dispositivo:
+Usted pone los ajustes en la placa. Una carga lleva el programa y las direcciones de sus variables, y no los ajustes de `communication` ni de `network` de `zplc.json`. Conecte la placa y escriba los comandos en [su consola](../operations/shell.md), desde una terminal serie o desde la pestaña **Terminal** de ZPLC. Para el fragmento de arriba son:
 
 ```bash
 zplc config set modbus_id 1
 zplc config set modbus_tcp_enabled 1
 zplc config set modbus_tcp_port 502
 zplc config save
+zplc sys reboot
 ```
 
-`zplc config save` escribe los ajustes en el almacén del dispositivo. Una placa cuyo almacén no se puede montar informa un error en lugar de `OK` ([Conectividad](../runtime/connectivity.md#ajustes-guardados)). Para RTU las claves son `modbus_rtu_enabled`, `modbus_rtu_baud` y `modbus_rtu_parity`, donde la paridad es `0` para ninguna, `1` para par y `2` para impar.
+Los servidores arrancan con los ajustes que la placa tiene al iniciar, así que reiníciela después de guardar. `zplc config save` escribe los ajustes en el almacén del dispositivo. Una placa cuyo almacén no se puede montar informa un error en lugar de `OK` ([Conectividad](../runtime/connectivity.md#ajustes-guardados)). Para RTU las claves son `modbus_rtu_enabled`, `modbus_rtu_baud` y `modbus_rtu_parity`, donde la paridad es `0` para ninguna, `1` para par y `2` para impar.
 
 ### 4. Qué puede y qué no puede hacer un maestro
 
