@@ -21,7 +21,13 @@ const command = (app: BrowserApp, id: string) =>
   app.eval(`import('/src/commands/bus.ts').then((bus) => bus.runCommand(${JSON.stringify(id)}))`);
 const setting = (app: BrowserApp, values: object) =>
   app.eval(`import('/src/store/useAppSettings.ts').then((m) => m.useAppSettings.getState().update(${JSON.stringify(values)}))`);
-const press = (app: BrowserApp, selector: string) => app.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
+/** Clicks what the selector names, once it is there: the layout may be building it again. */
+const press = (app: BrowserApp, selector: string) =>
+  app.until(
+    `a click on ${selector}`,
+    `(() => { const e = document.querySelector(${JSON.stringify(selector)}); e?.click(); return !!e; })()`,
+    30_000,
+  );
 const store = (app: BrowserApp, change: string) =>
   app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); ${change}; })`);
 const disconnect = (app: BrowserApp) =>
