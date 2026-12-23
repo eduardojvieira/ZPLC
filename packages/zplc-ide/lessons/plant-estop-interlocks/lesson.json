@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-estop-interlocks",
-  "version": 8,
+  "version": 9,
   "order": 181,
   "module": 18,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "estop-interlocks",
     "path": "tests/estop-interlocks.scenario.json",
-    "sha256": "6ae467a9ecfef06439a046befc16f87327865cad618af0aa7d46fd9b66b76bfe"
+    "sha256": "3a1fdf487813df75c0ac9d3693af4f07263075019e8b73a28bce03dd21af3b13"
   },
   "regressionScenarios": []
 }

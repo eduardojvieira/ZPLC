@@ -29,6 +29,20 @@
         }
       },
       {
+        "atMs": 16200,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 16400,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": false
+        }
+      },
+      {
         "atMs": 17000,
         "operate": {
           "signal": "EStop1.pressed",
@@ -62,6 +76,23 @@
     {
       "kind": "AT",
       "atMs": 16000,
+      "condition": {
+        "ThreeLevelLifts.Red": true,
+        "ThreeLevelLifts.RunInfeed": false,
+        "ThreeLevelLifts.RunTransfer": false,
+        "ThreeLevelLifts.RunOutfeed": false,
+        "ThreeLevelLifts.ARun": false,
+        "ThreeLevelLifts.AUp": false,
+        "ThreeLevelLifts.ADown": false,
+        "ThreeLevelLifts.BRun": false,
+        "ThreeLevelLifts.BUp": false,
+        "ThreeLevelLifts.BDown": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 16200,
+      "forMs": 500,
       "condition": {
         "ThreeLevelLifts.Red": true,
         "ThreeLevelLifts.RunInfeed": false,

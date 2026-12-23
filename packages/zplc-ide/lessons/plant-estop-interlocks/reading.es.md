@@ -60,14 +60,14 @@ Eso exige una **memoria** del paro: una variable BOOL del programa, no conectada
 ```timing
 span: 20000
 signals:
-  - { name: Start, edges: [200, 400, 17500, 17700] }
+  - { name: Start, edges: [200, 400, 16200, 16400, 17500, 17700] }
   - { name: EStop1, edges: [15500, 17000] }
   - { name: Red, edges: [15500, 17500] }
   - { name: RunOutfeed, edges: [200, 15500, 17500] }
-caption: El escenario pone la línea en marcha, pulsa el paro de emergencia (EStop1 está alta mientras está pulsado), lo suelta y pulsa Start; Red sigue encendida desde la pulsación hasta Start
+caption: El escenario pone la línea en marcha, pulsa el paro de emergencia (EStop1 está alta mientras está pulsado), pulsa Start con el paro todavía pulsado, suelta el paro y vuelve a pulsar Start; Red sigue encendida desde la pulsación del paro hasta ese último Start
 ```
 
-El diagrama es lo que hace un programa correcto en el escenario, según una ejecución de la solución sobre la planta de esta lección. La cinta de salida sigue a la línea: funciona tras la primera pulsación de `Start`, cae en el ciclo de escaneo de la pulsación del paro, sigue apagada tras soltarlo y vuelve a funcionar tras la segunda pulsación. Cada tiempo es el del escenario, con un ciclo de escaneo de diferencia como mucho.
+El diagrama es lo que hace un programa correcto en el escenario, según una ejecución de la solución sobre la planta de esta lección. La cinta de salida sigue a la línea: funciona tras la primera pulsación de `Start`, cae en el ciclo de escaneo de la pulsación del paro, sigue apagada mientras se pulsa `Start` a los 16,2 s y tras soltar el paro, y vuelve a funcionar tras la última pulsación. Cada tiempo es el del escenario, con un ciclo de escaneo de diferencia como mucho.
 
 La máquina no se detiene de golpe. En esa ejecución el elevador A, que transportaba la primera caja y llevaba subiendo cerca de medio segundo, todavía subió unos 0,1 m después de que cayera su salida de subir, y luego quedó quieto hasta el reinicio. La caja no se cayó: la ejecución entregó las cinco cajas al contenedor y no dejó caer ninguna. El escenario no mide ese avance; comprueba las salidas.
 
@@ -94,6 +94,7 @@ Este compresor puede arrancar de nuevo solo: el final de su pausa lo marca un se
 
 - Leer `EStopOk` como "pulsado". Está en TRUE mientras el pulsador está liberado, así que un programa que detiene la línea cuando `EStopOk` está en TRUE la detiene mientras nadie pulsa nada.
 - Dejar que la línea funcione otra vez al soltar. El escenario comprueba a los 17,3 s, 0,3 s después de soltar, que Red sigue encendida y la cinta de salida apagada.
+- Dejar que `Start` gane al paro. El escenario pulsa `Start` a los 16,2 s, con el paro de emergencia todavía pulsado, y comprueba que Red sigue encendida y que ninguna salida se enciende.
 - Detener solo algunas salidas. A los 16 s el escenario comprueba nueve salidas: las tres cintas, y las señales de subir, bajar y funcionar de los dos elevadores.
 - Encender Red desde el pulsador. A los 17,3 s el pulsador está liberado, y aun así Red debe seguir encendida.
 - Olvidar declarar la memoria. Toda variable que usa el programa se declara, y una memoria del programa va en `VAR`.
@@ -129,4 +130,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas y salidas de la línea, ejecuta las secuencias de los dos elevadores, y no tiene paro. Usted lo cambiará para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se suelta a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas y salidas de la línea, ejecuta las secuencias de los dos elevadores, y no tiene paro. Usted lo cambiará para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se pulsa `Start` durante el paro a los {{t:16200}} ms y cuando se suelta el paro a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. Después pulse {{ui:learn.check}}.
