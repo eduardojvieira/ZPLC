@@ -25,5 +25,4 @@ export const TILE_M: Readonly<Record<Skin, number>> = {
   'rubber-belt': 0.5,
   plastic: 0.3,
   cardboard: 0.4,
-  floor: 2,
 };

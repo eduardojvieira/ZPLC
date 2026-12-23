@@ -72,7 +72,7 @@ export function hallLook(palette: Palette): { floor: number; haze: number; brigh
 }
 
 /** The bundled texture sets (src/plant/assets/textures). */
-export type Skin = 'painted-steel' | 'brushed-metal' | 'rubber-belt' | 'plastic' | 'cardboard' | 'floor';
+export type Skin = 'painted-steel' | 'brushed-metal' | 'rubber-belt' | 'plastic' | 'cardboard';
 
 /**
  * What a piece of a composed part is made of; the model builders name roles, never colours. `frame` is the silver anodised aluminium
