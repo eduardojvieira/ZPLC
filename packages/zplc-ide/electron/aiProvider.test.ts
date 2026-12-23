@@ -269,7 +269,7 @@ describe('optional AI provider (IDE-030)', () => {
       await provider.storeKey('secret');
       return provider;
     };
-    const tools = await setup(JSON.stringify({ choices: [{ message: { content: 'x', tool_calls: [] } }] }));
+    const tools = await setup(JSON.stringify({ choices: [{ message: { content: 'x', tool_calls: [{ function: { name: 'deploy' } }] } }] }));
     expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
@@ -922,7 +922,7 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       [{ type: 'text', text: 123 }],
       [{ type: 'tool_use', id: '1', name: 'deploy' }],
       [{ type: 'text', text: 'ok', tool_call: { name: 'deploy' } }],
-      [{ type: 'text', text: 'ok', tool_calls: [] }],
+      [{ type: 'text', text: 'ok', tool_calls: [{ name: 'deploy' }] }],
       [{ type: 'text', text: 'ok', function_call: { name: 'deploy' } }],
     ]) {
       expect(await replyWith(badParts), JSON.stringify(badParts)).toEqual({
@@ -1289,6 +1289,56 @@ describe('the assistant gets the context of the project, the plant and the lesso
       expect(result).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
       expect(seen).toBeUndefined();
     }
+  });
+});
+
+/**
+ * A server on this computer that answers as a provider would, over a real connection. It imitates the shape a public report shows for a
+ * common local server; that server, and any real provider, was not run.
+ */
+async function overLocalServer(envelope: unknown, mode: 'ask' | 'edit' = 'ask') {
+  const directory = await fixture();
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => Response.json(envelope) });
+  try {
+    const provider = createAiProvider({ userDataPath: directory, vault: vault() });
+    await provider.saveConfig({ enabled: true, endpoint: `http://127.0.0.1:${server.port}`, model: 'local-model' });
+    return await provider.request(join(directory, 'workspace'), { ...request, mode }, new AbortController().signal);
+  } finally {
+    await server.stop(true);
+  }
+}
+
+describe('an answer that calls no tool is an answer (R4-28)', () => {
+  it('reads the text beside an empty or null list of tool calls, wherever the envelope carries it', async () => {
+    for (const none of [[], null]) {
+      const text = { role: 'assistant', content: 'The coil has no power.' };
+      for (const envelope of [
+        { choices: [{ index: 0, message: { ...text, tool_calls: none }, finish_reason: 'stop' }] },
+        { choices: [{ index: 0, message: { ...text, function_call: none, refusal: null } }] },
+        { choices: [{ index: 0, message: text, tool_calls: none }], tool_calls: none },
+        { choices: [{ index: 0, message: { ...text, content: [{ type: 'text', text: text.content, tool_calls: none }] } }] },
+      ])
+        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toMatchObject({ ok: true, answer: 'The coil has no power.' });
+    }
+    const edit = { answer: 'x', tool_calls: [], changes: [{ path: 'src/Main.st', content: 'PROGRAM Main\n(* new *)\nEND_PROGRAM\n' }] };
+    expect(await overLocalServer({ choices: [{ message: { content: JSON.stringify(edit) } }] }, 'edit')).toMatchObject({
+      ok: true,
+      changes: [{ path: 'src/Main.st' }],
+    });
+  });
+
+  it('still refuses an answer that asks for one, whatever its shape', async () => {
+    const call = { id: '1', type: 'function', function: { name: 'deploy', arguments: '{}' } };
+    for (const some of [[call], [null], [[]], call, {}, 'deploy', '', 0, false, true])
+      for (const envelope of [
+        { choices: [{ message: { content: 'x', tool_calls: some } }] },
+        { choices: [{ message: { content: 'x', function_call: some } }] },
+        { choices: [{ message: { content: 'x', tool_call: some } }] },
+        { choices: [{ message: { content: 'x' }, tool_calls: some }] },
+        { choices: [{ message: { content: 'x' } }], tool_calls: some },
+        { choices: [{ message: { content: JSON.stringify({ answer: 'x', meta: { tool_calls: some } }) } }] },
+      ])
+        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
   });
 });
 

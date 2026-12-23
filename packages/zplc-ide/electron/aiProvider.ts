@@ -139,7 +139,14 @@ function manifestIsAllowed(text: string): boolean {
     return false;
   }
 }
-const FORBIDDEN_TOOL_KEYS = new Set(['tool_calls', 'function_call', 'tool_call']);
+const FORBIDDEN_TOOL_KEYS = ['tool_calls', 'function_call', 'tool_call'] as const;
+/** An object that asks for a tool. A server that asks for none may still send the field, as null or as an empty list (R4-28). */
+function asksForTool(value: object): boolean {
+  return FORBIDDEN_TOOL_KEYS.some((key) => {
+    const field = (value as Record<string, unknown>)[key];
+    return field !== undefined && field !== null && !(Array.isArray(field) && field.length === 0);
+  });
+}
 const MAX_INSPECT_DEPTH = 32;
 const MAX_JSON_SCAN_STEPS = MAX_RESPONSE * 4;
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -149,12 +156,7 @@ function hasForbiddenToolKey(value: unknown, depth = 0): boolean {
   if (depth > MAX_INSPECT_DEPTH) return true;
   if (Array.isArray(value)) return value.some((item) => hasForbiddenToolKey(item, depth + 1));
   if (typeof value !== 'object' || value === null) return false;
-  for (const key of Object.keys(value)) {
-    const field = (value as Record<string, unknown>)[key];
-    if (FORBIDDEN_TOOL_KEYS.has(key) && field !== undefined) return true;
-    if (hasForbiddenToolKey(field, depth + 1)) return true;
-  }
-  return false;
+  return asksForTool(value) || Object.values(value).some((field) => hasForbiddenToolKey(field, depth + 1));
 }
 function hasForbiddenPayloadKey(value: Record<string, unknown>): boolean {
   return Object.hasOwn(value, 'replacement') || hasForbiddenToolKey(value);
@@ -845,27 +847,10 @@ export function createAiProvider(options: AiProviderOptions) {
         )
           return code('AI_RESPONSE_INVALID');
         const choice = (payload as { choices: unknown[] }).choices[0];
-        if (
-          (payload as Record<string, unknown>).tool_calls !== undefined ||
-          (payload as Record<string, unknown>).function_call !== undefined ||
-          (payload as Record<string, unknown>).tool_call !== undefined ||
-          typeof choice !== 'object' ||
-          choice === null ||
-          Array.isArray(choice) ||
-          (choice as Record<string, unknown>).tool_calls !== undefined ||
-          (choice as Record<string, unknown>).function_call !== undefined ||
-          (choice as Record<string, unknown>).tool_call !== undefined
-        )
+        if (asksForTool(payload) || typeof choice !== 'object' || choice === null || Array.isArray(choice) || asksForTool(choice))
           return code('AI_RESPONSE_INVALID');
         const messageObject = (choice as Record<string, unknown>).message;
-        if (
-          typeof messageObject !== 'object' ||
-          messageObject === null ||
-          Array.isArray(messageObject) ||
-          (messageObject as Record<string, unknown>).tool_calls !== undefined ||
-          (messageObject as Record<string, unknown>).function_call !== undefined ||
-          (messageObject as Record<string, unknown>).tool_call !== undefined
-        )
+        if (typeof messageObject !== 'object' || messageObject === null || Array.isArray(messageObject) || asksForTool(messageObject))
           return code('AI_RESPONSE_INVALID');
         const message = extractMessageText((messageObject as Record<string, unknown>).content);
         if (message === null) return code('AI_RESPONSE_INVALID');
