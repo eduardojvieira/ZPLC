@@ -89,9 +89,9 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   // The editors as they were created; the session hands out the observed ones, which record each edit as a step.
   let sceneEditor: SceneEditor | null = null;
   let rawMap: MapEditor | null = null;
-  // One undo stack for both editors (SCN-010): a scene step is undone by the scene editor's own history, a map step holds the map as it
-  // was before the binding changed.
-  type Step = 'scene' | PlantMapV2;
+  // One undo stack for both editors (SCN-010): each step holds the map as it was before it, and a scene step is undone by the scene
+  // editor's own history too. A part that goes, or gets another name, takes its bindings with it, so undo has to bring them back (R4-18).
+  type Step = { scene: boolean; map: PlantMapV2 };
   let undoable: Step[] = [];
   let redoable: Step[] = [];
   const record = (step: Step) => {
@@ -125,8 +125,9 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     <A extends unknown[], R>(fn: (...args: A) => R) =>
     (...args: A): R => {
       const before = sceneEditor?.state().past;
+      const map = rawMap?.map();
       const result = fn(...args);
-      if (sceneEditor?.state().past !== before) record('scene');
+      if (map && sceneEditor?.state().past !== before) record({ scene: true, map });
       touch();
       return result;
     };
@@ -154,7 +155,7 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     (...args: A): R => {
       const before = rawMap?.map();
       const result = fn(...args);
-      if (before && JSON.stringify(before) !== JSON.stringify(rawMap?.map())) record(before);
+      if (before && JSON.stringify(before) !== JSON.stringify(rawMap?.map())) record({ scene: false, map: before });
       touch();
       return result;
     };
@@ -166,13 +167,12 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     if (get().running || !get().editor || !sceneEditor || !rawMap) return;
     const last = from.pop();
     if (last === undefined) return;
-    if (last === 'scene') {
+    to.push({ scene: last.scene, map: rawMap.map() });
+    if (last.scene) {
       sceneEditor[direction]();
-      to.push('scene');
-    } else {
-      to.push(rawMap.map());
-      rawMap.load(last);
+      followSignals(); // the map editor knows the signals of the scene as it is now
     }
+    rawMap.load(last.map);
     touch();
   };
 
