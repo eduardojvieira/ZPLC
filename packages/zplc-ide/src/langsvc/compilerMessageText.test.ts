@@ -403,9 +403,9 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(compilerMessageText(message, 'en', 'JUMP_OUTSIDE_LOOP')).toBe(message);
     expect(compilerMessageText(message, 'es', 'ST_WARNING')).toBe(message);
     expect(compilerMessageText('', 'es')).toBe('');
-    const text = file('PROGRAM P\nVAR Word : STRING; END_VAR\n  Word := "hola";\nEND_PROGRAM\n');
+    const text = file('PROGRAM P\nVAR Word : STRING; END_VAR\n  Word := 5;\nEND_PROGRAM\n');
     const [first, sentence] = compilerMessageText(text, 'es', 'TYPE_MISMATCH').split('\n');
-    expect(first).toStartWith("Cannot assign a WSTRING literal to 'Word'");
+    expect(first).toStartWith("Cannot assign 5 to 'Word'");
     expect(sentence).not.toContain('DATE');
   });
 });

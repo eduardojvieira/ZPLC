@@ -3,54 +3,18 @@
  * its signal. The editor publishes them here for the Problems tab (plan-u3 P5), and `openPlantMapRow` is how a problem opens its row.
  */
 import { create } from 'zustand';
-import type { Translator } from '../../i18n';
 import type { IoMap } from '../../runtime/ioMap';
 import { openConfigEditorFromNavigator } from '../../navigator/openConfigEditor';
 import { serializeVisualDocument } from '../../models/visualFileFormat';
 import type { Declarations } from '../editor/declarations';
 import type { MapEditor } from '../editor/mapEditor';
+import { classify, type PlantMapProblem } from '../editor/mapProblemText';
 
-export type PlantMapProblemKind = 'unbound' | 'unknown' | 'mismatch' | 'other';
-
-export interface PlantMapProblem {
-  /** The signal whose row the problem opens. */
-  signal: string;
-  kind: PlantMapProblemKind;
-  /** The located message as the map editor words it. */
-  message: string;
-  /** For a mismatch: what the program variable is and what the signal is. For an unknown point: the point and its side. */
-  detail?: { point: string; found: string; type: string };
-}
-
-/** A problem in the language of the interface. */
-export function plantMapProblemText({ kind, signal, message, detail }: PlantMapProblem, t: Translator['t']): string {
-  if (kind === 'unbound') return t('plantMap.problem.unbound', { signal });
-  if (kind === 'mismatch' && detail) return t('plantMap.problem.mismatch', { signal, ...detail });
-  if (kind === 'unknown' && detail)
-    return t(detail.type === 'output' ? 'plantMap.problem.noOutput' : 'plantMap.problem.noInput', { signal, point: detail.point });
-  return message;
-}
-
-const MISMATCH = /^.+: (\S+) is (\w+), the signal is (\w+)$/;
-const UNKNOWN = /^.+: the program has no (output|input) (\S+)$/;
+export { plantMapProblemText, type PlantMapProblem } from '../editor/mapProblemText';
 
 /** The problems of a map editor's bindings against the program's I/O map. */
 export function plantMapProblems(mapEditor: MapEditor, ioMap: IoMap | null): PlantMapProblem[] {
-  return mapEditor.check(ioMap).map((problem) => {
-    const signal = problem.path.replace(/^signals\./, '');
-    if (problem.message.includes('is not bound to a program point')) return { signal, kind: 'unbound', message: problem.message };
-    const mismatch = MISMATCH.exec(problem.message);
-    if (mismatch)
-      return {
-        signal,
-        kind: 'mismatch',
-        message: problem.message,
-        detail: { point: mismatch[1]!, found: mismatch[2]!, type: mismatch[3]! },
-      };
-    const unknown = UNKNOWN.exec(problem.message);
-    if (unknown) return { signal, kind: 'unknown', message: problem.message, detail: { point: unknown[2]!, found: '', type: unknown[1]! } };
-    return { signal, kind: 'other', message: problem.message };
-  });
+  return mapEditor.check(ioMap).map((problem) => classify(problem.path.replace(/^signals\./, ''), problem.message));
 }
 
 interface PlantMapProblemsState {
