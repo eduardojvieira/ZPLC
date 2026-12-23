@@ -75,6 +75,18 @@ const LEAKS: Array<[string, unknown]> = [
   ['description', `the wifi password is ${MARK}`],
   ['description', `contraseña ${MARK}`],
   ['description', `clave=${MARK}`],
+  ['description', `la clave es ${MARK}`],
+  ['description', `credenciales ${MARK}`],
+  ['description', `login admin/${MARK}`],
+  ['description', `key ${MARK}`],
+  ['description', `PIN: ${MARK}`],
+  ['network.wifi.ssid', `lab pass ${MARK}`],
+  ['network.wifi.ssid', `lab/WPA:${MARK}`],
+  [`${MQTT}.clientId`, `dev;pwd=${MARK}`],
+  [`${MQTT}.caCertPath`, `/ca.pem?sas=${MARK}`],
+  [`${MQTT}.broker`, `mqtt://h:${MARK}`],
+  [`${MQTT}.broker`, { url: MARK }],
+  ['safety.incompatibleOutputs', [['A.B', `pw: ${MARK}`]]],
   ['description', `see https://h/x?a=${MARK}`],
   ['description', `broker u:${MARK}@h`],
   ['author', `Bearer ${MARK}${MARK}`],
@@ -156,6 +168,9 @@ describe('the manifest an assistant reads or proposes (IDE-030)', () => {
       'TokenRing.st',
     ])
       expect(manifestView({ tasks: [{ programs: [name] }] }), name).toEqual({ shown: { tasks: [{ programs: [name] }] }, omitted: [] });
+    // what a plant says of itself is not taken for a secret
+    for (const description of ['Conveyor with a key switch', 'Pin 4 drives the lamp', 'The passage of boxes', 'Authorised operators only'])
+      expect(manifestView({ description }), description).toEqual({ shown: { description }, omitted: [] });
     const cloud = at(`${MQTT}.broker`, 'a3k7odshaiipe8-ats.iot.us-east-1.amazonaws.com');
     expect(manifestView(cloud)).toEqual({ shown: cloud, omitted: [] });
   });

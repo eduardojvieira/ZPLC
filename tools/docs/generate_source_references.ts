@@ -670,8 +670,8 @@ export function mcpBody(lang: Lang): string {
         `Beside the text of a program, a scenario, ${code('zplc.json')}, ${code('scene.json')} or ${code('plant-map.json')}: the ` +
           `version that was read. A write over the file names it in ${code('expectedBaseSha256')}; without it the write answers ` +
           `${code('MCP_BASE_REQUIRED')}, and when the file was saved since, ${code('MCP_WORKSPACE_CHANGED')}. ` +
-          `For ${code('zplc.json')}, here and in ${code('beforeSha256')}, ${code('afterSha256')} and ${code('expectedBaseSha256')}, it is ` +
-          'not the digest of the file but a mark of the version, which another start of the server does not know.',
+          `For ${code('zplc.json')}, here and in ${code('beforeSha256')}, ${code('afterSha256')} and ${code('expectedBaseSha256')}, ` +
+          'it is not the digest of the file but a mark of the version, which another start of the server does not know.',
       ],
       [
         code('notCompiled'),

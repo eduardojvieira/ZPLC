@@ -180,7 +180,8 @@ describe('a library folder of the project (CMP-046)', () => {
       warned: [],
     });
     const method =
-      'FUNCTION_BLOCK Motor\nVAR x : BOOL; END_VAR\nMETHOD PUBLIC Go\nx := TRUE;\nEND_METHOD\nMETHOD PUBLIC Halt\nx := nope;\nEND_METHOD\nEND_FUNCTION_BLOCK\n';
+      'FUNCTION_BLOCK Motor\nVAR x : BOOL; END_VAR\nMETHOD PUBLIC Go\nx := TRUE;\nEND_METHOD\n' +
+      'METHOD PUBLIC Halt\nx := nope;\nEND_METHOD\nEND_FUNCTION_BLOCK\n';
     const calls = 'PROGRAM Main\nVAR m : Motor; END_VAR\nm.Go();\nEND_PROGRAM\n';
     expect(await leftOut({ 'src/Main.st': calls, 'src/Motor.st': method })).toEqual({
       notCompiled: ['src/Motor.st:6 Motor.Halt'],

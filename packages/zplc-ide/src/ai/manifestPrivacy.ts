@@ -168,20 +168,26 @@ export const MAY_GO_OUT = {
 
 // A credential by its name, stricter than the project parser (projectModel.ts, which only looks at the end of the key): the words
 // anywhere in the key, and the short ones at its end (wifiPass, and bypass with it). It decides what a proposal may not hold.
-const CREDENTIAL_KEY =
-  /password|passwd|passphrase|passcode|pwd|secret|token|credential|apikey|accesskey|privatekey|saskey|clientkey|bearer|psk|(?:pass|key|auth|pem|sig)$/;
+const CREDENTIAL_KEY = new RegExp(
+  'password|passwd|passphrase|passcode|pwd|secret|token|credential|apikey|accesskey|privatekey|saskey|clientkey|bearer|psk|' +
+    '(?:pass|key|auth|pem|sig)$',
+);
 
 /** A value that says itself that it is a credential: `password: x`, `sig=x`, an address with a user part, a key block. */
 const CREDENTIAL_TEXT = [
-  /(?:password|passwd|passphrase|passcode|contrase[nñ]a|secret|token|credentials?|(?:api|access|private|account|sas)[_. -]?key)["']?\s*[:=]\s*\S/i,
+  /(?:password|passwd|passphrase|passcode|contrase[nñ]a|secret|token|credentials?)["']?\s*[:=]\s*\S/i,
+  /(?:api|access|private|account|sas)[_. -]?key["']?\s*[:=]\s*\S/i,
   /(?<![a-z])(?:pass|pwd|clave|psk|auth|authorization|sig|signature|sas|jwt)["']?\s*[:=]\s*\S/i,
   /bearer\s+\S{8}|SharedAccessSignature|-----\s*BEGIN|eyJ[\w-]{10,}\./i,
   /(?<![A-Za-z0-9])(?:sk-|gh[opsu]_|github_pat_|AKIA|xox[abp]-)[\w-]{8,}/,
   /:\/\/\S*@|\S:\S+@\S/,
 ];
 /** Words that say a credential is near, and an address with parameters: a value with one may be harmless, and is still not shown. */
-const CREDENTIAL_WORD =
-  /passw|passphrase|passcode|contrase[nñ]a|secret|credential|token|bearer|(?:api|access|private)[_. -]?key|key["']?\s*[:=]|\?[^\s=]*=/i;
+const CREDENTIAL_WORDS = [
+  /passw|passphrase|passcode|contrase[nñ]a|secret|credential|credencial|token|bearer|(?:api|access|private)[_. -]?key/i,
+  /(?<![a-z])(?:pass|pwd?|psk|wpa\d?|clave|login|auth|sas)(?![a-z])/i,
+  /key["']?\s*[:=]|(?<![a-z])key\s+\S*\d|(?<![a-z])pin\s*[:=]\s*\S{4}|\?[^\s=]*=/i,
+];
 
 /** A run of 20 characters or more that mixes digits and letters as a generated key does, and an identifier does not. */
 function looksGenerated(text: string): boolean {
@@ -194,7 +200,9 @@ function looksGenerated(text: string): boolean {
 }
 const holdsCredential = (text: string): boolean => CREDENTIAL_TEXT.some((pattern) => pattern.test(text));
 const looksSecret = (text: string, rule: 'name' | 'text'): boolean =>
-  holdsCredential(text) || looksGenerated(text) || ((rule === 'text' || /[\s,;]/.test(text)) && CREDENTIAL_WORD.test(text));
+  holdsCredential(text) ||
+  looksGenerated(text) ||
+  ((rule === 'text' || /[\s,;]/.test(text)) && CREDENTIAL_WORDS.some((pattern) => pattern.test(text)));
 
 const HOST = /^(?:([a-z][a-z0-9+.-]{0,9}):\/\/)?(\[[0-9a-f:.]+\]|[a-z0-9._-]{1,253})(:\d{1,5})?$/i;
 const SCHEMES = ['mqtt', 'mqtts', 'tcp', 'ssl', 'tls', 'ws', 'wss', 'http', 'https'];
@@ -269,7 +277,7 @@ export function manifestView(manifest: unknown): { shown: unknown; omitted: stri
   return { shown: view(manifest, MAY_GO_OUT, ''), omitted: [...new Set(omitted)] };
 }
 
-/** The places of the manifest that hold a credential, by the name of the field or by what the value says: a proposal with one is refused. */
+/** The places that hold a credential, by the name of the field or by what the value says: a proposal with one is refused. */
 export function manifestSensitivePaths(value: unknown, path = ''): string[] {
   if (Array.isArray(value)) return value.flatMap((item, index) => manifestSensitivePaths(item, `${path}[${index}]`));
   if (typeof value === 'string') return holdsCredential(value) ? [path] : [];
