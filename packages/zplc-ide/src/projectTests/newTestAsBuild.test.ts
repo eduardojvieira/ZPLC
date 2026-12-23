@@ -44,7 +44,11 @@ const cases: Case[] = [
   { name: 'a global of another file of src', files: { 'src/Main.st': USES_GO, 'src/Globals.st': GO }, build: true },
   { name: 'a broken file of src that no task runs', files: { 'src/Main.st': MAIN, 'src/Z.st': BROKEN }, build: false },
   { name: 'a broken file of a folder that is not listed', files: { 'src/Main.st': MAIN, 'lib/Z.st': BROKEN }, build: true },
-  { name: 'a broken IL file and a broken diagram that no task runs', files: { 'src/Main.st': MAIN, 'src/A.il': 'x', 'src/B.ld.json': '{' }, build: true },
+  {
+    name: 'a broken IL file and a broken diagram that no task runs',
+    files: { 'src/Main.st': MAIN, 'src/A.il': 'x', 'src/B.ld.json': '{' },
+    build: true,
+  },
   { name: 'a program in IL', files: { 'src/Main.il': IL }, tasks: [['Main.il']], build: true },
   { name: 'a scenario in src', files: { 'src/Main.st': MAIN, 'src/a.scenario.json': '{' }, build: true },
   { name: 'the first program of the task is not there', files: { 'src/Main.st': MAIN }, tasks: [['Gone.st', 'Main.st']], build: false },
