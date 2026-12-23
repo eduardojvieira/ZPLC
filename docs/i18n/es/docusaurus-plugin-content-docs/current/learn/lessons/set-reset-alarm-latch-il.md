@@ -3,12 +3,14 @@ title: "Lista de instrucciones: S y R, y la línea que va al final"
 sidebar_label: "set-reset-alarm-latch-il"
 description: "La lección set-reset-alarm-latch-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: S y R, y la línea que va al final
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-il. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Mantenga una falla en memoria con las instrucciones S y R y vea que, cuando la falla y el reconocimiento llegan juntos, la instrucción escrita al final decide cuál gana.
 

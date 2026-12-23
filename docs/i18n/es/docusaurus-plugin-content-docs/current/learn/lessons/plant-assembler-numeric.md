@@ -3,12 +3,14 @@ title: "Lo mismo con posiciones numéricas"
 sidebar_label: "plant-assembler-numeric"
 description: "La lección plant-assembler-numeric: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lo mismo con posiciones numéricas
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler-numeric. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Ordene a un ensamblador de dos ejes con consignas numéricas en centímetros y una tolerancia de posición, en lugar de finales de carrera.
 

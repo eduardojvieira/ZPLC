@@ -90,13 +90,15 @@ export interface OpenFilesState {
 /**
  * The open files after the entry at `from` (a file, or a folder and everything in it) moved to `to`: each affected
  * file keeps its content, its modified flag, its tab position and its breakpoints under its new path and identity.
- * `nodeAt` gives the node of the new tree at a path (the file's new handle); a file with none is dropped.
+ * `nodeAt` gives the node of the new tree at a path (the file's new handle). A file with none is dropped, unless it has
+ * unsaved text: that one always stays, with the handle `handleAt` makes for its new path.
  */
 export function remapOpenFiles(
   state: OpenFilesState,
   from: string,
   to: string,
   nodeAt: (path: string) => FileTreeNode | null,
+  handleAt: (path: string) => FileSystemFileHandle,
 ): OpenFilesState {
   const idMap = new Map<string, string | null>();
   const loadedFiles = new Map<string, ProjectFileWithHandle>();
@@ -106,14 +108,16 @@ export function remapOpenFiles(
       loadedFiles.set(id, file);
       continue;
     }
-    const node = nodeAt(newPath);
-    if (!node || node.type !== 'file') {
+    const found = nodeAt(newPath);
+    const handle = found?.type === 'file' ? found.handle : file.isModified ? handleAt(newPath) : null;
+    if (handle === null) {
       idMap.set(id, null);
       continue;
     }
     const newId = fileTreeFileId(newPath);
     idMap.set(id, newId);
-    loadedFiles.set(newId, { ...file, id: newId, name: node.name, path: newPath, parentPath: parentPath(newPath), handle: node.handle });
+    const name = newPath.slice(newPath.lastIndexOf('/') + 1);
+    loadedFiles.set(newId, { ...file, id: newId, name, path: newPath, parentPath: parentPath(newPath), handle });
   }
   const mapped = (id: string) => (idMap.has(id) ? idMap.get(id)! : id);
   const openTabs = state.openTabs.map(mapped).filter((id): id is string => id !== null);

@@ -3,12 +3,14 @@ title: "Verify my board"
 sidebar_label: "verify-my-board"
 description: "The lesson verify-my-board: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Verify my board
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/verify-my-board. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Check that your board is the one you chose, that it blinks an LED and that it reads a push button.
 

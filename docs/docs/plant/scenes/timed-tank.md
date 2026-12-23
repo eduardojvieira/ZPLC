@@ -3,12 +3,14 @@ title: 'Timed tank'
 sidebar_label: 'Timed tank'
 description: 'The scene timed-tank: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Timed tank
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/timed-tank. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/timed-tank.png (SR-18) */}
 
 Fill a tank for a set time with a timer, hold it, then drain it until the low level switch reports a low level. A press of the start button begins the cycle. The emergency stop closes both valves at any time and lights the red lamp.
 

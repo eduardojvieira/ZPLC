@@ -3,12 +3,14 @@ title: 'Height sorting with a chain transfer'
 sidebar_label: 'Height sorting with a chain transfer'
 description: 'The scene height-sorting-chain: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Height sorting with a chain transfer
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/height-sorting-chain. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/height-sorting-chain.png (SR-18) */}
 
 Sort boxes by height into three bins with two beam sensors at different heights and a chain transfer. The two beams tell short, medium and tall boxes apart; short boxes go straight on, and the chain transfer lifts medium and tall boxes and moves them sideways to one side or the other.
 

@@ -142,7 +142,10 @@ export const journeysU2R4: Journey[] = [
       await app.until('the match in main.st', async () => (await app.visible(match)) || undefined);
       await app.click(match, 'the match');
       await app.until('main.st open', async () => ((await activeTab(app)).includes('main.st') ? true : undefined));
-      await app.until('the editor', async () => (await app.visible(css('.monaco-editor .view-lines'))) || undefined);
+      // the editor is drawn some 20 to 40 ms before its cursor goes to the match (line 5 of main.st), and F12 asks about the cursor
+      await app.until('the cursor on the match', async () =>
+        app.eval<boolean>(`document.querySelector('.monaco-editor .active-line-number')?.textContent?.trim() === '5'`),
+      );
       await app.eval(`document.querySelector('.monaco-editor .native-edit-context, .monaco-editor textarea')?.focus()`);
       await pressF12(app, true);
       await app.until('the references of the project', async () => (await app.visible(css('[data-references-header]'))) || undefined);

@@ -3,12 +3,14 @@ title: "Enviar cada color a su cinta en diagrama de escalera"
 sidebar_label: "plant-colour-separation-ladder"
 description: "La lección plant-colour-separation-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enviar cada color a su cinta en diagrama de escalera
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-colour-separation-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a la cinta lateral y deje pasar las azules.
 

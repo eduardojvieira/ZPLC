@@ -3,12 +3,14 @@ title: "Ramas simultáneas: llenar y calentar a la vez"
 sidebar_label: "simultaneous-branches-sfc"
 description: "La lección simultaneous-branches-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ramas simultáneas: llenar y calentar a la vez
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/simultaneous-branches-sfc. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Inicie dos ramas a la vez, deje que cada una termine a su tiempo y únalas para que el mezclador arranque solo cuando ambas hayan terminado.
 

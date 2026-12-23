@@ -3,12 +3,14 @@ title: 'Two-axis assembly'
 sidebar_label: 'Two-axis assembly'
 description: 'The scene two-axis-assembly: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Two-axis assembly
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/two-axis-assembly. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/two-axis-assembly.png (SR-18) */}
 
 Put a lid on each base with a two-axis pick and place. Lids and bases arrive on two belts and wait at stop blades; the vacuum pad takes a lid and sets it down centred on a base, and the assembled base leaves on the exit belt.
 

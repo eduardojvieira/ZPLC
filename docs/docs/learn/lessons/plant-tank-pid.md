@@ -3,12 +3,14 @@ title: "Hold the level with PID"
 sidebar_label: "plant-tank-pid"
 description: "The lesson plant-tank-pid: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Hold the level with PID
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-tank-pid. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Hold the level of a tank at a set point with PID_Compact, keep it there when the drain opens, and tune the gains from what the level does.
 

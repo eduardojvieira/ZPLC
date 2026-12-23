@@ -3,12 +3,14 @@ title: "Types, arithmetic and comparison in Function Block Diagram: a total and 
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "The lesson types-arithmetic-comparison-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Types, arithmetic and comparison in Function Block Diagram: a total and three bands
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/types-arithmetic-comparison-fbd. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep a running total in an INT variable with ADD, SEL and R_TRIG blocks, and turn it into three BOOL results with comparison blocks.
 

@@ -3,12 +3,14 @@ title: "Analog scaling in Function Block Diagram: a high level alarm"
 sidebar_label: "analog-scaling-fbd"
 description: "The lesson analog-scaling-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Analog scaling in Function Block Diagram: a high level alarm
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/analog-scaling-fbd. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Edit a Function Block Diagram that scales raw analog counts from 0 to 4095 into a level in percent with MUL, DIV and LIMIT blocks, and lights HighLevel at 75 percent.
 

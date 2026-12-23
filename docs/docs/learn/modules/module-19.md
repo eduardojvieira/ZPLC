@@ -3,7 +3,7 @@ title: "Module 19: Build your own scenes: place parts, bind signals and run"
 sidebar_label: "Module 19"
 description: "The lessons of module 19 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 19: Build your own scenes: place parts, bind signals and run

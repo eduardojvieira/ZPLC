@@ -3,7 +3,7 @@ title: "Cableado: Tipos, aritmética y comparación: un total y tres rangos en E
 sidebar_label: "types-arithmetic-comparison"
 description: "Cómo cablear la lección types-arithmetic-comparison en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Tipos, aritmética y comparación: un total y tres rangos en ESP32-S3-DevKitC-1 (N8R8)

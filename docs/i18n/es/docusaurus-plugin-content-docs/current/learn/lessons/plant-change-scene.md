@@ -3,12 +3,14 @@ title: "Modificar una escena: alimentar la segunda línea"
 sidebar_label: "plant-change-scene"
 description: "La lección plant-change-scene: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modificar una escena: alimentar la segunda línea
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-change-scene. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbitra las dos líneas, hasta que las dos líneas entreguen sus cajas.
 

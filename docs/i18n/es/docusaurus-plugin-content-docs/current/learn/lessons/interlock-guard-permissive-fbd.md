@@ -3,12 +3,14 @@ title: "Enclavamientos y permisivos en diagrama de bloques de función: una prot
 sidebar_label: "interlock-guard-permissive-fbd"
 description: "La lección interlock-guard-permissive-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enclavamientos y permisivos en diagrama de bloques de función: una protección que detiene el motor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-fbd. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Haga que un motor funcione solo mientras su protección esté cerrada, de modo que una protección abierta lo detenga y Start no pueda volver a ponerlo en marcha, y compruébelo con la planta del motor y su realimentación de velocidad.
 

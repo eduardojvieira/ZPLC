@@ -3,12 +3,14 @@ title: "Cargar y descargar tres cajas"
 sidebar_label: "plant-counted-queue"
 description: "La lección plant-counted-queue: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cargar y descargar tres cajas
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-counted-queue. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.
 

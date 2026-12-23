@@ -3,12 +3,14 @@ title: 'Two-axis assembly, numeric'
 sidebar_label: 'Two-axis assembly, numeric'
 description: 'The scene two-axis-assembly-numeric: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Two-axis assembly, numeric
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/two-axis-assembly-numeric. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/two-axis-assembly-numeric.png (SR-18) */}
 
 The same task with the numeric variant: the program sets the X and Y positions of the pick and place in metres and reads its position back, instead of jogging to limit switches.
 

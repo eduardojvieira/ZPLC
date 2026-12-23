@@ -3,12 +3,14 @@ title: "The same with numeric positions"
 sidebar_label: "plant-assembler-numeric"
 description: "The lesson plant-assembler-numeric: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # The same with numeric positions
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-assembler-numeric. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Command a two-axis assembler with numeric setpoints in centimetres and a position tolerance instead of limit switches.
 

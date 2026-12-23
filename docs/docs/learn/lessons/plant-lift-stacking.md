@@ -3,12 +3,14 @@ title: "Gather items into a crate"
 sidebar_label: "plant-lift-stacking"
 description: "The lesson plant-lift-stacking: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Gather items into a crate
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-lift-stacking. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Bring a crate onto a lift, feed five workpieces into it one at a time and send it away full.
 

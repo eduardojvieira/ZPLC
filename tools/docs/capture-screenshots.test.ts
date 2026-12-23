@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 
+import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex';
 import {
   captureCommandOf,
   checkManifest,
@@ -16,6 +17,9 @@ import {
   pendingCaptures,
   pngSize,
   RECORDED_DIR,
+  sceneCaptureArguments,
+  sceneFile,
+  sceneFrame,
   staticPathOf,
   type Manifest,
   type RecordedImage,
@@ -253,9 +257,29 @@ describe('the capture commands', () => {
     expect(captureCommandOf('learn/lesson-checked-es.png')).toBe('bun run docs:screenshots -- --learn');
     expect(captureCommandOf('screens/learn-reading-en.png')).toBe('bun run docs:screenshots -- --screens');
     expect(captureCommandOf('screens/guide-watch.png')).toBe('bun run docs:screenshots -- --screens');
+    for (const { id } of SCENE_INDEX) expect(captureCommandOf(sceneFile(id))).toBe('bun run docs:screenshots -- --scenes');
+    expect(captureCommandOf('plant/scenes/no-such-scene.png')).toBeUndefined();
     for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
       expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
     expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
+  });
+});
+
+// SR-18: scripts/plant/capture.ts of the IDE package draws the scenes; this tool only calls it, once, and takes the frames it names.
+describe('the pictures of the scenes', () => {
+  it('are asked of the plant capture script in one size, mode and quality, for every shipped scene', () => {
+    const ids = SCENE_INDEX.map(({ id }) => id);
+    expect(sceneCaptureArguments('/scratch').join(' ')).toBe(
+      `scripts/plant/capture.ts --out /scratch --scenes ${ids.join(',')} --sizes 1280x720 --modes light --levels high --no-states`,
+    );
+    expect(sceneFrame('belt-to-sensor')).toBe('belt-to-sensor-1280x720-light-high.png');
+  });
+
+  it('fail the check when the manifest does not list them, as every other picture does', () => {
+    const stray = 'docs/static/img/plant/scenes/belt-to-sensor.png';
+    expect(checkManifest(manifest(), [], read, ['docs/static/img/tutorials/a.png', stray]).map((problem) => problem.where)).toEqual([
+      stray,
+    ]);
   });
 });
 

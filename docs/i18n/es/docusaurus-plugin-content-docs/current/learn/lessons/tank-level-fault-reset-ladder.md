@@ -3,12 +3,14 @@ title: "Nivel de tanque, fallas y reset en escalera: biestables y orden de los p
 sidebar_label: "tank-level-fault-reset-ladder"
 description: "La lección tank-level-fault-reset-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Nivel de tanque, fallas y reset en escalera: biestables y orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Controle la bomba de un tanque con una autorretención, conserve una falla en la alarma después de que su causa desaparezca y bórrela solo con un Reset nuevo, en un programa que sigue el nivel de la planta.
 

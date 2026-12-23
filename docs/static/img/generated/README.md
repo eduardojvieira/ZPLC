@@ -32,5 +32,18 @@ The tool returns 1376 x 768 for a 16:10 request and 1200 x 896 for 4:3; it does 
 | `boards-on-rail-light.avif`                             | Generic microcontroller boards of different sizes on one DIN rail, wired to one terminal block (the boards section of the landing) | `g5-boards-light.txt`                                           | Attempt 1. The background is a little darker than the page canvas, so the page shows it framed as a plate.                                                                                                                                                                                                                                     |
 | `boards-on-rail-dark.avif`                              | The same drawing in the dark colours                                                                                               | `g5-boards-dark.txt`, with the light image as reference         | Attempt 1                                                                                                                                                                                                                                                                                                                                      |
 
+## The tool for the next images
+
+Checked on 2026-12-22 with one test image, which is not in the repository (SR-12 of
+`specs/014-zplc-2-1-release-quality/site-redesign.md`):
+
+- `agy` 1.6.1, run as `agy -p --sandbox` in a scratch folder outside the repository, with no setting changed.
+- The answer it prints says that the model is not reported. The record of its image subagent names it: `gemini-nano-banana-3`
+  (`~/.gemini/antigravity-cli/conversations/<id>.db`, table `steps`, column `step_payload`).
+- The file is a JPEG of 1152 x 864 with no transparency, and it carries C2PA and SynthID marks. An image is shown at half its
+  native width or less.
+- The image subagent rewrites the prompt before it draws: the record of an image keeps both texts, the one we wrote and the one it
+  used (SR-14).
+
 To replace a file, generate it again from its prompt, review it against the rules of the image plan, convert it with the command
 above, and update this table.

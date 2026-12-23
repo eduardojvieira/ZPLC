@@ -3,12 +3,14 @@ title: "Del sensor A al sensor B"
 sidebar_label: "plant-latch-two-sensors"
 description: "La lección plant-latch-two-sensors: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Del sensor A al sensor B
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-latch-two-sensors. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.
 

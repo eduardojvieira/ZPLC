@@ -3,12 +3,14 @@ title: "Lista de instrucciones: una protección que detiene el motor"
 sidebar_label: "interlock-guard-permissive-il"
 description: "La lección interlock-guard-permissive-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: una protección que detiene el motor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-il. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Agregue un permisivo al arranque y la parada de un motor en lista de instrucciones para que el motor funcione solo mientras una protección está cerrada, y compruébelo con la planta del motor y su realimentación de velocidad.
 

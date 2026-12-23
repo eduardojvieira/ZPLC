@@ -3,12 +3,14 @@ title: "Write a function that keeps a setpoint in range"
 sidebar_label: "st-user-function"
 description: "The lesson st-user-function: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Write a function that keeps a setpoint in range
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-user-function. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Write a function of your own and call it for the two zones of an oven, so that each zone receives a setpoint inside its range.
 

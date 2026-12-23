@@ -3,12 +3,14 @@ title: "Variables, types and addresses in Ladder: memory bits, TIME values and t
 sidebar_label: "ld-variables-and-types"
 description: "The lesson ld-variables-and-types: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Variables, types and addresses in Ladder: memory bits, TIME values and the I/O map
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-variables-and-types. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep a request in a memory bit, store a duration in a TIME variable, and see which variables are wired to the machine through the I/O map.
 

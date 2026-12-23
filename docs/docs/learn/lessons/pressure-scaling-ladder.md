@@ -3,12 +3,14 @@ title: "Scaling a pressure transmitter in Ladder: a compressor between two limit
 sidebar_label: "pressure-scaling-ladder"
 description: "The lesson pressure-scaling-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Scaling a pressure transmitter in Ladder: a compressor between two limits
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pressure-scaling-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Draw every rung of an air tank from its declarations: scale a 4 to 20 mA pressure transmitter to tenths of a bar, run the compressor between 6.0 and 8.0 bar, and light a lamp below 3.5 bar.
 

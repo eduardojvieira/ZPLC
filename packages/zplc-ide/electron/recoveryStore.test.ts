@@ -95,6 +95,13 @@ describe('recovery store (IDE-006)', () => {
     await expect(readdir(join(userData, RECOVERY_DIRECTORY))).rejects.toThrow();
   });
 
+  test('holds the old and the new entry of a renamed folder with a hundred modified files', async () => {
+    const store = createRecoveryStore(await fixture());
+    for (const folder of ['old', 'new'])
+      for (let index = 0; index < 100; index++) await store.write(PROJECT, `${folder}/F${index}.st`, 'x');
+    expect(await store.list(PROJECT)).toHaveLength(200);
+  }, 60_000);
+
   test('refuses a new file once the project holds the most entries, but still updates a file it already holds', async () => {
     const store = createRecoveryStore(await fixture());
     for (let index = 0; index < RECOVERY_LIMITS.maxEntries; index++) await store.write(PROJECT, `src/F${index}.st`, 'x');

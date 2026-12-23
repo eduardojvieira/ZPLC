@@ -3,12 +3,14 @@ title: 'Búfer y liberación'
 sidebar_label: 'Búfer y liberación'
 description: 'La escena buffer-release: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Búfer y liberación
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/buffer-release. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/buffer-release.png (SR-18) */}
 
 Cargue cinco cajas en una cinta de almacén, retenga las cajas en un tope retráctil y libere una caja por cada pulsación del botón de liberación. La caja siguiente no debe seguir a la liberada.
 

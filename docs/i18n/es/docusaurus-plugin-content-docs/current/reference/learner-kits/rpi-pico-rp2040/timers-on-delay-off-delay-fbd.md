@@ -3,7 +3,7 @@ title: "Cableado: Temporizadores en diagrama de bloques de función: una luz con
 sidebar_label: "timers-on-delay-off-delay-fbd"
 description: "Cómo cablear la lección timers-on-delay-off-delay-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión en Raspberry Pi Pico (RP2040)

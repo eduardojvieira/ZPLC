@@ -3,12 +3,14 @@ title: "Conserve la lectura que tenía un motor cuando se disparó"
 sidebar_label: "st-structures"
 description: "La lección st-structures: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Conserve la lectura que tenía un motor cuando se disparó
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-structures. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Agrupe las lecturas de un motor en una estructura, entréguela a un bloque de función como un solo valor y conserve un registro de la lectura que tenía el motor cuando se disparó.
 

@@ -46,7 +46,9 @@ type Body = Record<string, unknown>;
 
 /** The physical boundary every surface of the server states, in the wording the owner approved (AGENTS.md rule 8, plan-aix §2.2). */
 export const MCP_BOUNDARY =
-  'Physical boundary (AGENTS.md rule 8): No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, ' +
+  'Physical boundary (AGENTS.md rule 8): this server operates only inside the workspace folder, the repository and user-data ' +
+  'folders you give it, and private host simulations it starts for you alone. In those private simulations you may set inputs and ' +
+  'step the program. No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, ' +
   'opens a serial port or shell, or enters plant I/O mode on hardware or on a session a person runs, and no tool attaches to a ' +
   "user's running Studio session.";
 
@@ -65,7 +67,7 @@ export const MCP_INSTRUCTIONS = [
   '4. Run it on the host simulator: scenario_run or tests_run, then trace_get or runtime_snapshot to see what happened. Read the ' +
     'failed checks of the result.',
   '5. Debug it when the trace does not show the cause: debug_session_start starts a private host simulation of the saved project, ' +
-    'for you alone. In those private simulations you may set inputs and step the program. Set inputs with debug_set_inputs, stop at ' +
+    'for you alone. Set inputs with debug_set_inputs, stop at ' +
     'a place of the program with debug_breakpoints, advance with debug_step, read values with debug_inspect, and end with ' +
     'debug_session_stop.',
   '6. When a tool does not answer as expected, call server_self_check.',
@@ -73,8 +75,8 @@ export const MCP_INSTRUCTIONS = [
   'Evidence: every tool result states evidenceLevel once (host-static, host-simulation, local-cross-build or repository-metadata). ' +
     'A host simulation is never evidence of hardware or HIL.',
   '',
-  `${MCP_BOUNDARY} When the user asks for one of these, say so in plain words and say who does it: ` +
-    'a person deploys, forces and changes RUN/STOP in ZPLC Studio, and flashes a board outside Studio, with the steps of that board. ' +
+  `${MCP_BOUNDARY} If the user asks for any of these, refuse in plain words and tell them to perform that step themselves: in ` +
+    "ZPLC Studio, or with the board's own tool for flashing. " +
     'A person also opens any serial port or shell.',
 ].join('\n');
 

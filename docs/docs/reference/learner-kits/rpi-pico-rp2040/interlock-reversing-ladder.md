@@ -3,7 +3,7 @@ title: "Wiring: Interlocks in Ladder: a reversing motor on Raspberry Pi Pico (RP
 sidebar_label: "interlock-reversing-ladder"
 description: "How to wire the lesson interlock-reversing-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Interlocks in Ladder: a reversing motor on Raspberry Pi Pico (RP2040)

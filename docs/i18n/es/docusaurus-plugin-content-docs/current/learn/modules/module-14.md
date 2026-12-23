@@ -3,7 +3,7 @@ title: "Módulo 14: Control de flujo: máquinas de estados y fusión de dos lín
 sidebar_label: "Módulo 14"
 description: "Las lecciones del módulo 14 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 14: Control de flujo: máquinas de estados y fusión de dos líneas

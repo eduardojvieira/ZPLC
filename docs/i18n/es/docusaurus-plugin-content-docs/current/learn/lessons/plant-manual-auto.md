@@ -3,12 +3,14 @@ title: "Modos manual y automático"
 sidebar_label: "plant-manual-auto"
 description: "La lección plant-manual-auto: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modos manual y automático
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-manual-auto. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.
 

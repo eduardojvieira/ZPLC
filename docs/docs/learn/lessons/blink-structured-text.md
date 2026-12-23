@@ -3,12 +3,14 @@ title: "Write a blinker in Structured Text"
 sidebar_label: "blink-structured-text"
 description: "The lesson blink-structured-text: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Write a blinker in Structured Text
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/blink-structured-text. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Build a blinker from a TON timer and a memory variable, and make it run only while an enable input is on.
 

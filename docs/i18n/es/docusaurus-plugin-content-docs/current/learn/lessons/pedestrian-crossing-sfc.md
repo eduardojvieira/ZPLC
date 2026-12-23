@@ -3,12 +3,14 @@ title: "Cruce peatonal como diagrama funcional secuencial"
 sidebar_label: "pedestrian-crossing-sfc"
 description: "La lección pedestrian-crossing-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cruce peatonal como diagrama funcional secuencial
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pedestrian-crossing-sfc. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Dibuje el cruce peatonal como un diagrama funcional secuencial con un paso por fase, y compruebe que WALK se muestra solo mientras los vehículos están en rojo.
 

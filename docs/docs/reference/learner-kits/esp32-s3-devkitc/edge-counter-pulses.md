@@ -3,7 +3,7 @@ title: "Wiring: Edges and pulse counter on ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "edge-counter-pulses"
 description: "How to wire the lesson edge-counter-pulses on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Edges and pulse counter on ESP32-S3-DevKitC-1 (N8R8)

@@ -5,14 +5,17 @@
 //
 // The source is packages/zplc-ide/plant-scenes/<id>/: scene.json (the parts), plant-map.json (the signals), scenario.json (what is
 // checked) and text.json (the name, the goal and what the scene teaches, in both languages), plus the lesson index for the lessons
-// that use a scene. Nothing here states a frame rate, a latency or a board: no evidence file backs one for a scene (CRS-013).
+// that use a scene, and docs/static/img/manifest.json for the picture of each scene (`bun run docs:screenshots -- --scenes`; a
+// marker stands in its place until it is taken). Nothing here states a frame rate, a latency or a board: no evidence file backs one for a
+// scene (CRS-013).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
+import { MANIFEST, sceneFile } from './capture-screenshots';
 import { PARTS } from './plant-parts-reference';
-import { code, outputsOf, prose, runGenerator, table, type L10n, type Lang, type ReferencePage } from './reference-lib';
+import { ROOT, code, outputsOf, prose, runGenerator, table, type L10n, type Lang, type ReferencePage } from './reference-lib';
 
 export const GENERATOR = 'tools/docs/generate_scene_pages.ts';
 const SCENES = new URL('../../packages/zplc-ide/plant-scenes/', import.meta.url).pathname;
@@ -147,10 +150,29 @@ const condition = (e: Expectation) =>
     .map(([key, value]) => code(`${key} = ${JSON.stringify(value)}`))
     .join(', ');
 
-export function sceneBody(scene: Scene, lang: Lang): string {
+/** The files that the capture manifest lists. */
+const capturedFiles = (): Set<string> =>
+  new Set((JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as { images: { file: string }[] }).images.map((image) => image.file));
+
+/**
+ * What a scene page opens with (SR-18): the picture of the scene, one file for both languages, or its marker while the capture is
+ * pending. Both are whole lines of the form that tools/ci/release/check-cut.ts lets the docs commit of the cut swap.
+ */
+function picture(scene: Scene, lang: Lang, captured: ReadonlySet<string>): string {
+  const file = sceneFile(scene.id);
+  if (!captured.has(file)) return `{/* capture-pending: ${file} (SR-18) */}`;
+  const alt: L10n = {
+    en: `The scene "${scene.text.en.name}" in the 3D view of the plant`,
+    es: `La escena "${scene.text.es.name}" en la vista 3D de la planta`,
+  };
+  return `![${prose(alt[lang])}](/img/${file})`;
+}
+
+function sceneBody(scene: Scene, lang: Lang, captured: ReadonlySet<string>): string {
   const lessons = LESSON_INDEX.lessons.filter((lesson) => lesson.scene === scene.id);
   const text = scene.text[lang];
   return [
+    picture(scene, lang, captured),
     prose(text.goal),
     `## ${T.teaches[lang]}`,
     prose(text.teaches),
@@ -206,7 +228,7 @@ function indexBody(scenes: Scene[], lang: Lang): string {
   ].join('\n\n');
 }
 
-export function pagesFor(scenes: Scene[]): ReferencePage[] {
+export function pagesFor(scenes: Scene[], captured: ReadonlySet<string> = capturedFiles()): ReferencePage[] {
   return [
     {
       path: 'plant/scenes.md',
@@ -226,7 +248,7 @@ export function pagesFor(scenes: Scene[]): ReferencePage[] {
         en: `The scene ${scene.id}: its goal, parts, signals and what its scenario checks, generated from its files.`,
         es: `La escena ${scene.id}: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.`,
       },
-      body: (lang) => sceneBody(scene, lang),
+      body: (lang) => sceneBody(scene, lang, captured),
     })),
   ];
 }
@@ -239,14 +261,14 @@ const singleQuoted = (content: string) =>
     (_, key, value) => `${key}: '${JSON.parse(`"${value}"`).replace(/'/g, "''")}'`,
   );
 
-export const outputsFor = (scenes: Scene[]) =>
-  outputsOf(GENERATOR, pagesFor(scenes)).map((output) => ({
+export const outputsFor = (scenes: Scene[], captured?: ReadonlySet<string>) =>
+  outputsOf(GENERATOR, pagesFor(scenes, captured)).map((output) => ({
     ...output,
-    // The scene pages are reached from the index page, like the course pages from the outline, so the sidebar does not list them.
+    // The scene pages are reached from the index page, like the course pages from the outline, and show the sidebar as they do.
     content: singleQuoted(
       output.content.replace(
         'tags: [reference, generated]',
-        `tags: [plant, scenes, generated]${output.file.includes('/scenes/') ? '\nunlisted: true' : ''}`,
+        `tags: [plant, scenes, generated]${output.file.includes('/scenes/') ? '\ndisplayed_sidebar: docsSidebar' : ''}`,
       ),
     ),
   }));

@@ -3,12 +3,14 @@ title: "Command, feedback, and speed"
 sidebar_label: "motor-plant-feedback"
 description: "The lesson motor-plant-feedback: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Command, feedback, and speed
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/motor-plant-feedback. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Separate a motor command from the run confirmation using the Motor Plant.
 

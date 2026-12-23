@@ -3,7 +3,7 @@ title: "Wiring: Counting pulses in Ladder: a CTU counts the edges itself on ESP3
 sidebar_label: "edge-counter-pulses-ladder"
 description: "How to wire the lesson edge-counter-pulses-ladder on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Counting pulses in Ladder: a CTU counts the edges itself on ESP32-S3-DevKitC-1 (N8R8)

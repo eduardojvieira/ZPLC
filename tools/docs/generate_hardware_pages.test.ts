@@ -7,7 +7,7 @@ import { BOARDS, HARDWARE_LESSONS, KIT, KIT_PAGES, WIRING_PAGES, outputs } from 
 import { ROOT } from './reference-lib';
 
 describe('LRN-035 the kit page of each learner board, generated from boards.json and kit.json', () => {
-  it('has a kit page for each learner board, in the sidebar, and a wiring page per hardware lesson and board, unlisted', () => {
+  it('has a kit page for each learner board, in the sidebar, and a wiring page per hardware lesson and board, beside it (SR-07)', () => {
     expect(KIT_PAGES.map((page) => page.path)).toEqual([
       'reference/learner-kits/rpi-pico-rp2040.md',
       'reference/learner-kits/esp32-s3-devkitc.md',
@@ -17,10 +17,11 @@ describe('LRN-035 the kit page of each learner board, generated from boards.json
     const sidebar = readFileSync(`${ROOT}docs/sidebars.js`, 'utf8');
     for (const page of KIT_PAGES) expect(sidebar).toContain(`'${page.path.replace(/\.md$/, '')}'`);
     for (const output of outputs().filter((entry) => entry.file.includes('/learner-kits/') && entry.file.endsWith('.md'))) {
-      expect({ file: output.file, unlisted: output.content.includes('unlisted: true') }).toEqual({
+      expect({ file: output.file, outside: output.content.includes('\ndisplayed_sidebar: docsSidebar\n') }).toEqual({
         file: output.file,
-        unlisted: /learner-kits\/[^/]+\/[^/]+\.md$/.test(output.file),
+        outside: /learner-kits\/[^/]+\/[^/]+\.md$/.test(output.file),
       });
+      expect(output.content).not.toContain('unlisted');
     }
   });
 

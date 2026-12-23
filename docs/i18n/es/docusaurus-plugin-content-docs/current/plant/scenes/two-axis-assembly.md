@@ -3,12 +3,14 @@ title: 'Ensamble de dos ejes'
 sidebar_label: 'Ensamble de dos ejes'
 description: 'La escena two-axis-assembly: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamble de dos ejes
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/two-axis-assembly. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/two-axis-assembly.png (SR-18) */}
 
 Ponga una tapa sobre cada base con un manipulador de dos ejes. Las tapas y las bases llegan por dos cintas y esperan en topes retráctiles; la ventosa toma una tapa y la deja centrada sobre una base, y la base armada sale por la cinta de salida.
 

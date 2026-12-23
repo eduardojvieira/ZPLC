@@ -3,12 +3,14 @@ title: "Enviar cada color a su cinta"
 sidebar_label: "plant-colour-separation"
 description: "La lección plant-colour-separation: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Enviar cada color a su cinta
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-colour-separation. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a la cinta lateral y deje pasar las azules.
 

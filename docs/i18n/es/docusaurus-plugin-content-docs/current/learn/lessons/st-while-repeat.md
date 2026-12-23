@@ -3,12 +3,14 @@ title: "Encontrar el primer hueco libre con WHILE y REPEAT"
 sidebar_label: "st-while-repeat"
 description: "La lección st-while-repeat: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Encontrar el primer hueco libre con WHILE y REPEAT
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-while-repeat. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Encuentre el primer hueco libre de una estantería con un bucle que siempre termina dentro de un ciclo de escaneo, también cuando todos los huecos están ocupados, y muéstrelo en seis lámparas.
 

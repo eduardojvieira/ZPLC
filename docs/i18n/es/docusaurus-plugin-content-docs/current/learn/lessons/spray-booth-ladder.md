@@ -3,12 +3,14 @@ title: "Tres bloques para una cabina de pintura en escalera"
 sidebar_label: "spray-booth-ladder"
 description: "La lección spray-booth-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tres bloques para una cabina de pintura en escalera
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/spray-booth-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Maneje el ventilador y la válvula de pintura de una cabina de pintura con el biestable, el temporizador de purga y el temporizador de marcha posterior que declara su programa, cableando cada bloque a partir de su declaración.
 

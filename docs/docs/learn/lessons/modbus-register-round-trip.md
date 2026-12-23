@@ -3,12 +3,14 @@ title: "Modbus TCP: write a register and read it back"
 sidebar_label: "modbus-register-round-trip"
 description: "The lesson modbus-register-round-trip: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus TCP: write a register and read it back
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/modbus-register-round-trip. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Write one holding register through a Modbus TCP block, read it back once the write is done, and report whether the value that came back is the one you sent.
 

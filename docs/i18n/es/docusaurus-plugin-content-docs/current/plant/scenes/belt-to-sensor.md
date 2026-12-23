@@ -3,12 +3,14 @@ title: 'Cinta hasta un sensor'
 sidebar_label: 'Cinta hasta un sensor'
 description: 'La escena belt-to-sensor: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cinta hasta un sensor
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-sensor. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/belt-to-sensor.png (SR-18) */}
 
 Arranque la cinta y envíe una caja. La cinta se detiene cuando el sensor lejano ve la caja.
 

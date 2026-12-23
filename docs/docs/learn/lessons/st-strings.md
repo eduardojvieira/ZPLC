@@ -3,12 +3,14 @@ title: "Build an alarm text and check that it fits"
 sidebar_label: "st-strings"
 description: "The lesson st-strings: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Build an alarm text and check that it fits
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-strings. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Build the text of an alarm from a name and a number with CONCAT, and say with LEN whether the text fits the line of a panel.
 

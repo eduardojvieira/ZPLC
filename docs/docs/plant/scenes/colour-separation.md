@@ -3,12 +3,14 @@ title: 'Colour separation'
 sidebar_label: 'Colour separation'
 description: 'The scene colour-separation: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Colour separation
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/colour-separation. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/colour-separation.png (SR-18) */}
 
 Sort red and blue workpieces with a colour sensor. Each workpiece waits at a stop blade while the colour sensor reads it; a pusher sends red ones to a side belt and blue ones go straight on.
 

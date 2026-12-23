@@ -3,7 +3,7 @@ title: "Cableado: Oscilador TON y realimentación de salida en ESP32-S3-DevKitC-
 sidebar_label: "blinky-ladder-timer-feedback"
 description: "Cómo cablear la lección blinky-ladder-timer-feedback en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Oscilador TON y realimentación de salida en ESP32-S3-DevKitC-1 (N8R8)

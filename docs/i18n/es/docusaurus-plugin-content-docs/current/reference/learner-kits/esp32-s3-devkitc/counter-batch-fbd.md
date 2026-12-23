@@ -3,7 +3,7 @@ title: "Cableado: Contadores en diagrama de bloques de función: contar piezas h
 sidebar_label: "counter-batch-fbd"
 description: "Cómo cablear la lección counter-batch-fbd en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Contadores en diagrama de bloques de función: contar piezas hasta completar un lote en ESP32-S3-DevKitC-1 (N8R8)

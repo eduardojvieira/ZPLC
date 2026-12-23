@@ -3,12 +3,14 @@ title: "One logic in five languages: a gate that holds itself open"
 sidebar_label: "one-logic-five-languages"
 description: "The lesson one-logic-five-languages: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # One logic in five languages: a gate that holds itself open
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/one-logic-five-languages. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Fix a Structured Text program so that a gate holds itself open and closes on command, then read the same logic in Instruction List, Ladder, Function Block Diagram and Sequential Function Chart, and see that one scenario grades all five.
 

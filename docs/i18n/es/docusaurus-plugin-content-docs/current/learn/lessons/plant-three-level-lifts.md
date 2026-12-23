@@ -3,12 +3,14 @@ title: "Mover cajas entre tres niveles"
 sidebar_label: "plant-three-level-lifts"
 description: "La lección plant-three-level-lifts: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Mover cajas entre tres niveles
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-three-level-lifts. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Haga que dos elevadores trabajen a la vez, cada uno en su propio ciclo, y se encuentren solo en la cinta que hay entre ellos.
 

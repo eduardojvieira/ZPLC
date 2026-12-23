@@ -3,7 +3,7 @@ title: "Módulo 7: Estructura de programas: funciones, bloques de función, estr
 sidebar_label: "Módulo 7"
 description: "Las lecciones del módulo 7 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 7: Estructura de programas: funciones, bloques de función, estructuras, arreglos y tareas

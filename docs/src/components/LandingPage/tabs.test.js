@@ -1,4 +1,4 @@
-// bun test docs/src/components/LandingPage
+// bun test ./docs/src
 import { describe, expect, it } from 'bun:test';
 
 import { nextTab } from './tabs';

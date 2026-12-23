@@ -3,12 +3,14 @@ title: "Pedestrian crossing and safe states"
 sidebar_label: "pedestrian-crossing-states"
 description: "The lesson pedestrian-crossing-states: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Pedestrian crossing and safe states
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/pedestrian-crossing-states. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Walk through pedestrian-crossing states with mutually consistent vehicle and pedestrian outputs.
 

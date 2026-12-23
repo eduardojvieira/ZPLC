@@ -83,6 +83,10 @@ export const moduleTextEn = {
   'store.createdFile': 'Created: {name}',
   'store.saveFileFailed': 'Failed to save {name}: {message}',
   'store.savedFile': 'Saved: {name}',
+  'store.nameOpenUnsaved': '{name} is open with unsaved changes under that name. Save or close it first.',
+  'store.renameProjectChanged': 'Another project was opened before the file was renamed or moved. Nothing was changed.',
+  'store.renameKeptText':
+    'The renamed or moved file is now at {path} on the disk. The unsaved text that was open under that name is kept in {other}, which is not on the disk until you save it.',
   'store.saveConfigFailed': 'Failed to save config: {message}',
   'store.savedConfig': 'Saved zplc.json',
   'store.writeDenied': 'Write permission denied. Please grant access to save.',
@@ -405,6 +409,10 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'store.createdFile': 'Creado: {name}',
   'store.saveFileFailed': 'No se pudo guardar {name}: {message}',
   'store.savedFile': 'Guardado: {name}',
+  'store.nameOpenUnsaved': '{name} está abierto con cambios sin guardar bajo ese nombre. Guárdelo o ciérrelo primero.',
+  'store.renameProjectChanged': 'Se abrió otro proyecto antes de renombrar o mover el archivo. No se modificó nada.',
+  'store.renameKeptText':
+    'El archivo renombrado o movido está ahora en {path} en el disco. El texto sin guardar que estaba abierto con ese nombre se conserva en {other}, que no está en el disco hasta que lo guarde.',
   'store.saveConfigFailed': 'No se pudo guardar la configuración: {message}',
   'store.savedConfig': 'Se guardó zplc.json',
   'store.writeDenied': 'Se denegó el permiso de escritura. Conceda acceso para guardar.',

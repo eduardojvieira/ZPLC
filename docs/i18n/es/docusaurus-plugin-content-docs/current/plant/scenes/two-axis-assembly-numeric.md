@@ -3,12 +3,14 @@ title: 'Ensamble de dos ejes, numérico'
 sidebar_label: 'Ensamble de dos ejes, numérico'
 description: 'La escena two-axis-assembly-numeric: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ensamble de dos ejes, numérico
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/two-axis-assembly-numeric. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/two-axis-assembly-numeric.png (SR-18) */}
 
 La misma tarea con la variante numérica: el programa fija las posiciones X e Y del manipulador en metros y lee su posición, en lugar de moverlo hasta los finales de carrera.
 

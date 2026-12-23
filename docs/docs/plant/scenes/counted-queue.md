@@ -3,12 +3,14 @@ title: 'Counted queue'
 sidebar_label: 'Counted queue'
 description: 'The scene counted-queue: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Counted queue
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/counted-queue. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/counted-queue.png (SR-18) */}
 
 Send three boxes one after another and stop when three have left the belt. Each next box goes out when the previous one has left the emitter. A counter keeps the total.
 

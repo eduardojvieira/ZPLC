@@ -3,12 +3,14 @@ title: "Series and parallel: AND and OR with contacts"
 sidebar_label: "ld-series-parallel"
 description: "The lesson ld-series-parallel: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Series and parallel: AND and OR with contacts
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-series-parallel. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Combine contacts in series for AND and in parallel for OR, read a truth table, and finish a program with a horn that sounds when either of two conditions is true.
 

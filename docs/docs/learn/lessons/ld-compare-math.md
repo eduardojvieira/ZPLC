@@ -3,12 +3,14 @@ title: "Comparison and math boxes in Ladder: a tank alarm and a safe division"
 sidebar_label: "ld-compare-math"
 description: "The lesson ld-compare-math: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Comparison and math boxes in Ladder: a tank alarm and a safe division
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-compare-math. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Use comparison boxes as conditions and math boxes as calculations in Ladder, and guard a division so that a zero divisor can never reach it.
 
