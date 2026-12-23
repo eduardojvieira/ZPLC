@@ -83,7 +83,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de
   observación, y Buscar lee también los diagramas.
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
-  los mismos forzados que la tabla de observación.
+  los mismos forzados que la tabla de observación. Con un valor forzado, la lista de observación se puede desplazar hasta su
+  fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla.
 
 ### La planta
 
@@ -94,9 +95,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
   el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
-  repetición del laboratorio se divide en columnas según el ancho de su panel, un veredicto de prueba pone su indicador
-  de límite debajo de la frase cuando no caben juntos, y los tipos de puerto y la pista de un monitor de bloque de
-  función se leen con contraste suficiente.
+  repetición del laboratorio se divide en columnas según el ancho de su panel, y los tipos de puerto y la pista de
+  un monitor de bloque de función se leen con contraste suficiente.
 - Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
   `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
 
@@ -128,6 +128,10 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
   tareas.
+- Renombrar o mover un archivo con cambios sin guardar, o una carpeta que contiene uno, ya no lo cierra ni pierde esos cambios.
+  En 2.0 podía ocurrir cuando el explorador leía el proyecto en ese mismo momento.
+- Abrir una declaración, un problema o un resultado de búsqueda justo después de escribir un archivo del proyecto lleva a su
+  lugar. Antes, el archivo podía abrirse con el cursor en la línea 1.
 - **Preferencias** es un documento propio, que se abre con o sin un proyecto.
 - Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
 - La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
@@ -182,6 +186,11 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   rechaza con los modos que se deben usar en su lugar, y un archivo de traza de más de 16 MiB se rechaza antes de leerlo.
 - Cada respuesta que lleva `execution` lleva también `audit`, y un escenario, una señal o un modo equivocado se responde
   con los valores válidos.
+- El servidor MCP atiende también a los clientes de las revisiones de 2025 del protocolo, que empiezan con `initialize`; 2.0
+  los rechazaba.
+- Cuando el proveedor de IA rechaza una solicitud, ZPLC dice por qué: la clave, un modelo que no conoce, un límite de
+  solicitudes, un error del proveedor o una red que no llega a él. Un proveedor en su propia computadora no necesita clave.
+- En macOS, ZPLC ya no abre el llavero del sistema al iniciar, salvo que haya un proveedor de IA activado.
 
 ## Pasar desde 2.0
 
@@ -241,6 +250,8 @@ lazo) o manual.
   queda para 2.2. Tampoco avisa cuando el enlace es demasiado lento para el pulso más corto de la escena. El tiempo de
   respuesta de la planta se muestra en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
   enunciado de un límite, no una medición: no se midió ninguna placa.
+- **Buscar todas las referencias** no lee el mapa de la planta (`plant-map.json`): enumera los usos en los cinco lenguajes, el
+  mapeo de E/S, la tabla de observación y los escenarios. Queda para 2.2. Evidencia: host (leído en el código).
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
   medición.

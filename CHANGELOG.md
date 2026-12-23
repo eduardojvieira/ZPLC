@@ -27,7 +27,8 @@ and version when the release is cut (see `RELEASING.md`).
 - **A simulated plant.** Your program can run against a model of a small machine, in a 3D view that opens as a document
   beside it: 21 scenes, from one belt and one sensor to a warehouse with a stacker crane, made of belts, sensors, buttons,
   lamps, a tank, manipulators and stations. The plant and the program advance on one clock. The four plants of 2.0 (motor,
-  conveyor, tank and pedestrian crossing) keep their schematic.
+  conveyor, tank and pedestrian crossing) keep their schematic. The quality of the 3D view is a preference: **Automatic**
+  measures your computer and chooses, and **Low** serves one with little graphics power.
 - With a plant, Run after Stop starts a new run of the program with the values its variables had, `RETAIN` and the others
   alike, as on a board, while the plant goes on from where it stood; a notice offers **Reset plant** when the scene is not
   in its initial state. Run after a fault starts with a Reset, which returns the `RETAIN` variables to their declared
@@ -40,8 +41,7 @@ and version when the release is cut (see `RELEASING.md`).
 - **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
   firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
   response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
-  plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a
-  physical board is pending its bench record, and on Windows and macOS it is not measured.
+  plant change and closing ZPLC. No physical board has proven it yet: see the known limits.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
   modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
@@ -145,6 +145,12 @@ and version when the release is cut (see `RELEASING.md`).
   values. The 2.0 fields keep their shape and values.
 - The Assistant opens with its context attached from a problem, a failed test, a lesson or a selection, remembers the last
   three exchanges, turns the places its answer names into links, and has a **Test connection** button for its provider.
+- When the AI provider refuses a request, ZPLC says why: the key, a model it does not know, a limit of requests, an error of
+  the provider or a network that does not reach it. A provider on your own computer needs no key.
+- In a lesson, the Assistant is told to give a hint first and a solution only when you ask for it plainly, and never while
+  the classroom setting hides solutions.
+- The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`. 2.0 refused every
+  revision but 2026-07-28, so those clients could not connect.
 - Releasing a forced variable no longer leaves a stale force. Editing in the Watch table a value forced from the Live I/O
   panel added a second record, which stayed after the release and showed the variable as forced; on a board, two names of
   one address could do the same, and releasing the stale row marked every force unconfirmed. The Watch table and the Live
@@ -177,12 +183,10 @@ and version when the release is cut (see `RELEASING.md`).
   close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
 - A button label wider than its place wraps instead of running out of its panel, such as **Check declared interlocks** in
   Tests or **Fit to view** and **Add rung** in a narrow Ladder editor, which moves them under the program name.
-- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the names of the plant
-  schematic no longer cover each other, the **Live I/O** rows stack one cell per line, each led by its column name, the
-  replay of a run shows the whole name of its scenario, and the boundary badge of a test verdict goes below its sentence.
+- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
+  one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
 - A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
-- A sidebar shown again after it was hidden opens at the width it had, not at its minimum. With reduced motion set in the
-  system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
+- With reduced motion set in the system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
 - Drop-downs take exactly the control height of the chosen density.
 - The Watch addresses are readable in the light theme, a deploy mismatch in the dark theme, and the port types and the hint
   of a function-block monitor have enough contrast.

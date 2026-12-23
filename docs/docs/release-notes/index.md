@@ -79,7 +79,8 @@ repository.
 - **Find all references** and **Go to definition** work across the five languages, the I/O mapping and the Watch table, and
   Search reads the diagrams too.
 - Releasing a forced variable no longer leaves a stale force in the Watch table, and the Live I/O panel shows the same
-  forces as the Watch table.
+  forces as the Watch table. With a value forced, the **Watch** list can be scrolled to its row, and the message of a value
+  that could not be written stays on screen.
 
 ### The plant
 
@@ -88,8 +89,7 @@ repository.
 - **Undo** and **Redo** of the Edit menu act on the scene you are editing, a binding of the plant map included.
 - In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
   **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
-  a test verdict puts its boundary badge below the sentence when both do not fit, and the port types and the hint of a
-  function-block monitor read with enough contrast.
+  and the port types and the hint of a function-block monitor read with enough contrast.
 - A screen reader names each control of the Live I/O faceplate by the full path of its input, such as `Mixer.Big`, so
   inputs with the same name in two programs can be told apart.
 
@@ -119,6 +119,10 @@ repository.
 - **Go back** and **Go forward** return to the places you visited (`Alt+Left` and `Alt+Right`; `Ctrl+-` and
   `Ctrl+Shift+-` on macOS), the editor area can be split in two groups, and the navigator creates programs, blocks and
   tasks.
+- Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. In 2.0 that
+  could happen when the Explorer was reading the project at the same moment.
+- Opening a declaration, a problem or a search result just after a file of the project was written goes to its place. Before,
+  the file could open with the cursor on line 1.
 - **Preferences** is a document of its own, open with or without a project.
 - A change made outside ZPLC to `zplc.json`, a scenario or a plant file is picked up without a restart.
 - The command palette keeps what you type when a file finishes opening behind it, and also finds files, PLC objects, I/O
@@ -166,6 +170,10 @@ repository.
   the modes to use instead, and a trace file over 16 MiB is refused before it is read.
 - Every reply that carries `execution` also carries `audit`, and a wrong scenario, signal or mode is answered with the
   valid values.
+- The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`; 2.0 refused them.
+- When the AI provider refuses a request, ZPLC says why: the key, a model it does not know, a limit of requests, an error of
+  the provider or a network that does not reach it. A provider on your own computer needs no key.
+- On macOS, ZPLC no longer opens the system keychain when it starts, unless an AI provider is enabled.
 
 ## Moving from 2.0
 
@@ -222,6 +230,8 @@ manual.
   2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
   in the status bar. See [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). This is a statement of a limit, not a
   measurement: no board was measured.
+- **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
+  mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
