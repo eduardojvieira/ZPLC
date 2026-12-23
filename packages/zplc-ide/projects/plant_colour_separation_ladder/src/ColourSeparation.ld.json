@@ -173,7 +173,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Settle time: the workpiece must lie still against the blade for a moment before its colour is read.",
+      "comment": "Settle time: the workpiece lies still before its colour is read.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -245,7 +245,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "Clear time: a blue workpiece has gone by when the beam has been free for a while.",
+      "comment": "Clear time: the beam has been free for a while, so the blue one has gone.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

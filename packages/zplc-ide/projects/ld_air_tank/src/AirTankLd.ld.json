@@ -118,7 +118,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Stand-in for the air tank: while the compressor runs, the transmitter reads 32 counts more on each scan."
+      "comment": "Stand-in for the tank: 32 counts more per scan while the compressor runs."
     },
     {
       "id": "rung_2",
@@ -180,7 +180,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Stand-in for the air tank: while the compressor is stopped, the air in use takes 16 counts away on each scan."
+      "comment": "Stand-in for the tank: 16 counts less per scan while the compressor rests."
     },
     {
       "id": "rung_3",
@@ -252,7 +252,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Counts to tenths of a bar: take the live zero away, multiply by the span of the result, then divide by the span of the counts."
+      "comment": "Counts to tenths of a bar: take the zero away, multiply, then divide."
     },
     {
       "id": "rung_4",

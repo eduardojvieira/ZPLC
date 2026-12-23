@@ -484,6 +484,18 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
   });
 
+  it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const failure = { code: 'UNSUPPORTED_ARGUMENT_TYPE', message, path: 'src/main.st', line: 3, column: 2 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toStartWith('src/main.st:3: la cantidad N de SHL debe ser un entero');
+    expect(useIDEStore.getState().compilerMessages.map((each) => each.message)).toEqual([message]);
+  });
+
   it('FLW-004 no refusal is written to Output alone', async () => {
     withBoard();
     const { controller, calls } = simulatorController();

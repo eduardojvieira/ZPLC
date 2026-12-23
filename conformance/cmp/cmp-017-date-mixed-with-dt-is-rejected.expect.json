@@ -1,0 +1,9 @@
+{
+  "requirement": "CMP-017",
+  "title": "a DATE compared or combined with a DT is rejected",
+  "note": "a DATE counts seconds and a DT milliseconds: before the check, 2024-01-02 compared as earlier than 2024-01-01 00:00",
+  "build": "fails",
+  "lines": [7, 8],
+  "codes": ["TYPE_MISMATCH", "TYPE_MISMATCH"],
+  "messageIncludes": ["cannot mix a DATE with a DT", "up to 49 days"]
+}

@@ -67,6 +67,20 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   `16#FFFFFFFE`, donde 2.0 daba 0.
 - Un literal de 64 bits con tipo (`LWORD#`, `ULINT#`, `LINT#`) compila como entrada de `SHL`, `SHR`, `ROL`, `ROR`, `ABS`,
   `NEG` y de las conversiones de 64 bits.
+- La compilación rechaza `+` y `-` con un `DATE`, y un `DATE` comparado o combinado con un `TIME`, un `TOD` o un `DT`.
+  Antes, la mayoría de estos daba un valor equivocado: un día era 86400 ms. Unos pocos eran correctos, y
+  [Pasar desde 2.0](#pasar-desde-20) indica qué escribir en su lugar.
+- Con la aplicación en español, los mensajes de estos rechazos también están en español. Los demás mensajes del compilador
+  siguen en inglés.
+- La compilación rechaza `SHL`, `SHR`, `ROL` y `ROR` de un `REAL`, un `LREAL` o un `BOOL`, y una cantidad que no sea
+  entera. Antes, el resultado era incorrecto.
+- Una cantidad de 64 bits desplaza y rota correctamente un valor de 32 bits o menos.
+
+### Lista de instrucciones y placas
+
+- La lista de instrucciones acepta `a: INT;` sin espacio antes de los dos puntos, un texto como valor inicial y números
+  negativos.
+- La Arduino Opta muestra los ajustes de Ethernet y no los de Wi-Fi: su firmware no tiene Wi-Fi.
 
 ### Ejecución y depuración
 
@@ -206,7 +220,20 @@ archivos del proyecto.
    compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
    `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
    nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método. Un
-   `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`.
+   `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`. Un proyecto que usa `+` o `-` con un
+   `DATE`, o que mezcla un `DATE` con un `TIME`, un `TOD` o un `DT`, deja de compilar:
+   - Para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`. Reemplaza a
+     `TIME_TO_DINT(d - e) / 86400`, que era correcta en 2.0, y vale para fechas separadas por hasta 24855 días (68 años).
+   - Para el día siguiente escriba `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. Reemplaza a `d + 86400`, que también era
+     correcta.
+   - En LD y FBD, coloque un bloque escrito en texto estructurado que lo haga.
+   - Para una fecha con su hora use `DATE_AND_TIME` (`DT`). La diferencia de dos es un `TIME`, correcta hasta 49 días;
+     después vuelve a empezar sin ningún mensaje.
+
+   También deja de compilar un proyecto que desplaza o rota un `REAL`, un `LREAL` o un `BOOL`, o con una cantidad que no es
+   entera: use `*` o `/`, o convierta antes el valor. En la lista de instrucciones, escriba sin comillas el valor inicial de
+   un `INT`, un `BOOL` o un `TIME`: `n : INT := '5';` compilaba en 2.0 y ahora se rechaza.
+
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
    `mode: "full"`. `mode: "full"` no acepta ninguna otra opción: una llamada que agrega `signals`, `watchSignals`,
@@ -229,6 +256,14 @@ lazo) o manual.
   cadenas. Escriba un `IF` en texto estructurado. Evidencia: host.
 - Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`
   para rotar dentro de 16 bits; lo mismo vale para `ROR`, `SHL` y `SHR`. Evidencia: host.
+- Ninguna llamada puede leer un `VAR_OUTPUT` ni un `VAR_IN_OUT` de una `FUNCTION`; la compilación lo advierte en la
+  declaración. Devuelva el valor como resultado, o use un `FUNCTION_BLOCK`. Queda para 2.2. Evidencia: host.
+- Un `DATE` posterior al 19 de enero de 2038 se compara como anterior a uno de hasta ese día: `D#2040-01-01 > D#2037-01-01`
+  es `FALSE`. `MAX`, `MIN` y `LIMIT` eligen mal por el mismo motivo, y ningún mensaje lo dice. `=` y `<>` son correctos, y
+  también los días entre las dos fechas. La corrección está prevista para 2.2. Evidencia: host.
+- ZPLC no envía a la placa la configuración de comunicación de un proyecto (Modbus, MQTT, Wi-Fi, nube), igual que en 2.0.1:
+  una carga lleva el programa. Escríbala en la consola de la placa; vea [Conectividad](../runtime/connectivity.md). Una acción
+  que la envíe está prevista para 2.2. Evidencia: host (leído en el código).
 - Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
   que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar un
   programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:
