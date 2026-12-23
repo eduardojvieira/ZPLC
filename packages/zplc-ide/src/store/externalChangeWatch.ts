@@ -362,7 +362,16 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   const scenes = overflow ? [...SCENE_FILES] : paths.filter((path) => SCENE_FILES.has(path));
   const conflicted = new Set(useExternalConflicts.getState().conflicts.map((conflict) => conflict.path));
   // An open scene file with unsaved changes is asked about already.
-  const followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
+  let followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
+  if (followed.includes('plant-map.json') && projectSceneEdits() && editedSceneText('plant-map.json') === undefined) {
+    // The scene has unsaved edits and no map of its own, or one that could not be read: it takes the one on disk.
+    const disk = await readProjectText('plant-map.json');
+    if (disk !== undefined) {
+      takeProjectSceneFromDisk('plant-map.json', disk ?? '');
+      addNotice({ path: 'plant-map.json', name: 'plant-map.json', kind: 'plant' });
+      followed = followed.filter((path) => path !== 'plant-map.json');
+    }
+  }
   if (followed.length === 0) return;
   const edited = followed.map((path) => ({ path, mine: editedSceneText(path as SceneFile) }));
   if (edited.some((item) => item.mine !== undefined)) {

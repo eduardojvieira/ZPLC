@@ -23,6 +23,7 @@ import { Button, Select, ToggleGroup } from '../../ui';
 import { SaveSceneButton, SceneChooser } from './SceneChooser';
 import { catalogue } from '../core/catalogue';
 import { markSceneSaved, usePlantEdit } from '../editSession';
+import { readMapText } from '../mapText';
 import { usePlantChoice } from './usePlantChoice';
 import { LABEL_FONT_PX, schematicFor } from '../schematic/schematic';
 import { describePlant, sceneTitle } from '../text/describe';
@@ -223,14 +224,17 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     [panelId, refKey],
   );
   const shownScene = ready?.scene;
-  const shownMap = ready?.map;
+  const mapFile = ready?.mapFile ?? '';
+  const reading = useMemo(() => readMapText(ready?.mapText), [ready?.mapText]);
+  const shownMap = reading.map ?? undefined;
   useEffect(() => {
     if (!shownScene) return;
-    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap });
+    const unreadable = reading.problem === null ? undefined : { file: mapFile, problem: reading.problem };
+    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap, unreadable });
     return () => {
       if (usePlantChoice.getState().shown?.panel === panelId) usePlantChoice.getState().show(undefined);
     };
-  }, [panelId, refKey, shownScene, shownMap]);
+  }, [panelId, refKey, shownScene, shownMap, reading, mapFile]);
 
   const stopped = state === 'stopped';
   const { setRunning } = session;
@@ -251,7 +255,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     if (!ready || session.editor) return;
     if (!stopped) return announce(t('plantEditor.running')); // SCN-008: the command says why it did nothing
     setRunning(!stopped, refKey);
-    session.begin({ scene: ready.scene, map: ready.map ?? null }, refKey);
+    session.begin({ scene: ready.scene, map: reading.map, unreadableMap: reading.problem === null ? null : ready.mapText }, refKey);
   };
   const finishEditing = () => {
     if (usePlantEdit.getState().sceneRef !== refKey) return;
@@ -385,6 +389,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
             </Button>
           )}
         </div>
+      )}
+      {reading.problem !== null && (
+        <p role="alert" data-plant-map-unreadable className="p-2 text-sm">
+          {t('plantMap.unreadable', { file: mapFile, problem: reading.problem })}
+        </p>
       )}
       {binding.slowdownMessage && (
         <p data-plant-slowdown className="p-2 text-sm">

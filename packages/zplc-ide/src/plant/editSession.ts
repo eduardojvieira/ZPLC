@@ -9,13 +9,15 @@
  * begin is refused, so a second plant document never takes or discards its edits.
  */
 import { create } from 'zustand';
-import { validatePlantMap, type PlantMap, type PlantMapV2 } from '../plants/plantMap';
+import { t } from '../i18n';
+import type { PlantMapV2 } from '../plants/plantMap';
 import { sameJson } from '../project/projectModel';
 import type { PlantSceneFile } from './contracts';
 import { catalogue } from './core/catalogue';
 import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
 import { offerPlantMap } from './mapOffer';
+import { readMapText } from './mapText';
 import { saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText } from './persistence/sceneFiles';
 import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
@@ -35,6 +37,8 @@ export interface PlantEditSession {
   readonly running: boolean;
   /** The scene opened with a plant map: ending keeps a map text although nothing is bound. */
   readonly hadMap: boolean;
+  /** The text of a plant map that cannot be read: nothing is bound in this session, and no save writes over that file (R4-16). */
+  readonly unreadableMap: string | null;
   /** What the scene was when it was last saved, or when it began: the session is modified when it differs (FLW-005). */
   readonly baseline: string | null;
   /** The project the session began in: what it holds is never written into another one. */
@@ -48,13 +52,15 @@ export interface UnsavedScene {
   file: PlantSceneFile;
   /** The plant map text, empty when nothing is bound. */
   map: string;
+  /** `map` is the text on disk that cannot be read: it is shown as that, and never written. */
+  unreadableMap?: boolean;
   baseline: string | null;
   /** The project it belongs to: another project never receives it. */
   project: unknown;
 }
 
 export interface PlantEditActions {
-  begin(ready: { scene: PlantSceneFile; map: PlantMapV2 | null }, ref: string): void;
+  begin(ready: { scene: PlantSceneFile; map: PlantMapV2 | null; unreadableMap?: string | null }, ref: string): void;
   /** The texts the plant core is rebuilt from (the SceneOverride of usePlantSession), or null when nothing was edited. */
   end(): { scene: string; map: string } | null;
   undo(): void;
@@ -65,7 +71,18 @@ export interface PlantEditActions {
   touch(): void;
 }
 
-const CLOSED = { editor: null, mapEditor: null, sceneRef: null, hadMap: false, baseline: null, project: null } as const;
+const CLOSED = {
+  editor: null,
+  mapEditor: null,
+  sceneRef: null,
+  hadMap: false,
+  unreadableMap: null,
+  baseline: null,
+  project: null,
+} as const;
+
+/** The map Save writes for a scene closed with Done; empty when it writes none. */
+const mapToSave = (scene: UnsavedScene): string => (scene.unreadableMap ? '' : scene.map);
 
 /** The scene and the plant map of a session as Save writes them, and the text that tells whether they changed. */
 function textsOf(editor: SceneEditor, mapEditor: MapEditor, hadMap: boolean): { file: PlantSceneFile; map: string; text: string } {
@@ -90,6 +107,7 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   // The editors as they were created; the session hands out the observed ones, which record each edit as a step.
   let sceneEditor: SceneEditor | null = null;
   let rawMap: MapEditor | null = null;
+  let unreadable: string | null = null;
   // One undo stack for both editors (SCN-010): each step holds the map as it was before it, and a scene step is undone by the scene
   // editor's own history too. A part that goes, or gets another name, takes its bindings with it, so undo has to bring them back (R4-18).
   type Step = { scene: boolean; map: PlantMapV2 };
@@ -162,6 +180,10 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     };
   const observedMap = (mapEditor: MapEditor): MapEditor => {
     rawMap = mapEditor;
+    if (unreadable !== null) {
+      const refused = (signal: string) => ({ partId: null, path: `signals.${signal}`, message: t('plantMap.unreadable.refused') });
+      return { ...mapEditor, bind: refused, unbind: () => undefined, load: () => undefined };
+    }
     return { ...mapEditor, bind: mapEdit(mapEditor.bind), unbind: mapEdit(mapEditor.unbind), load: mapEdit(mapEditor.load) };
   };
   const step = (from: Step[], to: Step[], direction: 'undo' | 'redo') => {
@@ -191,6 +213,7 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       const fresh = textsOf(editor, mapEditor, hadMap).text;
       // Bindings made in the plant map editor and not saved become this session's (one owner of them): an edit, not the baseline.
       const draft = takePlantMapOffer(ref);
+      unreadable = draft ? null : (ready.unreadableMap ?? null);
       if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMapV2);
       keyed = signalKey(editor);
       sceneEditor = editor;
@@ -204,6 +227,7 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
           mapEditor: observedMap(mapEditor),
           sceneRef: ref,
           hadMap,
+          unreadableMap: unreadable,
           baseline: pending ? pending.baseline : fresh,
           project: useIDEStore.getState().directoryHandle,
           unsaved: others,
@@ -212,12 +236,14 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       });
     },
     end() {
-      const { editor, mapEditor, hadMap, sceneRef, baseline, project } = get();
+      const { editor, mapEditor, hadMap, sceneRef, baseline, project, unreadableMap } = get();
       if (!editor || !mapEditor || sceneRef === null) return null;
-      const { file, map, text } = textsOf(editor, mapEditor, hadMap);
+      const { file, map: bound, text } = textsOf(editor, mapEditor, hadMap);
+      const map = unreadableMap ?? bound;
+      const closed: UnsavedScene = { file, map, baseline, project, ...(unreadableMap === null ? {} : { unreadableMap: true }) };
       set((state) => ({
         ...CLOSED,
-        unsaved: text === baseline ? state.unsaved : { ...state.unsaved, [sceneRef]: { file, map, baseline, project } },
+        unsaved: text === baseline ? state.unsaved : { ...state.unsaved, [sceneRef]: closed },
         version: state.version + 1,
       }));
       return { scene: JSON.stringify(file), map };
@@ -244,7 +270,7 @@ export function projectSceneEdits(): { scene: string; map: string } | undefined 
   }
   const closed = unsaved.project;
   return closed && closed.project === useIDEStore.getState().directoryHandle
-    ? { scene: sceneText(closed.file), map: closed.map }
+    ? { scene: sceneText(closed.file), map: mapToSave(closed) }
     : undefined;
 }
 
@@ -267,7 +293,7 @@ const withMap = (baseline: string | null, map: unknown): string | null => {
  * session and leaves the bindings that were made to the plant map editor; `plant-map.json` leaves the parts as they were edited.
  */
 export function takeProjectSceneFromDisk(path: 'scene.json' | 'plant-map.json', disk: string): void {
-  const { editor, mapEditor, sceneRef, baseline: liveBaseline, unsaved } = usePlantEdit.getState();
+  const { editor, mapEditor, sceneRef, baseline: liveBaseline, unsaved, unreadableMap } = usePlantEdit.getState();
   const live = editor !== null && sceneRef === 'project';
   if (path === 'scene.json') {
     const map = projectSceneEdits()?.map;
@@ -278,9 +304,8 @@ export function takeProjectSceneFromDisk(path: 'scene.json' | 'plant-map.json', 
     if (handle && map && !(Array.isArray(before) && sameJson(before[1], JSON.parse(map)))) offerPlantMap(handle, 'project', map);
   } else {
     takePlantMapOffer('project');
-    const value = parsedOrNull(disk);
-    const map = validatePlantMap(value).length === 0 ? (value as PlantMap) : null;
-    if (live && mapEditor && map) {
+    const { map, problem } = readMapText(disk);
+    if (live && mapEditor && map && unreadableMap === null) {
       mapEditor.load(map);
       usePlantEdit.setState({ hadMap: true, baseline: withMap(liveBaseline, mapEditor.map()) });
       return; // the session goes on: the document is not mounted again under it
@@ -291,7 +316,7 @@ export function takeProjectSceneFromDisk(path: 'scene.json' | 'plant-map.json', 
       const baseline = withMap(closed.baseline, map);
       if (JSON.stringify([closed.file, map]) === baseline) markSceneSaved('project');
       else {
-        const next = { ...closed, map: map ? JSON.stringify(map) : '', baseline };
+        const next = { ...closed, map: map ? JSON.stringify(map) : problem ? disk : '', unreadableMap: problem !== null, baseline };
         usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, project: next } }));
       }
     }
@@ -341,7 +366,7 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
   }
   for (const [ref, scene] of Object.entries(live.unsaved)) {
     if (scene.project !== handle) usePlantEdit.setState((state) => omit(state, ref));
-    else targets.push({ ref, file: scene.file, map: scene.map, done: () => usePlantEdit.setState((state) => omit(state, ref)) });
+    else targets.push({ ref, file: scene.file, map: mapToSave(scene), done: () => usePlantEdit.setState((state) => omit(state, ref)) });
   }
   for (const target of targets.filter((candidate) => only === undefined || candidate.ref === only)) {
     const savedAs = saveNameOf(target.ref, target.file);
@@ -379,7 +404,7 @@ export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
     const paths = sceneFilePaths(saveNameOf(ref, scene.file));
     return [
       ...(changed(0, scene.file) ? [{ path: paths.scene, content: sceneText(scene.file) }] : []),
-      ...(scene.map && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map }] : []),
+      ...(mapToSave(scene) && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map }] : []),
     ];
   });
 }
@@ -401,12 +426,14 @@ export async function restoreSceneFile(path: string, content: string): Promise<b
   if (at.map && !pending) offerPlantMap(handle, ref, content);
   else {
     const scene = parsedOrNull(diskScene);
-    const map = validatePlantMap(parsedOrNull(diskMap)).length === 0 ? parsedOrNull(diskMap) : null;
+    const { map, problem } = readMapText(diskMap ?? undefined);
+    const draft = at.map || pending ? undefined : takePlantMapOffer(ref);
     const next: UnsavedScene = pending
-      ? { ...pending, ...(at.map ? { map: content } : { file: value as PlantSceneFile }) }
+      ? { ...pending, ...(at.map ? { map: content, unreadableMap: false } : { file: value as PlantSceneFile }) }
       : {
           file: value as PlantSceneFile,
-          map: takePlantMapOffer(ref)?.text ?? (map ? JSON.stringify(map) : ''),
+          map: draft?.text ?? (map ? JSON.stringify(map) : (diskMap ?? '')),
+          unreadableMap: !draft && problem !== null,
           baseline: scene ? JSON.stringify([scene, map]) : null,
           project: handle,
         };

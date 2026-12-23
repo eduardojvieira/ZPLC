@@ -25,19 +25,11 @@ import { createSceneEditor } from '../editor/model';
 import { SignalTable } from '../editor/SignalTable';
 import type { ProblemAt } from '../editor/validate';
 import { offerPlantMap } from '../mapOffer';
+import { readMapText } from '../mapText';
 import { applyDeclarations, plantMapProblems, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
 import { usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
 import { sceneTitle } from '../text/describe';
-
-const parseMap = (text: string | undefined): PlantMap | undefined => {
-  if (!text) return undefined;
-  try {
-    return JSON.parse(text) as PlantMap;
-  } catch {
-    return undefined;
-  }
-};
 
 const NO_IO: IoMap = { inputs: [], outputs: [] };
 
@@ -68,8 +60,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   }, [project.scene]);
   const scene = props.scene ?? shown?.scene ?? projectScene;
   // The parsed map is memoized on its text: a new object each render would rebuild the map editor and drop the bindings made in it.
-  const projectMap = useMemo(() => parseMap(project.map), [project.map]);
-  const map = props.map ?? (props.scene ? undefined : shown ? shown.map : projectMap);
+  const projectMap = useMemo(() => readMapText(project.map), [project.map]);
+  const map = props.map ?? (props.scene ? undefined : shown ? shown.map : (projectMap.map ?? undefined));
   const key = props.scene ? undefined : (shown?.key ?? 'project');
 
   const local = useMemo(() => {
@@ -86,7 +78,13 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const editing = !props.scene && session.editor && session.mapEditor && shown && session.sceneRef === shown.key ? session : undefined;
   const signals = editing?.editor ? editing.editor.signals() : local?.signals;
   const mapEditor = editing?.mapEditor ?? local?.mapEditor;
-  const disabled = editing ? editing.running : false;
+  // A map that cannot be read is no map with nothing bound: nothing is edited or saved over it (R4-16). Bindings that were made before,
+  // or that a crash gave back, are the person's own version and stay.
+  const drafted = usePlantMapSave((state) => key !== undefined && key in state.offers);
+  const projectProblem = projectMap.problem === null ? undefined : { file: 'plant-map.json', problem: projectMap.problem };
+  const unreadable =
+    props.scene || drafted || (editing && editing.unreadableMap === null) ? undefined : shown ? shown.unreadable : projectProblem;
+  const disabled = unreadable !== undefined || (editing ? editing.running : false);
 
   // `tick` and the session's `version` stand for "a binding changed": the problems are read from the editor each time.
   const problems = useMemo<PlantMapProblem[]>(
@@ -106,7 +104,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (focusAsk) focusRow(focusAsk.signal);
   }, [focusAsk, signals]);
 
-  const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
+  const saveTarget = !editing && !unreadable && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
   const dirty = usePlantMapSave((state) => saveTarget !== undefined && saveTarget in state.offers);
 
   if (!scene || !signals || !mapEditor)
@@ -167,7 +165,12 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       <p className="text-sm text-[var(--color-surface-300)]">
         {t('plantMap.scene', { name: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}
       </p>
-      {problems.length > 0 && (
+      {unreadable && (
+        <p role="alert" data-plant-map-unreadable className="text-sm">
+          {t('plantMap.unreadable', unreadable)}
+        </p>
+      )}
+      {!unreadable && problems.length > 0 && (
         <section aria-label={t('plantMap.problems')} data-plant-map-problems>
           <h2 className="text-sm font-medium">{t('plantMap.problems')}</h2>
           <ul>

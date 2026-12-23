@@ -17,7 +17,7 @@ import { announce } from '../../utils/announce';
 import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
 import { usePlantEdit } from '../editSession';
-import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
+import { listScenes, readProjectSceneTexts, readSceneTexts, sceneFilePaths, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import type { RendererUnavailable } from '../view/renderer';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
@@ -136,7 +136,16 @@ type Load =
   | { phase: 'loading' }
   /** `scene` when the text was read (its schematic can be drawn); `at` where the text stops being JSON when it was not (PLS-009). */
   | { phase: 'failed'; detail: string; scene?: PlantSceneFile | undefined; at?: { line: number; column: number } | undefined }
-  | { phase: 'ready'; engine: PlantEngine; scene: PlantSceneFile; core: PlantCore; map: PlantMapV2 | undefined };
+  /** `map` is what a run needs, complete; `mapText` what the file holds, for the editors (`plant/mapText.ts`), and `mapFile` its name. */
+  | {
+      phase: 'ready';
+      engine: PlantEngine;
+      scene: PlantSceneFile;
+      core: PlantCore;
+      map: PlantMapV2 | undefined;
+      mapText: string;
+      mapFile: string;
+    };
 
 /** The snapshots, pushed to whoever draws them. Not React state: a scan arrives far more often than the interface needs to repaint. */
 export interface SnapshotFeed {
@@ -210,6 +219,8 @@ const NEVER = () => () => undefined;
 export interface SceneOverride {
   scene: string;
   map: string;
+  /** The file `map` was read from, when it is not the one beside the scene. */
+  mapFile?: string;
 }
 
 /**
@@ -337,7 +348,7 @@ export function usePlantSession(
         const handle = useIDEStore.getState().directoryHandle;
         if (!handle) return undefined;
         const saved = await readSceneTexts(handle, ref.name);
-        return { scene: saved.scene, map: saved.map || (projectMap ?? '') };
+        return saved.map ? saved : { scene: saved.scene, map: projectMap ?? '', mapFile: 'plant-map.json' };
       }
       return projectScene === undefined ? undefined : { scene: projectScene, map: projectMap ?? '' };
     };
@@ -360,7 +371,11 @@ export function usePlantSession(
       created = core;
       latest.current = undefined;
       push(core.snapshot());
-      setLoaded({ key, load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map) } });
+      const mapFile = texts.mapFile ?? sceneFilePaths(ref.kind === 'file' ? ref.name : null).map;
+      setLoaded({
+        key,
+        load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map), mapText: texts.map, mapFile },
+      });
     })().catch((error: unknown) => {
       if (!cancelled)
         setLoaded({ key, load: { phase: 'failed', detail: error instanceof Error ? error.message : String(error), scene: read, at } });

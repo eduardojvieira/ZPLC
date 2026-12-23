@@ -45,6 +45,9 @@ export const u3PlantEn = {
   'plantMap.declCopied': 'No open program can take the declaration here, so it was copied.',
   'plantMap.save': 'Save the plant map',
   'plantMap.saved': 'Plant map saved.',
+  'plantMap.unreadable':
+    '{file} could not be read ({problem}). Its bindings are not shown, and ZPLC does not write over it. Correct the file, or delete it to start a new map.',
+  'plantMap.unreadable.refused': 'The plant map file could not be read, so nothing is bound here until it is corrected or deleted.',
 } as const;
 export const u3PlantEs: Record<keyof typeof u3PlantEn, string> = {
   'command.plant.edit': 'Editar la planta',
@@ -93,4 +96,8 @@ export const u3PlantEs: Record<keyof typeof u3PlantEn, string> = {
   'plantMap.declCopied': 'Ningún programa abierto puede recibir la declaración aquí, así que se copió.',
   'plantMap.save': 'Guardar el mapa de la planta',
   'plantMap.saved': 'Mapa de la planta guardado.',
+  'plantMap.unreadable':
+    'No se pudo leer {file} ({problem}). Sus enlaces no se muestran, y ZPLC no escribe sobre él. Corrija el archivo, o elimínelo para empezar un mapa nuevo.',
+  'plantMap.unreadable.refused':
+    'No se pudo leer el archivo del mapa de la planta, así que aquí no se enlaza nada hasta que se corrija o se elimine.',
 };
