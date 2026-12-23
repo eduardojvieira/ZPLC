@@ -84,12 +84,16 @@ Download `SHA256SUMS` from the same release, into the folder of the file, and co
 
 ```text
 Linux:    sha256sum --ignore-missing -c SHA256SUMS
-macOS:    shasum -a 256 -c SHA256SUMS
+macOS:    grep '<file>$' SHA256SUMS | shasum -a 256 -c -
 Windows:  Get-FileHash .\<file> -Algorithm SHA256
 ```
 
-On Windows, compare the printed hash with the line of your file in `SHA256SUMS`. Do not open a file whose hash is
-different.
+On Linux and macOS the line of your file must end in `OK`. On Windows, compare the printed hash with the line of your file
+in `SHA256SUMS`. Do not open a file whose hash is different.
+
+The release notes give a shorter command for macOS, `shasum -a 256 -c SHA256SUMS`. It checks every file of the release, so
+it prints `FAILED open or read` for each one that you did not download and ends with an error: read only the line of your
+file.
 
 Each release that the pipeline makes also carries a build provenance attestation for every file, which says which run of
 the project's workflow built it. With the GitHub CLI:
@@ -113,9 +117,9 @@ Neither shows that the program is safe, and neither changes what Windows or macO
    unsigned, SmartScreen asks again for every new version. See
    [Microsoft's SmartScreen documentation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 3. If Windows blocks the file and offers no **Run anyway**, Smart App Control is on. It blocks every unsigned app, and
-   Microsoft documents no override for a single app. Turn it off in Windows Security, or
-   [run ZPLC from source](./index.md#run-zplc-from-source). See
-   [Microsoft's Smart App Control page](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   Microsoft documents no override for a single app. To run ZPLC on that computer, turn it off in Windows Security. Read
+   first what that changes, on [Microsoft's Smart App Control page](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   Running ZPLC from source is not a way around it: those steps are for Linux and macOS.
 
 ### macOS
 
@@ -271,7 +275,7 @@ lesson on Linux or macOS. This is a statement of a limit, not a measurement.
 | What you see                                                                                                | Why                                                                                                                                                           | What to do                                                                                                           |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Windows protected your PC**                                                                               | SmartScreen: the file is unsigned.                                                                                                                            | **More info**, then **Run anyway**, after the checksum matched.                                                      |
-| Windows blocks the file and has no **Run anyway**                                                           | Smart App Control is on.                                                                                                                                      | Turn it off in Windows Security, or run from source.                                                                 |
+| Windows blocks the file and has no **Run anyway**                                                           | Smart App Control is on.                                                                                                                                      | Turn it off in Windows Security: [First launch](#windows).                                                           |
 | macOS says it could not verify the app                                                                      | The app has no developer identity and is not notarized.                                                                                                       | **Open Anyway** in **Privacy & Security**.                                                                           |
 | macOS says the app is damaged                                                                               | The quarantine flag of the download, on an app that is not notarized.                                                                                         | Check the checksum, then remove the flag with `xattr`.                                                               |
 | The checksum does not match                                                                                 | The download is incomplete, or it is not the published file.                                                                                                  | Download it again. If it still differs, do not open it.                                                              |
