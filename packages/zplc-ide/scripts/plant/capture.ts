@@ -147,6 +147,16 @@ async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>): Pro
     for (const method of ['Runtime.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
     for (const deadline = Date.now() + 300_000; Date.now() < deadline; await Bun.sleep(250))
       if ((await page.evaluate(`document.querySelector('h1')?.textContent`).catch(() => undefined)) === 'ZPLC') break;
+    // In a worktree that has not served this page yet, Vite finds three and the physics when they are first asked for, prepares them and
+    // loads the page again, and whatever ran in it is gone. So a small frame is drawn first, until the page outlives one.
+    for (let tries = 0, settled = false; !settled && tries < 10; tries++) {
+      const frame = `m.shot({ scene: 'belt-to-sensor', quality: 'low', mode: 'light', width: 160, height: 90, state: 'rest' })`;
+      const drawn = await page
+        .evaluate(`(window.__settled = true, import('/scripts/plant/shots.ts').then((m) => ${frame}).then(() => true))`)
+        .catch(() => false);
+      await Bun.sleep(1500);
+      settled = drawn === true && (await page.evaluate('window.__settled === true').catch(() => false)) === true;
+    }
     // The measured canvas is laid out at 1920 x 1080 whatever the window's size; the window is asked for that size when it can be.
     if (gpu)
       await page
