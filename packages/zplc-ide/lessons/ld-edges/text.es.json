@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON. Cámbielo para que BoxArrived esté en ON solo en el ciclo en que llega una caja, y BoxLeft solo en el ciclo en que sale. Conserve los dos peldaños y las dos bobinas.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft está en ON mientras la caja está ahí y no cuando sale. Cámbielo para que BoxArrived esté en ON solo en el ciclo en que llega una caja, y BoxLeft solo en el ciclo en que sale. Conserve los dos peldaños y las dos bobinas.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama BoxEdges y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que cada salida esté en ON un solo ciclo, a la llegada o a la salida de una caja, y nunca las dos a la vez."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Reemplace el contacto del primer peldaño por un contacto de flanco ascendente sobre BoxSensor, y el del segundo peldaño por un contacto de flanco descendente sobre BoxSensor. Conserve las dos bobinas."
+      "text": "Un contacto de flanco conduce durante un solo ciclo. El de flanco ascendente lo hace cuando su variable pasa de FALSE a TRUE, y el de flanco descendente cuando pasa de TRUE a FALSE. Diga con palabras qué cambio anuncia cada salida y elija su contacto."
     }
   ],
   "faultCases": [
-    "El proyecto inicial copia el sensor a las dos bobinas, así que BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft nunca pasa a ON."
+    "BoxArrived sigue en ON a los {{t:20}} ms, mientras la caja está ahí, y BoxLeft está en ON mientras la caja está ahí y no cuando sale."
   ]
 }

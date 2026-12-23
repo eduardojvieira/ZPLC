@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama CarParkLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos lámparas después de cada auto, con las señales que no deben contar y después de Clear."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:1050}} ms y cerca de los {{t:1450}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y lea Full y Empty cerca de los {{t:1050}} y {{t:1450}} ms. Después cuente a mano dos cosas, señal por señal: los autos que están dentro y lo que tendría un contador que suma uno en cada CarIn y resta uno en cada CarOut. ¿Dónde se separan?"
     },
     {
       "level": 2,
-      "text": "Dibuje dos peldaños. En el peldaño 1 ponga el contacto CarOut, un contacto normalmente cerrado de Empty y la bobina ExitFlag. En el peldaño 2 ponga el contacto CarIn, un contacto normalmente cerrado de Full y un bloque CTUD asociado a la instancia declarada Cars: deje CU conectado a los contactos, ponga CD en ExitFlag, R en Clear, LD en FALSE y PV en 3, y asocie su salida QU a Full y su salida QD a Empty. PV es la capacidad del estacionamiento. QU es TRUE mientras la cuenta está en PV o por encima, y QD es TRUE mientras está en cero o por debajo, así que cada lámpara copia una de ellas. Cada compuerta lee la lámpara como la dejó el contador en el ciclo de escaneo anterior, así que CarIn no puede llegar a CU mientras Full está en ON, y CarOut no puede llegar a CD mientras Empty está en ON: las señales de los {{t:700}} y {{t:1500}} ms no llegan al contador."
+      "text": "En un bloque CTUD, QU está en ON mientras la cuenta está en PV o por encima, y QD mientras está en cero o por debajo: cada lámpara puede copiar una de ellas. Una señal que no es un auto dentro no debe llegar al contador. ¿Qué lámpara se lo dice en la entrada y cuál en la salida? La señal de CD necesita su propio peldaño."
     }
   ],
   "faultCases": [

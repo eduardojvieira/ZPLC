@@ -27,8 +27,8 @@ Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON e
 
 ## Objetivos
 
-- Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.
-- Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
+- Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.
+- Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo.
 
 ## Etapas
 

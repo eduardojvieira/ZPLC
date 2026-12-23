@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/SeriesParallel.ld.json two rungs are drawn. The first lights RunLamp when Auto and Ready are both TRUE, with two contacts in series. The second sounds Horn, but it only reads DoorOpen. Make the horn sound when DoorOpen is TRUE, when Overheat is TRUE, or when both are.",
+      "body": "In src/SeriesParallel.ld.json two rungs are drawn. The first lights RunLamp when Auto and Ready are both TRUE, with two contacts in series. The second sounds Horn, but not in every case it should. Make the horn sound when DoorOpen is TRUE, when Overheat is TRUE, or when both are.",
       "checkpoint": "You can say which rule of this program needs both of its conditions and which one needs only one of them."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program reads only DoorOpen in the horn rung, so Horn stays OFF at {{t:50}} ms although Overheat is TRUE. Change it so that Horn is ON whenever DoorOpen or Overheat is TRUE, and OFF only when both are FALSE. Leave the RunLamp rung as it is.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. Horn stays OFF at {{t:50}} ms although Overheat is TRUE. Change it so that Horn is ON whenever DoorOpen or Overheat is TRUE, and OFF only when both are FALSE. Leave the RunLamp rung as it is.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, which tries the combinations of the truth table one step at a time, and lists every assertion that failed.",
-      "checkpoint": "The scenario is named SeriesParallel and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamp and the horn for each combination of the inputs that the scenario tries."
     },
     {
       "key": "observe",
@@ -52,8 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a normally open contact on Overheat in the second row, under the DoorOpen contact, and join it to the first row so the two are in parallel. Leave the RunLamp rung as it is."
+      "text": "A contact in series is one more condition. A branch in parallel is one more way to reach the coil. The horn has one way today. Which one does it lack, and where must the new branch join the first row?"
     }
   ],
-  "faultCases": ["The starting program reads only DoorOpen in the horn rung, so Horn stays OFF at {{t:50}} ms although Overheat is TRUE."]
+  "faultCases": ["Horn stays OFF at {{t:50}} ms although Overheat is TRUE."]
 }

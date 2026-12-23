@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, which reads Compressor and LowAir, and lists every assertion that failed.",
-      "checkpoint": "The scenario is named AirTankLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check when the compressor runs and rests between its two limits, and when the lamp for low air is lit."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Draw seven rungs. Rung 1: a contact Compressor and an ADD box with Raw and 32 into Raw. Rung 2: a normally closed contact Compressor and a SUB box with Raw and 16 into Raw. Rung 3: a SUB box with Raw and 800 into Live, a MUL box with Live and 100 into Scaled and a DIV box with Scaled and 3200 into Pressure, in that order. Rung 4: an LT box with Pressure and 60 and a set coil Demand. Rung 5: a GE box with Pressure and 80 and a reset coil Demand. Rung 6: the contacts Run and Demand and the coil Compressor. Rung 7: an LT box with Pressure and 35 and the coil LowAir. Demand remembers that the tank asks for air from the lower limit to the upper one, and Run only decides whether the motor may answer it."
+      "text": "Go in this order: the stand-in for the tank, the scaling, the decisions. The scaling has one step more than in the last lesson: first take away the counts of 0.0 bar. For the compressor, one limit turns a memory ON and the other turns it OFF; between them the memory keeps its value. Run decides whether the motor may follow it."
     }
   ],
   "faultCases": [

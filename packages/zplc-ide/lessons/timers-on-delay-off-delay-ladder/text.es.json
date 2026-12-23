@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms. Cámbielo para que Light siga en ON hasta T#300ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve T#200ms en ON sin interrupción. Conserve los contactos y las bobinas de los dos peldaños.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Light está en OFF a los {{t:450}} ms, cuando todavía debería estar encendida, y Confirmed está en ON a los {{t:120}} ms, demasiado pronto. Cámbielo para que Light siga en ON hasta T#300ms después de soltar Button, y Confirmed pase a ON solo cuando Sensor lleve T#200ms en ON sin interrupción. Conserve los contactos y las bobinas de los dos peldaños.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama DelaysLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuánto tiempo sigue encendida la luz después del pulsador, y que una señal corta del sensor no confirme nada."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "En el primer peldaño coloque un TOF con PT T#300ms y en el segundo un TON con PT T#200ms, cada uno entre su contacto y su bobina, y deje IN conectado al contacto."
+      "text": "Un TON espera antes de poner su salida en ON. Un TOF mantiene su salida en ON un tiempo después de que cae su entrada. ¿Cuál necesita la luz y cuál el sensor? En cada peldaño el contacto alimenta la entrada IN, y PT es el tiempo que da el objetivo."
     }
   ],
   "faultCases": [
-    "El proyecto inicial no tiene temporizadores: Light cae en cuanto se suelta Button y Confirmed sigue a Sensor, así que Light está en OFF a los {{t:450}} ms y Confirmed está en ON a los {{t:120}} ms."
+    "Light está en OFF a los {{t:450}} ms, cuando todavía debería estar encendida, y Confirmed está en ON a los {{t:120}} ms, demasiado pronto."
   ]
 }

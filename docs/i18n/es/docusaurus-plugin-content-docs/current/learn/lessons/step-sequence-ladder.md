@@ -27,8 +27,8 @@ Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declarac
 
 ## Objetivos
 
-- Escribir una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.
-- Terminar el ciclo en cualquier paso con un pulsador Stop, y empezar un ciclo nuevo solo desde el estado de reposo.
+- Escriba una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.
+- Termine el ciclo en cualquier paso con un pulsador Stop, y empiece un ciclo nuevo solo desde el estado de reposo.
 
 ## Etapas
 

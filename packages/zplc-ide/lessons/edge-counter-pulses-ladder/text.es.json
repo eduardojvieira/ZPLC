@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero. Cámbielo para que CountReached pase a ON con el tercer pulso de PulseInput, siga en ON después y pase a OFF cuando se pulse Reset.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero. Cámbielo para que CountReached pase a ON con el tercer pulso de PulseInput, siga en ON después y pase a OFF cuando se pulse Reset.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama EdgeCounterLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que nada ocurra con los dos primeros pulsos, que el tercero ponga la salida en ON y que Reset la ponga en OFF."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Coloque un CTU entre PulseInput y CountReached, asigne a la instancia el nombre Count y fije PV en 3 y R en Reset. La bobina toma la salida del bloque."
+      "text": "Un CTU suma uno en cada flanco ascendente de su entrada CU, pone Q en ON cuando la cuenta llega a PV y vuelve a cero mientras R está en ON. ¿Qué señal alimenta CU, cuál alimenta R y qué número es PV en esta lección?"
     }
   ],
-  "faultCases": [
-    "El proyecto inicial copia el pulso a la bobina, así que CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero."
-  ]
+  "faultCases": ["CountReached está en ON a los {{t:10}} ms, con el primer pulso, en lugar de después del tercero."]
 }

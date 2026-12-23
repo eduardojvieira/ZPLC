@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended. Make Pump follow what the objective says at every moment of the scenario. The inputs, the output and the instance Shot are declared; you draw the rest of the rung.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended. Make Pump follow what the objective says at every moment of the scenario. The inputs, the output and the instance Shot are declared; you draw the rest of the rung.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named LubePulseLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check how long the pump runs after each press, and that it does not run after the press made with the guard open."
     },
     {
       "key": "observe",
@@ -48,14 +48,12 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:800}} ms. By the scenario, Press is still ON there: is Pump ON for as long as Press is, and which element of the rung decides when Pump goes OFF? Then look at the trace near {{t:2400}} ms and near {{t:3000}} ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}. Near {{t:800}} ms the button is still pressed: what must decide when the pump stops? Then look near {{t:2400}} and {{t:3000}} ms: what must an open guard do to a new press, and what to a pulse that is already running?"
     },
     {
       "level": 2,
-      "text": "In rung 1 add a contact for GuardClosed in series after the contact of Press, and a TP block between that contact and the coil Pump. Bind the block to the declared instance Shot, set its preset PT to T#500ms and leave IN connected to the contacts. The two contacts stand before the block, so the pulse starts only on a scan in which Press and GuardClosed are both TRUE. The coil takes the output Q of the block and no contact stands after the block, so a pulse that has started ends by itself."
+      "text": "A TP block starts a pulse of the length PT when its input rises, and nothing that the input does afterwards changes that pulse. A condition before the block decides whether a pulse may start. A condition after the block can cut a pulse that is running. On which side does the guard belong in this machine?"
     }
   ],
-  "faultCases": [
-    "The starting program copies the button to the pump, so Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended."
-  ]
+  "faultCases": ["Pump is still ON at {{t:800}} ms, long after a pulse of half a second should have ended."]
 }
