@@ -1,7 +1,8 @@
 // The words of the interface that a person meets in more than one place: one word for one thing, and no sentence that stopped being true.
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { KEY_GROUP_TITLE, KEYMAP } from '../editors/keymap';
 import '../plant/core/plantCore';
 import { catalogue } from '../plant/core/catalogue';
 import { objectNameProblem } from '../project/newObject';
@@ -15,7 +16,7 @@ const saying = (words: RegExp, texts: readonly (readonly [string, string])[] = s
 describe('one word for one thing', () => {
   it('a breakpoint is a "punto de interrupción" in the menus, the messages and the list of keys', () => {
     expect(saying(/puntos? de parada/i)).toEqual([]);
-    expect(JSON.stringify([KEYMAP, KEY_GROUP_TITLE])).not.toMatch(/puntos? de parada/i);
+    expect(readFileSync(join(import.meta.dir, '../editors/keymap.ts'), 'utf8')).not.toMatch(/puntos? de parada/i);
   });
 
   it('a pallet is a "tarima" and a BOOL is TRUE or FALSE in the descriptions of the parts, as in their names and signals', () => {
@@ -109,6 +110,7 @@ describe('one word for one thing', () => {
   });
 
   it('the live plant says the pace it has: PlantLivePanel polls every 100 ms and replays the scans in between', () => {
+    expect(readFileSync(join(import.meta.dir, '../plants/PlantLivePanel.tsx'), 'utf8')).toContain('const POLL_MS = 100;');
     for (const text of [en['plant.hint'], es['plant.hint']]) {
       expect(text).toContain('100 ms');
       expect(text).not.toMatch(/once per scan|una vez por ciclo/);
