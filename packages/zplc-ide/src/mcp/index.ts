@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
-import { stat } from 'node:fs/promises';
+import { lstat, stat } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { readWorkspace } from '../cli/workspace';
 import { buildMcpServer, mcpSelfCheck, MCP_SERVER_VERSION, openMcpRepository, openMcpUserData, openMcpWorkspace } from './server';
 
 export function parseMcpWorkspaceArgument(
@@ -57,6 +58,12 @@ async function whyUnavailable(option: string, path: string, needsFile?: string):
   if (needsFile && !(await stat(join(path, needsFile)).catch(() => undefined))?.isFile()) {
     return `${path} is not a ZPLC ${option === 'workspace' ? 'project' : 'checkout'}: it has no ${needsFile}`;
   }
+  if (option === 'workspace' && !(await lstat(path)).isSymbolicLink()) {
+    // the reader the tools use says which file it refuses and why: a broken zplc.json, a missing src, a link in src
+    const read = await readWorkspace(path).catch(() => undefined);
+    const first = read && !read.ok ? read.diagnostics[0] : undefined;
+    if (first) return `${path} cannot be served: ${first.path ? `${first.path}: ` : ''}${first.message}`;
+  }
   return `${path} cannot be served: it must be a real folder, not a link, ${
     option === 'workspace' ? 'with a project ZPLC can inspect' : option === 'repository' ? 'holding a ZPLC checkout' : 'you can read'
   }`;
@@ -74,11 +81,16 @@ async function selfCheck(
 ): Promise<number> {
   const summary = await mcpSelfCheck(workspace);
   const problems: Array<{ cause: string; nextStep: string }> = [];
-  if (!workspace)
+  if (!workspace) {
+    // a relative path is the mistake to name first, whatever folder it would reach from here
+    const holdsProject = isAbsolute(parsed.workspace) && (await stat(join(parsed.workspace, 'zplc.json')).catch(() => undefined))?.isFile() === true;
     problems.push({
       cause: await whyUnavailable('workspace', parsed.workspace, 'zplc.json'),
-      nextStep: 'Pass --workspace the absolute path of a ZPLC project folder, the one that holds zplc.json.',
+      nextStep: holdsProject
+        ? 'Fix what the cause names in the project, in ZPLC or in a text editor, and check again.'
+        : 'Pass --workspace the absolute path of a ZPLC project folder, the one that holds zplc.json.',
     });
+  }
   if (parsed.repository && !opened.repository)
     problems.push({
       cause: `repository is unavailable: ${await whyUnavailable('repository', parsed.repository, 'firmware/app/boards/boards.json')}`,

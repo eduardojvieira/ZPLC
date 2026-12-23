@@ -199,7 +199,7 @@ describe('AIX-001 scenarios_list and the scenario resources list each scenario a
     const { read } = captured(await bind(await copyProject('plant_belt_to_sensor')));
     const found = await read('project-scenario', 'zplc://project/scenario/belt-to-sensor');
     expect(found).toMatchObject({ ok: true, path: 'tests/belt-to-sensor.scenario.json', scenario: { id: 'belt-to-sensor', tickMs: 10 } });
-    expect(await read('project-scenario', 'zplc://project/scenario/belt-1')).toEqual({
+    expect(await read('project-scenario', 'zplc://project/scenario/belt-1')).toMatchObject({
       ok: false,
       error: 'MCP_NOT_FOUND',
       validValues: ['belt-to-sensor'],

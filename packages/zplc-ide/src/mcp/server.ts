@@ -46,6 +46,7 @@ import {
   aggregateTraceSchema,
 } from './resultSchemas';
 import * as trace from './traceView';
+import { argumentsRefusal, explained, unknownTool } from './refusals';
 import { workspaceWrite, type WorkspaceWriteArgs } from './workspaceWrite';
 import { debugArgumentsError, isDebugTool, McpDebugSessionManager, type DebugArgs } from './debugSession';
 
@@ -70,8 +71,16 @@ const REPLAY_INPUT = z
       .string()
       .max(128)
       .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
-    cursor: z.number().int().min(0).max(100_000),
-    traceSha256: z.string().regex(/^[0-9a-f]{64}$/),
+    cursor: z
+      .number()
+      .int()
+      .min(0)
+      .max(100_000)
+      .describe('The index of a sample of the run, from 0; totalSamples says how many there are.'),
+    traceSha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .describe('The traceSha256 that simulation_start, trace_get or scenario_run answered: it says that this is still the same run.'),
   })
   .strict();
 const TRACE_INPUT = z
@@ -231,6 +240,30 @@ const DEBUG_SCHEMAS = {
   debug_step: DEBUG_STEP_INPUT,
   debug_inspect: DEBUG_INSPECT_INPUT,
 } as const;
+/** The closed input of every tool: what tools/list shows, and what the dispatcher checks again. */
+const INPUTS: Record<McpToolName, z.ZodObject> = {
+  project_inspect: EMPTY_INPUT,
+  project_validate: EMPTY_INPUT,
+  compiler_check: EMPTY_INPUT,
+  compiler_compile: EMPTY_INPUT,
+  symbols_list: EMPTY_INPUT,
+  safety_check: EMPTY_INPUT,
+  tests_run: EMPTY_INPUT,
+  scenario_run: SCENARIO_INPUT,
+  simulation_start: SCENARIO_INPUT,
+  simulation_step: REPLAY_INPUT,
+  runtime_snapshot: REPLAY_INPUT,
+  trace_get: TRACE_INPUT,
+  boards_list: EMPTY_INPUT,
+  toolchain_inspect: EMPTY_INPUT,
+  firmware_build: FIRMWARE_BUILD_INPUT,
+  plant_inspect: PLANT_INSPECT_INPUT,
+  scenarios_list: EMPTY_INPUT,
+  server_self_check: EMPTY_INPUT,
+  workspace_check_write: WORKSPACE_CHECK_INPUT,
+  workspace_write: WORKSPACE_WRITE_INPUT,
+  ...DEBUG_SCHEMAS,
+};
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WORKSPACE_WRITE_ONLY = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
 const FIRMWARE_BUILD_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
@@ -701,7 +734,13 @@ function replayFromScenario(value: unknown, scenarioId: string, execution: unkno
 }
 
 function replayResult(replay: trace.Replay, cursor: number): McpToolResult {
-  if (cursor < 0 || cursor >= replay.totalSamples) return errorResult('MCP_INVALID_ARGUMENTS');
+  if (cursor < 0 || cursor >= replay.totalSamples)
+    return readResult({
+      ok: false,
+      error: 'MCP_INVALID_ARGUMENTS',
+      message: `The run has ${replay.totalSamples} samples, so sample ${cursor} does not exist.`,
+      nextStep: `Use a cursor from 0 to ${replay.totalSamples - 1}; simulation_step answers the sample after its cursor.`,
+    });
   const structuredContent = {
     ok: replay.ok,
     scope: 'recorded-native-posix-host',
@@ -728,15 +767,7 @@ function validArguments(tool: McpToolName, args: ToolArguments): boolean {
     Object.keys(args).some((key) => !('value' in (Object.getOwnPropertyDescriptor(args, key) ?? {})))
   )
     return false;
-  if (tool === 'trace_get') return TRACE_INPUT.safeParse(args).success && trace.fullOption(args) === undefined;
-  if (tool === 'simulation_start' || tool === 'scenario_run') return SCENARIO_INPUT.safeParse(args).success;
-  if (tool === 'simulation_step' || tool === 'runtime_snapshot') return REPLAY_INPUT.safeParse(args).success;
-  if (tool === 'firmware_build') return FIRMWARE_BUILD_INPUT.safeParse(args).success;
-  if (tool === 'plant_inspect') return PLANT_INSPECT_INPUT.safeParse(args).success;
-  if (tool === 'workspace_check_write') return WORKSPACE_CHECK_INPUT.safeParse(args).success;
-  if (tool === 'workspace_write') return WORKSPACE_WRITE_INPUT.safeParse(args).success;
-  if (isDebugTool(tool)) return DEBUG_SCHEMAS[tool].safeParse(args).success;
-  return Object.keys(args).length === 0;
+  return INPUTS[tool].safeParse(args).success && (tool !== 'trace_get' || trace.fullOption(args) === undefined);
 }
 
 async function callTool(
@@ -799,7 +830,7 @@ function withEvidenceLevel(tool: McpToolName, result: McpToolResult): McpToolRes
   const { ok, ...rest } = result.structuredContent;
   // AI-12: every reply that carries the 2.0 execution adds its compact audit beside it; execution is unchanged
   const audit = rest.execution && !('audit' in rest) ? { audit: trace.audit(rest.execution as Record<string, unknown>) } : {};
-  if ('error' in rest && !('evidence' in rest)) return 'audit' in audit ? asResult({ ok, ...rest, ...audit }, true) : result;
+  if ('error' in rest && !('evidence' in rest)) return asResult(explained({ ok, ...rest, ...audit }), true);
   return asResult({ ok, evidenceLevel: EVIDENCE_LEVEL[tool], ...rest, ...audit }, result.isError === true);
 }
 
@@ -852,7 +883,8 @@ function dispatcher(
     if (signal.aborted) return errorResult('MCP_CANCELLED');
     if (!validArguments(tool, args)) {
       if (isDebugTool(tool)) return readResult(debugArgumentsError(DEBUG_SCHEMAS[tool].safeParse(args).error?.issues ?? []));
-      return tool === 'trace_get' ? trace.traceArgumentsError(args) : errorResult('MCP_INVALID_ARGUMENTS');
+      const refused = argumentsRefusal(tool, INPUTS[tool].safeParse(args).error?.issues ?? [], Object.keys(INPUTS[tool].shape));
+      return tool === 'trace_get' && refused.error !== 'MCP_BOUNDARY_REFUSED' ? trace.traceArgumentsError(args) : readResult(refused);
     }
     busy = true;
     try {
@@ -878,7 +910,16 @@ function dispatcher(
         const replay = replayFromScenario(value, ownValue(args, 'scenarioId') as string, execution);
         if (!replay) return trace.runFailure(toMcpToolResult('scenario_run', value, execution).structuredContent);
         const requestedHash = ownValue(args, 'traceSha256');
-        if (requestedHash !== undefined && requestedHash !== replay.traceSha256) return errorResult('MCP_WORKSPACE_CHANGED');
+        // scenario_run names the digest of the scenario's own trace, and trace_get the one of the whole record: both are of this run (AJ-12)
+        const ownHash = (value as { summary?: { scenarios?: Array<{ traceSha256?: string }> } }).summary?.scenarios?.[0]?.traceSha256;
+        if (requestedHash !== undefined && requestedHash !== replay.traceSha256 && requestedHash !== ownHash)
+          return readResult({
+            ok: false,
+            error: 'MCP_WORKSPACE_CHANGED',
+            message:
+              'The scenario does not record that trace now: the program, the scenario or the scene changed since, or the digest is of another run.',
+            nextStep: 'Call simulation_start or trace_get again and use the traceSha256 of its answer.',
+          });
         if (signal.aborted || !sameIdentity(workspace.identity, await directoryIdentity(workspace.root)))
           return signal.aborted ? errorResult('MCP_CANCELLED') : errorResult('MCP_WORKSPACE_CHANGED');
         if (tool === 'trace_get') return trace.traceAnswer(replay, ownValue(args, 'scenarioId') as string, args as trace.TraceArgs);
@@ -1196,13 +1237,17 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     },
     (args, ctx) => dispatch('debug_inspect', args, ctx.mcpReq.signal),
   );
-  const serve = (uri: string, body: Record<string, unknown>) => {
+  const serve = (uri: string, answered: Record<string, unknown>) => {
+    const body = explained(answered);
     const text = JSON.stringify(body);
     return {
       contents: [
         {
           uri,
-          text: Buffer.byteLength(text, 'utf8') <= MAX_OUTPUT_BYTES ? text : JSON.stringify({ ok: false, error: 'MCP_OUTPUT_LIMIT' }),
+          text:
+            Buffer.byteLength(text, 'utf8') <= MAX_OUTPUT_BYTES
+              ? text
+              : JSON.stringify(explained({ ok: false, error: 'MCP_OUTPUT_LIMIT' })),
         },
       ],
     };
@@ -1212,7 +1257,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
       try {
         return serve(uri, await read());
       } catch {
-        return { contents: [{ uri, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
+        return serve(uri, { ok: false, error: 'MCP_INTERNAL_ERROR' });
       }
     });
   resource(
@@ -1375,7 +1420,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
         try {
           return serve(uri.href, await read(variables, ctx.mcpReq.signal));
         } catch {
-          return { contents: [{ uri: uri.href, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
+          return serve(uri.href, { ok: false, error: 'MCP_INTERNAL_ERROR' });
         }
       },
     );
@@ -1435,7 +1480,31 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     (variables, signal) => replayResource('runtime_snapshot', variables, signal),
   );
   registerPrompts(server);
+  explainCalls(server, dispatch);
   return server;
+}
+
+/**
+ * The SDK answers a tool it does not have, and an argument the schema refuses, in its own words before the dispatcher sees the call:
+ * "Tool deploy not found", "Unrecognized key". Those two calls are answered here with the cause and the next step (AJ-13); every other
+ * call goes to the SDK as it was. A refused call never reaches a tool.
+ * ponytail: reads the handler the SDK registered, which has no public getter; a test fails if an SDK update moves it.
+ */
+function explainCalls(
+  server: McpServer,
+  dispatch: (tool: McpToolName, args: ToolArguments, signal: AbortSignal) => Promise<McpToolResult>,
+): void {
+  type Call = { params: { name: string; arguments?: ToolArguments } };
+  type Handler = (request: Call, ctx: { mcpReq: { signal: AbortSignal } }) => Promise<unknown>;
+  const handlers = (server.server as unknown as { _requestHandlers?: Map<string, Handler> })._requestHandlers;
+  const original = handlers?.get('tools/call');
+  if (!handlers || !original) return;
+  handlers.set('tools/call', async (request, ctx) => {
+    const { name, arguments: args = {} } = request.params ?? {};
+    if (typeof name !== 'string') return original(request, ctx);
+    if (!(MCP_TOOL_NAMES as readonly string[]).includes(name)) return readResult(unknownTool(name, MCP_TOOL_NAMES));
+    return validArguments(name as McpToolName, args) ? original(request, ctx) : dispatch(name as McpToolName, args, ctx.mcpReq.signal);
+  });
 }
 
 async function resourceProject(

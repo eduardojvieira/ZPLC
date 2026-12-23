@@ -414,8 +414,14 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         refusal(
           'MCP_SOLUTIONS_HIDDEN',
           'This is a lesson workspace and the classroom setting hides solutions; nothing was written.',
-          `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`,
-          'Give the learner hints and let them edit the program in Studio; workspace_check_write still checks their files.',
+          workspace.userData
+            ? `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`
+            : `Lesson ${lesson.lessonId}: the server was started without --user-data, so it cannot read whether solutions may be shown.`,
+          'Give the learner hints and let them edit the program in Studio; workspace_check_write still checks their files.' +
+            (workspace.userData
+              ? ''
+              : ' If the person wants you to write here, ask them to start zplc-mcp with --user-data <the ZPLC data folder>, the ' +
+                'one that holds learn-workspaces; the setting of the classroom then decides.'),
         ),
       );
   }

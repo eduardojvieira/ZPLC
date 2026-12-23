@@ -597,5 +597,14 @@ export async function sourceResource(workspace: McpWorkspace, name: string): Pro
         source: source.content,
         sha256: sha256(source.bytes),
       }
-    : { ok: false, error: 'MCP_NOT_FOUND' };
+    : {
+        ok: false,
+        error: 'MCP_NOT_FOUND',
+        message: `src has no program ${JSON.stringify(name)}.`,
+        nextStep: 'Use one of validValues, with a space written as %20.',
+        validValues: read.sources
+          .map((candidate) => candidate.name)
+          .sort()
+          .slice(0, MCP_CONTEXT_CAPS.listItems),
+      };
 }

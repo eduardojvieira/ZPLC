@@ -135,7 +135,12 @@ function unresolvedPrograms(workspace: WorkspaceProject): ToolDiagnostic[] {
           code: 'PROGRAM_NOT_FOUND',
           message: 'Task program could not be resolved from src',
           path: `tasks[${taskIndex}].programs[${programIndex}]`,
-        });
+          ...(typeof program === 'string' ? { found: program.slice(0, 256) } : {}),
+          acceptedValues: programSources(workspace)
+            .map((source) => source.name)
+            .filter((name) => name.length <= 64)
+            .slice(0, 64),
+        } as LocatedDiagnostic);
     }),
   );
   return diagnostics;
