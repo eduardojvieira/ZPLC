@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -114,6 +114,31 @@ describe('the scene-lesson guard on real programs (CRS-005, CRS-006, CRS-010)', 
       const result = await guard(fixture(read('starter.st'), read('reference.st')));
       expect(result.problems).toEqual([]);
       expect(result.report).toEqual([expect.stringMatching(/^fixture-belt-to-sensor: starter \d+ ms, solution \d+ ms$/)]);
+    },
+    120_000,
+  );
+
+  itNative(
+    'a copy that cannot be removed is reported and does not change the grade',
+    async () => {
+      const lessonOf = fixture(read('starter.st'), read('reference.st'));
+      const left: string[] = [];
+      const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+      const remove = (path: string) => {
+        left.push(path);
+        throw new Error('EFAULT: bad address in system call argument, rm');
+      };
+      try {
+        const result = await checkSceneLessons({ lessons: [lessonOf], projectsDir: projects, remove });
+        expect(result.problems).toEqual([]);
+        expect(left).toHaveLength(2);
+        expect(warn.mock.calls.map(([line]) => line)).toEqual(
+          left.map((path) => expect.stringContaining(`${path} was not removed: EFAULT`)),
+        );
+      } finally {
+        warn.mockRestore();
+        for (const path of left) rmSync(path, { recursive: true, force: true });
+      }
     },
     120_000,
   );
