@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/StartupWarning.ld.json una solicitud se guarda en el bit de memoria Requested. Tras un arranque, WarningLamp debe encenderse de inmediato y Motor debe encenderse solo después del período de aviso guardado en la variable TIME WarnTime. Stop apaga ambas.",
+      "body": "En src/StartupWarning.ld.json una solicitud se guarda en Requested. Tras un arranque, WarningLamp debe encenderse de inmediato y Motor debe encenderse solo después del período de aviso guardado en WarnTime. Stop apaga ambas.",
       "checkpoint": "Usted puede decir qué variables del programa tienen dirección y cuáles son bits de memoria, y qué tipo guarda el período de aviso."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama StartupWarning y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara y el motor antes de que termine el período de aviso, después de él y después de Stop."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Cambie el valor de WarnTime a T#50ms. Luego agregue un peldaño con un contacto normalmente abierto sobre WarnTimer.Q y una bobina sobre Motor."
+      "text": "El valor de WarnTime está en la tabla de variables: compárelo con los 50 milisegundos de esta lección. Después pregúntese qué le dice al programa que el período terminó. Un temporizador lo dice con su salida Q, y un contacto puede leer esa salida como cualquier otra variable."
     }
   ],
   "faultCases": ["El proyecto inicial nunca pone Motor en ON, así que Motor está en OFF a los {{t:100}} ms en lugar de en ON."]

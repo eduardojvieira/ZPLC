@@ -27,8 +27,8 @@ Haga que una línea en marcha se detenga al pulsar el paro de emergencia, muést
 
 ## Objetivos
 
-- Detener todas las salidas mientras el paro de emergencia está pulsado.
-- Recordar el paro, de modo que soltar el pulsador no reinicie la línea.
+- Detenga todas las salidas mientras el paro de emergencia está pulsado.
+- Recuerde el paro, de modo que soltar el pulsador no reinicie la línea.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores, y la pista de hardware llega con la ejecución HIL. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-estop-interlocks-ladder <<< */}
 

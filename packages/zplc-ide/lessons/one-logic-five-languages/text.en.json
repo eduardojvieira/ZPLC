@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Gate.st the output Open follows Request only while the button is pressed. Make it hold: Request opens it, it stays open after Request is released, and Close always wins. Once it passes, the same condition can be written in each of the other four languages; the last hint shows all four.",
+      "body": "In src/Gate.st the output Open follows Request only while the button is pressed. Make it hold: Request opens it, it stays open after Request is released, and Close always wins. Once it passes, the same condition can be written in each of the other four languages: the reading describes them.",
       "checkpoint": "The gate opens when Request is pressed, stays open after Request is released, and closes when Close is pressed."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter makes Open follow Request, so Open drops the moment Request is released at {{t:40}} ms. Open must stay on after Request is released, and Close must still switch it off.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: Open drops as soon as Request is released at {{t:40}} ms. Open must stay on after Request is released, and Close must still switch it off.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named GateLatch and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the gate stays open after Request, closes with Close, and stays closed when both are pressed."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Choose one of the other languages, delete src/Gate.st, create the file for that language in the same folder, add it to the task of zplc.json, write the same condition and press {{ui:learn.check}}. Then say which of your lines decides who wins when Request and Close arrive together, and which assertion would fail if Close did not win.",
+      "body": "Choose one of the other languages, delete src/Gate.st, create the file for that language in the same folder, add it to the task of zplc.json, write the same condition and press {{ui:learn.check}}. In Function Block Diagram you need an OR, an AND and a NOT block; in Sequential Function Chart, one step for the closed gate and one for the open gate. Then say which of your lines decides who wins when Request and Close arrive together, and which assertion would fail if Close did not win.",
       "checkpoint": "The order of operations decides the result in every language. A graph or a ladder shows the same order as a picture. The scenario shows the logic only; it is not a gate controller."
     }
   ],
@@ -52,8 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Open := (Request OR Open) AND NOT Close; the OR keeps the output on, and the AND NOT Close comes last so that Close wins. In the other four languages: Instruction List LD Request, OR Open, ANDN Close, ST Open; Ladder, Request in parallel with a contact of Open, then a normally closed contact of Close, then the coil Open; Function Block Diagram, an OR block feeding an AND block whose second input comes from a NOT block of Close; Sequential Function Chart, a step IS_CLOSED and a step IS_OPEN with a transition to IS_OPEN on Request AND NOT Close and a transition back on Close."
+      "text": "The condition has two parts: what may open the gate or keep it open, and what must close it. Group the first part with parentheses, and let Close act on the result of the whole group. The beacon of the reading joins the same parts in another order, so there the other signal wins: compare the two."
     }
   ],
-  "faultCases": ["The starter makes Open follow Request, so Open drops the moment Request is released at {{t:40}} ms."]
+  "faultCases": ["Open drops as soon as Request is released at {{t:40}} ms."]
 }

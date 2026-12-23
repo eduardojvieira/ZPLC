@@ -68,7 +68,21 @@ A scenario runs whole, so **Run the selected test** never runs one expectation a
 
 ## The same result everywhere
 
-The Tests activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` call the same Tool API on the same runtime with the same virtual clock, so a test passes or fails the same way from each. A failed expectation also carries the expected and observed values in the result that the command line and the MCP server print. See [One result from the application, the CLI and the MCP tools](./features.md#one-result-from-the-application-the-cli-and-the-mcp-tools).
+The Tests activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` call the same Tool API on the same runtime with the same virtual clock, so a test passes or fails the same way from each. A failed expectation also carries the expected and observed values in the result that the command line and the MCP server print. See [One result from the application, the CLI and the MCP tools](#one-result-from-the-application-the-cli-and-the-mcp-tools).
+
+## Declared interlock coverage
+
+A project can declare pairs of outputs that must never be on together, under `safety.incompatibleOutputs` in `zplc.json`. The **Interlocks** view of the Tests activity (**Show interlocks**) checks that the saved scenarios assert each pair with an exact `NEVER`, and lists every pair as **Covered** or **Missing exact NEVER coverage**. It needs a saved project opened in the desktop application and says what to do when it cannot run. It checks the scenarios, not the machine: it does not establish physical safety, timing or certification. `zplc-cli safety-check` and the MCP tool `safety_check` give the same answer.
+
+Evidence level: host. `packages/zplc-ide/src/components/InterlockCoverage.test.tsx` renders the view, and journey 33 of `bun run test:journeys` runs the check in the real application.
+
+## One result from the application, the CLI and the MCP tools
+
+A scenario test gives the same result wherever you run it. The **Tests** activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` all call the same Tool API on the same native runtime with the same virtual clock, so a temporal assertion (`AT`, `WITHIN`, `FOR`, `EVENTUALLY`, `ALWAYS`, `NEVER`, `UNTIL`, `RISING`, `FALLING`) is judged on the same samples. The verdict, the hash of the compiled program and the hash and length of the recorded trace of each scenario are equal, and a failing assertion fails the same way from each, with the CLI exiting with code 1.
+
+A scenario with a `scene` block runs the same way, headless: the plant core reads the project's `scene.json` and `plant-map.json`, as a lesson Check does, and never starts plant I/O mode or touches a board. A scene the scenario cannot run on (a part it names is missing, or a signal is not bound in the map) gives a diagnostic at `scene.json` or `plant-map.json` instead of a verdict.
+
+Evidence level: host. `packages/zplc-ide/src/cli/scenarioParity.test.ts` runs every bundled project through the Tool API, the CLI, the MCP dispatcher and the presenter, and compares the results. It does not cover a board.
 
 ## What is verified
 

@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/SeriesParallel.ld.json hay dos peldaños dibujados. El primero enciende RunLamp cuando Auto y Ready son TRUE, con dos contactos en serie. El segundo hace sonar Horn, pero solo lee DoorOpen. Haga que la bocina suene cuando DoorOpen es TRUE, cuando Overheat es TRUE o cuando lo son los dos.",
+      "body": "En src/SeriesParallel.ld.json hay dos peldaños dibujados. El primero enciende RunLamp cuando Auto y Ready son TRUE, con dos contactos en serie. El segundo hace sonar Horn, pero no en todos los casos en que debe. Haga que la bocina suene cuando DoorOpen es TRUE, cuando Overheat es TRUE o cuando lo son los dos.",
       "checkpoint": "Puede decir qué regla de este programa necesita sus dos condiciones y cuál necesita solo una de ellas."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial lee solo DoorOpen en el peldaño de la bocina, así que Horn queda en OFF a los {{t:50}} ms aunque Overheat es TRUE. Cámbielo para que Horn esté en ON siempre que DoorOpen u Overheat sea TRUE, y en OFF solo cuando los dos son FALSE. Deje como está el peldaño de RunLamp.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Horn queda en OFF a los {{t:50}} ms aunque Overheat es TRUE. Cámbielo para que Horn esté en ON siempre que DoorOpen u Overheat sea TRUE, y en OFF solo cuando los dos son FALSE. Deje como está el peldaño de RunLamp.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, que prueba las combinaciones de la tabla de verdad un paso a la vez, y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama SeriesParallel y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara y la bocina en cada combinación de las entradas que prueba el escenario."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Agregue un contacto normalmente abierto de Overheat en la segunda fila, bajo el contacto DoorOpen, y únalo a la primera fila para que queden en paralelo. Deje el peldaño de RunLamp como está."
+      "text": "Un contacto en serie es una condición más. Una rama en paralelo es un camino más hacia la bobina. Hoy la bocina tiene un camino. ¿Cuál le falta y dónde debe unirse la rama nueva con la primera fila?"
     }
   ],
-  "faultCases": [
-    "El proyecto inicial lee solo DoorOpen en el peldaño de la bocina, así que Horn queda en OFF a los {{t:50}} ms aunque Overheat es TRUE."
-  ]
+  "faultCases": ["Horn queda en OFF a los {{t:50}} ms aunque Overheat es TRUE."]
 }

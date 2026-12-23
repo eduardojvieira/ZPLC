@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/WhatIsPlc.ld.json one rung is drawn: a coil named Lamp on the right. The coil is the output, the lamp. The input is the button, StartButton, and nothing on the rung reads it yet. Make the rung say: the lamp is lit while the button is pressed.",
+      "body": "In src/WhatIsPlc.ld.json one rung is drawn, with a coil named Lamp. The program also declares StartButton, the button. Make the rung say: the lamp is lit while the button is pressed.",
       "checkpoint": "You can say which part of the rung is the output and which signal the rung must read to decide it."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has the Lamp coil but nothing that reads the button, so power always reaches the coil and the lamp is lit at {{t:0}} ms before anyone presses anything. Change the rung so that Lamp is ON only while StartButton is pressed: lit at {{t:20}} ms, dark again at {{t:50}} ms. Leave the coil as it is.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The lamp of the starting program is already lit at {{t:0}} ms, before anyone presses the button. Change the rung so that Lamp is ON only while StartButton is pressed: lit at {{t:20}} ms, dark again at {{t:50}} ms. Leave the coil as it is.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named WhatIsPlc and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamp before the press, while the button is held and after the release."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a normally open contact to the left of the Lamp coil and give it the variable StartButton. Do not change the coil."
+      "text": "A normally open contact lets power pass only while its variable is TRUE. Put it where it can stop the power before it reaches the lamp, and ask yourself which variable it must read."
     }
   ],
-  "faultCases": [
-    "The starting program has the Lamp coil but nothing that reads the button, so power always reaches the coil and the lamp is lit at {{t:0}} ms before anyone presses anything."
-  ]
+  "faultCases": ["The lamp of the starting program is already lit at {{t:0}} ms, before anyone presses the button."]
 }

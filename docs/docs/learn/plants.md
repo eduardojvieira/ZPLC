@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/plants. Do not edit. >>> */}
 
-A plant is a simulated machine that a lesson connects to your program: the lesson maps the signals of the plant to the inputs and outputs of its starter project. This list is generated from the lesson packages.
+A plant is a simulated machine that a lesson connects to your program: the lesson maps the signals of the plant to the inputs and outputs of its starter project. [Live plants](../plant/live-plants.md) explains how a plant runs with your program. This list is generated from the lesson packages.
 
 | Plant | Used by |
 | --- | --- |

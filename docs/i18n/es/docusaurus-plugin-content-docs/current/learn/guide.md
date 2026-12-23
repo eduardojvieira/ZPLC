@@ -70,7 +70,7 @@ Donde ZPLC no puede ejecutar la comprobación de la lección, el primer botón e
 
 ## Teclado
 
-Cada control del índice, de la página de lectura y de la guía se alcanza con Tab. `Ctrl+Alt+C` (`Cmd+Option+C` en macOS), **Ir a la barra de comandos**, lleva el teclado a la barra de comandos desde cualquier lugar, por ejemplo desde la guía hasta **Ejecutar**; una segunda pulsación, o Escape, lo devuelve a donde estaba. **Disposición de la lección** y **Comprobar la lección** no tienen tecla y están en la paleta de comandos. La lista completa está en los [atajos del entorno de trabajo](../ide/features.md#menú-de-la-aplicación-paleta-de-comandos-y-atajos).
+Cada control del índice, de la página de lectura y de la guía se alcanza con Tab. `Ctrl+Alt+C` (`Cmd+Option+C` en macOS), **Ir a la barra de comandos**, lleva el teclado a la barra de comandos desde cualquier lugar, por ejemplo desde la guía hasta **Ejecutar**; una segunda pulsación, o Escape, lo devuelve a donde estaba. **Disposición de la lección** y **Comprobar la lección** no tienen tecla y están en la paleta de comandos. La lista completa está en los [atajos del entorno de trabajo](../ide/commands.md).
 
 ## Evidencia
 
