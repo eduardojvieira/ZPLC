@@ -74,6 +74,7 @@ export const toolbarMsgEn = {
   'toolbarMsg.deployTheCurrentBuild3': 'Deploy the current build before stepping.',
   'toolbarMsg.stepFailed': 'Step failed: {value}',
   'toolbarMsg.reset': 'Reset',
+  'toolbarMsg.resetSimulation': 'Reset: the simulation erased the retained variables.',
   'toolbarMsg.resetFailed': 'Reset failed: {value}',
 } as const;
 
@@ -151,5 +152,6 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.deployTheCurrentBuild3': 'Cargue la compilación actual antes de avanzar un ciclo.',
   'toolbarMsg.stepFailed': 'Falló el avance de ciclo: {value}',
   'toolbarMsg.reset': 'Reiniciado',
+  'toolbarMsg.resetSimulation': 'Reiniciado: la simulación borró las variables retenidas.',
   'toolbarMsg.resetFailed': 'Falló el reinicio: {value}',
 };

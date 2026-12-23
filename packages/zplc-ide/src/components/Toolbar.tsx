@@ -48,7 +48,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
+import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
 import { Button, MenuButton } from '../ui';
@@ -1182,7 +1182,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmReset))) return;
     try {
       await transport.reset();
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.reset'), step: true, source: 'runtime' });
+      addConsoleEntry({
+        type: 'info',
+        message: t(needsPhysicalConfirmation(executionMode) ? 'toolbarMsg.reset' : 'toolbarMsg.resetSimulation'),
+        step: true,
+        source: 'runtime',
+      });
     } catch (e) {
       addConsoleEntry({
         type: 'error',

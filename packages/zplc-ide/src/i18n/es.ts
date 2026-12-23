@@ -222,6 +222,8 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'toolbar.stop.label': 'Detener',
   'toolbar.reset.label': 'Reiniciar el runtime',
   'toolbar.reset.title': 'Reiniciar',
+  'toolbar.reset.simulation':
+    'Reiniciar: el programa empieza de nuevo desde sus valores declarados y la simulación borra las variables retenidas. Detener las conserva.',
   'toolbar.theme.label': 'Opciones de tema',
   'toolbar.theme.title': 'Tema: {theme}',
   'toolbar.theme.use': 'Usar el tema {theme}',
@@ -269,9 +271,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'confirm.stop.title': '¿Detener el PLC?',
   'confirm.stop.description': 'El programa se detiene y cada salida pasa a su valor seguro. Ejecutar lo inicia de nuevo.',
   'confirm.stop.action': 'Detener PLC',
-  'confirm.reset.title': '¿Restablecer el PLC?',
-  'confirm.reset.description': 'El PLC vuelve a su estado inicial. Ejecutar lo inicia de nuevo.',
-  'confirm.reset.action': 'Restablecer PLC',
+  'confirm.reset.title': '¿Reiniciar el PLC?',
+  'confirm.reset.description':
+    'El programa se detiene y espera Ejecutar. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
+  'confirm.reset.action': 'Reiniciar PLC',
   'confirm.force.title': '¿Forzar {name}?',
   'confirm.force.description':
     'El dispositivo mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',

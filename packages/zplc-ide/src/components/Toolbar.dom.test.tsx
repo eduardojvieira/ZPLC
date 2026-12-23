@@ -173,6 +173,16 @@ describe('Command bar transport (PLS-003, decision D-26) in a DOM', () => {
     },
   );
 
+  it('Reset in the simulation, which asks nothing, says before and after that the retained variables are lost', async () => {
+    const { controller } = liveController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    dom.act(() => button('toolbar.reset.label').focus());
+    const hint = await dom.screen.findByRole('tooltip');
+    expect(hint.textContent).toContain('the simulation erases the retained variables. Stop keeps them.');
+    await user.click(button('toolbar.reset.label'));
+    expect(useIDEStore.getState().consoleEntries.at(-1)!.message).toBe('Reset: the simulation erased the retained variables.');
+  });
+
   it('PLS-003 with a plant transport registered, the command bar drives the plant session and not the debug controller', async () => {
     const { controller, calls } = liveController();
     const plantCalls: string[] = [];
