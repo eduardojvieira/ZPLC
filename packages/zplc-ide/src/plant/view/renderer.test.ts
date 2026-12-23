@@ -681,6 +681,32 @@ describe('display preferences reach the renderer', () => {
     expect([leg.quaternion.x, leg.quaternion.z, leg.quaternion.w]).toEqual([0, 0, 1]);
   });
 
+  it('PL-07 a part that is as it was is not touched again; one that changes, moves or is looked at another way is', () => {
+    const { r, scenes } = build();
+    type Node = { children: Node[]; userData: { part?: string }; position: { set(...v: number[]): void } };
+    const tank = (level: number, x = 0) =>
+      ({
+        items: [],
+        parts: [{ ...view('tank', { size: [0.6, 1, 0.6], p: [x, 1, 0] }, { fraction: level, level }), id: 't' }],
+      }) as unknown as Parameters<typeof r.setSnapshot>[0];
+    r.setSnapshot(tank(0.5));
+    const group = (scenes[0] as unknown as Node).children.find((c) => c.userData.part === 'tank')!;
+    let placed = 0;
+    for (const node of [group, ...group.children]) {
+      const { set } = node.position;
+      node.position.set = (...v) => (placed++, set.apply(node.position, v));
+    }
+    const after = (act: () => void): boolean => ((placed = 0), act(), placed > 0);
+    expect(after(() => r.setSnapshot(tank(0.5)))).toBe(false); // another snapshot, with the same in it
+    expect(after(() => r.setSnapshot(tank(0.6)))).toBe(true);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(false);
+    r.setPalette?.(paletteFor({ mode: 'dark', reducedMotion: false }));
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+    r.setCameraAnimation?.(false);
+    expect(after(() => r.setSnapshot(tank(0.6, 0.1)))).toBe(true);
+  });
+
   it('VIS-009 setPalette and setCameraAnimation do not throw after dispose', () => {
     const { r } = build();
     r.dispose();

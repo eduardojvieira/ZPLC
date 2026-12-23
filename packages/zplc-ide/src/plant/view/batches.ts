@@ -2,31 +2,26 @@
  * The pieces that stand still, drawn together (PL-07). A machine is hundreds of small pieces of a few materials, and what a frame costs
  * is the number of times something is drawn, twice with shadows. So every piece that has not moved since it appeared is merged with the
  * others of its material into one mesh; the first time it moves, hides or changes, it leaves the merged mesh for good and draws by
- * itself. The piece's own mesh stays in the scene either way, on a layer the camera does not draw: picking, bounds and outlines read it.
+ * itself. The piece's own mesh stays under its part either way, for picking, bounds and outlines; while it is merged it is in a group that
+ * three does not walk, since what it costs to pass over a mesh, once for each picture, reflection and shadow, is most of what it costs.
  */
 import type * as THREE_NS from 'three';
-import { rotate, type Piece } from './models/shared';
+import { rotate, turned, type Piece } from './models/shared';
 import type { BodyPose } from '../contracts';
 
 type Three = typeof THREE_NS;
 
 /** The layer of the pieces that are drawn as part of a merged mesh. */
 export const MERGED_LAYER = 1;
+/** The group of a part that holds its merged pieces. */
+export const STILL = 'still';
 
 /** Where a piece is in the world: its place, and how it is turned. */
 export type Place = readonly number[];
 
 export function placeOf({ p, q }: Pick<BodyPose, 'p' | 'q'>, piece: Pick<Piece, 'at' | 'yaw' | 'q'>): Place {
   const at = rotate(q, piece.at);
-  const [bx, by, bz, bw] = piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)];
-  const [ax, ay, az, aw] = q;
-  return [
-    ...at.map((v, i) => v + p[i]!),
-    aw * bx + ax * bw + ay * bz - az * by,
-    aw * by - ax * bz + ay * bw + az * bx,
-    aw * bz + ax * by - ay * bx + az * bw,
-    aw * bw - ax * bx - ay * by - az * bz,
-  ];
+  return [...at.map((v, i) => v + p[i]!), ...turned(q, piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)])];
 }
 
 /** Less than a tenth of a millimetre, or of a degree, is the rounding of a pose that moves under a piece that does not. */
@@ -51,6 +46,8 @@ export interface Batches {
   release(mesh: THREE_NS.Mesh): void;
   /** Merges again whatever changed; before a frame. */
   build(): void;
+  /** Whether what hangs from the merged pieces is drawn: the outlines of high contrast. Their groups are walked then. */
+  open(on: boolean): void;
   /** The attributes of the pieces changed (they got texture coordinates): every merged mesh is made again. */
   refresh(): void;
   dispose(): void;
@@ -112,7 +109,40 @@ export function createBatches(THREE: Three, world: THREE_NS.Object3D): Batches {
     batch.mesh.geometry.dispose();
     batch.mesh = undefined;
   };
+  let opened = false;
+  const stills = new Map<THREE_NS.Object3D, THREE_NS.Group>();
+  // A piece in it does not move in the world, so its world matrix is right for as long as it stays.
+  const apply = (still: THREE_NS.Group): void => {
+    still.visible = opened;
+    still.updateMatrixWorld = opened ? THREE.Group.prototype.updateMatrixWorld : () => undefined;
+  };
+  const park = (mesh: THREE_NS.Mesh): void => {
+    const home = mesh.parent;
+    if (!home || home.name === STILL) return;
+    let still = stills.get(home);
+    if (!still) {
+      still = new THREE.Group();
+      still.name = STILL;
+      apply(still);
+      home.add(still);
+      stills.set(home, still);
+    }
+    still.add(mesh);
+  };
+  const unpark = (mesh: THREE_NS.Mesh): void => {
+    const still = mesh.parent;
+    if (still?.name !== STILL) return;
+    still.parent!.add(mesh);
+    if (still.children.length > 0) return;
+    stills.delete(still.parent!);
+    still.removeFromParent();
+  };
   return {
+    open(on) {
+      if (on === opened) return;
+      opened = on;
+      for (const still of stills.values()) apply(still);
+    },
     hold(mesh, material, castShadow) {
       const now = of.get(mesh);
       if (now && now.material === material && now.castShadow === castShadow) return;
@@ -131,6 +161,7 @@ export function createBatches(THREE: Three, world: THREE_NS.Object3D): Batches {
       batch.stale = true;
       of.delete(mesh);
       mesh.layers.set(0);
+      unpark(mesh);
     },
     refresh() {
       for (const batch of all()) batch.stale = true;
@@ -144,7 +175,11 @@ export function createBatches(THREE: Three, world: THREE_NS.Object3D): Batches {
         for (const mesh of members) mesh.updateWorldMatrix(true, false);
         // One piece alone gains nothing from being merged.
         const geometry = members.length > 1 ? mergePieces(THREE, members) : null;
-        for (const mesh of members) mesh.layers.set(geometry ? MERGED_LAYER : 0);
+        for (const mesh of members) {
+          mesh.layers.set(geometry ? MERGED_LAYER : 0);
+          if (geometry) park(mesh);
+          else unpark(mesh);
+        }
         if (!geometry) continue;
         batch.mesh = new THREE.Mesh(geometry, batch.material);
         batch.mesh.castShadow = batch.castShadow;

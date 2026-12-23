@@ -58,7 +58,34 @@ describe('PL-07 the pieces that stand still are drawn together', () => {
     expect(merged.geometry.boundingBox!.min.toArray()).toEqual([-0.5, 0, -0.5]);
     expect(merged.geometry.boundingBox!.max.toArray()).toEqual([6.5, 1, 0.5]);
     expect(merged.geometry.index!.count).toBe(3 * 36);
-    expect(pieces.every((piece) => piece.parent === world && piece.visible && piece.layers.isEnabled(MERGED_LAYER))).toBe(true);
+    expect(pieces.every((piece) => piece.visible && piece.layers.isEnabled(MERGED_LAYER))).toBe(true);
+  });
+
+  it('three does not walk the pieces that are merged, and they can still be picked where they are', () => {
+    const { batches, material, pieces, build, world } = rig();
+    const walked = () => {
+      const seen = new Set<THREE.Object3D>();
+      for (const piece of pieces) piece.updateMatrixWorld = () => void seen.add(piece); // once for each picture, reflection and frame
+      world.updateMatrixWorld();
+      const drawn = new Set<THREE.Object3D>();
+      world.traverseVisible((o) => void drawn.add(o));
+      return pieces.map((piece) => seen.has(piece) || drawn.has(piece));
+    };
+    for (const piece of pieces) batches.hold(piece, material, true);
+    build();
+    expect(walked()).toEqual([false, false, false]);
+    const ray = new THREE.Raycaster(new THREE.Vector3(3, 5, 0), new THREE.Vector3(0, -1, 0));
+    ray.layers.enableAll();
+    const hit = ray.intersectObject(world, true).map(({ object }) => object);
+    expect(hit).toContain(pieces[1]!);
+    batches.release(pieces[1]!);
+    expect(pieces[1]!.parent).toBe(world);
+    expect(walked()).toEqual([false, true, false]);
+    // High contrast draws outlines that hang from the pieces: then all of them are walked again.
+    batches.open(true);
+    expect(walked()).toEqual([true, true, true]);
+    batches.open(false);
+    expect(walked()).toEqual([false, true, false]);
   });
 
   it('a piece that moves leaves the merged mesh and draws by itself; the rest stay merged', () => {

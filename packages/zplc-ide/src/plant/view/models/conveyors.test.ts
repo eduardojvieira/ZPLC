@@ -11,7 +11,7 @@ import liftScene from '../../../../plant-scenes/lift-stacking/scene.json';
 import tableScene from '../../../../plant-scenes/height-sorting-turntable/scene.json';
 import { levellingLeg, slotted, type Piece } from './shared';
 import { BELT, CHAIN, CONVEYORS, CURVE, LIFT, ROLLER } from './conveyors';
-import { contextOf, modelBounds, partModel, pieceExtent } from './index';
+import { contextOf, modelBounds, partModel, pieceExtent, type Piece } from './index';
 import { beltToSensor, bottom, shown, slot, top } from './models.fixtures';
 
 const plant = beltToSensor();
@@ -166,6 +166,24 @@ describe('conveyor models (VIS-014)', () => {
     // A belt too near the floor for it has none.
     const low = { ...belt, pose: { ...belt.pose, p: [0, 0.2, 0] as const } };
     expect(partModel(low, contextOf(low, []))!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
+  });
+
+  it('PL-07 a belt that runs is built once: the pieces that stand still are the same ones while its joint and its fan go round', async () => {
+    const v = await plant.views();
+    const context = contextOf(v.belt!, Object.values(v));
+    const kept = {};
+    const drawn = (travel: number) => partModel(v.belt!, { ...context, travel, kept })!;
+    const [first, next] = [drawn(0.1), drawn(0.7)];
+    const other = next.filter((p) => !first.includes(p)).map((p) => p.slot);
+    expect(other.sort()).toEqual(['joint-0', 'joint-1', 'motor-fan']);
+    const bySlot = (pieces: Piece[]) => new Map(pieces.map((p) => [p.slot, p]));
+    const fresh = bySlot(partModel(v.belt!, { ...context, travel: 0.7 })!);
+    expect(next).toHaveLength(fresh.size);
+    for (const p of next) expect(p).toEqual(fresh.get(p.slot)!); // and none of them is out of date
+    const stopped = { ...v.belt!, state: { ...v.belt!.state, speedMps: 0 } };
+    const running = { ...v.belt!, state: { ...v.belt!.state, speedMps: 0.5 } };
+    const role = (view: PartView) => partModel(view, { ...context, kept })!.find((p) => p.slot === 'band')!.role;
+    expect([role(stopped), role(running), role(stopped)]).toEqual(['band', 'bandRun', 'band']);
   });
 
   it('PL-11 the motor goes to the other end, else to the middle, where something stands in its way', async () => {

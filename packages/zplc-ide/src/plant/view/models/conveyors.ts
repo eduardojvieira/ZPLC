@@ -21,6 +21,7 @@ import {
   slotted,
   tagPlate,
   tagSize,
+  turned,
   type Drive,
   type ModelContext,
   type ModelFamily,
@@ -192,12 +193,15 @@ const turnedRound = (pieces: Piece[]): Piece[] =>
     return { ...p, at: [-p.at[0], p.at[1], -p.at[2]], q: [z, w, -x, -y] };
   });
 
+/** How far the fan of a drive has turned when its belt has travelled this far: slow enough to be followed. */
+const fanTurn = (drive: Drive, travel: number): number => travel * 9 * drive.side;
+
 /**
  * What moves the belt (PL-10): a gear motor slung under the frame, its terminal box with the cable that comes up from the floor along a
  * leg, its fan under a guard, and the cover of its chain: outside the rail up to the shaft of the end drum or, for a belt that is
  * driven from its middle, inside the rails up to the return run.
  */
-export function drivePieces(view: PartView, drive: Drive, travel = 0): Piece[] {
+export function drivePieces(view: PartView, drive: Drive): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const [top, floor] = [thickness / 2, -view.pose.p[1]];
   const { rail, drum, motor } = BELT;
@@ -214,7 +218,6 @@ export function drivePieces(view: PartView, drive: Drive, travel = 0): Piece[] {
     body: Math.max(0.12, Math.min(0.3, width - 0.28)),
     shaft: (end === 0 ? width / 2 - 0.004 : face) - gearZ - motor.radius,
     boxSide: end === 1 ? -1 : 1,
-    turned: travel * 9 * side, // slow enough to be followed
   });
   const pieces: Piece[] = [
     // Hung from both rails by a plate that the gearbox is bolted to.
@@ -385,18 +388,31 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
   const top = thickness / 2;
   const floor = -view.pose.p[1];
   const { rail, drum } = BELT;
+  const drive = context.layout?.drive ?? null;
+  // What goes round while it runs; the rest is made once and handed out again.
+  const kept = context.kept ?? {};
+  const moving = () => {
+    const joint = beltJoint(length, width, top, context.travel);
+    const { fan } = kept;
+    return fan ? [...joint, { ...fan, q: turned(fan.q!, aboutZ(-fanTurn(drive!, context.travel))) }] : joint;
+  };
+  const key = JSON.stringify([speedOf(view), Boolean(context.stillMarks), Boolean(context.parts)]);
+  if (kept.key === key) return [...kept.pieces!, ...moving()];
   const pieces = [
     ...beltBed(length, width, top, isRunning(view)),
     ...frameLegs(length, width / 2 + rail.width / 2, top + rail.lip - rail.height, floor),
-    ...beltJoint(length, width, top, context.travel),
   ];
+  const finish = (): Piece[] => {
+    const fan = pieces.find((p) => p.slot === 'motor-fan');
+    Object.assign(kept, { key, pieces: pieces.filter((p) => p !== fan), fan });
+    return [...kept.pieces!, ...moving()];
+  };
   if (context.stillMarks)
     pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 0, { margin: drum, radius: BELT.markRadius, pitch: BELT.markPitch }));
   // What needs to know the rest of the scene: a belt alone is its band and its frame.
-  if (!context.parts) return pieces;
-  const drive = context.layout?.drive ?? null;
+  if (!context.parts) return finish();
   pieces.push(...beltHardware(length, width, top, floor, drive));
-  if (drive) pieces.push(...drivePieces(view, drive, context.travel));
+  if (drive) pieces.push(...drivePieces(view, drive));
   const parts = context.parts;
   for (const side of [-1, 1] as const) {
     const z = [side * (width / 2), side * (width / 2 + 0.45)].sort((a, b) => a - b) as [number, number];
@@ -404,7 +420,7 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
     if (alone) pieces.push(...sideGuide(length, width, top, side));
     pieces.push(...beltPlate(view, side, context.layout?.plates[side === 1 ? 1 : 0] ?? platesOf(view)[0]!));
   }
-  return pieces;
+  return finish();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

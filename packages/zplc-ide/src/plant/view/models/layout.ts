@@ -14,9 +14,9 @@ const TOUCH = 0.004;
 const ROOM = 0.06;
 /** The room round a name plate: one beside another is read as two. */
 const ROUND = 0.02;
-/** The parts whose pose changes while the scene runs: they are known by their id, or the drives would be worked out at every step. */
+/** The parts whose pose changes while the scene runs: they are known by their id, or the belts would be worked out at every step. */
 // ponytail: a part of these kinds that is moved in the editor is not looked at again until another part moves
-const MOVES = /stop|pusher|divert|align|gantry|pick|palletizer|crane|lift|door|machining|turntable|chain|jaw|grip/;
+export const MOVES = /stop|pusher|divert|align|gantry|pick|palletizer|crane|lift|door|machining|turntable|chain|jaw|grip/;
 
 /** The pieces of a part, with everything it needs of the scene but a drive. */
 export type Model = (view: PartView) => Piece[] | null;

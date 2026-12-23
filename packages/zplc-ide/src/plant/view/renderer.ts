@@ -30,9 +30,10 @@ import {
 import { engravedTriangles } from './engraving';
 import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
-import { createBatches, placeOf, samePlace, type Place } from './batches';
+import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
 import type { Footprint } from './floor';
-import { beamSpot, contextOf, partModel, pieceExtent, type Piece, type PieceShape, type Section } from './models';
+import { beamSpot, contextOf, partModel, pieceExtent, type ModelContext, type Piece, type PieceShape, type Section } from './models';
+import { MOVES } from './models/layout';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { createSurroundings } from './surroundings';
 import { MAP_NAMES, textureUrl, TILE_M, type MapName } from './textures';
@@ -785,8 +786,11 @@ export function createRenderer(
     sun.shadow.radius = Math.max(1.5, SHADOW.edge / ((2 * r) / size));
   };
 
+  /** Raised by whatever changes how every part is drawn: the look, the marks, a part that comes, goes or is moved by hand. */
+  let lookNow = 0;
   /** Lights, tone mapping, colour space, shadows, environment and maps for the quality level and display mode (VIS-015). */
   const applyLook = (): void => {
+    lookNow++;
     look = lookFor(quality, palette.mode);
     renderer.toneMapping = look.toneMapping === 'filmic' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1;
@@ -908,6 +912,7 @@ export function createRenderer(
   /** Sensors and blades get edge lines; items get a wireframe pass that shares the item matrices (one extra draw call per layer). */
   const applyOutlines = (): void => {
     const colour = palette.outline;
+    batches?.open(colour !== null);
     if (colour === null) {
       for (const [mesh, o] of outlined) mesh.remove(o.line);
       outlined.clear();
@@ -1028,6 +1033,7 @@ export function createRenderer(
     for (const mesh of entry.pieces.values()) batches?.release(mesh);
     world.remove(entry.object);
     partEntries.delete(id);
+    drawn.delete(id);
   };
 
   /** A part drawn as its single shape (the kinds that have no composed model yet), with the boxes drawn inside it. */
@@ -1069,7 +1075,7 @@ export function createRenderer(
   };
 
   /** A part drawn as its composed model (VIS-014): one mesh per piece, moved, shown or hidden as the state changes (VIS-016). */
-  const drawModel = (view: PartView, pieces: readonly Piece[]): void => {
+  const drawModel = (view: PartView, pieces: readonly Piece[], all: boolean): void => {
     let entry = partEntries.get(view.id);
     if (entry && entry.key !== 'model') removeEntry(view.id);
     entry = partEntries.get(view.id);
@@ -1086,6 +1092,8 @@ export function createRenderer(
     const shown = new Set<string>();
     for (const piece of pieces) {
       shown.add(piece.slot);
+      const there = entry.pieces.get(piece.slot);
+      if (!all && there && lastPiece.get(there) === piece) continue; // the very piece that is there
       const key = JSON.stringify(piece.shape);
       const recessDark = piece.shape.kind === 'extrusion' && piece.shape.recessDark === true;
       const material = roleMaterial(
@@ -1137,6 +1145,48 @@ export function createRenderer(
     const band = bandMaps.get(view.id);
     if (band)
       for (const texture of Object.values(band)) if (texture) texture.offset.x = -(travel.get(view.id) ?? 0) / TILE_M['rubber-belt'];
+  };
+
+  /** What each part was drawn from last. Most of a scene is the same from one step of the plant to the next, and is not looked at again. */
+  interface Drawn {
+    view: PartView;
+    context: ModelContext;
+    travel: number;
+    spot: number | null;
+    look: number;
+  }
+  const drawn = new Map<string, Drawn>();
+  const same = (a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>): boolean => {
+    if (a === b) return true;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+  };
+  const samePose = ({ pose: a }: PartView, { pose: b }: PartView): boolean =>
+    a === b || (['p', 'q', 'size'] as const).every((key) => a[key].every((v, i) => v === b[key][i]));
+  const drawPart = (view: PartView, snapshot: PlantSnapshot): void => {
+    const last = drawn.get(view.id);
+    const travelled = travel.get(view.id) ?? 0;
+    const spot = view.part === 'sensor' ? beamSpot(view, snapshot.items) : null;
+    const as =
+      last?.look === lookNow &&
+      last.spot === spot &&
+      samePose(last.view, view) &&
+      same(last.view.state, view.state) &&
+      same(last.view.signals, view.signals);
+    if (as && last.travel === travelled) return;
+    const context = as
+      ? { ...last.context, travel: travelled }
+      : {
+          ...contextOf(view, snapshot.parts, travelled),
+          scenePart: scene.parts.find((p) => p.id === view.id) ?? null,
+          stillMarks: !animate || palette.outline !== null,
+          spot,
+          kept: {},
+        };
+    drawn.set(view.id, { view, context, travel: travelled, spot, look: lookNow });
+    const pieces = partModel(view, context);
+    if (pieces) drawModel(view, pieces, !as);
+    else drawShape(view);
   };
 
   const placeHighlight = (): void => {
@@ -1227,19 +1277,14 @@ export function createRenderer(
       // colour.
       const itemIds = new Set(snapshot.items.map((item) => item.id));
       const seen = new Set<string>();
-      for (const view of snapshot.parts) {
-        if (itemIds.has(view.id)) continue;
+      const known = snapshot.parts.filter((view) => !itemIds.has(view.id));
+      const moved = (view: PartView) => !drawn.has(view.id) || (!MOVES.test(view.part) && !samePose(drawn.get(view.id)!.view, view));
+      if (known.length !== drawn.size || known.some(moved)) lookNow++;
+      for (const view of known) {
         seen.add(view.id);
         const speed = typeof view.state.speedMps === 'number' ? view.state.speedMps : 0;
         if (animate && speed !== 0 && dt > 0) travel.set(view.id, (travel.get(view.id) ?? 0) + speed * dt);
-        const pieces = partModel(view, {
-          ...contextOf(view, snapshot.parts, travel.get(view.id) ?? 0),
-          scenePart: scene.parts.find((p) => p.id === view.id),
-          stillMarks: !animate || palette.outline !== null,
-          spot: view.part === 'sensor' ? beamSpot(view, snapshot.items) : null,
-        });
-        if (pieces) drawModel(view, pieces);
-        else drawShape(view);
+        drawPart(view, snapshot);
       }
       for (const id of [...partEntries.keys()]) if (!seen.has(id)) removeEntry(id);
       evictGeometries();
@@ -1298,6 +1343,7 @@ export function createRenderer(
       dirty = true;
     },
     setCameraAnimation(enabled) {
+      if (enabled !== animate) lookNow++; // still marks on what runs
       animate = enabled;
       if (!enabled && goal) camState = goal;
       if (!enabled) goal = null;
@@ -1311,7 +1357,7 @@ export function createRenderer(
       const raycaster = new THREE.Raycaster();
       raycaster.layers.enableAll(); // the pieces drawn merged keep their own meshes on another layer
       raycaster.setFromCamera(new THREE.Vector2(ndc[0], ndc[1]), camera);
-      const shown = (o: THREE_NS.Object3D | null): boolean => !o || (o.visible && shown(o.parent));
+      const shown = (o: THREE_NS.Object3D | null): boolean => !o || ((o.visible || o.name === STILL) && shown(o.parent));
       for (const hit of raycaster.intersectObjects(
         [...partEntries.values()].map((e) => e.object),
         true,

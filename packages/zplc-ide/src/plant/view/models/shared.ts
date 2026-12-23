@@ -63,6 +63,8 @@ export interface ModelContext {
   parts?: readonly PartView[];
   /** What drives a belt and where its name is, chosen clear of the rest of the scene (`layout.ts`); without it a belt shows no motor. */
   layout?: BeltLayout;
+  /** Where the model of this one part leaves the pieces that only `travel` does not change, for the next time it is asked. */
+  kept?: { key?: string; pieces?: Piece[]; fan?: Piece };
   /** The direction of a running conveyor is told by still marks on it: reduced motion and high contrast (PL-24). */
   stillMarks?: boolean;
   /** Where the beam of a sensor meets an item, in metres from its lens; absent when it meets none (PL-22). */
@@ -141,6 +143,14 @@ export function cable(slot: string, points: readonly Vec3[], radius: number, rol
 
 /** A quaternion that turns `angle` radians about the z axis of a part. */
 export const aboutZ = (angle: number): Quat => [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)];
+
+/** The turn `b`, and `a` after it. */
+export const turned = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
+  aw * bx + ax * bw + ay * bz - az * by,
+  aw * by - ax * bz + ay * bw + az * bx,
+  aw * bz + ax * by - ay * bx + az * bw,
+  aw * bw - ax * bx - ay * by - az * bz,
+];
 
 /** The engraved plates (PL-20): how tall their capitals are, the widest a text may be, the thickness and the border of a plate. */
 export const TAG = { capital: 0.03, widest: 0.42, thick: 0.004, border: 0.012 } as const;
