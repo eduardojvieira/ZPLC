@@ -328,6 +328,7 @@ function createWindow(): void {
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      spellcheck: false,
       preload: path.join(__dirname, '..', 'preload.cjs'),
     },
     // macOS specific
@@ -620,6 +621,10 @@ function setupIPC(): void {
 app
   .whenReady()
   .then(async () => {
+    // ZPLC asks nothing of another machine by itself (NT-01). Off alone, here or in the window, the spelling checker of Chromium still
+    // fetches its dictionary from Google on the first start (measured on Linux); with no language there is nothing to fetch.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
     const toolApi = (await import(toolApiUrl)) as Pick<ToolApiModule, 'isToolExecutionEnvelope'>;
     await toolExecutionAudit.open(app.getPath('userData'), toolApi.isToolExecutionEnvelope);
     // the classroom setting is read from <userData> on every request, fail closed;
