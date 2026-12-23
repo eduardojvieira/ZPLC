@@ -40,4 +40,12 @@ describe('one word for one thing', () => {
     for (const key of ['plantEditor.rawMin', 'plantEditor.rawMax'] as const) expect(es[key]).toMatch(/^M\S+ crudo de /);
     expect(saying(/funciones secuenciales/i)).toEqual([]);
   });
+
+  it('the live plant says the pace it has: PlantLivePanel polls every 100 ms and replays the scans in between', () => {
+    expect(readFileSync(join(import.meta.dir, '../plants/PlantLivePanel.tsx'), 'utf8')).toContain('const POLL_MS = 100;');
+    for (const text of [en['plant.hint'], es['plant.hint']]) {
+      expect(text).toContain('100 ms');
+      expect(text).not.toMatch(/once per scan|una vez por ciclo/);
+    }
+  });
 });

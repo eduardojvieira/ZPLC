@@ -62,7 +62,8 @@ const conveyor: PlantModel = {
   reads: ['belt', 'diverter'],
   drives: ['partAtClassifier', 'metalDetected', 'partAtDiverter', 'jamDetected'],
   actions: ['jam'],
-  initial: () => ({ phase: 'idle', position: 0, classified: 0, moving: false, jam: false }),
+  // metalPart never changes: it stays because the hash of a trace covers every field of the state
+  initial: () => ({ phase: 'idle', position: 0, classified: 0, moving: false, jam: false, metalPart: false }),
   step: (s, r) => {
     if (!r.belt || s.jam) return { ...s, moving: false };
     const moving = { moving: true };
