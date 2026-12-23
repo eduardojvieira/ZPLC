@@ -16,7 +16,9 @@ const { COMMAND_LIST } = await import('../../commands/registry');
 const { usePlantEditCommands } = await import('../../commands/bind/plantEdit');
 const { listIoMap } = await import('../../runtime/ioMap');
 const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
-const { mayLeavePlant } = await import('../../store/feedGuard');
+const { feedGuarded, mayLeavePlant } = await import('../../store/feedGuard');
+const { isFeeding } = await import('./boardFeed');
+const { useNotifications } = await import('../../store/notifications');
 const { ActionConfirmHost } = await import('../../components/ActionConfirmHost');
 const { usePlantDocument } = await import('../../store/usePlantDocument');
 const { useIDEStore } = await import('../../store/useIDEStore');
@@ -220,7 +222,7 @@ const nextProject = () => useIDEStore.setState((state) => ({ projectSession: sta
 const hardware = () => {
   resetCommandsForTest();
   setIoModeEnding(null);
-  usePlantDocument.setState({ open: true, active: true });
+  usePlantDocument.setState({ open: true, active: true, shown: true });
   publishCommandState({ mode: 'hardware', connected: true, projectOpen: true });
 };
 
@@ -424,25 +426,35 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       expect(r.board.state.exits).toBe(1);
     });
 
-  it('LNK-008 a second way to leave does not hide the open question, which still goes away when the mode ends by itself', async () => {
+  /** A running mode, with the host of the questions on the page. */
+  async function running(over: object = {}) {
     hardware();
     const r = rig();
-    const { user } = dom.render(
+    const port = Object.assign(r.deps.port(), over);
+    const view = dom.render(
       <>
         <ActionConfirmHost />
         <Harness deps={r.deps} core={makeCore()} />
       </>,
     );
-    await user.click(dom.screen.getByRole('button', { name: feed() }));
-    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
+    await view.user.click(dom.screen.getByRole('button', { name: feed() }));
+    await view.user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
     await dom.screen.findByRole('checkbox', { name: dom.t('plant.ioMode.mirror') });
+    return { ...r, port, view };
+  }
+  const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const pressStop = async (user: { click: (element: Element) => Promise<void> }) =>
+    user.click(dom.within(dom.screen.getByRole('alertdialog')).getByRole('button', { name: dom.t('plant.ioMode.stop') }));
+
+  it('LNK-008 a second way to leave waits for the answer of the open question, which goes away when the mode ends by itself', async () => {
+    const r = await running();
     const answers: boolean[] = [];
-    dom.act(() => void mayLeavePlant().then((yes) => answers.push(yes)));
+    dom.act(() => void mayLeavePlant('tab').then((yes) => answers.push(yes)));
     await dom.screen.findByRole('alertdialog');
-    dom.act(() => void mayLeavePlant().then((yes) => answers.push(yes)));
+    dom.act(() => void mayLeavePlant('window').then((yes) => answers.push(yes)));
     await settle(20);
-    expect([answers, r.board.state.exits]).toEqual([[false], 0]);
-    expect(dom.screen.getByRole('alertdialog')).toBeTruthy();
+    expect([answers, r.board.state.exits]).toEqual([[], 0]);
+    expect(dom.screen.getAllByRole('alertdialog')).toHaveLength(1);
     dom.act(() => {
       r.board.raiseExit('TIMEOUT');
     });
@@ -450,6 +462,106 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
     expect(dom.screen.queryByRole('alertdialog')).toBeNull();
     expect([answers, r.board.state.exits]).toEqual([[false, false], 0]);
   });
+
+  it('LNK-008 a yes answers when the board has left and not before, also to who asks meanwhile, with one question', async () => {
+    const r = await running();
+    const inner = r.port.exit;
+    r.port.exit = () => later(200).then(inner);
+    const answers: boolean[] = [];
+    dom.act(() => void mayLeavePlant('tab').then((yes) => answers.push(yes)));
+    await dom.screen.findByRole('alertdialog');
+    await pressStop(r.view.user);
+    dom.act(() => void mayLeavePlant('window').then((yes) => answers.push(yes)));
+    await settle(40);
+    expect([answers, r.board.state.active, dom.screen.queryAllByRole('alertdialog').length]).toEqual([[], true, 0]);
+    await settle(400);
+    expect([answers, r.board.state.active, r.board.state.exits, isFeeding()]).toEqual([[true, true], false, 1, false]);
+  });
+
+  it('LNK-008 the safe answer names what stays', async () => {
+    const r = await running();
+    for (const [stay, words] of [
+      ['tab', 'Keep the tab open'],
+      ['window', 'Keep the window open'],
+      ['project', 'Keep the project open'],
+      ['plant', 'Keep the plant in view'],
+    ] as const) {
+      let answer: boolean | undefined;
+      dom.act(() => void mayLeavePlant(stay).then((yes) => (answer = yes)));
+      await r.view.user.click(await dom.screen.findByRole('button', { name: words }));
+      await settle(20);
+      expect([stay, answer, isFeeding()]).toEqual([stay, false, true]);
+    }
+    expect(r.board.state.exits).toBe(0);
+  });
+
+  const EXITS = {
+    'answers late': (inner: () => Promise<unknown>) => later(120).then(inner),
+    'fails late': () =>
+      later(120).then(() => {
+        throw new Error('No answer');
+      }),
+    'is never answered': () => new Promise(() => undefined),
+  };
+  const SECOND = {
+    disconnection: () => publishCommandState({ connected: false }),
+    'project change': () => nextProject(),
+  };
+  for (const [how, exit] of Object.entries(EXITS))
+    for (const [second, act] of Object.entries(SECOND))
+      it(`LNK-011 Stop and then a ${second} while the exit ${how}: the mode ends, says so, and the window can close`, async () => {
+        const r = await running();
+        const inner = r.port.exit;
+        r.port.exit = (() => exit(inner)) as never;
+        const answers: boolean[] = [];
+        dom.act(() => void mayLeavePlant('tab').then((yes) => answers.push(yes)));
+        await dom.screen.findByRole('alertdialog');
+        await pressStop(r.view.user);
+        dom.act(act);
+        await dom.waitFor(() => expect(isFeeding()).toBe(false), { timeout: 5_000 });
+        await settle(20);
+        expect([feedGuarded(), answers, getIoModeStatus().state]).toEqual([false, [true], 'off']);
+        expect(getIoModeStatus().ending?.exit).toBe(second === 'disconnection' ? 'disconnected' : 'project');
+        // and now the window closes with no question
+        expect(await mayLeavePlant('window')).toBe(true);
+      }, 10_000);
+
+  it('LNK-010 a board that refuses the mirroring says so, and the mode and the switch stay as they were', async () => {
+    const lost: unknown[] = [];
+    const hear = (reason: unknown) => void lost.push(reason);
+    process.on('unhandledRejection', hear);
+    useNotifications.getState().clear();
+    try {
+      const refusal = Object.assign(new Error('no'), { errorName: 'STATE' });
+      const r = await running({ mirror: async () => Promise.reject(refusal) });
+      const box = dom.screen.getByRole('checkbox', { name: dom.t('plant.ioMode.mirror') }) as HTMLInputElement;
+      await r.view.user.click(box);
+      await settle();
+      expect([lost, box.checked, isFeeding(), r.board.state.mirror]).toEqual([[], false, true, false]);
+      expect(useNotifications.getState().notifications.map((entry) => entry.title)).toEqual([
+        dom.t('plant.ioMode.mirrorRefused', { reason: 'STATE' }),
+      ]);
+    } finally {
+      process.off('unhandledRejection', hear);
+      useNotifications.getState().clear();
+    }
+  });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-011 a program that was paused or stopped is said to be so, with the outputs safe (${locale})`, async () => {
+      const r = await running();
+      const t = dom.tFor(locale);
+      dom.act(() => {
+        r.board.raiseExit('RUN_CONTROL');
+      });
+      const { exit, failure, boardAfter } = getIoModeStatus().ending!;
+      expect([exit, boardAfter]).toEqual(['RUN_CONTROL', 'paused']);
+      r.view.unmount();
+      dom.render(<PlantIoMode boardConnected={false} />, { locale });
+      const told = document.querySelector('[data-plant-io-ending]')!.textContent;
+      expect(told).toBe(`${t('plantIo.exit.RUN_CONTROL')} ${t('plant.ioMode.pausedBoard')}`);
+      expect(failure).toBe(dom.t('plantIo.exit.RUN_CONTROL'));
+    });
 
   it('FND-002 the feed command stays person-only: the binding refuses it outside hardware mode', () => {
     resetCommandsForTest();

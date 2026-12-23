@@ -350,6 +350,32 @@ describe('board plant link', () => {
     await expect(broken.start()).rejects.toThrow(/Cell\.Missing/);
     expect(broken.snapshot().phase).toBe('idle');
   });
+
+  it('LNK-011 an error of the plant before the first frame ends the mode as a fault, and the board is told to leave', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    core.sense = () => {
+      throw new Error('the plant broke');
+    };
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 5, timeoutMs: 100 });
+    await mode.start();
+    await until(() => mode.snapshot().phase === 'left', 'the end');
+    expect([mode.snapshot().reason, board.state.active, board.state.exits]).toEqual(['FAULT', false, 1]);
+  });
+
+  it('LNK-008 the board is told to leave at once, and not when the wait for the next frame is over', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    // the timers of a hidden window are this late
+    const pace = () => new Promise<void>((resolve) => setTimeout(resolve, 1000));
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 20, timeoutMs: 500, pace });
+    await mode.start();
+    await until(() => mode.snapshot().frames === 1, 'the first frame');
+    const at = performance.now();
+    await mode.stop();
+    expect(performance.now() - at).toBeLessThan(500);
+    expect([board.state.active, board.state.exits]).toEqual([false, 1]);
+  });
 });
 
 function setupPorts() {

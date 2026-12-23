@@ -28,6 +28,7 @@ const disconnect = (app: BrowserApp) =>
   app.eval(`import('/src/commands/bus.ts').then((bus) => bus.publishCommandState({ connected: false }))`);
 
 const DIALOG = '[role=alertdialog]';
+const NOTICES = `[...document.querySelectorAll('[data-notification]')].map((e) => e.textContent).join(' ')`;
 const TAB = `document.querySelector('#editor-tab-plant')`;
 const CLOSE_BUTTON = `${TAB}.parentElement.querySelector('button:not([role=tab])')`;
 const closeTab = (app: BrowserApp) => app.eval(`${CLOSE_BUTTON}.click()`);
@@ -175,7 +176,14 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     await app.until('the exit', 'window.__board.state.active === false', 30_000);
     expect(await exits(app)).toBe(1);
     // the plant is covered, so the result is told where the person is
-    await app.until('the result', `document.body.textContent.includes('you closed it')`, 30_000);
+    // (read where it is told: the text of the page holds the hidden plant document too)
+    await app.until('the result', `${NOTICES}.includes('you closed it')`, 30_000);
+    // and so is an end that the board decides
+    await feed(app);
+    await command(app, 'file.preferences');
+    await app.until('the plant covered again', `!${plantInView}`, 30_000);
+    await app.eval(`window.__board.raiseExit('TIMEOUT')`);
+    await app.until('the reason', `${NOTICES}.includes('the board received no frame in time')`, 30_000);
   });
 
   test('LNK-008 what takes the plant away asks first: the safe answer keeps the tab and tells the board nothing', async () => {
@@ -191,7 +199,23 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       'open a lesson': () =>
         app.eval(`import('/src/learn/learnUi.ts').then((m) => void m.useLearnUi.getState().startLesson('ld-compare-math'))`),
       'open another project': () => store(app, 'void s.openProjectFromFolder()'),
+      'the reading page of a lesson': () =>
+        app.eval(`import('/src/learn/learnUi.ts').then((m) => m.useLearnUi.getState().openReading('ld-compare-math'))`),
     };
+    const stays: Record<string, string> = {
+      'the button of the tab': 'Keep the tab open',
+      'the button of the tab, by keyboard': 'Keep the tab open',
+      'the reading page of a lesson': 'Keep the plant in view',
+    };
+    // the folder is chosen before the question: another project, whole and readable
+    await app.eval(`window.showDirectoryPicker = async () => {
+      const root = await navigator.storage.getDirectory();
+      const folder = await root.getDirectoryHandle('another', { create: true });
+      const file = await (await folder.getFileHandle('zplc.json', { create: true })).createWritable();
+      await file.write(${JSON.stringify(seed.config)});
+      await file.close();
+      return folder;
+    }`);
     const seen: Record<string, Outcome & { focus: string | undefined; before: number }> = {};
     for (const [name, act] of Object.entries(ways)) {
       let focus: string | undefined;
@@ -209,7 +233,9 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       });
       seen[name] = { ...done, focus, before };
     }
-    expect(seen).toEqual(each(ways, { fed: true, exits: 0, focus: 'Keep the tab open', before: 0 }));
+    for (const [name, one] of Object.entries(seen))
+      expect([name, one]).toEqual([name, { fed: true, exits: 0, focus: stays[name] ?? 'Keep the project open', before: 0 }]);
+    expect(await app.eval(`!!document.querySelector('[data-learn-reading]')`)).toBe(false);
     expect(await app.eval(`!!${TAB}`)).toBe(true);
 
     // the other answer, by keyboard: the board leaves once, and the tab closes after it
@@ -256,6 +282,8 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       'the project was closed or another one was opened': () =>
         store(app, 'useIDEStore.setState({ projectSession: s.projectSession + 1 })'),
       'you chose another plant': () => app.eval(chooseScene),
+      'the plant document was closed': () =>
+        app.eval(`import('/src/store/usePlantDocument.ts').then((m) => m.usePlantDocument.getState().close())`),
     };
     const seen: Record<string, Outcome & { told: boolean }> = {};
     for (const [why, act] of Object.entries(actions)) {
@@ -266,4 +294,15 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     }
     expect(seen).toEqual(each(actions, { fed: false, exits: 1, told: true }));
   });
+
+  for (const region of ['Toolbar', 'Editor', 'ZPLC'])
+    test(`LNK-011 an error that takes the ${region} region away ends the mode with that reason`, async () => {
+      const app = await browserApp();
+      await open(app);
+      const done = await outcome(app, () =>
+        app.eval(`window.dispatchEvent(new CustomEvent('zplc:inject-render-fault', { detail: '${region}' }))`),
+      );
+      const why = await app.eval<string>(`import('/src/store/ioModeStatus.ts').then((m) => m.getIoModeStatus().ending?.exit)`);
+      expect({ ...done, why }).toEqual({ fed: false, exits: 1, why: 'crash' });
+    });
 });
