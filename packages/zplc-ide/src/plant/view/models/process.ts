@@ -199,10 +199,12 @@ const BEND = 0.035;
  */
 const HEADER = { radius: 0.02, back: 0.075, past: 0.05, bend: 0.045, post: 0.03, foot: 0.06, postAt: 0.075, riserAt: 0.03 } as const;
 /** The gully in the floor under the outlet: its side, its height, the grate, and how high over the floor the pipe ends. */
-const DRAIN = { side: 0.13, height: 0.008, well: 0.05, bars: 4, gap: 0.04 } as const;
+const DRAIN = { side: 0.13, height: 0.008, well: 0.05, bars: 4, gap: 0.08 } as const;
 
 const headerZ = ({ r }: Vessel): number => -(r + HEADER.back);
 const postX = ({ end }: Vessel): number => -end + HEADER.postAt;
+/** How high over the floor the outlet ends: lower where a small tank leaves less room. */
+const mouthOf = ({ outletY, floor }: Vessel): number => Math.min(DRAIN.gap, 0.6 * (outletY - BEND - floor));
 
 /** A quarter bend of pipe from `from` to `to`, round the corner `corner`. */
 function elbow(slotName: string, from: Vec3, corner: Vec3, to: Vec3, radius: number): Piece {
@@ -291,7 +293,8 @@ function outletLine(v: Vessel, hasDrain: boolean): Piece[] {
     collar('outlet-stay-foot', [stay, floor + 0.003, 0], 'y', 0.024, 0.006),
   ];
   if (!hasDrain) return [...pieces, collar('outlet-blind', [end - BEND, outletY, 0], 'x', TANK.pipe + 0.012, 0.01)];
-  const { side, height, well, bars, gap } = DRAIN;
+  const { side, height, well, bars } = DRAIN;
+  const gap = mouthOf(v);
   const drop = outletY - BEND - (floor + gap);
   return [
     ...pieces,
@@ -309,15 +312,139 @@ function outletLine(v: Vessel, hasDrain: boolean): Piece[] {
   ];
 }
 
-function plantFittings(view: PartView, parts: readonly PartView[], v: Vessel): Piece[] {
-  const room = roomFor(view, parts, v);
+// ---------------------------------------------------------------------------------------------------------------------
+// The valves: a ball valve under a pneumatic actuator, with the bar on top that says where it stands (PL-23)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * A valve: its body and its flanges, the actuator (`at` is the height of its middle over the pipe) with its two end caps, and the disc on
+ * top with the bar, which is longer than the disc and the actuator are wide: its ends stand out to the sides when the valve is shut.
+ */
+const VALVE = {
+  body: { radius: 0.028, length: 0.06 },
+  flange: { radius: 0.034, thick: 0.007 },
+  actuator: { size: [0.104, 0.036, 0.05], at: 0.054, cap: 0.008 },
+  disc: { radius: 0.03, thick: 0.006 },
+  bar: [0.16, 0.025, 0.02],
+} as const;
+/** Under this level there is no pressure in the outlet, and what runs out says nothing about its valve. */
+const NO_HEAD_M = 0.01;
+
+type Line = 'inlet' | 'outlet';
+/** How far a valve is open (0 to 1) and what the program tells it (0 to 1); null for what nobody publishes. */
+interface ValveState {
+  open: number | null;
+  told: number | null;
+}
+
+/**
+ * The state of the two valves. The core publishes no position, so a proportional valve stands where its flow says it does: one that
+ * sticks is seen to stick. Where there is no flow to tell by (an on/off valve, an outlet with nothing over it) it is what the program
+ * tells it, if the signals of the view have that.
+ */
+function valvesOf(view: PartView, context: ModelContext, v: Vessel): Record<Line, ValveState> {
+  const signal = (key: string) => view.signals[`${view.name}.${key}`];
+  const told = (key: string): number | null => {
+    const value = signal(key);
+    return typeof value === 'boolean' ? Number(value) : typeof value === 'number' ? clamp01(value / 100) : null;
+  };
+  const by = (flow: string, most: number, command: string): ValveState => {
+    const value = signal(flow);
+    const tells = v.numeric && typeof value === 'number' && most > 0;
+    return { open: tells ? clamp01(value / most) : told(command), told: told(command) };
+  };
+  const level = typeof view.state.level === 'number' ? view.state.level : 0;
+  return {
+    inlet: by('flowIn', setting<number>(context, 'inletMaxLps', 20), 'fill'),
+    outlet: by('flowOut', level > NO_HEAD_M ? setting<number>(context, 'outletCoef', 12) * Math.sqrt(level) : 0, 'drain'),
+  };
+}
+
+const valveX = (id: Line, { r }: Vessel): number => (id === 'inlet' ? -1 : 1) * (r + VALVE_AT);
+const pipeY = (id: Line, v: Vessel): number => (id === 'inlet' ? v.inletY : v.outletY);
+
+/**
+ * A ball valve on the pipe of the inlet or of the outlet. The bar on its actuator lies along the pipe when it is open and across it when it
+ * is shut, as on every quarter-turn valve; with no word of where it stands there is no bar. An on/off actuator has a pilot valve on its
+ * front, whose lamp says that the program drives it; a proportional one has a positioner there.
+ */
+function valve(id: Line, v: Vessel, state: ValveState): Piece[] {
+  const { body, flange, actuator, disc, bar } = VALVE;
+  const [x, y] = [valveX(id, v), pipeY(id, v)];
+  const [length, height, depth] = actuator.size;
+  const middle = y + actuator.at;
+  const [top, front] = [middle + height / 2, depth / 2];
+  const pieces: Piece[] = [
+    collar(`${id}-valve`, [x, y, 0], 'x', body.radius, body.length),
+    ...[-1, 1].map((k) =>
+      collar(`${id}-valve-flange-${k}`, [x + (k * (body.length + flange.thick)) / 2, y, 0], 'x', flange.radius, flange.thick),
+    ),
+    piece(`${id}-yoke`, box([0.03, 0.016, 0.024], 0.001), [x, y + body.radius + 0.002, 0], 'steel'),
+    piece(`${id}-actuator`, box(actuator.size, 0.005), [x, middle, 0], 'motor'),
+    ...[-1, 1].map((k) =>
+      piece(
+        `${id}-actuator-cap-${k}`,
+        box([actuator.cap, height + 0.003, depth + 0.004], 0.002),
+        [x + (k * (length + actuator.cap)) / 2, middle, 0],
+        'collar',
+      ),
+    ),
+    piece(`${id}-disc`, rod(disc.radius, disc.thick, 'y'), [x, top + disc.thick / 2, 0], 'collar'),
+    // The square of the stem, a millimetre through the bar: the valve is as tall with the bar as without it.
+    piece(`${id}-stem`, box([0.012, bar[1] + 0.001, 0.012], 0), [x, top + disc.thick + (bar[1] + 0.001) / 2, 0], 'steel'),
+  ];
+  if (v.numeric)
+    pieces.push(
+      piece(`${id}-positioner`, box([0.05, 0.032, 0.028], 0.004), [x, middle, front + 0.014], 'housing'),
+      piece(`${id}-positioner-dial`, rod(0.011, 0.003, 'z'), [x, middle, front + 0.029], 'plate'),
+    );
+  else {
+    pieces.push(piece(`${id}-solenoid`, box([0.034, 0.03, 0.024], 0.003), [x, middle, front + 0.012], 'collar'));
+    if (state.told !== null)
+      pieces.push(
+        piece(`${id}-lamp`, box([0.014, 0.01, 0.003], 0.001), [x, middle + 0.008, front + 0.025], state.told > 0 ? 'lamp' : 'lampOff'),
+      );
+  }
+  if (state.open !== null) {
+    const turn = ((1 - state.open) * Math.PI) / 2;
+    const at: Vec3 = [x, top + disc.thick + bar[1] / 2, 0];
+    pieces.push({ ...piece(`${id}-bar`, box(bar, 0.003), at, 'safety'), q: [0, Math.sin(turn / 2), 0, Math.cos(turn / 2)] });
+  }
+  return pieces;
+}
+
+/** The liquid that runs: from the inlet down into the tank, and from the outlet into the drain. Each keeps its shape. */
+function streams(view: PartView, v: Vessel, valves: Record<Line, ValveState>, hasDrain: boolean): Piece[] {
+  const { r, rim, bottom, body, end, floor, fraction } = v;
+  const runs = (flow: string, { open }: ValveState): boolean => {
+    const value = view.signals[`${view.name}.${flow}`];
+    return v.numeric && typeof value === 'number' ? value > 0.05 : (open ?? 0) > 0;
+  };
+  // Down to the bottom at any level: in the liquid it is not seen.
+  const pieces = [piece('inlet-stream', rod(0.008, body, 'y'), [-0.3 * r, (rim + bottom) / 2, 0], 'liquid', runs('flowIn', valves.inlet))];
+  if (hasDrain) {
+    const { height } = DRAIN;
+    const gap = mouthOf(v);
+    const draining = fraction > 0 && runs('flowOut', valves.outlet);
+    pieces.push(
+      piece('outlet-stream', rod(0.013, gap - height, 'y'), [end, floor + (gap + height) / 2, 0], 'liquid', draining),
+      piece('outlet-pool', rod(0.06, 0.004, 'y'), [end, floor + height + 0.003, 0], 'liquid', draining), // over the grate
+    );
+  }
+  return pieces;
+}
+
+function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[] {
+  const room = roomFor(view, context.parts ?? [], v);
+  const valves = valvesOf(view, context, v);
   return [
     ...lidBolts(v),
     ...(room.header ? header(v) : []),
     ...inletLine(v, room.header),
     ...outletLine(v, room.drain),
-    ...plainValve('inlet', -(v.r + VALVE_AT), v.inletY, v.numeric),
-    ...plainValve('outlet', v.r + VALVE_AT, v.outletY, v.numeric),
+    ...valve('inlet', v, valves.inlet),
+    ...valve('outlet', v, valves.outlet),
+    ...streams(view, v, valves, room.drain),
   ];
 }
 
@@ -325,7 +452,7 @@ function tankModel(view: PartView, context: ModelContext): Piece[] {
   const v = vesselOf(view, context);
   return [
     ...vesselPieces(v, view.state.spilling === true),
-    ...(context.parts ? plantFittings(view, context.parts, v) : plainFittings(v, context)),
+    ...(context.parts ? plantFittings(view, context, v) : plainFittings(v, context)),
   ];
 }
 

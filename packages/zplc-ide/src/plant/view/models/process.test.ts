@@ -364,6 +364,7 @@ describe('PL-10 PL-11 the tank in its plant', () => {
         for (const moving of pieces.filter((p) => /-bar$|^gauge-ring$|^level-float/.test(p.slot)))
           for (const p of pieces) {
             if (p === moving || (moving.slot === 'gauge-ring' && p.slot === 'gauge-tube')) continue; // the ring goes round the tube
+            if (p.slot === moving.slot.replace('-bar', '-stem')) continue; // the bar sits on the stem
             if (moving.slot.startsWith('level-float') && /^(vessel|level-arm)/.test(p.slot)) continue; // on its arm, inside the glass
             expect([k, moving.slot, p.slot, collide(moving, p)]).toEqual([k, moving.slot, p.slot, false]);
           }
@@ -554,15 +555,21 @@ describe('PL-22 PL-23 the tank tells its state', () => {
 
   it('VIS-003 an open valve and a shut one differ by 1 % of the box of the tank from the opening view of its scene', async () => {
     const cell = { w: 640, h: 360 };
+    const percents: number[] = [];
     for (const [id, variant] of [
       ['tank-level-control', 'numeric'],
       ['timed-tank', 'digital'],
     ] as const) {
       const snapshot = (await sceneCore(id)).snapshot();
       const camera = openingView(snapshot, snapshotBounds(snapshot)!, cell.w / cell.h, SCENES[id]!.cameras[0]);
+      const glass = roleLook('glass', 'tank', paletteFor({ mode: 'light', reducedMotion: false })).colour;
       const frame = (fill: number, drain: number) =>
         rasterize(
-          worldBoxes([plantTank(0.5, flowing(variant, fill, drain))], (v) => ({ ...contextOf(v, [v]), scenePart: scenePart({ variant }) })),
+          // The glass is seen through, which this flat cast does not know.
+          worldBoxes([plantTank(0.5, flowing(variant, fill, drain))], (v) => ({
+            ...contextOf(v, [v]),
+            scenePart: scenePart({ variant }),
+          })).filter((b) => b.colour !== glass),
           { position: cameraPosition(camera), target: camera.target },
           undefined,
           cell,
@@ -581,9 +588,10 @@ describe('PL-22 PL-23 the tank tells its state', () => {
       ] as const) {
         const percent = pairPercent(shut, open) / share;
         console.log(`${id}: the ${valve} valve open and shut differ by ${percent.toFixed(2)} % of the box of the tank`);
-        expect(percent).toBeGreaterThanOrEqual(1);
+        percents.push(percent);
       }
     }
+    expect(Math.min(...percents)).toBeGreaterThanOrEqual(1);
   }, 60_000);
 
   it('PL-07 its triangles and its draws stay few', () => {
