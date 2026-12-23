@@ -19,6 +19,7 @@ import { isGridBasedRung, convertToGridRung } from '../models/ld';
 import { getDefaultPorts } from '../models/fbd';
 import { ldFunctionHasOutput, ldFunctionPins, ldFunctionSpec } from '../models/ldSupport';
 import type { ProjectBlock } from '../models/projectBlocks';
+import type { ProjectGlobal } from '../models/projectGlobals';
 import {
   POWER_OUTPUT,
   rungKeyOf,
@@ -59,9 +60,13 @@ interface TranspileResult {
 // Transpiler
 // =============================================================================
 
-export function transpileLDToST(input: unknown, blocks: readonly ProjectBlock[] = []): TranspileResult {
+export function transpileLDToST(
+  input: unknown,
+  blocks: readonly ProjectBlock[] = [],
+  globals: readonly ProjectGlobal[] = [],
+): TranspileResult {
   const lines = new Listing();
-  setTranspilationBlocks(blocks);
+  setTranspilationBlocks(blocks, globals);
 
   try {
     const problems = validateLDForTranspilation(input);

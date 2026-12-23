@@ -1,5 +1,7 @@
 import { isContact, isFunctionBlock, type LDElement, type LDModel, type LDRung, type LDVariable } from '../../models/ld';
 import { transpileLDToST } from '../../transpiler/ldToST';
+import type { ProjectBlock } from '../../models/projectBlocks';
+import type { ProjectGlobal } from '../../models/projectGlobals';
 import { parseElement, rungElement, rungItemElement } from '../../models/sourceElements';
 
 /** What is selected in a ladder: a rung, and perhaps an element of it. */
@@ -161,7 +163,7 @@ export function copyLDRungFragment(model: LDModel, rungId: string): LDClipboardF
 }
 
 /** Returns one fully validated model snapshot or nothing; no partial paste is exposed. */
-export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragment, afterRungId: string): LDModel | undefined {
+export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragment, afterRungId: string, blocks?: readonly ProjectBlock[], globals?: readonly ProjectGlobal[]): LDModel | undefined {
   try {
     if (!fragment || typeof fragment !== 'object' || !fragment.rung || !Array.isArray(fragment.localVariables)) return undefined;
     const after = model.rungs.findIndex((rung) => rung.id === afterRungId);
@@ -188,7 +190,7 @@ export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragmen
       variables: { ...model.variables, local: [...model.variables.local, ...(localVariables as LDVariable[])] },
       rungs,
     };
-    return transpileLDToST(candidate).success ? candidate : undefined;
+    return transpileLDToST(candidate, blocks, globals).success ? candidate : undefined;
   } catch {
     return undefined;
   }

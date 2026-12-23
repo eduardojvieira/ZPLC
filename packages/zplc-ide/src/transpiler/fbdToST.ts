@@ -17,6 +17,7 @@ import { getFB, parseIOAddress, parseTimeLiteral } from '@zplc/compiler';
 import type { FBDModel, FBDBlock, FBDConnection } from '../models/fbd';
 import { isFunctionBlock, isLogicGate, isComparison, isMathOperator, validateFBDModel } from '../models/fbd';
 import { findProjectBlock, type ProjectBlock } from '../models/projectBlocks';
+import { findProjectGlobal, type ProjectGlobal } from '../models/projectGlobals';
 import { FBD_FUNCTION_BLOCKS, GENERIC_CLASSES, INTEGER_LITERAL, outsideClass, pinTypeProblem, selectsNoString } from '../models/pinTypes';
 import { stdFunction } from '../catalog/stdFunctions';
 import {
@@ -139,9 +140,13 @@ const NOT_BOOLEAN = [...REALS, 'TIME', 'LTIME', 'STRING'];
 
 /**
  * `blocks` are the function blocks and functions that the project declares (LNG-008): a diagram places them
- * like the standard ones, and the call names the ports of the declaration.
+ * like the standard ones, and the call names the ports of the declaration. `globals` are its global variables (LNG-032).
  */
-export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock[]): TranspileResult {
+export function transpileFBDToST(
+  model: FBDModel,
+  blocks?: readonly ProjectBlock[],
+  globals?: readonly ProjectGlobal[],
+): TranspileResult {
   const errors = new Problems();
   const lines = new Listing();
 
@@ -193,6 +198,13 @@ export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock
     const varTypes = new Map<string, string>();
     for (const v of [...validatedModel.variables.local, ...(validatedModel.variables.inputs ?? []), ...validatedModel.variables.outputs]) {
       varTypes.set(v.name.toUpperCase(), v.type.toUpperCase());
+    }
+    // A block that the picker bound to a global says a type; the type is the one the global has now. A block that says none is one of a
+    // file saved before the globals were offered: it is translated as it was, so that it builds to the same bytes (LNG-031)
+    for (const block of validatedModel.blocks) {
+      if (!block.variableName || !block.dataType || varTypes.has(block.variableName.toUpperCase())) continue;
+      const global = findProjectGlobal(globals, block.variableName);
+      if (global) varTypes.set(global.name.toUpperCase(), global.type.toUpperCase());
     }
 
     const outputMap = buildOutputMap(validatedModel.blocks, inputMap, kinds);

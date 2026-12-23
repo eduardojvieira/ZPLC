@@ -38,7 +38,7 @@ export interface ProjectSourceFile {
   language: string;
 }
 
-function typeText(type: unknown): string {
+export function typeText(type: unknown): string {
   if (typeof type === 'string') return type;
   if (typeof type === 'object' && type !== null) {
     const shape = type as { kind?: string };

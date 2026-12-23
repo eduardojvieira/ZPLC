@@ -72,6 +72,7 @@ import { transpileSFCToST } from './transpilers/sfc.ts';
 import { transpileILToST } from './transpilers/il.ts';
 import { parseFBDModel } from '../models/fbd.ts';
 import { collectProjectBlocks, type ProjectBlock } from '../models/projectBlocks.ts';
+import { collectProjectGlobals, type ProjectGlobal } from '../models/projectGlobals.ts';
 import { parseSFCModel } from '../models/sfc.ts';
 import { parseIL, ILParseError } from './il/parser.ts';
 import { ILLexerError } from './il/lexer.ts';
@@ -259,18 +260,19 @@ export function transpileToST(
   language: PLCLanguage,
   symbols?: ILProjectSymbols,
   blocks?: readonly ProjectBlock[],
+  globals?: readonly ProjectGlobal[],
 ): TranspileResult {
   switch (language) {
     case 'LD': {
       try {
-        return transpileLDToST(JSON.parse(content), blocks);
+        return transpileLDToST(JSON.parse(content), blocks, globals);
       } catch (error) {
         return failure(error);
       }
     }
     case 'FBD': {
       try {
-        return transpileFBDToST(parseFBDModel(content, blocks), blocks);
+        return transpileFBDToST(parseFBDModel(content, blocks), blocks, globals);
       } catch (error) {
         return failure(error);
       }
@@ -684,6 +686,9 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
   // The function blocks and functions the project declares: a diagram places them like the standard ones (LNG-008)
   let blocks: ProjectBlock[] | undefined;
   const projectBlocks = (): ProjectBlock[] => (blocks ??= collectProjectBlocks(programSources));
+  // The global variables a diagram may read and write by name (LNG-032)
+  let globals: ProjectGlobal[] | undefined;
+  const projectGlobals = (): ProjectGlobal[] => (globals ??= collectProjectGlobals(programSources));
 
   const communicationTags = config.communication?.bindings || config.communication?.tags || [];
   const coreSources: CoreProgramSource[] = [];
@@ -719,6 +724,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
               source.language,
               source.language === 'IL' ? projectSymbols() : undefined,
               source.language === 'FBD' || source.language === 'LD' ? projectBlocks() : undefined,
+              source.language === 'FBD' || source.language === 'LD' ? projectGlobals() : undefined,
             );
       if (!transpiled.success) throw transpileFailure(transpiled, source.sourceRef);
       if (source.language !== 'ST') {

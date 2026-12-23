@@ -8,6 +8,7 @@ import { DataType, getFB, parseIOAddress, parseTimeLiteral, TokenType } from '@z
 import { getFunctionBlockNamesForVisualEditors } from '../catalog/blockCatalog';
 import { getDefaultPorts } from '../models/fbd';
 import { findProjectBlock, type ProjectBlock } from '../models/projectBlocks';
+import type { ProjectGlobal } from '../models/projectGlobals';
 import {
   LD_COIL_TYPES,
   LD_CONTACT_TYPES,
@@ -24,7 +25,7 @@ import { Problems, cellElement, rungElement, rungItemElement, type SourceElement
 export type UnknownRecord = Record<string, unknown>;
 interface SymbolInfo {
   variable: UnknownRecord;
-  section: 'local' | 'inputs' | 'outputs';
+  section: 'local' | 'inputs' | 'outputs' | 'global' | 'constant';
   area?: 'I' | 'Q' | 'M';
 }
 interface Writer {
@@ -57,11 +58,19 @@ const GENERATED_STATE = /^(_rung\d+_result(_\d+)?|_edge_r\d+_.*)$/i;
  * synchronous, so the blocks of one call are set at its start and cleared at its end.
  */
 let projectBlocks: readonly ProjectBlock[] = [];
-/** Sets the project's function blocks for the transpilation in progress; the transpiler clears them at its end. */
+/** The global variables of the project, for the transpilation in progress (LNG-032): a rung reads and writes them by name. */
+let projectGlobals: readonly ProjectGlobal[] = [];
 /** The function blocks of the transpilation in progress. */
 export const transpilationBlocks = (): readonly ProjectBlock[] => projectBlocks;
-export function setTranspilationBlocks(blocks: readonly ProjectBlock[]): void {
+/** Sets what the project declares for the transpilation in progress; the transpiler clears it at its end. */
+export function setTranspilationBlocks(blocks: readonly ProjectBlock[], globals: readonly ProjectGlobal[] = []): void {
   projectBlocks = blocks;
+  projectGlobals = globals;
+}
+/** The globals join the declared names; a variable of the document with the same name is the one the rung means, as in the compiler. */
+function addGlobals(symbols: Map<string, SymbolInfo>): void {
+  for (const { name, type, constant } of projectGlobals)
+    if (!symbols.has(key(name))) symbols.set(key(name), { variable: { name, type }, section: constant ? 'constant' : 'global' });
 }
 /** A function block of the project of this name. A project function is not placeable; the IEC ones are the `function` element. */
 function projectBlock(name: unknown): ProjectBlock | undefined {
@@ -280,6 +289,7 @@ function resolveDestination(
   const variable = isIdentifier(value) ? symbols.get(key(value)) : undefined;
   if (!variable) errors.push(`${subject} '${String(value)}' must reference a declared variable`);
   else if (variable.section === 'inputs') errors.push(`${subject} '${String(value)}' must not write a VAR_INPUT`);
+  else if (variable.section === 'constant') errors.push(`${subject} '${String(value)}' must not write a VAR_GLOBAL CONSTANT`);
   else if (requireBool && String(variable.variable.type).toUpperCase() !== 'BOOL')
     errors.push(`${subject} '${String(value)}' must reference a declared BOOL variable`);
 }
@@ -666,10 +676,11 @@ export function validateLDBlockPins(
   element: { id: string; fbType?: string; parameters?: Record<string, string>; outputs?: Record<string, string> },
   variables: { local?: unknown[]; inputs?: unknown[]; outputs?: unknown[] } | undefined,
   blocks: readonly ProjectBlock[] = [],
+  globals: readonly ProjectGlobal[] = [],
 ): string[] {
   if (!element.fbType || CUSTOM_MODBUS_BLOCKS.has(element.fbType) || !variables) return [];
-  const previous = projectBlocks;
-  setTranspilationBlocks(blocks);
+  const previous = [projectBlocks, projectGlobals] as const;
+  setTranspilationBlocks(blocks, globals);
   try {
     const errors = new Problems();
     const symbols = new Map<string, SymbolInfo>();
@@ -683,13 +694,14 @@ export function validateLDBlockPins(
         }
       }
     }
+    addGlobals(symbols);
     const declaredBlock = projectBlock(element.fbType);
     const ports = getDefaultPorts(element.fbType, declaredBlock ? [declaredBlock] : undefined);
     const writers = new Map<string, Writer[]>();
     validateFunctionBlockPorts(element as UnknownRecord, element.fbType, ports, symbols, writers, 0, errors);
     return [...errors.messages];
   } finally {
-    setTranspilationBlocks(previous);
+    setTranspilationBlocks(...previous);
   }
 }
 
@@ -720,6 +732,7 @@ export function validateLDForTranspilation(input: unknown): Problems {
     if (GENERATED_STATE.test(String(symbol.variable.name)))
       errors.push(`Variable '${String(symbol.variable.name)}' collides with generated rung state`);
   }
+  addGlobals(symbols);
   const rungIds = new Set<string>();
   const writers = new Map<string, Writer[]>();
   const rungs = input.rungs as unknown[];
