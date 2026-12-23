@@ -44,6 +44,12 @@ export interface LessonCheckOptions {
   save?: 'per-preference';
 }
 
+/** A check that ended without a grade for a cause that has words of its own, not a fault of the build. */
+const stoppedCheck = (code: WorkspaceRefusal): Outcome => ({
+  status: 'error',
+  code: recordRefusal('lessonCheck', new Error(workspaceFailure(code))),
+});
+
 /** The Guide says how a check ended; when it was closed before that, a notice says it. */
 function sayWithoutGuide(outcome: Outcome): void {
   if (typeof outcome !== 'object') return;
@@ -116,8 +122,10 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
             record: answer.record,
             ...(answer.testResult === undefined ? {} : { testResult: answer.testResult }),
           };
+        else if (answer?.codes.includes('TEST_TIMEOUT')) outcome = stoppedCheck('timeout');
+        else if (answer?.codes.includes('TEST_CANCELLED')) outcome = stoppedCheck('cancelled');
         else if (answer) outcome = { status: 'refused', reason: answer.reason, codes: answer.codes };
-        else outcome = { status: 'error', code: recordRefusal('lessonCheck', new Error(workspaceFailure('run-failed'))) };
+        else outcome = stoppedCheck('run-failed');
       }
     } catch (error) {
       outcome = { status: 'error', code: recordRefusal('lessonCheck', error) };
