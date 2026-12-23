@@ -31,7 +31,7 @@ La pausa, la reanudación y el paso mantienen el programa donde está. **Detener
 | Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. Las variables conservan sus valores. |
 | Reiniciar (`F8`)         | A cero                                    | Se borran    | El programa espera **Ejecutar**. Su primer ciclo después de eso pone los valores declarados.                                               |
 
-**Reiniciar** trata las [variables retenidas](../guides/retained-variables.md) de forma distinta en cada lugar:
+**Reiniciar** trata las [variables retentivas](../guides/retained-variables.md) de forma distinta en cada lugar:
 
 - **En la simulación las borra.** Usted no puede recuperar los valores anteriores. **Detener** las conserva.
 - **En una placa las conserva.** La placa las guarda, vuelve a cargar su programa guardado y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.

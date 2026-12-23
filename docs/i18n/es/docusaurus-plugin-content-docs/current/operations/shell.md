@@ -30,7 +30,7 @@ Los comandos se leen de la tabla de comandos del firmware, de la que se genera l
 ## Controle el runtime
 
 - `zplc start` y `zplc stop` inician y detienen el planificador. Detener no es pausar: también pone en cero la imagen de salida, borra la tabla de forzados y devuelve cada tarea a su punto de entrada ([Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada)).
-- `zplc reset` recarga el programa desde el almacén de programas y deja el planificador detenido. El almacén guarda la única copia residente, así que una carga en curso se cancela. Las variables retenidas conservan sus valores: el reinicio los guarda y los restaura, y después de una falla restaura los últimos guardados. En cambio, un reinicio en simulación las devuelve a sus valores iniciales. Sin programa cargado, solo detiene el planificador y borra sus tareas.
+- `zplc reset` recarga el programa desde el almacén de programas y deja el planificador detenido. El almacén guarda la única copia residente, así que una carga en curso se cancela. Las variables retentivas conservan sus valores: el reinicio los guarda y los restaura, y después de una falla restaura los últimos guardados. En cambio, un reinicio en simulación las devuelve a sus valores iniciales. Sin programa cargado, solo detiene el planificador y borra sus tareas.
 - `zplc sys reboot` reinicia la placa con un reinicio por software.
 - `zplc sched status` y `zplc sched tasks` muestran el estado del planificador y las tareas configuradas, con su prioridad y sus mediciones de tiempo de ciclo, cuando el firmware se compila con `CONFIG_ZPLC_SCHEDULER`.
 
