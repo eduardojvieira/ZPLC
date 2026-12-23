@@ -96,7 +96,7 @@ describe('the keyboard goes where Search shows its answer (UX-025, SU-22) in a D
     dom.render(<SearchView />);
     const target = { kind: 'symbol', scope: '', name: 'StopPB' } as const;
     await dom.act(() => lookUp('references', target));
-    await dom.waitFor(() => expect(document.activeElement?.closest('[data-references-panel]')).not.toBeNull());
+    await dom.waitFor(() => expect(Boolean(document.activeElement?.closest('[data-references-panel]'))).toBe(true));
     dom.act(() => showSearch());
     await dom.waitFor(() => expect(document.activeElement?.id).toBe('project-search'));
   });
@@ -105,7 +105,6 @@ describe('the keyboard goes where Search shows its answer (UX-025, SU-22) in a D
     prepare();
     dom.render(<SearchView />);
     await dom.act(() => lookUp('references', { kind: 'symbol', scope: PATH, name: 'StopPB' }));
-    await dom.waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-references-panel] button')));
-    expect(document.activeElement?.tagName).toBe('BUTTON');
+    await dom.waitFor(() => expect(document.querySelector('[data-references-panel] button')?.matches(':focus')).toBe(true));
   });
 });
