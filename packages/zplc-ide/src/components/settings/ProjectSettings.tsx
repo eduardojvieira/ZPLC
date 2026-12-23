@@ -152,7 +152,9 @@ export function ProjectSettings() {
               </li>
               <li>
                 {t('project.network')}{' '}
-                <span className="text-[var(--color-accent-green)]">{getBoardNetworkType(projectConfig.target?.board)}</span>
+                <span className="text-[var(--color-accent-green)]">
+                  {t(`settings.networkKind.${getBoardNetworkType(projectConfig.target?.board)}`)}
+                </span>
                 {projectConfig.network?.hostname ? ` (${projectConfig.network.hostname})` : ''}
               </li>
               <li>
