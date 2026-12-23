@@ -1610,7 +1610,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(`execution to stop at line ${line}`, async () => (await app.visible(button('Resume (F5)', 'prefix'))) || undefined)
         .catch(async (error: Error) => {
-          const loaded = (await outputText(app)).match(/Loaded \d+ bytes, \d+ breakpoints set/)?.[0];
+          const loaded = (await outputText(app)).match(/Loaded \d+ bytes\. Breakpoints set: \d+/)?.[0];
           throw new Error(
             `${error.message}: the program keeps running past the breakpoint. Output says ` +
               `"${loaded}"; breakpoint dots now on lines ${JSON.stringify(

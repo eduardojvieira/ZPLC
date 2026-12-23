@@ -22,7 +22,7 @@ interface GeneratedCodeDialogProps {
 }
 
 export function GeneratedCodeDialog({ isOpen, onClose, sourceLanguage, generatedCode, onCreateFile }: GeneratedCodeDialogProps) {
-  const { t, tn } = useT();
+  const { t, tn, locale } = useT();
   const [copied, setCopied] = useState(false);
 
   const isAssembly = sourceLanguage === 'ASM';
@@ -62,7 +62,7 @@ export function GeneratedCodeDialog({ isOpen, onClose, sourceLanguage, generated
             <FileText size={14} />
             {tn('workbench.generated.lines', lineCount)}
           </span>
-          <span>{tn('workbench.generated.characters', generatedCode.length, { amount: generatedCode.length.toLocaleString() })}</span>
+          <span>{tn('workbench.generated.characters', generatedCode.length, { amount: generatedCode.length.toLocaleString(locale) })}</span>
         </div>
 
         <div className="flex items-center gap-2">

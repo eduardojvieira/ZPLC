@@ -22,7 +22,6 @@ import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
-import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import type { DebugMap } from '../compiler';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
@@ -597,7 +596,6 @@ export function Toolbar({ debugController }: ToolbarProps) {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
             tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
-            DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
           }),
           source: 'compiler',
         });

@@ -109,8 +109,8 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
         aria-label={t('labScene.tankLabel', {
           ms: frame.atMs,
           level: frame.levelPermille,
-          pump: frame.pump,
-          alarm: frame.alarm,
+          pump: t(`recorded.state.${frame.pump}`),
+          alarm: t(`recorded.state.${frame.alarm}`),
           low: act(frame.low),
           high: act(frame.high),
         })}
@@ -131,7 +131,7 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
           {t('labScene.levelCaption', { level: frame.levelPermille, low: on(frame.low), high: on(frame.high) })}
         </text>
         <text x="412" y="140" textAnchor="middle" fill="currentColor">
-          {t('labScene.pumpCaption', { pump: frame.pump, alarm: frame.alarm })}
+          {t('labScene.pumpCaption', { pump: t(`recorded.state.${frame.pump}`), alarm: t(`recorded.state.${frame.alarm}`) })}
         </text>
       </svg>
     );
@@ -143,10 +143,10 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
       role="img"
       aria-label={t('labScene.crossingLabel', {
         ms: frame.atMs,
-        vehicle: frame.vehicle,
-        pedestrian: frame.pedestrian,
-        request: frame.request,
-        phase: frame.phase,
+        vehicle: t(`recorded.state.${frame.vehicle}`),
+        pedestrian: t(`recorded.state.${frame.pedestrian}`),
+        request: t(`recorded.state.${frame.request}`),
+        phase: t(`recorded.state.${frame.phase}`),
       })}
     >
       <title>{t('lab.recordedPedestrianCrossingStat')}</title>
@@ -179,10 +179,10 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
       />
       <text x="260" y="145" textAnchor="middle" fill="currentColor">
         {t('labScene.crossingCaption', {
-          vehicle: frame.vehicle,
-          pedestrian: frame.pedestrian,
-          request: frame.request,
-          phase: frame.phase,
+          vehicle: t(`recorded.state.${frame.vehicle}`),
+          pedestrian: t(`recorded.state.${frame.pedestrian}`),
+          request: t(`recorded.state.${frame.request}`),
+          phase: t(`recorded.state.${frame.phase}`),
         })}
       </text>
     </svg>

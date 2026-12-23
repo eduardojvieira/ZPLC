@@ -23,7 +23,7 @@ export const toolbarMsgEn = {
   'toolbarMsg.buildFailed': 'Build failed',
   'toolbarMsg.buildFailed.action': 'Go to the problem',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'The project build failed',
-  'toolbarMsg.builtSavedWorkspaceLocally': 'Built the project: {length} bytes ({codeSize} code, {tasks}, contract draft {DRAFT_COUNTER})',
+  'toolbarMsg.builtSavedWorkspaceLocally': 'Built the project: {length} bytes ({codeSize} code, {tasks})',
   'toolbarMsg.buildSucceeded': 'Build succeeded',
   'toolbarMsg.bytes': '{name}: {length} bytes, {value}',
   'toolbarMsg.buildCancelled': 'Build cancelled',
@@ -99,8 +99,7 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.buildFailed': 'La compilación falló',
   'toolbarMsg.buildFailed.action': 'Ir al problema',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'Falló la compilación del proyecto',
-  'toolbarMsg.builtSavedWorkspaceLocally':
-    'Proyecto compilado: {length} bytes ({codeSize} de código, {tasks}, borrador de contrato {DRAFT_COUNTER})',
+  'toolbarMsg.builtSavedWorkspaceLocally': 'Proyecto compilado: {length} bytes ({codeSize} de código, {tasks})',
   'toolbarMsg.buildSucceeded': 'Compilación correcta',
   'toolbarMsg.bytes': '{name}: {length} bytes, {value}',
   'toolbarMsg.buildCancelled': 'Compilación cancelada',

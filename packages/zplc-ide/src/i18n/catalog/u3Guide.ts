@@ -16,7 +16,7 @@ export const u3GuideEn = {
   'u3Guide.solution': 'Solution',
   'u3Guide.files.title': 'Files and record of this lesson',
   'u3Guide.files.scenario': 'Scenario: {scenario}',
-  'u3Guide.files.record': 'Last check: {result} on {time}',
+  'u3Guide.files.record': 'Last check: {result}, {time}',
   'u3Guide.files.noRecord': 'No check recorded yet.',
   'u3Guide.commLimit.title': 'Not available on Windows',
   'u3Guide.commLimit.body':
@@ -46,7 +46,7 @@ export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
   'u3Guide.solution': 'Solución',
   'u3Guide.files.title': 'Archivos y registro de esta lección',
   'u3Guide.files.scenario': 'Escenario: {scenario}',
-  'u3Guide.files.record': 'Última comprobación: {result} el {time}',
+  'u3Guide.files.record': 'Última comprobación: {result}, {time}',
   'u3Guide.files.noRecord': 'Aún no hay ninguna comprobación registrada.',
   'u3Guide.commLimit.title': 'No disponible en Windows',
   'u3Guide.commLimit.body':

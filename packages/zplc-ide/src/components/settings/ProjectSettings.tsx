@@ -156,8 +156,7 @@ export function ProjectSettings() {
                 {projectConfig.network?.hostname ? ` (${projectConfig.network.hostname})` : ''}
               </li>
               <li>
-                {t('project.tasks')} <span className="text-[var(--color-accent-green)]">{projectConfig.tasks.length}</span>{' '}
-                {t('project.configured')}
+                {t('project.tasks')} <span className="text-[var(--color-accent-green)]">{projectConfig.tasks.length}</span>
               </li>
             </ul>
           </div>

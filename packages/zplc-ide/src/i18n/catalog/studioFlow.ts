@@ -44,7 +44,7 @@ export const studioFlowEn = {
   'studio.flow.target.change.description': 'A program is running. Changing the target stops it and closes the session.',
   'studio.flow.target.change.action': 'Change the target',
   // Save all (FLW-005).
-  'studio.flow.saveAll.saved': 'Saved {count} documents',
+  'studio.flow.saveAll.saved': 'Documents saved: {count}',
   'studio.flow.saveAll.nothing': 'Nothing to save',
   'studio.flow.saveAll.failed': 'Could not save: {files}.',
   'studio.flow.saveAll.label': 'Save all',
@@ -94,7 +94,7 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.target.change.title': '¿Cambiar el destino?',
   'studio.flow.target.change.description': 'Hay un programa en ejecución. Cambiar el destino lo detiene y cierra la sesión.',
   'studio.flow.target.change.action': 'Cambiar el destino',
-  'studio.flow.saveAll.saved': 'Se guardaron {count} documentos',
+  'studio.flow.saveAll.saved': 'Documentos guardados: {count}',
   'studio.flow.saveAll.nothing': 'No hay nada que guardar',
   'studio.flow.saveAll.failed': 'No se pudo guardar: {files}.',
   'studio.flow.saveAll.label': 'Guardar todo',

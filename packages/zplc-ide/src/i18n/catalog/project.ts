@@ -30,8 +30,7 @@ export const projectEn = {
   'project.tagsMqtt': 'tags, MQTT',
   'project.modbus': ', Modbus',
   'project.network': 'Network:',
-  'project.tasks': 'Tasks:',
-  'project.configured': 'configured',
+  'project.tasks': 'Configured tasks:',
 } as const;
 
 export const projectEs: Record<keyof typeof projectEn, string> = {
@@ -65,6 +64,5 @@ export const projectEs: Record<keyof typeof projectEn, string> = {
   'project.tagsMqtt': 'etiquetas, MQTT',
   'project.modbus': ', Modbus',
   'project.network': 'Red:',
-  'project.tasks': 'Tareas:',
-  'project.configured': 'configuradas',
+  'project.tasks': 'Tareas configuradas:',
 };

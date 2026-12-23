@@ -83,6 +83,21 @@ describe('one word for one thing', () => {
     ).toEqual([]);
   });
 
+  it('the recorded matrices of the test results have Spanish words, but for the names of the two lamps', () => {
+    const same = Object.keys(en).filter((key) => key.startsWith('recorded.') && es[key as keyof typeof es] === en[key as keyof typeof en]);
+    expect(same).toEqual(['recorded.state.WALK', 'recorded.state.STOP', 'recorded.state.NORMAL']);
+  });
+
+  it('a count that can be 1 is not followed by a plural', () => {
+    // these counts are over 1 or come with a list; a new one takes `.one` and `.other`, or says "Uses: 3"
+    const accepted =
+      /^(workbench\.editor\.moreViolations|deploy\.|search\.truncated|palette\.more|assistant\.followUp|settings\.target\.records|mcp\.selfCheck\.ready|fbd\.input\.atMost|plant\.scans)/;
+    const wrong = (texts: readonly (readonly [string, string])[]) =>
+      saying(/\{count\} [a-záéíóúñ]+s\b/i, texts).filter((key) => !/\.other$/.test(key) && !accepted.test(key));
+    expect(wrong(Object.entries(en))).toEqual([]);
+    expect(wrong(spanish)).toEqual([]);
+  });
+
   it('the live plant says the pace it has: PlantLivePanel polls every 100 ms and replays the scans in between', () => {
     expect(readFileSync(join(import.meta.dir, '../plants/PlantLivePanel.tsx'), 'utf8')).toContain('const POLL_MS = 100;');
     for (const text of [en['plant.hint'], es['plant.hint']]) {
