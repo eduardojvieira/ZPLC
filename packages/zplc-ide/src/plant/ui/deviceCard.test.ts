@@ -67,7 +67,8 @@ describe('PL-21 what the card of a device says', () => {
 
   it('every part of the catalogue has its sentence, and every signal its meaning, in both languages', () => {
     const missing: string[] = [];
-    for (const definition of catalogue.list())
+    // core/catalogue.test.ts leaves its own part in the catalogue that a run of all the tests shares.
+    for (const definition of catalogue.list().filter(({ id }) => id !== 'p1-test-part'))
       // Some signals are there only with a setting of their own: each choice of each setting is tried.
       for (const config of [{}, ...Object.entries(definition.config).flatMap(([key, field]) => choices(field).map((v) => ({ [key]: v })))])
         for (const locale of ['en', 'es'] as const) {
