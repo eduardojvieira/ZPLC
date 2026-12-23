@@ -1641,6 +1641,7 @@ export const JOURNEYS: Journey[] = [
         `${scene.program.slice(declared, end)}Beats := Beats + 1;\n${faulty}\nEND_PROGRAM\n`;
       const folder = writeSceneProject(join(root, 'faulting-plant'), scene);
       const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const notice = css('[data-notification="run"][data-status="error"]');
       const faults = async (when: string) => {
         await app.click(button('Run (F5)', 'prefix'), `Run, ${when}`);
         await app.until(
@@ -1648,10 +1649,7 @@ export const JOURNEYS: Journey[] = [
           async () => (await rail()).includes('Fault: division by zero') || undefined,
           60_000,
         );
-        await app.until(
-          `the notice of the fault, ${when}`,
-          async () => (await app.text()).includes('The program stopped with a fault') || undefined,
-        );
+        await app.until(`the notice of the fault, ${when}`, async () => (await app.visible(notice)) || undefined);
         assert(!(await rail()).includes('Running'), `The rail still says Running after the fault, ${when}: ${await rail()}`);
       };
       await openFolder(app, folder);
@@ -1677,10 +1675,7 @@ export const JOURNEYS: Journey[] = [
       await app.until('the corrected program to run', async () => (await rail()).includes('Running') || undefined, 60_000);
       const before = await cycles(app);
       await app.until('the cycles to pass the scan that faulted', async () => (await cycles(app)) > before + 120 || undefined, 60_000);
-      assert(
-        !(await app.text()).includes('The program stopped with a fault'),
-        'The notice of the fault stays after the program runs again.',
-      );
+      assert(!(await app.visible(notice)), 'The notice of the fault stays after the program runs again.');
       assert(!(await outputText(app)).includes('INVALID_STATE'), 'Output holds a refusal of the runtime.');
     },
   },
