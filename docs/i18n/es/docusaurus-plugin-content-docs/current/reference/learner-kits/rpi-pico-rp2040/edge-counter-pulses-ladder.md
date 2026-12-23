@@ -3,7 +3,7 @@ title: "Cableado: Contar pulsos en escalera: un CTU cuenta los flancos por sí m
 sidebar_label: "edge-counter-pulses-ladder"
 description: "Cómo cablear la lección edge-counter-pulses-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo en Raspberry Pi Pico (RP2040)

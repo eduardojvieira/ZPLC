@@ -5,7 +5,6 @@ title: Live I/O faceplate
 sidebar_label: Live I/O faceplate
 description: 'The Live I/O faceplate of a simulation: what it lists, how to operate the inputs of the running program, and when a change reaches the program.'
 tags: [learn, simulation, faceplate]
-unlisted: true
 ---
 
 # Live I/O faceplate

@@ -3,7 +3,7 @@ title: "Módulos del curso"
 sidebar_label: "Módulos del curso"
 description: "Todos los módulos del curso, generados de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulos del curso

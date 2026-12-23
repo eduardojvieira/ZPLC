@@ -3,7 +3,7 @@ title: "Cableado: Tipos, aritmética y comparación en diagrama de bloques de fu
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "Cómo cablear la lección types-arithmetic-comparison-fbd en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres rangos en ESP32-S3-DevKitC-1 (N8R8)

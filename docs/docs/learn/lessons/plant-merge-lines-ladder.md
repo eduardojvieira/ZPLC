@@ -3,12 +3,14 @@ title: "Merge two lines in Ladder"
 sidebar_label: "plant-merge-lines-ladder"
 description: "The lesson plant-merge-lines-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Merge two lines in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-merge-lines-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Arbitrate two feeders that share one outfeed with latch rungs: give line A priority, let one box through at a time and interlock the two blades.
 

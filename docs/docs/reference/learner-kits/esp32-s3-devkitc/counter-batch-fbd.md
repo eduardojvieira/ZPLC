@@ -3,7 +3,7 @@ title: "Wiring: Counters in Function Block Diagram: count parts to a batch on ES
 sidebar_label: "counter-batch-fbd"
 description: "How to wire the lesson counter-batch-fbd on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Counters in Function Block Diagram: count parts to a batch on ESP32-S3-DevKitC-1 (N8R8)

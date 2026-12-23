@@ -3,12 +3,14 @@ title: "Ciclo de escaneo y memoria de un ciclo"
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "La lección scan-cycle-one-scan-memory: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ciclo de escaneo y memoria de un ciclo
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/scan-cycle-one-scan-memory. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Siga cómo una entrada produce la salida actual y una copia demorada un ciclo.
 

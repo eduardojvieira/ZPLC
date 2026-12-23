@@ -3,7 +3,7 @@ title: "Cableado: Lista de instrucciones: S y R, y la línea que va al final en 
 sidebar_label: "set-reset-alarm-latch-il"
 description: "Cómo cablear la lección set-reset-alarm-latch-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Lista de instrucciones: S y R, y la línea que va al final en Raspberry Pi Pico (RP2040)

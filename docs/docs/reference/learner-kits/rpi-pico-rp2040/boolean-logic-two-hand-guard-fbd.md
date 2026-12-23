@@ -3,7 +3,7 @@ title: "Wiring: Function Block Diagram: a two-hand control with a guard on Raspb
 sidebar_label: "boolean-logic-two-hand-guard-fbd"
 description: "How to wire the lesson boolean-logic-two-hand-guard-fbd on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Function Block Diagram: a two-hand control with a guard on Raspberry Pi Pico (RP2040)

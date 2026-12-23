@@ -3,12 +3,14 @@ title: "Balance a production line"
 sidebar_label: "plant-production-line"
 description: "The lesson plant-production-line: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Balance a production line
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-production-line. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Split a line into one function block per machine, and send alternate blanks to each so that both machines make four products.
 

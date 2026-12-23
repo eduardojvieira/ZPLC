@@ -3,12 +3,14 @@ title: "On-delay and off-delay in Ladder: timers as blocks in a rung"
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "The lesson timers-on-delay-off-delay-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # On-delay and off-delay in Ladder: timers as blocks in a rung
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timers-on-delay-off-delay-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Place a TOF and a TON between a contact and a coil, and see that an off-delay keeps a light on after the button and an on-delay ignores a sensor that does not stay on.
 

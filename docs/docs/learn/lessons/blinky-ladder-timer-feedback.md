@@ -3,12 +3,14 @@ title: "TON oscillator and output feedback"
 sidebar_label: "blinky-ladder-timer-feedback"
 description: "The lesson blinky-ladder-timer-feedback: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # TON oscillator and output feedback
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/blinky-ladder-timer-feedback. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Complete a 500 ms Ladder blinker made of two TON timers and SET and RESET coils, and check its on and off times with FOR and AT assertions.
 

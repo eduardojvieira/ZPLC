@@ -1,0 +1,6 @@
+#!/bin/sh
+# Format and types are checked before a push. Installed by `bun run hooks:install`.
+# A clang-format outside PATH is named with CLANG_FORMAT (CONTRIBUTING.md, "Formatting and line length").
+set -e
+bun tools/ci/format.ts --check
+bun run typecheck

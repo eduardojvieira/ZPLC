@@ -3,12 +3,14 @@ title: "El ciclo de escaneo: por qué importa el orden de los peldaños"
 sidebar_label: "ld-scan-cycle"
 description: "La lección ld-scan-cycle: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # El ciclo de escaneo: por qué importa el orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-scan-cycle. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Aprenda que un PLC lee sus entradas, resuelve los peldaños de arriba hacia abajo y luego escribe sus salidas, y corrija un programa cuya lámpara sigue al pulsador un ciclo demasiado tarde.
 

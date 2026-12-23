@@ -3,7 +3,7 @@ title: "Wiring: Write a blinker in Structured Text on ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "blink-structured-text"
 description: "How to wire the lesson blink-structured-text on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Write a blinker in Structured Text on ESP32-S3-DevKitC-1 (N8R8)

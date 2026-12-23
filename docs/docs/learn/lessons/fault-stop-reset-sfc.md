@@ -3,12 +3,14 @@ title: "Faults, stop and reset in a chart"
 sidebar_label: "fault-stop-reset-sfc"
 description: "The lesson fault-stop-reset-sfc: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Faults, stop and reset in a chart
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/fault-stop-reset-sfc. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Stop a feed and press cycle the moment a fault appears, keep the alarm on until the fault is gone and somebody resets it, and then allow a new cycle.
 

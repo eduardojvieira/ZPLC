@@ -2,7 +2,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { CAPTURED, landingCaptures } from './captures';
 
 // The text of the landing page, in English and in Spanish. Every claim here is backed by a file of the repository; the list
-// is in docs/design/content-outline.md. tools/docs/check_capability_claims.ts and tools/ci/product-name.ts read this file.
+// is in docs/design/content-outline.md. tools/docs/check_capability_claims.ts and tools/ci/product-name.ts read every source of docs/src.
 // A span between backticks is a literal identifier and is set in code.
 
 export const releasesUrl = 'https://github.com/eduardojvieira/ZPLC/releases';
@@ -48,17 +48,18 @@ const plantIds = [
 const landingPageContent = {
   en: {
     home: {
-      metaTitle: 'ZPLC: an open IEC 61131-3 PLC for many microcontrollers',
+      metaTitle: 'ZPLC: an open IEC 61131-3 PLC for microcontrollers',
       metaDescription:
-        'ZPLC is an open IEC 61131-3 PLC. A portable C99 core and a small hardware layer carry one program to many ' +
-        'microcontrollers. Five languages, a simulator and a debugger, and a free course that teaches PLC programming.',
+        'ZPLC is an open IEC 61131-3 PLC. A portable C99 core behind a small hardware layer builds for seven ' +
+        'boards. Five languages, a simulator and a debugger, and a free course that teaches PLC programming.',
     },
-    // The terms of spec 014 section 2: what ZPLC is, its four legs, and the level of what is verified.
+    // The terms of spec 014 section 2: what ZPLC is and its four legs. The pages of the site carry no notice about evidence and
+    // claim nothing in its place (SR-04 of specs/014-zplc-2-1-release-quality/site-redesign.md; tools/docs/check-site-pages.ts).
     hero: {
-      title: 'From a first rung of Ladder to a board that controls a machine.',
+      title: 'From a first rung of Ladder to a machine running in 3D.',
       lead:
         'ZPLC is one free tool for the whole way: learn PLC programming, write the program, watch it run a simulated machine, ' +
-        'then take it to a low-cost microcontroller. At every step it says what has been verified, and at what level.',
+        'then try it on a low-cost microcontroller.',
       legs: [
         {
           title: 'Learn',
@@ -71,9 +72,7 @@ const landingPageContent = {
         },
         {
           title: 'Take it to hardware',
-          text:
-            'The runtime builds for low-cost microcontrollers, and a connected board can drive the simulated plant. The board ' +
-            'builds are cross-build only: no run on a physical board is recorded yet.',
+          text: 'The runtime builds for seven boards, and it is yours to try. Put it on one and tell the project how it went.',
         },
       ],
       whatsNew: {
@@ -87,8 +86,8 @@ const landingPageContent = {
             'that say why.',
           'Over MCP, an AI agent can write project files that pass their check first, and debug in a simulation private to it. It ' +
             'still never forces a value, flashes, deploys, or starts or stops a program on a board.',
-          'Feed the board from the plant: a connected board whose firmware offers plant I/O runs against the simulated plant. It ' +
-            'is tested with a fake board, the simulator and the board builds; a run on a physical board is not recorded yet.',
+          'Plant I/O mode, to try with a board of yours: the inputs of your program take their values from the simulated plant, not ' +
+            'from the pins.',
           'The installer carries the MCP server, `zplc-mcp`.',
         ],
       },
@@ -101,7 +100,7 @@ const landingPageContent = {
       label: 'Two equal ways in',
       build: {
         title: 'Build a controller',
-        text: 'Write a program, test it in the simulator, then compile the runtime for a board of your choice.',
+        text: 'Write a program, test it in the simulator, then compile the runtime for one of the seven boards.',
         action: 'Download ZPLC',
         note: 'Installers for Windows, macOS and Linux.',
         more: 'Get started',
@@ -115,30 +114,29 @@ const landingPageContent = {
       },
     },
     portability: {
-      title: 'One program, many microcontrollers',
+      title: 'One core, built for seven boards',
       lead:
         'The core that executes your program is plain C99, and everything it needs from a chip sits behind one small hardware ' +
-        'layer. Today the program has run in the simulator on your computer. The board builds are cross-build only: they compile ' +
-        'and fit their memory budget, and nobody has run a program on a board yet.',
+        'layer. Your program runs in the simulator on your computer. The runtime builds for seven boards: try it on yours.',
       wiring: {
-        label: 'One program, one core, three targets',
+        label: 'Your program, the ZPLC runtime and what the runtime builds for',
         program: { name: 'Your program', text: 'ST · IL · LD · FBD · SFC' },
         runtime: { name: 'ZPLC runtime', text: 'The same portable C99 core for every target.' },
       },
       platforms: [
         {
           name: 'Zephyr RTOS',
-          text: 'Seven board profiles on RP2040, STM32 and ESP32-S3 chips. Cross-build only: no program has run on any of them.',
+          text: 'The runtime builds for seven boards with RP2040, STM32 and ESP32-S3 chips. Try yours.',
           to: '/docs/reference/boards',
         },
         {
           name: 'FreeRTOS',
-          text: 'A second RTOS port. It is shown on a simulator only, and a CI job runs the port conformance suite on it.',
+          text: 'A second RTOS port, in a simulator. A CI job runs the port conformance suite on it.',
           to: '/docs/runtime/port-interface',
         },
         {
           name: 'Your computer',
-          text: 'The simulator inside the ZPLC application, for Windows, macOS and Linux. This is where programs run today.',
+          text: 'The simulator inside the ZPLC application, for Windows, macOS and Linux. Programs run here with no board.',
           to: '/docs/guides/simulate-and-debug',
         },
       ],
@@ -170,15 +168,16 @@ const landingPageContent = {
       },
     },
     boards: {
-      title: 'Seven boards, all at the cross-build level',
+      title: 'Seven boards to try it on',
       lead:
-        'Each board profile builds on every change and fits its flash and RAM budget. That is the whole evidence: not one of ' +
-        'them has run a program on hardware yet. Two are the learner boards of the course. If you try one, tell the project.',
+        'The runtime builds for each of them on every change and fits its flash and RAM budget. Two are the learner boards of the ' +
+        'course. Try it on yours and tell the project how it went: what you find helps the next person.',
       artAlt: 'Illustration: generic microcontroller boards of different sizes on one DIN rail, wired to one terminal block.',
       columns: { board: 'Board', target: 'Zephyr target', network: 'Network' },
       learner: 'Course board',
       report: 'Tried a board? Report what happened, with the firmware image you built.',
       links: [
+        { label: 'Try it on a board', to: '/docs/tutorials/first-board' },
         { label: 'All boards', to: '/docs/reference/boards' },
         { label: 'Report your board', href: boardReportUrl },
       ],
@@ -320,7 +319,7 @@ const landingPageContent = {
             'board, with a wiring diagram and a pin map.',
         },
         {
-          title: 'Four machines to drive',
+          title: 'Four simulated machines to drive',
           text:
             'A tank, a conveyor, a motor and a pedestrian crossing react to your outputs, with faults you can trigger. From module ' +
             '12, the lessons drive the scenes of the plant in 3D.',
@@ -354,7 +353,7 @@ const landingPageContent = {
         'Safe and diagnosable machines',
         'Build your own scenes',
       ],
-      plantsTitle: 'The machines your program drives',
+      plantsTitle: 'The simulated machines your program drives',
       plants: {
         tank: { name: 'Tank', lesson: 'Tank level, faults, and reset', alt: 'Illustration of a tank with a pump and two level switches.' },
         conveyor: {
@@ -382,8 +381,8 @@ const landingPageContent = {
           value: 'IEC 61131-3 Structured Text, Instruction List, Ladder Diagram, Function Block Diagram and Sequential Function Chart.',
         },
         { label: 'Runtime', value: 'A virtual machine in portable C99, with a scheduler and a process image.' },
-        { label: 'Targets', value: 'Zephyr RTOS (cross-build only), FreeRTOS (a simulator only) and the simulator on your computer.' },
-        { label: 'Boards', value: 'Seven board profiles on RP2040, STM32 and ESP32-S3 chips, all at the cross-build level.' },
+        { label: 'Targets', value: 'Zephyr RTOS, FreeRTOS in a simulator, and the simulator on your computer.' },
+        { label: 'Boards', value: 'Seven board profiles, with RP2040, STM32 and ESP32-S3 chips.' },
         { label: 'Tasks', value: 'Up to 16 tasks in a program, each with its own interval and priority.' },
         {
           label: 'Library',
@@ -404,7 +403,7 @@ const landingPageContent = {
       ],
     },
     close: {
-      title: 'Learn, program, simulate, then take it to a board',
+      title: 'Learn, program, simulate, then try it on a board',
       sourceTitle: 'Free and open source',
       source: 'ZPLC is MIT-licensed. The runtime, the compiler, the application, the course and this site live in one public repository.',
       sourceLinks: [
@@ -475,17 +474,16 @@ const landingPageContent = {
   },
   es: {
     home: {
-      metaTitle: 'ZPLC: un PLC abierto IEC 61131-3 para muchos microcontroladores',
+      metaTitle: 'ZPLC: un PLC abierto IEC 61131-3 para microcontroladores',
       metaDescription:
-        'ZPLC es un PLC abierto IEC 61131-3. Un núcleo portable en C99 y una pequeña capa de hardware llevan un mismo programa a ' +
-        'muchos microcontroladores. Cinco lenguajes, un simulador y un depurador, y un curso gratuito que enseña a programar PLC.',
+        'ZPLC es un PLC abierto IEC 61131-3. Un núcleo portable en C99, tras una pequeña capa de hardware, se compila para ' +
+        'siete placas. Cinco lenguajes, un simulador y un depurador, y un curso gratuito que enseña a programar PLC.',
     },
     hero: {
-      title: 'De un primer peldaño de escalera a una placa que controla una máquina.',
+      title: 'De un primer peldaño de escalera a una máquina en marcha en 3D.',
       lead:
         'ZPLC es una sola herramienta gratuita para todo el camino: aprenda a programar PLC, escriba el programa, véalo controlar ' +
-        'una máquina simulada y llévelo después a un microcontrolador de bajo costo. En cada paso indica qué se ha verificado y a ' +
-        'qué nivel.',
+        'una máquina simulada y pruébelo después en un microcontrolador de bajo costo.',
       legs: [
         {
           title: 'Aprender',
@@ -502,9 +500,8 @@ const landingPageContent = {
         {
           title: 'Llevarlo al hardware',
           text:
-            'El runtime se compila para microcontroladores de bajo costo, y una placa conectada puede controlar la planta ' +
-            'simulada. Las compilaciones para placa son solo de compilación cruzada: todavía no hay registrada ninguna ejecución ' +
-            'en una placa física.',
+            'El runtime se compila para siete placas, y puede probarlo cuando quiera. Póngalo en una y cuéntele al proyecto cómo le ' +
+            'fue.',
         },
       ],
       whatsNew: {
@@ -519,9 +516,8 @@ const landingPageContent = {
           'Por MCP, un agente de IA puede escribir archivos del proyecto que antes pasan su comprobación, y depurar en una ' +
             'simulación privada para él. Sigue sin forzar valores, grabar firmware, desplegar, ni arrancar ni detener un programa ' +
             'en una placa.',
-          'Alimentar la placa desde la planta: una placa conectada cuyo firmware ofrece E/S de planta se ejecuta frente a la ' +
-            'planta simulada. Está probado con una placa simulada, el simulador y las compilaciones para placa; todavía no hay ' +
-            'registrada ninguna ejecución en una placa física.',
+          'El modo E/S de planta, para probar con una placa suya: las entradas de su programa toman sus valores de la planta ' +
+            'simulada, no de los pines.',
           'El instalador incluye el servidor MCP, `zplc-mcp`.',
         ],
       },
@@ -534,7 +530,7 @@ const landingPageContent = {
       label: 'Dos entradas, con el mismo peso',
       build: {
         title: 'Construya un controlador',
-        text: 'Escriba un programa, pruébelo en el simulador y compile el runtime para la placa que elija.',
+        text: 'Escriba un programa, pruébelo en el simulador y compile el runtime para una de las siete placas.',
         action: 'Descargar ZPLC',
         note: 'Instaladores para Windows, macOS y Linux.',
         more: 'Primeros pasos',
@@ -548,34 +544,30 @@ const landingPageContent = {
       },
     },
     portability: {
-      title: 'Un programa, muchos microcontroladores',
+      title: 'Un núcleo, compilado para siete placas',
       lead:
         'El núcleo que ejecuta su programa es C99 puro, y todo lo que necesita de un chip está detrás de una pequeña capa de ' +
-        'hardware. Hoy el programa se ha ejecutado en el simulador de su computadora. Las compilaciones para placa son solo de ' +
-        'compilación cruzada: compilan y caben en su presupuesto de memoria, y nadie ha ejecutado todavía un programa en una placa.',
+        'hardware. Su programa se ejecuta en el simulador de su computadora. El runtime se compila para siete placas: pruébelo ' +
+        'en la suya.',
       wiring: {
-        label: 'Un programa, un núcleo, tres destinos',
+        label: 'Su programa, el runtime de ZPLC y para qué se compila el runtime',
         program: { name: 'Su programa', text: 'ST · IL · LD · FBD · SFC' },
         runtime: { name: 'Runtime de ZPLC', text: 'El mismo núcleo portable en C99 para cada destino.' },
       },
       platforms: [
         {
           name: 'Zephyr RTOS',
-          text:
-            'Siete perfiles de placa con chips RP2040, STM32 y ESP32-S3. Solo compilación cruzada: ningún programa se ha ejecutado ' +
-            'en ellas.',
+          text: 'El runtime se compila para siete placas con chips RP2040, STM32 y ESP32-S3. Pruebe la suya.',
           to: '/docs/reference/boards',
         },
         {
           name: 'FreeRTOS',
-          text:
-            'Un segundo puerto a un RTOS. Se muestra solo en un simulador, y un trabajo de CI le aplica la suite de conformidad ' +
-            'de puertos.',
+          text: 'Un segundo puerto a un RTOS, en un simulador. Un trabajo de CI le aplica la suite de conformidad de puertos.',
           to: '/docs/runtime/port-interface',
         },
         {
           name: 'Su computadora',
-          text: 'El simulador dentro de la aplicación ZPLC, para Windows, macOS y Linux. Aquí se ejecutan hoy los programas.',
+          text: 'El simulador dentro de la aplicación ZPLC, para Windows, macOS y Linux. Aquí los programas se ejecutan sin placa.',
           to: '/docs/guides/simulate-and-debug',
         },
       ],
@@ -607,16 +599,16 @@ const landingPageContent = {
       },
     },
     boards: {
-      title: 'Siete placas, todas en el nivel de compilación cruzada',
+      title: 'Siete placas en las que probarlo',
       lead:
-        'Cada perfil de placa se compila con cada cambio y cabe en su presupuesto de flash y RAM. Esa es toda la evidencia: ' +
-        'ninguna ha ejecutado todavía un programa en hardware. Dos son las placas del estudiante del curso. Si prueba una, ' +
-        'cuéntele al proyecto.',
+        'El runtime se compila para cada una con cada cambio y cabe en su presupuesto de flash y RAM. Dos son las placas del ' +
+        'estudiante del curso. Pruébelo en la suya y cuéntele al proyecto cómo le fue: lo que encuentre ayuda a quien siga.',
       artAlt: 'Ilustración: placas de microcontrolador genéricas de distinto tamaño sobre un riel DIN, cableadas a un bloque de bornes.',
       columns: { board: 'Placa', target: 'Destino de Zephyr', network: 'Red' },
       learner: 'Placa del curso',
       report: '¿Probó una placa? Informe qué ocurrió, con la imagen de firmware que compiló.',
       links: [
+        { label: 'Probarlo en una placa', to: '/docs/tutorials/first-board' },
         { label: 'Todas las placas', to: '/docs/reference/boards' },
         { label: 'Informar sobre su placa', href: boardReportUrl },
       ],
@@ -777,7 +769,7 @@ const landingPageContent = {
             'opcional para una placa del estudiante, con un diagrama de cableado y un mapa de pines.',
         },
         {
-          title: 'Cuatro máquinas para controlar',
+          title: 'Cuatro máquinas simuladas para controlar',
           text:
             'Un tanque, una cinta transportadora, un motor y un cruce peatonal responden a sus salidas, con fallas que usted puede ' +
             'provocar. Desde el módulo 12, las lecciones controlan las escenas de la planta en 3D.',
@@ -811,7 +803,7 @@ const landingPageContent = {
         'Máquinas seguras y diagnosticables',
         'Construya sus propias escenas',
       ],
-      plantsTitle: 'Las máquinas que controla su programa',
+      plantsTitle: 'Las máquinas simuladas que controla su programa',
       plants: {
         tank: {
           name: 'Tanque',
@@ -851,11 +843,11 @@ const landingPageContent = {
         { label: 'Runtime', value: 'Una máquina virtual en C99 portable, con planificador e imagen de proceso.' },
         {
           label: 'Destinos',
-          value: 'Zephyr RTOS (solo compilación cruzada), FreeRTOS (solo un simulador) y el simulador de su computadora.',
+          value: 'Zephyr RTOS, FreeRTOS en un simulador y el simulador de su computadora.',
         },
         {
           label: 'Placas',
-          value: 'Siete perfiles de placa con chips RP2040, STM32 y ESP32-S3, todos en el nivel de compilación cruzada.',
+          value: 'Siete perfiles de placa, con chips RP2040, STM32 y ESP32-S3.',
         },
         { label: 'Tareas', value: 'Hasta 16 tareas por programa, cada una con su intervalo y su prioridad.' },
         {
@@ -885,7 +877,7 @@ const landingPageContent = {
       ],
     },
     close: {
-      title: 'Aprenda, programe, simule y después llévelo a una placa',
+      title: 'Aprenda, programe, simule y después pruébelo en una placa',
       sourceTitle: 'Gratuito y de código abierto',
       source:
         'ZPLC tiene licencia MIT. El runtime, el compilador, la aplicación, el curso y este sitio están en un solo repositorio ' +

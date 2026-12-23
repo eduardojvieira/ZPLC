@@ -3,12 +3,14 @@ title: "Store and retrieve"
 sidebar_label: "plant-warehouse"
 description: "The lesson plant-warehouse: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Store and retrieve
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-warehouse. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Run a stacker crane from a chart: store each box in the first free cell and bring a box back when its request button is pressed.
 

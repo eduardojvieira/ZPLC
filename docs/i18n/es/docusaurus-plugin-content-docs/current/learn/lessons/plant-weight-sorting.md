@@ -3,12 +3,14 @@ title: "Clasificar por peso"
 sidebar_label: "plant-weight-sorting"
 description: "La lección plant-weight-sorting: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por peso
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-weight-sorting. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Compare la lectura de una báscula con un límite y envíe las cajas pesadas a la cinta lateral y las livianas de frente.
 

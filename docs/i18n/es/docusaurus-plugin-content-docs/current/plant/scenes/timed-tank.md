@@ -3,12 +3,14 @@ title: 'Tanque temporizado'
 sidebar_label: 'Tanque temporizado'
 description: 'La escena timed-tank: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tanque temporizado
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/timed-tank. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/timed-tank.png (SR-18) */}
 
 Llene un tanque durante un tiempo fijo con un temporizador, manténgalo lleno un momento y luego vacíelo hasta que el interruptor de nivel bajo indique un nivel bajo. Una pulsación del botón de inicio comienza el ciclo. El paro de emergencia cierra las dos válvulas en cualquier momento y enciende la luz roja.
 

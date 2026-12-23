@@ -3,7 +3,7 @@ title: "Module 15: Manipulators and assembly: pick, place and sequence"
 sidebar_label: "Module 15"
 description: "The lessons of module 15 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 15: Manipulators and assembly: pick, place and sequence

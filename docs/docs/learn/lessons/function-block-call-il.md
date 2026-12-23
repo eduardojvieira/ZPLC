@@ -3,12 +3,14 @@ title: "Instruction List: calling a function block and reading its outputs"
 sidebar_label: "function-block-call-il"
 description: "The lesson function-block-call-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: calling a function block and reading its outputs
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/function-block-call-il. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Call two instances of the same function block with CAL, pass their inputs by name, and read each output with LD Instance.Output.
 

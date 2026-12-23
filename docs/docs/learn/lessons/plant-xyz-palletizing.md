@@ -3,12 +3,14 @@ title: "Palletize with a gantry"
 sidebar_label: "plant-xyz-palletizing"
 description: "The lesson plant-xyz-palletizing: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Palletize with a gantry
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-xyz-palletizing. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Drive a three-axis gantry through a computed 2 by 2 pattern to stack eight boxes in two layers on a pallet.
 

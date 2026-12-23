@@ -3,12 +3,14 @@ title: "Clasificar por código de identidad"
 sidebar_label: "plant-vision-sorting"
 description: "La lección plant-vision-sorting: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificar por código de identidad
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-vision-sorting. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lea el código de cada pieza que ve el sensor de visión y accione un brazo desviador para que las piezas de código 2 salgan por la cinta lateral.
 

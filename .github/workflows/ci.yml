@@ -755,3 +755,10 @@ jobs:
           # every generated page lives below these two folders: a page that differs from what the generators write fails the job
           git diff --exit-code -- docs/docs docs/i18n
           bun run docs:build
+
+      # PUB-004: what the landing and the download page must say and offer, read from the built site in every language; then
+      # the tests that live beside the pages, in docs/src, and change with their design.
+      - name: Check the pages of the built site
+        run: |
+          bun tools/docs/check-site-pages.ts
+          bun test ./docs/src

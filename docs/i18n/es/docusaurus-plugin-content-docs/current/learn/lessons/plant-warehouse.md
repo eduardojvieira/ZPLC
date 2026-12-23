@@ -3,12 +3,14 @@ title: "Almacenar y recuperar"
 sidebar_label: "plant-warehouse"
 description: "La lección plant-warehouse: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Almacenar y recuperar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-warehouse. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de petición.
 

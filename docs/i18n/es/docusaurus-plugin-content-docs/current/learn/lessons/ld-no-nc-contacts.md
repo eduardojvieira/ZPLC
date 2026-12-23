@@ -3,12 +3,14 @@ title: "Contactos NA y NC: un pulsador de parada que falla en modo seguro"
 sidebar_label: "ld-no-nc-contacts"
 description: "La lección ld-no-nc-contacts: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contactos NA y NC: un pulsador de parada que falla en modo seguro
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-no-nc-contacts. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Aprenda los contactos normalmente abierto y normalmente cerrado, por qué un pulsador de parada se cablea normalmente cerrado, y lea correctamente una señal de parada de campo en un programa que además enciende una lámpara cuando el circuito de parada está abierto.
 

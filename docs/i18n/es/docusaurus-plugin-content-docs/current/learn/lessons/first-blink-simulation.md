@@ -3,12 +3,14 @@ title: "Su primer parpadeo en simulación"
 sidebar_label: "first-blink-simulation"
 description: "La lección first-blink-simulation: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Su primer parpadeo en simulación
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/first-blink-simulation. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Haga que una lámpara simulada se encienda y se apague cada medio segundo cambiando un solo número, y vea el resultado en la traza.
 

@@ -3,12 +3,14 @@ title: "Paletizar por capas"
 sidebar_label: "plant-layer-palletizer"
 description: "La lección plant-layer-palletizer: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizar por capas
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-layer-palletizer. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Cargue cuatro cajas en una capa, escuádrela, llévela con un cabezal de pinza y apile tres capas sobre una tarima.
 

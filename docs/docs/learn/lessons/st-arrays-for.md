@@ -3,12 +3,14 @@ title: "Find the largest and the sum of five levels with FOR"
 sidebar_label: "st-arrays-for"
 description: "The lesson st-arrays-for: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Find the largest and the sum of five levels with FOR
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-arrays-for. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep the levels of five tanks in an ARRAY and use one FOR loop to find the largest and the sum, so that three lamps follow them.
 

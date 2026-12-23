@@ -3,12 +3,14 @@ title: "Paletizar con un pórtico"
 sidebar_label: "plant-xyz-palletizing"
 description: "La lección plant-xyz-palletizing: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizar con un pórtico
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-xyz-palletizing. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Gobierne un pórtico de tres ejes a través de un patrón calculado de 2 por 2 para apilar ocho cajas en dos capas sobre una tarima.
 

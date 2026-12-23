@@ -3,7 +3,7 @@ title: "Cableado: Verificar mi placa en Raspberry Pi Pico (RP2040)"
 sidebar_label: "verify-my-board"
 description: "Cómo cablear la lección verify-my-board en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Verificar mi placa en Raspberry Pi Pico (RP2040)

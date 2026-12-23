@@ -3,12 +3,14 @@ title: "Boolean logic in Ladder: a two-hand guard"
 sidebar_label: "boolean-logic-two-hand-guard-ladder"
 description: "The lesson boolean-logic-two-hand-guard-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Boolean logic in Ladder: a two-hand guard
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Draw AND, NOT and exclusive-or as contacts in series and in parallel, and enable a press only with both hands on the buttons and the guard closed.
 

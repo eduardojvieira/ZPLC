@@ -3,12 +3,14 @@ title: 'Transfer between belts'
 sidebar_label: 'Transfer between belts'
 description: 'The scene belt-to-belt-transfer: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Transfer between belts
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-belt-transfer. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/belt-to-belt-transfer.png (SR-18) */}
 
 Pick boxes from one belt with a two-axis pick and place and put them on another belt. The receiving belt stops while a box is set down, because a box counts as placed only once it rests.
 

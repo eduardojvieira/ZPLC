@@ -3,12 +3,14 @@ title: "Interlocks and permissives in Function Block Diagram: a guard that stops
 sidebar_label: "interlock-guard-permissive-fbd"
 description: "The lesson interlock-guard-permissive-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Interlocks and permissives in Function Block Diagram: a guard that stops the motor
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/interlock-guard-permissive-fbd. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Make a motor run only while its guard is closed, so that an open guard stops it and Start cannot bring it back, and check it against the motor plant and its speed feedback.
 

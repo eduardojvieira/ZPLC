@@ -3,7 +3,7 @@ title: "Module 11: Capstone: a small machine from description to tested program"
 sidebar_label: "Module 11"
 description: "The lessons of module 11 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 11: Capstone: a small machine from description to tested program

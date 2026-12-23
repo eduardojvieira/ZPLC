@@ -5,7 +5,6 @@ title: Panel de E/S en vivo
 sidebar_label: Panel de E/S en vivo
 description: 'El panel E/S en vivo de una simulación: qué enumera, cómo se operan las entradas del programa en ejecución y cuándo llega un cambio al programa.'
 tags: [learn, simulation, faceplate]
-unlisted: true
 ---
 
 # Panel de E/S en vivo

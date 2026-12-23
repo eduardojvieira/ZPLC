@@ -3,7 +3,7 @@ title: "Module 17: Stations: several machines working as one"
 sidebar_label: "Module 17"
 description: "The lessons of module 17 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 17: Stations: several machines working as one

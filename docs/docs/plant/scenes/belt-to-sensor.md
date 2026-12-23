@@ -3,12 +3,14 @@ title: 'Belt to sensor'
 sidebar_label: 'Belt to sensor'
 description: 'The scene belt-to-sensor: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Belt to sensor
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-sensor. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/belt-to-sensor.png (SR-18) */}
 
 Start the belt and send one box. The belt stops when the far sensor sees the box.
 

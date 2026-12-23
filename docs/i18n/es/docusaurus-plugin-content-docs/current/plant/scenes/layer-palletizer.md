@@ -3,12 +3,14 @@ title: 'Paletizador de capas'
 sidebar_label: 'Paletizador de capas'
 description: 'La escena layer-palletizer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizador de capas
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/layer-palletizer. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/layer-palletizer.png (SR-18) */}
 
 Forme capas de cuatro cajas con un paletizador de capas y apile tres capas sobre una tarima. El empujador escuadra cada capa contra los topes fijos antes de que la pinza la levante. El cabezal arranca en su posición más baja, así que el programa lo sube antes de que lleguen las cajas.
 

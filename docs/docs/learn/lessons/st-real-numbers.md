@@ -3,12 +3,14 @@ title: "Average readings in REAL and round the result to INT"
 sidebar_label: "st-real-numbers"
 description: "The lesson st-real-numbers: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Average readings in REAL and round the result to INT
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-real-numbers. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Turn the readings of three temperature probes of a cold store, in tenths of a degree, into one average that is rounded back to whole tenths, so that two lamps light at the right readings.
 

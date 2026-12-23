@@ -3,12 +3,14 @@ title: "Lista de instrucciones: el resultado actual y el orden de las instruccio
 sidebar_label: "instruction-list-door-alarm"
 description: "La lección instruction-list-door-alarm: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: el resultado actual y el orden de las instrucciones
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/instruction-list-door-alarm. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Complete un programa en lista de instrucciones para que una alarma de puerta se mantenga encendida al cerrar la puerta y se silencie con un pulsador, y vea que el orden de las instrucciones decide el resultado.
 

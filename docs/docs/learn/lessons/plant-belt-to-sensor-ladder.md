@@ -3,12 +3,14 @@ title: "Move a box to a sensor in Ladder"
 sidebar_label: "plant-belt-to-sensor-ladder"
 description: "The lesson plant-belt-to-sensor-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Move a box to a sensor in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-belt-to-sensor-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Start a belt from a button and stop it when a box reaches the sensor at the far end.
 

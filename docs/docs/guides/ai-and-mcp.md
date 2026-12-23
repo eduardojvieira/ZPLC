@@ -33,7 +33,7 @@ AI inside ZPLC follows the same boundary and has its own data rules: see [AI, pr
 
 ## 1. Start the server for one folder
 
-The server serves the one folder you name, and nothing outside it. The folder is the absolute path of a ZPLC project, a real directory and not a link. A start that fails says why on standard error and exits with 1, or with 2 when the command line is wrong:
+The server serves the one folder you name, plus the folders you give it with `--repository` and `--user-data`, and nothing outside them. The project folder is the absolute path of a ZPLC project, a real directory and not a link. A start that fails says why on standard error and exits with 1, or with 2 when the command line is wrong:
 
 | What went wrong                       | Message                                                                                         | Exit |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------- | ---- |

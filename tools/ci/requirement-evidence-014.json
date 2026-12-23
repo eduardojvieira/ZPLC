@@ -281,7 +281,7 @@
     {
       "kind": "gate",
       "ref": "packages/zplc-ide/src/mcp/resources.ts",
-      "note": "The agent, one small unit: MCP_INSTRUCTIONS gives no step for debugging (no debug_ tool is named) and states the boundary in the wording of 2.0 (\"cannot force, run, stop\"), which the owner replaced on 2026-11-26 (plan-aix.md 2.1a and 2.2) and which contradicts debug_step and debug_set_inputs. readTools.test.ts pins the old text as waiting for the owner. The descriptions and the single evidence level are covered."
+      "note": "Nothing is left in the text: MCP_INSTRUCTIONS gives the steps to read, write, check, run and debug, names the six debug_ tools, and states the boundary the owner approved on 2026-11-26 and corrected on 2026-12-22 (plan-aix.md 2.2). readTools.test.ts pins it, with the descriptions and the single evidence level. Closing this gate is the reviewer's step."
     }
   ],
   "AIX-009": [
@@ -295,7 +295,7 @@
     {
       "kind": "gate",
       "ref": "packages/zplc-ide/src/mcp/resources.ts",
-      "note": "The agent, in the unit of AIX-008: MCP_BOUNDARY, shown by the instructions and the self-check, does not say what rule 8 of AGENTS.md says since 2026-11-26. The rest is pinned and was opened: the closed list of 26 tools (deviceLink.test.ts, hilReach.test.ts), the proposals (proposals.test.ts), the sentence of the Assistant (aiProvider.test.ts) and the fields of a request against ai-privacy.md (jrn005Assistant.ts)."
+      "note": "One part is left: a client that sends a forbidden argument, such as a port, gets the refusal of the MCP SDK (Unrecognized key), with no plain words on the boundary or on what the person can do (plan-aix.md 2.2, text 2). MCP_BOUNDARY, shown by the instructions, the self-check and zplc://docs/safety, now says the text the owner approved on 2026-11-26 and corrected on 2026-12-22 (readTools.test.ts). The rest is pinned: the closed list of 26 tools (deviceLink.test.ts, hilReach.test.ts), the proposals (proposals.test.ts), the sentence of the Assistant (aiProvider.test.ts) and the fields of a request against ai-privacy.md (jrn005Assistant.ts)."
     }
   ],
   "AIX-011": [
@@ -488,14 +488,14 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
-      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 48 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
+      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 69 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
     }
   ],
   "PUB-004": [
     {
       "kind": "gate",
-      "ref": "docs/src/components/LandingPage/captures.js",
-      "note": "The capture run on C (the plant in motion and the other pictures of the landing page), then the files and checksums of 2.1.0, which exist only when the owner publishes. The text is in both languages (landing_page.test.ts) and the build fails on a broken link (docusaurus.config.js)."
+      "ref": "tools/docs/check-site-pages.ts",
+      "note": "The capture run on C (the plant in motion and the other pictures of the landing page), then the files and checksums of 2.1.0, which exist only when the owner publishes. What the pages say and offer is checked on the built site in every language (landing_page.test.ts tries the rules) and the build fails on a broken link (docusaurus.config.js)."
     }
   ],
   "PUB-005": [

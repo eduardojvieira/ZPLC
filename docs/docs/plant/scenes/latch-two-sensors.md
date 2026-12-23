@@ -3,12 +3,14 @@ title: 'Latch between two sensors'
 sidebar_label: 'Latch between two sensors'
 description: 'The scene latch-two-sensors: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latch between two sensors
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/latch-two-sensors. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/latch-two-sensors.png (SR-18) */}
 
 A box rides a belt past two sensors. The first sensor starts the belt and the second stops it. This is a set and reset latch.
 

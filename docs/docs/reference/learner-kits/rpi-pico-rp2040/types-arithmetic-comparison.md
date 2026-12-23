@@ -3,7 +3,7 @@ title: "Wiring: Types, arithmetic and comparison: a total and three bands on Ras
 sidebar_label: "types-arithmetic-comparison"
 description: "How to wire the lesson types-arithmetic-comparison on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Types, arithmetic and comparison: a total and three bands on Raspberry Pi Pico (RP2040)

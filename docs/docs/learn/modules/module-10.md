@@ -3,7 +3,7 @@ title: "Module 10: Communications: Modbus and MQTT basics"
 sidebar_label: "Module 10"
 description: "The lessons of module 10 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 10: Communications: Modbus and MQTT basics

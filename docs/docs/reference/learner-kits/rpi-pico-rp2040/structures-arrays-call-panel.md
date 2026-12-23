@@ -3,7 +3,7 @@ title: "Wiring: Structures and arrays: a panel of three calls on Raspberry Pi Pi
 sidebar_label: "structures-arrays-call-panel"
 description: "How to wire the lesson structures-arrays-call-panel on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Structures and arrays: a panel of three calls on Raspberry Pi Pico (RP2040)

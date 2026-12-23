@@ -3,12 +3,14 @@ title: "Diagnosing a Ladder program in simulation: watch, breakpoint, force and 
 sidebar_label: "ld-diagnosis-debugger"
 description: "The lesson ld-diagnosis-debugger: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagnosing a Ladder program in simulation: watch, breakpoint, force and trace
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-diagnosis-debugger. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Find why a motor will not stop by watching its variables, stopping the program on a rung, forcing an input in simulation and reading the trace, then fix the rung and release every force.
 

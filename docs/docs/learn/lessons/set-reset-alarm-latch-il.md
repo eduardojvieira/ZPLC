@@ -3,12 +3,14 @@ title: "Instruction List: S and R, and the line that comes last"
 sidebar_label: "set-reset-alarm-latch-il"
 description: "The lesson set-reset-alarm-latch-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: S and R, and the line that comes last
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-il. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep a fault in memory with the S and R instructions and see that, when the fault and the acknowledge arrive together, the instruction written last decides which one wins.
 

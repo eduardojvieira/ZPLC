@@ -11,10 +11,11 @@
  *   Reference           look a fact up (generated from the source where a source exists)
  *   Project             contribute and follow the release
  *
- * Every page of the site is listed once. Changing a folder or a slug breaks a published address, so a page moves
+ * Every page written by hand is listed once. Changing a folder or a slug breaks a published address, so a page moves
  * between categories here and keeps its file. The labels are English; the Spanish ones are in
  * i18n/es/docusaurus-plugin-content-docs/current.json, which the structure test (tools/docs/docs_structure.test.ts)
- * checks label by label. The generated course and lesson pages are unlisted: the course pages link to them.
+ * checks label by label. The generated pages of the modules, the lessons, the scenes and the wiring are not items here:
+ * they show this sidebar (`displayed_sidebar`) and links lead to each from a page of it (tools/docs/validate_docs_pages.py).
  * @type {import('@docusaurus/plugin-content-docs').SidebarsConfig}
  */
 const sidebars = {
@@ -35,7 +36,15 @@ const sidebars = {
       type: 'category',
       label: 'Learn',
       collapsed: true,
-      items: ['learn/index', 'learn/guide', 'learn/course-outline', 'learn/hardware-track', 'learn/educators', 'learn/glossary'],
+      items: [
+        'learn/index',
+        'learn/guide',
+        'learn/course-outline',
+        'learn/faceplate',
+        'learn/hardware-track',
+        'learn/educators',
+        'learn/glossary',
+      ],
     },
     {
       type: 'category',

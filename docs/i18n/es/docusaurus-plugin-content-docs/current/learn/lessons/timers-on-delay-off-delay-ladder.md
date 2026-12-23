@@ -3,12 +3,14 @@ title: "Retardo a la conexión y a la desconexión en escalera: temporizadores c
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "La lección timers-on-delay-off-delay-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timers-on-delay-off-delay-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Coloque un TOF y un TON entre un contacto y una bobina, y compruebe que un retardo a la desconexión mantiene una luz tras soltar el pulsador y que un retardo a la conexión ignora un sensor que no se mantiene.
 

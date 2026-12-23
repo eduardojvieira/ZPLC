@@ -3,12 +3,14 @@ title: "Latching an alarm in Ladder: SET and RESET coils, and the order of the r
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "The lesson set-reset-alarm-latch-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Latching an alarm in Ladder: SET and RESET coils, and the order of the rungs
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Hold a fault in memory with SET and RESET coils, and see that in Ladder the rung that comes last decides which one wins.
 

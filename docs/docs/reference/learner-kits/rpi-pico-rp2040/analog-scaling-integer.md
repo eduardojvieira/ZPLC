@@ -3,7 +3,7 @@ title: "Wiring: Analog scaling: from raw counts to a percentage on Raspberry Pi 
 sidebar_label: "analog-scaling-integer"
 description: "How to wire the lesson analog-scaling-integer on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Analog scaling: from raw counts to a percentage on Raspberry Pi Pico (RP2040)

@@ -3,12 +3,14 @@ title: "Lista de instrucciones: contar pulsos con un CTU"
 sidebar_label: "edge-counter-pulses-il"
 description: "La lección edge-counter-pulses-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: contar pulsos con un CTU
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/edge-counter-pulses-il. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Llame a un contador CTU desde lista de instrucciones para contar tres pulsos discretos, lea su salida con LD y reinicie la cuenta.
 

@@ -3,12 +3,14 @@ title: "Lógica booleana en escalera: un mando a dos manos"
 sidebar_label: "boolean-logic-two-hand-guard-ladder"
 description: "La lección boolean-logic-two-hand-guard-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lógica booleana en escalera: un mando a dos manos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard-ladder. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Dibuje AND, NOT y OR exclusivo como contactos en serie y en paralelo, y habilite una prensa solo con las dos manos en los pulsadores y la protección cerrada.
 

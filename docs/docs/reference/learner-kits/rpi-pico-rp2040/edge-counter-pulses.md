@@ -3,7 +3,7 @@ title: "Wiring: Edges and pulse counter on Raspberry Pi Pico (RP2040)"
 sidebar_label: "edge-counter-pulses"
 description: "How to wire the lesson edge-counter-pulses on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Edges and pulse counter on Raspberry Pi Pico (RP2040)

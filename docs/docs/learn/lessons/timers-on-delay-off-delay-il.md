@@ -3,12 +3,14 @@ title: "Instruction List: calling an off-delay and an on-delay timer"
 sidebar_label: "timers-on-delay-off-delay-il"
 description: "The lesson timers-on-delay-off-delay-il: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Instruction List: calling an off-delay and an on-delay timer
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timers-on-delay-off-delay-il. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Call a TOF timer with CAL to keep a light on after a push button is released, and a TON timer to ignore a sensor blip that is too short, then read each timer output after its call.
 
