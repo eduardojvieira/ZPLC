@@ -106,7 +106,9 @@ export function RecoveryOffer() {
         </ul>
         {rows.length > 1 && (
           <div className="flex justify-end gap-2">
-            <Button onClick={everyRow(discard)}>{t('recovery.discardAll')}</Button>
+            <Button variant="danger" onClick={everyRow(discard)}>
+              {t('recovery.discardAll')}
+            </Button>
             <Button variant="primary" onClick={everyRow(restore)}>
               {t('recovery.restoreAll')}
             </Button>
@@ -130,7 +132,7 @@ export function RecoveryOfferRow({ row, onRestore, onDiscard }: { row: OfferRow;
         <p className="text-xs [overflow-wrap:anywhere] text-[var(--color-surface-400)]">{keptAtLine(row.path, row.savedAt, locale)}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>
+        <Button variant="danger" aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>
           {t('common.discard')}
         </Button>
         <Button variant="primary" aria-label={t('recovery.restoreLabel', { name: row.name })} onClick={onRestore}>

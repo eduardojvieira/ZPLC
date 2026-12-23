@@ -30,7 +30,7 @@ export interface DialogProps {
   closeButton?: boolean;
   /** A click on the scrim closes the dialog. Off for anything that must not be dismissed by accident. */
   dismissOnScrim?: boolean;
-  /** The control that takes focus when it opens; the first focusable one when absent. */
+  /** The control that takes focus when it opens; the first focusable one that is not a `danger` action when absent. */
   initialFocus?: RefObject<HTMLElement | null>;
   footer?: ReactNode;
   role?: 'dialog' | 'alertdialog';
@@ -69,10 +69,12 @@ export function Dialog({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const modal = registerModal();
     // The control the caller asked for, then one marked data-autofocus, then the first control of the content (the header's
-    // close button is the last resort: a person who opened a form wants to type in it).
+    // close button is the last resort: a person who opened a form wants to type in it). Never by itself an action that destroys
+    // something: Enter would do it before the person read the question (R4-20).
     const body = dialog.querySelector<HTMLElement>('.ui-dialog-body');
-    const [inBody] = body ? tabStops(body) : [];
-    const [first] = tabStops(dialog);
+    const safe = (element: HTMLElement) => element.dataset.variant !== 'danger';
+    const inBody = body ? tabStops(body).find(safe) : undefined;
+    const first = tabStops(dialog).find(safe);
     (initialFocus?.current ?? dialog.querySelector<HTMLElement>('[data-autofocus]') ?? inBody ?? first ?? dialog).focus();
 
     // On the document, not on the dialog: focus is on the page after a click on the scrim or on non-focusable text.
