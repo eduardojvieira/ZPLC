@@ -183,7 +183,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start runs the line again, but only with the emergency stop released.",
+      "comment": "Start: a press runs the line again, but only while the emergency stop is released.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -375,7 +375,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "The emergency stop wins over Start: it drops Active and every move with it.",
+      "comment": "The emergency stop wins over Start: pressing it drops Active, and every move with it.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -2085,7 +2085,7 @@
     {
       "id": "rung_26",
       "number": 26,
-      "comment": "The infeed runs only while lift A waits at its loading level.",
+      "comment": "The infeed runs only while lift A waits at its loading level, so no box is pushed into a gap.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -2164,7 +2164,7 @@
     {
       "id": "rung_27",
       "number": 27,
-      "comment": "The transfer belt runs while lift A unloads or lift B waits to be loaded.",
+      "comment": "The transfer belt runs while lift A unloads, or while lift B waits at its loading level.",
       "branches": [
         {
           "id": "branch_27",

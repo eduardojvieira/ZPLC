@@ -37,7 +37,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Ack drops SetFirst. This rung comes before the SET rung, so SET wins.",
+      "comment": "Ack drops SetFirst. This RESET rung comes before the SET rung, so SET wins when both are true.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

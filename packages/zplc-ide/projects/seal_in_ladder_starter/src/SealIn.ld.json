@@ -31,7 +31,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start / stop. Goal: keep running after Start is released, until Stop.",
+      "comment": "Start / stop. The coil follows StartPB while it is pressed: add the seal-in contact on Motor under StartPB.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

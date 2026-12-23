@@ -32,7 +32,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Show ButtonSeen on the lamp.",
+      "comment": "Show ButtonSeen on the lamp. This rung runs before ButtonSeen is updated: move the other rung above it.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

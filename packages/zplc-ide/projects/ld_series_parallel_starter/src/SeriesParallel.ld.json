@@ -115,7 +115,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Horn rung. Goal: sound for DoorOpen, for Overheat, or for both.",
+      "comment": "Horn rung: add a second path in parallel so that Overheat also sounds the horn.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

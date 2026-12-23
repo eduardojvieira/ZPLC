@@ -167,7 +167,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "The warning period runs while Requested is ON. WarnTime is its length.",
+      "comment": "The warning period runs while Requested is ON, and its length is the TIME variable WarnTime.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -25,7 +25,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "The lamp is lit while the button is pressed.",
+      "comment": "The lamp is lit while the button is pressed: power flows from the left rail through the contact to the coil.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

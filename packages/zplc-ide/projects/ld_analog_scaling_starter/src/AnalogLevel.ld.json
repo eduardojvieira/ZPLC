@@ -62,7 +62,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Stand-in for a potentiometer: 410 counts more per scan while Enable is ON.",
+      "comment": "Stand-in for a potentiometer on an analog input: 410 counts more on each scan while Enable has power.",
       "branches": [],
       "gridConfig": {
         "cols": 6,
@@ -116,7 +116,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "A 12-bit input never reports more than 4095 counts: LIMIT keeps it there.",
+      "comment": "A 12-bit input never reports more than 4095 counts: LIMIT clamps the stand-in to 0..4095.",
       "branches": [],
       "gridConfig": {
         "cols": 6,

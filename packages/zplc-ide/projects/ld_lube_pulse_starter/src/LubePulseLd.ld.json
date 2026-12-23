@@ -92,7 +92,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "Pump follows Press. Goal: one pulse of 500 ms per press, if the guard is closed."
+      "comment": "Pump follows Press. A press must give a pulse of fixed length, and only while the guard is closed."
     }
   ],
   "metadata": {

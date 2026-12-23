@@ -48,7 +48,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Light follows Button. Goal: stay ON for 300 ms after the release.",
+      "comment": "Light follows Button. Put an off-delay timer (TOF, 300 ms) between the contact and the coil.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -108,7 +108,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Confirmed follows Sensor. Goal: ON only after 200 ms of Sensor.",
+      "comment": "Confirmed follows Sensor. Put an on-delay timer (TON, 200 ms) between the contact and the coil.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -618,7 +618,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "End of the cycle: the dry time is over, or Stop ends it, and it is idle again."
+      "comment": "End of the cycle: when the dry time is over the last step ends and the washer is idle again; Stop ends it too."
     },
     {
       "id": "rung_7",

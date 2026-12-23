@@ -64,7 +64,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start sets the latch Booth and Stop resets it; BoothOn: the booth runs.",
+      "comment": "Start sets the latch Booth and Stop resets it; BoothOn shows that the booth runs.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
