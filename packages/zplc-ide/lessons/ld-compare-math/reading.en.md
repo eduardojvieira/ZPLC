@@ -101,4 +101,4 @@ options:
 
 ## What you will do in the practice
 
-In the practice you get a tank monitor. Setup copies the capacity of 200 liters, Fill and Drain move the level in steps of 25, and the lamp `Configured` shows that the capacity is known. The percentage rung is missing. You will add the rung that makes `Percent` the level in percent of the capacity, without ever dividing by a zero capacity, so that the alarm rung that already exists lights `HighAlarm` at {{t:80}} ms. Then press {{ui:learn.check}}.
+In the practice you get a tank monitor. Setup copies the capacity of 200 liters, Fill and Drain move the level in steps of 25, and the lamp `Configured` shows that the capacity is known. The percentage rung is missing. You will add the rung that makes `Percent` the level in percent of the capacity, without ever dividing by a zero capacity, so that the alarm rung that already exists lights `HighAlarm` at {{t:110}} ms. Then press {{ui:learn.check}}.
