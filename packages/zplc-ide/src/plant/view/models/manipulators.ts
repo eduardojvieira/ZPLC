@@ -10,6 +10,7 @@ import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
 import {
   AIM,
+  aboutZ,
   box,
   conjugate,
   extrusion,
@@ -49,6 +50,9 @@ export const MANIPULATOR = {
   mast: { size: 0.104, clear: 0.14, stage: 0.3, hold: 0.06, lip: 0.006, slide: 0.044, step: 0.014, cover: 0.03 },
   motor: { flange: 0.012, length: 0.08, size: 0.064, cap: 0.022 },
   bearing: { length: 0.05, size: 0.07 }, // at the driven end of each rail of a gantry, joined by a shaft
+  /** A cable chain: how long a link is, and how many of them lie round the bend; `spare` is the least that lies flat on each side of it. */
+  chain: { pitch: 0.03, round: 5, height: 0.022, width: 0.04, notch: 0.005, spare: 0.03 },
+  tray: { width: 0.052, wall: 0.014, thick: 0.003 }, // what the chain lies in
   bezel: { height: 0.028, width: 0.22, depth: 0.14 },
   /** The jaws close across the item, onto a box as wide as the core makes them (`BOX_BASE`): `closed` is half of that. */
   clamp: {
@@ -96,6 +100,8 @@ interface Site {
   padHalf: number;
   /** The rail of a gantry, or the beam of a pick and place. */
   track: number;
+  /** Whether the rest of the scene is known: then the machine has its cables, hoses and name plate too. */
+  dressed: boolean;
   /** Whether a column at (u, w) from the floor up to `top` meets no other part. */
   free(u: number, w: number, top: number): boolean;
 }
@@ -138,6 +144,7 @@ function siteOf(view: PartView, context: ModelContext): Site {
     strokeY: sy,
     padHalf,
     track: home[1] + sy + above,
+    dressed: context.parts !== undefined,
     // ponytail: by the box each part publishes now, so a part that moves into the place of a column would move it; no scene has one.
     free: (u, w, top) => isClear(view, others, [side * u - half, floor + 0.001, side * w - half], [side * u + half, top, side * w + half]),
   };
@@ -299,6 +306,140 @@ function carriage({ axis, stroke, y }: AxisBeam): Piece[] {
   ];
 }
 
+// A cable chain is drawn with shapes that never change. Its bend is a half ring of links that rolls along the run that lies still, as a
+// wheel does, and goes back by one link each time it has rolled past one; each run is laid out of pieces of 1, 2, 4... links, shown or
+// hidden, so that it is as many links long as it has to be. The links are the same in number at every place of the carriage.
+
+/** The radius of the bend: as many whole links as `round` says go round half a turn. */
+const BEND = (MANIPULATOR.chain.pitch * MANIPULATOR.chain.round) / Math.PI;
+/** How far out of the centre it turns about the middle of the half ring lies. */
+const BEND_MIDDLE = (BEND + MANIPULATOR.chain.height / 2) / 2;
+const RUNS = [32, 16, 8, 4, 2, 1] as const;
+
+/** The side view of `n` links with a notch at each joint, straight, or round the bend from its lowest point. */
+function linksSection(n: number, round: boolean): Section {
+  const { pitch, height, notch } = MANIPULATOR.chain;
+  const h = height / 2;
+  const at = (s: number, up: number): readonly [number, number] => {
+    if (!round) return [tidy(s - (n * pitch) / 2), tidy(up)];
+    const angle = s / BEND - Math.PI / 2;
+    return [tidy((BEND - up) * Math.cos(angle) - BEND_MIDDLE), tidy((BEND - up) * Math.sin(angle))];
+  };
+  const face = (up: number): (readonly [number, number])[] => {
+    const inner = up - Math.sign(up) * notch;
+    const row = Array.from({ length: n }, (_, i) => [at(i * pitch, inner), at(i * pitch + notch, up), at((i + 1) * pitch - notch, up)]);
+    return [...row.flat(), at(n * pitch, inner)];
+  };
+  return [...face(-h), ...face(h).reverse()];
+}
+const LINKS = new Map(RUNS.map((n) => [n, extrusion(linksSection(n, false), MANIPULATOR.chain.width, 'z')]));
+const LINKS_ROUND = extrusion(linksSection(MANIPULATOR.chain.round, true), MANIPULATOR.chain.width, 'z');
+
+/** Where on the carriage plate the bracket holds the moving end of a chain. */
+const CHAIN_END = 0.01 - MANIPULATOR.carriage.width / 2;
+
+/** Where a cable chain runs, in a frame with x along it and y up. */
+interface ChainPlace {
+  axis: 'x' | 'z';
+  /** The stroke of the carriage, and where on the carriage the chain's moving end is. */
+  stroke: Span;
+  end: number;
+  /** The bottom of its tray and the middle of the chain across it; the tray reaches `shelf` further, to what holds it. */
+  bottom: number;
+  across: number;
+  shelf: number;
+}
+
+/** The heights of a chain over the bottom of its tray: the middle of its lower run, and the top of its upper run. */
+const CHAIN_LOW = MANIPULATOR.tray.thick + 0.001 + MANIPULATOR.chain.height / 2;
+const CHAIN_TOP = CHAIN_LOW + 2 * BEND + MANIPULATOR.chain.height / 2;
+
+/** A cable chain in its tray. It is fixed in the middle of the stroke, so it is half as long as the way the carriage goes. */
+function cableChain({ axis, stroke, end, bottom, across, shelf }: ChainPlace): Piece[] {
+  const { chain, tray } = MANIPULATOR;
+  const { pitch } = chain;
+  const id = `chain-${axis}`;
+  const travel = tidy(stroke.hi - stroke.lo);
+  const flat = Math.ceil((travel / 2 + 2 * chain.spare) / pitch - 1e-9); // the links that are not in the bend
+  const fixed = (stroke.lo + stroke.hi) / 2 + end;
+  const lower = (flat * pitch + end - fixed) / 2; // how much of it lies still now
+  const longest = (flat * pitch + travel / 2) / 2;
+  const count = Math.round(lower / pitch);
+  const low = bottom + CHAIN_LOW;
+  const turn = aboutZ((count * pitch - lower) / BEND);
+  const out = rotate(turn, [BEND_MIDDLE, 0, 0]);
+  const run = (name: string, from: number, links: number, y: number): Piece[] => {
+    let laid = 0;
+    return RUNS.filter((n) => n <= Math.round(longest / pitch)).map((n) => {
+      const on = links - laid >= n;
+      const x = (on ? from + laid * pitch : fixed) + (n * pitch) / 2;
+      if (on) laid += n;
+      return piece(`${id}-${name}-${n}`, LINKS.get(n)!, [x, on ? y : low, across], 'collar', on);
+    });
+  };
+  const trayFrom = fixed - 0.02;
+  const trayTo = fixed + longest + BEND + chain.height / 2 + 0.008;
+  const w = tray.width / 2;
+  const floor: [number, number][] = [
+    [-w, 0],
+    [w + shelf, 0],
+    [w + shelf, tray.thick],
+    ...(shelf > 0 ? ([[w, tray.thick]] as [number, number][]) : []),
+    [w, tray.wall],
+    [w - tray.thick, tray.wall],
+    [w - tray.thick, tray.thick],
+    [tray.thick - w, tray.thick],
+    [tray.thick - w, tray.wall],
+    [-w, tray.wall],
+  ];
+  return [
+    piece(
+      `tray-${axis}`,
+      extrusion(
+        floor.map(([a, b]) => [tidy(a - shelf / 2), tidy(b - tray.wall / 2)] as const),
+        tidy(trayTo - trayFrom),
+        'x',
+      ),
+      [(trayFrom + trayTo) / 2, bottom + tray.wall / 2, across + shelf / 2],
+      'steel',
+    ),
+    ...run('lower', fixed, count, low),
+    { ...piece(`${id}-bend`, LINKS_ROUND, [fixed + lower + out[0], low + BEND + out[1], across], 'collar'), q: turn },
+    ...run('upper', end, flat - count, low + 2 * BEND),
+  ];
+}
+
+/** The bracket that carries the moving end of a chain: from the top of the carriage back over what lies between, and down onto its links. */
+function chainArm(carriageTop: number, over: number, place: ChainPlace): Piece {
+  const { mast, carriage: car } = MANIPULATOR;
+  const thick = 0.012;
+  const front = -mast.size / 2 - 0.008;
+  const [near, far] = [place.across + 0.02, place.across - 0.02];
+  const links = place.bottom + CHAIN_TOP;
+  const top = Math.max(over, links) + thick;
+  const outline: [number, number][] = [
+    [far, links],
+    [near, links],
+    ...(top - thick > links ? ([[near, top - thick]] as [number, number][]) : []),
+    [front - thick, top - thick],
+    [front - thick, carriageTop],
+    [front, carriageTop],
+    [front, top],
+    [far, top],
+  ];
+  const [z, y] = [(far + front) / 2, (Math.min(links, carriageTop) + top) / 2];
+  return piece(
+    `chain-arm-${place.axis}`,
+    extrusion(
+      outline.map(([a, b]) => [tidy(a - z), tidy(b - y)] as const),
+      0.05,
+      'x',
+    ),
+    [-car.width / 2 + 0.025, y, z],
+    'steel',
+  );
+}
+
 /** The housing of the telescope: how high its two ends are, and how many stages come out of it. */
 function mastOf({ base, strokeY }: Site): { bottom: number; top: number; count: number; reach: number } {
   const { mast } = MANIPULATOR;
@@ -444,9 +585,10 @@ function gripMark(view: PartView, deck: number, far: number, near: number): Piec
 // ---------------------------------------------------------------------------------------------------------------------
 
 function pickPlace(view: PartView, site: Site): Piece[] {
-  const { beam, column: size, overhang } = MANIPULATOR;
+  const { beam, column: size, overhang, carriage: car } = MANIPULATOR;
   const { u, track } = site;
   const axis: AxisBeam = { axis: 'x', stroke: u, from: u.lo - overhang - size / 2, to: u.hi + overhang + size / 2, y: track };
+  const chain: ChainPlace = { axis: 'x', stroke: u, end: CHAIN_END, bottom: track + beam / 2, across: -BEHIND, shelf: 0 };
   return [
     ...cantilever(site),
     piece('beam', slotted(beam, beam, tidy(axis.to - axis.from), 'x'), [(axis.from + axis.to) / 2, track, -BEHIND], 'frame'),
@@ -454,13 +596,14 @@ function pickPlace(view: PartView, site: Site): Piece[] {
     ...servo('x', [axis.to, track, -BEHIND], '+x'),
     ...carriage(axis),
     ...telescope(site, headOf(view).top),
+    ...(site.dressed ? [...cableChain(chain), chainArm(track + car.height / 2, 0, chain)] : []),
     ...gripper(view, site),
   ];
 }
 
 function gantry(view: PartView, site: Site): Piece[] {
-  const { beam, bridge, truck, guideRail } = MANIPULATOR;
-  const { w, track } = site;
+  const { beam, bridge, truck, guideRail, rail, tray, mark, carriage: car } = MANIPULATOR;
+  const { u, w, track } = site;
   const { pieces, far, near } = portal(site);
   // The bridge hangs between the rails with its top level with their guides, so from above it reads as the bar of an H (C10).
   const deck = track + guideRail.height;
@@ -472,17 +615,37 @@ function gantry(view: PartView, site: Site): Piece[] {
     y: deck - bridge.height / 2,
   };
   const truckY = deck + truck.height / 2;
+  // The chain of the bridge lies on a shelf behind it, clear of the light bar on its top; that of the rails on the outside of one.
+  const behind = mark.bar.width - beam / 2 + tray.width / 2;
+  const chainZ: ChainPlace = {
+    axis: 'z',
+    stroke: axis.stroke,
+    end: CHAIN_END,
+    bottom: deck - bridge.height,
+    across: -BEHIND - behind,
+    shelf: behind - beam / 2 - tray.width / 2,
+  };
+  const chainX: ChainPlace = {
+    axis: 'x',
+    stroke: u,
+    end: truck.width / 2 - BEHIND,
+    bottom: track - 0.056,
+    across: near + (rail + tray.width) / 2,
+    shelf: 0,
+  };
   // The bridge's own frame turned to face along the rails: its x runs to -w and its face looks to +u.
   const crossed = [
     piece('bridge', box([tidy(axis.to - axis.from), bridge.height, beam], 0.004), [(axis.from + axis.to) / 2, axis.y, -BEHIND], 'painted'),
     ...carriage(axis),
     ...telescope(site, headOf(view).top),
+    ...(site.dressed ? [...cableChain(chainZ), chainArm(axis.y + car.height / 2, deck + mark.bar.height + 0.006, chainZ)] : []),
   ];
   return [
     ...pieces,
     piece('truck-a', box([truck.width, truck.height, truck.depth], 0.004), [-BEHIND, truckY, far], 'housing'),
     piece('truck-b', box([truck.width, truck.height, truck.depth], 0.004), [-BEHIND, truckY, near], 'housing'),
     ...servo('z', [-BEHIND, truckY, near + truck.depth / 2], '+z'),
+    ...(site.dressed ? cableChain(chainX) : []),
     ...placed(crossed, [0, 0, 0], AIM['+x']),
     ...gripper(view, site),
     ...gripMark(view, deck, far, near),

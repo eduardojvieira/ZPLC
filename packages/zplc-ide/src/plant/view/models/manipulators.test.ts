@@ -341,6 +341,38 @@ interface Solid {
   boxes: Box[];
 }
 const NOT_SOLID: ReadonlySet<string> = new Set(['beam', 'zone', 'spot', 'emit', 'mark', 'ink']);
+/** An extruded plate, bracket or half ring as the strips its section is made of, so what lies in the hollow of it is not inside it. */
+function strips(p: Piece, view: PartView): Box[] {
+  if (p.shape.kind !== 'extrusion') return [];
+  const { axis, length, section } = p.shape;
+  const turn = (v: Vec3) => rotate(view.pose.q, p.q ? rotate(p.q, v) : v);
+  const centre = rotate(view.pose.q, p.at).map((v, i) => v + view.pose.p[i]!);
+  const way = turn(axis === 'x' ? [1, 0, 0] : axis === 'y' ? [0, 1, 0] : [0, 0, 1]).map(Math.abs);
+  const k = way.indexOf(Math.max(...way)); // the axis of the world it runs along
+  const [i, j] = [0, 1, 2].filter((n) => n !== k) as [number, number];
+  const outline = section.map(([a, b]) => turn(axis === 'x' ? [0, b, a] : axis === 'y' ? [a, 0, b] : [a, b, 0]));
+  const cuts = [...new Set(outline.map((v) => Number(v[i]!.toFixed(7))))].sort((a, b) => a - b);
+  return cuts.slice(1).flatMap((to, n) => {
+    const from = cuts[n]!;
+    const middle = (from + to) / 2;
+    const hits = outline
+      .flatMap((v, m) => {
+        const w = outline[(m + 1) % outline.length]!;
+        return v[i]! < middle !== w[i]! < middle ? [v[j]! + ((w[j]! - v[j]!) * (middle - v[i]!)) / (w[i]! - v[i]!)] : [];
+      })
+      .sort((a, b) => a - b);
+    return Array.from({ length: hits.length / 2 }, (_, m) => {
+      const [min, max] = [
+        [0, 0, 0],
+        [0, 0, 0],
+      ] as [number[], number[]];
+      [min[i], max[i]] = [centre[i]! + from, centre[i]! + to];
+      [min[j], max[j]] = [centre[j]! + hits[2 * m]!, centre[j]! + hits[2 * m + 1]!];
+      [min[k], max[k]] = [centre[k]! - length / 2, centre[k]! + length / 2];
+      return { min, max } as unknown as Box;
+    });
+  });
+}
 /** Every solid piece of a part in the world. The parts of these scenes are turned by right angles, so a box stays a box. */
 function solids(view: PartView, parts: readonly PartView[], scene: PlantSceneFile): Solid[] {
   const put = (at: Vec3, half: Vec3): Box => {
@@ -352,6 +384,7 @@ function solids(view: PartView, parts: readonly PartView[], scene: PlantSceneFil
   return pieces
     .filter((p) => p.visible && !NOT_SOLID.has(p.role))
     .map((p) => {
+      if (p.shape.kind === 'extrusion' && !p.shape.recessDark) return { piece: p, boxes: strips(p, view) };
       if (p.shape.kind !== 'tube') return { piece: p, boxes: [put(p.at, pieceExtent(p))] };
       const { radius, points } = p.shape;
       const own = points.map((q) => new Vector3(...(p.q ? rotate(p.q, q) : q)).add(new Vector3(...p.at)));
@@ -362,7 +395,22 @@ function solids(view: PartView, parts: readonly PartView[], scene: PlantSceneFil
 }
 /** How deep two boxes lie in each other, in metres; negative: how far apart they are. */
 const depth = (a: Box, b: Box) => Math.min(...[0, 1, 2].map((i) => Math.min(a.max[i]!, b.max[i]!) - Math.max(a.min[i]!, b.min[i]!)));
-const deepest = (a: Solid, b: Solid) => Math.max(...a.boxes.flatMap((p) => b.boxes.map((q) => depth(p, q))));
+const hulls = new WeakMap<Solid, Box>();
+const hullOf = (s: Solid): Box => {
+  if (s.boxes.length === 1) return s.boxes[0]!;
+  const known = hulls.get(s);
+  if (known) return known;
+  const edge = (pick: 'min' | 'max', most: (...v: number[]) => number) =>
+    [0, 1, 2].map((i) => most(...s.boxes.map((b) => b[pick][i]!))) as unknown as Vec3;
+  const box = { min: edge('min', Math.min), max: edge('max', Math.max) };
+  hulls.set(s, box);
+  return box;
+};
+const deepest = (a: Solid, b: Solid) => {
+  const far = depth(hullOf(a), hullOf(b));
+  if (far < -0.01) return far;
+  return Math.max(...a.boxes.flatMap((p) => b.boxes.map((q) => depth(p, q))));
+};
 
 async function inScene(id: SceneId) {
   const scene = SCENES[id].scene as unknown as PlantSceneFile;
@@ -426,7 +474,7 @@ describe('PL-11 a manipulator in its scene', () => {
           if (fits(a, b)) continue;
           const pairs = all.flatMap((m) => (m.has(a) && m.has(b) ? [[m.get(a)!, m.get(b)!] as const] : []));
           // Two pieces that never move against each other are bolted together, and may well lie in each other.
-          const gaps = pairs.map(([p, q]) => p.boxes[0]!.min.map((v, k) => v - q.boxes[0]!.min[k]!));
+          const gaps = pairs.map(([p, q]) => hullOf(p).min.map((v, k) => v - hullOf(q).min[k]!));
           if (gaps.every((g) => g.every((v, k) => Math.abs(v - gaps[0]![k]!) < 0.002))) continue;
           for (const [p, q] of pairs) if (deepest(p, q) > 0.0035) bad.add(`${a} in ${b}`);
         }
@@ -463,6 +511,45 @@ describe('PL-11 a manipulator in its scene', () => {
     });
   }
 
+  it('PL-10 a cable chain keeps its length: as many links at every place, joined from the fixed end to the carriage', async () => {
+    const chains = { 'two-axis-assembly': ['x'], 'belt-to-belt-transfer': ['x'], 'three-axis-palletizing': ['x', 'z'] } as const;
+    /** Links of a run by the size its slot names, and the two ends of the chain's middle line in the plane it bends in. */
+    const linksOf = (p: Piece) => Number(p.slot.split('-').at(-1));
+    for (const id of SCENE_IDS) {
+      const { stops, at, drawn } = await inScene(id);
+      for (const axis of chains[id]) {
+        const [along, travel] = axis === 'x' ? [0, 0] : [2, 2];
+        const counts = new Set<number>();
+        const fixed = new Set<string>();
+        for (let i = 0; i <= 60; i++) {
+          const v = at(stops[0]!.map((_v, k) => (k === travel ? (stops.at(-2)![k]! * i) / 60 : 0)) as unknown as Vec3);
+          const pieces = drawn(v);
+          const run = (name: string) => pieces.filter((s) => s.piece.slot.startsWith(`chain-${axis}-${name}-`));
+          const [lower, upper] = [run('lower'), run('upper')];
+          const bend = pieces.find((s) => s.piece.slot === `chain-${axis}-bend`)!;
+          counts.add([...lower, ...upper].reduce((sum, s) => sum + linksOf(s.piece), 0));
+          const span = (list: Solid[]) =>
+            [Math.min(...list.map((s) => hullOf(s).min[along]!)), Math.max(...list.map((s) => hullOf(s).max[along]!))] as const;
+          const total = (list: Solid[]) => list.reduce((sum, s) => sum + hullOf(s).max[along]! - hullOf(s).min[along]!, 0);
+          // Each run is one unbroken row, and both end where the bend begins.
+          const [lo, hi, round] = [span(lower), span(upper), span([bend])];
+          expect(total(lower)).toBeCloseTo(lo[1] - lo[0], 6);
+          expect(total(upper)).toBeCloseTo(hi[1] - hi[0], 6);
+          // The chain opens to one side: the run ends on that side meet the open side of the bend.
+          const toMore = round[1] > Math.max(lo[1], hi[1]);
+          const [open, a, b] = toMore ? [round[0], lo[1], hi[1]] : [round[1], lo[0], hi[0]];
+          expect(Math.min(Math.abs(a - open), Math.abs(b - open))).toBeLessThan(0.004);
+          expect(Math.abs(a - b)).toBeLessThan(0.032); // a link at most, as the bend rolls from one to the next
+          fixed.add((toMore ? lo[0] : lo[1]).toFixed(6));
+          const end = (toMore ? hi[0] : hi[1]) - v.pose.p[along]!;
+          fixed.add(`carriage ${end.toFixed(6)}`);
+        }
+        expect(counts.size).toBe(1);
+        expect(fixed.size).toBe(2); // one place in the world, one on the carriage
+      }
+    }
+  }, 60000);
+
   it('no move makes new geometry: every slot keeps its shape through all the strokes', async () => {
     for (const id of SCENE_IDS) {
       const { stops, at, drawn } = await inScene(id);
@@ -488,7 +575,7 @@ describe('PL-11 a manipulator in its scene', () => {
       });
       expect(frames[0]!.length).toBeGreaterThan(5);
       for (const frame of frames)
-        frame.forEach((s, i) => s.boxes[0]!.min.forEach((v, k) => expect(v).toBeCloseTo(frames[0]![i]!.boxes[0]!.min[k]!, 9)));
+        frame.forEach((s, i) => hullOf(s).min.forEach((v, k) => expect(v).toBeCloseTo(hullOf(frames[0]![i]!).min[k]!, 9)));
     }
   });
 });
