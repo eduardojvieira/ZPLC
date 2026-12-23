@@ -3,16 +3,20 @@
  * them. The mast and the crane are posed where they stand, so the rails and the rack are checked in the world, where they must not move.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
-import type { PartView, PlantCore, PlantSceneFile, ScenePart, Vec3 } from '../../contracts';
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { PartView, PlantCore, PlantSceneFile, PlantSnapshot, Quat, ScenePart, Vec3 } from '../../contracts';
+import palletizing from '../../../../plant-scenes/layer-palletizer/scene.json';
 import warehouse from '../../../../plant-scenes/stacker-crane-warehouse/scene.json';
 import { TOKENS } from '../../../theme/tokens';
 import { createPlantCore } from '../../core/plantCore';
 import { paletteFor } from '../displayModes';
 import { controlStation } from '../controlStations';
 import { roleLook } from '../look';
-import { partModel, pieceExtent, rotate } from './index';
+import { pieceGeometry } from '../renderer';
+import { contextOf, partModel, pieceExtent, rotate } from './index';
 import { bottom, slot, top } from './models.fixtures';
-import type { Piece } from './shared';
+import type { Piece, PieceShape } from './shared';
 import { STATIONS } from './stations';
 
 const cores: PlantCore[] = [];
@@ -506,5 +510,260 @@ describe('stacker crane, rack and fork (C10)', () => {
     expect(colour('fork-a')).toBe(teal);
     expect(colour('fork-b')).toBe(teal);
     for (const other of ['carriage', 'roller-0-0-0', 'tine-rail-a']) expect(colour(other)).not.toBe(teal);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// PL-10 and PL-11: a station is a machine, held and driven. Every piece of it is measured in the world, at rest and at the ends of each
+// stroke, as the real core publishes them.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A piece where it stands in the world. */
+interface Placed {
+  /** The part view and the slot. */
+  name: string;
+  piece: Piece;
+  at: Vec3;
+  q: Quat;
+  min: Vec3;
+  max: Vec3;
+}
+const times = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
+  aw * bx + ax * bw + ay * bz - az * by,
+  aw * by - ax * bz + ay * bw + az * bx,
+  aw * bz + ax * by - ay * bx + az * bw,
+  aw * bw - ax * bx - ay * by - az * bz,
+];
+const back = ([x, y, z, w]: Quat): Quat => [-x, -y, -z, w];
+
+/** Whether a point of a shape's own frame lies in it, `grow` metres larger (or smaller) all round. */
+function holds(s: PieceShape, [x, y, z]: Vec3, grow: number): boolean {
+  if (s.kind === 'box') return [x, y, z].every((v, i) => Math.abs(v) <= s.size[i]! / 2 + grow);
+  if (s.kind === 'text') return false;
+  if (s.kind === 'tube')
+    return s.points.slice(1).some((b, i) => {
+      const a = s.points[i]!;
+      const d = b.map((v, k) => v - a[k]!);
+      const l2 = d.reduce((n, v) => n + v * v, 0);
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ([x, y, z] as const).reduce((n, v, k) => n + (v - a[k]!) * d[k]!, 0) / l2));
+      return Math.hypot(...[x, y, z].map((v, k) => v - a[k]! - t * d[k]!)) <= s.radius + grow;
+    });
+  const [along, a, b] = s.axis === 'x' ? [x, z, y] : s.axis === 'y' ? [y, x, z] : [z, x, y];
+  if (Math.abs(along) > s.length / 2 + grow) return false;
+  if (s.kind === 'cylinder') return Math.hypot(a, b) <= s.radius + grow;
+  let inside = false;
+  let near = Infinity;
+  s.section.forEach(([a1, b1], i) => {
+    const [a0, b0] = s.section[(i + s.section.length - 1) % s.section.length]!;
+    if (b1 > b !== b0 > b && a < ((a0 - a1) * (b - b1)) / (b0 - b1) + a1) inside = !inside;
+    const l2 = (a1 - a0) ** 2 + (b1 - b0) ** 2;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((a - a0) * (a1 - a0) + (b - b0) * (b1 - b0)) / l2));
+    near = Math.min(near, Math.hypot(a - a0 - t * (a1 - a0), b - b0 - t * (b1 - b0)));
+  });
+  return grow >= 0 ? inside || near <= grow : inside && near >= -grow;
+}
+
+/** Every visible piece of the views that `which` keeps, drawn as the scene draws them: with their neighbours. */
+function standing(snapshot: Pick<PlantSnapshot, 'parts'>, which: (v: PartView) => boolean = () => true, scene?: PlantSceneFile): Placed[] {
+  return snapshot.parts.filter(which).flatMap((v) =>
+    (partModel(v, { ...contextOf(v, snapshot.parts), scenePart: scene?.parts.find((p) => p.id === v.id) }) ?? [])
+      .filter((p) => p.visible)
+      .map((p) => {
+        const q = times(v.pose.q, p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
+        const at = world(v, p);
+        const e = pieceExtent({ ...p, q });
+        return {
+          name: `${v.id}/${p.slot}`,
+          piece: p,
+          at,
+          q,
+          min: at.map((c, i) => c - e[i]!) as unknown as Vec3,
+          max: at.map((c, i) => c + e[i]!) as unknown as Vec3,
+        };
+      }),
+  );
+}
+
+/** Whether two pieces share a place, each made `grow` metres larger: below zero, they cut into each other; above it, they touch. */
+function meet(a: Placed, b: Placed, grow: number): boolean {
+  const lo = a.min.map((v, i) => Math.max(v, b.min[i]!) - grow);
+  const hi = a.max.map((v, i) => Math.min(v, b.max[i]!) + grow);
+  if (lo.some((v, i) => v >= hi[i]!)) return false;
+  const [qa, qb] = [back(a.q), back(b.q)];
+  const steps = lo.map((v, i) => Math.min(24, Math.max(3, Math.ceil((hi[i]! - v) / 0.004))));
+  for (let i = 0; i <= steps[0]!; i++)
+    for (let j = 0; j <= steps[1]!; j++)
+      for (let k = 0; k <= steps[2]!; k++) {
+        const p = [i, j, k].map((n, axis) => lo[axis]! + ((hi[axis]! - lo[axis]!) * n) / steps[axis]!);
+        const inA = rotate(qa, [p[0]! - a.at[0], p[1]! - a.at[1], p[2]! - a.at[2]]);
+        if (!holds(a.piece.shape, inA, grow)) continue;
+        if (holds(b.piece.shape, rotate(qb, [p[0]! - b.at[0], p[1]! - b.at[1], p[2]! - b.at[2]]), grow)) return true;
+      }
+  return false;
+}
+
+/** The pieces that nothing holds: those that no chain of touching pieces joins to the floor. */
+function floating(pieces: readonly Placed[]): string[] {
+  const left = new Set(pieces.filter((p) => p.piece.shape.kind !== 'text'));
+  let edge = [...left].filter((p) => p.min[1] <= 0.002);
+  edge.forEach((p) => left.delete(p));
+  while (edge.length > 0) {
+    const next = [...left].filter((p) => edge.some((held) => meet(p, held, 0.0015)));
+    next.forEach((p) => left.delete(p));
+    edge = next;
+  }
+  return [...left].map((p) => p.name).sort();
+}
+
+/** What may slide inside what: a rod in its cylinder. Everything else that moves against something keeps clear of it. */
+const SLIDES = [
+  [/-rod$/, /-(barrel|cap-front|cap-rear|gland)$/],
+  [/guide-rod/, /bushing/],
+] as const;
+const slides = (a: string, b: string) => SLIDES.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
+
+/** The pairs of pieces that move against each other from one pose of a machine to another, and cut into each other in one of them. */
+function crossing(poses: readonly (readonly Placed[])[]): string[] {
+  const out = new Set<string>();
+  const byName = poses.map((pieces) => new Map(pieces.map((p) => [p.name, p])));
+  const place = (p: Placed) => [...p.at, ...p.q];
+  const travels = (a: string, b: string) => {
+    const seen = byName.map((m) => [m.get(a), m.get(b)] as const).filter(([x, y]) => x && y);
+    const [first] = seen;
+    return seen.some(([x, y]) => {
+      const [px, py, fx, fy] = [place(x!), place(y!), place(first![0]!), place(first![1]!)];
+      return px.some((v, i) => Math.abs(v - fx[i]! - (py[i]! - fy[i]!)) > 1e-6);
+    });
+  };
+  for (const pieces of poses)
+    pieces.forEach((a, i) => {
+      for (const b of pieces.slice(i + 1)) {
+        if (a.piece.shape.kind === 'text' || b.piece.shape.kind === 'text') continue;
+        if (a.min.some((v, k) => v >= b.max[k]! - 0.002 || b.min[k]! >= a.max[k]! - 0.002)) continue;
+        if (slides(a.name, b.name) || !travels(a.name, b.name)) continue;
+        if (meet(a, b, -0.001)) out.add([a.name, b.name].sort().join(' x '));
+      }
+    });
+  return [...out].sort();
+}
+
+/** The pieces of a machine that cut into those of the other parts of the scene. */
+function clashes(own: readonly Placed[], others: readonly Placed[]): string[] {
+  const out = new Set<string>();
+  for (const a of own) for (const b of others) if (a.piece.shape.kind !== 'text' && meet(a, b, -0.001)) out.add(`${a.name} x ${b.name}`);
+  return [...out].sort();
+}
+
+/** What a machine costs: its triangles, and how often it is drawn while it moves (each moving piece, and one for each still material). */
+function cost(poses: readonly (readonly Placed[])[]): { triangles: number; draws: number } {
+  let triangles = 0;
+  const still = new Set<string>();
+  let moving = 0;
+  for (const p of poses[0]!) {
+    const g = pieceGeometry(THREE, { RoundedBoxGeometry }, p.piece.shape);
+    triangles += (g.index?.count ?? g.getAttribute('position').count) / 3;
+    const moves = poses.some((pieces) => {
+      const other = pieces.find((o) => o.name === p.name);
+      return !other || [...other.at, ...other.q].some((v, i) => Math.abs(v - [...p.at, ...p.q][i]!) > 1e-9);
+    });
+    if (moves) moving++;
+    else still.add(p.piece.role);
+  }
+  return { triangles, draws: moving + still.size };
+}
+
+/** The slots whose shape is not the same in every pose: each would make new geometry while the machine moves. */
+function reshaped(poses: readonly (readonly Placed[])[]): string[] {
+  const shapes = new Map<string, string>();
+  const out = new Set<string>();
+  for (const pieces of poses)
+    for (const p of pieces) {
+      if (p.piece.shape.kind === 'text') continue;
+      const key = JSON.stringify(p.piece.shape);
+      if ((shapes.get(p.name) ?? key) !== key) out.add(p.name);
+      shapes.set(p.name, key);
+    }
+  return [...out];
+}
+
+/** The snapshots of a scene after each run of commands, one after the other: `[commands by full name, milliseconds]`. */
+async function run(scene: PlantSceneFile, steps: readonly (readonly [Record<string, boolean | number>, number])[]): Promise<PlantSnapshot[]> {
+  const core = await createPlantCore(scene);
+  cores.push(core);
+  const out = [core.snapshot()];
+  for (const [commands, ms] of steps) {
+    core.apply(commands);
+    core.advance(ms);
+    out.push(core.snapshot());
+  }
+  return out;
+}
+const alone = (part: ScenePart): PlantSceneFile => ({ schemaVersion: 1, name: part.id, parts: [part], cameras: [] });
+
+describe('PL-10 the layer palletizer is a machine', () => {
+  const P = 'Palletizer1.';
+  const at = (commands: Record<string, boolean>) => Object.fromEntries(Object.entries(commands).map(([k, v]) => [P + k, v]));
+  /** At rest; raised; closed; squared; over the pallet; and set down there, open. */
+  const strokes = [
+    [at({ yPlus: true }), 3000],
+    [at({ yPlus: false, square: true }), 1000],
+    [at({ square: false, yMinus: true }), 550],
+    [at({ yMinus: false, grip: true }), 1000],
+    [at({ yPlus: true }), 3000],
+    [at({ yPlus: false, xPlus: true }), 3000],
+    [at({ xPlus: false, yMinus: true }), 3000],
+    [at({ yMinus: false, grip: false }), 1000],
+  ] as const;
+  const mine = (v: PartView) => v.id.startsWith('palletizer');
+  const poses = async () => (await run(alone(palletizerPart), strokes)).map((s) => standing(s, mine));
+
+  it('PL-11 nothing floats, at rest and at the ends of each stroke', async () => {
+    for (const pieces of await poses()) expect(floating(pieces)).toEqual([]);
+  });
+
+  it('PL-11 nothing passes through anything else, and no piece changes its shape on the way', async () => {
+    const all = await poses();
+    expect(crossing(all)).toEqual([]);
+    expect(reshaped(all)).toEqual([]);
+  });
+
+  it('PL-11 in its scene it keeps clear of the belt, the pallet and every device', async () => {
+    const scene = palletizing as unknown as PlantSceneFile;
+    const found = new Set<string>();
+    for (const s of await run(scene, strokes)) {
+      const others = standing(s, (v) => !mine(v));
+      clashes(standing(s, mine), others).forEach((c) => found.add(c));
+    }
+    expect([...found]).toEqual([]);
+  });
+
+  it('PL-10 it has a motor for each axis, a cylinder for the pusher and for each jaw, hoses, cables and its name', async () => {
+    const [rest] = await poses();
+    const slots = rest!.map((p) => p.name.split('/')[1]!);
+    for (const want of ['drive-x-body', 'drive-z-body', 'push-barrel', 'clamp-a-barrel', 'clamp-b-barrel', 'drive-x-cable', 'push-supply', 'chain-x-0'])
+      expect(slots).toContain(want);
+    const names = rest!.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
+    expect(new Set(names)).toEqual(new Set(['Palletizer1']));
+  });
+
+  it('PL-23 the jaws, the pusher and both axes tell their state by where they are and by the switch that is lit there', async () => {
+    const all = await poses();
+    const lit = (pieces: readonly Placed[]) =>
+      pieces
+        .filter((p) => p.piece.role === 'lamp')
+        .map((p) => p.name.split('/')[1]!)
+        .sort();
+    expect(lit(all[0]!)).toEqual(['clamp-a-lamp-front', 'clamp-b-lamp-front', 'push-lamp-rear', 'x-min-lamp', 'y-min-lamp']);
+    expect(lit(all[2]!)).toEqual(['clamp-a-lamp-front', 'clamp-b-lamp-front', 'push-lamp-front', 'x-min-lamp', 'y-max-lamp']);
+    expect(lit(all[4]!)).toEqual(['clamp-a-lamp-rear', 'clamp-b-lamp-rear', 'push-lamp-rear', 'x-min-lamp']);
+    expect(lit(all[6]!)).toEqual(['clamp-a-lamp-rear', 'clamp-b-lamp-rear', 'push-lamp-rear', 'x-max-lamp', 'y-max-lamp']);
+    const jaw = (pieces: readonly Placed[]) => Math.abs(pieces.find((p) => p.name === 'palletizer/jaw-a')!.at[2]);
+    expect(jaw(all[0]!) - jaw(all[4]!)).toBeGreaterThan(0.15);
+  });
+
+  it('PL-07 its triangles and draws stay within what they were measured at', async () => {
+    const got = cost(await poses());
+    expect(got.triangles).toBeLessThan(1);
+    expect(got.draws).toBeLessThan(1);
   });
 });
