@@ -170,7 +170,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Emit A: Start or the box leaving the blade of line A loads the next box, until three have been loaded.",
+      "comment": "Emit A: Start loads the first box, and each box that leaves the blade the next.",
       "branches": [
         {
           "id": "branch_2",
@@ -361,7 +361,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "Emit B: Start or the box leaving the blade of line B loads the next box, until three have been loaded.",
+      "comment": "Emit B: Start loads the first box, and each box that leaves the blade the next.",
       "branches": [
         {
           "id": "branch_4",

@@ -1,15 +1,20 @@
 /**
  * What the Guide shows of a lesson of the Ladder paths (review 2026-12-22): a hint is short enough to be a hint, not the program in
  * prose (CR-06), and the Run stage says what the check looks at, not the internal name of its scenario or scene (CR-05, GDE-005).
+ * A rung comment fits the header of its rung, in the starter and in the solution (CR-01).
  * To cover the whole course, make `inScope` return every package.
  */
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { expandText, type LessonTextExpanded } from '../../packages/zplc-ide/src/learn/lessonPackage';
 import { loadCourse, loadLessonPackages } from '../../packages/zplc-ide/src/learn/lessonPackageFiles';
 import { hasWord } from './lesson-didactics';
 
+const PROJECTS = resolve(import.meta.dir, '../../packages/zplc-ide/projects');
 const HINT_WORDS = 80;
+const COMMENT_COLUMNS = 80;
 
 type GuideText = Pick<LessonTextExpanded, 'hints' | 'stages'>;
 
@@ -25,12 +30,20 @@ function guideProblems(text: GuideText, names: readonly string[]): string[] {
   ];
 }
 
+/** The rung comments of a Ladder file that are too long for the header of their rung. */
+function longComments(source: string): string[] {
+  const { rungs = [] } = JSON.parse(source) as { rungs?: { number: number; comment?: string }[] };
+  return rungs
+    .filter((rung) => (rung.comment ?? '').length > COMMENT_COLUMNS)
+    .map((rung) => `rung ${rung.number}: ${rung.comment!.length} columns, over ${COMMENT_COLUMNS}`);
+}
+
 const inScope = (() => {
   const ids = new Set((loadCourse().course?.paths ?? []).filter((path) => path.language === 'LD').flatMap((path) => path.lessons));
   return loadLessonPackages().packages.filter((pkg) => ids.has(pkg.id));
 })();
 
-describe('the text the Guide shows of a Ladder lesson', () => {
+describe('the text the learner sees of a Ladder lesson', () => {
   const text = (hint: string, checkpoint: string): GuideText => ({
     hints: [{ level: 1, text: hint }],
     stages: [{ key: 'run', title: 'Run', body: 'Press Check.', checkpoint }],
@@ -41,6 +54,11 @@ describe('the text the Guide shows of a Ladder lesson', () => {
   });
   test('the name of the scenario in the Run stage fails', () =>
     expect(guideProblems(text('Look.', 'The scenario is named SealIn.'), ['SealIn'])).toEqual(['the Run stage shows the name "SealIn"']));
+  test('a rung comment of 80 columns passes and one of 81 fails', () => {
+    const file = (length: number) => JSON.stringify({ rungs: [{ number: 1, comment: 'x'.repeat(length) }] });
+    expect(longComments(file(80))).toEqual([]);
+    expect(longComments(file(81))).toEqual(['rung 1: 81 columns, over 80']);
+  });
 
   test('the Ladder paths have lessons', () => expect(inScope.length).toBeGreaterThan(0));
   for (const pkg of inScope) {
@@ -50,5 +68,9 @@ describe('the text the Guide shows of a Ladder lesson', () => {
         expect(guideProblems(expandText(pkg.texts[lang], pkg.scenario, lang).text, names)).toEqual([]);
       });
     }
+    for (const side of [pkg.manifest.starter, pkg.manifest.solution])
+      if (side.program.endsWith('.ld.json'))
+        test(`${pkg.id} rung comments of ${side.project}`, () =>
+          expect(longComments(readFileSync(join(PROJECTS, side.project, side.program), 'utf8'))).toEqual([]));
   }
 });
