@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-timed-tank",
-  "version": 13,
+  "version": 14,
   "order": 131,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["timers-on-delay-off-delay"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "timers-on-delay-off-delay"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
