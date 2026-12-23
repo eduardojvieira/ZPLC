@@ -1067,7 +1067,8 @@
   ],
   "LNG-005": [
     {"kind":"unit","ref":"packages/zplc-ide/src/utils/breakpoints.test.ts","test":"a breakpoint binds in every ST file of a project, by the project-relative path of its own file (LNG-005)"},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"7 Breakpoint stops execution","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"7 Breakpoint stops execution","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"7b A program that faults says so, alone and with its plant, and runs again once it is corrected","partial":true}
   ],
   "LNG-006": [
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDFunctionBox.test.tsx","test":"LNG-028 LNG-006 a function box in a read-only rung"},
