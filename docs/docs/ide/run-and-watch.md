@@ -23,13 +23,13 @@ Hardware actions are separate: build the runtime firmware, flash it, deploy a co
 
 Pause, resume and step keep the logical state of the program where it is, and Stop discards it. The table holds for the native simulation and for the Zephyr scheduler of a connected board.
 
-| Action | Output image                     | Forces  | The scan                                                                                      |
-| ------ | -------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| Pause  | Kept                             | Kept    | Pauses between scans.                                                                         |
-| Step   | Kept, and shows the stepped scan | Kept    | Runs one whole scan, or finishes the scan stopped at a breakpoint.                            |
-| Resume | Kept                             | Kept    | A scan stopped at a breakpoint continues from there.                                          |
-| Stop   | Zeroed                           | Cleared | Every task is back at its entry point, and a scan that a breakpoint interrupted is discarded. |
-| Reset  | Back to the initial values       | Cleared | The program is back at its first scan, with its declared values, and waits for **Run**.       |
+| Action                 | Output image                     | Forces  | The scan                                                                                      |
+| ---------------------- | -------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| Pause (`F6`)           | Kept                             | Kept    | Pauses between scans.                                                                         |
+| Step one cycle (`F10`) | Kept, and shows the stepped scan | Kept    | Runs one whole scan, or finishes the scan stopped at a breakpoint.                            |
+| Resume (`F5`)          | Kept                             | Kept    | A scan stopped at a breakpoint continues from there.                                          |
+| Stop (`Shift+F5`)      | Zeroed                           | Cleared | Every task is back at its entry point, and a scan that a breakpoint interrupted is discarded. |
+| Reset (`F8`)           | Back to the initial values       | Cleared | The program is back at its first scan, with its declared values, and waits for **Run**.       |
 
 A fault clears the image and the forces as Stop does. On a board, Pause, Step and Stop also drive the physical outputs to their safe state, off. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) has the full table and the Zephyr tests behind it, run on `native_sim` and QEMU with no board measured. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
 

@@ -23,13 +23,13 @@ Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo,
 
 La pausa, la reanudación y el paso mantienen el estado lógico del programa donde está, y Detener lo descarta. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
 
-| Acción           | Imagen de salida                          | Forzados     | El ciclo                                                                                              |
-| ---------------- | ----------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| Pausar           | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                   |
-| Avanzar un ciclo | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                   |
-| Reanudar         | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                    |
-| Detener          | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. |
-| Reiniciar        | Vuelve a los valores iniciales            | Se borran    | El programa vuelve a su primer ciclo, con sus valores declarados, y espera **Ejecutar**.              |
+| Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                              |
+| ------------------------ | ----------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| Pausar (`F6`)            | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                   |
+| Avanzar un ciclo (`F10`) | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                   |
+| Reanudar (`F5`)          | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                    |
+| Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. |
+| Reiniciar (`F8`)         | Vuelve a los valores iniciales            | Se borran    | El programa vuelve a su primer ciclo, con sus valores declarados, y espera **Ejecutar**.              |
 
 Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso y Detener además llevan las salidas físicas a su estado seguro, apagadas. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y las pruebas de Zephyr que la respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
 
