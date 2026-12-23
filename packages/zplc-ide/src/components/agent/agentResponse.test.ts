@@ -36,6 +36,9 @@ describe("what the host answers is shown as the assistant's answer and a change 
       answer: 'Words',
       withheld: 'edit-mode',
     });
+    expect(presentAgentResponse({ ok: true, answer: 'Words', withheld: 'solutions-hidden' })).toMatchObject({
+      withheld: 'solutions-hidden',
+    });
     for (const wrong of [{ withheld: 'other' }, { withheld: undefined }, { withheld: 'edit-mode', changes: [modify('src/Main.st')] }])
       expect(presentAgentResponse({ ok: true, answer: 'Words', ...identity, ...wrong }, expected)).toEqual({ kind: 'invalid' });
   });

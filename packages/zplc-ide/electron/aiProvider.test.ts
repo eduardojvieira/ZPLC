@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
-import { createAiProvider, SYSTEM_POLICY } from './aiProvider';
+import { diagnosticIntent, failureIntent, lessonIntent, selectionIntent } from '../src/store/useAssistantEntry';
+import { createAiProvider, SYSTEM_POLICY, type AiMode } from './aiProvider';
 import { expectOwnerOnly } from './test/ownerOnlyAccess';
 
 const directories: string[] = [];
@@ -1323,6 +1324,66 @@ async function overLocalServer(envelope: unknown, mode: 'ask' | 'edit' = 'ask') 
     await server.stop(true);
   }
 }
+
+describe('hide solutions holds for every way into the Assistant (R4-29)', () => {
+  const SOLUTION = 'PROGRAM Main\n(* the whole solution *)\nEND_PROGRAM\n';
+  const reply = { answer: 'Look at the stop contact.', changes: [{ path: 'src/Main.st', content: SOLUTION }] };
+  const RULE = 'Solutions are hidden by the classroom setting.';
+
+  /** A request from the folder of a lesson, as Studio lays it out, with what one way in attaches; `outside` is a project of the person. */
+  async function from(fields: Record<string, unknown>, hidden: boolean, mode: AiMode = 'edit', outside = false) {
+    const directory = await fixture();
+    const root = outside ? join(directory, 'workspace') : join(directory, 'learn-workspaces', 'ld-no-nc-contacts');
+    await mkdir(join(root, 'src'), { recursive: true });
+    await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nEND_PROGRAM\n');
+    let body = '';
+    const provider = createAiProvider({
+      userDataPath: directory,
+      vault: vault(),
+      fetch: async (_url, init) => {
+        body = String(init.body);
+        return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] });
+      },
+      solutionsHidden: async () => hidden,
+      lessonOf: (id) => (id === 'ld-no-nc-contacts' ? { manifest: LESSON, text: lessonText } : undefined),
+    });
+    await provider.saveConfig({ enabled: true, endpoint: 'http://localhost:1234', model: 'local-model' });
+    const result = (await provider.request(root, { ...request, ...fields, mode }, new AbortController().signal)) as Record<string, unknown>;
+    const messages = (JSON.parse(body) as { messages: Array<{ content: string }> }).messages;
+    return { result, system: messages[0]!.content, lesson: JSON.parse(messages.at(-1)!.content).context.lesson, body };
+  }
+
+  const ways: Array<[string, Record<string, unknown>]> = [
+    ['the command palette, or a removed chip: nothing attached', {}],
+    ['Ask the Assistant for a hint', lessonIntent('ld-no-nc-contacts', 'Stop').context.fields],
+    ['Explain this failure', failureIntent({ id: 'Belt', kind: 'at', atMs: 10, index: 0, checks: [] }).context.fields],
+    ['Explain with Assistant on a problem', diagnosticIntent({ message: 'Undeclared', file: 'src/Main.st', line: 1 }).context.fields],
+    ['a selection', selectionIntent('src/Main.st', { startLine: 1, endLine: 1, text: 'PROGRAM Main' }).context.fields],
+    ['a request that names another lesson', { lessonContext: { lessonId: 'some-other-lesson' } }],
+  ];
+  it.each(ways)('%s: the host finds the lesson, sends the rule and offers no change', async (_way, fields) => {
+    for (const mode of ['ask', 'plan', 'edit', 'debug'] as const) {
+      const { result, system, lesson, body } = await from(fields, true, mode);
+      expect(system, mode).toContain(RULE);
+      expect(lesson, mode).toMatchObject({ lessonId: 'ld-no-nc-contacts', solutionsHidden: true });
+      expect(body, mode).not.toContain(SENTINEL_LAST_HINT);
+      expect(result, mode).toMatchObject({ ok: true, answer: reply.answer, withheld: 'solutions-hidden' });
+      expect(JSON.stringify(result), mode).not.toContain('the whole solution');
+    }
+    // with solutions shown the lesson is still found, and Edit offers its change
+    const shown = await from(fields, false);
+    expect(shown.system).not.toContain(RULE);
+    expect(shown.lesson).toMatchObject({ lessonId: 'ld-no-nc-contacts', solutionsHidden: false });
+    expect(shown.result).toMatchObject({ ok: true, changes: [{ path: 'src/Main.st', content: SOLUTION }] });
+  });
+
+  it('a project of the person is not a lesson: the setting changes nothing there', async () => {
+    const { result, system, lesson } = await from({}, true, 'edit', true);
+    expect(system).not.toContain(RULE);
+    expect(lesson).toBeUndefined();
+    expect(result).toMatchObject({ ok: true, changes: [{ path: 'src/Main.st' }] });
+  });
+});
 
 describe('an answer that calls no tool is an answer (R4-28)', () => {
   it('reads the text beside an empty or null list of tool calls, wherever the envelope carries it', async () => {

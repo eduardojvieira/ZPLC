@@ -9,13 +9,13 @@
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { lstat, readFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
 import { manifestForAssistant, manifestSensitivePaths } from '../ai/manifestPrivacy';
-import { buildProjectContext, lessonIdOfWorkspace } from '../ai/projectContext';
+import { buildProjectContext, lessonOfFolder } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
 import { FORMATS, type FormatId } from '../formats';
@@ -470,12 +470,8 @@ export async function workspaceLesson(
 ): Promise<{ lessonId: string; solutionsHidden: boolean } | undefined | 'changed'> {
   const userData = workspace.userData;
   if (userData && !sameDirectoryIdentity(userData.identity, await directoryIdentity(userData.root))) return 'changed';
-  const underUserData = userData ? lessonIdOfWorkspace(workspace.root, join(userData.root, 'learn-workspaces')) : undefined;
-  const parent = dirname(workspace.root);
-  const byFolder = basename(parent) === 'learn-workspaces' ? lessonIdOfWorkspace(workspace.root, parent) : undefined;
-  const lessonId = underUserData ?? byFolder;
-  if (!lessonId) return undefined;
-  return { lessonId, solutionsHidden: underUserData ? await readSolutionsHidden(userData!.root) : true };
+  const lesson = lessonOfFolder(workspace.root, userData && join(userData.root, 'learn-workspaces'));
+  return lesson && { lessonId: lesson.lessonId, solutionsHidden: lesson.own ? await readSolutionsHidden(userData!.root) : true };
 }
 
 /**

@@ -11,7 +11,10 @@ import { visualViolationText } from '../../models/visualFileText';
 import { AgentStatus, type AgentState } from '../ConsoleReviewPanels';
 import { providerErrorText, type AiProviderMode, type AiProviderStatusPresentation } from '../aiProviderPresentation';
 
-const WITHHELD_TEXT = { 'edit-mode': 'assistant.withheld.editMode' } as const;
+const WITHHELD_TEXT = {
+  'edit-mode': 'assistant.withheld.editMode',
+  'solutions-hidden': 'assistant.withheld.solutionsHidden',
+} as const;
 
 export interface AgentTabProps {
   agentMode: AiProviderMode;

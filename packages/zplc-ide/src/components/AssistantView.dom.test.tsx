@@ -151,6 +151,10 @@ describe('an explanation that came with a change outside Edit (R4-30)', () => {
       const notice = view.getByText(dom.tFor(locale)('assistant.withheld.editMode'));
       expect(notice.textContent).toContain(dom.tFor(locale)('assistant.mode.edit'));
       expect(view.queryByRole('button', { name: dom.tFor(locale)('console.reviewProposedChange') })).toBeNull();
+      // in a lesson whose solutions are hidden it says that instead (R4-29)
+      answers.push({ ok: true, answer: 'Look at the stop contact.', withheld: 'solutions-hidden' });
+      await view.user.click(view.send());
+      expect(await view.findByText(dom.tFor(locale)('assistant.withheld.solutionsHidden'))).toBeTruthy();
       view.unmount();
     }
   });

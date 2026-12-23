@@ -10,7 +10,7 @@ import {
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
 import { manifestForAssistant, manifestSensitivePaths } from '../src/ai/manifestPrivacy.js';
-import { buildProjectContext, capContext, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
+import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
 export type AiErrorCode =
@@ -566,17 +566,27 @@ export function createAiProvider(options: AiProviderOptions) {
       return [];
     }
   }
-  /** The one project context (`src/ai/projectContext.ts`): from the saved files, the last run the renderer reports and the lesson. */
-  async function projectContext(root: string, request: AiRequest) {
-    let solutionsHidden = true;
+  /**
+   * The lesson of a request and whether its solutions are hidden. The open folder says which lesson it is, so the rule holds for
+   * every way into the Assistant and a request cannot leave it out (R4-29); the one a request names counts in any other folder.
+   */
+  async function lessonOfRequest(root: string, request: AiRequest): Promise<{ lessonId: string; hidden: boolean } | undefined> {
+    const userData = await realpath(options.userDataPath).catch(() => options.userDataPath);
+    const folder = lessonOfFolder(root, join(userData, 'learn-workspaces'));
+    const lessonId = folder?.lessonId ?? request.lessonContext?.lessonId;
+    if (lessonId === undefined) return undefined;
+    let hidden = true;
     try {
-      if (options.solutionsHidden) solutionsHidden = (await options.solutionsHidden()) !== false;
+      if (folder?.own !== false && options.solutionsHidden) hidden = (await options.solutionsHidden()) !== false;
     } catch {
       /* unreadable: hidden */
     }
-    const lessonEntry = request.lessonContext
-      ? await options.lessonOf?.(request.lessonContext.lessonId, request.locale ?? 'en')
-      : undefined;
+    return { lessonId, hidden };
+  }
+  /** The one project context (`src/ai/projectContext.ts`): from the saved files, the last run the renderer reports and the lesson. */
+  async function projectContext(root: string, request: AiRequest, lesson: { lessonId: string; hidden: boolean } | undefined) {
+    const lessonEntry = lesson && (await options.lessonOf?.(lesson.lessonId, request.locale ?? 'en'));
+    const stage = request.lessonContext?.lessonId === lesson?.lessonId ? request.lessonContext?.stage : undefined;
     const context = buildProjectContext(
       {
         scene: await readJsonFile(root, 'scene.json', CONTEXT_FILE_LIMIT),
@@ -587,11 +597,11 @@ export function createAiProvider(options: AiProviderOptions) {
         diagnostics: (request.diagnostics ?? []).map(
           (diagnostic) => ({ ...diagnostic, message: diagnostic.message ?? '' }) as ContextDiagnostic,
         ),
-        ...(lessonEntry ? { lesson: { ...lessonEntry, stage: request.lessonContext?.stage } } : {}),
+        ...(lessonEntry ? { lesson: { ...lessonEntry, stage } } : {}),
       },
-      { solutionsHidden },
+      { solutionsHidden: lesson?.hidden !== false },
     );
-    return { context: capContext(context) as typeof context, solutionsHidden };
+    return capContext(context) as typeof context;
   }
   async function listPrograms(root: string): Promise<string[] | null> {
     try {
@@ -763,7 +773,8 @@ export function createAiProvider(options: AiProviderOptions) {
       }
       // the project summary and the context are not requirements: they are reduced, in this order, before a request is refused for its size
       const summary = await readProjectSummary(root, true);
-      const { context, solutionsHidden } = await projectContext(root, request);
+      const lesson = await lessonOfRequest(root, request);
+      const context = await projectContext(root, request, lesson);
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
       const state = {
         project: summary as Record<string, unknown> | undefined,
@@ -777,7 +788,7 @@ export function createAiProvider(options: AiProviderOptions) {
           model: config.model,
           stream: false,
           messages: [
-            { role: 'system', content: request.lessonContext && solutionsHidden ? `${SYSTEM_POLICY}\n${HIDDEN_RULE}` : SYSTEM_POLICY },
+            { role: 'system', content: lesson?.hidden ? `${SYSTEM_POLICY}\n${HIDDEN_RULE}` : SYSTEM_POLICY },
             ...state.history.map(({ role, text }) => ({ role, content: text })),
             {
               role: 'user',
@@ -859,7 +870,7 @@ export function createAiProvider(options: AiProviderOptions) {
         if (extracted.kind === 'invalid') return code('AI_RESPONSE_INVALID');
         let answer: string | null = null;
         let changes: Awaited<ReturnType<typeof resolveChanges>> | undefined;
-        let withheld: 'edit-mode' | undefined;
+        let withheld: 'edit-mode' | 'solutions-hidden' | undefined;
         let proposals: AiProposal[] | undefined;
         if (extracted.kind === 'structured') {
           const parsed = extracted.value;
@@ -878,7 +889,9 @@ export function createAiProvider(options: AiProviderOptions) {
           if (Object.hasOwn(parsed, 'changes')) {
             // a change set is a proposal for the person to review, and only an edit request asks for one: in another mode the
             // explanation is shown, and of the change only that there was one, never its text or its paths (R4-30)
-            if (request.mode !== 'edit' || !source) withheld = 'edit-mode';
+            // Where the classroom hides solutions no mode hands one on, as zplc-mcp writes none (R4-29)
+            if (lesson?.hidden) withheld = 'solutions-hidden';
+            else if (request.mode !== 'edit' || !source) withheld = 'edit-mode';
             else {
               changes = await resolveChanges(root, parsed.changes);
               if (gatewaySignal.aborted) return code('AI_CANCELLED');

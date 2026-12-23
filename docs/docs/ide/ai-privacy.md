@@ -48,7 +48,7 @@ Every request in the in-app assistant (Ask, Plan, Edit and Debug) can carry thre
 
 Debug mode adds up to 32 trace samples of the host run.
 
-In a lesson the assistant gives a hint first, and a solution only when you ask for it plainly and the hide-solutions setting is off. ZPLC reads that setting in the main process, from a file in the application data folder, never from the request. When solutions are hidden, or the setting cannot be read, the context carries no solution and no last hint, and the assistant is told to give guidance only. The assistant never marks a lesson as passed; only **Check** does.
+In a lesson the assistant gives a hint first, and a solution only when you ask for it plainly and the hide-solutions setting is off. ZPLC reads that setting in the main process, from a file in the application data folder, never from the request. When solutions are hidden, or the setting cannot be read, the context carries no solution and no last hint, and the assistant is told to give guidance only. ZPLC knows the lesson from the open folder, so this holds from every way into the Assistant and in every mode, also after you remove the attached context: an answer that comes with a change shows its explanation, and the change is not offered. The assistant never marks a lesson as passed; only **Check** does.
 
 ## Open the Assistant from where the question arises
 

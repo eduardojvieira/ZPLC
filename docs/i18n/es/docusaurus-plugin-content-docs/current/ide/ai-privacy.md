@@ -48,7 +48,7 @@ Cada solicitud del asistente integrado (Preguntar, Planificar, Editar y Depurar)
 
 El modo Depurar agrega hasta 32 muestras de traza de la ejecución en el host.
 
-En una lección el asistente da primero una pista, y una solución solo cuando usted la pide con claridad y el ajuste de ocultar soluciones está apagado. ZPLC lee ese ajuste en el proceso principal, de un archivo de la carpeta de datos de la aplicación, nunca de la solicitud. Cuando las soluciones están ocultas, o el ajuste no se puede leer, el contexto no lleva ninguna solución ni la última pista, y se le indica al asistente que solo oriente. El asistente nunca marca una lección como aprobada; solo lo hace **Comprobar**.
+En una lección el asistente da primero una pista, y una solución solo cuando usted la pide con claridad y el ajuste de ocultar soluciones está apagado. ZPLC lee ese ajuste en el proceso principal, de un archivo de la carpeta de datos de la aplicación, nunca de la solicitud. Cuando las soluciones están ocultas, o el ajuste no se puede leer, el contexto no lleva ninguna solución ni la última pista, y se le indica al asistente que solo oriente. ZPLC sabe cuál es la lección por la carpeta abierta, así que esto vale desde todas las formas de entrar al Asistente y en todos los modos, también después de quitar el contexto adjunto: una respuesta que trae un cambio muestra su explicación, y el cambio no se ofrece. El asistente nunca marca una lección como aprobada; solo lo hace **Comprobar**.
 
 ## Abrir el Asistente desde donde surge la pregunta
 

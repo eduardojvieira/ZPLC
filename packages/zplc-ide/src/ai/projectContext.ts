@@ -117,6 +117,18 @@ export function lessonIdOfWorkspace(projectRoot: string, learnWorkspaceRoot: str
   return isLessonId(relative) ? relative : undefined;
 }
 
+/**
+ * The lesson a project folder belongs to, found from the folder and never from what a request says (D-32, R4-29): `own` when it is under
+ * the given `learn-workspaces`, false when it only sits in another folder of that name, whose setting nobody can read.
+ */
+export function lessonOfFolder(projectRoot: string, learnWorkspaceRoot?: string): { lessonId: string; own: boolean } | undefined {
+  const under = learnWorkspaceRoot === undefined ? undefined : lessonIdOfWorkspace(projectRoot, learnWorkspaceRoot);
+  if (under) return { lessonId: under, own: true };
+  const parent = path.dirname(path.resolve(projectRoot));
+  const byName = path.basename(parent) === 'learn-workspaces' ? lessonIdOfWorkspace(projectRoot, parent) : undefined;
+  return byName ? { lessonId: byName, own: false } : undefined;
+}
+
 function plantOf(input: ProjectContextInput): ProjectContext['plant'] {
   if (input.scene === undefined && input.plantMap === undefined) return undefined;
   const scene = isObject(input.scene)
