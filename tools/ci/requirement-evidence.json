@@ -450,7 +450,8 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-ton-with-a-30-day-preset-is-not-done.expect.json","test":"CMP-017 a TON with a 30 day preset is not done after 20 ms"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE does not mix with another time type (CMP-017)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE where another time type is expected (CMP-017)"},
-    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"the arithmetic of a DATE is refused (CMP-017)"}
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"the arithmetic of a DATE is refused (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/models/visualFileRoundTrip.test.ts","test":"CMP-017 a diagram that places a block of its project"}
   ],
   "CMP-018": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-018-argument-does-not-fit.expect.json","test":"CMP-018 a constant argument that does not fit its parameter type is rejected"},
@@ -3358,6 +3359,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"LRN-043 starts a lesson from the path when the path unlocks it, although the full course keeps it locked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"LRN-043 the full course below stays as it was, and a course without paths shows no path section"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"learning paths on the Learn home (LRN-043)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"Continue stays in the path of the learner (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the paths in the course view and the Continue of a path (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the paths of the course file (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the state of a lesson inside a path (LRN-043)"},
