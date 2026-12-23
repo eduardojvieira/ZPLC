@@ -18,7 +18,7 @@ Elija **Planta** en la barra de actividades, o ejecute **Mostrar la barra latera
 - **Ninguna planta abierta.** La vista dice "No hay ninguna planta abierta" y ofrece **Añadir una planta**, que abre el documento de la planta.
 - **Una planta abierta.** La vista nombra la escena ("Escena:" y su nombre) y tiene la lista **Escena**: **Suelo vacío**, las escenas que trae ZPLC y las escenas de su proyecto. Mientras usted edita una escena, elegir otra se rechaza con "Termine primero de editar la escena".
 - **Las piezas.** Mientras se edita una escena, la vista contiene el catálogo y las piezas de la escena: **Filtrar piezas**, **Pieza que añadir**, **Añadir pieza**, y una fila para cada pieza con **Duplicar** y **Eliminar**. Mientras no se edita ninguna escena, dice "Edite la escena para añadir piezas del catálogo."
-- **Señales de la escena.** Una tabla con **Señal**, **Tipo**, **Dirección** (Orden o Sensor) y **Vínculo**. Un vínculo es una marca y palabras, nunca solo un color: "○ Sin enlazar", "● Enlazada a BeltToSensor.Run", o "⚠ Tipo distinto" con el tipo de la variable y el tipo de la señal.
+- **Señales de la escena.** Una tabla con dos columnas. **Señal** tiene el nombre y, debajo, el tipo y la dirección (Orden o Sensor); **Vínculo** tiene la variable. Un vínculo es una marca y palabras, nunca solo un color: "○ Sin enlazar", "● Enlazada a BeltToSensor.Run", o "⚠ Tipo distinto" con el tipo de la variable y el tipo de la señal.
 
 ## Añadir una planta a un proyecto
 

@@ -18,7 +18,7 @@ Choose **Plant** on the activity rail, or run **Show the plant sidebar** from th
 - **No plant open.** The view says "No plant is open" and offers **Add a plant**, which opens the plant document.
 - **A plant open.** The view names the scene ("Scene:" and its name) and has the **Scene** list: **Empty floor**, the scenes that ship with ZPLC and the scenes of your project. While you edit a scene, choosing another one is refused with "Finish editing the scene first".
 - **The parts.** While a scene is being edited, the view holds the catalogue and the parts of the scene: **Filter parts**, **Part to add**, **Add part**, and a row for each part with **Duplicate** and **Delete**. While no scene is being edited it says "Edit the scene to add parts from the catalogue."
-- **Signals of the scene.** A table with **Signal**, **Type**, **Direction** (Command or Sensor) and **Binding**. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
+- **Signals of the scene.** A table with two columns. **Signal** has the name and, under it, the type and the direction (Command or Sensor); **Binding** has the variable. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
 
 ## Add a plant to a project
 

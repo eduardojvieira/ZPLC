@@ -83,9 +83,9 @@ Una pieza en reposo sobre el piso nunca cuenta como colocada, así que una caja 
 
 | Hecho                       | Significado                                                                                              |
 | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `picked:<Nombre>`           | Piezas que tomó la pieza `<Nombre>`.                                                                     |
-| `placed:<Nombre>`           | Piezas que dejó y que quedaron en reposo.                                                                |
-| `drops:<Nombre>`            | Piezas que dejó caer.                                                                                    |
+| `picked:<Nombre>`           | Elementos que tomó la pieza `<Nombre>`.                                                                  |
+| `placed:<Nombre>`           | Elementos que dejó y que quedaron en reposo.                                                             |
+| `drops:<Nombre>`            | Elementos que dejó caer.                                                                                 |
 | `axis:<Nombre>:x`, `y`, `z` | Posición de cada eje en metros, redondeada a 0,001.                                                      |
 | `itemsAssembled`            | Tapas que han reposado sobre una base durante 40 pasos de la planta (0,2 s), centradas a menos de 0,1 m. |
 | `stacked:pallet:<n>`        | Piezas que reposan sobre la tarima número `<n>`, directamente o a través de otras piezas.                |

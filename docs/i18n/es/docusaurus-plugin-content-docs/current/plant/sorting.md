@@ -7,7 +7,7 @@ tags: [plant, reference]
 
 # Sensores de clasificación y piezas desviadoras
 
-Una escena de clasificación entrega a su programa piezas distintas, sensores que las distinguen y piezas que envían cada una a un destino. La [referencia de piezas](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica las reglas que los conectan. Los umbrales de abajo son los valores de esta versión, no verdades físicas.
+Una escena de clasificación entrega a su programa elementos distintos, sensores que los distinguen y piezas que envían cada uno a un destino. La [referencia de piezas](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica las reglas que los conectan. Los umbrales de abajo son los valores de esta versión, no verdades físicas.
 
 ## Propiedades de la pieza
 
@@ -67,7 +67,7 @@ Tres sensores dan un número en lugar de un interruptor. Son [señales numérica
 
 ## Piezas desviadoras
 
-Cuatro piezas envían una pieza hacia un lado o a otra línea. En todas **la derecha es +z** en el sistema de la propia pieza.
+Cuatro piezas envían un elemento hacia un lado o a otra línea. En todas **la derecha es +z** en el sistema de la propia pieza.
 
 | Pieza            | Órdenes                                | Límites y sensores              | Regla                                                                                     |
 | ---------------- | -------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |

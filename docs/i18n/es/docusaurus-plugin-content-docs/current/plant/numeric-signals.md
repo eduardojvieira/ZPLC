@@ -33,19 +33,19 @@ De ingeniería a crudo, para una señal que la planta escribe al programa:
 
 ### Ejemplo resuelto
 
-El tanque de la escena 12 tiene un sensor de nivel, `Tank1.level`, de 0 a 1 m. Su entrada en el mapa es un `INT` con un rango crudo de 0 a 27648 sobre 0 a 1 m.
+El tanque de la escena [Control de nivel de un tanque](./scenes/tank-level-control.md) tiene un sensor de nivel, `Tank1.level`, de 0 a 1 m. Su entrada en el mapa es un `INT` con un rango crudo de 0 a 27648 sobre 0 a 1 m.
 
 | Valor crudo que lee el programa | Valor de ingeniería (m) |
 | ------------------------------- | ----------------------- |
 | 0                               | 0                       |
-| 13824                           | 0.5                     |
+| 13824                           | 0,5                     |
 | 27648                           | 1                       |
 
-El tanque contiene 0.5 m. La planta escribe `raw = 0 + 0.5 / 1 * 27648 = 13824` en la variable `INT` del programa. En el otro sentido, un programa que envía 13824 a una señal con este rango ordena 0.5.
+El tanque contiene 0,5 m. La planta escribe `raw = 0 + 0.5 / 1 * 27648 = 13824` en la variable `INT` del programa. En el otro sentido, un programa que envía 13824 a una señal con este rango ordena 0,5.
 
 ## Saturación
 
-Un valor fuera de su rango **se satura**: se detiene en el extremo más cercano del rango y nunca da la vuelta. Un nivel de 1.2 m en una señal de 0 a 1 m se lee como 27648. Un valor crudo de 30000 en ese rango ordena 1 m.
+Un valor fuera de su rango **se satura**: se detiene en el extremo más cercano del rango y nunca da la vuelta. Un nivel de 1,2 m en una señal de 0 a 1 m se lee como 27648. Un valor crudo de 30000 en ese rango ordena 1 m.
 
 ## REAL e INT
 

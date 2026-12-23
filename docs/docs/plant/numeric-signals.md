@@ -33,7 +33,7 @@ Engineering to raw, for a signal the plant writes to the program:
 
 ### Worked example
 
-The tank of scene 12 has a level sensor, `Tank1.level`, of 0 to 1 m. Its map entry is an `INT` with a raw range of 0 to 27648 over 0 to 1 m.
+The tank of the scene [Tank level control](./scenes/tank-level-control.md) has a level sensor, `Tank1.level`, of 0 to 1 m. Its map entry is an `INT` with a raw range of 0 to 27648 over 0 to 1 m.
 
 | Raw value the program reads | Engineering value (m) |
 | --------------------------- | --------------------- |

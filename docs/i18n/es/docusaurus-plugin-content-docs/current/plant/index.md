@@ -19,7 +19,7 @@ Una planta es un modelo de una máquina pequeña: cintas, cajas, sensores, pulsa
 ## Qué no es la planta
 
 - **La vista 3D es solo una vista.** Dibuja lo que calculó el núcleo de la planta. No decide nada, y una lección se puede completar y calificar sin ella.
-- **No es un controlador.** La planta no tiene Ejecutar, Pausar, Paso ni Reiniciar propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos.
+- **No es un controlador.** La planta no tiene Ejecutar, Pausar, Avanzar un ciclo ni Reiniciar propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos.
 - **No es evidencia de hardware.** La planta es un modelo. Un resultado en la planta no dice cómo se comporta una máquina, una placa o un enlace reales.
 
 ## La vista 3D y su cámara
@@ -33,7 +33,7 @@ La vista se abre con toda la escena en el panel, con cualquier tamaño de panel.
 - **Colores.** Un elemento que la lección llama rojo es rojo y uno que llama azul es azul, en los modos claro y oscuro. Un elemento sin color es de cartón. Una base y una tapa tienen colores propios, y cada pieza conserva su propio color. El alto contraste dibuja colores planos con contornos.
 - **Calidad.** **Baja** dibuja colores lisos, sin texturas, sin luz de entorno y sin sombras, para mantener los cuadros por segundo en gráficos integrados. **Media** y **Alta** dibujan materiales con texturas (mapas de color base, normales, rugosidad y metalicidad), luz de un entorno que genera la aplicación, sombras suaves y una curva de tonos fílmica; Alta sube el detalle de sombras y texturas. Todas las texturas vienen dentro de la aplicación: no se descarga nada.
 
-Todas las piezas del catálogo están modeladas en la vista 3D: piezas (caja, pieza, tarima, cajón, tapa y base), fuentes (emisor y retirador de piezas), transportadores (cinta transportadora, transportador de rodillos y curvo, transferencia de cadenas, mesa giratoria y elevador), piezas de flujo (empujador, brazo desviador, tope retráctil, alineador y rampa de deslizamiento), sensores (óptico difuso y retrorreflectivo, inductivo, capacitivo, de color, cortina de luz, báscula, sensor de visión y final de carrera), piezas de panel (pulsador, piloto luminoso, selector, paro de emergencia, potenciómetro, torre de luces e indicador numérico), el tanque de proceso, manipuladores (manipulador de dos ejes y pórtico de tres ejes) y estaciones (paletizador de capas, transelevador y centro de mecanizado). Consulte la [referencia de piezas](./parts.md) para los ajustes y señales de cada pieza. En **Media** y **Alta** el piso es un piso satinado que termina en un horizonte.
+Todas las piezas del catálogo están modeladas en la vista 3D. La [referencia de piezas](./parts.md) las enumera por familia, con los ajustes y las señales de cada una.
 
 ## Qué está medido
 

@@ -105,11 +105,11 @@ Un flanco de `start` cuando la pieza no está lista, o cuando su puerta está at
 
 Tres piezas pequeñas completan el catálogo.
 
-| Pieza          | Qué hace                                                                                                                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limit-switch` | Una palanca de `reachM` de largo a lo largo de +x, 0,1 m de ancho y `heightM` de alto. `contact` es TRUE mientras el centro de una pieza o paleta está dentro. El hecho `count:Nombre` cuenta cada subida. No detiene la pieza. |
-| `aligner`      | Dos guías a los lados de una cinta. `align` en TRUE las cierra de `widthM` a `gapM` en 0,4 s y al soltarlo se abren. `aligned` y `open` indican los límites. Un `gapM` mayor que `widthM` cierra a `widthM`.                    |
-| `chute`        | Una placa fija inclinada `tiltDeg` (5 a 35) que desciende a lo largo de +x, desde la entrada `in` en el extremo alto hasta la salida `out` en el extremo bajo. No tiene señales ni fallas.                                      |
+| Pieza          | Qué hace                                                                                                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `limit-switch` | Una palanca de `reachM` de largo a lo largo de +x, 0,1 m de ancho y `heightM` de alto. `contact` es TRUE mientras el centro de un elemento o de una tarima está dentro. El hecho `count:Nombre` cuenta cada subida. No detiene la pieza. |
+| `aligner`      | Dos guías a los lados de una cinta. `align` en TRUE las cierra de `widthM` a `gapM` en 0,4 s y al soltarlo se abren. `aligned` y `open` indican los límites. Un `gapM` mayor que `widthM` cierra a `widthM`.                             |
+| `chute`        | Una placa fija inclinada `tiltDeg` (5 a 35) que desciende a lo largo de +x, desde la entrada `in` en el extremo alto hasta la salida `out` en el extremo bajo. No tiene señales ni fallas.                                               |
 
 **La rampa necesita inclinación.** La placa tiene un rozamiento de 0,2 y una caja tiene 0,6. El rozamiento combinado es la raíz cuadrada de 0,6 por 0,2, cerca de 0,346, así que una caja se desliza solo cuando la tangente de la inclinación lo supera: 20 grados (tangente 0,364) o más. La inclinación por defecto es 20 grados; por debajo, la caja se queda sobre la placa. La placa no tiene bordes y nada frena la pieza.
 
