@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseFirmwareImagesResult } from '../electron/firmwareImagesProtocol';
+import { menuCommands } from '../src/commands/menuEntry';
 import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
 import { START_PAGE } from './startPage';
 
@@ -113,6 +114,20 @@ export function isReloadOrDevToolsAccelerator(accelerator: string): boolean {
   const command = ['cmdorctrl', 'commandorcontrol', 'ctrl', 'control', 'cmd', 'command', 'super', 'meta'].some((m) => modifiers.has(m));
   if (!command || modifiers.has('alt') || modifiers.has('option')) return false;
   return key === 'r' || (key === 'i' && modifiers.has('shift'));
+}
+
+/**
+ * The accelerators of a packaged menu that reload the page or open the developer tools. F12 and Shift+F12 are the keys of Go to Definition
+ * and Find All References (FND-004): the one entry that each command puts in the menu is left out, and any other F12 is a finding.
+ */
+export function reloadOrDevToolsAccelerators(registered: readonly string[]): string[] {
+  const rest = [...registered];
+  for (const command of menuCommands) {
+    if (command.id !== 'edit.goToDefinition' && command.id !== 'edit.findAllReferences') continue;
+    const at = command.accelerator ? rest.indexOf(command.accelerator) : -1;
+    if (at >= 0) rest.splice(at, 1);
+  }
+  return rest.filter(isReloadOrDevToolsAccelerator);
 }
 
 /** What exists only in a build made for the suite (VF-008): a released installer contains none of it. */
@@ -498,7 +513,7 @@ async function main(): Promise<void> {
         `Packaged application menu has a reload or developer-tools entry: ${menuReport}`,
       );
       assert(
-        !registeredAccelerators.some(isReloadOrDevToolsAccelerator),
+        reloadOrDevToolsAccelerators(registeredAccelerators).length === 0,
         `Packaged application menu has a reload or developer-tools accelerator: ${menuReport}`,
       );
     }

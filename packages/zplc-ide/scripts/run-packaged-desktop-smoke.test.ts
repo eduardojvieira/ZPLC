@@ -9,7 +9,10 @@ import {
   installedExecutable,
   isReloadOrDevToolsAccelerator,
   PACKAGED_PRELOAD_SURFACE,
+  reloadOrDevToolsAccelerators,
 } from './run-packaged-desktop-smoke';
+import { buildMenuTemplate } from '../electron/appMenu';
+import { menuCategories, menuCommands, menuTranslator } from '../src/commands/menuEntry';
 import { compactSource } from '../src/i18n/inlineMessages';
 
 function unpacked(root: string, platform: NodeJS.Platform, name: string): string {
@@ -142,6 +145,26 @@ test('the packaged menu check refuses the reload and developer-tools keys and on
     'CmdOrCtrl+I',
   ])
     expect([accelerator, isReloadOrDevToolsAccelerator(accelerator)]).toEqual([accelerator, false]);
+});
+
+// The menu of the real command registry, as main.ts builds it: a command that takes one of those keys fails here first (rehearsal
+// 51379154641 would have stopped on the F12 of Go to Definition).
+test('the packaged menu check passes the menu of the command registry, and still refuses a second F12', () => {
+  for (const platform of ['linux', 'win32', 'darwin'] as const) {
+    const template = buildMenuTemplate(platform, menuCommands, menuTranslator('en'), {
+      isPackaged: true,
+      appName: 'ZPLC',
+      categories: menuCategories,
+      run: () => undefined,
+      requestReload: () => undefined,
+    });
+    const accelerators = template
+      .flatMap((menu) => (Array.isArray(menu.submenu) ? menu.submenu : []))
+      .flatMap((item) => (item.accelerator ? [String(item.accelerator)] : []));
+    expect(accelerators).toContain('F12');
+    expect(reloadOrDevToolsAccelerators(accelerators)).toEqual([]);
+    expect(reloadOrDevToolsAccelerators([...accelerators, 'F12', 'CmdOrCtrl+R'])).toEqual(['F12', 'CmdOrCtrl+R']);
+  }
 });
 
 test('desktop smoke exercises real renderer accessibility and packaged isolation', () => {
