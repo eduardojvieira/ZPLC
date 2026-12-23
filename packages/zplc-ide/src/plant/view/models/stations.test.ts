@@ -8,6 +8,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { PartView, PlantCore, PlantSceneFile, PlantSnapshot, Quat, ScenePart, Vec3 } from '../../contracts';
 import line from '../../../../plant-scenes/balanced-production-line/scene.json';
 import palletizing from '../../../../plant-scenes/layer-palletizer/scene.json';
+import lifts from '../../../../plant-scenes/three-level-lifts/scene.json';
+import stacking from '../../../../plant-scenes/lift-stacking/scene.json';
 import warehouse from '../../../../plant-scenes/stacker-crane-warehouse/scene.json';
 import { TOKENS } from '../../../theme/tokens';
 import { createPlantCore } from '../../core/plantCore';
@@ -15,11 +17,12 @@ import { paletteFor } from '../displayModes';
 import { controlStation } from '../controlStations';
 import { roleLook } from '../look';
 import { pieceGeometry } from '../renderer';
+import { BELT, LIFT } from './conveyors';
 import { contextOf, partModel, pieceExtent, rotate } from './index';
 import { bottom, slot, top } from './models.fixtures';
 import { rasterize, worldBoxes } from './raster.fixtures';
 import type { Piece, PieceShape } from './shared';
-import { STATIONS } from './stations';
+import { liftHoist, scaleBase, STATIONS } from './stations';
 
 const cores: PlantCore[] = [];
 afterEach(() => cores.splice(0).forEach((core) => core.dispose()));
@@ -578,10 +581,14 @@ function corners(p: Piece): [number[], number[]] {
   return [[0, 1, 2].map((i) => Math.min(...all.map((c) => c[i]!))), [0, 1, 2].map((i) => Math.max(...all.map((c) => c[i]!)))];
 }
 
-/** Every visible piece of the views that `which` keeps, drawn as the scene draws them: with their neighbours. */
-function standing(snapshot: Pick<PlantSnapshot, 'parts'>, which: (v: PartView) => boolean = () => true, scene?: PlantSceneFile): Placed[] {
+/** Every visible piece of the views that `which` keeps, drawn as the scene draws them, with their neighbours; `more` changes a model. */
+function standing(
+  snapshot: Pick<PlantSnapshot, 'parts'>,
+  which: (v: PartView) => boolean = () => true,
+  more: (v: PartView, pieces: Piece[]) => Piece[] = (_, pieces) => pieces,
+): Placed[] {
   return snapshot.parts.filter(which).flatMap((v) =>
-    (partModel(v, { ...contextOf(v, snapshot.parts), scenePart: scene?.parts.find((p) => p.id === v.id) }) ?? [])
+    more(v, partModel(v, contextOf(v, snapshot.parts)) ?? [])
       .filter((p) => p.visible)
       .map((p) => {
         const q = times(v.pose.q, p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
@@ -1092,5 +1099,94 @@ describe('PL-10 the machining centre is a machine', () => {
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(22000);
     expect(got.draws).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('PL-10 the lift with its hoist, and the scale on its base', () => {
+  /** The lift of conveyors.ts with the hoist of this file in the place of its motor, as that file is to call it. */
+  const hoisted = (v: PartView, pieces: Piece[]): Piece[] => {
+    if (v.part !== 'lift') return pieces;
+    const [, thickness, width] = v.pose.size;
+    const floor = -v.pose.p[1];
+    const stroke = v.state.strokeM as number;
+    const postTop = thickness / 2 - (v.state.fraction as number) * stroke + stroke + LIFT.headroom;
+    const frame = {
+      ...{ floor, postTop, sillTop: floor + 0.17 },
+      railY: thickness / 2 + BELT.rail.lip - BELT.rail.height / 2,
+      railFace: width / 2 + BELT.rail.width,
+      postX: v.pose.size[0] / 2 - LIFT.inset,
+      postZ: width / 2 + BELT.rail.width + LIFT.gap + LIFT.post / 2,
+      post: LIFT.post,
+    };
+    return [...pieces.filter((p) => p.slot !== 'motor'), ...liftHoist(v, frame)];
+  };
+  const L = (lift: string, commands: Record<string, boolean>) =>
+    Object.fromEntries(Object.entries(commands).map(([k, v]) => [`${lift}.${k}`, v]));
+  const up = (lift: string) =>
+    [
+      [L(lift, { up: true }), 600],
+      [L(lift, {}), 3000],
+    ] as const;
+  const cases = [
+    [stacking as unknown as PlantSceneFile, 'lift', 'Lift1'],
+    [lifts as unknown as PlantSceneFile, 'lift-a', 'LiftA'],
+    [lifts as unknown as PlantSceneFile, 'lift-b', 'LiftB'],
+  ] as const;
+
+  it('PL-11 the hoist floats nowhere, crosses nothing and keeps its shape from the first level to the last', async () => {
+    for (const [scene, id, name] of cases) {
+      const shots = await run(scene, up(name));
+      expect(shots.map((s) => s.parts.find((v) => v.id === id)!.state.text)).toEqual(['level 1', 'travelling', 'level 2']);
+      const all = shots.map((s) => standing(s, (v) => v.id === id, hoisted));
+      // The caps and nuts of the platform's drums are of conveyors.ts, and so are the marks: here, what the hoist adds.
+      const plain = new Set(standing(shots[0]!, (v) => v.id === id).map((p) => p.name));
+      const added = (n: string) => n.split(' x ').some((one) => !plain.has(one));
+      for (const pieces of all) expect([id, ...floating(pieces), ...doubled(pieces)]).toEqual([id]);
+      expect(crossing(all).filter(added)).toEqual([]);
+      expect(reshaped(all).filter(added)).toEqual([]);
+      for (const s of shots) {
+        const own = standing(s, (v) => v.id === id, hoisted).filter((p) => !plain.has(p.name));
+        expect(
+          clashes(
+            own,
+            standing(s, (v) => v.id !== id),
+          ),
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('PL-10 a motor turns one shaft that lifts both sides, and PL-23 the switch of a level lights when the lift is there', async () => {
+    const [scene, id, name] = cases[0];
+    const all = (await run(scene, up(name))).map((s) => standing(s, (v) => v.id === id, hoisted));
+    const slots = all[0]!.map((p) => p.name.split('/')[1]);
+    for (const want of ['hoist-body', 'hoist-shaft-x', 'hoist-chain-aa', 'hoist-chain-bb', 'hoist-lug-a', 'hoist-lug-b', 'hoist-cable'])
+      expect(slots).toContain(want);
+    const lit = all.map((pieces) => pieces.filter((p) => p.piece.role === 'lamp').map((p) => p.name.split('/')[1]));
+    expect(lit).toEqual([['level-1-lamp'], [], ['level-2-lamp']]);
+    // The chain stands still in the world while its lug goes up with the platform.
+    const y = (i: number, slot: string) => all[i]!.find((p) => p.name === `${id}/${slot}`)!.at[1];
+    expect(y(2, 'hoist-chain-aa')).toBeCloseTo(y(0, 'hoist-chain-aa'), 6);
+    expect(y(2, 'hoist-lug-a') - y(0, 'hoist-lug-a')).toBeCloseTo(0.6, 2);
+  });
+
+  it('PL-11 a scale that stands alone rests on four load cells, a frame and legs down to the floor (T9)', () => {
+    const view = {
+      ...{ id: 'scale', part: 'scale', name: 'Scale1', state: {}, signals: { 'Scale1.weight': 0, 'Scale1.stable': true } },
+      pose: { id: 'scale', part: 'scale', kind: 'box', size: [0.6, 0.02, 0.6], p: [0, 0.5, 0], q: [0, 0, 0, 1] },
+    } as unknown as PartView;
+    const based = (v: PartView, pieces: Piece[]) => [...pieces, ...scaleBase(v)];
+    const before = standing({ parts: [view] });
+    const after = standing({ parts: [view] }, undefined, based);
+    expect(floating(before)).toContain('scale/platform');
+    expect([...floating(after), ...doubled(after)]).toEqual([]);
+    const names = after.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
+    expect(names).toEqual(['Scale1']);
+    // The post of its indicator stands beside the base, not in it.
+    const own = after.filter((p) => !before.some((b) => b.name === p.name));
+    expect(clashes(own, before)).toEqual([]);
+    // Too near the floor for legs, the frame lies on it.
+    const low = { ...view, pose: { ...view.pose, p: [0, 0.1, 0] as Vec3 } };
+    expect(floating(standing({ parts: [low] }, undefined, based)).filter((n) => !n.includes('post'))).toEqual([]);
   });
 });

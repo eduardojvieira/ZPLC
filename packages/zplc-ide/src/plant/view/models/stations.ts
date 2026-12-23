@@ -1784,6 +1784,155 @@ const machiningDoor: ModelBuilder = (view, context) => {
   return [...body, piece('handle', box([0.02, h * 0.3, 0.02]), [t / 2 + 0.01, -h * 0.1, w * 0.4], 'steel')];
 };
 
+// ---------------------------------------------------------------------------------------------------------------------
+// The hoist of a lift and the base of a scale (PL-10). The parts themselves are drawn in conveyors.ts and sensors.ts, which add these.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The hoist: the radius of its sprockets, its motor and how far that stands from the shaft, and the least room it needs. */
+export const LIFT_HOIST = { sprocket: 0.028, chain: 0.012, motor: 0.05, motorX: 0.14, beam: 0.04, room: 0.3 } as const;
+
+/** Where the frame of a lift is, in the frame of its platform, which travels. */
+export interface LiftFrame {
+  floor: number;
+  /** The underside of the top beams, and the top of the sills between the posts. */
+  postTop: number;
+  sillTop: number;
+  /** The middle of the platform's side rails, and how far out their outer faces are. */
+  railY: number;
+  railFace: number;
+  /** The middle of a post, along and across, and its thickness. */
+  postX: number;
+  postZ: number;
+  post: number;
+}
+
+/** One side of the hoist: an endless chain from the shaft up to a sprocket under the beam, and the lug that joins the platform to it. */
+function hoistSide(id: 'a' | 'b', frame: LiftFrame): Piece[] {
+  const { sprocket: r, chain } = LIFT_HOIST;
+  const side = id === 'a' ? -1 : 1;
+  const { railFace, postZ, postTop, sillTop, railY } = frame;
+  const z = side * ((railFace + postZ - frame.post / 2) / 2);
+  const [low, high] = [sillTop + 0.03, postTop - 0.045];
+  const inner = Math.abs(z) - chain / 2;
+  return [
+    piece(`hoist-bearing-${id}`, box([0.05, 0.06, 0.04], 0), [0, sillTop + 0.03, side * postZ], 'housing'),
+    piece(`hoist-hanger-${id}`, box([0.05, 0.07, 0.02], 0), [0, postTop - 0.035, side * postZ], 'steel'),
+    piece(`hoist-pin-${id}`, rod(0.008, tidy(postZ - Math.abs(z) + 0.012), 'z'), [0, high, (z + side * postZ) / 2], 'steel'),
+    ...[low, high].map((y, i) => piece(`hoist-sprocket-${id}${'ab'[i]}`, rod(r - 0.002, chain, 'z'), [0, y, z], 'steel')),
+    ...[-1, 1].map((k, i) =>
+      piece(`hoist-chain-${id}${'ab'[i]}`, box([0.006, tidy(high - low), chain], 0), [k * r, (high + low) / 2, z], 'collar'),
+    ),
+    piece(
+      `hoist-lug-${id}`,
+      box([0.04, 0.05, tidy(inner - railFace - 0.0015)], 0),
+      [r, railY, (side * (inner - 0.0015 + railFace)) / 2],
+      'steel',
+    ),
+  ];
+}
+
+/**
+ * The hoist of a lift, in the frame of its platform: under the lowest level, so that nothing hangs over the load, one motor turns the
+ * shaft of both chains. On a post, a switch at each level sees the flag of the platform, and its lamp says that the lift is there (PL-23).
+ * None where the lowest level leaves no room for it.
+ */
+export function liftHoist(view: PartView, frame: LiftFrame): Piece[] {
+  const { sprocket, motor: radius, motorX, beam, room } = LIFT_HOIST;
+  const { floor, postTop, sillTop, railY, railFace, postX, postZ, post } = frame;
+  const rise = num(view.state.fraction) * num(view.state.strokeM); // of the platform over its first level
+  const low = railY - rise;
+  if (low - floor < room) return [];
+  const shaftY = sillTop + 0.03;
+  const axis = sillTop + 0.004 + radius;
+  const coverZ = -(railFace - 0.02);
+  const gearZ = coverZ + 0.012 + radius;
+  const drive = gearMotor('hoist', [motorX, axis, gearZ], {
+    ...{ aim: '-z', radius, body: 0.16, shaft: 0.012, boxSide: -1 },
+    turned: rise / sprocket,
+  });
+  const [gx, gy, gz] = drive.gland;
+  const levels = Array.from({ length: 4 }, (_, i) => view.signals[`atLevel${i + 1}`]).filter((on) => typeof on === 'boolean');
+  const switchX = postX - post / 2 - 0.015;
+  return [
+    ...hoistSide('a', frame),
+    ...hoistSide('b', frame),
+    piece('hoist-shaft-x', rod(0.011, tidy(2 * postZ + 0.03), 'z'), [0, shaftY, 0], 'steel'),
+    ...drive.pieces,
+    piece('hoist-shaft-cover', box([motorX + 0.09, 0.09, 0.016], 0.002), [motorX / 2, (shaftY + axis) / 2, coverZ], 'painted'),
+    piece('hoist-foot', box([0.08, 0.0045, 0.08], 0), [motorX, sillTop + 0.002, gearZ], 'steel'),
+    // The beam under the motor also ties the two sides of the frame.
+    piece('hoist-beam', slotted(beam, beam, tidy(2 * postZ - beam), 'z'), [motorX, sillTop - beam / 2, 0], 'frame'),
+    steadyCable(
+      'hoist-cable',
+      [
+        [gx, gy, gz],
+        [gx, gy - 0.04, gz],
+        [gx + 0.01, floor + 0.05, gz],
+        [gx + 0.05, floor + 0.0065, gz + 0.03],
+      ],
+      0.005,
+    ),
+    ...levels.flatMap((on, i) => {
+      const y = tidy(low + i * num(view.state.levelPitchM));
+      return [
+        piece(`level-${i + 1}-switch`, box([0.03, 0.022, 0.022], 0), [switchX, y, postZ], 'housing'),
+        piece(`level-${i + 1}-lamp`, box([0.012, 0.01, 0.006], 0), [switchX, y, postZ + 0.014], on ? 'lamp' : 'lampOff'),
+      ];
+    }),
+    piece(
+      'level-flag',
+      box([0.01, 0.03, tidy(postZ - 0.013 - railFace)], 0),
+      [switchX - 0.008, railY, (postZ - 0.013 + railFace) / 2],
+      'steel',
+    ),
+    ...tagPlate('front', view.name, [0.1 - postX, postTop + post / 2, postZ + post / 2], FACING.front),
+    ...tagPlate('back', view.name, [0.1 - postX, postTop + post / 2, -postZ - post / 2], FACING.back),
+  ];
+}
+
+/** The base of a scale that stands alone: the load cells under its platform, the frame they stand on, and its legs. */
+export const SCALE_BASE = { platform: 0.02, cell: 0.03, cellRadius: 0.022, frame: 0.04, inset: 0.05 } as const;
+
+/** What holds a scale whose platform is not on a belt (T9): four load cells on a frame, its legs, the junction box and its cable. */
+export function scaleBase(view: PartView): Piece[] {
+  const { platform, cell, cellRadius, frame, inset } = SCALE_BASE;
+  const [length, , width] = view.pose.size;
+  const floor = -view.pose.p[1];
+  const [x, z] = [length / 2 - inset, width / 2 - inset];
+  const top = -platform - cell;
+  const under = top - frame;
+  const corners = [
+    [-x, -z],
+    [x, -z],
+    [-x, z],
+    [x, z],
+  ] as const;
+  const stands = under - floor > 0.05;
+  const boxY = top - frame / 2;
+  return [
+    ...corners.flatMap(([cx, cz], i) => [
+      piece(`cell-${i}`, rod(cellRadius, cell, 'y'), [cx, top + cell / 2, cz], 'chrome'),
+      ...(stands
+        ? levellingLeg(`scale-${i}`, cx, cz, under, floor, frame)
+        : [piece(`pad-${i}`, box([0.06, under - floor, 0.06], 0), [cx, (under + floor) / 2, cz], 'rubber')]),
+    ]),
+    ...[-z, z].map((fz, i) => piece(`frame-${'ab'[i]}`, slotted(frame, frame, 2 * x + frame, 'x'), [0, boxY, fz], 'frame')),
+    ...[-x, x].map((fx, i) => piece(`frame-${'cd'[i]}`, slotted(frame, frame, 2 * z - frame, 'z'), [fx, boxY, 0], 'frame')),
+    piece('junction', box([0.09, 0.034, 0.05], 0.003), [x - 0.11, boxY, z - frame / 2 - 0.025], 'housing'),
+    steadyCable(
+      'junction-cable',
+      [
+        [x - 0.155, boxY, z - 0.045],
+        [x - 0.19, boxY - 0.004, z - 0.045],
+        [x - 0.2, (boxY + floor) / 2, z - 0.05],
+        [x - 0.22, floor + 0.0055, z - 0.09],
+      ],
+      0.004,
+    ),
+    ...tagPlate('front', view.name, [0, boxY, z + frame / 2], FACING.front, length * 0.5),
+  ];
+}
+
 export const STATIONS: ModelFamily = {
   'stacker-crane': carriage,
   'stacker-mast': mast,
