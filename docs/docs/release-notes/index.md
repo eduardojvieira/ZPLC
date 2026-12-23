@@ -237,6 +237,9 @@ manual.
   to rotate within 16 bits; the same holds for `ROR`, `SHL` and `SHR`. Evidence: host.
 - No call can read a `VAR_OUTPUT` or a `VAR_IN_OUT` of a `FUNCTION`; the build warns at the declaration. Return the value as
   the result, or use a `FUNCTION_BLOCK`. Left to 2.2. Evidence: host.
+- A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
+  `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
+  the days between the two dates. The correction is planned for 2.2. Evidence: host.
 - A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
   For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
   not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host

@@ -175,6 +175,7 @@ END_PROGRAM
 - `DATE` counts seconds, not milliseconds. It assigns to a `DATE` and compares with a `DATE` (`D#2024-01-01 < D#2025-06-30`). The build refuses a sum or a difference with a `DATE` (with a `TIME`, a number or another `DATE`: `cmp-017-date-arithmetic-is-rejected`), and a comparison, `MAX`, `MIN`, `LIMIT`, `SEL` or `MUX` that mixes a `DATE` with a `TIME`, a `TOD` or a `DT` (`cmp-017-date-mixed-with-dt-is-rejected`).
 - For the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, which is right for dates up to 24855 days (68 years) apart (`cmp-017-days-between-dates`). For the next day write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)` (`cmp-017-next-day-of-a-date`). In LD and FBD, place a block written in Structured Text that does it.
 - Use `DT` for a date with its time, and only for spans up to 49 days: a longer difference of two `DT` values wraps with no message, so 1 March minus 1 January gives 10 days, not 60.
+- Known limit: a `DATE` after 19 January 2038 compares as earlier than one up to that day, so `D#2040-01-01 > D#2037-01-01` is `FALSE`. `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are the days between the two dates. The correction is planned for 2.2.
 - A `DT#` literal is read in the time zone of the machine that compiles, while `D#` and `TOD#` are read as UTC. The same source built in two time zones gives two different `DT` constants. This is a defect, not a design, and no conformance case pins it yet.
 
 ### Types that are not supported
