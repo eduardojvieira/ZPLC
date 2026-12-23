@@ -13,6 +13,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import {
+  aboutZ,
   box,
   cable,
   FACING,
@@ -523,6 +524,82 @@ function gauge(view: PartView, v: Vessel): Piece[] {
   ];
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// The instruments: what the program reads, on the device that gives it (PL-22, PL-23)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The head of an instrument and its display: the sizes of both, and the height of its characters. */
+const TRANSMITTER = { head: [0.082, 0.056, 0.046], display: [0.068, 0.03], capital: 0.016, up: 0.06 } as const;
+const METER = { head: [0.062, 0.042, 0.036], display: [0.054, 0.026], capital: 0.014, up: 0.052 } as const;
+
+/** A pale display on the front of a head whose middle is at `at`, with the number the program reads, if it reads one. */
+function display(id: string, at: Vec3, kind: typeof TRANSMITTER | typeof METER, value: unknown, decimals: number, room = 0.003): Piece[] {
+  const [width, height] = kind.display;
+  const front = at[2] + kind.head[2] / 2;
+  const text = typeof value === 'number' ? value.toFixed(decimals) : '';
+  return [
+    piece(`${id}-display`, box([width, height, 0.002], 0.0008), [at[0], at[1], front + 0.001], 'plate'),
+    ...digits(id, text, [at[0] + width / 2 - room, at[1], front + 0.0026], kind.capital),
+  ];
+}
+
+/** The level transmitter on the lid: its display has the level as the program reads it, so a sensor that sticks is seen beside the gauge. */
+function transmitter(view: PartView, { lid }: Vessel): Piece[] {
+  const { head, up, display: lcd } = TRANSMITTER;
+  const at: Vec3 = [0, lid + up, 0];
+  return [
+    piece('transmitter-neck', rod(0.014, up - head[1] / 2 + 0.004, 'y'), [0, lid + (up - head[1] / 2) / 2, 0], 'steel'),
+    piece('transmitter-head', box(head, 0.006), at, 'motor'),
+    ...display('transmitter', at, TRANSMITTER, view.signals[`${view.name}.level`], 2, 0.013),
+    piece(
+      'transmitter-unit',
+      { kind: 'text', text: 'm', height: 0.011 },
+      [lcd[0] / 2 - 0.007, at[1] - 0.0025, head[2] / 2 + 0.0026],
+      'ink',
+    ),
+  ];
+}
+
+/** A flow meter in the pipe, with the flow the program reads on its head. */
+function meter(id: Line, view: PartView, v: Vessel): Piece[] {
+  const [x, y] = [(id === 'inlet' ? -1 : 1) * (v.r + METER_AT), pipeY(id, v)];
+  const { head, up } = METER;
+  const under = up - head[1] / 2;
+  return [
+    piece(`${id}-meter`, rod(0.022, 0.028, 'x'), [x, y, 0], 'motor'),
+    ...[-1, 1].map((k) => collar(`${id}-meter-flange-${k}`, [x + k * 0.017, y, 0], 'x', 0.026, 0.006)),
+    piece(`${id}-meter-neck`, rod(0.008, under - 0.016, 'y'), [x, y + (under + 0.02) / 2, 0], 'steel'),
+    piece(`${id}-meter-head`, box(head, 0.004), [x, y + up, 0], 'motor'),
+    ...display(`${id}-meter`, [x, y + up, 0], METER, view.signals[`${view.name}.${id === 'inlet' ? 'flowIn' : 'flowOut'}`], 1),
+  ];
+}
+
+/**
+ * The two float switches of the digital tank, in the left wall at the heights of the core's levels: the float hangs until the liquid lifts
+ * it, and the lamp on the head is the signal the program reads. The low one gives its signal while its float hangs, the high one when its
+ * float is up.
+ */
+function levelSwitches(view: PartView, context: ModelContext, { r, bottom, body }: Vessel): Piece[] {
+  return SWITCHES.flatMap(([id, key, fallback]) => {
+    const y = bottom + setting<number>(context, key, fallback) * body;
+    const on = view.signals[`${view.name}.${id === 'low' ? 'levelLow' : 'levelHigh'}`] === true;
+    const up = on === (id === 'high');
+    const pivot = -r + 0.014;
+    const angle = up ? 0 : -Math.PI / 4;
+    const reach = 0.018; // from the pivot to the middle of the float
+    return [
+      collar(`level-boss-${id}`, [-r - 0.006, y, 0], 'x', 0.014, 0.018),
+      piece(`level-head-${id}`, box([0.046, 0.044, 0.04], 0.004), [-r - 0.036, y, 0], 'motor'),
+      piece(`level-lamp-${id}`, box([0.018, 0.012, 0.004], 0.001), [-r - 0.036, y + 0.008, 0.021], on ? 'lamp' : 'lampOff'),
+      piece(`level-arm-${id}`, rod(0.003, 0.018, 'x'), [pivot - 0.009, y, 0], 'steel'),
+      {
+        ...piece(`level-float-${id}`, rod(0.009, 0.028, 'x'), [pivot + reach * Math.cos(angle), y + reach * Math.sin(angle), 0], 'collar'),
+        q: aboutZ(angle),
+      },
+    ];
+  });
+}
+
 /** The plate with the name of the tank, on a rail between its two front legs and on one between its two back legs (PL-20). */
 function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
   const room = bottom - floor;
@@ -563,6 +640,9 @@ function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[
     ...valve('outlet', v, valves.outlet),
     ...streams(view, v, valves, room.drain),
     ...gauge(view, v),
+    ...(v.numeric
+      ? [...transmitter(view, v), ...meter('inlet', view, v), ...meter('outlet', view, v)]
+      : levelSwitches(view, context, v)),
     ...namePlates(view, v),
     ...spill(v, view.state.spilling === true),
   ];
