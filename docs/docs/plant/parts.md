@@ -37,11 +37,11 @@ Every part of the plant catalogue, by family. Choose a part to read its settings
 
 | Part | Identifier | In short |
 | --- | --- | --- |
-| <Section id="belt-conveyor" to="/docs/plant/parts/conveyors#belt-conveyor">Belt conveyor</Section> | `belt` | A belt conveyor. |
-| <Section id="roller-conveyor" to="/docs/plant/parts/conveyors#roller-conveyor">Roller conveyor</Section> | `roller` | A roller conveyor. |
+| <Section id="belt-conveyor" to="/docs/plant/parts/conveyors#belt-conveyor">Belt conveyor</Section> | `belt` | Carries items along a straight line. |
+| <Section id="roller-conveyor" to="/docs/plant/parts/conveyors#roller-conveyor">Roller conveyor</Section> | `roller` | Carries items along a straight line, as a belt does; the rollers are only drawn. |
 | <Section id="curved-conveyor" to="/docs/plant/parts/conveyors#curved-conveyor">Curved conveyor</Section> | `curved` | A quarter-turn conveyor with the given centreline radius. |
-| <Section id="chain-transfer" to="/docs/plant/parts/conveyors#chain-transfer">Chain transfer</Section> | `chain-transfer` | A module in a belt line. |
-| <Section id="turntable" to="/docs/plant/parts/conveyors#turntable">Turntable</Section> | `turntable` | A square platform whose position is the centre of its top surface. |
+| <Section id="chain-transfer" to="/docs/plant/parts/conveyors#chain-transfer">Chain transfer</Section> | `chain-transfer` | Carries items along a belt line and, raised, moves them to either side. |
+| <Section id="turntable" to="/docs/plant/parts/conveyors#turntable">Turntable</Section> | `turntable` | Turns an item to the left, the centre or the right and sends it on. |
 | <Section id="lift" to="/docs/plant/parts/conveyors#lift">Lift</Section> | `lift` | A platform with a belt surface that travels vertically between levels. |
 
 ## Flow
@@ -49,8 +49,8 @@ Every part of the plant catalogue, by family. Choose a part to read its settings
 | Part | Identifier | In short |
 | --- | --- | --- |
 | <Section id="pusher" to="/docs/plant/parts/flow#pusher">Pusher</Section> | `pusher` | A plate that pushes items sideways. |
-| <Section id="diverter-arm" to="/docs/plant/parts/flow#diverter-arm">Diverter arm</Section> | `diverter-arm` | A plate hinged at the part position that lies along its own +x at rest (home). |
-| <Section id="stop-blade" to="/docs/plant/parts/flow#stop-blade">Stop blade</Section> | `stop-blade` | A plate across a belt at the part position (the centre of the belt surface). |
+| <Section id="diverter-arm" to="/docs/plant/parts/flow#diverter-arm">Diverter arm</Section> | `diverter-arm` | A hinged plate that turns the boxes of a belt to the right. |
+| <Section id="stop-blade" to="/docs/plant/parts/flow#stop-blade">Stop blade</Section> | `stop-blade` | Rises across a belt to hold the items that arrive. |
 | <Section id="aligner" to="/docs/plant/parts/flow#aligner">Aligner</Section> | `aligner` | Two guides at the sides of a belt, at the part position (the centre of the belt surface), lengthM long. |
 | <Section id="chute" to="/docs/plant/parts/flow#chute">Chute</Section> | `chute` | A fixed plate lengthM by widthM, tilted tiltDeg (5 to 35) so that items slide along +x, down from the in landing at the high end to the out landing at the low end. |
 
@@ -63,10 +63,10 @@ Every part of the plant catalogue, by family. Choose a part to read its settings
 | <Section id="inductive-sensor" to="/docs/plant/parts/sensors#inductive-sensor">Inductive sensor</Section> | `sensor-inductive` | Detects metal items only; plastic items, boxes and pallets pass unseen. |
 | <Section id="capacitive-sensor" to="/docs/plant/parts/sensors#capacitive-sensor">Capacitive sensor</Section> | `sensor-capacitive` | Detects any item or pallet, metal or not. |
 | <Section id="colour-sensor" to="/docs/plant/parts/sensors#colour-sensor">Colour sensor</Section> | `sensor-colour` | Teach-in colour sensor: detect is TRUE for any item in its beam, match is TRUE when that item has the colour set in target (red or blue); an item without a colour never matches. |
-| <Section id="light-array" to="/docs/plant/parts/sensors#light-array">Light array</Section> | `light-array` | A row of beams across the line, one every pitchM, the first at half a pitch above the part. |
+| <Section id="light-array" to="/docs/plant/parts/sensors#light-array">Light array</Section> | `light-array` | Measures the height of the items that cross its row of beams. |
 | <Section id="scale" to="/docs/plant/parts/sensors#scale">Scale</Section> | `scale` | A static scale: it adds the masses of the items and pallets whose centre is inside its weighing volume (lengthM along the part, widthM across, heightM up from the part). |
 | <Section id="vision-sensor" to="/docs/plant/parts/sensors#vision-sensor">Vision sensor</Section> | `vision-sensor` | Reads the identity of the item in view as a code, not an image. |
-| <Section id="limit-switch" to="/docs/plant/parts/sensors#limit-switch">Limit switch</Section> | `limit-switch` | A mechanical lever in front of the part. |
+| <Section id="limit-switch" to="/docs/plant/parts/sensors#limit-switch">Limit switch</Section> | `limit-switch` | Tells that an item is at its lever, without stopping it. |
 
 ## Panel
 

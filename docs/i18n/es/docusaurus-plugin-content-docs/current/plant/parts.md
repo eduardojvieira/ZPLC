@@ -37,11 +37,11 @@ Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer su
 
 | Pieza | Identificador | En pocas palabras |
 | --- | --- | --- |
-| <Section id="cinta-transportadora" to="/docs/plant/parts/conveyors#cinta-transportadora">Cinta transportadora</Section> | `belt` | Una cinta transportadora. |
-| <Section id="transportador-de-rodillos" to="/docs/plant/parts/conveyors#transportador-de-rodillos">Transportador de rodillos</Section> | `roller` | Un transportador de rodillos. |
+| <Section id="cinta-transportadora" to="/docs/plant/parts/conveyors#cinta-transportadora">Cinta transportadora</Section> | `belt` | Lleva los elementos en línea recta. |
+| <Section id="transportador-de-rodillos" to="/docs/plant/parts/conveyors#transportador-de-rodillos">Transportador de rodillos</Section> | `roller` | Lleva los elementos en línea recta, como una cinta; los rodillos solo se dibujan. |
 | <Section id="transportador-curvo" to="/docs/plant/parts/conveyors#transportador-curvo">Transportador curvo</Section> | `curved` | Un transportador de cuarto de vuelta con el radio de línea central indicado. |
-| <Section id="transferencia-de-cadenas" to="/docs/plant/parts/conveyors#transferencia-de-cadenas">Transferencia de cadenas</Section> | `chain-transfer` | Un módulo dentro de una línea de cintas. |
-| <Section id="mesa-giratoria" to="/docs/plant/parts/conveyors#mesa-giratoria">Mesa giratoria</Section> | `turntable` | Una plataforma cuadrada cuya posición es el centro de su superficie superior. |
+| <Section id="transferencia-de-cadenas" to="/docs/plant/parts/conveyors#transferencia-de-cadenas">Transferencia de cadenas</Section> | `chain-transfer` | Lleva los elementos por una línea de cintas y, subida, los mueve hacia cualquiera de los lados. |
+| <Section id="mesa-giratoria" to="/docs/plant/parts/conveyors#mesa-giratoria">Mesa giratoria</Section> | `turntable` | Gira un elemento a la izquierda, al centro o a la derecha y lo envía. |
 | <Section id="elevador" to="/docs/plant/parts/conveyors#elevador">Elevador</Section> | `lift` | Una plataforma con superficie de cinta que se mueve en vertical entre niveles. |
 
 ## Flujo
@@ -49,8 +49,8 @@ Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer su
 | Pieza | Identificador | En pocas palabras |
 | --- | --- | --- |
 | <Section id="empujador" to="/docs/plant/parts/flow#empujador">Empujador</Section> | `pusher` | Una placa que empuja piezas hacia un lado. |
-| <Section id="brazo-desviador" to="/docs/plant/parts/flow#brazo-desviador">Brazo desviador</Section> | `diverter-arm` | Una placa articulada en la posición de la pieza que reposa a lo largo de su propio +x (home). |
-| <Section id="tope-retráctil" to="/docs/plant/parts/flow#tope-retráctil">Tope retráctil</Section> | `stop-blade` | Una placa a través de una cinta en la posición de la pieza (el centro de la superficie de la cinta). |
+| <Section id="brazo-desviador" to="/docs/plant/parts/flow#brazo-desviador">Brazo desviador</Section> | `diverter-arm` | Una placa articulada que desvía hacia la derecha las cajas de una cinta. |
+| <Section id="tope-retráctil" to="/docs/plant/parts/flow#tope-retráctil">Tope retráctil</Section> | `stop-blade` | Sube a través de una cinta para retener los elementos que llegan. |
 | <Section id="alineador" to="/docs/plant/parts/flow#alineador">Alineador</Section> | `aligner` | Dos guías a los lados de una cinta, en la posición de la pieza (el centro de la superficie de la cinta), de lengthM de largo. |
 | <Section id="rampa-de-deslizamiento" to="/docs/plant/parts/flow#rampa-de-deslizamiento">Rampa de deslizamiento</Section> | `chute` | Una placa fija de lengthM por widthM, inclinada tiltDeg (5 a 35) para que las piezas se deslicen a lo largo de +x, desde la entrada in en el extremo alto hasta la salida out en el extremo bajo. |
 
@@ -63,10 +63,10 @@ Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer su
 | <Section id="sensor-inductivo" to="/docs/plant/parts/sensors#sensor-inductivo">Sensor inductivo</Section> | `sensor-inductive` | Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas pasan sin ser vistas. |
 | <Section id="sensor-capacitivo" to="/docs/plant/parts/sensors#sensor-capacitivo">Sensor capacitivo</Section> | `sensor-capacitive` | Detecta cualquier pieza o paleta, sea metálica o no. |
 | <Section id="sensor-de-color" to="/docs/plant/parts/sensors#sensor-de-color">Sensor de color</Section> | `sensor-colour` | Sensor de color con aprendizaje: detect es TRUE con cualquier pieza en su haz y match es TRUE cuando esa pieza tiene el color de target (rojo o azul); una pieza sin color nunca coincide. |
-| <Section id="cortina-de-luz" to="/docs/plant/parts/sensors#cortina-de-luz">Cortina de luz</Section> | `light-array` | Una fila de haces a través de la línea, uno cada pitchM, el primero a medio paso por encima de la pieza. |
+| <Section id="cortina-de-luz" to="/docs/plant/parts/sensors#cortina-de-luz">Cortina de luz</Section> | `light-array` | Mide la altura de los elementos que cruzan su fila de haces. |
 | <Section id="báscula" to="/docs/plant/parts/sensors#báscula">Báscula</Section> | `scale` | Una báscula estática: suma las masas de las piezas y palés cuyo centro está dentro de su volumen de pesaje (lengthM a lo largo de la pieza, widthM a lo ancho, heightM hacia arriba). |
 | <Section id="sensor-de-visión" to="/docs/plant/parts/sensors#sensor-de-visión">Sensor de visión</Section> | `vision-sensor` | Lee la identidad de la pieza a la vista como un código, no como una imagen. |
-| <Section id="final-de-carrera" to="/docs/plant/parts/sensors#final-de-carrera">Final de carrera</Section> | `limit-switch` | Una palanca mecánica delante de la pieza. |
+| <Section id="final-de-carrera" to="/docs/plant/parts/sensors#final-de-carrera">Final de carrera</Section> | `limit-switch` | Indica que hay un elemento en su palanca, sin detenerlo. |
 
 ## Panel
 

@@ -22,27 +22,27 @@ Un manipulador de dos ejes con pinza de vacío o de mordazas (ajuste gripper). X
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `variant` | enum | `digital`, `numeric` | `digital` |   |
-| `gripper` | enum | `vacuum`, `clamp` | `vacuum` |   |
-| `strokeXM` | number | 0.4 a 3 | `1.2` | m |
-| `strokeYM` | number | 0.2 a 1.2 | `0.5` | m |
-| `speedMps` | number | 0.1 a 2 | `0.8` | m/s |
-| `accelMps2` | number | 0.5 a 10 | `3` | m/s2 |
-| `maxLoadKg` | number | 1 a 25 | `5` | kg |
+| `variant` | lista | `digital`, `numeric` | `digital` |   |
+| `gripper` | lista | `vacuum`, `clamp` | `vacuum` |   |
+| `strokeXM` | número | 0.4 a 3 | `1.2` | m |
+| `strokeYM` | número | 0.2 a 1.2 | `0.5` | m |
+| `speedMps` | número | 0.1 a 2 | `0.8` | m/s |
+| `accelMps2` | número | 0.5 a 10 | `3` | m/s2 |
+| `maxLoadKg` | número | 1 a 25 | `5` | kg |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `xPlus` | command | BOOL |   |   |
-| `xMinus` | command | BOOL |   |   |
-| `yPlus` | command | BOOL |   |   |
-| `yMinus` | command | BOOL |   |   |
+| `xPlus` | orden | BOOL |   |   |
+| `xMinus` | orden | BOOL |   |   |
+| `yPlus` | orden | BOOL |   |   |
+| `yMinus` | orden | BOOL |   |   |
 | `xAtMin` | sensor | BOOL |   |   |
 | `xAtMax` | sensor | BOOL |   |   |
 | `yAtMin` | sensor | BOOL |   |   |
 | `yAtMax` | sensor | BOOL |   |   |
-| `grip` | command | BOOL |   |   |
+| `grip` | orden | BOOL |   |   |
 | `gripped` | sensor | BOOL |   |   |
 
 ### Acciones de falla
@@ -69,32 +69,32 @@ Un manipulador de tres ejes con pinza de vacío o de mordazas (ajuste gripper). 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `variant` | enum | `digital`, `numeric` | `digital` |   |
-| `gripper` | enum | `vacuum`, `clamp` | `vacuum` |   |
-| `strokeXM` | number | 0.4 a 3 | `1.2` | m |
-| `strokeYM` | number | 0.2 a 1.2 | `0.5` | m |
-| `strokeZM` | number | 0.4 a 3 | `1` | m |
-| `speedMps` | number | 0.1 a 2 | `0.8` | m/s |
-| `accelMps2` | number | 0.5 a 10 | `3` | m/s2 |
-| `maxLoadKg` | number | 1 a 25 | `5` | kg |
+| `variant` | lista | `digital`, `numeric` | `digital` |   |
+| `gripper` | lista | `vacuum`, `clamp` | `vacuum` |   |
+| `strokeXM` | número | 0.4 a 3 | `1.2` | m |
+| `strokeYM` | número | 0.2 a 1.2 | `0.5` | m |
+| `strokeZM` | número | 0.4 a 3 | `1` | m |
+| `speedMps` | número | 0.1 a 2 | `0.8` | m/s |
+| `accelMps2` | número | 0.5 a 10 | `3` | m/s2 |
+| `maxLoadKg` | número | 1 a 25 | `5` | kg |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `xPlus` | command | BOOL |   |   |
-| `xMinus` | command | BOOL |   |   |
-| `yPlus` | command | BOOL |   |   |
-| `yMinus` | command | BOOL |   |   |
-| `zPlus` | command | BOOL |   |   |
-| `zMinus` | command | BOOL |   |   |
+| `xPlus` | orden | BOOL |   |   |
+| `xMinus` | orden | BOOL |   |   |
+| `yPlus` | orden | BOOL |   |   |
+| `yMinus` | orden | BOOL |   |   |
+| `zPlus` | orden | BOOL |   |   |
+| `zMinus` | orden | BOOL |   |   |
 | `xAtMin` | sensor | BOOL |   |   |
 | `xAtMax` | sensor | BOOL |   |   |
 | `yAtMin` | sensor | BOOL |   |   |
 | `yAtMax` | sensor | BOOL |   |   |
 | `zAtMin` | sensor | BOOL |   |   |
 | `zAtMax` | sensor | BOOL |   |   |
-| `grip` | command | BOOL |   |   |
+| `grip` | orden | BOOL |   |   |
 | `gripped` | sensor | BOOL |   |   |
 
 ### Acciones de falla

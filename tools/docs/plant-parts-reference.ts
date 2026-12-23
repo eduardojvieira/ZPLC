@@ -101,6 +101,52 @@ const INDEX_HEAD = {
   es: ['Pieza', 'Identificador', 'En pocas palabras'],
 } as const;
 
+/** The words of the application for the direction of a signal (`plantEditor.dirCommand`), and of the kinds of a setting. */
+export const DIRECTION: Record<PlantSignalDef['direction'], L10n> = {
+  command: { en: 'command', es: 'orden' },
+  sensor: { en: 'sensor', es: 'sensor' },
+};
+const KIND: Record<ConfigField['kind'], L10n> = {
+  number: { en: 'number', es: 'número' },
+  enum: { en: 'enum', es: 'lista' },
+  boolean: { en: 'boolean', es: 'sí o no' },
+};
+/**
+ * What the index says of a part whose definition opens with its name or its place ("A belt conveyor.") instead of what it does. A part
+ * leaves this list when its definition says it in the first sentence, which the editor of scenes shows too.
+ */
+const IN_SHORT: Record<string, L10n> = {
+  belt: { en: 'Carries items along a straight line.', es: 'Lleva los elementos en línea recta.' },
+  roller: {
+    en: 'Carries items along a straight line, as a belt does; the rollers are only drawn.',
+    es: 'Lleva los elementos en línea recta, como una cinta; los rodillos solo se dibujan.',
+  },
+  'light-array': {
+    en: 'Measures the height of the items that cross its row of beams.',
+    es: 'Mide la altura de los elementos que cruzan su fila de haces.',
+  },
+  'diverter-arm': {
+    en: 'A hinged plate that turns the boxes of a belt to the right.',
+    es: 'Una placa articulada que desvía hacia la derecha las cajas de una cinta.',
+  },
+  'chain-transfer': {
+    en: 'Carries items along a belt line and, raised, moves them to either side.',
+    es: 'Lleva los elementos por una línea de cintas y, subida, los mueve hacia cualquiera de los lados.',
+  },
+  turntable: {
+    en: 'Turns an item to the left, the centre or the right and sends it on.',
+    es: 'Gira un elemento a la izquierda, al centro o a la derecha y lo envía.',
+  },
+  'stop-blade': {
+    en: 'Rises across a belt to hold the items that arrive.',
+    es: 'Sube a través de una cinta para retener los elementos que llegan.',
+  },
+  'limit-switch': {
+    en: 'Tells that an item is at its lever, without stopping it.',
+    es: 'Indica que hay un elemento en su palanca, sin detenerlo.',
+  },
+};
+
 const range = (f: ConfigField): string =>
   f.kind === 'enum' ? (f.values ?? []).map((v) => code(v)).join(', ') : f.kind === 'number' ? `${f.min ?? ''} to ${f.max ?? ''}` : '';
 
@@ -149,7 +195,7 @@ function partSection(part: PartDefinition, lang: Lang): string {
           [...HEAD.config[lang]],
           fields.map(([key, f]) => [
             code(key),
-            f.kind,
+            KIND[f.kind][lang],
             lang === 'es' ? range(f).replace(' to ', ' a ') : range(f),
             code(String(f.default)),
             f.unit ?? '',
@@ -162,7 +208,7 @@ function partSection(part: PartDefinition, lang: Lang): string {
       ? LABEL.none[lang]
       : table(
           [...HEAD.signals[lang]],
-          signals.map((s) => [code(short(s.name)), s.direction, s.type, s.unit ?? '', span(s, lang)]),
+          signals.map((s) => [code(short(s.name)), DIRECTION[s.direction][lang], s.type, s.unit ?? '', span(s, lang)]),
         ),
     '',
     `### ${LABEL.actions[lang]}`,
@@ -194,7 +240,7 @@ function indexBody(parts: readonly PartDefinition[], lang: Lang): string {
     return [
       `<Section id="${anchor}" to="/docs/plant/parts/${family}#${anchor}">${names[lang]}</Section>`,
       code(id),
-      prose(firstSentence(doc[lang])),
+      prose(IN_SHORT[id]?.[lang] ?? firstSentence(doc[lang])),
     ];
   };
   const heading = (family: PartDefinition['family']) =>
