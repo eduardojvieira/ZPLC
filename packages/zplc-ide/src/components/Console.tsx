@@ -23,7 +23,6 @@ import type { DebugController } from '../hooks/useDebugController';
 import { describeVmError, traceSignals, traceValue, VM_STATE_KEY } from '../runtime/nativeTrace';
 import { formatDebugValue } from '../hooks/formatDebugValue';
 import { SIGNAL_TEXT_CLASS, sampleTone } from '../theme/signalTone';
-import { NativeAdapter } from '../runtime/nativeAdapter';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DevFaultProbe } from './DevFaultProbe';
 import { resultsTabFor } from '../shell/shellRouting';
@@ -33,7 +32,6 @@ import { useProjectBlocks } from '../editors/useProjectBlocks';
 import { Badge, Button, FileInput, IconButton } from '../ui';
 import { useT } from '../i18n';
 import { CommandEmptyState } from './panelStates';
-import { LiveNativeMotorPanel } from './LiveNativeMotorControls';
 import { useAppSettings } from '../store/useAppSettings';
 import { outputLevelOf } from '../utils/appSettings';
 import { entriesForLevel } from '../store/consoleEntries';
@@ -97,7 +95,6 @@ export function Console({ debugController }: ConsoleProps) {
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const debugMode = useIDEStore((state) => state.debug.mode);
-  const latestNativeTrace = nativeTrace.at(-1);
   const programSignals = useMemo(() => traceSignals(debugMap), [debugMap]);
   const shownSignals = programSignals.signals.slice(0, TRACE_SIGNAL_COLUMNS);
   const activeFile = activeFileId ? loadedFiles.get(activeFileId) : undefined;
@@ -297,17 +294,6 @@ export function Console({ debugController }: ConsoleProps) {
           {activeConsoleTab === 'trace' && (
             <div className="p-2 font-sans text-sm text-[var(--color-surface-200)]">
               <p className="mb-2 text-xs text-[var(--color-surface-400)]">{t('console.nativePosixHostTrace')}</p>
-              <LiveNativeMotorPanel
-                adapterType={debugController?.adapter?.type}
-                connected={Boolean(debugController?.adapter?.connected)}
-                simulationInputsAuthorized={
-                  debugController?.adapter instanceof NativeAdapter && debugController.adapter.supportsSimulationInput
-                }
-                vmState={debugController?.vmState ?? 'disconnected'}
-                debugMap={debugMap}
-                sample={latestNativeTrace}
-                currentCompilerRunId={compilerRunId}
-              />
               {nativeTrace.length === 0 ? (
                 <CommandEmptyState
                   title={t('panel.trace.empty.title')}
