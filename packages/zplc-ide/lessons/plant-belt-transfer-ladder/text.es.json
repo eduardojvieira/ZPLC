@@ -4,8 +4,8 @@
   "summary": "Secuencie un carro con pinza usando finales de carrera y la señal de agarre para pasar cuatro cajas de una cinta de entrada a una cinta de salida.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
-    "Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla."
+    "Ordene en secuencia los movimientos de tomar y colocar, de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
+    "Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla."
   ],
   "stages": [
     {

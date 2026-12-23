@@ -4,8 +4,8 @@
   "summary": "Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declaraciones: lavado, escurrido y secado, cada paso terminado por su propio tiempo, y un pulsador Stop que termina el ciclo en cualquier paso.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo arranca y se detiene una bomba o un ventilador real.",
   "objectives": [
-    "Escribir una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.",
-    "Terminar el ciclo en cualquier paso con un pulsador Stop, y empezar un ciclo nuevo solo desde el estado de reposo."
+    "Escriba una secuencia de tres pasos temporizados a partir de sus declaraciones, con un bit de paso por paso, de modo que haya exactamente un paso activo a la vez y cada uno termine cuando se cumple su tiempo.",
+    "Termine el ciclo en cualquier paso con un pulsador Stop, y empiece un ciclo nuevo solo desde el estado de reposo."
   ],
   "stages": [
     {

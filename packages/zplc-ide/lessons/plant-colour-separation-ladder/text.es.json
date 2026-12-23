@@ -4,8 +4,8 @@
   "summary": "Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a la cinta lateral y deje pasar las azules.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra el tiempo de respuesta del sensor ni la velocidad de la cinta.",
   "objectives": [
-    "Decidir una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
-    "Ejecutar un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
+    "Decida una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
+    "Ejecute un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
   ],
   "stages": [
     {

@@ -4,8 +4,8 @@
   "summary": "Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.",
-    "Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático."
+    "Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.",
+    "Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático."
   ],
   "stages": [
     {

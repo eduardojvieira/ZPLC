@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit or lifts, and the hardware track comes with the HIL run.",
-        "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores, y la pista de hardware llega con la ejecución HIL."
+        "en": "The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit and no lifts.",
+        "es": "La versión en escalera lee el paro de emergencia de la escena y detiene sus elevadores y cintas; una placa del estudiante no tiene circuito de paro de emergencia ni elevadores."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

@@ -4,8 +4,8 @@
   "summary": "Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sensor A vea una caja y deténgala cuando llegue al sensor B.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Mantener una salida activa entre dos eventos de sensor sin una variable de memoria aparte.",
-    "Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo."
+    "Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte.",
+    "Explique por qué un sensor que se apaga no puede mantener la salida por sí solo."
   ],
   "stages": [
     {

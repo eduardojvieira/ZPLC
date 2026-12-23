@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The Ladder version of the lesson is about placing parts and binding signals in the Scene editor; a learner board has no scene to edit, and the editor only exists in Simulation.",
-        "es": "La versión en Ladder de la lección trata de colocar piezas y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación."
+        "es": "La versión en escalera de la lección trata de colocar elementos y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene editor and the scene are part of the lesson.",

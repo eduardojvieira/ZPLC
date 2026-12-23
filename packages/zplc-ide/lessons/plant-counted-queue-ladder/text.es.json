@@ -4,8 +4,8 @@
   "summary": "Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Contar elementos con un contador de valor preestablecido.",
-    "Usar un contador para dejar de cargar y otro para saber que el lote terminó."
+    "Cuente elementos con un contador de valor preestablecido.",
+    "Use un contador para dejar de cargar y otro para saber que el lote terminó."
   ],
   "stages": [
     {

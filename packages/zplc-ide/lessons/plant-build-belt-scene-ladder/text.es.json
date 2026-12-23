@@ -4,8 +4,8 @@
   "summary": "Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, un sensor y un pulsador de inicio con los nombres que da la lección, enlace sus señales en el mapa de la planta y escriba el programa que corre sobre ellos.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Colocar los elementos de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa.",
-    "Ejecutar un programa sobre la escena que usted construyó y ver que {{ui:learn.check}} califica esa escena, no una copia."
+    "Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa.",
+    "Ejecute un programa sobre la escena que usted construyó y vea que {{ui:learn.check}} califica esa escena, no una copia."
   ],
   "stages": [
     {

@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The rungs read five panel buttons and the limit switches of a two-axis pad and drive a vacuum grip; a learner board has four inputs and no pad, and the scene supplies the pad, the panel and the boxes.",
-        "es": "Los peldaños leen cinco botones de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas."
+        "es": "Los peldaños leen cinco pulsadores de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene and its boxes are part of the scenario.",

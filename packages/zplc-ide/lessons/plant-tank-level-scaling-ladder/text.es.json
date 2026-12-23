@@ -4,8 +4,8 @@
   "summary": "Escale con cuadros de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora, con un nivel analógico que sigue las reglas de escala del mapa de la planta. No dice nada sobre la exactitud, el ruido ni la calibración de un transmisor de nivel real, una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Escalar con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
-    "Leer el mapa de planta para hallar el rango crudo de cada señal, y ver qué hace al proceso una escala equivocada."
+    "Escale con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
+    "Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada."
   ],
   "stages": [
     {
