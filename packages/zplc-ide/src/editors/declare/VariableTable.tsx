@@ -49,7 +49,8 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
   const { t, tn } = useT();
   const { language, model } = document;
   const rows = declarationsOf(model);
-  const names = useProjectTypes();
+  // the list is new after every edit of any file; the types are asked of the build again only when the project declares others
+  const names = useProjectTypes().join(' ');
   const [refusal, setRefusal] = useState<{ at: string; text: string } | null>(null);
   const [asked, setAsked] = useState<{ row: Row; uses: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -64,7 +65,7 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
     if (target instanceof HTMLInputElement) target.select();
   });
   const types = useMemo(
-    () => Object.fromEntries(DECLARATION_SECTIONS.map((section) => [section, typesOf(language, section, names, openProjectFiles())])),
+    () => Object.fromEntries(DECLARATION_SECTIONS.map((section) => [section, typesOf(language, section, names === '' ? [] : names.split(' '), openProjectFiles())])),
     [language, names],
   ) as Record<DeclarationSection, string[]>;
 
