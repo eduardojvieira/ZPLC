@@ -279,7 +279,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     faultNotice.current = detail;
     notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
     addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
-  }, [vmState, isRunPreparing, addConsoleEntry]);
+  }, [vmState, isRunPreparing, addConsoleEntry, t]);
 
   // ==========================================================================
   // File Operations

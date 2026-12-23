@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, expect } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { useEffect } from 'react';
 
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
@@ -47,14 +48,17 @@ const write = (text: string) => {
 };
 
 function Workbench() {
-  controller = useDebugController();
+  const made = useDebugController();
+  useEffect(() => {
+    controller = made;
+  });
   return (
     <>
-      <Toolbar debugController={controller} />
+      <Toolbar debugController={made} />
       <DebugWatchPanel
-        setValue={controller.setValue}
-        toggleForceValue={controller.toggleForceValue}
-        clearAllForcedValues={controller.clearAllForcedValues}
+        setValue={made.setValue}
+        toggleForceValue={made.toggleForceValue}
+        clearAllForcedValues={made.clearAllForcedValues}
       />
     </>
   );
@@ -134,7 +138,7 @@ itNative(
   async () => {
     write(DIVIDES.replace('X = 7', 'X >= 1'));
     const { user } = dom.render(<Workbench />);
-    for (const _ of [1, 2]) {
+    for (let round = 0; round < 2; round += 1) {
       await user.click(press('toolbar.run.label'));
       // the fault of the first scan comes while Run still ends its sequence: the notice that stays is the one of the fault
       await dom.waitFor(() => expect(notices().map(({ title }) => title)).toEqual([dom.t('fault.notice.title')]), { timeout: 5_000 });
