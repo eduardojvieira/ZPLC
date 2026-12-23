@@ -4,6 +4,7 @@
  * before it answers, so nothing private crosses the boundary.
  */
 import * as z from 'zod/v4';
+import { FAULT_CAUSES } from '../../shared/programFault';
 
 export function logicalPath(value: string): boolean {
   if (
@@ -54,6 +55,16 @@ export const diagnosticSchema = z
     found: z.string().max(256).optional(),
     acceptedValues: z.array(z.string().max(64)).max(400).optional(),
     detail: z.string().max(512).optional(),
+    /** R4-09: the fault that stopped the program under test, with the error number of the VM. */
+    fault: z
+      .object({
+        cause: z.enum(FAULT_CAUSES),
+        code: z.number().int().min(0).max(255),
+        unit: z.string().max(128).optional(),
+        line: z.number().int().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export const artifactSchema = z

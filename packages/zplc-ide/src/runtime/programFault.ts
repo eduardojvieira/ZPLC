@@ -42,6 +42,10 @@ export class ProgramFaultError extends Error {
   }
 }
 
+/** The fault of a run that threw, when it threw for one; as a part of the diagnostic of that run (R4-09). */
+export const faultOfRun = (error: unknown, debugMap: DebugMap): { fault?: LocatedFault } =>
+  error instanceof ProgramFaultError ? { fault: locateFault(error.info, debugMap) } : {};
+
 export function locateFault(info: Pick<VMInfo, 'pc' | 'error' | 'fault'>, debugMap: DebugMap | null): LocatedFault {
   // a missed deadline is of a whole scan: it has no place
   if (info.fault === 'deadline_miss') return { cause: 'deadline', code: 0 };
@@ -59,7 +63,11 @@ export function locateFault(info: Pick<VMInfo, 'pc' | 'error' | 'fault'>, debugM
 /** The fault in words: "division by zero (Motor, line 4)". */
 export function faultText(fault: LocatedFault, t: Translator['t']): string {
   const cause =
-    fault.cause !== 'other' ? t(`fault.cause.${fault.cause}`) : fault.code > 0 ? t('fault.cause.other', { code: fault.code }) : t('fault.cause.unknown');
+    fault.cause !== 'other'
+      ? t(`fault.cause.${fault.cause}`)
+      : fault.code > 0
+        ? t('fault.cause.other', { code: fault.code })
+        : t('fault.cause.unknown');
   if (fault.unit === undefined) return cause;
   return `${cause} (${fault.line === undefined ? fault.unit : t('studio.status.place', { unit: fault.unit, line: fault.line })})`;
 }

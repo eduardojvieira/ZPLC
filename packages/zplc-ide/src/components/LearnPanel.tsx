@@ -13,7 +13,7 @@ import { lessonIntent } from '../store/useAssistantEntry';
 import type { WorkspaceTestPresentation } from './workspaceTestPresentation';
 import { describeFailure } from '../learn/gradeRecord';
 import type { GradeRecord, LessonNote } from '../../shared/learnProgressModel';
-import { useLessonCheck } from '../learn/useLessonCheck';
+import { lessonRefusalText, useLessonCheck } from '../learn/useLessonCheck';
 import { getFileContent } from '../utils/projectLoader';
 import {
   gradeRecordedScenarioLesson,
@@ -142,7 +142,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
 
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = refusal
-    ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
+    ? lessonRefusalText(refusal, t)
     : lessonCheck.otherRuns(lesson.id)
       ? t('u3Guide.check.otherRuns')
       : noAnswer

@@ -67,6 +67,20 @@ describe('the lesson check request and answer (LRN-022, LRN-026)', () => {
     expect(lessonCheckAnswer('x')).toBeNull();
   });
 
+  it('R4-09 releases the fault of a program in its exact shape, and nothing else of the run', () => {
+    const answer = (fault: unknown) =>
+      lessonCheckAnswer({
+        ok: false,
+        reason: 'not-graded',
+        evidence: { diagnostics: [{ code: 'RUNTIME_FAILED', message: '/home/x', fault }] },
+      });
+    const fault = { cause: 'outOfRange', code: 5, unit: 'Main', line: 4 };
+    expect(answer({ ...fault, text: '/home/x' })).toEqual({ ok: false, reason: 'not-graded', codes: ['RUNTIME_FAILED'], fault });
+    expect(answer({ cause: '/home/x', code: 5 })).toEqual({ ok: false, reason: 'not-graded', codes: ['RUNTIME_FAILED'] });
+    expect(parseLessonCheckAnswer(answer(fault))).toEqual(answer(fault)!);
+    expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], fault: { cause: 'x' } })).toBeUndefined();
+  });
+
   it('is validated again by the renderer, which trusts nothing that crossed the bridge', () => {
     expect(parseLessonCheckAnswer({ ok: true, record, execution: { jobId: 'j' } })).toEqual({
       ok: true,

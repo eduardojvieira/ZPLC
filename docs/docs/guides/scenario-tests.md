@@ -67,7 +67,7 @@ The documentation check runs this scenario against the program above, so it is a
 
 ## 3. Run it
 
-**In ZPLC**, choose **Tests** in the activity rail and press **Run all**, or **Run** on the row of one test. The **Test results** tab opens with the verdict in one sentence, such as "1 of 1 tests passed", then the failed tests: for each failed expectation its time, the value expected and the value observed, with links to the scenario step and to that time in the trace. The full record of the run is behind **Details**, and [Tests and test results](../ide/tests.md) explains every part. A test runs in a simulator of its own: it leaves the program you are running alone, and your forces do not reach it ([Force a value](./force-values.md)).
+**In ZPLC**, choose **Tests** in the activity rail and press **Run all**, or **Run** on the row of one test. The **Test results** tab opens with the verdict in one sentence, such as "1 of 1 tests passed", then the failed tests: for each failed expectation its time, the value expected and the value observed, with links to the scenario step and to that time in the trace. A program that stops with a fault during the test, such as a division by zero, is reported with the cause, the program and the line. The full record of the run is behind **Details**, and [Tests and test results](../ide/tests.md) explains every part. A test runs in a simulator of its own: it leaves the program you are running alone, and your forces do not reach it ([Force a value](./force-values.md)).
 
 ![The Test results tab after a run, with its verdict and the Simulation result badge](/img/screens/guide-scenario-tests.png)
 

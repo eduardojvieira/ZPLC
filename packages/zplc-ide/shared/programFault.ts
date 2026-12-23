@@ -2,7 +2,7 @@
  * The fault that stopped a program, as it crosses a process (R4-08, R4-09): its cause and its place in the source. No text: the
  * renderer words it in the language of the interface (`faultText` of src/runtime/programFault.ts).
  */
-const FAULT_CAUSES = ['divisionByZero', 'outOfRange', 'endless', 'deadline', 'other'] as const;
+export const FAULT_CAUSES = ['divisionByZero', 'outOfRange', 'endless', 'deadline', 'other'] as const;
 export type FaultCause = (typeof FAULT_CAUSES)[number];
 
 export interface LocatedFault {
