@@ -29,4 +29,10 @@ describe('one word for one thing', () => {
     expect(saying(/choose zplc\.json/i, Object.entries(en))).toEqual([]);
     expect(saying(/elija zplc\.json/i)).toEqual([]);
   });
+
+  it('the message about a name says what the rule accepts', () => {
+    expect(objectNameProblem('_Pump', new Set())).toBeNull();
+    expect(en['newObject.name.invalid']).toContain('start with a letter or an underscore');
+    expect(es['newObject.name.invalid']).toContain('empiece con una letra o un guion bajo');
+  });
 });
