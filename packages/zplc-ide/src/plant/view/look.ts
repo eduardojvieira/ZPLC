@@ -63,7 +63,7 @@ export function partColour(part: string, palette: Palette): number {
 export function hallLook(palette: Palette): { floor: number; haze: number; brightness: number; line: number; roughness: number } | null {
   switch (palette.mode) {
     case 'light':
-      return { floor: 0x8b9094, haze: 0xb9bfc3, brightness: 0.62, line: 0xb9963a, roughness: 0.4 };
+      return { floor: 0x82878b, haze: 0xb4babe, brightness: 0.6, line: 0xb9963a, roughness: 0.4 };
     case 'dark':
       return { floor: 0x757c84, haze: 0x222a35, brightness: 0.14, line: 0x9a7a2c, roughness: 0.4 };
     case 'high-contrast':
@@ -79,9 +79,10 @@ export type Skin = 'painted-steel' | 'brushed-metal' | 'rubber-belt' | 'plastic'
  * of slotted profiles, the same on every part; `painted` is painted steel in the part's own colour (a machine body); `steel` is the
  * brushed steel of drums, plates and bolts; `rubber` a pad or a tyre; `safety` the yellow enclosure of an emergency stop;
  * `signal*` the lit and unlit segments of a stack light; `motor` the painted castings of a drive, the same on every part; `cable` its
- * sheath; `hose` the blue tube of the air; `chrome` the polished rod of a cylinder; `plate` and `ink` an engraved name plate and its letters; `joint` the vulcanised joint of a belt; `bandRun` the band
- * while it runs, whose weave runs together into a smoother and paler surface, as the eye and a camera see it; `emit` the light source of
- * a photoelectric sensor and `spot` its light on what it meets.
+ * sheath; `hose` the blue tube of the air; `chrome` the polished rod of a cylinder; `plate` and `ink` an engraved name plate and its
+ * letters; `joint` the vulcanised joint of a belt; `bandRun` the band while it runs, whose weave runs together into a
+ * smoother and paler surface, as the eye and a camera see it; `emit` the light source of a photoelectric sensor and `spot`
+ * its light on what it meets.
  */
 export type Role =
   | 'frame'
@@ -216,7 +217,7 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
     case 'ink':
       return { ...surface(null, 0x101214, 0.7), castShadow: false };
     case 'joint':
-      return { ...surface(null, tone(0x55575b), 0.5), castShadow: false };
+      return { ...surface(null, tone(0x4b4d51), 0.5), castShadow: false };
     case 'emit':
       return light(flat ? palette.beam : 0xff3b30);
     case 'spot':

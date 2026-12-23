@@ -126,7 +126,7 @@ function wall(half: number, side: Side): HallBox[] {
   return boxes;
 }
 
-/** Turns what was laid out along the wall behind (u to the right, v away) to the side it belongs to; a quarter turn swaps the sides of a box. */
+/** Turns what was laid out along the wall behind (u to the right, v away) to its side; a quarter turn swaps the sides of a box. */
 function turned(box: HallBox, side: Side): HallBox {
   const [w, h, d] = box.size;
   const [u, y, v] = box.at;
@@ -175,12 +175,12 @@ export function reflectedRoom(): HallBox[] {
   ] as const) {
     const size = (w: number, h: number): Vec3 => (sx === 0 ? [w, h, 0.1] : [0.1, h, w]);
     const at = (u: number, y: number, v: number): Vec3 => (sx === 0 ? [u, y, sz * v] : [sx * v, y, u]);
-    boxes.push({ size: size(2 * half, 3.4), at: at(0, 4, half), colour: 0xaab0b4, light: 0.55 });
-    boxes.push({ size: size(2 * half, 3.6), at: at(0, 0.6, half), colour: 0x767d82, light: 0.3 });
-    for (let u = -9; u <= 9; u += 3) boxes.push({ size: size(0.5, 6.4), at: at(u, 2, half - 0.2), colour: 0x24282b, light: 0.3 });
+    boxes.push({ size: size(2 * half, 3.4), at: at(0, 4, half), colour: 0xc4c8cb, light: 2.3 });
+    boxes.push({ size: size(2 * half, 3.6), at: at(0, 0.6, half), colour: 0xb4b9bd, light: 2.1 });
+    for (let u = -9; u <= 9; u += 3) boxes.push({ size: size(0.5, 6.4), at: at(u, 2, half - 0.2), colour: 0x24282b, light: 0.4 });
   }
   for (let z = -8; z <= 8; z += 3.2)
-    for (let x = -7.5; x <= 7.5; x += 5) boxes.push({ size: [4, 0.06, 0.45], at: [x, top, z], colour: 0xffffff, light: 13 });
+    for (let x = -7.5; x <= 7.5; x += 5) boxes.push({ size: [4, 0.06, 0.45], at: [x, top, z], colour: 0xffffff, light: 11 });
   boxes.push({ size: [0.1, 4.4, 5], at: [half - 0.3, 1.2, -2], colour: 0xeaf2ff, light: 5.5 });
   boxes.push({ size: [3.4, 3, 0.1], at: [-4, 0.8, half - 0.3], colour: 0xfff4e6, light: 2.6 });
   return boxes;

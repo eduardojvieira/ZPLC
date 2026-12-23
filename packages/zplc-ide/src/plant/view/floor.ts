@@ -81,7 +81,7 @@ export interface Footprint {
   bottom: number;
 }
 
-/** What is up to `under` metres over the floor darkens it by `strength`, spread over `blur` metres: sharp at a foot, faint under a frame. */
+/** What is up to `under` metres over the floor darkens it by `strength`, spread over `blur` metres: sharp at a foot, faint under a bed. */
 const BANDS = [
   { under: 0.03, strength: 0.62, blur: 0.035 },
   { under: 0.35, strength: 0.4, blur: 0.12 },
@@ -148,7 +148,7 @@ function fillPolygon(
     }
 }
 
-/** A box blur along the lines of a grid, in place: `count` lines of `length` cells, `step` from a cell to the next, `line` to the next line. */
+/** A box blur along the lines of a grid, in place: `count` lines of `length` cells, `step` to the next cell, `line` to the next line. */
 function blurRows(cells: Float32Array, length: number, count: number, radius: number, step: number, line: number): Float32Array {
   const row = new Float32Array(length);
   const n = 2 * radius + 1;

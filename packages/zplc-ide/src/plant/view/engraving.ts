@@ -6,7 +6,7 @@
 
 /**
  * The strokes of each character: lines apart by '|', the points of a line by a space, each point its column (0 to 4) and its row. The
- * baseline is row 2, small letters reach row 6, capitals and digits row 8, and tails go down to row 0. A line of one repeated point is a dot.
+ * baseline is row 2, small letters reach row 6, capitals and digits row 8, and tails go down to row 0. One point repeated is a dot.
  */
 const GLYPHS: Readonly<Record<string, string>> = {
   A: '02 28 42|14 34',

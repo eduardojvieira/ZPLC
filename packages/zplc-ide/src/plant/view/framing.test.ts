@@ -181,6 +181,7 @@ function fakeThree() {
     },
     DirectionalLight: class extends Obj {
       shadow = { mapSize: { set() {} } };
+      target = new Obj();
     },
     Mesh,
     InstancedMesh: class extends Obj {

@@ -30,6 +30,8 @@ export interface Surroundings {
 
 /** The reflection is drawn at this share of the picture: it is blurred anyway. */
 const REFLECTION_SCALE = 0.5;
+/** What lies on the floor is a hair over it: from across the cell the depth buffer cannot tell which of the two is in front. */
+const OVER_FLOOR = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } as const;
 
 function boxesGeometry(THREE: Three, boxes: readonly HallBox[]): THREE_NS.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -79,12 +81,12 @@ export function createSurroundings(
   world.add(hall);
 
   // On the floor: the painted line and the darkening under the machines, each a hair over it so they do not flicker with it.
-  const lineMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+  const lineMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, ...OVER_FLOOR });
   lineMaterial.name = 'line';
   const line = new THREE.Mesh(new THREE.BufferGeometry(), lineMaterial);
   line.receiveShadow = true;
   world.add(line);
-  const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false });
+  const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, ...OVER_FLOOR });
   shadeMaterial.name = 'contact';
   const shadeSheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadeMaterial);
   shadeSheet.rotation.x = -Math.PI / 2;

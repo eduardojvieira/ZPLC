@@ -29,7 +29,7 @@ import {
 } from './geometry';
 import { engravedTriangles } from './engraving';
 import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
-import { openingView } from './opening';
+import { LIGHT, openingView, sunDirection } from './opening';
 import { createBatches } from './batches';
 import type { Footprint } from './floor';
 import { beamSpot, contextOf, partModel, pieceExtent, type Piece, type PieceShape, type Section } from './models';
@@ -79,8 +79,8 @@ export interface PlantRenderer {
   pick?(ndc: readonly [number, number]): string | null;
   /** Draws a box around one part view, or none (VIS-003: the part named on hover and on focus). */
   setHighlight?(id: string | null): void;
-  /** Where the top of a part view is on the canvas, as fractions of its width and height from the top left, or null. */
-  anchorOf?(id: string): readonly [number, number] | null;
+  /** Where a part view is on the canvas, as fractions of its width and height from the top left (its beam left out), or null. */
+  boxOf?(id: string): readonly [left: number, top: number, right: number, bottom: number] | null;
   orbit(dxDeg: number, dyDeg: number): void;
   pan(dx: number, dz: number): void;
   zoom(factor: number): void;
@@ -306,18 +306,17 @@ const DECOR_COLORS: Readonly<Record<string, number>> = {
 };
 
 /**
- * The light of the scene (PL-02): the direction of the one key light, a skylight over the cell, and the intensities with the room the
- * machines reflect and without it (the low level), so that the levels of one display mode are about as bright.
+ * The light of the scene (PL-02): the intensities with the room the machines reflect and without it (the low level), so that the levels
+ * of one display mode are about as bright. Where the one key light stands is up to the opening view (`sunDirection`).
  */
-const SUN_DIRECTION = [0.5, 0.95, 0.42] as const;
 const LIGHTS = {
   flat: { hemi: Math.PI, sun: 0, sky: 0xffffff, ground: 0xffffff },
   light: {
-    environment: { hemi: 0.1, sun: 2.2, sky: 0xffffff, ground: 0x8a8f98, environment: 0.62 },
+    environment: { hemi: 0.1, sun: 2.2, sky: 0xffffff, ground: 0x8a8f98, environment: 0.6 },
     plain: { hemi: 1.5, sun: 1.9, sky: 0xffffff, ground: 0x7d828a },
   },
   dark: {
-    environment: { hemi: 0.12, sun: 0.9, sky: 0xdfe8ff, ground: 0x596070, environment: 0.38 },
+    environment: { hemi: 0.1, sun: 1, sky: 0xdfe8ff, ground: 0x596070, environment: 0.3 },
     plain: { hemi: 0.95, sun: 0.95, sky: 0xdfe8ff, ground: 0x596070 },
   },
 } as const;
@@ -708,7 +707,8 @@ export function createRenderer(
   const paintItems = (): void => {
     for (const layer of layers) {
       const set = look.textures ? itemTexture(layer.skin) : null;
-      layer.items.forEach((item, i) => layer.mesh.setColorAt(i, tinted(itemToneOf(item, palette), set)));
+      const toneOf = (item: BodyPose) => (layer.skin === 'carton' ? palette.carton : itemToneOf(item, palette));
+      layer.items.forEach((item, i) => layer.mesh.setColorAt(i, tinted(toneOf(item), set)));
       if (layer.mesh.instanceColor) layer.mesh.instanceColor.needsUpdate = true;
     }
     // The crate's walls take the crate's own tone.
@@ -764,14 +764,16 @@ export function createRenderer(
   let stats = createFrameStats();
   const listeners = new Set<(event: ContextEvent) => void>();
 
-  /** The sun's shadow covers the scene's bounds, from the same direction at any size. */
+  /** The key light stands where the opening view asks for it, and its shadow covers the scene's bounds. */
   const fitShadow = (): void => {
-    if (!sceneBounds || !look.shadows) return;
+    if (!sceneBounds) return;
     const c = [0, 1, 2].map((i) => (sceneBounds!.min[i]! + sceneBounds!.max[i]!) / 2) as [number, number, number];
     const r = Math.max(1, Math.hypot(...[0, 1, 2].map((i) => sceneBounds!.max[i]! - sceneBounds!.min[i]!)) / 2);
-    sun.position.set(c[0] + SUN_DIRECTION[0] * r * 3, c[1] + SUN_DIRECTION[1] * r * 3, c[2] + SUN_DIRECTION[2] * r * 3);
+    const from = sunDirection(opening ?? camState, sceneBounds);
+    sun.position.set(c[0] + from[0] * r * 2, c[1] + from[1] * r * 2, c[2] + from[2] * r * 2);
     sun.target.position.set(...c);
     if (!sun.target.parent) world.add(sun.target);
+    if (!look.shadows) return;
     const cam = sun.shadow.camera;
     [cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far] = [-r, r, r, -r, 0.1, r * 6];
     cam.updateProjectionMatrix();
@@ -893,6 +895,7 @@ export function createRenderer(
       if (entry.key === 'model')
         for (const mesh of entry.pieces.values()) {
           const shape = (mesh.userData as { shape: PieceShape }).shape;
+          if (shape.kind === 'text') continue; // an outline as thick as its strokes would hide the name
           const key = `piece:${JSON.stringify(shape)}`;
           out.push({ mesh, key, geometry: () => new THREE.EdgesGeometry(pieceGeometry(THREE, addons, shape, true), 30) });
         }
@@ -1329,17 +1332,26 @@ export function createRenderer(
       placeHighlight();
       dirty = true;
     },
-    anchorOf(id) {
+    boxOf(id) {
       const entry = partEntries.get(id);
       if (disposed || !entry) return null;
       placeCamera();
       camera.updateMatrixWorld();
       entry.object.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(entry.object);
-      const top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
-      if (top.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return null;
-      const p = top.project(camera);
-      return [(p.x + 1) / 2, (1 - p.y) / 2];
+      const solid = [...entry.pieces].filter(([name, mesh]) => mesh.visible && !LIGHT.test(name)).map(([, mesh]) => mesh);
+      const [x, y]: [number[], number[]] = [[], []];
+      const [box, corner] = [new THREE.Box3(), new THREE.Vector3()];
+      for (const object of solid.length > 0 ? solid : [entry.object]) {
+        box.setFromObject(object);
+        for (let i = 0; i < 8; i++) {
+          corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+          if (corner.applyMatrix4(camera.matrixWorldInverse).z >= 0) continue; // behind the eye
+          corner.applyMatrix4(camera.projectionMatrix);
+          x.push((corner.x + 1) / 2);
+          y.push((1 - corner.y) / 2);
+        }
+      }
+      return x.length > 0 ? [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] : null;
     },
     onContext(listener) {
       listeners.add(listener);

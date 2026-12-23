@@ -114,9 +114,9 @@ export const BELT = {
   /** The joint of the band: how long it is, how many strips draw it as it bends round a drum, and where it is on a belt that never ran. */
   joint: { length: 0.07, strips: 2, from: 0.62 },
   /** The gear motor under the drive end: its axis below the belt's surface, its radius, and how far in from the drum's axis. */
-  motor: { drop: 0.185, radius: 0.055, inset: 0.19 },
+  motor: { drop: 0.215, radius: 0.055, inset: 0.19 },
   /** Below this height of the surface over the floor there is no room for the motor under the frame. */
-  motorFrom: 0.32,
+  motorFrom: 0.35,
 } as const;
 
 /** The band, its return run, the side frames, and the end drums with their caps, of a belt `length` by `width` whose top is `top`. */
@@ -194,7 +194,7 @@ function beltDrive(length: number, width: number, top: number, floor: number, en
   const gearZ = width / 2 - motor.radius - 0.02;
   const made = gearMotor('motor', [x, y, gearZ], {
     radius: motor.radius,
-    body: Math.min(0.2, width - 0.3),
+    body: Math.max(0.12, Math.min(0.3, width - 0.28)),
     shaft: face - gearZ - motor.radius,
     boxSide: -end as 1 | -1,
     turned: travel * 9, // slow enough to be followed
@@ -243,7 +243,7 @@ function beltDrive(length: number, width: number, top: number, floor: number, en
   return pieces;
 }
 
-/** What holds the drums and stiffens the frame: a bolted plate with the bearing at each end of each rail, a tensioner at the tail, gussets. */
+/** What holds the drums and stiffens the frame: a bolted plate with the bearing at each end of a rail, a tensioner at the tail, gussets. */
 function beltHardware(length: number, width: number, top: number, floor: number, drive: 1 | -1 | null): Piece[] {
   const { rail, drum } = BELT;
   const face = width / 2 + rail.width;
@@ -342,7 +342,7 @@ function driveEnd(view: PartView, context: ModelContext): 1 | -1 | null {
   const ahead = (typeof configured === 'number' && configured !== 0 ? configured : speedOf(view)) < 0 ? -1 : 1;
   const free = (end: 1 | -1) => {
     const [near, far] = [length / 2 - 0.42, length / 2 + 0.02].map((x) => end * x) as [number, number];
-    const bottom = thickness / 2 - 0.3;
+    const bottom = thickness / 2 - 0.32;
     return isClear(
       view,
       context.parts ?? [],

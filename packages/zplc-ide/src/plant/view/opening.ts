@@ -19,6 +19,22 @@ const SAME = 0.15;
 const PASSING = 0.35;
 const PASSING_HEIGHT_M = 0.3;
 
+/** How far to the side of the eye the key light stands (degrees), and how high: its direction has this rise for a flat run of 1. */
+const SUN_TURN = 50;
+const SUN_RISE = 1.2;
+
+/**
+ * Where the key light of a scene comes from: over a shoulder of who looks at the opening view, on the side that lights the long side of
+ * the machine they see, so that the view opens on lit faces and the shadows fall behind them.
+ */
+export function sunDirection(opening: CameraState, { min, max }: Bounds): Vec3 {
+  const across = max[0] - min[0] >= max[2] - min[2] ? Math.cos : Math.sin; // the way the long side faces: along z, or along x
+  const [left, right] = [-SUN_TURN, SUN_TURN].map((turn) => ((opening.azimuthDeg + turn) * Math.PI) / 180) as [number, number];
+  const towards = Math.sign(across((opening.azimuthDeg * Math.PI) / 180)) || 1;
+  const az = across(left) * towards > across(right) * towards ? left : right;
+  return [Math.sin(az), SUN_RISE, Math.cos(az)];
+}
+
 interface Occluder {
   id: string;
   min: Vec3;
@@ -32,7 +48,8 @@ interface Target {
   facing: Vec3 | null;
 }
 
-const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
+/** The pieces of a part that are light or paint, not a body. */
+export const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
 const HOLDER = /^(bracket|bolt|post|base|clamp|cable|plug|arm|reflector|screw|lid|legend|gland|conduit)/;
 
 /** What the scene draws, as boxes that can hide things, and the devices a person looks for: the heads of its sensors and controls. */

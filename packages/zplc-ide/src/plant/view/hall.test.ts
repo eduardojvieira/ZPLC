@@ -39,7 +39,7 @@ describe('PL-04 the hall round the cell', () => {
 });
 
 describe('PL-02 the room that the machines reflect', () => {
-  it('has rows of lamps far brighter than white, a bright door, and walls darker than half', () => {
+  it('has rows of lamps far brighter than white, a bright door, and dark columns between paler walls', () => {
     const lights = reflectedRoom().map((box) => box.light ?? 0);
     expect(lights.filter((l) => l > 10).length).toBeGreaterThanOrEqual(12);
     expect(lights.filter((l) => l > 4 && l < 10).length).toBeGreaterThanOrEqual(1);

@@ -5,7 +5,7 @@ import type { PlantSceneFile, PlantSnapshot } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera } from './camera';
 import { snapshotBounds } from './geometry';
-import { hiddenDevices, openingCandidates, openingView, STANDING_M } from './opening';
+import { hiddenDevices, openingCandidates, openingView, STANDING_M, sunDirection } from './opening';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
 const IDS = readdirSync(SCENES).sort();
@@ -20,6 +20,22 @@ async function load(id: string): Promise<{ scene: PlantSceneFile; snapshot: Plan
     core.dispose();
   }
 }
+
+describe('PL-02 the key light', () => {
+  it('lights the faces the opening view shows: the long side of the machine full, and never from behind', async () => {
+    for (const id of IDS) {
+      const { scene, snapshot } = await load(id);
+      const bounds = snapshotBounds(snapshot)!;
+      const opened = openingView(snapshot, bounds, ASPECT, scene.cameras[0]);
+      const eye = cameraPosition(opened).map((v, i) => v - opened.target[i]!);
+      const sun = sunDirection(opened, bounds);
+      const side = bounds.max[0] - bounds.min[0] >= bounds.max[2] - bounds.min[2] ? 2 : 0;
+      expect({ id, side: sun[side]! * Math.sign(eye[side]!) > 0.75 }).toEqual({ id, side: true });
+      expect({ id, front: sun[0] * eye[0]! + sun[2] * eye[2]! > 0 }).toEqual({ id, front: true });
+      expect(sun[1]).toBeGreaterThan(1); // from above: a shadow is shorter than what casts it
+    }
+  });
+});
 
 describe('PL-05 the opening view', () => {
   it('hides as few sensors and controls as any other three-quarter view, and no more than the view the scene was opened with', async () => {

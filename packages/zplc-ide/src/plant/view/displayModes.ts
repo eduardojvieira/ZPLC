@@ -22,6 +22,8 @@ export interface Palette {
   /** An item with no colour named (a box, a crate, or a box a person adds): kraft cardboard, darker than a light floor and lighter
    * than a dark one. A workpiece always has a colour. */
   item: number;
+  /** A carton: the same item, as pale as kraft board is. It rides on dark belts, so it stands out from them and not from the floor. */
+  carton: number;
   items: ItemTones;
   /** A sensor's light beam. */
   beam: number;
@@ -36,6 +38,7 @@ const PALETTES: Readonly<Record<DisplayMode, Palette>> = {
     mode: 'light',
     floor: 0xf3f4f6,
     item: 0x86653a,
+    carton: 0xb98f60,
     items: { red: 0xc81e3a, blue: 0x2f4fd8, metal: 0x5f6b76, lid: 0x6d28d9, base: 0x166534, pallet: 0x7c5a3a },
     beam: 0xc81e1e,
     outline: null,
@@ -44,6 +47,7 @@ const PALETTES: Readonly<Record<DisplayMode, Palette>> = {
     mode: 'dark',
     floor: 0x111827,
     item: 0xd8a868,
+    carton: 0xd8a868,
     items: { red: 0xf0506a, blue: 0x6b8cff, metal: 0xb8c0c8, lid: 0xa78bfa, base: 0x4ade80, pallet: 0xc8a27a },
     beam: 0xf87171,
     outline: null,
@@ -52,6 +56,7 @@ const PALETTES: Readonly<Record<DisplayMode, Palette>> = {
     mode: 'high-contrast',
     floor: 0x000000,
     item: 0xffffff,
+    carton: 0xffffff,
     items: { red: 0xff5c5c, blue: 0x5cadff, metal: 0xc0c0c0, lid: 0xffff00, base: 0x00e0e0, pallet: 0xe0b070 },
     beam: 0xffff00,
     outline: 0xffffff,

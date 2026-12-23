@@ -1,4 +1,4 @@
-/** What moves a machine and what feeds it (PL-10): the gear motor, the pneumatic cylinder, the air hose and the cable with its connector. */
+/** What moves a machine and what feeds it (PL-10): the gear motor, the pneumatic cylinder, the air hose and the cable. */
 import { describe, expect, it } from 'bun:test';
 import * as THREE from 'three';
 import type { Vec3 } from '../../contracts';

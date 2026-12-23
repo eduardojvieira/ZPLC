@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { itemSkin, palletBoxes } from './geometry';
 
 describe('item skins', () => {
-  it('PL-10 a box is a carton with its tape and marks; crates and pallets stay boards, and metal, coloured, lid and base items as they were', () => {
+  it('PL-10 a box is a carton with its tape and marks; crates and pallets stay boards, and every other item as it was', () => {
     expect(itemSkin({ metal: true })).toBe('metal');
     expect(itemSkin({ kind: 'box' })).toBe('carton');
     expect(itemSkin({ colour: 'red' })).toBe('plastic');

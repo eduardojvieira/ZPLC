@@ -223,8 +223,8 @@ function readout(prefix: string, text: string, cells: number, at: Vec3, h: numbe
 // beam crosses (or on a post to the floor when no belt frame is in reach), and its fine beam
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** The beam: a 5 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
-export const SENSOR = { dash: 0.06, beamRadius: 0.0025, dashRadius: 0.0018, spot: 0.011 } as const;
+/** The beam: a 4 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
+export const SENSOR = { dash: 0.06, beamRadius: 0.002, dashRadius: 0.0018, spot: 0.011 } as const;
 
 /**
  * How far from its lens the light of a sensor meets the nearest item, or null when it meets none within its range (PL-22): that is where
@@ -375,11 +375,12 @@ function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, f
   const back = x - 0.035;
   const path: Vec3[] = mount
     ? [
-        [back - 0.05, -0.022, 0.004],
-        [back - 0.034, under - 0.05, 0.016],
-        [(back + mount[0]) / 2, mount[1] - 0.06, 0.036],
-        [mount[0] - 0.012, mount[1] - 0.05, 0.05],
-        [mount[0] + 0.004, mount[1] - 0.05, 0.075],
+        [back - 0.05, -0.02, 0.008],
+        [back - 0.022, under - 0.014, 0.027],
+        [(back + mount[0]) / 2, under - 0.02, 0.028],
+        [mount[0] - 0.016, (under + mount[1]) / 2 - 0.01, 0.03],
+        [mount[0] - 0.007, mount[1] - 0.034, 0.042],
+        [mount[0] + 0.004, mount[1] - 0.049, 0.06],
       ]
     : [
         [back - 0.045, -0.024, 0],

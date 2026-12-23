@@ -104,7 +104,7 @@ describe('conveyor models (VIS-014)', () => {
     expect(partModel(low)!.some((p) => p.slot.startsWith('leg-'))).toBe(false);
   });
 
-  // The marks were white triangles the size of a hand that travelled with every belt (plant-look-2 T13): with motion on, the band, its joint
+  // The marks were white triangles the size of a hand that travelled with every belt (T13): with motion on, the band, its joint
   // and the motor say that it runs, and the marks are left to the modes that draw no motion or no colour (PL-24).
   it('PL-24 arrow heads lie on a running belt only where still marks are asked for: they point its way and stand still', async () => {
     const belt = (await plant.views()).belt!;
@@ -145,7 +145,7 @@ describe('conveyor models (VIS-014)', () => {
     expect(joint(loop).at.map((v) => Number(v.toFixed(6)))).toEqual(joint(0).at.map((v) => Number(v.toFixed(6))));
   });
 
-  it('PL-10 a gear motor drives the belt from under its end: hung from both rails, wired from the floor, its fan turning with the band', async () => {
+  it('PL-10 a gear motor under the end of the belt drives it: hung from both rails, wired from the floor, its fan turning', async () => {
     const v = await plant.views();
     const belt = v.belt!;
     const drawn = (travel: number) => partModel(belt, { travel, parts: Object.values(v) })!;
@@ -168,7 +168,7 @@ describe('conveyor models (VIS-014)', () => {
     expect(partModel(low, { travel: 0, parts: [] })!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
   });
 
-  it('PL-10 the motor moves to the other end where something stands in its way, and a guide only where nothing passes that side', async () => {
+  it('PL-10 the motor is at the other end where something stands in its way, and a guide only where nothing passes', async () => {
     const v = await plant.views();
     const belt = v.belt!;
     const others = Object.values(v);
