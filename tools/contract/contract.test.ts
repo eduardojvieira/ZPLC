@@ -160,7 +160,8 @@ describe('IDE runtime tables follow the generated contract', () => {
   test('the Console names every VM error of the contract in plain words', () => {
     expect(VM_ERRORS.map((entry) => entry.name)).toEqual(contract.VM_ERRORS.map((entry) => entry.name));
     for (const entry of VM_ERRORS) {
-      expect(describeVmError(entry.code)).toBe(`${entry.code} ${entry.label}`);
+      // HALTED is no error: a healthy program ends every scan with it, so the Trace shows a dash
+      expect(describeVmError(entry.code)).toBe(entry.name === 'ZPLC_VM_HALTED' ? '—' : `${entry.code} ${entry.label}`);
       expect(entry.label).toMatch(/^[a-z]+( [a-z]+)*$/);
     }
     expect(describeVmError(0x0a)).toBe('10 paused');
