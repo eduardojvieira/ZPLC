@@ -36,6 +36,8 @@ export interface VMInfo {
   cycles: number;
   /** Last error code (0 = no error) */
   error: number;
+  /** Why the runtime latched a fault, in its own word (`vm_fault`, `deadline_miss`); `pc` and `error` are then of the task that faulted. */
+  fault?: string;
   /** Top of stack value (if sp > 0) */
   tos?: number;
 }

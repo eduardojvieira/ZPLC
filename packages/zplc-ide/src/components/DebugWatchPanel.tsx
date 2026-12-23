@@ -29,6 +29,7 @@ import { watchOwnerPath } from '../runtime/faceplateState';
 import { canEditWatchValue, canReleaseForces, canToggleForce, resolveWatchCommitAction, WATCH_COMMIT_ACTION } from './debugWatchPanelLogic';
 import { Button, Checkbox, IconButton, Select, TextField, Tooltip } from '../ui';
 import { useT } from '../i18n';
+import { useVmInfo } from '../store/vmInfo';
 import { lookUpWatch } from '../commands/bind/find';
 import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
@@ -159,6 +160,7 @@ export function DebugWatchPanel({
 
   // Get debug state from store
   const debugMode = useIDEStore((state) => state.debug.mode);
+  const faulted = useVmInfo()?.fault !== undefined;
   const isPolling = useIDEStore((state) => state.debug.isPolling);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const liveValues = useIDEStore((state) => state.debug.liveValues);
@@ -398,6 +400,12 @@ export function DebugWatchPanel({
         >
           {forceChangeError}
         </div>
+      )}
+
+      {faulted && (
+        <p role="status" className="mx-3 mt-2 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
+          {t('fault.lastValues')}
+        </p>
       )}
 
       {hasForceEvidence && (

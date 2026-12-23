@@ -20,6 +20,7 @@ const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useConfigEditors } = await import('../store/useConfigEditors');
 const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
+const { publishVmInfo } = await import('../store/vmInfo');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -553,6 +554,40 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     } finally {
       useAppSettings.getState().update({ saveBeforeRun: before });
     }
+  });
+});
+
+describe('A program that stopped with a fault (R4-08) in a DOM', () => {
+  afterEach(() => publishVmInfo(null));
+  const fault = { pc: 0, sp: 0, halted: false, cycles: 9, error: 3, fault: 'vm_fault' };
+  const railText = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
+
+  it('on a board the notice names Reset, which is the way out there, and no button of it acts on the board', () => {
+    withBoard();
+    publishVmInfo(fault);
+    const { controller, calls } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    const [notice] = notices();
+    expect(notice).toMatchObject({ status: 'error', title: dom.t('fault.notice.title') });
+    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero' }));
+    expect(notice!.detail).toContain('Reset');
+    expect(notice!.recover).toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  it('with a plant the rail says the cause too, and Step can start the program again', () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: true });
+    publishVmInfo(fault);
+    const session = { state: 'faulted', slowdown: 1, onChange: () => () => undefined };
+    const unregister = registerPlantTransport(plantTransport(session as never));
+    try {
+      dom.render(<Toolbar debugController={simulatorController({ state: 'error', session: true }).controller} />);
+      expect(railText()).toContain('Fault: division by zero');
+    } finally {
+      unregister();
+    }
+    expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.step.label')) })).toBeTruthy();
   });
 });
 

@@ -38,6 +38,21 @@ La pausa, la reanudación y el paso mantienen el programa donde está. **Detener
 
 Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso, Detener y Reiniciar además llevan las salidas físicas a su estado seguro: apagadas, salvo que el proyecto declare otro valor seguro. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) muestra las salidas físicas en cada una de esas operaciones y nombra las pruebas de Zephyr que las respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Ninguna prueba cubre Reiniciar en una placa: esa fila se leyó en el código del firmware. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
 
+## Cuando un programa se detiene por una falla
+
+Una división por cero, un índice fuera de su arreglo y un bucle que no termina son fallas: el runtime termina el ciclo, apaga las salidas, borra los forzados y no ejecuta más ciclos. ZPLC lo dice en cuatro lugares:
+
+- La línea de estado dice **Falla**, con la causa y el lugar, por ejemplo **Falla: división por cero (Motor, línea 12)**. Un diagrama da el nombre de su programa, sin línea.
+- Un aviso y **Salida** dan la causa, el lugar y qué hacer.
+- El editor marca la línea, como en una pausa.
+- La pestaña **Observación** conserva los valores que el programa tenía al detenerse y dice que son los últimos.
+
+**En la simulación**, corrija el programa y presione **Ejecutar**. No hace falta presionar **Reiniciar**: **Ejecutar** lo hace, así que el programa empieza de nuevo desde sus valores declarados, también en las variables retentivas.
+
+**En una placa**, presione **Reiniciar** y luego **Ejecutar**. La placa rechaza **Ejecutar** antes de eso.
+
+Nivel de evidencia: host. `packages/zplc-ide/src/runtime/programFault.test.ts` ejecuta las tres fallas en el runtime nativo y en el del navegador, y el recorrido 7b lo hace en la aplicación, con y sin planta. No se usó ninguna placa.
+
 ## La tabla de observación
 
 Agregue una variable a la tabla de observación escribiendo su nombre; el campo ofrece las variables y los miembros del programa cargado mientras escribe. Para editar un valor, dele el foco y pulse Enter o `F2`, o haga doble clic. **Enter** escribe el valor, **Mayús+Enter** lo prepara, y **Escribir los valores preparados** escribe de una vez todo lo preparado (**Descartar lo preparado** lo descarta). Un valor preparado nunca se escribe por sí solo. La lista **Formato de visualización** muestra los valores por tipo, en decimal, hexadecimal, binario, como real o como tiempo, y un valor escrito como `16#FF`, `2#101` o `T#1s500ms` se lee en esa notación. El encabezado de una columna ordena las filas, y una tercera pulsación restaura el orden en que se agregaron las variables. **Liberar todos los forzados** se ofrece mientras hay forzados activos.

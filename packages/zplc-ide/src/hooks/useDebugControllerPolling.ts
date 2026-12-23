@@ -42,7 +42,10 @@ export function useDebugControllerPolling({
     // the Live button is enabled in hardware mode.
     const shouldPoll = adapter?.connected && (vmState === 'running' || vmState === 'paused');
 
-    if (shouldPoll) {
+    // A program that faulted scans no more: its values are read once, and stay on screen as its last ones.
+    const readLast = adapter?.connected && vmState === 'error';
+
+    if (shouldPoll || readLast) {
       // Always clear any existing interval before (re-)starting.
       // This ensures that when `debugMap` arrives late via a store update the
       // effect re-runs and the new closure captures the up-to-date debugMap
@@ -51,7 +54,7 @@ export function useDebugControllerPolling({
         clearInterval(pollingIntervalRef.current);
         pollingIntervalRef.current = null;
       }
-      setPolling(true);
+      setPolling(!readLast);
 
       let isPollingWatch = false;
       // The poll handles its own errors, so the timer only starts it and does not wait for it. A disconnect that lands while a read is in
@@ -101,10 +104,12 @@ export function useDebugControllerPolling({
           isPollingWatch = false;
         }
       };
-      pollingIntervalRef.current = setInterval(() => {
-        void pollWatch();
-      }, pollingInterval);
-    } else if (!shouldPoll && pollingIntervalRef.current) {
+      if (readLast) void pollWatch();
+      else
+        pollingIntervalRef.current = setInterval(() => {
+          void pollWatch();
+        }, pollingInterval);
+    } else if (pollingIntervalRef.current) {
       clearInterval(pollingIntervalRef.current);
       pollingIntervalRef.current = null;
       setPolling(false);

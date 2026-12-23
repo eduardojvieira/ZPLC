@@ -44,6 +44,7 @@ import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
 import { vmInfoNow } from '../store/vmInfo';
+import { faultText, locateFault } from '../runtime/programFault';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
@@ -201,7 +202,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound
     ? transport.state === 'stopped' || transport.state === 'faulted'
-    : vmState === 'idle' || vmState === 'disconnected';
+    : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
@@ -259,6 +260,26 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     [],
   );
+
+  // A program that stopped with a fault says so once, with the cause, the place and the way out (R4-08). A fault of the first scan
+  // comes while Run still ends its sequence: it is told after it, so that the notice that stays is not "Running".
+  const faultNotice = useRef<string | null>(null);
+  useEffect(() => {
+    const notices = useNotifications.getState();
+    if (vmState !== 'error') {
+      if (faultNotice.current === null) return;
+      for (const item of notices.items) if (item.status === 'error' && item.detail === faultNotice.current) notices.dismiss(item.id);
+      faultNotice.current = null;
+      return;
+    }
+    if (isRunPreparing || faultNotice.current !== null) return;
+    const info = vmInfoNow() ?? { pc: 0, error: 0, fault: 'unknown' };
+    const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
+    const detail = t(controllerRef.current.adapter?.type === 'serial' ? 'fault.notice.board' : 'fault.notice.simulation', { fault });
+    faultNotice.current = detail;
+    notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
+    addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
+  }, [vmState, isRunPreparing, addConsoleEntry]);
 
   // ==========================================================================
   // File Operations

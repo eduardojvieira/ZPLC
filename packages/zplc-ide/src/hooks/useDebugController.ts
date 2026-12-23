@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
-import { publishVmInfo } from '../store/vmInfo';
+import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
 import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
 import { NativeAdapter } from '../runtime/nativeAdapter';
@@ -172,11 +172,21 @@ export function useDebugController(): DebugController {
       return {
         onStateChange: (state: VMState) => {
           if (!isCurrentOwner()) return;
+          const last = vmInfoNow();
+          if (state !== 'error' && last?.fault !== undefined) {
+            publishVmInfo({ ...last, error: 0, fault: undefined });
+            setCurrentExecution(null, null, null);
+          }
           setVmState(state);
         },
         onInfoUpdate: (info: VMInfo) => {
           if (!isCurrentOwner()) return;
           publishVmInfo(info);
+          // the editor marks the line that faulted, as it marks the one of a pause
+          if (info.fault !== undefined) {
+            const { pouName, line, pc } = resolveExecutionLocation(debugMap, info.pc);
+            setCurrentExecution(pouName, line, pc);
+          }
         },
         onError: (message: string) => {
           if (!isCurrentOwner()) return;
@@ -308,6 +318,7 @@ export function useDebugController(): DebugController {
           halted: derivedState.halted,
           cycles: status.stats.cycles,
           error: status.vm.error,
+          ...(derivedState.vmState === 'error' ? { fault: status.fault?.reason ?? 'unknown' } : {}),
         });
 
         if (derivedState.vmState === 'paused') {

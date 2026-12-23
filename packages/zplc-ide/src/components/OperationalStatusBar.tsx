@@ -16,6 +16,7 @@ import { programStateOf, programStateText, type ProgramState, type ProgramStateI
 import { useRegisteredPlantTransport } from '../store/useTransport';
 import type { DebugAdapterType } from '../runtime/debugAdapter';
 import type { ExecutionMode } from './runtimeArtifactSelection';
+import { faultText, locateFault } from '../runtime/programFault';
 import {
   presentOperationalStatus,
   reportedBoardOf,
@@ -65,6 +66,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
   const vmInfo = useVmInfo();
+  const debugMap = useIDEStore((state) => state.debug.debugMap);
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const { isPaused, currentLine, currentPOU } = useCurrentExecution();
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
@@ -82,6 +84,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     ...status.input,
     ...(plant ? { transport: plant.state, slowdown: plant.slowdown } : {}),
     ...(place ? { place } : {}),
+    ...(vmInfo?.fault === undefined ? {} : { reason: faultText(locateFault(vmInfo, debugMap), t) }),
   };
   const state = stateInput ? programStateOf(stateInput) : undefined;
   const shownStatus = state ? { text: programStateText(state, t), tone: state.tone } : status;
