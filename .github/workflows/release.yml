@@ -145,6 +145,8 @@ jobs:
 
       - name: Build two clean Linux x64 payloads from the exact SHA
         shell: bash
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           reproducibility_root="$RUNNER_TEMP/zplc-linux-x64-reproducibility"
@@ -421,6 +423,8 @@ jobs:
         run: |
           bun run scripts/package-mac-release.mjs ${{ matrix.arch }}
         env:
+          # the IDE build outgrows the 2 GB default heap of the 7 GB arm64 runner (rehearsal 51379154641)
+          NODE_OPTIONS: --max-old-space-size=6144
           ZPLC_MAC_COPY_APP_BUNDLE: '1'
           # the packaging script stages this zplc-mcp (built above) into its copy of the repository
           ZPLC_MCP_DIST: ${{ github.workspace }}/dist-bin
@@ -602,6 +606,7 @@ jobs:
         working-directory: packages/zplc-ide
         shell: pwsh
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           # 7-Zip picks its ARM64 filter for arm64 executables, which the extractor inside the NSIS setup does not know: the
           # arm64 setup then exits 0 and installs no executable. BCJ is a filter it knows; x64 keeps the default.
           ELECTRON_BUILDER_7Z_FILTER: ${{ matrix.arch == 'arm64' && 'BCJ' || '' }}
@@ -778,6 +783,7 @@ jobs:
           bun run electron:compile
           bun x electron-builder --linux --${{ matrix.arch }} --publish never
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate Linux build artifacts
