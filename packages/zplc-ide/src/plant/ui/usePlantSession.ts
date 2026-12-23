@@ -16,6 +16,7 @@ import { registerPlantTransport } from '../../store/useTransport';
 import { announce } from '../../utils/announce';
 import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
+import { usePlantEdit } from '../editSession';
 import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import type { RendererUnavailable } from '../view/renderer';
@@ -74,7 +75,10 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
   return { scene: openScene ?? rootTexts?.scene, map: openMap ?? (rootTexts ? rootTexts.map || undefined : undefined) };
 }
 
-/** The scenes saved in the open project (`scenes/*.scene.json`), listed from its directory and not from the open files. */
+/**
+ * The scenes of the open project (`scenes/*.scene.json`), listed from its directory and not from the open files, with those that a crash
+ * left unsaved before they were ever written.
+ */
 export function useProjectScenes(): { names: string[]; refresh: () => void } {
   const handle = useIDEStore((state) => state.directoryHandle);
   const [listed, setListed] = useState<{ handle: FileSystemDirectoryHandle; names: string[] } | undefined>();
@@ -90,7 +94,14 @@ export function useProjectScenes(): { names: string[]; refresh: () => void } {
     };
   }, [handle, tick]);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
-  return { names: listed?.handle === handle && handle ? listed.names : NO_NAMES, refresh };
+  const unsaved = usePlantEdit((state) => state.unsaved);
+  const saved = listed?.handle === handle && handle ? listed.names : NO_NAMES;
+  const names = useMemo(() => {
+    const own = Object.entries(unsaved).filter(([ref, scene]) => ref.startsWith(FILE) && scene.project === handle);
+    const fresh = own.map(([ref]) => ref.slice(FILE.length)).filter((name) => !saved.includes(name));
+    return fresh.length > 0 ? [...saved, ...fresh].sort() : saved;
+  }, [unsaved, saved, handle]);
+  return { names, refresh };
 }
 const NO_NAMES: string[] = [];
 

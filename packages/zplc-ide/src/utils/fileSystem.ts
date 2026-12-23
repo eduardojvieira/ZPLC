@@ -483,8 +483,9 @@ async function assertCopyTargetAbsent(root: FileSystemDirectoryHandle, path: str
   await assertProjectFileAbsent(directory, segments.at(-1)!, path);
 }
 
-/** The text of a file of the destination, or null when it is not there. */
-async function readCopyTarget(root: FileSystemDirectoryHandle, segments: string[]): Promise<string | null> {
+/** The text of the file at a relative path of a folder, or null when it is not there. */
+export async function readTextAt(root: FileSystemDirectoryHandle, path: string): Promise<string | null> {
+  const segments = path.split('/');
   try {
     const directory = await directoryForCopy(root, segments.slice(0, -1), false);
     return await readFileContent(await directory.getFileHandle(segments.at(-1)!));
@@ -526,7 +527,7 @@ export async function copyProjectToFolder(
     for (const file of files) {
       const segments = splitCopyPath(file.path);
       if (resume) {
-        const there = await readCopyTarget(dirHandle, segments);
+        const there = await readTextAt(dirHandle, file.path);
         if (there !== null && (there === file.content || !file.content.startsWith(there))) continue;
       }
       const directory = await directoryForCopy(dirHandle, segments.slice(0, -1), true);

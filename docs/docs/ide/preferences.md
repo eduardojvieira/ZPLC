@@ -29,7 +29,7 @@ Preferences belong to you, not to a project: they apply to every project and are
 | Detailed output                            | On or off                                            | Off                                                                                                        |
 | Check for a newer release when ZPLC starts | On or off, and a **Check now** button                | Off                                                                                                        |
 
-Autosave writes the modified files with the same save as **Save all**, without a line in Output for each save. A file that cannot be written stays modified and is reported. Together with the recovery copies, a crash costs at most the typing of the last few seconds.
+Autosave writes what **Save all** writes (the modified files, the scenes, their plant maps and the project settings), without a line in Output for each save. A file that cannot be written stays modified and is reported. Autosave waits while ZPLC asks you about a file that changed outside, and it leaves to you the settings that are not valid yet and those of a project whose migration you have not applied. Together with the recovery copies, a crash costs at most the typing of the last few seconds.
 
 The update check asks the GitHub releases of this project for the latest published release and says whether it is newer than the running build. It sends nothing about you, downloads nothing and installs nothing; the answer is a version and a link. It never runs until you turn it on or press **Check now**.
 

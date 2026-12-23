@@ -16,11 +16,12 @@ import { catalogue } from './core/catalogue';
 import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
 import { offerPlantMap } from './mapOffer';
-import { saveProjectScene, saveScene, sceneText } from './persistence/sceneFiles';
+import { saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText } from './persistence/sceneFiles';
 import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
+import { readTextAt } from '../utils/fileSystem';
 
 export interface PlantEditSession {
   /** Null while no scene is being edited. */
@@ -320,6 +321,9 @@ export function sceneToSave(shown: string | undefined): string | null {
 }
 
 const sceneFileName = (name: string) => name.replace(/[^A-Za-z0-9._ -]/g, '-').slice(0, 64);
+/** The name in `scenes/` that Save gives the scene of `ref`; null for the project's own scene, whose files are at the root. */
+const saveNameOf = (ref: string, file: PlantSceneFile): string | null =>
+  ref === 'project' ? null : ref.startsWith('file:') ? ref.slice('file:'.length) : sceneFileName(file.name);
 
 /**
  * Saves the scenes with unsaved edits, or only the one of `only`: the project's own scene at the project root, a saved scene under its
@@ -340,14 +344,12 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
     else targets.push({ ref, file: scene.file, map: scene.map, done: () => usePlantEdit.setState((state) => omit(state, ref)) });
   }
   for (const target of targets.filter((candidate) => only === undefined || candidate.ref === only)) {
-    const name =
-      target.ref === 'project'
-        ? 'scene.json'
-        : `${target.ref.startsWith('file:') ? target.ref.slice(5) : sceneFileName(target.file.name)}.scene.json`;
+    const savedAs = saveNameOf(target.ref, target.file);
+    const name = savedAs === null ? 'scene.json' : `${savedAs}.scene.json`;
     try {
       const map = target.map || undefined;
-      if (target.ref === 'project') await saveProjectScene(handle, target.file, map);
-      else await saveScene(handle, name.slice(0, -'.scene.json'.length), target.file, map);
+      if (savedAs === null) await saveProjectScene(handle, target.file, map);
+      else await saveScene(handle, savedAs, target.file, map);
       target.done();
       result.saved += 1;
       result.names.push(name);
@@ -356,6 +358,62 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
     }
   }
   return result;
+}
+
+/**
+ * The files that hold edits nobody saved, as Save would write them (R4-14): of a scene the project already has, only the file that
+ * changed; of any other, the scene and its map.
+ */
+export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
+  const handle = useIDEStore.getState().directoryHandle;
+  const { editor, mapEditor, sceneRef, hadMap, baseline, project, unsaved } = usePlantEdit.getState();
+  const scenes = Object.entries(unsaved).filter(([ref]) => ref !== sceneRef);
+  if (editor && mapEditor && sceneRef !== null) {
+    const { file, map, text } = textsOf(editor, mapEditor, hadMap);
+    if (text !== baseline) scenes.push([sceneRef, { file, map, baseline, project }]);
+  }
+  return scenes.flatMap(([ref, scene]) => {
+    if (scene.project !== handle) return [];
+    const before = ref === 'project' || ref.startsWith('file:') ? parsedOrNull(scene.baseline) : null;
+    const changed = (index: 0 | 1, now: unknown) => !(Array.isArray(before) && sameJson(before[index], now));
+    const paths = sceneFilePaths(saveNameOf(ref, scene.file));
+    return [
+      ...(changed(0, scene.file) ? [{ path: paths.scene, content: sceneText(scene.file) }] : []),
+      ...(scene.map && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map }] : []),
+    ];
+  });
+}
+
+/**
+ * Puts a file of a scene that a crash left unsaved back among the unsaved edits (R4-14), beside what the disk has of the other one:
+ * the plant document and the plant map editor show it, and Save writes it. False when `path` is no file of a scene or its text no JSON.
+ */
+export async function restoreSceneFile(path: string, content: string): Promise<boolean> {
+  const handle = useIDEStore.getState().directoryHandle;
+  const at = sceneOfPath(path);
+  const value = parsedOrNull(content);
+  if (!handle || !at || value === null) return false;
+  const paths = sceneFilePaths(at.name);
+  const ref = at.name === null ? 'project' : `file:${at.name}`;
+  const [diskScene, diskMap] = await Promise.all([readTextAt(handle, paths.scene), readTextAt(handle, paths.map)]);
+  if (useIDEStore.getState().directoryHandle !== handle) return false;
+  const pending = usePlantEdit.getState().unsaved[ref];
+  if (at.map && !pending) offerPlantMap(handle, ref, content);
+  else {
+    const scene = parsedOrNull(diskScene);
+    const map = validatePlantMap(parsedOrNull(diskMap)).length === 0 ? parsedOrNull(diskMap) : null;
+    const next: UnsavedScene = pending
+      ? { ...pending, ...(at.map ? { map: content } : { file: value as PlantSceneFile }) }
+      : {
+          file: value as PlantSceneFile,
+          map: takePlantMapOffer(ref)?.text ?? (map ? JSON.stringify(map) : ''),
+          baseline: scene ? JSON.stringify([scene, map]) : null,
+          project: handle,
+        };
+    usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, [ref]: next } }));
+  }
+  usePlantDocument.getState().notifyExternalPlantChange(); // a plant already on screen shows it
+  return true;
 }
 
 /** The scene of `ref` was written by something else than Save (the panel's own "Save to project"): its closed edits are not pending. */

@@ -3,13 +3,13 @@ slug: /ide/unsaved-work
 id: unsaved-work
 title: 'Unsaved work and recovery'
 sidebar_label: 'Unsaved work and recovery'
-description: 'What happens to the text you have not saved when you close ZPLC or it stops, and where the copies are kept.'
+description: 'What happens to the work you have not saved when you close ZPLC or it stops, and where the copies are kept.'
 tags: [ide, user-guide]
 ---
 
 # Unsaved work and recovery
 
-What happens to the text you have not saved: when you close, when ZPLC is killed or crashes, and where the copies are kept.
+What happens to the work you have not saved: when you close, when ZPLC is killed or crashes, and where the copies are kept.
 
 ## Closing with unsaved changes
 
@@ -17,13 +17,13 @@ ZPLC never drops a modified file without asking. Closing a modified tab, closing
 
 ## Recovering unsaved work
 
-ZPLC keeps a copy of every modified file in its private user-data directory a second after you stop typing, and at least every few seconds while you keep typing. Saving a file, discarding it, or closing the project or the window and answering **Save** or **Discard** removes the copy, so a normal exit leaves nothing behind.
+ZPLC keeps a copy of everything you have not saved in its private user-data directory: the modified text files, the scenes you edited (`scene.json` and the ones in `scenes`), the bindings of their plant maps and the project settings (`zplc.json`). The copy is made a second after your last change, and at least every few seconds while you go on. Saving a file, discarding it, or closing the project or the window and answering **Save** or **Discard** removes the copy, so a normal exit leaves nothing behind.
 
-If ZPLC was killed or crashed, open the project again. A **Recover unsaved changes** dialog lists each file that had modified text, with the time the copy was kept. **Restore** puts the text back in the editor, still unsaved; **Discard** removes the copy. Closing the dialog decides nothing, and the copies are offered again next time. A copy that equals the file on disk, or whose file is gone, is removed without asking.
+If ZPLC was killed or crashed, open the project again. A **Recover unsaved changes** dialog lists each file that had changes, with the time the copy was kept. **Restore**, which has the focus when the dialog opens, puts the changes back, still unsaved: the text in its editor, a scene and its bindings in the plant document and the plant map, the settings in **Project Settings**. **Discard** removes the copy. Closing the dialog decides nothing, and the copies are offered again next time. A copy that equals the file on disk is removed without asking, and so is one of a text file that is gone; a scene that was never saved is offered.
 
-Limits: a project keeps copies of at most 256 files and about 64 MB of text, and changes to the project settings (`zplc.json`) are not copied yet.
+Limits: a project keeps copies of at most 256 files and about 64 MB of text. What you did in the last second before a crash, the undo history, and what you typed in a field or a dialog and did not apply yet are not in the copies.
 
-Evidence level: host. `packages/zplc-ide/electron/recoveryStore.test.ts` covers the store, the messages and the timing, and journey 19 of `bun run test:journeys` kills the real application with SIGKILL, starts it again and restores the file.
+Evidence level: host. `packages/zplc-ide/electron/recoveryStore.test.ts` covers the store, the messages and the timing, `packages/zplc-ide/src/store/noLostWork.test.ts` covers the scenes, the bindings and the settings, and two journeys of `bun run test:journeys` (19 and R4-14) kill the real application with SIGKILL, start it again and restore a text file and the project settings.
 
 ## Where ZPLC keeps sessions and recovery copies
 

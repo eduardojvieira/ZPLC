@@ -666,7 +666,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     return recorded;
   },
 
-  saveProjectConfig: async () => {
+  saveProjectConfig: async (options = {}) => {
     const { directoryHandle, projectConfig } = get();
     const expectedProjectSession = get().projectSession;
     const isCurrentProjectSession = () => get().projectSession === expectedProjectSession;
@@ -713,11 +713,12 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       const latest = get();
       if (latest.projectSession === expectedProjectSession && latest.projectConfig === projectConfig) {
         set({ projectConfig: canonicalConfig, projectConfigDirty: false, projectMigrationPreview: null });
-        get().addConsoleEntry({
-          type: 'success',
-          message: t('store.savedConfig'),
-          source: 'system',
-        });
+        if (!options.quiet)
+          get().addConsoleEntry({
+            type: 'success',
+            message: t('store.savedConfig'),
+            source: 'system',
+          });
       }
     } catch (err) {
       if (!isCurrentProjectSession()) return;

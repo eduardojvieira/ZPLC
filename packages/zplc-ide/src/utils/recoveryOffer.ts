@@ -21,15 +21,20 @@ export interface Offer {
 /**
  * `disk` holds the current content of each file the entries name: a missing key means it could not be read (the entry
  * stays for the next start), and `null` that the file is no longer in the project. An entry equal to the file was saved
- * before the crash; one for a file that is gone has nowhere to be restored to. Neither is worth a question.
+ * before the crash; one for a file that is gone has nowhere to be restored to. Neither is worth a question. `document` tells the files
+ * that can be restored without being on disk: a scene that was never saved.
  */
-export function offerRows(entries: readonly RecoveryEntry[], disk: ReadonlyMap<string, string | null>): Offer {
+export function offerRows(
+  entries: readonly RecoveryEntry[],
+  disk: ReadonlyMap<string, string | null>,
+  document: (path: string) => boolean = () => false,
+): Offer {
   const rows: OfferRow[] = [];
   const drop: string[] = [];
   for (const entry of [...entries].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))) {
     const current = disk.get(entry.path);
     if (current === undefined) continue; // not readable now: neither offered nor removed, so that the next start can try again
-    if (current !== null && current !== entry.content)
+    if (current === null ? document(entry.path) : current !== entry.content)
       rows.push({ path: entry.path, name: entry.path.split('/').at(-1) ?? entry.path, content: entry.content, savedAt: entry.savedAt });
     else drop.push(entry.path);
   }

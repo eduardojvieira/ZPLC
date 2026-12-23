@@ -1,7 +1,7 @@
 /**
  * Keeping the modified files where a crash cannot take them (IDE-006), without ever getting in the way of the editor.
  *
- * Whenever a file's content changes, the content of every modified file is sent to the main process once the typing
+ * Whenever a file or a document changes, the content of every modified one is sent to the main process once the typing
  * stops for a moment (and no later than a fixed wait after the first change of a stretch of typing); a file that is no
  * longer modified (saved, discarded, closed with the project, deleted) has its entry removed. The user's own save,
  * discard and close choices therefore leave nothing behind, and only an exit that did not go through them does.
@@ -164,6 +164,8 @@ export interface RecoveryWiring {
   schedule?: RecoverySaverOptions['schedule'];
   cancel?: RecoverySaverOptions['cancel'];
   now?: () => number;
+  /** The unsaved work outside the text files (`unsavedDocuments.ts`): the settings, the scenes and their plant maps. */
+  documents?: { list: () => ModifiedFile[]; watch: (changed: () => void) => () => void };
 }
 
 let active: { flush(): Promise<void>; adopt(rootId: string, path: string, content: string): void } | null = null;
@@ -200,6 +202,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
         if (file.isModified) modified.push({ path: file.path, content: file.content });
         else saved.add(file.path);
       }
+      modified.push(...(wiring.documents?.list() ?? []));
       return { rootId, modified, saved };
     },
     schedule: wiring.schedule,
@@ -219,6 +222,9 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       saver.queue();
     }
   });
+  const unwatch = wiring.documents?.watch(() => {
+    if (enabled()) saver.queue();
+  });
   const flush = () => {
     void saver.flush();
   };
@@ -228,6 +234,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
   active = handle;
   return () => {
     unsubscribe();
+    unwatch?.();
     if (typeof window !== 'undefined') window.removeEventListener('pagehide', flush);
     saver.dispose();
     if (active === handle) active = null;

@@ -19,8 +19,9 @@ export function registerSaveAllParticipant(participant: SaveAllParticipant): () 
   return () => participants.delete(participant);
 }
 
-export async function saveAllDocuments(): Promise<SaveAllResult> {
-  const own = await saveStoreDocuments();
+/** `settings: false` leaves the project configuration as it is, unsaved (autosave, `unsavedDocuments.ts`). */
+export async function saveAllDocuments({ settings = true } = {}): Promise<SaveAllResult> {
+  const own = await saveStoreDocuments(settings);
   let saved = own.saved;
   const failed = [...own.failed];
   for (const participant of participants) {
@@ -35,10 +36,10 @@ export async function saveAllDocuments(): Promise<SaveAllResult> {
   return { saved, failed };
 }
 
-async function saveStoreDocuments(): Promise<SaveAllResult> {
+async function saveStoreDocuments(settings: boolean): Promise<SaveAllResult> {
   const before = useIDEStore.getState();
   const modifiedIds = [...before.loadedFiles].filter(([, file]) => file.isModified).map(([id]) => id);
-  const configModified = before.projectConfigDirty;
+  const configModified = settings && before.projectConfigDirty;
   if (modifiedIds.length === 0 && !configModified) return { saved: 0, failed: [] };
 
   await before.saveAllFiles({ quiet: true });
@@ -49,7 +50,7 @@ async function saveStoreDocuments(): Promise<SaveAllResult> {
     if (file?.isModified) failed.push(file.path);
   }
   if (configModified) {
-    await after.saveProjectConfig();
+    await after.saveProjectConfig({ quiet: true });
     if (useIDEStore.getState().projectConfigDirty) failed.push('zplc.json');
   }
   return { saved: modifiedIds.length + (configModified ? 1 : 0) - failed.length, failed };

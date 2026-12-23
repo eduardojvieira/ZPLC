@@ -27,6 +27,19 @@ export function sceneFilePath(name: string): string {
   return `${SCENES_FOLDER}/${checkedName(name)}.scene.json`;
 }
 
+/** The two files of a scene saved as `name`, or of the project's own scene (null). */
+export const sceneFilePaths = (name: string | null): { scene: string; map: string } =>
+  name === null
+    ? { scene: 'scene.json', map: 'plant-map.json' }
+    : { scene: `${SCENES_FOLDER}/${name}.scene.json`, map: `${SCENES_FOLDER}/${name}.plant-map.json` };
+
+/** The scene a project path belongs to, and whether it is its plant map; undefined for any other file. */
+export function sceneOfPath(path: string): { name: string | null; map: boolean } | undefined {
+  if (path === 'scene.json' || path === 'plant-map.json') return { name: null, map: path === 'plant-map.json' };
+  const [, name, kind] = /^scenes\/([^/]+)\.(scene|plant-map)\.json$/.exec(path) ?? [];
+  return name === undefined ? undefined : { name, map: kind === 'plant-map' };
+}
+
 /**
  * What Studio last wrote itself to a project path, until the watcher reports it (AIX-012): a change whose text is the one
  * recorded here is Studio's own write, and raises no external-change notice. Every scene save records its root files here,

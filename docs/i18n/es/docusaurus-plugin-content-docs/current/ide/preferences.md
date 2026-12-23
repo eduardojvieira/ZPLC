@@ -29,7 +29,7 @@ Las preferencias son suyas, no de un proyecto: se aplican a todos los proyectos 
 | Salida detallada                                | Activada o desactivada                                         | Desactivada                                                                                             |
 | Buscar una versión más reciente al iniciar ZPLC | Activado o desactivado, y un botón **Buscar ahora**            | Desactivado                                                                                             |
 
-El autoguardado escribe los archivos modificados con el mismo guardado que **Guardar todo**, sin una línea en Salida por cada guardado. Un archivo que no se puede escribir sigue modificado y se informa. Junto con las copias de recuperación, un cierre inesperado cuesta como máximo lo escrito en los últimos segundos.
+El autoguardado escribe lo mismo que **Guardar todo** (los archivos modificados, las escenas, sus mapas de la planta y la configuración del proyecto), sin una línea en Salida por cada guardado. Un archivo que no se puede escribir sigue modificado y se informa. El autoguardado espera mientras ZPLC le pregunta por un archivo que cambió fuera, y le deja a usted la configuración que todavía no es válida y la de un proyecto cuya migración no ha aplicado. Junto con las copias de recuperación, un cierre inesperado cuesta como máximo lo escrito en los últimos segundos.
 
 La búsqueda de actualizaciones consulta las versiones de GitHub de este proyecto para obtener la última versión publicada e indica si es más reciente que la compilación en ejecución. No envía nada sobre usted, no descarga nada y no instala nada; la respuesta es una versión y un enlace. No se ejecuta nunca hasta que usted la activa o pulsa **Buscar ahora**.
 

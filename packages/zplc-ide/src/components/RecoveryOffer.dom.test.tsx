@@ -64,4 +64,10 @@ describe('the offer after a crash', () => {
     await dom.waitFor(() => expect(useIDEStore.getState().loadedFiles.get('file:Motor.st')?.content).toBe('two hours of work'));
     expect(entries.has('Motor.st')).toBe(true);
   });
+
+  it('offers a scene that was never saved, and drops a text file that is gone (R4-14)', async () => {
+    const { entries } = await afterCrash({ 'Motor.st': 'old' }, { 'scenes/New line.scene.json': '{"name":"New line"}', 'Gone.st': 'x' });
+    expect(dom.screen.getByRole('button', { name: dom.t('recovery.restoreLabel', { name: 'New line.scene.json' }) })).toBeTruthy();
+    expect([...entries.keys()]).toEqual(['scenes/New line.scene.json']);
+  });
 });

@@ -9,6 +9,9 @@ const { usePlantEdit } = await import('../plant/editSession');
 const { followExternalChange, resolveConflict, useExternalConflicts } = await import('./externalChangeWatch');
 const { offerPlantMapSave, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
+const { startRecoveryPersistence, flushRecovery } = await import('./recoveryPersistence');
+const { startAutosave } = await import('./autosave');
+const { autosaveDocuments, restoreUnsaved, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
 const { readFileSync } = await import('node:fs');
 const { join } = await import('node:path');
 
@@ -227,5 +230,124 @@ describe('a scene closed with Done and not saved, when its files change outside 
     await outside('plant-map.json', JSON.stringify(JSON.parse(mapText)));
     expect(questions()).toEqual([]);
     expect(unsaved()).toEqual(['project']);
+  });
+});
+
+describe('what a crash may take (R4-14)', () => {
+  const documents = { list: unsavedDocuments, watch: watchUnsavedDocuments };
+  /** The recovery copies of the main process, and the wiring the application starts. */
+  const recovery = () => {
+    const kept = new Map<string, string>();
+    const target = {
+      write: async (_root: string, path: string, content: string) => (kept.set(path, content), true),
+      discard: async (_root: string, path: string) => (kept.delete(path), true),
+    };
+    return { kept, stop: startRecoveryPersistence(useIDEStore, { target, rootIdOf: () => 'root', documents }) };
+  };
+  /** The next start: the same project, with nothing in memory. */
+  const crash = () => {
+    usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+    usePlantMapSave.setState({ offers: {} });
+    useIDEStore.setState({ projectConfig: structuredClone(CONFIG) as never, projectConfigDirty: false });
+  };
+  const bindFirst = (point: string) => usePlantEdit.getState().mapEditor!.bind(usePlantEdit.getState().editor!.signals()[0]!.name, point);
+  const firstPart = (text: string) => JSON.parse(text).parts[0].position as number[];
+
+  it('keeps the settings, the scenes and the bindings, gives them back as unsaved work, and lets them go once saved', async () => {
+    const { kept, stop } = recovery();
+    try {
+      useIDEStore.getState().updateProjectConfig({ name: 'An hour of settings' });
+      edit('file:second', true);
+      edit('project');
+      bindFirst('Main.Mine');
+      await flushRecovery();
+      expect([...kept.keys()].sort()).toEqual(['plant-map.json', 'scene.json', 'scenes/second.scene.json', 'zplc.json']);
+      const before = new Map(unsavedDocuments().map(({ path, content }) => [path, content]));
+
+      const copies = [...kept];
+      crash();
+      expect(unsavedDocuments()).toEqual([]);
+      for (const [path, content] of copies) expect(await restoreUnsaved(path, content)).toBe(true);
+      expect(new Map(unsavedDocuments().map(({ path, content }) => [path, content]))).toEqual(before);
+      expect(disk.get('scene.json')).toBe(sceneText); // nothing is written before the person saves
+      expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
+
+      expect((await saveAllDocuments()).failed).toEqual([]);
+      expect(firstPart(disk.get('scene.json')!)).not.toEqual(firstPart(sceneText));
+      expect(disk.get('plant-map.json')).toContain('Main.Mine');
+      expect(JSON.parse(disk.get('zplc.json')!).name).toBe('An hour of settings');
+      await flushRecovery();
+      expect([...kept.keys()]).toEqual([]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('gives back bindings made in the plant map editor, in any order with their scene', async () => {
+    const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+    await restoreUnsaved('plant-map.json', mine);
+    expect(Object.keys(usePlantMapSave.getState().offers)).toEqual(['project']);
+    const moved = JSON.stringify({ ...JSON.parse(sceneText), name: 'Moved' });
+    await restoreUnsaved('scene.json', moved);
+    expect(usePlantMapSave.getState().offers).toEqual({});
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(disk.get('plant-map.json')).toContain('Main.Mine');
+    expect(JSON.parse(disk.get('scene.json')!).name).toBe('Moved');
+  });
+
+  it('keeps a scene that was never saved, under the name Save gives it', async () => {
+    edit('empty', true);
+    const [scene, map] = unsavedDocuments();
+    expect([scene?.path, map?.path]).toEqual(['scenes/Belt to sensor.scene.json', 'scenes/Belt to sensor.plant-map.json']);
+    crash();
+    expect(await restoreUnsaved(scene!.path, scene!.content)).toBe(true);
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(disk.has('scenes/Belt to sensor.scene.json')).toBe(true);
+  });
+
+  it('autosave writes them too, but not settings half typed, a migration nobody accepted, or a file with an open question', async () => {
+    const timers: Array<() => void> = [];
+    const saver = startAutosave(useIDEStore, {
+      seconds: () => 5,
+      save: autosaveDocuments,
+      documents: { modified: () => useIDEStore.getState().hasUnsavedChanges(), watch: watchUnsavedDocuments },
+      schedule: (run) => timers.push(run) as unknown as ReturnType<typeof setTimeout>,
+      cancel: () => void timers.splice(0),
+    });
+    const elapse = async () => {
+      for (const run of timers.splice(0)) run();
+      await Bun.sleep(5);
+    };
+    try {
+      edit('project', true);
+      expect(timers.length).toBeGreaterThan(0);
+      useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+      await elapse();
+      expect(firstPart(disk.get('scene.json')!)).not.toEqual(firstPart(sceneText));
+      expect(JSON.parse(disk.get('zplc.json')!).name).toBe('Mine');
+      expect(output()).toEqual([]);
+
+      const saved = disk.get('zplc.json');
+      useIDEStore.setState({ projectMigrationPreview: { sourceSchemaVersion: 1, targetSchemaVersion: 2, changes: [] } });
+      useIDEStore.getState().updateProjectConfig({ name: 'Not migrated' });
+      await elapse();
+      expect(disk.get('zplc.json')).toBe(saved);
+      useIDEStore.setState({ projectMigrationPreview: null });
+      useIDEStore.getState().updateProjectConfig({ tasks: 'half' as never });
+      await elapse();
+      expect(disk.get('zplc.json')).toBe(saved);
+      expect(output()).toEqual([]);
+
+      useIDEStore.getState().updateFileContent(MAIN, 'mine');
+      await outside('src/main.st', 'theirs');
+      await elapse();
+      expect(disk.get('src/main.st')).toBe('theirs');
+      resolveConflict('src/main.st', 'mine');
+      await elapse();
+      expect(disk.get('src/main.st')).toBe('mine');
+    } finally {
+      saver.stop();
+      useIDEStore.setState({ projectMigrationPreview: null });
+    }
   });
 });
