@@ -1,6 +1,6 @@
 {
   "conveyor-sorting-sfc": {
-    "sha256": "0cb610ab3f754cf939fe1b80356d9629134beeed93a2900b1996000d596562d0",
+    "sha256": "85fd61eace2bfa1298ab5dbd1e9695e47b55985d905058e4804c6bd51a3ded86",
     "starter": "sfc_conveyor_sorting_starter",
     "solution": "sfc_conveyor_sorting"
   },
