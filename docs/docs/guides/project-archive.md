@@ -58,5 +58,5 @@ Nothing from a refused archive is written.
 
 ## See also
 
-- [ZPLC workbench](../ide/features.md#project-archives): the full description.
+- [Projects, files and libraries](../ide/projects.md#project-archives): the full description.
 - [Migrate a version 1 project](../ide/migration-v1-to-v2.md): what the import shows for an old project.

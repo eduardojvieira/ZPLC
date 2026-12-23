@@ -152,7 +152,7 @@ const config = {
           // Plain links with their own patterns: a `doc` item counts as active on every page of its sidebar, and every page
           // shares one sidebar, so all three would be marked.
           {
-            to: '/docs/getting-started',
+            to: '/docs/',
             label: 'Docs',
             position: 'left',
             activeBaseRegex: '/docs/(?!learn|release-notes)',

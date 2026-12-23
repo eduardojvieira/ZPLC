@@ -1,6 +1,6 @@
 ---
 title: 'Sensores de clasificación y piezas desviadoras'
-sidebar_label: 'Clasificar y desviar'
+sidebar_label: 'Cómo funciona la clasificación'
 description: 'Cómo distingue la planta unas piezas de otras y las envía a destinos distintos: propiedades de la pieza, clases y umbrales, los sensores de clasificación, las piezas desviadoras y la calificación de un retirador.'
 tags: [plant, reference]
 ---
