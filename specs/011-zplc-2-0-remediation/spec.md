@@ -1169,6 +1169,7 @@ Documentation written for controls engineers that takes a newcomer from nothing 
 | `LREAL` | Broken: 32-bit arithmetic on 64-bit storage | Works | CMP-015 |
 | `TIME` | Partial: one unit per literal; wraps at 24.8 days | Works | CMP-017 |
 | `DATE`, `TOD`, `DT` | Ignored beyond storage | Works: literals, assignment, comparison, plus and minus `TIME` | CMP-017 |
+| `DATE` minus `DATE` | Broken: builds, and one day gives 86400 ms | Decision D-04 (2.x recommended); rejected with a message; candidate for 2.2 (owner, 2026-12-23) | CMP-017 |
 | `LTIME`, `LDATE`, `LTOD`, `LDT` | Missing | Decision D-04 (2.x recommended); rejected with a message | CMP-003 |
 | `CHAR`, `WCHAR` | Missing; `CHAR` accepted with size 0 | Decision D-04 (2.x recommended); rejected with a message | CMP-003 |
 | `STRING`, `STRING[n]` | Broken for variables; `[n]` missing | Works | CMP-021 |

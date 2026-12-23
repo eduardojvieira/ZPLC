@@ -252,10 +252,12 @@ export const ERROR_CODE_TABLE = {
         summary: {
             en:
                 'A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an ' +
-                'initial value.',
+                'initial value. A `DATE` in a sum or a difference, or mixed with a `TIME`, a `TOD` or a `DT`, is one: use ' +
+                '`DATE_AND_TIME` (`DT`) for date arithmetic.',
             es:
                 'Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor ' +
-                'inicial.',
+                'inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: use ' +
+                '`DATE_AND_TIME` (`DT`) para la aritmética de fechas.',
         },
     },
     NARROWING_NOT_ALLOWED: {
@@ -378,10 +380,12 @@ export const ERROR_CODE_TABLE = {
         summary: {
             en:
                 'A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits ' +
-                'are defined, or a WSTRING).',
+                'are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to ' +
+                'multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first.',
             es:
                 'A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se ' +
-                'definen 32 bits, o un WSTRING).',
+                'definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad ' +
+                'entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor.',
         },
     },
 

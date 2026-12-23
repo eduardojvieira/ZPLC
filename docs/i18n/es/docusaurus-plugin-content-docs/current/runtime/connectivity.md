@@ -36,7 +36,7 @@ Dos cosas deciden qué protocolos puede usar en una placa: sus interfaces y lo q
 
 ZPLC muestra los ajustes de Modbus y de MQTT para todas las placas, también para una cuya imagen no los incluye, así que revise la tabla antes de definirlos.
 
-Modbus RTU necesita un puerto que el devicetree de la placa marque como `zephyr,modbus-serial`; para agregarlo a otra placa, compile el firmware con su propio overlay ([Portar ZPLC a una placa nueva](../guides/port-to-a-board.md)). La imagen de la Arduino Opta no tiene controlador de Wi-Fi, aunque [Placas](../reference/boards.md) la clasifica como Wi-Fi y ZPLC le muestra los ajustes de Wi-Fi: use su puerto Ethernet. Un bloque de un protocolo que la imagen no incluye responde un error en su `STATUS` ([Códigos de estado](./communication-function-blocks.md#códigos-de-estado)).
+Modbus RTU necesita un puerto que el devicetree de la placa marque como `zephyr,modbus-serial`; para agregarlo a otra placa, compile el firmware con su propio overlay ([Portar ZPLC a una placa nueva](../guides/port-to-a-board.md)). La imagen de la Arduino Opta no tiene controlador de Wi-Fi, así que ZPLC muestra sus ajustes de Ethernet: use su puerto Ethernet. Un bloque de un protocolo que la imagen no incluye responde un error en su `STATUS` ([Códigos de estado](./communication-function-blocks.md#códigos-de-estado)).
 
 ## Configúrela
 
