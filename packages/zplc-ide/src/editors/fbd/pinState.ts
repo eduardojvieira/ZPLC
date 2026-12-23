@@ -3,12 +3,32 @@
  * variable or the poll could not read it. An input pin shows what is wired to it.
  */
 
+import { parseTimeLiteral } from '@zplc/compiler';
 import type { FBDBlock, FBDConnection } from '../../models/fbd';
 import { blockElement } from '../../models/sourceElements';
 import type { ElementState, Reading, SignalFlags } from '../../monitoring/elementStates';
 
 /** The pin of a variable block that stands for the variable: the output of a block that is read, the input of one that is written. */
 const variablePin = (state: ElementState): string => ('OUT' in state.pins ? 'OUT' : 'IN');
+
+/**
+ * What a constant block holds, as the program would hold it (R4-07): the file may write it as text, `T#500ms`, `10` or `TRUE`. Text that
+ * is none of these is shown as it is written.
+ */
+function constantReading({ value, dataType }: FBDBlock): Reading {
+  if (typeof value !== 'string') return value as Reading;
+  const text = value.trim();
+  const type = dataType?.toUpperCase();
+  if (/^(TRUE|FALSE)$/i.test(text) && type !== 'STRING') return text.toUpperCase() === 'TRUE';
+  if (type === 'TIME' || /^(T|TIME)#/i.test(text)) {
+    try {
+      return parseTimeLiteral(text);
+    } catch {
+      return value;
+    }
+  }
+  return type !== 'STRING' && text !== '' && !Number.isNaN(Number(text)) ? Number(text) : value;
+}
 
 /** The value of each pin of each block online, by block id: its outputs, and its inputs as what is wired to them. */
 export function pinValuesOf(
@@ -18,7 +38,7 @@ export function pinValuesOf(
 ): Map<string, Record<string, Reading>> {
   const outputs = (blockId: string): Record<string, Reading> => states.get(blockElement(blockId))?.pins ?? {};
   const constants = new Map(
-    blocks.filter((block) => block.type === 'constant').map((block) => [block.id, block.value as Reading] as const),
+    blocks.filter((block) => block.type === 'constant').map((block) => [block.id, constantReading(block)] as const),
   );
   const sourceValue = (connection: FBDConnection): Reading =>
     constants.has(connection.from.block) ? constants.get(connection.from.block) : outputs(connection.from.block)[connection.from.port];

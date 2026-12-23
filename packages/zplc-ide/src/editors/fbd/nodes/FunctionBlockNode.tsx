@@ -46,8 +46,8 @@ function formatLiveValue(value: unknown, type: string): string {
   if (type === 'BOOL') {
     return value ? 'TRUE' : 'FALSE';
   }
-  if (type === 'TIME') {
-    const ms = typeof value === 'number' ? value : 0;
+  if (type === 'TIME' && typeof value === 'number') {
+    const ms = value;
     if (ms >= 60000) {
       const mins = Math.floor(ms / 60000);
       const secs = ((ms % 60000) / 1000).toFixed(1);
