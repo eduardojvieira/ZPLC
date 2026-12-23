@@ -32,7 +32,8 @@ IF Start THEN
     Active := TRUE;
 END_IF;
 
-(* each feeder is loaded with three boxes, the next one once the previous has left the blade *)
+(* each feeder is loaded with three boxes, the next one once the previous has
+   left the blade *)
 GoneA(CLK := WaitA);
 GoneB(CLK := WaitB);
 EmitA := (Start OR GoneA.Q) AND Active AND NOT LoadedA.Q;
@@ -40,7 +41,8 @@ EmitB := (Start OR GoneB.Q) AND Active AND NOT LoadedB.Q;
 LoadedA(CU := GoneA.Q, R := FALSE, PV := 3);
 LoadedB(CU := GoneB.Q, R := FALSE, PV := 3);
 
-(* arbitration: one grant at a time, line A first; a grant ends when its box has left the merge zone *)
+(* arbitration: one grant at a time, line A first; a grant ends when its box has
+   left the merge zone *)
 ZoneGone(CLK := Zone);
 IF Active AND NOT GrantA AND NOT GrantB AND NOT Zone THEN
     IF WaitA THEN

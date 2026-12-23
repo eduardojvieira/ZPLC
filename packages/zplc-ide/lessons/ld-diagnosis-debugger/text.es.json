@@ -4,8 +4,8 @@
   "summary": "Encuentre por qué un motor no se detiene observando sus variables, deteniendo el programa en un peldaño, forzando una entrada en simulación y leyendo la traza; luego corrija el peldaño y libere todos los forzados.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y forzar un valor o detenerse en un punto de interrupción son acciones que usted hace en el simulador, no en una máquina real.",
   "objectives": [
-    "Usar la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.",
-    "Corregir el peldaño para que el paro y la sobrecarga detengan el motor, y liberar todos los forzados antes de comprobar."
+    "Use la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.",
+    "Corrija el peldaño para que el paro y la sobrecarga detengan el motor, y libere todos los forzados antes de comprobar."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección. Libere antes todos los forzados: un valor forzado permanece en el simulador hasta que se libera, y {{ui:learn.check}} juzga el programa, no sus forzados. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
-      "checkpoint": "El escenario se llama MotorDiag y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el motor se detenga con el paro y con la sobrecarga, que no vuelva a arrancar solo y que Alarm siga a la sobrecarga."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El peldaño 1 debe leerse así: StartPB en paralelo con un contacto de Motor, luego StopOK, luego OverloadOK y luego la bobina Motor. Mueva StopOK a la derecha de la rama para que quede en serie con los dos caminos."
+      "text": "La energía puede llegar a la bobina por dos caminos: el pulsador de arranque y la autorretención. Un contacto que está en un camino no puede cortar el otro. OverloadOK sí detiene el motor: compare el lugar donde está con el lugar de StopOK."
     }
   ],
   "faultCases": ["Pulsar el paro a los {{t:60}} ms deja Motor en ON a los {{t:80}} ms: el motor no se detiene."]

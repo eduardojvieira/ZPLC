@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex';
 import { courseCounts, courseOrder } from '../../packages/zplc-ide/src/learn/course';
-import { lessonCheck } from '../../packages/zplc-ide/src/learn/lessonCheck';
+import { GRADE_LIMIT_MS, lessonCheck } from '../../packages/zplc-ide/src/learn/lessonCheck';
 import { canonicalJson, type LessonIndex, type LessonIndexEntry } from '../../packages/zplc-ide/src/learn/lessonPackage';
 import { alternativePairs } from '../../packages/zplc-ide/src/learn/lessonSiblings';
 import { scenarioHash } from '../../packages/zplc-ide/src/learn/lessonPackageFiles';
@@ -28,7 +28,6 @@ import { parseScene } from '../../packages/zplc-ide/src/plant/core/scene';
 const IDE = resolve(import.meta.dir, '../../packages/zplc-ide');
 export const SCENES_DIRECTORY = join(IDE, 'plant-scenes');
 export const PROJECTS_DIRECTORY = join(IDE, 'projects');
-export const GRADE_LIMIT_MS = 60_000;
 
 /**
  * The ten 2.0 plant lessons as they were at a2c80b32 (CRS-010). The pins are data in `plant-lesson-pins.json`, so lesson ids keep

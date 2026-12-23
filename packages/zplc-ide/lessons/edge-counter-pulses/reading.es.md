@@ -136,4 +136,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial escribe FALSE en CountReached y no tiene contador. Usted declarará un contador propio y hará que CountReached pase a ON en el tercer flanco ascendente de PulseInput, a los {{t:50}} ms, y pase a OFF cuando se pulsa Reset a los {{t:70}} ms. Después pulse {{ui:learn.check}}.
+Con el proyecto inicial CountReached queda en OFF, lleguen los pulsos que lleguen. Usted declarará un contador propio y hará que CountReached pase a ON en el tercer flanco ascendente de PulseInput, a los {{t:50}} ms, y pase a OFF cuando se pulsa Reset a los {{t:70}} ms. Después pulse {{ui:learn.check}}.

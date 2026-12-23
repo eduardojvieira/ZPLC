@@ -88,4 +88,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama inicial conecta Button directamente a Light y Sensor directamente a Confirmed. Usted hará que Light siga encendida después de soltar Button, y que Confirmed ignore el pulso breve de Sensor que empieza a los {{t:100}} ms pero le crea a Sensor cuando se mantiene en ON desde los {{t:500}} ms. Después pulse {{ui:learn.check}}.
+En el diagrama inicial Light se apaga con el pulsador, y Confirmed le cree a cualquier señal del sensor. Usted hará que Light siga encendida después de soltar Button, y que Confirmed ignore el pulso breve de Sensor que empieza a los {{t:100}} ms pero le crea a Sensor cuando se mantiene en ON desde los {{t:500}} ms. Después pulse {{ui:learn.check}}.

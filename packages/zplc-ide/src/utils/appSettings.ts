@@ -21,7 +21,7 @@ export const AUTOSAVE_CHOICES = [0, 5, 15, 30, 60] as const;
 /** Whether Run and Build save a modified project first (`always`, the 2.0 behaviour) or ask (FLW-006). */
 export const SAVE_BEFORE_RUN_CHOICES = ['always', 'ask'] as const;
 
-/** The 3D plant's quality (VIS-005, PLS-012): `auto` picks a level from the graphics at first run. */
+/** The 3D plant's quality (VIS-005, PLS-012): `auto` measures the machine (PL-01). */
 export const PLANT_QUALITY_CHOICES = ['auto', 'low', 'medium', 'high'] as const;
 
 /** The two levels of Output (MSG-005): `normal` is one line per step, `detailed` is everything 2.0 wrote. */

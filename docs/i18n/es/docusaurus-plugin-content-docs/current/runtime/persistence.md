@@ -73,13 +73,14 @@ Todo lo que sigue es evidencia de host, de simulador y de compilación. No se mi
 
 ### Qué se guarda y cuándo
 
-| Momento                                      | Qué ocurre                                                                                                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Carga de programa y restauración al arrancar | La región se restaura desde los registros guardados antes del primer ciclo, o se inicializa en cero cuando ningún registro coincide. El estado dice cuál. |
-| `STOP` (ordenado)                            | La región se guarda con los valores del último ciclo completo. Una parada de un runtime con falla no guarda nada.                                         |
-| Mientras corre                               | La región se guarda como máximo una vez por intervalo, en un límite de ciclo, y solo si cambió desde el último registro guardado.                         |
-| Apagado limpio del runtime de host           | Se guarda como un `STOP`.                                                                                                                                 |
-| Reinicio (`execution.reset`)                 | Un reinicio en frío: la región se inicializa y esa región inicializada se guarda, de modo que los valores anteriores no vuelven.                          |
+| Momento                                        | Qué ocurre                                                                                                                                                                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Carga de programa y restauración al arrancar   | La región se restaura desde los registros guardados antes del primer ciclo, o se inicializa en cero cuando ningún registro coincide. El estado dice cuál.                                                                                                  |
+| `STOP` (ordenado)                              | La región se guarda con los valores del último ciclo completo. Una parada de un runtime con falla no guarda nada.                                                                                                                                          |
+| Mientras corre                                 | La región se guarda como máximo una vez por intervalo, en un límite de ciclo, y solo si cambió desde el último registro guardado.                                                                                                                          |
+| Apagado limpio del runtime de host             | Se guarda como un `STOP`.                                                                                                                                                                                                                                  |
+| Reiniciar en la simulación (`execution.reset`) | Un reinicio en frío: la región se inicializa y esa región inicializada se guarda, de modo que los valores anteriores no vuelven.                                                                                                                           |
+| Reiniciar en una placa (`zplc reset`)          | El programa se detiene, lo que guarda la región, y el programa guardado se carga de nuevo, lo que la restaura: los valores se conservan. Después de una falla no se guarda nada, y vuelve el último registro. Leído en el código del firmware, sin prueba. |
 
 En el firmware un guardado periódico corre en su propia cola de trabajo, fuera del ciclo, y mantiene el cerrojo de memoria solo durante la copia de la región, nunca durante la escritura al almacenamiento. En el host corre en el bucle principal entre dos ciclos. Un corte de energía entre dos guardados pierde los cambios desde el último registro; esa es la razón del intervalo, que el presupuesto de flash de abajo acota desde el otro lado.
 
@@ -114,7 +115,7 @@ La restauración toma el registro válido con la secuencia más alta cuya identi
 | `layout_mismatch`   | El mismo programa, pero otro tamaño de región, dirección o disposición del runtime.                                                |
 | `corrupt`           | Existen registros y ninguno pasa las comprobaciones de formato y de suma de verificación.                                          |
 | `io_error`          | El backend de almacenamiento falló en ambas ranuras. Los guardados se rechazan hasta que una restauración lea de nuevo el backend. |
-| `reset`             | Una orden de reinicio inicializó la región.                                                                                        |
+| `reset`             | Un reinicio en la simulación inicializó la región. En una placa, reiniciar da `restored`.                                          |
 | `not_restored`      | No hay programa cargado.                                                                                                           |
 
 El estado del runtime nativo lleva esto junto a los campos existentes:
@@ -147,15 +148,15 @@ Guardados que aguanta la flash = ciclos de borrado x bytes de desgaste / bytes p
 
 Todos los números de abajo son estimaciones de ingeniería a partir de la clase de hoja de datos de la pieza y de la disposición de las particiones del archivo de la placa. Ninguna placa se midió.
 
-| Placa                            | Partición de almacenamiento                                                                 | RETAIN     | Ciclos nominales | Bytes de desgaste | Intervalo | Vida estimada en el peor caso |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ---------------- | ----------------- | --------- | ----------------------------- |
-| Raspberry Pi Pico (RP2040)       | 128 KB de la NOR QSPI de la placa, 32 sectores de 4 KB                                      | 4 KB       | 100.000          | 67.000            | 300 s     | 14,3 años                     |
-| Arduino GIGA R1 (STM32H747 M7)   | `zplc_nvs_partition`: 7 MB de la NOR QSPI externa, sectores de 4 KB supuestos               | 4 KB       | 100.000          | 7.300.000         | 60 s      | más de 100 años               |
-| Arduino Opta WiFi (STM32H747 M7) | `zplc_nvs_partition`: 7 MB de la NOR QSPI externa, sectores de 4 KB supuestos               | 4 KB       | 100.000          | 7.300.000         | 60 s      | más de 100 años               |
-| STM32F746G Discovery             | `zplc_nvs_partition`: 15 MB de la NOR QSPI externa, subsectores de 4 KB supuestos           | 4 KB       | 100.000          | 15.700.000        | 60 s      | más de 100 años               |
-| ESP32-S3-DevKitC-1 (N8R8)        | `zplc_nvs_partition`: 192 KB de la NOR SPI del módulo a partir de 4 MB, 48 sectores de 4 KB | 1 KB       | 100.000          | 184.000           | 60 s      | 29,5 años                     |
-| STM32 Nucleo-H743ZI              | `zplc_nvs_partition`: 384 KB de la flash interna, 3 sectores de 128 KB, en ZMS              | 4 KB       | 10.000           | 253.000           | 600 s     | 10,8 años                     |
-| Una placa sin números            | cualquiera                                                                                  | cualquiera | 10.000           | 40.000            | 3600 s    | 10,3 años para 4 KB           |
+| Placa                                              | Partición de almacenamiento                                                                 | RETAIN     | Ciclos nominales | Bytes de desgaste | Intervalo | Vida estimada en el peor caso |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ---------------- | ----------------- | --------- | ----------------------------- |
+| Raspberry Pi Pico y Waveshare RP2040-Zero (RP2040) | 128 KB de la NOR QSPI de la placa, 32 sectores de 4 KB                                      | 4 KB       | 100.000          | 67.000            | 300 s     | 14,3 años                     |
+| Arduino GIGA R1 (STM32H747 M7)                     | `zplc_nvs_partition`: 7 MB de la NOR QSPI externa, sectores de 4 KB supuestos               | 4 KB       | 100.000          | 7.300.000         | 60 s      | más de 100 años               |
+| Arduino Opta WiFi (STM32H747 M7)                   | `zplc_nvs_partition`: 7 MB de la NOR QSPI externa, sectores de 4 KB supuestos               | 4 KB       | 100.000          | 7.300.000         | 60 s      | más de 100 años               |
+| STM32F746G Discovery                               | `zplc_nvs_partition`: 15 MB de la NOR QSPI externa, subsectores de 4 KB supuestos           | 4 KB       | 100.000          | 15.700.000        | 60 s      | más de 100 años               |
+| ESP32-S3-DevKitC-1 (N8R8)                          | `zplc_nvs_partition`: 192 KB de la NOR SPI del módulo a partir de 4 MB, 48 sectores de 4 KB | 1 KB       | 100.000          | 184.000           | 60 s      | 29,5 años                     |
+| STM32 Nucleo-H743ZI                                | `zplc_nvs_partition`: 384 KB de la flash interna, 3 sectores de 128 KB, en ZMS              | 4 KB       | 10.000           | 253.000           | 600 s     | 10,8 años                     |
+| Una placa sin números                              | cualquiera                                                                                  | cualquiera | 10.000           | 40.000            | 3600 s    | 10,3 años para 4 KB           |
 
 Lea dos veces la fila de la Pico: a 30 segundos, el valor por defecto del host, la misma placa agotaría su almacenamiento en unos 1,4 años. El intervalo es un mínimo, pues una región que no cambia nunca se escribe, de modo que un programa cuyos valores retenidos cambian poco desgasta la flash mucho menos de lo que dice esta tabla.
 

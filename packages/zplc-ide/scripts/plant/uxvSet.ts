@@ -133,10 +133,13 @@ export function sceneHold(file: Buffer): { held: boolean; margin: number; box: {
   return { held: margin >= EDGE, margin, box };
 }
 
-/** What a run records of a frame for UXV-004: `measures.scene`, and the defect when the scene is not held whole. */
+/**
+ * What a run records of a frame for UXV-004: `measures.scene`, and the defect when the scene is not held whole. It throws for a frame of
+ * floor only: a shipped scene always has something to draw, so an empty frame is a render that failed.
+ */
 function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
   const hold = sceneHold(file);
-  if (!hold) return { scene: 'empty', defects: [] };
+  if (!hold) throw new Error('the frame is uniform: nothing was drawn');
   const scene = `${hold.held ? 'held' : 'not held'}, smallest margin ${hold.margin} px`;
   const { l, r, t, b } = hold.box;
   const detail = `the scene is not held whole: margins left ${l}, right ${r}, top ${t}, bottom ${b} px (under ${EDGE} is cut)`;
@@ -144,8 +147,8 @@ function sceneMeasure(file: Buffer): { scene: string; defects: Defect[] } {
 }
 
 /**
- * Draws every shot with `shoot` (a PNG data URL back), or only those `only` keeps; a shot that throws is recorded as not reached and
- * the run goes on.
+ * Draws every shot with `shoot` (a PNG data URL back), or only those `only` keeps; a shot that throws or that draws nothing is recorded
+ * as not reached and the run goes on.
  */
 export async function runUxvSet(
   scenes: readonly string[],
@@ -160,9 +163,12 @@ export async function runUxvSet(
   const captures: CaptureRecord[] = [];
   const failed: Array<{ surface: string; reason: string }> = [];
   for (const { name, scene, condition, spec } of shots) {
-    let png: string;
+    let file: Buffer;
+    let measured: ReturnType<typeof sceneMeasure>;
     try {
-      png = await shoot(spec);
+      const png = await shoot(spec);
+      file = Buffer.from(png.slice(png.indexOf(',') + 1), 'base64');
+      measured = sceneMeasure(file);
     } catch (error) {
       failed.push({
         surface: `plant3d.${scene}`,
@@ -173,9 +179,7 @@ export async function runUxvSet(
       log(`  failed: ${name}`);
       continue;
     }
-    const file = Buffer.from(png.slice(png.indexOf(',') + 1), 'base64');
     writeFileSync(join(out, `${name}.png`), file);
-    const measured = sceneMeasure(file);
     log(`  ${name}.png`);
     captures.push({
       name,

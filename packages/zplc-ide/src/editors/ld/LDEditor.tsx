@@ -54,6 +54,7 @@ import {
   type LDSelection,
 } from './graphModel';
 import { useMonitor } from '../../monitoring/useMonitor';
+import { useBuiltRungs } from './useBuiltRungs';
 import { debugValuesOf } from './debugValues';
 import { announce } from '../../utils/announce';
 import { Button, Select, TextField, Textarea, Tooltip } from '../../ui';
@@ -475,6 +476,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   // Online values and power flow come from the debug map of the build of this file (LNG-006)
   const monitor = useMonitor();
+  const isBuilt = useBuiltRungs();
   // Breakpoints on rungs: execution stops at the first statement of the rung's code (LNG-004)
   const breakpoints = useElementBreakpoints();
 
@@ -997,7 +999,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                         onCursor={(row, col) => placeCursor({ rungId: rung.id, row, col })}
                         commentRequest={commentRequest.rungId === rung.id ? commentRequest.count : 0}
                         readOnly={readOnly}
-                        elementStates={monitor.active ? monitor.states : undefined}
+                        elementStates={monitor.active && isBuilt(rung) ? monitor.states : undefined}
+                        executing={monitor.executing}
                         debugValues={debugValues}
                         projectBlocks={projectBlocks}
                       />

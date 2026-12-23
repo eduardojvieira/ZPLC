@@ -76,9 +76,9 @@ Mantenga las direcciones de bit y las de palabra de un área en bytes distintos.
 
 ## 4. Asignarlas en el proyecto
 
-La misma ubicación se registra en `zplc.json` bajo `io`. En ZPLC, abra **Configuración del proyecto**. La sección **Mapeo de E/S** enumera los canales de la placa seleccionada con los nombres de pin impresos en ella, y cada fila ofrece solo los canales de esa placa, así que una fila no puede quedar donde la placa no tiene nada.
+La misma ubicación se registra en `zplc.json` bajo `io`. En ZPLC, elija **Mapeo de E/S** en la vista Proyecto (**Entradas** o **Salidas**), o ejecute **Abrir el mapeo de E/S** desde la paleta de comandos. Se abre como una pestaña del editor. Enumera los canales de la placa del proyecto con los nombres de pin impresos en ella, y cada fila ofrece solo los canales de esa placa, así que una fila no puede quedar donde la placa no tiene nada. Pulse **Guardar la configuración** para escribir las filas en `zplc.json`.
 
-![La sección I/O Mapping de la configuración del proyecto (interfaz en inglés)](/img/screens/guide-io-mapping.png)
+![La pestaña Mapeo de E/S, con los canales de la Raspberry Pi Pico y las filas del proyecto (interfaz en inglés)](/img/screens/guide-io-mapping.png)
 
 ```json zplc-fragment board=rpi_pico
 {

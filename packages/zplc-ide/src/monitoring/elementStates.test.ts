@@ -65,6 +65,18 @@ describe('the states of elements from monitor entries (LNG-006)', () => {
     expect(states.get('transition:t1')).toMatchObject({ condition: false, fired: false });
   });
 
+  it('says what an element passes by itself, whatever power reaches it', () => {
+    const a: PowerExpr = { op: 'var', variable: 'A' };
+    const passes = (out: PowerExpr, values: Record<string, boolean>) =>
+      readElementStates([{ element: 'rung:r1/cell:0,1', role: 'power', in: a, out }], reads(values)).get('rung:r1/cell:0,1')!.passes;
+    const closed: PowerExpr = { op: 'and', terms: [a, { op: 'var', variable: 'B', not: true }] };
+    expect(passes(closed, { A: false, B: false })).toBe(true);
+    expect(passes(closed, { A: true, B: true })).toBe(false);
+    expect(passes(closed, { A: true })).toBeUndefined();
+    expect(passes({ op: 'var', variable: 'T1.Q' }, { A: false, 'T1.Q': true })).toBe(true);
+    expect(passes({ op: 'true' }, {})).toBeUndefined();
+  });
+
   it('shows what was not read as unavailable, never as FALSE', () => {
     const states = readElementStates(entries, reads({}));
     expect(states.get('rung:r1/cell:0,0')!.power).toBe(true);

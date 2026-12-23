@@ -27,8 +27,8 @@ Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a l
 
 ## Objetivos
 
-- Decidir una ruta a partir del resultado de un sensor cuando la pieza está quieta.
-- Ejecutar un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted.
+- Decida una ruta a partir del resultado de un sensor cuando la pieza está quieta.
+- Ejecute un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted.
 
 ## Etapas
 

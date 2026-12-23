@@ -4,8 +4,8 @@
   "summary": "Convierta la descripción escrita de una pequeña estación de empaque en un programa en escalera con una autorretención, un paro y un paro de emergencia cableados normalmente cerrados, un contador, un temporizador y una falla retenida, y compruébelo con un escenario que también verifica lo que no debe ocurrir.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de una función de seguridad, la temporización de sensores ni el comportamiento de ninguna máquina real.",
   "objectives": [
-    "Convertir cinco requisitos escritos en un programa en escalera, planificando las entradas, las salidas, los pasos y las pruebas antes de dibujar.",
-    "Leer un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y usar sus aserciones fallidas para encontrar el requisito que omitió."
+    "Convierta cinco requisitos escritos en un programa en escalera y planifique las entradas, las salidas, los pasos y las pruebas antes de dibujar.",
+    "Lea un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que omitió."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación, como en la lección anterior.",
-      "checkpoint": "El escenario se llama PackStation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, la lámpara del lote y la falla después de los arranques, las paradas, el lote lleno, el sensor bloqueado y los resets del escenario, y que la cinta nunca funcione con una falla."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Tome primero el lote lleno y luego el sensor bloqueado, y ponga los peldaños nuevos encima del peldaño de la cinta del proyecto inicial, de modo que el peldaño de la cinta sea el último: lee Fault y BatchFull, que los otros peldaños escriben en el mismo ciclo de escaneo. Peldaño 1: Part, luego un bloque CTU Count con CU conectado, R en Reset y PV en 3, luego la bobina BatchFull. Peldaño 2: Part, luego un bloque TON Stuck con PT en T#80ms, luego una bobina SET sobre Fault. Peldaño 3: Reset en serie con un contacto normalmente cerrado de Part, luego una bobina RESET sobre Fault. Peldaño de la cinta: Start en paralelo con Belt, luego StopOK, EStopOK, un Fault normalmente cerrado y un BatchFull normalmente cerrado, luego la bobina Belt."
+      "text": "Deje al final el peldaño de la cinta: debe leer lo que hallaron los otros en el mismo ciclo. El lote necesita un contador y el sensor bloqueado un temporizador, cada uno en su peldaño. Fault debe durar más que la señal que la causó, y su borrado tiene una condición más que el pulsador. En la cinta, cada motivo de parada es un contacto más en serie."
     }
   ],
   "faultCases": [

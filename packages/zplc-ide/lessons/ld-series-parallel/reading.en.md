@@ -92,4 +92,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program has a run lamp that needs two conditions together, already drawn, and a horn rung that reads only the door, so the horn stays silent when the machine overheats. You will make the horn sound when the door is open, when the machine overheats, or both. Then you will press {{ui:learn.check}}, and ZPLC will run the combinations of the truth table, one at each step.
+The starting program has a run lamp that needs two conditions together, already drawn, and a horn that stays silent when the machine overheats. You will make the horn sound when the door is open, when the machine overheats, or both. Then you will press {{ui:learn.check}}, and ZPLC will run the combinations of the truth table, one at each step.

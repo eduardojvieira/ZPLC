@@ -4,8 +4,8 @@
   "summary": "Mantenga el nivel de un tanque en una consigna con PID_Compact, consérvelo cuando se abra el vaciado y ajuste las ganancias a partir de lo que hace el nivel.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. Comprueba hacia dónde va el nivel, no los valores de las ganancias: varios ajustes pasan. No dice nada sobre un tanque o una válvula reales, sus tiempos ni su seguridad.",
   "objectives": [
-    "Ejecutar un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida.",
-    "Ajustar las ganancias a partir de la respuesta del nivel y distinguir el efecto de los términos proporcional, integral y derivativo."
+    "Ejecute un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida.",
+    "Ajuste las ganancias a partir de la respuesta del nivel y distinga el efecto de los términos proporcional, integral y derivativo."
   ],
   "stages": [
     {
@@ -29,8 +29,8 @@
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.st con el tanque de la escena tank-level-control, sube la consigna, abre el vaciado y baja la consigna, y comprueba {{assertions}} aserciones: el nivel dentro de la banda en dos ventanas, fuera de ella al final y sin derrame.",
-      "checkpoint": "El escenario se llama tank-pid y contiene {{assertions}} aserciones y las pasa todas."
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.st con el tanque simulado, sube la consigna, abre el vaciado y baja la consigna.",
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Pid(SP := SetM, PV := LevelM, KP := 800.0, KI := 10.0, KD := 150.0, DT := 0.01, OUT_MIN := 0.0, OUT_MAX := 100.0); FillCmd := Pid.OUT; es el ajuste de referencia. Con KP en 100.0 el vaciado deja el nivel por debajo de la banda, y con 400.0 ya se mantiene: un KP grande mantiene el nivel frente al vaciado, KI quita despacio el desvío y KD evita que el término integral haga que el nivel se pase. Luego DrainCmd := INT_TO_REAL(DrainRaw) / 10.0; LevelShown := LevelM; Green := ABS(SetM - LevelM) <= 0.05 * SetM;"
+      "text": "Llame a Pid en cada ciclo de escaneo con la consigna, el nivel y los límites de la entrada, 0 y 100, y copie su salida a FillCmd. Luego ajuste una ganancia a la vez. Con KP en 100.0 el nivel queda por debajo de la banda al abrirse el vaciado, y con 400.0 ya se mantiene. Un KI pequeño quita lo que falta, y KD evita que se pase. DT es el tiempo de un ciclo, en segundos."
     }
   ],
   "faultCases": ["El código inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío."]

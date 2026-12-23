@@ -65,6 +65,8 @@ Two habits keep numeric sequences readable and reliable:
 - **Name every coordinate in `VAR CONSTANT`:** writing `MarkPos` and `ParkPos` instead of bare numbers makes each state easy to read and keeps every comparison consistent.
 - **Change the setpoint once when entering the move state:** write the new setpoint in the transition that enters a move state, then let that state wait for the tolerance flag before advancing to the next state.
 
+A station that feeds itself also has to know when a part has been taken away. `F_TRIG`, from the lesson Load and unload three boxes, gives one scan of TRUE when a sensor signal ends.
+
 ## Worked example
 
 A linear shuttle carries a work-piece along a single rail between a park position (`10.0` cm) and a stamping head (`65.0` cm). A press of `CmdStart` sends the shuttle to the stamping head, triggers `StampCmd` until the head reports `MarkDone`, and then returns the shuttle to park. The move is considered done when `RailPos` is within `0.5` cm of `RailSet`. `RailSet` starts at the park position, so a shuttle that is parked at power-up stays where it is.

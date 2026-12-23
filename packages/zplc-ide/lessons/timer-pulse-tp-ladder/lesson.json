@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "timer-pulse-tp-ladder",
-  "version": 2,
+  "version": 3,
   "order": 44,
   "module": 3,
   "level": "foundation",

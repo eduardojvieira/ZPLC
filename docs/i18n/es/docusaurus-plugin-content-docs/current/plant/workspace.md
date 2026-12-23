@@ -18,7 +18,7 @@ Elija **Planta** en la barra de actividades, o ejecute **Mostrar la barra latera
 - **Ninguna planta abierta.** La vista dice "No hay ninguna planta abierta" y ofrece **Añadir una planta**, que abre el documento de la planta.
 - **Una planta abierta.** La vista nombra la escena ("Escena:" y su nombre) y tiene la lista **Escena**: **Suelo vacío**, las escenas que trae ZPLC y las escenas de su proyecto. Mientras usted edita una escena, elegir otra se rechaza con "Termine primero de editar la escena".
 - **Las piezas.** Mientras se edita una escena, la vista contiene el catálogo y las piezas de la escena: **Filtrar piezas**, **Pieza que añadir**, **Añadir pieza**, y una fila para cada pieza con **Duplicar** y **Eliminar**. Mientras no se edita ninguna escena, dice "Edite la escena para añadir piezas del catálogo."
-- **Señales de la escena.** Una tabla con **Señal**, **Tipo**, **Dirección** (Orden o Sensor) y **Vínculo**. Un vínculo es una marca y palabras, nunca solo un color: "○ Sin enlazar", "● Enlazada a BeltToSensor.Run", o "⚠ Tipo distinto" con el tipo de la variable y el tipo de la señal.
+- **Señales de la escena.** Una tabla con dos columnas. **Señal** tiene el nombre y, debajo, el tipo y la dirección (Orden o Sensor); **Vínculo** tiene la variable. Un vínculo es una marca y palabras, nunca solo un color: "○ Sin enlazar", "● Enlazada a BeltToSensor.Run", o "⚠ Tipo distinto" con el tipo de la variable y el tipo de la señal.
 
 ## Añadir una planta a un proyecto
 
@@ -56,7 +56,9 @@ Cuatro comandos del menú **Edición**, también en la paleta de comandos, actú
 
 ## Entradas que establece la planta
 
-Mientras una planta corre con su programa, las entradas que mueven sus sensores pertenecen a la planta. En el [panel de E/S en vivo](../learn/faceplate.md) y en la tabla de observación, una entrada así dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." En el panel, sus controles quedan bloqueados hasta que usted la fuerza.
+Mientras una [escena](./scenes.md) corre con su programa, las entradas que mueven sus sensores pertenecen a la planta. En el [panel de E/S en vivo](../learn/faceplate.md) y en la tabla de observación, una entrada así dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." En el panel, sus controles quedan bloqueados hasta que usted la fuerza.
+
+Las entradas de una [planta en vivo](./live-plants.md) no se marcan ni se bloquean. Un valor que usted pone allí se mantiene hasta que cambia ese sensor de la planta.
 
 ## Alimentar una placa desde la planta
 

@@ -59,7 +59,7 @@ Desde una copia del repositorio, el mismo servidor se ejecuta desde el paquete d
 bun run --cwd=packages/zplc-ide mcp --workspace /home/me/plants/line-3
 ```
 
-Las versiones posteriores a 2.0.0-rc.3 incluyen `zplc-mcp-<versión>-<sistema>-<arquitectura>` como ejecutable independiente, sin firmar, que se verifica como dice la [página de instalación](../getting-started/install.md#verificar-la-descarga). Dos opciones agregan lo que una carpeta de proyecto no puede contener:
+Todas las versiones desde la 2.0.0 incluyen `zplc-mcp-<versión>-<sistema>-<arquitectura>` como ejecutable independiente, sin firmar, que se verifica como dice la [página de instalación](../getting-started/install.md#verificar-la-descarga). Dos opciones agregan lo que una carpeta de proyecto no puede contener:
 
 - `--repository <directorio>` es una copia del repositorio de ZPLC. `boards_list`, `toolchain_inspect` y `firmware_build` la necesitan. Sin ella responden `MCP_CAPABILITY_UNAVAILABLE`.
 - `--user-data <directorio>` es la carpeta donde ZPLC guarda su progreso en las lecciones. El recurso `zplc://course/progress` la necesita, y `zplc://lesson/current` lee de ella si las soluciones están ocultas.

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama TankSequence y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuál de las tres salidas está en ON en cada momento, y que nunca haya dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Una transición activa el paso siguiente y desactiva el actual en el mismo ciclo. Copie los dos peldaños de transición de arriba. Use StepMix y MixTimer.Q como contactos, con una bobina set sobre StepDrain en un peldaño y una bobina reset sobre StepMix en el otro."
+      "text": "Una transición hace dos cosas en un ciclo: activa el paso siguiente y desactiva el actual. Los peldaños de llenado a mezcla muestran las dos. Para la transición que falta, diga qué paso termina, qué temporizador lo termina y qué paso empieza; después conserve el mismo orden de peldaños."
     }
   ],
   "faultCases": ["El proyecto inicial nunca sale del paso de mezcla: Mixer sigue en ON a los {{t:100}} ms y DrainValve sigue en OFF."]

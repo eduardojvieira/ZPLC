@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named SprayBoothLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check when the fan runs and when paint may flow after each start, each stop and each move of the door."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Draw four rungs. In rung 1 put the contact Start and an RS block bound to the declared instance Booth: leave S connected to the contact, set R1 to Stop and bind its output Q1 to BoothOn. In rung 2 put the contact BoothOn and a TOF block bound to RunOn, set PT to T#1s and bind its output Q to Fan. In rung 3 put the contact BoothOn and a TON block bound to Purge, and set PT to T#500ms. In rung 4 put the contact Purge.Q, the contact DoorClosed and the coil GunEnable. An RS block is reset dominant: when S and R1 are TRUE together, R1 wins, so the press at {{t:3000}} ms stops the booth. Purge counts from BoothOn, so it starts again at every start, while RunOn keeps Fan ON for one second after BoothOn falls."
+      "text": "Give each block one job. The latch is an RS block, whose input R1 wins when both buttons are pressed. One timer makes the paint wait and the other keeps the fan running after the stop: which is the TON and which is the TOF? Both must follow the latch. The door is a condition that comes after the timer, so that it does not start the wait again."
     }
   ],
   "faultCases": [

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:250}} ms. The scenario sees only the five lamps: it does not see whether you called the block or copied the whole structure.",
-      "checkpoint": "The scenario is named Motor and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamps when the motor trips, while its reading goes on changing, and after the reset: the record must keep the reading of the trip."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Add TripEdge : R_TRIG; to the VAR block of the program, before END_VAR, and replace the line Tripped := FALSE; with these lines: Guard(Sig := Live, Reset := Reset); Tripped := Guard.Tripped; TripEdge(CLK := Guard.Tripped); IF TripEdge.Q THEN AtTrip := Live; END_IF; The whole structure Live goes into the input Sig of the block as one value. TripEdge.Q is TRUE for one scan only, the scan in which the motor trips, so AtTrip := Live copies every member of Live once, at that moment, and AtTrip keeps what it received while Live changes. The same assignment outside the IF would run on every scan, and the record would follow Live."
+      "text": "Call Guard on every scan and give it the whole structure Live as one value; its output says that the motor has tripped. AtTrip must receive Live once, on the scan of the trip, and keep it afterwards. A copy on every scan would follow Live. Which block gives one TRUE at the moment a signal rises? One assignment copies every member, so you do not need one per lamp."
     }
   ],
   "faultCases": [

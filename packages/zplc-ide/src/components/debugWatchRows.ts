@@ -1,5 +1,6 @@
 import { findVariable } from '../compiler';
 import type { DebugMap } from '../compiler';
+import { describePolledDebugVariable } from '../hooks/debugPollingPaths';
 import type { WatchForceEntry } from '../runtime/debugAdapter';
 import type { LiveValue } from '../store/useIDEStore';
 
@@ -18,6 +19,10 @@ export interface DebugWatchRowResult {
   error: WatchRowError | null;
   forced: boolean;
   forceEntry: WatchForceEntry | null;
+  /** A block instance, a structure or an array: it has no value to show, write or force. */
+  aggregate?: boolean;
+  /** For an aggregate, a member that has a value, as a path to watch. */
+  member?: string;
 }
 
 export interface DebugWatchRow {
@@ -89,6 +94,31 @@ export function buildDebugWatchRows(
     }
 
     const liveValue = liveValues.get(path) ?? null;
+    if (describePolledDebugVariable(debugMap, path) === null) {
+      const members = Object.keys(variable.varInfo.children ?? {}).filter(
+        (name) => !name.startsWith('_') && describePolledDebugVariable(debugMap, `${path}.${name}`) !== null,
+      );
+      const member = members.includes('Q') ? 'Q' : members[0];
+      const { type, region, size } = variable.varInfo;
+      return {
+        path,
+        result: {
+          value: null,
+          // the map describes an array by an object
+          type: typeof type === 'string' ? type : 'ARRAY',
+          address: variable.absoluteAddr,
+          region,
+          size,
+          loading: false,
+          exists: true,
+          error: null,
+          forced: false,
+          forceEntry: null,
+          aggregate: true,
+          ...(member ? { member: `${path}.${member}` } : {}),
+        },
+      };
+    }
     const forceEntry =
       forcedValues.get(path) ?? Array.from(forcedValues.values()).find((entry) => entry.address === variable.absoluteAddr) ?? null;
 

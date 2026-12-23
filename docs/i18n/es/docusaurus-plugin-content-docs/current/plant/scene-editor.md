@@ -25,7 +25,7 @@ Mientras usted edita, las piezas están en la actividad **Planta** de la barra d
 2. Elija la pieza en **Pieza que añadir**. La lista está agrupada por familia: elementos, fuentes, transportadores, flujo, sensores, panel, proceso, manipuladores y estaciones. Bajo la lista se lee una descripción de una línea de la pieza elegida.
 3. Pulse **Añadir pieza**. La pieza aparece en el origen del suelo, sobre la cuadrícula o unida a un punto de enganche cercano, y queda seleccionada.
 
-Cada pieza tiene un nombre por defecto, como `Belt1`. El nombre es la primera mitad de sus señales, así que `Belt1` da `Belt1.run`. En la lista de piezas, cada fila tiene un botón para seleccionar la pieza, **Duplicar** y **Eliminar**. Un duplicado queda a 0.25 m del original.
+Cada pieza tiene un nombre por defecto, como `Belt1`. El nombre es la primera mitad de sus señales, así que `Belt1` da `Belt1.run`. En la lista de piezas, cada fila tiene un botón para seleccionar la pieza, **Duplicar** y **Eliminar**. Un duplicado queda a 0,25 m del original.
 
 ## Colocar y configurar una pieza
 
@@ -36,7 +36,7 @@ Con una pieza seleccionada, el Inspector, en la barra lateral secundaria, la mue
 
 Un campo se aplica al pulsar Enter o al salir del campo, así que escribir nunca aplica medio número. Un valor fuera de rango se rechaza y el mensaje aparece en el campo.
 
-Las posiciones siguen una cuadrícula de 0.25 m, y una pieza que se suelta a menos de 0.15 m de un punto de enganche de otra pieza se une a él. Las rotaciones van en pasos de 15 grados. Las mismas reglas valen si escribe la posición o arrastra la pieza.
+Las posiciones siguen una cuadrícula de 0,25 m, y una pieza que se suelta a menos de 0,15 m de un punto de enganche de otra pieza se une a él. Las rotaciones van en pasos de 15 grados. Las mismas reglas valen si escribe la posición o arrastra la pieza.
 
 Para arrastrar, pulse con el puntero en el suelo cerca de una pieza, muévala y suelte; Escape cancela el arrastre. Un arrastre es un solo paso para deshacer.
 
@@ -63,7 +63,7 @@ Los enlaces son el mapa de la planta de la escena. Consulte el [formato del arch
 - **Deshacer** y **Rehacer** del menú **Edición** recorren sus ediciones, un paso por cada edición o arrastre, incluido un enlace hecho en el mapa de la planta, y todas las vistas de la escena (la lista de piezas, el formulario de la pieza, las señales) muestran el resultado. Actúan sobre la escena mientras el documento de la planta o el editor del mapa de la planta es el documento activo y se edita una escena; en un editor de código son los del propio editor. Mientras la planta corre no cambian nada y lo dicen.
 - Los problemas de la escena están en la pestaña **Problemas** bajo **Planta**, cada uno en su pieza: al activar uno se selecciona la pieza en la actividad Planta y en el Inspector. Las señales sin enlazar o con tipo distinto del mapa de la planta también se listan ahí y abren su fila.
 - **Terminar de editar** cierra el editor y reconstruye la planta con la escena editada.
-- **Guardar en el proyecto** (en la barra, después de **Terminar de editar**, cuando hay una carpeta de proyecto abierta y la escena no es ya una escena guardada) pide un nombre y guarda la escena y su mapa de la planta como `scenes/<nombre>.scene.json` en su proyecto, donde aparece en **Escena**. La escena propia del proyecto (el `scene.json` de la raíz del proyecto, como lo trae una lección de escena) se guarda en su lugar: **Guardar en el proyecto** no pide nombre y escribe `scene.json` y `plant-map.json` en la raíz, los archivos que califica el Check de una lección, sin crear la carpeta `scenes/`. Una escena editada, con su mapa de la planta, participa en **Guardar todo**, también cuando el editor no está a la vista.
+- **Guardar en el proyecto** (junto a la lista **Escena**, después de **Terminar de editar**, cuando hay una carpeta de proyecto abierta y la escena no es ya una escena guardada) pide un nombre y guarda la escena y su mapa de la planta como `scenes/<nombre>.scene.json` en su proyecto, donde aparece en **Escena**. La escena propia del proyecto (el `scene.json` de la raíz del proyecto, como lo trae una lección de escena) se guarda en su lugar: **Guardar en el proyecto** no pide nombre y escribe `scene.json` y `plant-map.json` en la raíz, los archivos que califica **Comprobar** en una lección, sin crear la carpeta `scenes/`. Una escena editada, con su mapa de la planta, participa en **Guardar todo**, también cuando el editor no está a la vista.
 - Para ejecutar, use **Ejecutar** en la barra de comandos. Inicia el programa y la planta juntos. Si las señales no están enlazadas, la planta se muestra pero ningún programa la maneja.
 
 ## Usar el teclado

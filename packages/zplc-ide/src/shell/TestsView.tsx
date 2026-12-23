@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useT } from '../i18n';
+import { useWaitingOperations } from '../ipc/workspaceTurn';
 import { InterlocksView } from './InterlocksView';
 import { statusOf, useProjectTests } from '../projectTests/useProjectTests';
 import type { TestStatus } from '../projectTests/contracts';
@@ -44,6 +45,8 @@ export function TestsView() {
   const view = useProjectTests((state) => state.view);
   const setView = useProjectTests((state) => state.setView);
   const safetyRunning = useProjectTests((state) => state.safety === 'running');
+  const noResult = useProjectTests((state) => state.noResult);
+  const waiting = useWaitingOperations((state) => state.waiting.some((operation) => operation === 'run' || operation === 'safetyCheck'));
   const selected = useSelection((state) => state.test);
   const setTest = useSelection((state) => state.setTest);
   const rows = useRef<Array<HTMLButtonElement | null>>([]);
@@ -155,7 +158,12 @@ export function TestsView() {
       )}
       {busy && (
         <p role="status" className="text-[var(--color-surface-300)]">
-          {t('u2Tests.running')}
+          {t(waiting ? 'u2Tests.waiting' : 'u2Tests.running')}
+        </p>
+      )}
+      {!busy && noResult && (
+        <p role="status" className="text-[var(--color-accent-yellow)]">
+          {t(noResult)}
         </p>
       )}
       {tests.length === 0 ? (

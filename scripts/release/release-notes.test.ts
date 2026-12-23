@@ -472,7 +472,9 @@ describe('what a person is told about Windows, verification and evidence (REL-03
 
   test('gives the commands that verify a download, and what an attestation does and does not prove', () => {
     expect(notes).toContain('sha256sum --ignore-missing -c SHA256SUMS');
-    expect(notes).toContain('shasum -a 256 -c SHA256SUMS');
+    // macOS has no --ignore-missing: over the whole list it fails for every file of the release that was not downloaded
+    expect(notes).toContain("grep '<file>$' SHA256SUMS | shasum -a 256 -c -");
+    expect(notes).not.toContain('shasum -a 256 -c SHA256SUMS');
     expect(notes).toContain('Get-FileHash');
     expect(notes).toContain('gh attestation verify');
     expect(notes).toContain('proves where a file was built, not that it is safe');

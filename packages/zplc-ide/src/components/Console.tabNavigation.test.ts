@@ -35,7 +35,7 @@ describe('Console tab boundary', () => {
     expect(source).toContain('isWorkspaceManifestRegistrationCurrent(useIDEStore.getState().projectSession, expectedProjectSession)');
     expect(store).toContain('isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)');
     expect(store).toContain('bridge.run({ workspaceId, ...(target ? { scenarioId: target.id } : {}) })');
-    expect(store).toContain('workspaceTests?.cancel()');
+    expect(store).toContain("shownProjectBridge(window.electronAPI?.workspaceTests)?.cancel('run')");
     // The chooser is the kit's FileInput: a hidden input (ui/Field.tsx) that the visible button of the Changes tab opens.
     expect(source).toContain('<FileInput');
     expect(source).toContain('data-workspace-manifest-input');

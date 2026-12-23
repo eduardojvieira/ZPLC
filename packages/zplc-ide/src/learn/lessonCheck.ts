@@ -63,7 +63,8 @@ export async function runSuppliedScenario(
   }
 }
 
-const SCENE_RUN_TIMEOUT_MS = 30_000;
+/** The longest a lesson takes to be graded (CRS-006): the limit of every check, and the budget that tools/ci/scene-lessons.ts holds. */
+export const GRADE_LIMIT_MS = 60_000;
 const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : greatestCommonDivisor(b, a % b));
 const problem = (code: string, path: string, message: string): ToolDiagnostic => ({ code, message, path });
 
@@ -157,10 +158,11 @@ async function runSceneLesson(
     return fail(problem('COMPILE_FAILED', 'src', error instanceof Error ? error.message : String(error)));
   }
   const core = await createPlantCore(scene);
-  const signal = AbortSignal.any([
-    ...(options.signal ? [options.signal] : []),
-    AbortSignal.timeout(options.timeoutMs ?? SCENE_RUN_TIMEOUT_MS),
-  ]);
+  const signal = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(options.timeoutMs ?? GRADE_LIMIT_MS)]);
+  const stopped = () =>
+    (signal.reason as { name?: unknown } | undefined)?.name === 'TimeoutError'
+      ? problem('TEST_TIMEOUT', file, 'The check took too long and was stopped')
+      : problem('TEST_CANCELLED', file, 'The check was cancelled');
   try {
     let compiled: ReturnType<typeof compileScenario>;
     try {
@@ -184,7 +186,7 @@ async function runSceneLesson(
     try {
       result = await runScenario(compiled, compiledProject.zplcFile, session.runtime);
     } catch {
-      return fail(problem('RUNTIME_FAILED', file, 'The scene run did not finish'));
+      return fail(signal.aborted ? stopped() : problem('RUNTIME_FAILED', file, 'The scene run did not finish'));
     } finally {
       signal.removeEventListener('abort', closeOnAbort);
       await session.close().catch(() => undefined);
@@ -235,6 +237,10 @@ async function runSceneLesson(
       trace: result.trace as TraceSample[],
       assertions: result.assertions,
     };
+  } catch (error) {
+    // the limit or the cancellation came while the session was starting
+    if (signal.aborted) return fail(stopped());
+    throw error;
   } finally {
     core.dispose();
   }
@@ -281,7 +287,10 @@ export type LessonCheckResult =
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
 async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
-  const result = await runSuppliedScenario(root, { path: lesson.scenario.path, bytes }, lesson.scenario.id, options);
+  const result = await runSuppliedScenario(root, { path: lesson.scenario.path, bytes }, lesson.scenario.id, {
+    ...options,
+    timeoutMs: options.timeoutMs ?? GRADE_LIMIT_MS,
+  });
   const codes = result.evidence.diagnostics.map(({ code }) => code);
   const zplc = result.evidence.artifacts.find((artifact) => artifact.kind === 'zplc');
   const traceArtifact = result.evidence.artifacts.find((artifact) => artifact.kind === 'trace');

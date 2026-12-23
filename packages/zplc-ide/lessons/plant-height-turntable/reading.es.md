@@ -62,12 +62,12 @@ span: 8000
 signals:
   - { name: InCurtain, edges: [1000, 3000] }
   - { name: TooHigh, edges: [3000, 8000] }
-caption: Un palé cruza la cortina, y la respuesta existe desde el momento en que sale
+caption: Una tarima cruza la cortina, y la respuesta existe desde el momento en que sale
 ```
 
 ## Ejemplo resuelto
 
-Un muelle de recepción mueve palés sobre una vía de rodillos a través de una cortina de luz. `InCurtain` está en TRUE mientras hay un palé en la cortina y `Height` es la altura de la parte superior del palé en centímetros. El carril de la estantería alta admite palés de hasta 180 cm, así que un palé más alto debe ir al carril manual. `TooHigh` debe indicarlo en cuanto el palé haya salido de la cortina, y seguir indicándolo hasta que haya salido el palé siguiente:
+Un muelle de recepción mueve tarimas sobre una vía de rodillos a través de una cortina de luz. `InCurtain` está en TRUE mientras hay una tarima en la cortina y `Height` es la altura de la parte superior de la tarima en centímetros. El carril de la estantería alta admite tarimas de hasta 180 cm, así que una tarima más alta debe ir al carril manual. `TooHigh` debe indicarlo en cuanto la tarima haya salido de la cortina, y seguir indicándolo hasta que haya salido la tarima siguiente:
 
 ```st
 PROGRAM DockGate
@@ -86,9 +86,9 @@ IF Leave.Q THEN TooHigh := Top > 180.0; END_IF;
 END_PROGRAM
 ```
 
-Léalo desde arriba. `Enter.Q` está en TRUE durante un ciclo cuando un palé entra en la cortina, y borra `Top` para que el último palé no cuente para este. El segundo IF conserva el `Height` más alto mientras `InCurtain` está en TRUE. `Leave.Q` está en TRUE durante un ciclo cuando el palé ya se fue, y ese es el momento en que `Top` es definitivo, así que el programa lo compara con el límite ahí y no antes. Después `TooHigh` guarda la respuesta, aunque `Height` vuelva a ser 0.
+Léalo desde arriba. `Enter.Q` está en TRUE durante un ciclo cuando una tarima entra en la cortina, y borra `Top` para que la última tarima no cuente para esta. El segundo IF conserva el `Height` más alto mientras `InCurtain` está en TRUE. `Leave.Q` está en TRUE durante un ciclo cuando la tarima ya se fue, y ese es el momento en que `Top` es definitivo, así que el programa lo compara con el límite ahí y no antes. Después `TooHigh` guarda la respuesta, aunque `Height` vuelva a ser 0.
 
-Esta máquina tiene un palé a la vez y un solo sí o no. La estación de la práctica tiene tres clases de caja y una mesa giratoria que debe girar para la caja; cuántas clases distingue el programa y qué hace la mesa con cada una queda para que usted lo decida a partir de lo que debe pasarle a la caja.
+Esta máquina tiene una tarima a la vez y un solo sí o no. La estación de la práctica tiene tres clases de caja y una mesa giratoria que debe girar para la caja; cuántas clases distingue el programa y qué hace la mesa con cada una queda para que usted lo decida a partir de lo que debe pasarle a la caja.
 
 ## Errores comunes
 
@@ -108,11 +108,11 @@ options:
 ```
 
 ```quiz
-question: En el muelle, un palé de 190 cm sale de la cortina y luego cruza uno de 120 cm. Se quita el borrado de Top en Enter.Q. ¿Cuánto vale Top cuando el palé de 120 cm ha salido?
+question: En el muelle, una tarima de 190 cm sale de la cortina y luego cruza una de 120 cm. Se quita el borrado de Top en Enter.Q. ¿Cuánto vale Top cuando la tarima de 120 cm ha salido?
 options:
-  - { text: '190', correct: true, feedback: 'Correcto. Height nunca supera 190, así que el segundo IF conserva el valor anterior y TooHigh queda en TRUE para un palé que sí cabe.' }
-  - { text: '120', feedback: 'Esa es la altura del palé, pero Top cambia solo cuando Height es mayor que él, y 190 es mayor.' }
-  - { text: '0', feedback: 'Top vuelve a 0 solo con el borrado que se quitó. Que Height lea 0 después del palé no lo borra.' }
+  - { text: '190', correct: true, feedback: 'Correcto. Height nunca supera 190, así que el segundo IF conserva el valor anterior y TooHigh queda en TRUE para una tarima que sí cabe.' }
+  - { text: '120', feedback: 'Esa es la altura de la tarima, pero Top cambia solo cuando Height es mayor que él, y 190 es mayor.' }
+  - { text: '0', feedback: 'Top vuelve a 0 solo con el borrado que se quitó. Que Height lea 0 después de la tarima no lo borra.' }
 ```
 
 ## Qué hará en la práctica

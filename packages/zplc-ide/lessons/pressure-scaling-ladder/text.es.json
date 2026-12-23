@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, que lee Compressor y LowAir, y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama AirTankLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuándo funciona y cuándo descansa el compresor entre sus dos límites, y cuándo se enciende la lámpara de aire bajo."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Dibuje siete peldaños. Peldaño 1: un contacto Compressor y una caja ADD con Raw y 32 hacia Raw. Peldaño 2: un contacto normalmente cerrado Compressor y una caja SUB con Raw y 16 hacia Raw. Peldaño 3: una caja SUB con Raw y 800 hacia Live, una caja MUL con Live y 100 hacia Scaled y una caja DIV con Scaled y 3200 hacia Pressure, en ese orden. Peldaño 4: una caja LT con Pressure y 60 y una bobina de activación (set) Demand. Peldaño 5: una caja GE con Pressure y 80 y una bobina de desactivación (reset) Demand. Peldaño 6: los contactos Run y Demand y la bobina Compressor. Peldaño 7: una caja LT con Pressure y 35 y la bobina LowAir. Demand recuerda que el tanque pide aire desde el límite inferior hasta el superior, y Run solo decide si el motor puede atender ese pedido."
+      "text": "Siga este orden: los peldaños que imitan el tanque, el escalado y las decisiones. El escalado tiene un paso más que en la lección anterior: primero quite las cuentas de 0,0 bar. Para el compresor, un límite pone una memoria en ON y el otro la pone en OFF; entre ambos conserva su valor. Run decide si el motor puede seguirla."
     }
   ],
   "faultCases": [

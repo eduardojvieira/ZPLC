@@ -41,13 +41,13 @@ Decidir con la lectura de un sensor mientras la pieza está retenida y actuar un
 | `Colour1.match` | sensor | BOOL | `ColourSeparation.IsRed` |
 | `Pusher1.extended` | sensor | BOOL | `ColourSeparation.Extended` |
 | `Pusher1.retracted` | sensor | BOOL | `ColourSeparation.Retracted` |
-| `Infeed.run` | command | BOOL | `ColourSeparation.RunIn` |
-| `Outfeed.run` | command | BOOL | `ColourSeparation.RunOut` |
-| `SideBelt.run` | command | BOOL | `ColourSeparation.RunSide` |
-| `Stop1.extend` | command | BOOL | `ColourSeparation.Hold` |
-| `Pusher1.extend` | command | BOOL | `ColourSeparation.Push` |
-| `Beacon.amber` | command | BOOL | `ColourSeparation.Busy` |
-| `Beacon.green` | command | BOOL | `ColourSeparation.Done` |
+| `Infeed.run` | orden | BOOL | `ColourSeparation.RunIn` |
+| `Outfeed.run` | orden | BOOL | `ColourSeparation.RunOut` |
+| `SideBelt.run` | orden | BOOL | `ColourSeparation.RunSide` |
+| `Stop1.extend` | orden | BOOL | `ColourSeparation.Hold` |
+| `Pusher1.extend` | orden | BOOL | `ColourSeparation.Push` |
+| `Beacon.amber` | orden | BOOL | `ColourSeparation.Busy` |
+| `Beacon.green` | orden | BOOL | `ColourSeparation.Done` |
 
 ## El escenario
 

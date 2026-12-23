@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/StartupWarning.ld.json a request is kept in the memory bit Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in the TIME variable WarnTime. Stop turns both off.",
+      "body": "In src/StartupWarning.ld.json a request is kept in Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in WarnTime. Stop turns both off.",
       "checkpoint": "You can say which variables of the program have an address and which are memory bits, and which type holds the warning period."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named StartupWarning and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamp and the motor before the warning period ends, after it, and after Stop."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Change the value of WarnTime to T#50ms. Then add a rung with a normally open contact on WarnTimer.Q and a coil on Motor."
+      "text": "The value of WarnTime stands in the variable table: compare it with the 50 milliseconds of this lesson. Then ask what tells the program that the period is over. A timer says it with its output Q, and a contact can read that output like any other variable."
     }
   ],
   "faultCases": ["The starting program never turns Motor ON, so Motor is OFF at {{t:100}} ms instead of ON."]

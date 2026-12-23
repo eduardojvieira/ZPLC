@@ -3344,12 +3344,17 @@ describe('useIDEStore project folders over the project-files bridge', () => {
 
 describe('useIDEStore breakpoint binding', () => {
   const motorStartStop = fileURLToPath(new URL('../../projects/motor_start_stop', import.meta.url));
-  // Lines of src/Motor.st (the header comment pushes everything down): `SealIn := FALSE;`, `Forward := SealIn;`, the
-  // VAR_INPUT declaration and the END_IF. The two executable lines bind to PCs 56 and 104, which a comment-only edit keeps.
-  const MOTOR_SEAL_IN_OFF_LINE = 38;
-  const MOTOR_FORWARD_LINE = 46;
-  const MOTOR_DECLARATION_LINE = 19;
-  const MOTOR_END_IF_LINE = 44;
+  // Looked up by their text, so that a comment of the lesson can move them. The two executable lines bind to PCs 56 and 104.
+  const motorLines = readFileSync(join(motorStartStop, 'src', 'Motor.st'), 'utf8').split('\n');
+  const lineOf = (text: string): number => {
+    const line = motorLines.findIndex((candidate) => candidate.trim() === text) + 1;
+    if (line === 0) throw new Error(`Motor.st has no line "${text}"`);
+    return line;
+  };
+  const MOTOR_SEAL_IN_OFF_LINE = lineOf('SealIn := FALSE;');
+  const MOTOR_FORWARD_LINE = lineOf('Forward := SealIn;');
+  const MOTOR_DECLARATION_LINE = lineOf('Start AT %I0.0 : BOOL;');
+  const MOTOR_END_IF_LINE = lineOf('END_IF;');
   const fileId = 'file:src/Motor.st';
   // The file exactly as an opened folder holds it: bare name, project-relative path.
   const motorFile: ProjectFileWithHandle = {

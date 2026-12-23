@@ -4,7 +4,12 @@
  */
 
 import { useEffect, useState } from 'react';
-import { LIVE_NATIVE_OUTPUT_MAX_AGE_MS, presentLiveNativeMotorControls, presentLiveNativeMotorOutput } from '../runtime/nativeTrace';
+import {
+  LIVE_NATIVE_OUTPUT_MAX_AGE_MS,
+  presentLiveNativeMotorControls,
+  presentLiveNativeMotorOutput,
+  VM_STATE_KEY,
+} from '../runtime/nativeTrace';
 import { useT } from '../i18n';
 
 export function LiveNativeMotorPanel(props: Omit<Parameters<typeof presentLiveNativeMotorControls>[0], 'nowMs'>) {
@@ -62,7 +67,7 @@ export function LiveNativeMotorPanel(props: Omit<Parameters<typeof presentLiveNa
           <dd className="font-medium text-[var(--color-surface-100)]">{output.reverse ? t('console.on') : t('console.off')}</dd>
         </div>
         <div className="col-span-2 text-[var(--color-surface-200)]">
-          {t('console.msCycles', { uptimeMs: output.uptimeMs, cycles: output.cycles, state: output.state })}
+          {t('console.msCycles', { uptimeMs: output.uptimeMs, cycles: output.cycles, state: t(VM_STATE_KEY[output.state]) })}
         </div>
       </dl>
       <p role="status" aria-live="polite" className="mt-2 text-xs text-[var(--color-surface-200)]">

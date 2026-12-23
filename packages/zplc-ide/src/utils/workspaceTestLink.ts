@@ -6,12 +6,15 @@
  * the compile, test and safety operations take. The renderer never names a path.
  */
 import { projectRootId } from '../ipc/projectFilesHandles';
+import type { WorkspaceRefusal } from '../../shared/workspaceRefusal';
+import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { recordRefusal } from '../ipc/workspaceTurn';
 import { isWorkspaceManifestRegistrationCurrent } from '../components/workspaceTestPresentation';
 import { useIDEStore } from '../store/useIDEStore';
 
 function registerProjectRoot() {
   const workspaceTests = globalThis.window?.electronAPI?.workspaceTests;
-  return typeof workspaceTests?.registerProjectRoot === 'function' ? workspaceTests.registerProjectRoot.bind(workspaceTests) : null;
+  return typeof workspaceTests?.registerProjectRoot === 'function' ? shownProjectBridge(workspaceTests).registerProjectRoot : null;
 }
 
 /** Whether the open project can be linked here: a desktop host that registers a project folder, and a folder the main process owns. */
@@ -22,7 +25,12 @@ export function canLinkProjectWorkspace(): boolean {
 
 type ProjectWorkspaceLink = { workspaceId: string; projectSession: number };
 
+/** Why the last registration gave no link, when the main process said it. */
+let refusal: WorkspaceRefusal | undefined;
+export const linkRefusal = (): WorkspaceRefusal | undefined => refusal;
+
 async function register(projectSession: number, rootId: string): Promise<ProjectWorkspaceLink | null> {
+  refusal = undefined;
   try {
     const selection = await registerProjectRoot()?.({ rootId });
     const current = useIDEStore.getState();
@@ -30,7 +38,8 @@ async function register(projectSession: number, rootId: string): Promise<Project
     return current.linkWorkspaceScenarios(selection.workspaceId, projectSession)
       ? { workspaceId: selection.workspaceId, projectSession }
       : null;
-  } catch {
+  } catch (error) {
+    refusal = recordRefusal('register', error);
     return null;
   }
 }

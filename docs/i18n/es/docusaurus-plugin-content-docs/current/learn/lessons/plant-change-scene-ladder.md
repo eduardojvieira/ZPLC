@@ -27,8 +27,8 @@ Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbit
 
 ## Objetivos
 
-- Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita.
-- Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
+- Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita.
+- Cambie una escena en el editor de escenas y su mapa de planta, y deje el programa sin cambios.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La versión en Ladder de la lección modifica una escena terminada añadiendo una pieza y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
+La versión en escalera de la lección modifica una escena terminada añadiendo un elemento y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
 
 {/* <<< END GENERATED: learn/lessons/plant-change-scene-ladder <<< */}
 

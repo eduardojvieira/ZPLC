@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named CarParkLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two lamps after each car, with the signals that must not count, and after Clear."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:1050}} ms and near {{t:1450}} ms and read what Full and Empty show there. Then count by hand, signal by signal from the start of the scenario, the number of cars that a counter that adds one at each signal of CarIn and takes one away at each signal of CarOut would hold after each one, and compare with the number of cars that are really inside."
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and read Full and Empty near {{t:1050}} and {{t:1450}} ms. Then count two things by hand, signal by signal: the cars really inside, and what a counter holds that adds one at every CarIn and takes one away at every CarOut. Where do they part?"
     },
     {
       "level": 2,
-      "text": "Draw two rungs. In rung 1 put the contact CarOut, a normally closed contact of Empty and the coil ExitFlag. In rung 2 put the contact CarIn, a normally closed contact of Full and a CTUD block bound to the declared instance Cars: leave CU connected to the contacts, set CD to ExitFlag, R to Clear, LD to FALSE and PV to 3, and bind its output QU to Full and its output QD to Empty. PV is the capacity of the car park. QU is TRUE while the count is at PV or above, and QD is TRUE while it is at zero or below, so each lamp copies one of them. Each gate reads the lamp as the counter left it in the scan before, so CarIn cannot reach CU while Full is ON, and CarOut cannot reach CD while Empty is ON: the signals at {{t:700}} and {{t:1500}} ms do not reach the counter."
+      "text": "In a CTUD block, QU is ON while the count is at PV or above, and QD while it is at zero or below: each lamp can copy one of them. A signal that is not a car inside must not reach the counter. Which lamp tells you so at the entry, and which at the exit? The signal for CD needs a rung of its own."
     }
   ],
   "faultCases": ["The starting program has no rung, so it never writes the lamps and Empty is OFF at {{t:50}} ms, when no car is inside."]

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named PedestrianCrossing and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamps in each phase of the crossing, and what must never happen: WALK with the vehicles on green, or two lamps that contradict each other."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Keep one State variable and one counter of scans. At the top of every scan set every lamp FALSE except PedStop, and let each state turn on only what it needs: green, VehicleGreen; yellow, VehicleYellow; red clearance, VehicleRed; WALK, VehicleRed and PedWalk, with PedStop FALSE; red recovery, VehicleRed. The sequence is green, yellow, red clearance, WALK, red recovery, then green again. Leave green only on PedRequest. In the other states add 1 to the counter on every scan and, when it reaches 2 (3 in WALK), move to the next state; set the counter to 0 at every change of state."
+      "text": "Give each phase a number in one variable, State, and count the scans spent in it. At the top of every scan put the lamps in the safe combination, and let each phase turn on only what it needs. Green waits for PedRequest; the other phases leave when their count is complete: two scans, or three for WALK. What must happen to the count at every change of phase, and where does the last phase go?"
     }
   ],
   "faultCases": [

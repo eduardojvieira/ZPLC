@@ -115,4 +115,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares two timers, HoldTimer (TOF) and FilterTimer (TON), and copies the button and the sensor straight to their outputs. You will make Light stay on after Button is released, and make Confirmed ignore the short Sensor blip that starts at {{t:100}} ms but believe the Sensor when it stays on from {{t:500}} ms. Then press {{ui:learn.check}}.
+The starting program declares two timers, HoldTimer (TOF) and FilterTimer (TON), but Light goes out with the button, and Confirmed believes every signal of the sensor. You will make Light stay on after Button is released, and make Confirmed ignore the short Sensor blip that starts at {{t:100}} ms but believe the Sensor when it stays on from {{t:500}} ms. Then press {{ui:learn.check}}.

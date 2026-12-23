@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PackingStationSfc y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación; la cinta nunca debe funcionar con el lote completo ni con una falla."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Los pasos además de IDLE y RUN son SEEN (hay una pieza en el sensor), BATCH_FULL y JAMMED. Declare una variable local Count de tipo INT con valor inicial 0. SEEN ejecuta A_RUN con N y A_COUNT (Count := Count + 1;) con P1. BATCH_FULL ejecuta una acción N que escribe Belt := FALSE; BatchFull := TRUE; Fault := FALSE; y JAMMED ejecuta una acción N que escribe Belt := FALSE; BatchFull := FALSE; Fault := TRUE; ambos pasos borran además Count con una acción P0. El editor del diagrama agrega los pasos, las transiciones y las condiciones; escriba la variable, las acciones y las prioridades en el archivo src/Station.sfc.json con un editor de texto. La prioridad es el campo priority de una transición, y se revisa primero el número más bajo. La transición de IDLE a RUN pasa a ser Start AND NOT Stop AND NOT EStop, y la de RUN a IDLE pasa a ser Stop OR EStop. Desde SEEN: Stop OR EStop a IDLE (prioridad 1); SEEN.T >= T#50ms a JAMMED (2); NOT Part AND Count >= 3 a BATCH_FULL (3); NOT Part a RUN (4). RUN pasa a SEEN con Part. Reset deja BATCH_FULL, y Reset AND NOT Part deja JAMMED, ambos hacia IDLE."
+      "text": "Faltan tres situaciones además de IDLE y RUN: hay una pieza en el sensor, el lote está completo y el sensor está bloqueado. Cuente la pieza en una acción que corra una vez, al entrar al paso (P1). Ese paso tiene cuatro salidas: una parada, una pieza que se queda demasiado, la tercera pieza y otra pieza. ¿Cuál debe ganar? Escriba la variable, las acciones y las prioridades en src/Station.sfc.json con un editor de texto."
     }
   ],
   "faultCases": [

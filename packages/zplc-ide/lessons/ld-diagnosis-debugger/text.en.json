@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Release every force first: a forced value stays in the simulator until you release it, and {{ui:learn.check}} judges the program, not your forces. Read each failed assertion: it names the instant, the expected value and the observed value.",
-      "checkpoint": "The scenario is named MotorDiag and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the motor stops with Stop and with the overload, that it does not restart by itself, and that Alarm follows the overload."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Rung 1 must read: StartPB in parallel with a contact of Motor, then StopOK, then OverloadOK, then the coil Motor. Move StopOK to the right of the branch so that it is in series with both paths."
+      "text": "Power can reach the coil by two paths: the start button and the seal-in. A contact that stands on one path cannot stop the other. OverloadOK does stop the motor: compare the place where it stands with the place of StopOK."
     }
   ],
   "faultCases": ["A Stop press at {{t:60}} ms leaves Motor ON at {{t:80}} ms: the motor does not stop."]

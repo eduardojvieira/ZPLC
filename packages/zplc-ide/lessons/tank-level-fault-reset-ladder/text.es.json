@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama TankLevel y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, y que nunca estén las dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Alarm lee FaultLatched, que ningún peldaño activa. Los peldaños se ejecutan de arriba abajo, así que un peldaño ve lo que escribieron en este ciclo los peldaños de arriba. Agregue una bobina SET de FaultLatched accionada por EStop o PumpFault en paralelo; una bobina SET de ResetArmed cuando FaultLatched está en ON y Reset, EStop y PumpFault están en OFF; una bobina RESET de FaultLatched cuando FaultLatched, ResetArmed y Reset están en ON y EStop y PumpFault en OFF; y una bobina RESET de ResetArmed cuando EStop o PumpFault están en ON, o FaultLatched está en OFF. Una variable admite como máximo una bobina SET y una bobina RESET. Ponga estos cuatro peldaños encima del peldaño que gobierna Alarm."
+      "text": "Necesita dos memorias. FaultLatched guarda la falla. ResetArmed guarda que Reset se vio suelto después de la falla, para que un Reset mantenido no borre nada. Anote cuándo se activa y cuándo se desactiva cada una, y dé a cada una una bobina SET y una RESET. ¿Dónde deben ir estos peldaños para que el de Alarm los lea en el mismo ciclo?"
     }
   ],
   "faultCases": [

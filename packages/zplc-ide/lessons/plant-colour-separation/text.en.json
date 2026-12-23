@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named colour-separation and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade and the plate at rest before the press, the blade holding once the line runs, the plate at rest at the end, a workpiece in each bin, none in the wrong bin, and the lamp on."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Keep the step in a state number: 0 wait for a still workpiece, 1 push, 2 retract, 3 let a blue one go. A TON of T#300ms on Waiting gives the settle time. Latch the route when you leave state 0. A pushed workpiece is handled when Retracted is TRUE; a released one is handled when it has left the blade (for example a TON of T#1500ms on NOT Waiting; the time is a choice, not a requirement). Hold := Active AND State <> 3."
+      "text": "Keep the step in a state number: wait for a still workpiece, push, retract, let a blue one go. A TON of 0.3 s on Waiting tells you that the workpiece is still; read the colour then, once, as you leave the first state. Each movement of the plate ends with its own sensor. For a released workpiece, how do you know that it has left the blade before the blade holds again?"
     }
   ],
   "faultCases": [

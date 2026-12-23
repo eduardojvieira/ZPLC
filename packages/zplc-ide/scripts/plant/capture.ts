@@ -37,8 +37,9 @@
  * and states (a partial run, XR-21).
  *
  * `--fps` instead opens a real window with the GPU on (it needs a display and port 3000 free, which the application's development
- * window uses) and measures the frame rate of each scene per quality level on a 1920 x 1080 canvas, with the 1-minute load average
- * before each run. Evidence level: the renderer and the plant core in a page of the development build, not the packaged application.
+ * window uses) and measures, on a 1920 x 1080 canvas, the level Automatic quality picks for each scene with the cost of a frame at each
+ * level it tried (PL-01), and then the frame rate of each scene per quality level, with the 1-minute load average before each run. Evidence
+ * level: the renderer and the plant core in a page of the development build, not the packaged application.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Glob } from 'bun';
@@ -54,6 +55,7 @@ import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
+import type { automaticLevel } from './shots';
 import { onlyShots, runUxvSet } from './uxvSet';
 import {
   assert,
@@ -333,6 +335,17 @@ async function catalogue(page: Cdp): Promise<void> {
 
 async function frameRates(page: Cdp): Promise<void> {
   const rows: Array<Record<string, unknown>> = [];
+  const automatic: Array<Record<string, unknown>> = [];
+  for (const scene of scenes) {
+    const picked = await task<Awaited<ReturnType<typeof automaticLevel>>>(
+      page,
+      `import('/scripts/plant/shots.ts').then((m) => m.automaticLevel(${JSON.stringify(scene)}, 1920, 1080))`,
+      3,
+    );
+    automatic.push({ scene, ...picked });
+    const costs = Object.entries(picked.costMs).map(([level, ms]) => `${level} ${ms.toFixed(1)} ms`);
+    console.log(`  ${scene}: Automatic picks ${picked.level} (a frame at the slowest 5 %: ${costs.join(', ')})`);
+  }
   for (const scene of scenes)
     for (const quality of LEVELS) {
       const load = loadavg()[0]!;
@@ -359,7 +372,7 @@ async function frameRates(page: Cdp): Promise<void> {
       );
     }
   const file = join(out, 'frame-rates.json');
-  writeFileSync(file, JSON.stringify({ seconds, size: '1920x1080', rows }, null, 2));
+  writeFileSync(file, JSON.stringify({ seconds, size: '1920x1080', automatic, rows }, null, 2));
   console.log(`  ${file}`);
 }
 

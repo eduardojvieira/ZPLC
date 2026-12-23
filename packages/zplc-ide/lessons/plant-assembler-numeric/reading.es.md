@@ -65,6 +65,8 @@ Dos hábitos mantienen legibles y fiables las secuencias numéricas:
 - **Dar nombre a cada coordenada en `VAR CONSTANT`:** escribir `MarkPos` y `ParkPos` en lugar de números sueltos facilita leer cada estado y mantiene coherentes todas las comparaciones.
 - **Cambiar la consigna una sola vez al entrar en el estado de movimiento:** escriba la nueva consigna en la transición que entra en un estado de movimiento y deje que ese estado espere el indicador de tolerancia antes de pasar al siguiente estado.
 
+Una estación que se alimenta sola también tiene que saber cuándo se llevaron una pieza. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal de un sensor.
+
 ## Ejemplo resuelto
 
 Un carro lineal transporta una pieza sobre un solo riel entre una posición de reposo (`10.0` cm) y un cabezal de estampado (`65.0` cm). Una pulsación de `CmdStart` envía el carro al cabezal de estampado, activa `StampCmd` hasta que el cabezal informa `MarkDone`, y luego devuelve el carro al reposo. El movimiento se da por terminado cuando `RailPos` está a menos de `0.5` cm de `RailSet`. `RailSet` empieza en la posición de reposo, así que un carro que está en reposo al encender se queda donde está.

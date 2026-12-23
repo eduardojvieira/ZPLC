@@ -36,6 +36,36 @@ describe('the verdict (TST-003)', () => {
     expect(dom.screen.getByText('Motor.Forward: expected true, observed not recorded')).toBeTruthy();
   });
 
+  it('a row never sets an expected value against the same observed value', () => {
+    const rows = (kind: string, expected: boolean, observed: boolean) => {
+      const view = dom.render(
+        <TestVerdict
+          sentence="0 of 1 tests passed"
+          ok={false}
+          failures={[{ ...failure, kind, checks: [{ signal: 'Motor.Lamp', expected, observed }] }]}
+          boundary={null}
+        />,
+      );
+      const text = document.querySelector('[data-test-failure]')!.textContent;
+      view.unmount();
+      return text;
+    };
+    expect(rows('FALLING', false, false)).toBe(
+      'motorThe signal must fall; it failed at 10 msMotor.Lamp: did not change from true to false in its window; it ended false',
+    );
+    expect(rows('RISING', true, true)).toContain('Motor.Lamp: did not change from false to true in its window; it ended true');
+    expect(rows('NEVER', true, true)).toBe('motorThe signals must never hold; it failed at 10 msMotor.Lamp: observed true');
+    expect(rows('UNTIL', true, true)).toContain('Motor.Lamp: expected true until a condition that never came');
+    expect(rows('FOR', true, false)).toContain('Motor.Lamp: expected true, observed false');
+  });
+
+  it('a signal that was as expected is not a row of the failure', () => {
+    const checks = [...failure.checks, { signal: 'Motor.Lamp', expected: true, observed: true }];
+    dom.render(<TestVerdict sentence="0 of 1 tests passed" ok={false} failures={[{ ...failure, checks }]} boundary={null} />);
+    expect(dom.screen.queryByText(/Motor\.Lamp/)).toBeNull();
+    expect(dom.screen.getByText('Motor.Forward: expected false, observed true')).toBeTruthy();
+  });
+
   it('SCN-005 a number and a range are shown as numbers, not as true or false', () => {
     const numeric = {
       ...failure,

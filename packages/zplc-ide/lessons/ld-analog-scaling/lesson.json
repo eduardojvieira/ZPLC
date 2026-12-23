@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-analog-scaling",
-  "version": 9,
+  "version": 10,
   "order": 30,
   "module": 4,
   "level": "intermediate",

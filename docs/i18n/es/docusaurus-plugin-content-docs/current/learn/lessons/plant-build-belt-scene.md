@@ -27,8 +27,8 @@ Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, u
 
 ## Objetivos
 
-- Colocar los elementos de una escena por su nombre y enlazar cada señal del mapa de la planta con una variable del programa.
-- Ejecutar un programa sobre la escena que usted construyó y ver que Comprobar califica esa escena, no una copia.
+- Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa.
+- Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
 
 ## Etapas
 

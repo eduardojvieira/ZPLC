@@ -83,20 +83,22 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de
   observación, y Buscar lee también los diagramas.
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
-  los mismos forzados que la tabla de observación.
+  los mismos forzados que la tabla de observación. Con un valor forzado, la lista de observación se puede desplazar hasta su
+  fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla.
 
 ### La planta
 
 - Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
   guardarla, **Comprobar** de la lección pregunta primero, y la exportación del archivo del proyecto se niega hasta que
   se guarda.
+- La calidad de la vista 3D es una preferencia: **Automática** mide su computadora y elige, y **Baja** sirve para una con poca
+  capacidad gráfica.
 - **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita, incluido un enlace del mapa de la
   planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
   el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
-  repetición del laboratorio se divide en columnas según el ancho de su panel, un veredicto de prueba pone su indicador
-  de límite debajo de la frase cuando no caben juntos, y los tipos de puerto y la pista de un monitor de bloque de
-  función se leen con contraste suficiente.
+  repetición del laboratorio se divide en columnas según el ancho de su panel, y los tipos de puerto y la pista de
+  un monitor de bloque de función se leen con contraste suficiente.
 - Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
   `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
 
@@ -112,8 +114,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
 - La etapa Reflexione se abre cuando la lección se aprueba o usted elige ver la solución.
-- Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
-  oculta en la Guía.
+- Con la opción de clase que oculta las soluciones activada, la última pista, la que más se acerca a la
+  respuesta, también se oculta en la Guía.
 - La lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
 - Los peldaños de escalera de una página de lectura y de su laboratorio de prueba caben en su columna: las celdas vacías
   se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.
@@ -128,10 +130,15 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
   tareas.
+- Renombrar o mover un archivo con cambios sin guardar, o una carpeta que contiene uno, ya no lo cierra ni pierde esos cambios.
+  En 2.0 podía ocurrir cuando el explorador leía el proyecto en ese mismo momento.
+- Abrir una declaración, un problema o un resultado de búsqueda justo después de escribir un archivo del proyecto lleva a su
+  lugar. Antes, el archivo podía abrirse con el cursor en la línea 1.
 - **Preferencias** es un documento propio, que se abre con o sin un proyecto.
 - Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
 - La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
   también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
+- Una barra lateral que estaba oculta al iniciar ZPLC se abre a 280 px. En 2.0 podía abrirse en su mínimo de 200 px.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
 - Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás.
@@ -182,6 +189,13 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   rechaza con los modos que se deben usar en su lugar, y un archivo de traza de más de 16 MiB se rechaza antes de leerlo.
 - Cada respuesta que lleva `execution` lleva también `audit`, y un escenario, una señal o un modo equivocado se responde
   con los valores válidos.
+- El servidor MCP atiende también a los clientes de las revisiones de 2025 del protocolo, que empiezan con `initialize`; 2.0
+  los rechazaba.
+- En una lección, el Asistente tiene la indicación de dar primero una pista y la solución solo cuando usted la pide con claridad,
+  y nunca mientras la opción de clase oculta las soluciones.
+- Cuando el proveedor de IA rechaza una solicitud, ZPLC dice por qué: la clave, un modelo que no conoce, un límite de
+  solicitudes, un error del proveedor o una red que no llega a él. Un proveedor en su propia computadora no necesita clave.
+- En macOS, ZPLC ya no abre el llavero del sistema al iniciar, salvo que haya un proveedor de IA activado.
 
 ## Pasar desde 2.0
 
@@ -223,8 +237,8 @@ lazo) o manual.
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
   `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
   medición.
-- La vista 3D de la planta en macOS se comprueba a mano en el ensayo de la versión en macOS, porque la máquina de pruebas
-  alojada de macOS no tiene WebGL 2. Evidencia: manual.
+- La vista 3D de la planta no se ha comprobado en macOS: la máquina de pruebas alojada de macOS no tiene WebGL 2, y nadie la ha
+  mirado todavía en una Mac. Evidencia: ninguna todavía.
 - **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
@@ -241,6 +255,8 @@ lazo) o manual.
   queda para 2.2. Tampoco avisa cuando el enlace es demasiado lento para el pulso más corto de la escena. El tiempo de
   respuesta de la planta se muestra en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
   enunciado de un límite, no una medición: no se midió ninguna placa.
+- **Buscar todas las referencias** no lee el mapa de la planta (`plant-map.json`): enumera los usos en los cinco lenguajes, el
+  mapeo de E/S, la tabla de observación y los escenarios. Queda para 2.2. Evidencia: host (leído en el código).
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
   medición.
@@ -267,8 +283,8 @@ lazo) o manual.
   desplaza. Evidencia: host (leído en el código).
 - En una lección en español el programa queda en inglés, incluidos sus nombres y comentarios. Es una decisión del curso.
 - No se miraron todos los estados de la interfaz: 119 estados de 55 superficies no tienen captura de pantalla, ni en un
-  instalador ni en desarrollo, algunos porque necesitan una placa. La lista está en la sección 7 de
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidencia: ninguna sobre el aspecto de esos estados.
+  instalador ni en desarrollo: por ejemplo, un editor con un valor forzado o un despliegue en curso. Algunos necesitan una
+  placa. Evidencia: ninguna sobre el aspecto de esos estados.
 
 # Notas de la versión ZPLC 2.0.0
 

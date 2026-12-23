@@ -4,8 +4,8 @@
   "summary": "Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un bloque PID_Compact entre el nivel y la consigna escalados y la válvula de entrada.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. Comprueba hacia dónde va el nivel, no cómo se dibuja el diagrama ni los valores de las ganancias. No dice nada sobre un tanque o una válvula reales, sus tiempos ni su seguridad.",
   "objectives": [
-    "Cablear un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha.",
-    "Seguir un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada."
+    "Cablee un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha.",
+    "Siga un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada."
   ],
   "stages": [
     {
@@ -29,8 +29,8 @@
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC traduce el diagrama, lo ejecuta con el tanque de la escena tank-level-control, sube la consigna, abre el vaciado y baja la consigna, y comprueba {{assertions}} aserciones: el nivel dentro de la banda en dos ventanas, fuera de ella al final y sin derrame.",
-      "checkpoint": "El escenario se llama tank-pid-fbd y contiene {{assertions}} aserciones y las pasa todas."
+      "body": "Pulse {{ui:learn.check}}. ZPLC traduce el diagrama, lo ejecuta con el tanque simulado, sube la consigna, abre el vaciado y baja la consigna.",
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el nivel dentro de su banda antes y después de abrir el vaciado, el nivel fuera de esa banda cuando baja la consigna, y un tanque que nunca se derrama."
     },
     {
       "key": "observe",

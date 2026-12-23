@@ -85,4 +85,4 @@ options:
 
 ## What you will do in the practice
 
-A pump station has two pumps. The starting program already calls one instance of a block named `Latch` for pump A and copies its output to `RunA`, and it declares a second instance, `PumpB`, that nothing calls. You will make pump B follow its own Start and Stop buttons and show its state in `RunB`, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms.
+A pump station has two pumps. The starting program already calls one instance of a block named `Latch` for pump A and copies its output to `RunA`, and it declares a second instance, `PumpB`, but pump B never runs. You will make pump B follow its own Start and Stop buttons and show its state in `RunB`, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms.

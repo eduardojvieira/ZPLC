@@ -76,4 +76,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama de la práctica ya tiene los pasos IDLE, FILL y MIX, sus acciones y las transiciones que salen de IDLE y de MIX. Falta la transición que sale de FILL, así que la válvula nunca se cierra. Usted hará que la secuencia pase de FILL a MIX cuando FILL lleve {{t:50}} ms activo, y después pulsará {{ui:learn.check}}.
+El diagrama de la práctica ya tiene los pasos IDLE, FILL y MIX, sus acciones y las transiciones que salen de IDLE y de MIX. La válvula se abre y nunca se cierra, y el mezclador nunca funciona. Usted hará que la secuencia pase de FILL a MIX cuando FILL lleve {{t:50}} ms activo, y después pulsará {{ui:learn.check}}.

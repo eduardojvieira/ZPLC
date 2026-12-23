@@ -32,7 +32,7 @@ El biestable de activación y desactivación, gobernado por dos sensores en luga
 | --- | --- | --- | --- |
 | `EyeA.detect` | sensor | BOOL | `LatchTwoSensors.EyeA` |
 | `EyeB.detect` | sensor | BOOL | `LatchTwoSensors.EyeB` |
-| `Belt1.run` | command | BOOL | `LatchTwoSensors.Run` |
+| `Belt1.run` | orden | BOOL | `LatchTwoSensors.Run` |
 
 ## El escenario
 

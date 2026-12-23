@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { VOCABULARY } from '../../packages/zplc-ide/src/i18n/vocabulary';
 
-const EN = 'docs/docs/ide/features.md';
-const ES = 'docs/i18n/es/docusaurus-plugin-content-docs/current/ide/features.md';
+const EN = 'docs/docs/ide/messages.md';
+const ES = 'docs/i18n/es/docusaurus-plugin-content-docs/current/ide/messages.md';
 
 /** The cells of every table row of a page, trimmed. */
 function rows(path: string): string[][] {
@@ -26,6 +26,7 @@ describe('the interface vocabulary table', () => {
     test(`${id}: "${row.en}" / "${row.es}" is a row of both pages`, () => {
       const enRow = en.find((cells) => cells[1] === row.en);
       expect(enRow).toBeDefined();
+      expect(enRow![2]).toBe(row.es);
       for (const word of row.replaces) expect(enRow![3]).toContain(word);
       expect(es.some((cells) => cells[1] === row.en && cells[2] === row.es)).toBe(true);
     });

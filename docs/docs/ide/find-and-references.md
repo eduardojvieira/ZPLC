@@ -9,7 +9,7 @@ tags: [ide, user-guide]
 
 # Search, find all references and the place of a document
 
-ZPLC finds things in a project three ways: **Search** finds text, **Find all references** lists where a name or an I/O address is used, and **Go back** and **Go forward** return to the places you visited. All three work across the five languages, the I/O mapping and the Watch table.
+ZPLC finds things in a project three ways: **Search** finds text, **Find all references** lists where a name or an I/O address is used, and **Go back** and **Go forward** return to the places you visited. Search covers the files of the five languages; the references also cover the I/O mapping, the Watch table and the tests.
 
 ## Search in the project
 

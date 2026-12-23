@@ -97,7 +97,7 @@ Evidence level: host. The cases `cmp-058-ctu-*`, `cmp-058-ctd-*` and `cmp-058-ct
 
 ### Operators are not functions
 
-`+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`, `XOR` and `NOT` are operators: write `a MOD b` and `a AND b`. The call forms `MOD(a, b)` and `AND(a, b)`, and the function forms `ADD(a, b)`, `SUB`, `MUL` and `DIV`, do not parse, and the build names the function it rejects. Integer division truncates toward zero, and `MOD` has the sign of its left operand. The widths, the wrap and the behaviour at the limits are in the [numeric types](../languages/st.md#numeric-types) of Structured Text.
+`+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`, `XOR` and `NOT` are operators: write `a MOD b` and `a AND b`. The call forms `MOD(a, b)` and `AND(a, b)` do not parse, and the function forms `ADD(a, b)`, `SUB`, `MUL` and `DIV` do not exist: the build refuses both kinds and names the one it found. Integer division truncates toward zero, and `MOD` has the sign of its left operand. The widths, the wrap and the behaviour at the limits are in the [numeric types](../languages/st.md#numeric-types) of Structured Text.
 
 ### REAL functions and their accuracy
 
@@ -140,7 +140,7 @@ The full table, with an example for each source type, is in the [function refere
 
 ### 64-bit integers
 
-`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC`, `ROUND`, `SHL`, `SHR`, `ROL` and `ROR` take the 64-bit integers and `LREAL`. The other functions refuse them with a message.
+`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC` and `ROUND` take the 64-bit integers and `LREAL`. `SHL`, `SHR`, `ROL` and `ROR` take the 64-bit integers. The trigonometric, exponential and logarithmic functions take both and compute in single precision ([REAL functions and their accuracy](#real-functions-and-their-accuracy)). `NORM_X`, `SCALE_X`, `AND_WORD` and its relatives, and the string functions refuse them with a message.
 
 ## System functions
 

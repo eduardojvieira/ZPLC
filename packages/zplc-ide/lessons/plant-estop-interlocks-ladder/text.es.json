@@ -4,8 +4,8 @@
   "summary": "Haga que una línea en marcha se detenga al pulsar el paro de emergencia, muéstrelo con la luz roja y rehúse reiniciar hasta que se pulse Start de nuevo.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Detener todas las salidas mientras el paro de emergencia está pulsado.",
-    "Recordar el paro, de modo que soltar el pulsador no reinicie la línea."
+    "Detenga todas las salidas mientras el paro de emergencia está pulsado.",
+    "Recuerde el paro, de modo que soltar el pulsador no reinicie la línea."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama estop-interlocks y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la luz roja y los movimientos durante el paro y tras liberarlo, la línea otra vez en marcha después de Start, una caja entregada al final y ninguna caja caída."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Añada una variable local BOOL Stopped. Sustituya el primer peldaño, donde Start activa Active, por dos peldaños de Start: un contacto normalmente abierto de Start en serie con un contacto normalmente abierto de EStopOk, un peldaño que activa Active y otro que desactiva Stopped. Después dibuje los peldaños de paro: con un contacto normalmente cerrado de EStopOk, un peldaño activa Stopped y otro desactiva Active. En un último peldaño, un contacto normalmente abierto de Stopped acciona una bobina Red. Todas las salidas ya dependen de Active, así que ninguna salida necesita su propia lógica de paro."
+      "text": "El programa debe recordar el paro: pulsar el paro de emergencia activa esa memoria, y solo una nueva pulsación de Start, con el paro liberado, la desactiva. Red la muestra. Todos los movimientos ya dependen de Active: ¿dónde puede detenerlos todos un solo peldaño? Después mire el orden de los peldaños: ¿qué debe ganar si se pulsa Start con el paro todavía pulsado?"
     }
   ],
   "faultCases": [

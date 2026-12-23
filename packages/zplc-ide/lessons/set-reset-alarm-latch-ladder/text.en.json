@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program drives both outputs with plain coils from Fault, so they go OFF at {{t:20}} ms when the fault is gone. Change it so that each output turns ON with Fault, stays ON after Fault drops, and turns OFF only with Ack; and when Fault and Ack arrive together at {{t:50}} ms, SetFirst ends ON and ResetFirst ends OFF.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. Both outputs go OFF at {{t:20}} ms, when the fault is gone. Change it so that each output turns ON with Fault, stays ON after Fault drops, and turns OFF only with Ack; and when Fault and Ack arrive together at {{t:50}} ms, SetFirst ends ON and ResetFirst ends OFF.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named AlarmLatchLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two alarms while the fault is there, after it has gone, after Ack, and when Fault and Ack arrive together."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Replace each plain coil with a SET coil driven by Fault, and add a RESET coil driven by Ack. For SetFirst put the RESET rung first; for ResetFirst put the RESET rung last."
+      "text": "A SET coil only turns a variable ON, and a RESET coil only turns it OFF, so each output needs one of each, in two rungs. When both rungs have power in the same scan, the last one leaves its value. Which of the two must come last for each output?"
     }
   ],
-  "faultCases": [
-    "The starting program drives both outputs with plain coils from Fault, so they go OFF at {{t:20}} ms when the fault is gone."
-  ]
+  "faultCases": ["Both outputs go OFF at {{t:20}} ms, when the fault is gone."]
 }

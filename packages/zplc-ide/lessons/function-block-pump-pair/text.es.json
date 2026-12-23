@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PumpPair y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos bombas: cada una debe arrancar y detenerse con sus propios pulsadores, y no debe cambiar cuando cambia la otra."
     },
     {
       "key": "observe",

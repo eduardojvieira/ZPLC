@@ -91,4 +91,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program drives a motor and a lamp from a start button and a stop button wired normally closed, but both rungs read the stop input the wrong way, so the motor never runs and the lamp is lit with the stop circuit intact. You will make the motor run only while the stop circuit is closed and the lamp light only while it is open, then press {{ui:learn.check}}.
+The starting program drives a motor and a lamp from a start button and a stop button wired normally closed. The motor stays off although the start button is pressed, and the lamp is lit with the stop circuit intact. You will make the motor run only while the stop circuit is closed and the lamp light only while it is open, then press {{ui:learn.check}}.

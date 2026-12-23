@@ -43,20 +43,20 @@ Secuenciar un manipulador que se mueve hasta finales de carrera y sincronizar do
 | `Pick1.yAtMin` | sensor | BOOL | `Assembler.YAtMin` |
 | `Pick1.yAtMax` | sensor | BOOL | `Assembler.YAtMax` |
 | `Pick1.gripped` | sensor | BOOL | `Assembler.Gripped` |
-| `Pick1.xPlus` | command | BOOL | `Assembler.XPlus` |
-| `Pick1.xMinus` | command | BOOL | `Assembler.XMinus` |
-| `Pick1.yPlus` | command | BOOL | `Assembler.YPlus` |
-| `Pick1.yMinus` | command | BOOL | `Assembler.YMinus` |
-| `Pick1.grip` | command | BOOL | `Assembler.Grip` |
-| `LidBelt.run` | command | BOOL | `Assembler.RunLid` |
-| `BaseBelt.run` | command | BOOL | `Assembler.RunBase` |
-| `ExitBelt.run` | command | BOOL | `Assembler.RunExit` |
-| `LidBlade.extend` | command | BOOL | `Assembler.HoldLid` |
-| `BaseBlade.extend` | command | BOOL | `Assembler.HoldBase` |
-| `LidEmitter.emit` | command | BOOL | `Assembler.EmitLid` |
-| `BaseEmitter.emit` | command | BOOL | `Assembler.EmitBase` |
-| `StackLight1.green` | command | BOOL | `Assembler.Green` |
-| `StackLight1.amber` | command | BOOL | `Assembler.Amber` |
+| `Pick1.xPlus` | orden | BOOL | `Assembler.XPlus` |
+| `Pick1.xMinus` | orden | BOOL | `Assembler.XMinus` |
+| `Pick1.yPlus` | orden | BOOL | `Assembler.YPlus` |
+| `Pick1.yMinus` | orden | BOOL | `Assembler.YMinus` |
+| `Pick1.grip` | orden | BOOL | `Assembler.Grip` |
+| `LidBelt.run` | orden | BOOL | `Assembler.RunLid` |
+| `BaseBelt.run` | orden | BOOL | `Assembler.RunBase` |
+| `ExitBelt.run` | orden | BOOL | `Assembler.RunExit` |
+| `LidBlade.extend` | orden | BOOL | `Assembler.HoldLid` |
+| `BaseBlade.extend` | orden | BOOL | `Assembler.HoldBase` |
+| `LidEmitter.emit` | orden | BOOL | `Assembler.EmitLid` |
+| `BaseEmitter.emit` | orden | BOOL | `Assembler.EmitBase` |
+| `StackLight1.green` | orden | BOOL | `Assembler.Green` |
+| `StackLight1.amber` | orden | BOOL | `Assembler.Amber` |
 
 ## El escenario
 

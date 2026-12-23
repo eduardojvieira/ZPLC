@@ -17,7 +17,7 @@ El firmware de cada placa compila en integración continua y cabe en su presupue
 
 ## 1. Obtenga la imagen y compruébela
 
-Una versión lleva una imagen por placa del manifiesto, con el nombre `zplc-runtime-<versión>-<placa>.<ext>`. `SHA256SUMS` guarda las sumas de verificación. El manifiesto `zplc-runtime-<versión>.manifest.json` indica, para cada imagen, el runner de flash, la dirección donde se escribe y el nivel de evidencia de la placa. Los instaladores de ZPLC incluyen las imágenes de las dos placas del curso: **Configuración del proyecto**, **Destino** muestra el archivo, su SHA-256 y estos pasos. Hasta la primera versión que las incluya, compile la imagen con [Su primera placa](../tutorials/first-board.md#1-obtenga-el-firmware).
+Una versión lleva una imagen por placa del manifiesto, con el nombre `zplc-runtime-<versión>-<placa>.<ext>`. `SHA256SUMS` guarda las sumas de verificación. El manifiesto `zplc-runtime-<versión>.manifest.json` indica, para cada imagen, el runner de flash, la dirección donde se escribe y el nivel de evidencia de la placa. Todas las versiones desde la 2.0.0 las tienen. Los instaladores de ZPLC incluyen las imágenes de las dos placas del curso, la Raspberry Pi Pico y la ESP32-S3: con un proyecto de la placa abierto, **Destino** (bajo **Dispositivo** en la vista Proyecto) muestra el archivo, su SHA-256 y estos pasos. Para usar una imagen propia, [compile antes el firmware](./build-firmware.md): es `zephyr.uf2` o `zephyr.bin` en la carpeta que indica esa página.
 
 Compruebe el archivo antes de escribirlo:
 
@@ -41,7 +41,7 @@ En modo de arranque, la ROM del RP2040 presenta la placa como una unidad USB y a
 
 1. Desconecte la placa. Mantenga pulsado su botón BOOT (BOOTSEL en la Pico), conecte el cable USB con el botón pulsado y luego suéltelo.
 2. Aparece una unidad llamada `RPI-RP2`. Si no aparece, desconecte la placa y empiece de nuevo. Una placa que no arrancó en modo de arranque no muestra unidad, y tampoco un cable que solo carga.
-3. Copie el `.uf2` de su placa a la unidad: la imagen de la versión (`zplc-runtime-<versión>-rpi-pico-rp2040.uf2` para la Pico) o `build/zephyr/zephyr.uf2` para una imagen compilada por usted. La placa la escribe y se reinicia sola, y la unidad desaparece.
+3. Copie el `.uf2` de su placa a la unidad: la imagen de la versión (`zplc-runtime-<versión>-rpi-pico-rp2040.uf2` para la Pico) o `zephyr.uf2` para una imagen compilada por usted. La placa la escribe y se reinicia sola, y la unidad desaparece.
 
 La imagen de la Pico es para la Raspberry Pi Pico (RP2040). En una Pico W el LED integrado no está en GP25, y una Pico 2 (RP2350) no acepta esta imagen.
 
@@ -57,7 +57,7 @@ La ROM de arranque del ESP32-S3 acepta una imagen por USB cuando la placa arranc
 esptool --chip esp32s3 --port <serial port> write-flash 0x0 zplc-runtime-<version>-esp32-s3-devkitc.bin
 ```
 
-Para una imagen compilada por usted, el archivo es `build/zephyr/zephyr.bin`. La versión 4 de esptool escribe el comando como `esptool.py ... write_flash`.
+Para una imagen compilada por usted, el archivo es `zephyr.bin`. La versión 4 de esptool escribe el comando como `esptool.py ... write_flash`.
 
 4. Pulse RST para salir del modo de descarga e iniciar el firmware que grabó. Si la consola sigue en silencio, la placa aún está en modo de descarga: pulse RST otra vez.
 
@@ -80,7 +80,7 @@ Nadie ha registrado una grabación del ESP32-S3 con este grabador en una placa. 
 
 ## 4. La línea de comandos para cada placa
 
-`west flash` escribe la imagen con el runner de la placa, desde el directorio de compilación o desde la raíz del espacio de trabajo con `--build-dir`. La tabla lista los runners que cada placa nombra en su definición de Zephyr. Elija uno con `--runner <nombre>`.
+`west flash` escribe una imagen que usted compiló, no una descargada, con el runner de la placa. Cargue el entorno del espacio de trabajo (`. tools/firmware-test/env.sh`) e indique el directorio de compilación: `west flash --build-dir "$ZPLC_FW_WS/out/size/<placa>"` para una placa que compiló `run.sh size`. La tabla lista los runners que cada placa nombra en su definición de Zephyr. Elija uno con `--runner <nombre>`.
 
 | Placa                  | Runners                                               | Un comando                                                             |
 | ---------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |

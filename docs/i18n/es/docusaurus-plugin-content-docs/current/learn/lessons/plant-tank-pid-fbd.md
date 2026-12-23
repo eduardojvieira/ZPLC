@@ -27,8 +27,8 @@ Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un
 
 ## Objetivos
 
-- Cablear un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha.
-- Seguir un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada.
+- Cablee un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha.
+- Siga un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El diagrama de esta lección maneja el mismo tanque simulado que el lazo en texto estructurado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando su temporización de lazo se haya medido con el modo de E/S de planta en una placa del estudiante. Complétela en Simulación, donde el tanque y la perturbación del lazo forman parte del escenario.
+El diagrama de esta lección maneja el mismo tanque simulado que el lazo en texto estructurado, y una placa del estudiante no tiene tanque, válvula ni sensor de nivel que el lazo pueda controlar. Complétela en Simulación, donde el tanque y la perturbación del lazo forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-pid-fbd <<< */}
 

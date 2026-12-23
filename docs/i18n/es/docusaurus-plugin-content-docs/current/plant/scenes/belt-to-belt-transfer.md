@@ -43,17 +43,17 @@ Pasar una pieza de una máquina a otra y esperar a que quede en reposo antes de 
 | `Pick1.yAtMin` | sensor | BOOL | `BeltTransfer.YMin` |
 | `Pick1.yAtMax` | sensor | BOOL | `BeltTransfer.YMax` |
 | `Pick1.gripped` | sensor | BOOL | `BeltTransfer.Gripped` |
-| `Infeed.run` | command | BOOL | `BeltTransfer.RunIn` |
-| `Outfeed.run` | command | BOOL | `BeltTransfer.RunOut` |
-| `Source1.emit` | command | BOOL | `BeltTransfer.Emit` |
-| `Stop1.extend` | command | BOOL | `BeltTransfer.Hold` |
-| `Pick1.xPlus` | command | BOOL | `BeltTransfer.XPlus` |
-| `Pick1.xMinus` | command | BOOL | `BeltTransfer.XMinus` |
-| `Pick1.yPlus` | command | BOOL | `BeltTransfer.YPlus` |
-| `Pick1.yMinus` | command | BOOL | `BeltTransfer.YMinus` |
-| `Pick1.grip` | command | BOOL | `BeltTransfer.Grip` |
-| `Beacon.amber` | command | BOOL | `BeltTransfer.Busy` |
-| `Beacon.green` | command | BOOL | `BeltTransfer.Done` |
+| `Infeed.run` | orden | BOOL | `BeltTransfer.RunIn` |
+| `Outfeed.run` | orden | BOOL | `BeltTransfer.RunOut` |
+| `Source1.emit` | orden | BOOL | `BeltTransfer.Emit` |
+| `Stop1.extend` | orden | BOOL | `BeltTransfer.Hold` |
+| `Pick1.xPlus` | orden | BOOL | `BeltTransfer.XPlus` |
+| `Pick1.xMinus` | orden | BOOL | `BeltTransfer.XMinus` |
+| `Pick1.yPlus` | orden | BOOL | `BeltTransfer.YPlus` |
+| `Pick1.yMinus` | orden | BOOL | `BeltTransfer.YMinus` |
+| `Pick1.grip` | orden | BOOL | `BeltTransfer.Grip` |
+| `Beacon.amber` | orden | BOOL | `BeltTransfer.Busy` |
+| `Beacon.green` | orden | BOOL | `BeltTransfer.Done` |
 
 ## El escenario
 

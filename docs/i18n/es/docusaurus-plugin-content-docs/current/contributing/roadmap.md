@@ -28,7 +28,7 @@ Cada punto está integrado y cubierto por una verificación que ejecuta CI o un 
 ## Antes de publicar 2.1
 
 - **Registros de banco.** Una persona sigue el procedimiento registrado en la Raspberry Pi Pico y en la ESP32-S3-DevKitC-1, y presenta un registro con la imagen utilizada. Hasta entonces cada placa queda en `cross-build`, y ninguna página puede afirmar más. Vea [Hardware en el lazo](../development/hardware-in-the-loop.md).
-- **Canales de distribución.** Los instaladores no están firmados. Un tap de Homebrew, una ficha en Microsoft Store y canales similares requieren cuentas que el proyecto no ha creado, por eso [Primeros pasos](../getting-started/index.md) no nombra ningún canal que no exista.
+- **Canales de distribución.** Los instaladores no están firmados, y las versiones de GitHub son el único canal. La canalización ya puede escribir un cask de Homebrew y un paquete de Arch Linux para cada versión, pero el tap y la cuenta de AUR todavía no existen, y Microsoft Store y winget requieren una cuenta o una identidad de firma que el proyecto no tiene. La [página de instalación](../getting-started/install.md#canales) dice el estado de cada canal.
 - **Documentación y capturas**, actualizadas en inglés y en español con todas las verificaciones de documentación en verde, y capturas tomadas desde el candidato a versión.
 - **Las compuertas de publicación** sobre el commit etiquetado, incluida la aprobación del candidato sobre los instaladores empaquetados.
 

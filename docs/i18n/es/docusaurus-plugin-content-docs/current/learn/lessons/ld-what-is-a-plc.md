@@ -44,7 +44,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Esta lección trata del laboratorio simulado en su computadora: el botón y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar. Complétela en Simulación, que solo necesita su computadora.
+Esta lección trata del laboratorio simulado en su computadora: el pulsador y la lámpara existen solo en la simulación, así que no hay cableado de placa que verificar. Complétela en Simulación, que solo necesita su computadora.
 
 {/* <<< END GENERATED: learn/lessons/ld-what-is-a-plc <<< */}
 

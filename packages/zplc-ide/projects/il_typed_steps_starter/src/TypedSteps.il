@@ -13,7 +13,8 @@ VAR
     StepWas : BOOL := FALSE;
 END_VAR
 
-(* Exercise: add 5 to Total on each rising edge of Step, and clear Total while Reset is TRUE. *)
+(* Exercise: add 5 to Total on each rising edge of Step, and clear Total while
+   Reset is TRUE. *)
         LD    Step
         ST    StepWas
         LD    Total

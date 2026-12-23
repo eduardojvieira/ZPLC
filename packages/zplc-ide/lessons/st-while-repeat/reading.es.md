@@ -143,4 +143,4 @@ options:
 
 ## Lo que hará en la práctica
 
-Una estantería tiene cinco huecos, y un interruptor de presencia dice si hay un palé en cada uno. Seis lámparas muestran dónde va el próximo palé: una lámpara por hueco y una que dice que la estantería está llena. El proyecto inicial copia los cinco interruptores en un arreglo y escribe las lámparas a partir de una variable llamada `Free`. Usted escribirá el bucle que le da su valor a `Free` en cada ciclo de escaneo y después pulsará {{ui:learn.check}}. El escenario dura {{t:1000}} ms y la estantería cambia nueve veces.
+Una estantería tiene cinco huecos, y un interruptor de presencia dice si hay una tarima en cada uno. Seis lámparas muestran dónde va la próxima tarima: una lámpara por hueco y una que dice que la estantería está llena. El proyecto inicial copia los cinco interruptores en un arreglo y escribe las lámparas a partir de una variable llamada `Free`. Usted escribirá el bucle que le da su valor a `Free` en cada ciclo de escaneo y después pulsará {{ui:learn.check}}. El escenario dura {{t:1000}} ms y la estantería cambia nueve veces.

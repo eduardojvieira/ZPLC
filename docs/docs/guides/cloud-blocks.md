@@ -97,7 +97,7 @@ A device that uses AWS IoT fleet provisioning with a claim certificate:
 }
 ```
 
-The documentation check merges both fragments into a project and builds them. The host names, the scope and the template are placeholders, so use your own. The device holds the credentials. No command prints them ([Credentials](../runtime/connectivity.md#credentials)), and none of the boards has a protected store.
+The documentation check merges both fragments into a project and builds them. The host names, the scope and the template are placeholders, so use your own. A deploy does not carry these settings: put them on the board from its shell, as for [MQTT](./mqtt-sparkplug.md#3-put-the-settings-and-the-certificate-on-the-board). The device holds the credentials. No command prints them ([Credentials](../runtime/connectivity.md#credentials)), and none of the boards has a protected store.
 
 ## Use a block in the program
 
@@ -117,7 +117,7 @@ Code := Register.STATUS;
 END_PROGRAM
 ```
 
-The documentation check runs this program on the bare native runtime, which has no handler for the block, so it ends with `ERROR` TRUE and `STATUS` 3. In a ZPLC session the communication blocks are on, and every cloud block answers `STATUS` 10 (not available), because a simulation has no cloud service. Either way the run shows that the block compiles and reports a status, and nothing more.
+The documentation check runs this program on the bare native runtime, which has no handler for the block, so it ends with `ERROR` TRUE and `STATUS` 3. In a ZPLC session the communication blocks are on, and every cloud block answers `STATUS` 10 (not available), because a simulation has no cloud service; on Windows, where the simulator has no communication blocks, it answers `STATUS` 3. In every case the run shows that the block compiles and reports a status, and nothing more.
 
 The blocks follow the one handshake of the twelve communication blocks ([Communication function blocks](../runtime/communication-function-blocks.md#the-handshake)):
 

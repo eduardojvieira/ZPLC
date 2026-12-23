@@ -1,4 +1,6 @@
+import type { WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import { t, tn } from '../i18n';
+import { refusalWords } from '../ipc/workspaceTurn';
 import { useNotifications, type NotificationResult } from '../store/notifications';
 import { presentWorkspaceTestResult, type WorkspaceTestPresentation } from './workspaceTestPresentation';
 
@@ -34,8 +36,14 @@ export function trackTestRun(scenarioId: string | undefined, cancel: () => void)
   return {
     /** `result` is what the run answered; the notification says what the Tests panel concludes from it. */
     done: (result: unknown) => notices.finish(operation, workspaceTestNotification(presentWorkspaceTestResult(result))),
-    unavailable: () =>
-      notices.finish(operation, { kind: 'tests', status: 'error', title: t('notices.tests.unavailable'), details: 'tests' }),
+    /** The run gave no result: it was cancelled before its turn, or the main process did not answer it. */
+    noResult: (code: WorkspaceRefusal | undefined) =>
+      notices.finish(
+        operation,
+        code === 'cancelled'
+          ? { kind: 'tests', status: 'cancelled', title: t('notices.tests.cancelled'), details: 'tests' }
+          : { kind: 'tests', status: 'error', title: t('notices.tests.unavailable'), detail: t(refusalWords(code)), details: 'tests' },
+      ),
     dismiss: () => notices.dismiss(operation),
   };
 }

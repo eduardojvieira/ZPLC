@@ -65,6 +65,6 @@ options:
 
 ## What you will do in the practice
 
-The practice has a motor that answers your `Command` with `AtSpeed`, and a push button, `Start`. The starter copies `Start` to `Command`, so `Command` is ON for one scan, at {{t:10}} ms, and goes OFF at {{t:20}} ms when `Start` is released. The motor never reaches speed and `Running` never comes ON.
+The practice has a motor that answers your `Command` with `AtSpeed`, and a push button, `Start`. In the starter `Command` is ON for one scan, at {{t:10}} ms, and goes OFF at {{t:20}} ms when `Start` is released. The motor never reaches speed and `Running` never comes ON.
 
 You will make `Command` stay ON from the press of `Start` at {{t:10}} ms until `Stop` at {{t:40}} ms. The plant reports `AtSpeed` at {{t:30}} ms, two scans after the command, and `Running` must come ON then, not before. At {{t:40}} ms `Stop` arrives: `Command` and `Running` both go OFF in that scan, although `AtSpeed` is still TRUE and falls only at {{t:50}} ms. Then press {{ui:learn.check}}.

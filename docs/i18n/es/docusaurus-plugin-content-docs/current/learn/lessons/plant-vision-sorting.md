@@ -27,8 +27,8 @@ Lea el código de cada pieza que ve el sensor de visión y accione un brazo desv
 
 ## Objetivos
 
-- Encaminar piezas por un código entero y no por un interruptor.
-- Sincronizar un actuador con el recorrido de una pieza ya leída.
+- Encamine piezas por un código entero y no por un interruptor.
+- Sincronice un actuador con el recorrido de una pieza ya leída.
 
 ## Etapas
 

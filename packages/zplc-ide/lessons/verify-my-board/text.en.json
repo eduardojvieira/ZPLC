@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Verify my board",
   "summary": "Check that your board is the one you chose, that it blinks an LED and that it reads a push button.",
-  "scope": "The simulation check of this lesson proves the program. The hardware check grades a trace recorded from your board and is labelled a hardware run; it does not prove electrical limits.",
+  "scope": "The check of this lesson grades a trace recorded from your board and is labelled a hardware run; it does not prove electrical limits.",
   "objectives": [
     "Check that the board ZPLC reaches is the board you chose.",
     "See an LED blink on the board.",
@@ -31,7 +31,7 @@
       "key": "run",
       "title": "Run",
       "body": "Every physical step is yours: neither ZPLC nor an AI assistant ever wires, flashes, deploys, presses {{ui:toolbar.run.label}} or powers anything. Wire: with the USB cable unplugged, wire the parts of the wiring card of this lesson for your board (an LED with its 330 Ω resistor on DO0 and a push button on DI0), and check the wiring twice. Flash: write the prebuilt ZPLC firmware with the steps of the firmware card in the ZPLC application, after you check the SHA-256 of the file. Connect: connect the ZPLC application to the board over its serial port; the board reports which board its firmware was built for and the identity of its I/O description, and ZPLC refuses to deploy when they differ from the board you chose. That comparison is the identity check of this lesson. Deploy the program: it is loaded on the board and stays stopped, so keep it stopped (if it is already running, stop it from the toolbar). Press {{ui:learn.hardware.check.run}}: the check gets ready to record and asks you to press {{ui:toolbar.run.label}} in the toolbar. Then press {{ui:toolbar.run.label}}.",
-      "checkpoint": "The scenario is named VerifyBoard and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check when the lamp of the program comes on, the light of the board at the start and during the first blink, that both stay ON while the button is held, and that both go OFF after it is released."
     },
     {
       "key": "observe",

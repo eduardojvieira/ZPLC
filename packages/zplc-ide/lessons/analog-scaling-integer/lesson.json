@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "analog-scaling-integer",
-  "version": 12,
+  "version": 13,
   "order": 74,
   "module": 4,
   "level": "intermediate",

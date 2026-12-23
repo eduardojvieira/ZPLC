@@ -66,6 +66,8 @@ caption: Un desplazamiento de 0.4 s en Palletizer1 queda en reposo 0.8 s despué
 
 Observe el margen entre el apagado de `JogDown` y el encendido de `OpenClamp`. Soltar la salida solo inicia el frenado; el cabezal sigue moviéndose hasta quedar en reposo. En `Palletizer1` este desplazamiento de 0.4 s es corto, así que el cabezal necesita otros 0.4 s para detenerse: queda en reposo 0.8 s después de que empezó el desplazamiento (`d = 2 * 0.4 * 0.4 = 0.32 m`). El diagrama muestra un desplazamiento ideal de exactamente 0.4 s. Un desplazamiento dura un ciclo de escaneo más que `PT` cuando el temporizador se llama antes de la línea que inicia el paso, porque la salida se enciende un ciclo de escaneo antes que el temporizador; el cabezal se detiene entonces un poco más abajo.
 
+Las cajas también piden cuidado: un sensor que ve una caja no dice que ya pasó. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal del sensor.
+
 ## Ejemplo resuelto
 
 Un cargador vertical de estantes tiene un elevador digital con un final de carrera superior `TopSwitch`, una salida de bajada `LiftDown`, velocidad máxima `1.0 m/s` y aceleración `4.0 m/s²`. Alcanzar la velocidad máxima lleva `1.0 / 4.0 = 0.25 s`. Hay cuatro estantes debajo del límite superior: el estante `0` está `0.40 m` abajo, y cada estante siguiente está `0.25 m` más abajo (`0.40 m`, `0.65 m`, `0.90 m`, `1.15 m`).

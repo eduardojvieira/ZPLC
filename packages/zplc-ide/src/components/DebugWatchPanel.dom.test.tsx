@@ -64,6 +64,24 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(names).toEqual(['Alpha', 'Zeta']);
   });
 
+  it('a row that has no value to read says why, or names a member to watch', async () => {
+    const { compileSingleFileWithTask } = await import('../compiler');
+    const source = `TYPE Mode : (Idle, Busy); END_TYPE
+FUNCTION_BLOCK Station
+VAR State : Mode; END_VAR
+  State := Busy;
+END_FUNCTION_BLOCK
+PROGRAM Line
+VAR S : Station; Clock : TON; END_VAR
+  S(); Clock(IN := TRUE, PT := T#1s);
+END_PROGRAM`;
+    const { debugMap } = compileSingleFileWithTask(source, 'ST', { sourceRef: 'src/line.st', programName: 'Line' });
+    prepare({ watchVariables: ['S.State', 'Clock'], debugMap });
+    dom.render(<DebugWatchPanel />);
+    expect(dom.screen.getByText(dom.t('console.watchNotRead', { type: 'Mode' }))).toBeTruthy();
+    expect(dom.screen.getByText(dom.t('panel.watch.members', { path: 'Clock.Q' }))).toBeTruthy();
+  });
+
   it('clear all empties the watch list', async () => {
     prepare({ watchVariables: ['A', 'B'] });
     const { user } = dom.render(<DebugWatchPanel />);

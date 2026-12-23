@@ -66,9 +66,10 @@ Las estructuras de control son:
 - `CASE ... OF ... ELSE ... END_CASE`;
 - `FOR ... TO ... BY ... DO ... END_FOR`;
 - `WHILE ... DO ... END_WHILE`;
-- `REPEAT ... UNTIL ... END_REPEAT`.
+- `REPEAT ... UNTIL ... END_REPEAT`;
+- `EXIT` y `CONTINUE` dentro de un bucle, y `RETURN`.
 
-Los nombres no distinguen mayúsculas de minúsculas: `MyVar`, `myvar` y `MYVAR` son una sola variable, `byte` es `BYTE` y `%ix0.0` es `%IX0.0`. Dos declaraciones cuyos nombres solo difieren en las mayúsculas son un duplicado y un error de compilación. Se aceptan los comentarios `(* *)` y `/* */`, y también un `;` solo como instrucción vacía.
+Los nombres no distinguen mayúsculas de minúsculas: `MyVar`, `myvar` y `MYVAR` son una sola variable, `byte` es `BYTE` y `%ix0.0` es `%IX0.0`. Dos declaraciones cuyos nombres solo difieren en las mayúsculas son un duplicado y un error de compilación. Se aceptan los comentarios `(* *)`, `/* */` y `//`, y también un `;` solo como instrucción vacía.
 
 ## Tipos numéricos
 
@@ -107,7 +108,7 @@ La división o `MOD` por cero termina el ciclo con la falla de la VM `ZPLC_VM_DI
 - `SHL(IN, N)`, `SHR(IN, N)`, `ROL(IN, N)` y `ROR(IN, N)` son funciones. Un desplazamiento de 32 o más, o con un contador negativo, da 0 (`cmp-016-shift-by-the-width-or-more`). `SHR` es lógico: entran ceros por la izquierda. Un literal entero sin tipo mide 32 bits, así que `ROL(16#8000, 1)` asignado a una `WORD` da 0: el bit sale de los 16 bits bajos. Escriba el literal con su tipo para rotar o desplazar dentro de su ancho: `ROL(WORD#16#8000, 1)` da 1.
 - Un `BYTE`, un `WORD` y los enteros de 8 y 16 bits se desplazan y rotan dentro de su propio ancho (`cmp-014-shl-byte-keeps-8-bits`, `cmp-014-rol-byte-rotates-within-8-bits`). En `LWORD`, `LINT` y `ULINT` el ancho es 64: un desplazamiento de 64 o más da 0, y una rotación toma su contador módulo 64 y conserva todos los bits (`cmp-015-lword-shifts-and-rotates-use-64-bits`).
 - `AND`, `OR`, `XOR` y `NOT` actúan sobre todo el ancho declarado (`cmp-014-not-byte`, `cmp-014-and-or-xor-word`). `NOT` de un literal entero sin tipo, o de una expresión formada solo por literales, toma el ancho de su contexto igual que `AND`, `OR` y `XOR` (32 bits; 64 cuando el destino es de 64 bits): `X : DWORD := NOT(1)` da `16#FFFFFFFE`.
-- `w.0` lee y escribe un bit de un `BYTE`, `WORD`, `INT`, `DWORD` o `LWORD`, de un miembro de estructura y de un elemento de arreglo; una escritura deja intactos los demás bits. Un número de bit fuera del ancho y un bit de un `BOOL` son errores de compilación (`cmp-032-bit-access`, `cmp-032-bit-number-out-of-range`).
+- `w.0` lee y escribe un bit de cualquier variable entera o de cadena de bits, de un miembro de estructura y de un elemento de arreglo; una escritura deja intactos los demás bits. Un número de bit fuera del ancho y un bit de un `BOOL` son errores de compilación (`cmp-032-bit-access`, `cmp-032-bit-number-out-of-range`).
 
 ### Conversiones
 
@@ -119,7 +120,7 @@ La división o `MOD` por cero termina el ciclo con la falla de la VM `ZPLC_VM_DI
 - **`REAL_TO_INT` redondea al entero más cercano**, una mitad exacta al entero par, satura en los límites del destino y da 0 para un NaN (`cmp-057-real-to-int-ties-go-to-even`, `cmp-057-real-to-integer-saturates-at-the-destination-range`). `REAL_TO_DINT(TRUNC(x))` trunca hacia cero.
 - Existe una función de conversión `<FROM>_TO_<TO>` para cada par de tipos distintos entre `BOOL`, los enteros, las cadenas de bits, `REAL`, `LREAL` y `TIME`. `DATE`, `TOD` y `DT` todavía no tienen ninguna.
 - `BOOL` no se convierte hacia ni desde nada más, y tampoco `TIME`, `DATE`, `TOD` y `DT`: `i := b;`, `b := 1;` y `n := t;` son errores de compilación. Un `STRING` o `WSTRING` es texto y no se convierte a ningún número, `BOOL` ni tiempo, y ninguno se convierte a él (`cmp-005-string-assigned-to-int`).
-- La condición de `IF`, `ELSIF`, `WHILE` y `UNTIL` es un `BOOL`: escriba `IF count <> 0 THEN`, no `IF count THEN`. La aritmética no acepta un `BOOL`, y `AND`, `OR`, `XOR` y `NOT` aceptan `BOOL` o cadenas de bits, no `REAL`.
+- La condición de `IF`, `ELSIF`, `WHILE` y `UNTIL` es un `BOOL`: escriba `IF count <> 0 THEN`, no `IF count THEN`. La aritmética no acepta un `BOOL`, y `AND`, `OR`, `XOR` y `NOT` aceptan `BOOL`, cadenas de bits o enteros, no `REAL`.
 - Una expresión constante debe caber en el tipo al que va: `small : SINT := 300;` es un error de compilación. Una variable se comprueba por su tipo, no por su valor. Un literal superior a 2147483647 es un valor de 32 bits sin signo y va a un `UDINT` o un `DWORD`.
 
 Pruebe la regla de redondeo:
@@ -167,12 +168,11 @@ END_PROGRAM
 - La comparación, la suma, la resta y la división son de 32 bits sin signo: `T#30d > T#1d` es TRUE. Un valor preestablecido de temporizador superior a 24,8 días funciona.
 - **Una duración negativa no se puede representar.** Una resta por debajo de cero se desborda módulo 2^32: `T#0s - T#1s` vale 4294966296 ms, y la compilación no da ninguna advertencia. Compruebe que el minuendo no sea menor antes de restar.
 - La tabla de observación muestra un `TIME` superior a 2147483647 ms (24d20h31m23s647ms) como un número negativo, porque los adaptadores de observación leen sus 32 bits como con signo. El valor que guarda el programa es la cuenta sin signo.
-- Si `TIME` sigue siendo una cuenta de 32 bits sin signo o pasa a ser un valor de 64 bits con signo es una decisión abierta de la persona propietaria. Esta página no anuncia ningún cambio.
 
 ### DATE, TOD y DT
 
-- `TOD` y `DT` guardan milisegundos, la unidad de `TIME`. `TOD#12:30:00 + T#1h` es 13:30:00, y la diferencia de dos valores `DT` es un `TIME`. Los tres tipos se asignan y se comparan.
-- `DATE` cuenta segundos, no milisegundos. Se asigna y se compara (`D#2024-01-01 < D#2025-06-30`), pero sumar un `TIME` a un `DATE` suma milisegundos a una cuenta de segundos: no lo haga. Ningún caso de conformidad cubre la aritmética de `DATE`.
+- `TOD` y `DT` guardan milisegundos, la unidad de `TIME`. `TOD#12:30:00 + T#1h` es 13:30:00, y la diferencia de dos valores `DT` es un `TIME`, correcta hasta los 49 días que guarda un `TIME`. Un `TOD` no vuelve a cero a medianoche: `TOD#23:30:00 + T#1h` vale 24 h 30 min. Los tres tipos se asignan y se comparan.
+- `DATE` cuenta segundos, no milisegundos. Se asigna y se compara (`D#2024-01-01 < D#2025-06-30`), pero guardar en un `DATE` la suma de un `DATE` y un `TIME` es un error de compilación. La diferencia de dos valores `DATE` se compila y es incorrecta: un día da 86400 ms, no 24 horas, porque el resultado conserva la cuenta de segundos. Use `DT` para la aritmética de fechas. Ningún caso de conformidad cubre la aritmética de `DATE`.
 - Un literal `DT#` se lee en la zona horaria de la máquina que compila, mientras que `D#` y `TOD#` se leen como UTC. El mismo código fuente compilado en dos zonas horarias da dos constantes `DT` distintas. Es un defecto, no un diseño, y todavía ningún caso de conformidad lo fija.
 
 ### Tipos no admitidos
@@ -185,7 +185,7 @@ Nivel de evidencia: host. Los casos `cmp-017-*` se compilan con el compilador de
 
 - **Literales numéricos.** Literales con base `2#1010`, `8#17` y `16#FF`, con signo menos y con separadores de dígitos; `1_000`; y literales con tipo como `INT#5`. Una base distinta de 2, 8 y 16, y un literal con tipo fuera del rango de su tipo, son errores de compilación (`cmp-031-hexadecimal-literal`, `cmp-031-typed-literal-out-of-range`). La forma antigua `0xFF` todavía se compila y la compilación informa de la advertencia `NON_IEC_HEX_LITERAL`; `1e3`, un literal real con exponente y sin fracción, se compila y se informa como `NON_IEC_REAL_LITERAL`. Las advertencias y la opción que las selecciona están en la [página del compilador](../ide/compiler.md#advertencias).
 - **Operadores.** `&` tiene la precedencia de `AND`. `**` es la potencia: los operandos enteros se convierten a `REAL`, se asocia con más fuerza que el signo menos y la multiplicación, y `0.0 ** -1.0` entra en falla como una división por cero (`cmp-032-ampersand-operator`, `cmp-032-power-precedence`).
-- **Declaraciones.** Se aceptan `VAR RETAIN`, `VAR NON_RETAIN` y `VAR_GLOBAL RETAIN`. Una variable retentiva toma su valor inicial declarado solo cuando la región retentiva no tiene ningún estado guardado, así que una región restaurada conserva sus valores. Varios nombres en una misma declaración comparten su valor inicial. `VAR_EXTERNAL` debe nombrar una global del mismo tipo, en un programa, una función, un bloque de función y un método por igual. `VAR_TEMP` se acepta en un programa y `VAR_OUTPUT` en una función. Se acepta un alias de tipo, también de una estructura o de un arreglo, y se rechazan los alias que se refieren entre sí. `VAR PERSISTENT` es un error de compilación: declare las variables como `RETAIN` para conservar su valor tras un reinicio.
+- **Declaraciones.** Se aceptan `VAR RETAIN`, `VAR NON_RETAIN` y `VAR_GLOBAL RETAIN`. Una variable retentiva toma su valor inicial declarado solo cuando la región retentiva no tiene ningún estado guardado, así que una región restaurada conserva sus valores. Varios nombres en una misma declaración comparten su valor inicial. `VAR_EXTERNAL` debe nombrar una global del mismo tipo, en un programa, una función, un bloque de función y un método por igual. `VAR_TEMP` se acepta en un programa. `VAR_OUTPUT` se acepta en una función, pero ninguna llamada puede leerla: `F(1, o => x)` y `F.o` son errores de compilación. Use un bloque de función cuando necesite devolver más de un valor. Se acepta un alias de tipo, también de una estructura o de un arreglo, y se rechazan los alias que se refieren entre sí. `VAR PERSISTENT` es un error de compilación: declare las variables como `RETAIN` para conservar su valor tras un reinicio.
 - **Diagnósticos.** Un archivo con varios errores independientes informa de cada uno, en orden, sin los falsos errores que dejaba un `IF` roto. Una declaración duplicada y un miembro desconocido se informan en su propia línea, y se rechaza una llamada que pasa un argumento que ningún `VAR_INPUT` acepta (`cmp-007-three-errors-three-diagnostics`, `cmp-035-unknown-argument-name`).
 
 ## Datos, almacenamiento y valores iniciales
@@ -197,7 +197,7 @@ Nivel de evidencia: host. Los casos `cmp-017-*` se compilan con el compilador de
 - Una estructura toma un valor inicial de la forma `(x := 1, y := 2)`. Un campo omitido conserva el valor por defecto de su declaración.
 - Una enumeración se almacena como un `INT`. Un valor se puede escribir `Tipo#Valor`, lo que además distingue un nombre de valor que comparten dos enumeraciones.
 - Un arreglo tiene de una a tres dimensiones, límites inferiores negativos y límites que son expresiones constantes (`ARRAY[-N .. N * 2] OF INT`). Sus elementos pueden ser de cualquier tipo. Un valor inicial es una lista `[1, 2, 3]`, listas anidadas para más dimensiones y conteos de repetición `[100(0)]`.
-- Un índice constante fuera de los límites es un error de compilación. Un índice variable fuera de los límites termina el ciclo con la falla de la VM `ZPLC_VM_OUT_OF_BOUNDS`. La comprobación está activa por defecto; la opción del compilador `arrayBoundsCheck: false` la quita.
+- Un índice constante fuera de los límites es un error de compilación. Un índice variable fuera de los límites termina el ciclo con la falla de la VM `ZPLC_VM_OUT_OF_BOUNDS`. Un proyecto siempre se compila con esta comprobación.
 
 ### Cadenas
 

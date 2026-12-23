@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named ScanSnapshot and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three outputs on each scan: Current follows the input, RisingPulse lasts one scan, and Delayed comes one scan later, never together with the pulse."
     },
     {
       "key": "observe",

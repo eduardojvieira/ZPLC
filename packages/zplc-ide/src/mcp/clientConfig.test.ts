@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { MCP_CLIENTS, previewClientConfig, writeClientConfig } from './clientConfig';
 
@@ -51,7 +51,8 @@ describe('the MCP config of one client (AIX-007)', () => {
     const folder = await scratch();
     for (const client of MCP_CLIENTS) {
       const { text } = await previewClientConfig(client, folder, options);
-      expect(text).not.toMatch(/key|token|secret|password|env/i);
+      // the random name of the temporary folder can hold one of these words (CIKeyR did)
+      expect(text.replaceAll(basename(folder), '<folder>')).not.toMatch(/key|token|secret|password|env/i);
     }
   });
 

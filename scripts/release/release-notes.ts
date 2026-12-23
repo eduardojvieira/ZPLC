@@ -454,7 +454,7 @@ export function renderReleaseNotes(results: RunResults): string {
       '',
       '```text',
       'Linux:    sha256sum --ignore-missing -c SHA256SUMS',
-      'macOS:    shasum -a 256 -c SHA256SUMS',
+      "macOS:    grep '<file>$' SHA256SUMS | shasum -a 256 -c -",
       'Windows:  Get-FileHash .\\<file> -Algorithm SHA256   (compare it with the line for your file)',
       '```',
       '',

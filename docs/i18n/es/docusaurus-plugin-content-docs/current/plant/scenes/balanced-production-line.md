@@ -43,16 +43,16 @@ Un bloque de función usado para dos máquinas y el reparto del trabajo entre m�
 | `MachineA.done` | sensor | BOOL | `ProductionLine.DoneA` |
 | `MachineB.ready` | sensor | BOOL | `ProductionLine.ReadyB` |
 | `MachineB.done` | sensor | BOOL | `ProductionLine.DoneB` |
-| `Infeed.run` | command | BOOL | `ProductionLine.RunInfeed` |
-| `BranchB.run` | command | BOOL | `ProductionLine.RunBranch` |
-| `OutA.run` | command | BOOL | `ProductionLine.RunOutA` |
-| `OutB.run` | command | BOOL | `ProductionLine.RunOutB` |
-| `Arm1.divert` | command | BOOL | `ProductionLine.Divert` |
-| `MachineA.feed` | command | BOOL | `ProductionLine.FeedA` |
-| `MachineA.start` | command | BOOL | `ProductionLine.StartA` |
-| `MachineB.feed` | command | BOOL | `ProductionLine.FeedB` |
-| `MachineB.start` | command | BOOL | `ProductionLine.StartB` |
-| `Beacon.green` | command | BOOL | `ProductionLine.Green` |
+| `Infeed.run` | orden | BOOL | `ProductionLine.RunInfeed` |
+| `BranchB.run` | orden | BOOL | `ProductionLine.RunBranch` |
+| `OutA.run` | orden | BOOL | `ProductionLine.RunOutA` |
+| `OutB.run` | orden | BOOL | `ProductionLine.RunOutB` |
+| `Arm1.divert` | orden | BOOL | `ProductionLine.Divert` |
+| `MachineA.feed` | orden | BOOL | `ProductionLine.FeedA` |
+| `MachineA.start` | orden | BOOL | `ProductionLine.StartA` |
+| `MachineB.feed` | orden | BOOL | `ProductionLine.FeedB` |
+| `MachineB.start` | orden | BOOL | `ProductionLine.StartB` |
+| `Beacon.green` | orden | BOOL | `ProductionLine.Green` |
 
 ## El escenario
 

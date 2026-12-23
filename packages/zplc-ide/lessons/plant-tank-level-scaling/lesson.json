@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-level-scaling",
-  "version": 6,
+  "version": 7,
   "order": 132,
   "module": 13,
   "level": "advanced",
@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The analog level of this lesson comes from the simulated tank, and the hardware track of the plant lessons opens in a later release, after the analog exchange of plant I/O mode has been measured on a learner board.",
-        "es": "El nivel analógico de esta lección proviene del tanque simulado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el intercambio analógico del modo de E/S de planta se haya medido en una placa del estudiante."
+        "en": "The analog level of this lesson comes from the simulated tank, and a learner board has no tank or level sensor to give it.",
+        "es": "El nivel analógico de esta lección proviene del tanque simulado, y una placa del estudiante no tiene tanque ni sensor de nivel que lo entregue."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.",

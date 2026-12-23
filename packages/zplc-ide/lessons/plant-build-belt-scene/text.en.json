@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named build-belt-scene and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt stopped at the end, and no box dropped."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Add a belt, an emitter, a diffuse optical sensor and a push button, and name them Belt1, Emitter1, EyeFar and StartButton. Put Belt1 at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 with rotation 270 and StartButton beside the belt, at X -1, Z -0.75. The settings of the parts may stay at their defaults (the finished scene of the lesson uses a belt length of 2.4 m, a belt speed of 0.5 m/s and a sensor range of 1 m). Bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit, then press {{ui:plantEditor.done}} and {{ui:plant.panel.saveToProject}}. In the program, declare Running : BOOL in VAR, set it with Start, clear it with EyeFar written after the set so that EyeFar wins when both are TRUE, then write Run := Running and Emit := Start."
+      "text": "Put Belt1 at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 and StartButton beside the belt. Which rotation turns the beam of EyeFar across the belt? Bind the button and the sensor to the inputs Start and EyeFar, and the belt and the emitter to the outputs Run and Emit; then press {{ui:plant.panel.saveToProject}}. The program needs one memory: Start sets it and EyeFar clears it. Which one must win?"
     }
   ],
   "faultCases": [

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named latch-two-sensors and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that both sensors saw the box, that the belt is stopped at the end, and that no box was dropped."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Draw a rung with an EyeA contact and a SET coil on Run, and add a second rung below it with an EyeB contact and a RESET coil on Run so the reset wins when both sensors are TRUE."
+      "text": "Use the pair of coils that remember, SET and RESET, on the same output. Say which sensor each of them must read. A second box can stand at EyeA while the first waits at EyeB, so both rungs can have power in the same scan: which one must come last?"
     }
   ],
   "faultCases": ["The starting program has no rungs, so the belt never runs."]

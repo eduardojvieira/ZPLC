@@ -4,8 +4,8 @@
   "summary": "Modele una estación de búfer como una máquina de estados: cargue cinco cajas, retenga en un tope retráctil y libere una por cada pulsación del pulsador.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Modelar una estación con pasos y transiciones, un paso por cada cosa que hace la estación.",
-    "Elegir entre dos pasos siguientes con condiciones de transición que se excluyen entre sí."
+    "Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación.",
+    "Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama buffer-release y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil reteniendo y ninguna caja más allá de él antes de la primera pulsación, una caja que pasa después, una caja retirada al final de la línea, la lámpara encendida al final, ninguna falla y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",

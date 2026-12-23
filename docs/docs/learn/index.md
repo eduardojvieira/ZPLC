@@ -13,13 +13,13 @@ Learn is a course in PLC programming that runs inside the ZPLC application, in E
 
 ## What the course is
 
-|           |                                                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Lessons   | 113, in 20 modules (0 to 19), about 53 hours in all; 14 of them in two languages (Structured Text or Ladder)                 |
-| Levels    | Foundation 32, intermediate 39 and advanced 42                                                                               |
-| Languages | Structured Text, Ladder, Function Block Diagram, Sequential Function Chart and Instruction List, each introduced by a lesson |
-| Tracks    | Simulation, which 112 of them offer, and Hardware, which 34 of them offer                                                    |
-| Practice  | Each lesson has six stages, two levels of hint, a reference solution on request and a scenario that grades your program      |
+|           |                                                                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Lessons   | 113, in 20 modules (0 to 19), about 53 hours in all; 14 of them in two languages (Structured Text or Ladder)                     |
+| Levels    | Foundation 32, intermediate 39 and advanced 42                                                                                   |
+| Languages | Structured Text, Ladder, Function Block Diagram, Sequential Function Chart and Instruction List, each introduced by a lesson     |
+| Tracks    | Simulation, which 112 of them offer, and Hardware, which 34 of them offer                                                        |
+| Practice  | Each lesson has at least six stages, two levels of hint, a reference solution on request and a scenario that grades your program |
 
 The [course outline](./course-outline.md) lists every module and lesson with its languages, tracks and time. The [course modules](./modules/index.md) and the [lesson plants](./plants.md) describe the simulated machines.
 
@@ -47,7 +47,7 @@ In the full course that lesson waits for its chain of prerequisites in the [cour
 
 1. On the Welcome screen choose **Learn**. The Learn home opens with no project and no network, and lists the modules in order with their level, what each requires and how long it takes.
 2. Choose **Start the course**. The reading page of the first lesson opens; choose **Practice**. ZPLC makes the workspace of the first lesson in its own folder and opens it. There is no folder to choose and no copy step. The lesson guide, in the secondary sidebar, stays beside the editor, also when you switch to the Project view, and the **Learn** activity of the rail shows the course outline when no lesson is open.
-3. Work through the six stages of the lesson: Objective, Predict, Edit, Run, Observe and Reflect. Edit the workspace, save it and press **Check**. ZPLC runs your saved program against the scenario of the lesson, lists every assertion that failed with the time, the value it expected and the value it saw, and publishes the run to the **Test results** tab (**Details** → **Scenario evidence (recorded test result)**) without leaving the Guide. The lesson is complete when every assertion passed.
+3. Work through the stages of the lesson: Objective, Predict, Edit, Run, Observe and Reflect. Edit the workspace, save it and press **Check**. ZPLC runs your saved program against the scenario of the lesson and says in the guide whether it passes the lesson and, when it does not, what failed: the time, the value the lesson expected and the value it was. It also publishes the run to the **Test results** tab (**Details** → **Scenario evidence (recorded test result)**) without leaving the Guide. The lesson is complete when every assertion passed.
 
 Every lesson offers two levels of hint, and ZPLC records each level you open. The reference solution opens only on request, and your progress records that you saw it. A teacher can hide the solutions: see [Educators](./educators.md). A lesson stays locked until the lessons it requires are passed; to take them in any order, turn on **Unlock all lessons** in the home. The full description of what Learn does and keeps is in [ZPLC workbench](../ide/features.md#learn), and the [course glossary](./glossary.md) fixes the English and Spanish terms.
 

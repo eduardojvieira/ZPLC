@@ -47,7 +47,8 @@ program; and `tests/blinky-st.scenario.json`, the scenario test.
 
 ## 3. Read the program
 
-Open `src/main.st` from the **Files** list of the **Project** view. It opens in the editor.
+The program is already open in the editor. If you closed it, open it from the **Project** view: choose **Files**, then
+`src` and `main.st`.
 
 ![The program Blinky open in the editor of ZPLC](/img/tutorials/blink-2-program.png)
 
@@ -83,8 +84,8 @@ after 75 scans of 10 ms, 750 ms, `LED_Output` is TRUE.
 ## 4. Build it
 
 1. Open the **Build** menu of the toolbar and choose **Compile** (Ctrl+B, or Cmd+B on macOS).
-2. Look at the **Output** tab of the bottom panel. It says `Built saved workspace locally`, with the size of the
-   program, and a notification says **Build succeeded**. The **Problems** tab lists nothing.
+2. Look at the **Output** tab of the bottom panel. It says `Built the project: 302 bytes`, with the size of the
+   code and the number of tasks, and a notification says **Build succeeded**. The **Problems** tab lists nothing.
 
 ![The Output tab after the build, with the size of the program, and the notification Build succeeded](/img/tutorials/blink-3-built.png)
 
@@ -96,14 +97,15 @@ If the build fails, **Problems** lists each error with its line and column.
 2. Press **Run** (F5). ZPLC saves the project, builds it if the build is out of date, starts the simulator that is
    bundled with the application and runs the program. A simulation needs no **Connect**.
 
-The status line shows **Running** and the cycle count rises. The simulator is the runtime of ZPLC built for your
+The status line shows **Running** and the scan interval, 10 ms; its **Details** button shows the count of cycles. The simulator is the runtime of ZPLC built for your
 computer. It runs your program on a timer, and it does not model the electrical side of a board or its real timing.
 
 ![The toolbar and status line with the simulation running the program](/img/tutorials/blink-running.png)
 
 ## 6. Watch the output change
 
-1. Open the **Watch** tab. If the table has no row, press **+** and enter `LED_Output`.
+1. Open the **Watch** tab. It begins with **Live I/O**, the inputs and outputs of the running program, and the Watch table
+   is below it. Press **+** in the table, type `LED_Output` and press **Add**.
 2. Look at the **Value** column. It changes between `TRUE` and `FALSE` about every half second.
 
 ![The Watch tab with LED_Output TRUE while the program runs](/img/tutorials/blink-4-output-true.png)
@@ -119,7 +121,7 @@ A scenario is a short script that sets inputs, lets the program run for a fixed 
 sets no input: it checks that the output is off for the first 490 ms, on until 1000 ms, off again, and so on for 2.1
 seconds of simulated time. The [scenario file format](../reference/scenario-file.md) lists every field.
 
-1. Open the **Test results** tab. ZPLC links the `zplc.json` of the open project by itself.
+1. Open the **Test results** tab. The run takes the open project: there is no file to choose.
 2. Press **Run tests**.
 
 The tab says **1 of 1 tests passed**, with the **Simulation result** badge beside it. If a test fails, the tab lists it
@@ -164,8 +166,8 @@ LED_Output := LedState;
 END_PROGRAM
 ```
 
-Run the scenario again. It now fails, with **One or more scenario assertions failed.**, because the scenario still expects
-the output to be off at 250 ms. That is what a scenario is for: it says what the program must do, and it tells you when a
+Run the scenario again. The tab now says **0 of 1 tests passed**, and **Failed tests** begins with the check at 250 ms:
+`Blinky.LED_Output: expected false, observed true`. The scenario still expects the output to be off at that time. That is what a scenario is for: it says what the program must do, and it tells you when a
 change breaks it. Change the times back to `T#500ms`, or edit the scenario, and it passes again.
 
 ## What this shows, and what it does not
@@ -181,7 +183,7 @@ A pass here is a host result on the simulator's virtual clock.
 
 ## Next steps
 
-- [Your first board](./first-board.md): the same program on a Raspberry Pi Pico or an ESP32-S3.
+- [Your first board](./first-board.md): a program that blinks an LED on a Raspberry Pi Pico or an ESP32-S3.
 - [Write and run scenario tests](../guides/scenario-tests.md): write a scenario of your own.
 - [The ZPLC application](../ide/index.md): the editors, the Watch table, forcing and breakpoints.
 - [Learn](../learn/index.md): lessons that grade your program against a scenario.

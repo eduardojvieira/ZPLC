@@ -29,8 +29,8 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.st against the tank of scene tank-level-control, raises the set point and opens the drain, and tests {{assertions}} assertions on the tank: it stays in its band in two windows and it never spills.",
-      "checkpoint": "The scenario is named tank-level-scaling and contains {{assertions}} assertions and passes them all."
+      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point and opens the drain.",
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, and that the tank never spills."
     },
     {
       "key": "observe",

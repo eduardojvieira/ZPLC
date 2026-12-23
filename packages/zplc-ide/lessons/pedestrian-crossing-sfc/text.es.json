@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PedestrianCrossingSfc y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas en cada fase del cruce, y lo que nunca debe ocurrir: WALK con los vehículos en verde, o dos lámparas que se contradicen."
     },
     {
       "key": "observe",

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:50}} ms.",
-      "checkpoint": "The scenario is named TankLamp and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three lamps with the level low, normal and high: exactly one must be ON each time."
     },
     {
       "key": "observe",

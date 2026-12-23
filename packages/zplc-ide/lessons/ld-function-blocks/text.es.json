@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PumpStation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que cada bomba arranque con su propio pulsador, que Stop detenga las dos y que la bomba 2 pueda funcionar sola."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "PumpCtl está en la sección {{ui:editors.ld.functionBlocks}} de la caja de herramientas de escalera, y la instancia Pump2Ctl ya está declarada, así que solo falta el peldaño. Copie el peldaño de la bomba 1. Cambie el contacto a Start2, la instancia a Pump2Ctl y la salida Run a Pump2. Mantenga Stop en Stop y Ready en Ready."
+      "text": "PumpCtl está en la sección {{ui:editors.ld.functionBlocks}} de la caja de herramientas de escalera, y ya hay una instancia declarada para la bomba 2. Recorra una por una las entradas y la salida del bloque: ¿qué señales comparten las dos bombas y cuáles son de una sola?"
     }
   ],
   "faultCases": ["El proyecto inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms."]

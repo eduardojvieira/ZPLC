@@ -27,8 +27,8 @@ Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, 
 
 ## Objetivos
 
-- Coordinar dos ejes y una ventosa en una sola secuencia, con un paso por movimiento.
-- Elegir entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
+- Coordine dos ejes y una ventosa en una sola secuencia, con un paso por movimiento.
+- Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
 
 ## Etapas
 

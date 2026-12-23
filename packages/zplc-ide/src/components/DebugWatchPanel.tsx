@@ -224,9 +224,10 @@ export function DebugWatchPanel({
     currentValue: number | boolean | string | undefined,
     maxLength?: number,
   ) => {
-    if (address === null || !type || controlsBlocked || plantOwns(path)) return;
+    const row = variables.find((entry) => entry.path === path)?.result;
+    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate) return;
 
-    const forceState = variables.find((entry) => entry.path === path)?.result.forceEntry?.state;
+    const forceState = row?.forceEntry?.state;
     const action = resolveWatchCommitAction(forceState, hasActiveSerialSession);
     if (!canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))) return;
 
@@ -528,6 +529,7 @@ export function DebugWatchPanel({
                 const forceable = canToggleForce(!result.forced, result.value !== null || editing?.path === path);
                 const valueEditable =
                   result.address !== null &&
+                  !result.aggregate &&
                   !controlsBlocked &&
                   !plantOwns(path) &&
                   canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue));
@@ -559,6 +561,12 @@ export function DebugWatchPanel({
                           onBlur={() => setEditing(null)}
                           className="w-full"
                         />
+                      ) : result.aggregate ? (
+                        <span className="font-sans text-xs text-[var(--color-surface-400)]">
+                          {result.member
+                            ? t('panel.watch.members', { path: result.member })
+                            : t('console.watchNotRead', { type: result.type ?? '' })}
+                        </span>
                       ) : result.loading ? (
                         <span className="text-[var(--color-surface-400)]">...</span>
                       ) : result.error ? (
@@ -612,7 +620,13 @@ export function DebugWatchPanel({
                       {result.forceEntry?.state === WATCH_FORCE_STATE.UNCONFIRMED ? (
                         <span className="font-medium text-[var(--color-accent-yellow)]">{t('workbench.watch.unconfirmed')}</span>
                       ) : (
-                        <Tooltip content={forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable)}>
+                        <Tooltip
+                          content={
+                            result.member
+                              ? t('panel.watch.members', { path: result.member })
+                              : forceHint(t, result.forceEntry?.state, forcesUnconfirmed, forceable)
+                          }
+                        >
                           <Checkbox
                             label={t('workbench.watch.forcePath', { path })}
                             hideLabel

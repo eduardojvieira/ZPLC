@@ -72,4 +72,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama inicial tiene el contador Count, la constante 3 en su PV y su Q conectada a BatchFull, pero nada llega a CU ni a R, así que Count nunca cuenta. Usted hará que BatchFull se encienda con la tercera pieza, a los {{t:60}} ms, y se apague cuando se pulsa Reset a los {{t:80}} ms; después pulse {{ui:learn.check}}.
+El diagrama inicial tiene el contador Count, la constante 3 en su PV y su Q conectada a BatchFull, pero BatchFull nunca se enciende. Usted hará que BatchFull se encienda con la tercera pieza, a los {{t:60}} ms, y se apague cuando se pulsa Reset a los {{t:80}} ms; después pulse {{ui:learn.check}}.

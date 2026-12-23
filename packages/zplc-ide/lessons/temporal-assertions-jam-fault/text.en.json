@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named ConveyorJamTiming and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt and the fault lamp during the jam, after it clears, after the reset and after a new Start; the two must never be ON together."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Add Faulted : BOOL := FALSE; and StartArmed : BOOL := TRUE; to the VAR section. Faulted is the fault memory: set it when JamDetected is TRUE, and clear it with Reset only on a scan in which JamDetected is FALSE, after the request handling. In the request handling, replace the starter's IF with one that, when JamDetected is TRUE, sets Faulted and clears Requested and StartArmed; otherwise, when Stop is TRUE, clears Requested and StartArmed; otherwise, when Start is FALSE, sets StartArmed to NOT Faulted; otherwise, when StartArmed is TRUE and Faulted is FALSE, sets Requested. Then compute BeltCommand as Requested AND NOT Faulted and FaultLamp as Faulted OR JamDetected."
+      "text": "Two memories are missing. Faulted holds the fault: the jam sets it, and Reset clears it only on a scan without a jam. StartArmed says that Start has been released since the last stop or jam, so that a Start held down does not run the belt again. Handle the jam first, then Stop, then Start. What does the belt need besides the request, and what are the two reasons for the lamp to be ON?"
     }
   ],
   "faultCases": [
