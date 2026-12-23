@@ -3,7 +3,7 @@
  * its values as markers: src/langsvc/compilerMessageText.ts recognises a message by it, so the two change together
  * (compilerMessageText.test.ts). The first text that fits is taken, so one that begins like a longer one comes after it.
  * An ellipsis stands for words that the Spanish leaves out. Keys `compiler.*`; those of `compiler.at.*` say where, before a
- * message. A message with no text here is shown under the Spanish sentence of its code (`ERROR_CODE_TABLE`).
+ * message. A message with no text here is shown over the Spanish sentence of its code (`ERROR_CODE_TABLE`).
  */
 export const compilerMessageEn = {
   'compiler.dateArithmetic':
