@@ -186,6 +186,7 @@ and version when the release is cut (see `RELEASING.md`).
 - In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
   one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
 - A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
+- A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
 - With reduced motion set in the system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
 - Drop-downs take exactly the control height of the chosen density.
 - The Watch addresses are readable in the light theme, a deploy mismatch in the dark theme, and the port types and the hint
@@ -274,8 +275,8 @@ loop) or manual.
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
-- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
-  machine has no WebGL 2. Evidence: manual.
+- The 3D view of the plant has not been checked on macOS: the hosted macOS test machine has no WebGL 2, and nobody has looked
+  at it on a Mac yet. Evidence: none yet.
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
   an `IF` in Structured Text. Evidence: host.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
@@ -316,8 +317,8 @@ loop) or manual.
   host (seen in screen captures, not measured). The program of a lesson also stays in English, its comments included, by
   a decision of the course.
 - Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
-  development, some because they need a board. The list is in section 7 of
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
+  development: for example, an editor with a forced value or a deploy in progress. Some need a board. Evidence: none for how
+  those states look.
 
 ### Details for contributors
 

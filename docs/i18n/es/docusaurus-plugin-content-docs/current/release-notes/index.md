@@ -91,6 +91,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
   guardarla, **Comprobar** de la lección pregunta primero, y la exportación del archivo del proyecto se niega hasta que
   se guarda.
+- La calidad de la vista 3D es una preferencia: **Automática** mide su computadora y elige, y **Baja** sirve para una con poca
+  capacidad gráfica.
 - **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita, incluido un enlace del mapa de la
   planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
@@ -136,6 +138,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
 - La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
   también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
+- Una barra lateral que estaba oculta al iniciar ZPLC se abre a 280 px. En 2.0 podía abrirse en su mínimo de 200 px.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
 - Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás.
@@ -188,6 +191,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   con los valores válidos.
 - El servidor MCP atiende también a los clientes de las revisiones de 2025 del protocolo, que empiezan con `initialize`; 2.0
   los rechazaba.
+- En una lección, el Asistente tiene la indicación de dar primero una pista y la solución solo cuando usted la pide con claridad,
+  y nunca mientras la opción de clase oculta las soluciones.
 - Cuando el proveedor de IA rechaza una solicitud, ZPLC dice por qué: la clave, un modelo que no conoce, un límite de
   solicitudes, un error del proveedor o una red que no llega a él. Un proveedor en su propia computadora no necesita clave.
 - En macOS, ZPLC ya no abre el llavero del sistema al iniciar, salvo que haya un proveedor de IA activado.
@@ -232,8 +237,8 @@ lazo) o manual.
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
   `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
   medición.
-- La vista 3D de la planta en macOS se comprueba a mano en el ensayo de la versión en macOS, porque la máquina de pruebas
-  alojada de macOS no tiene WebGL 2. Evidencia: manual.
+- La vista 3D de la planta no se ha comprobado en macOS: la máquina de pruebas alojada de macOS no tiene WebGL 2, y nadie la ha
+  mirado todavía en una Mac. Evidencia: ninguna todavía.
 - **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
@@ -278,8 +283,8 @@ lazo) o manual.
   desplaza. Evidencia: host (leído en el código).
 - En una lección en español el programa queda en inglés, incluidos sus nombres y comentarios. Es una decisión del curso.
 - No se miraron todos los estados de la interfaz: 119 estados de 55 superficies no tienen captura de pantalla, ni en un
-  instalador ni en desarrollo, algunos porque necesitan una placa. La lista está en la sección 7 de
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidencia: ninguna sobre el aspecto de esos estados.
+  instalador ni en desarrollo: por ejemplo, un editor con un valor forzado o un despliegue en curso. Algunos necesitan una
+  placa. Evidencia: ninguna sobre el aspecto de esos estados.
 
 # Notas de la versión ZPLC 2.0.0
 

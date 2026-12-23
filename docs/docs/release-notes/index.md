@@ -86,6 +86,8 @@ repository.
 
 - A scene you edited and did not save counts as unsaved work: closing the project or the window offers to save it, the
   lesson **Check** asks first, and the project archive export refuses until it is saved.
+- The quality of the 3D view is a preference: **Automatic** measures your computer and chooses, and **Low** serves one with
+  little graphics power.
 - **Undo** and **Redo** of the Edit menu act on the scene you are editing, a binding of the plant map included.
 - In a narrow plant panel, the **Live I/O** rows stack one cell per line, each led by its column name, so **Set**,
   **State** and **Force** are in view without scrolling sideways. The lab replay splits into columns by its panel width,
@@ -127,6 +129,7 @@ repository.
 - A change made outside ZPLC to `zplc.json`, a scenario or a plant file is picked up without a restart.
 - The command palette keeps what you type when a file finishes opening behind it, and also finds files, PLC objects, I/O
   points, lessons, preferences and scenes.
+- A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
 - With reduced motion set in the system, the Inspector opens and stays open.
 - Drop-downs take the control height of the chosen density.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it.
@@ -171,6 +174,8 @@ repository.
 - Every reply that carries `execution` also carries `audit`, and a wrong scenario, signal or mode is answered with the
   valid values.
 - The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`; 2.0 refused them.
+- In a lesson, the Assistant is told to give a hint first and a solution only when you ask for it plainly, and never while the
+  classroom setting hides solutions.
 - When the AI provider refuses a request, ZPLC says why: the key, a model it does not know, a limit of requests, an error of
   the provider or a network that does not reach it. A provider on your own computer needs no key.
 - On macOS, ZPLC no longer opens the system keychain when it starts, unless an AI provider is enabled.
@@ -212,8 +217,8 @@ manual.
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
-- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
-  machine has no WebGL 2. Evidence: manual.
+- The 3D view of the plant has not been checked on macOS: the hosted macOS test machine has no WebGL 2, and nobody has looked
+  at it on a Mac yet. Evidence: none yet.
 - **Feed the board from the plant** is tested with a fake board, the native simulator (host) and the board builds (`cross-build`). The
   proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
   the `cross-build` level: it builds, and no board has a passing hardware record yet.
@@ -254,8 +259,8 @@ manual.
   Evidence: host (read in the code).
 - In a Spanish lesson the program stays in English, its names and comments included. This is a decision of the course.
 - Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
-  development, some because they need a board. The list is in section 7 of
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
+  development: for example, an editor with a forced value or a deploy in progress. Some need a board. Evidence: none for how
+  those states look.
 
 # ZPLC 2.0.0 release notes
 
