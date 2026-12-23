@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting program drives no output, so no belt moves and no box is sorted. After Start the belts must run and each box must leave on the belt of its class.",
+      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting program drives no output, so no belt moves and no box is sorted. After Start the belts must run and each box must leave on the belt of its class. A box comes every 8.5 s whatever your program does, so it has less than 8.5 s for each one.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {

@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-colour-separation",
-  "version": 10,
+  "version": 11,
   "order": 161,
   "module": 16,
   "level": "advanced",
-  "prerequisites": ["plant-counted-queue"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-counted-queue"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
