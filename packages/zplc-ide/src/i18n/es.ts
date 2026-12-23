@@ -249,10 +249,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'explorer.files': 'Archivos del proyecto',
   'explorer.mark.library': 'biblioteca',
   'explorer.mark.library.why':
-    'Una carpeta de biblioteca: la compilación lee los archivos de Texto estructurado que están directamente en ella (libraries de zplc.json).',
+    'Una carpeta de biblioteca: la compilación lee los archivos de texto estructurado que están directamente en ella (libraries de zplc.json).',
   'explorer.mark.notCompiled': 'sin compilar',
   'explorer.mark.notCompiled.why':
-    'Ninguna compilación lee este archivo: no está en src ni directamente en una carpeta de biblioteca. Incluya su carpeta en Declaraciones.',
+    'Ninguna compilación lee este archivo: no está en src ni directamente en una carpeta de biblioteca. Incluya su carpeta en “Declaraciones”.',
   'explorer.loading': 'Cargando...',
   'explorer.renameTitle': 'Renombrar {name}',
   'explorer.migration.heading': 'Vista previa de la migración',
@@ -279,7 +279,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'confirm.stop.action': 'Detener PLC',
   'confirm.reset.title': '¿Reiniciar el PLC?',
   'confirm.reset.description':
-    'El programa se detiene y espera Ejecutar. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
+    'El programa se detiene y espera “Ejecutar”. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
   'confirm.reset.action': 'Reiniciar PLC',
   'confirm.force.title': '¿Forzar {name}?',
   'confirm.force.description':

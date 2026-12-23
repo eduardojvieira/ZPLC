@@ -18,9 +18,7 @@ export function TreeMarkBadge({ path }: { path: string }) {
       }`}
     >
       {t(mark === 'library' ? 'explorer.mark.library' : 'explorer.mark.notCompiled')}
-      <span className="ui-visually-hidden">
-        : {t(mark === 'library' ? 'explorer.mark.library.why' : 'explorer.mark.notCompiled.why')}
-      </span>
+      <span className="ui-visually-hidden">: {t(mark === 'library' ? 'explorer.mark.library.why' : 'explorer.mark.notCompiled.why')}</span>
     </span>
   );
 }

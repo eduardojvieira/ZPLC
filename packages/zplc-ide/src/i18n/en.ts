@@ -250,7 +250,7 @@ export const baseEn = {
   'explorer.mark.library.why': 'A library folder: the build reads the Structured Text files directly in it (libraries of zplc.json).',
   'explorer.mark.notCompiled': 'not compiled',
   'explorer.mark.notCompiled.why':
-    'No build reads this file: it is neither in src nor directly in a library folder. List its folder under Declarations.',
+    'No build reads this file: it is neither in src nor directly in a library folder. List its folder under “Declarations”.',
   'explorer.loading': 'Loading...',
   'explorer.renameTitle': 'Rename {name}',
   'explorer.migration.heading': 'Migration preview',
@@ -277,7 +277,7 @@ export const baseEn = {
   'confirm.stop.action': 'Stop PLC',
   'confirm.reset.title': 'Reset the PLC?',
   'confirm.reset.description':
-    'The program stops and waits for Run. Its first scan after that sets the declared values. The board keeps the retained variables: it stores them and restores them. After a fault, it restores the last ones stored before the fault.',
+    'The program stops and waits for “Run”. Its first scan after that sets the declared values. The board keeps the retained variables: it stores them and restores them. After a fault, it restores the last ones stored before the fault.',
   'confirm.reset.action': 'Reset PLC',
   'confirm.force.title': 'Force {name}?',
   'confirm.force.description': 'The device holds {name} at {value} until you release the force, whatever the program does.',
