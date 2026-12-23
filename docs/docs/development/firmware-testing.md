@@ -23,7 +23,7 @@ Everything here is host, simulator or build evidence. A passing run does not sho
 | Zephyr SDK 1.0.1 | The `arm-zephyr-eabi` toolchain and the SDK host tools, which carry `qemu-system-arm`. The ESP32-S3 size row also needs `xtensa-espressif_esp32s3_zephyr-elf`.             |
 | Network          | The first time only, for `west update`.                                                                                                                                    |
 
-The scripts read the SDK from `~/zephyr-sdk-1.0.1`; set `ZEPHYR_SDK_INSTALL_DIR` to use another place. If the SDK is missing, the setup script prints the `west sdk install` line to run and does not run it.
+The scripts read the SDK from `~/zephyr-sdk-1.0.1`; set `ZEPHYR_SDK_INSTALL_DIR` to use another place. Install the SDK before you run the setup script, which looks for it first and stops without it: [Build the firmware](../guides/build-firmware.md) says how. The `west sdk install` line that the script prints works only once you have `west` and a Zephyr workspace, which the script makes after that check.
 
 ## One-time setup
 

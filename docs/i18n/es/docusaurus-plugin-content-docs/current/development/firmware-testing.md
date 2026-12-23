@@ -23,7 +23,7 @@ Todo lo de esta página es evidencia de host, de simulador o de compilación. Un
 | SDK de Zephyr 1.0.1 | La cadena de herramientas `arm-zephyr-eabi` y las herramientas de host del SDK, que incluyen `qemu-system-arm`. La fila de tamaño de la ESP32-S3 requiere además `xtensa-espressif_esp32s3_zephyr-elf`. |
 | Red                 | Solo la primera vez, para `west update`.                                                                                                                                                                |
 
-Los scripts leen el SDK de `~/zephyr-sdk-1.0.1`; defina `ZEPHYR_SDK_INSTALL_DIR` para usar otro lugar. Si falta el SDK, el script de preparación imprime la línea `west sdk install` que debe ejecutar y no la ejecuta.
+Los scripts leen el SDK de `~/zephyr-sdk-1.0.1`; defina `ZEPHYR_SDK_INSTALL_DIR` para usar otro lugar. Instale el SDK antes de ejecutar el script de preparación, que lo busca primero y se detiene si falta: [Compilar el firmware](../guides/build-firmware.md) dice cómo. La línea `west sdk install` que imprime el script solo funciona cuando ya tiene `west` y un espacio de trabajo de Zephyr, que el script crea después de esa comprobación.
 
 ## Preparación única
 
