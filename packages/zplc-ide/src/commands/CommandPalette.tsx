@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { useT } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { listSceneFiles } from '../utils/fileSystem';
 import { Dialog, TextField, cx } from '../ui';
@@ -24,6 +24,14 @@ interface Row extends GroupedEntry {
   enabled: boolean;
   run: () => void;
 }
+/** Words a person types for a command whose title does not have them. */
+const OTHER_WORDS: Partial<Record<CommandId, MessageKey>> = {
+  'debug.run': 'palette.words.run',
+  'debug.stop': 'palette.words.stop',
+  'online.deploy': 'palette.words.deploy',
+  'view.watch': 'palette.words.watch',
+  'file.preferences': 'palette.words.preferences',
+};
 /** The "show all N" row at the end of a group that was cut. */
 interface MoreRow {
   group: PaletteGroup;
@@ -55,6 +63,7 @@ function PaletteBody() {
           group: 'commands',
           title: t(command.titleKey),
           category: t(MENU_TITLE_KEYS[command.category]),
+          words: OTHER_WORDS[id] && t(OTHER_WORDS[id]),
           shortcut: command.shortcut ? shortcutText(id) : null,
           enabled: isCommandEnabled(command, state),
           run: () => runCommand(id, { respectEnabled: true }),
@@ -65,6 +74,7 @@ function PaletteBody() {
         group: item.group,
         title: item.title,
         category: item.detail ?? '',
+        words: item.words,
         shortcut: null,
         enabled: true,
         run: item.run,
