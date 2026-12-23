@@ -471,6 +471,23 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
   const pressStop = async (user: { click: (element: Element) => Promise<void> }) =>
     user.click(dom.within(dom.screen.getByRole('alertdialog')).getByRole('button', { name: dom.t('plant.ioMode.stop') }));
 
+  it('LNK-011 an end that nobody asked for is marked as a warning, and the Stop of the person is not', async () => {
+    const mark = () => {
+      const ending = document.querySelector('[data-plant-io-ending]')!;
+      return [ending.getAttribute('data-plant-io-ending'), ending.querySelectorAll('svg').length];
+    };
+    const stopped = await running();
+    await stopped.view.user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.stop') }));
+    await dom.screen.findByRole('button', { name: feed() });
+    expect(mark()).toEqual(['stopped', 0]);
+    stopped.view.unmount();
+    const late = await running();
+    dom.act(() => {
+      late.board.raiseExit('TIMEOUT');
+    });
+    expect(mark()).toEqual(['warning', 1]);
+  });
+
   it('LNK-008 a second way to leave waits for the answer of the open question, which goes away when the mode ends by itself', async () => {
     const r = await running();
     const answers: boolean[] = [];
