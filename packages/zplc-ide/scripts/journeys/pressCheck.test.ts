@@ -1,6 +1,7 @@
 // What a journey says of one press of Check: the end of the check it started, or what the page showed when it started none.
 import { describe, expect, it } from 'bun:test';
 import { setupDom } from '../../src/test/dom';
+import { pause } from '../journeyTiming';
 import { pressCheckOnce } from './pressCheck';
 
 await setupDom();
@@ -17,7 +18,7 @@ function page(onPress: (button: HTMLElement) => void) {
         const value = await look();
         if (value !== undefined && value !== false) return value as T;
         if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
-        await Bun.sleep(5);
+        await pause(5);
       }
     },
     click: async () => {
