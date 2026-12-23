@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program copies the sensor to both coils, so BoxArrived is still ON at {{t:20}} ms, while the box is there, and BoxLeft never turns ON. Change it so that BoxArrived is ON only in the scan in which a box arrives, and BoxLeft only in the scan in which it leaves. Keep both rungs and both coils.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. BoxArrived is still ON at {{t:20}} ms, while the box is there, and BoxLeft is ON while the box is there instead of when it leaves. Change it so that BoxArrived is ON only in the scan in which a box arrives, and BoxLeft only in the scan in which it leaves. Keep both rungs and both coils.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named BoxEdges and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that each output is ON for one scan only, at the arrival or at the departure of a box, and never both together."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Replace the contact of the first rung with a positive transition contact on BoxSensor, and the contact of the second rung with a negative transition contact on BoxSensor. Keep both coils."
+      "text": "A transition contact conducts for one scan only. The positive one does it when its variable goes from FALSE to TRUE, and the negative one when it goes from TRUE to FALSE. Say in words which change each output announces, and choose its contact."
     }
   ],
   "faultCases": [
-    "The starting program copies the sensor to both coils, so BoxArrived is still ON at {{t:20}} ms, while the box is there, and BoxLeft never turns ON."
+    "BoxArrived is still ON at {{t:20}} ms, while the box is there, and BoxLeft is ON while the box is there instead of when it leaves."
   ]
 }

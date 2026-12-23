@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no mode: a press of Start in manual starts the cycle and the jog buttons do nothing; switch with ModeBtn, allow Start only in automatic, and move the pad with the jog buttons only in manual.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no mode: a press of Start in manual starts the cycle and the jog buttons do nothing. Switch with ModeBtn, allow Start only in automatic, and move the pad with the jog buttons only in manual. A variable takes one SET coil and one RESET coil at most: to add a reason to a reset, extend the rung that is there.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named plant-manual-auto and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, the cycle finished in automatic without a dropped part, and the lights and the grip off at the end."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add the local variables Auto, ToAuto, ToManual and Begin, all BOOL. Draw four rungs for the mode: a positive-edge contact (P) on ModeBtn in series with a normally closed contact on Auto drives the coil ToAuto; the same edge contact in series with a normally open contact on Auto drives the coil ToManual; a contact on ToAuto drives a SET coil on Auto; a contact on ToManual drives a RESET coil on Auto. The machine then powers up in manual. Draw a rung that starts with a normally closed contact on Auto and, whenever it conducts, resets Active and moves 0 into Step, Cycles, LidsFed and BasesFed, and, in the rung where BaseLeftQ resets FreeBase, add a normally closed contact on Auto in parallel with the BaseLeftQ contact (a second RESET coil on FreeBase does not compile). Draw a rung where a contact on Start in series with a contact on Auto drives the coil Begin, and use a contact on Begin wherever the starter uses a contact on Start (the rung that sets Active, the rung of the Go edge and the rung that begins step 0). In each of the four pad-output rungs, add a parallel branch below the cycle's contacts: a normally closed contact on Auto, a contact on the jog button and a normally closed contact on the opposite jog button, joined before the limit-switch contact of that output."
+      "text": "The mode is one BOOL memory that each rising edge of ModeBtn changes. If one rung turns it on, can the next rung, in the same scan, turn it off again? The cycle: Start counts only in automatic, and manual must send the step and the counts back to their start. The outputs: each pad output gets a second path for its jog button in manual, and both paths must pass through the limit switch."
     }
   ],
-  "faultCases": [
-    "The starter has no mode: a press of Start in manual starts the cycle and the jog buttons do nothing; switch with ModeBtn, allow Start only in automatic, and move the pad with the jog buttons only in manual."
-  ]
+  "faultCases": ["The starter has no mode: a press of Start in manual starts the cycle and the jog buttons do nothing."]
 }

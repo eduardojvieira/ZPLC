@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has no timers: Light drops the moment Button is released and Confirmed follows Sensor, so Light is OFF at {{t:450}} ms and Confirmed is ON at {{t:120}} ms. Change it so that Light stays ON until T#300ms after Button is released, and Confirmed turns ON only when Sensor has been ON for T#200ms without a break. Keep the contacts and the coils of both rungs.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. Light is OFF at {{t:450}} ms, when it should still be lit, and Confirmed is ON at {{t:120}} ms, too early. Change it so that Light stays ON until T#300ms after Button is released, and Confirmed turns ON only when Sensor has been ON for T#200ms without a break. Keep the contacts and the coils of both rungs.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named DelaysLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check how long the light stays on after the button, and that a short signal of the sensor confirms nothing."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "In the first rung place a TOF with PT T#300ms and in the second a TON with PT T#200ms, each between its contact and its coil, and leave IN connected to the contact."
+      "text": "A TON waits before it turns its output ON. A TOF keeps its output ON for a while after its input falls. Which one does the light need, and which one the sensor? In each rung the contact feeds the input IN, and PT is the time that the objective gives."
     }
   ],
-  "faultCases": [
-    "The starting program has no timers: Light drops the moment Button is released and Confirmed follows Sensor, so Light is OFF at {{t:450}} ms and Confirmed is ON at {{t:120}} ms."
-  ]
+  "faultCases": ["Light is OFF at {{t:450}} ms, when it should still be lit, and Confirmed is ON at {{t:120}} ms, too early."]
 }

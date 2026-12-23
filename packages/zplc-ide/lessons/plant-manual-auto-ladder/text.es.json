@@ -4,8 +4,8 @@
   "summary": "Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.",
-    "Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático."
+    "Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.",
+    "Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático."
   ],
   "stages": [
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada; cambie con ModeBtn, admita Start solo en automático y mueva el brazo con los pulsadores de avance solo en manual.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada. Cambie con ModeBtn, admita Start solo en automático y mueva el brazo con los pulsadores de avance solo en manual. Una variable admite como máximo una bobina SET y una RESET: para añadir un motivo a un borrado, amplíe el peldaño que ya existe.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama plant-manual-auto y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, el ciclo terminado en automático sin elementos caídos, y las luces y la ventosa apagadas al final."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Añada las variables locales Auto, ToAuto, ToManual y Begin, todas BOOL. Dibuje cuatro peldaños para el modo: un contacto de flanco positivo (P) sobre ModeBtn en serie con un contacto normalmente cerrado sobre Auto activa la bobina ToAuto; el mismo contacto de flanco en serie con un contacto normalmente abierto sobre Auto activa la bobina ToManual; un contacto sobre ToAuto activa una bobina SET sobre Auto; un contacto sobre ToManual activa una bobina RESET sobre Auto. Así la máquina arranca en manual. Dibuje un peldaño que empiece con un contacto normalmente cerrado sobre Auto y, cuando conduzca, ponga a cero Active y mueva 0 a Step, Cycles, LidsFed y BasesFed, y, en el peldaño en que BaseLeftQ pone a cero FreeBase, añada un contacto normalmente cerrado sobre Auto en paralelo con el contacto de BaseLeftQ (una segunda bobina RESET sobre FreeBase no compila). Dibuje un peldaño en el que un contacto sobre Start en serie con un contacto sobre Auto active la bobina Begin, y use un contacto sobre Begin en todos los lugares donde el proyecto inicial usa un contacto sobre Start (el peldaño que activa Active, el peldaño del flanco Go y el peldaño que comienza el paso 0). En cada uno de los cuatro peldaños de salida del brazo, añada una rama en paralelo bajo los contactos del ciclo: un contacto normalmente cerrado sobre Auto, un contacto sobre el pulsador de avance y un contacto normalmente cerrado sobre el pulsador de avance opuesto, unidas antes del contacto del final de carrera de esa salida."
+      "text": "El modo es una memoria BOOL que cambia en cada flanco ascendente de ModeBtn. Si un peldaño la activa, ¿puede el siguiente desactivarla en el mismo ciclo? El ciclo: Start cuenta solo en automático, y manual debe devolver el paso y las cuentas al principio. Las salidas: cada salida del brazo recibe un segundo camino para su pulsador de avance en manual, y ambos caminos deben pasar por el final de carrera."
     }
   ],
   "faultCases": [
-    "El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada; cambie con ModeBtn, admita Start solo en automático y mueva el brazo con los pulsadores de avance solo en manual."
+    "El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada."
   ]
 }
