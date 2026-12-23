@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-build-belt-scene-ladder",
-  "version": 10,
+  "version": 11,
   "order": 1191,
   "module": 19,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "build-belt-scene",
     "path": "tests/build-belt-scene.scenario.json",
-    "sha256": "f453087a009c4cdfc4ff453637e09270b51834031909d0a3a66a7a87a0386dc9"
+    "sha256": "d72fb0094524f62a8a84485565c858572db767b3bbea02829fc7026db63b19f6"
   },
   "regressionScenarios": []
 }
