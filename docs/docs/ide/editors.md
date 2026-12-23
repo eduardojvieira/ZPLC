@@ -136,7 +136,13 @@ While a program runs under ZPLC, each editor shows what the program holds, read 
 
 A value is read in the program of its own file: two programs that each have a `_rung1_result` have two values. The variables an editor shows are read with the poll of the Watch table, and only the regions that show a value draw it again.
 
-Not covered: the wire between two elements of a rung is not lit, only the elements; an element of an array in ST has no inline value; the values on a board and stepping on hardware.
+On a Ladder rung the green, heavier wire is continuous from the left rail to the first element that does not pass the power, and neutral from there on. Each path of a branch shows its own power, the vertical wires included, and the wire after the join is live while any path is. A coil passes on the power that reaches it, so the wire on its right is always the one on its left, whatever its variable holds; a function box does the same, except a comparison, which passes the power only while it holds. A function block with a `Q` output (a timer, a counter, an edge trigger, `SR` and `RS`) gives that output to the wire on its right: after a `TOF` the wire stays live until its time is over. A block with no such output, such as one that your project declares, passes on the power that reaches it.
+
+A rung has power to show only while its program executes or is paused. With no session, after Stop, before the first scan or before a value of the rung is read, every wire is neutral; the values beside the elements stay as they were last read. When you edit a rung while the program runs, its wires turn neutral, because the program that runs has the rung as it was built: build and run again, or undo the edit, to see its power. A comment does not count as an edit, and the other rungs keep theirs. In a file that you open after the program was loaded, any edit of the project has that effect. The try-it lab of a reading page follows the same rule: **Pause** keeps the power and **Reset** clears it.
+
+The values are read after the scan, so a contact is drawn with the last value of its variable. When the program changes that variable after the contact was evaluated, in a later rung or in the same one, the rung can show another power than the one it ran with. For example, in a rung with a normally closed contact of `T.Q` before the timer `T`, the scan in which the time ends shows the contact open although the rung ran with it closed.
+
+Not covered: an element of an array in ST has no inline value; the values on a board and stepping on hardware.
 
 Evidence level: host, against the real runtime. `packages/zplc-ide/src/monitoring/runtime.test.ts` builds a Ladder, an FBD and an SFC, loads them into the native runtime, scans them with inputs and reads the variables the map names, and checks the state of each element. Journeys 28b to 28e of `bun run test:journeys` show the values in the real application.
 
