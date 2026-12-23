@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid",
-  "version": 8,
+  "version": 9,
   "order": 133,
   "module": 13,
   "level": "advanced",
-  "prerequisites": ["plant-tank-level-scaling"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-tank-level-scaling"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
