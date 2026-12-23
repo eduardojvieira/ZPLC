@@ -166,7 +166,8 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
     case 'band':
       return surface('rubber-belt', tone(0x242528), 0.72, 0, 0.3);
     case 'bandRun':
-      return surface('rubber-belt', tone(0x303135), 0.55, 0, 0.12);
+      // Paler than at rest, by as much as the light of the mode asks for; on the black of high contrast darker, so its marks stand out.
+      return surface('rubber-belt', flat ? 0x525357 : palette.mode === 'dark' ? 0x45474d : 0x303135, 0.55, 0, 0.12);
     case 'mark':
       return surface(null, 0xf4f4f5, 0.6);
     case 'housing':

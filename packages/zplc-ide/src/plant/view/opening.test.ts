@@ -5,6 +5,7 @@ import type { PlantSceneFile, PlantSnapshot } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera } from './camera';
 import { snapshotBounds } from './geometry';
+import { rotate } from './models';
 import { hiddenDevices, openingCandidates, openingView, STANDING_M, sunDirection } from './opening';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -55,6 +56,19 @@ describe('PL-05 the opening view', () => {
     }
     expect(worse).toEqual([]);
   }, 60_000);
+
+  it('shows the face of what a person reads: the scale, the display and the smart camera are never seen from behind', async () => {
+    const behind: string[] = [];
+    for (const id of IDS) {
+      const { scene, snapshot } = await load(id);
+      const eye = cameraPosition(openingView(snapshot, snapshotBounds(snapshot)!, ASPECT, scene.cameras[0]));
+      for (const view of snapshot.parts.filter(({ part }) => ['scale', 'numeric-display', 'vision-sensor'].includes(part))) {
+        const face = rotate(view.pose.q, [0, 0, 1]);
+        if (face[0] * (eye[0] - view.pose.p[0]) + face[2] * (eye[2] - view.pose.p[2]) <= 0) behind.push(`${id}: ${view.name}`);
+      }
+    }
+    expect(behind).toEqual([]);
+  });
 
   it('is a three-quarter view from standing height or above, that looks a little down', async () => {
     for (const id of ['belt-to-sensor', 'merge-lines', 'balanced-production-line', 'tank-level-control']) {

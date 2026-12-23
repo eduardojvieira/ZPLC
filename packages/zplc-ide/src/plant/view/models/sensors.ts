@@ -326,7 +326,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
         piece('emitter', rod(0.0042, 0.001, 'x'), [0.0018, 0, 0], 'emit'), // its light source, which never goes out
         piece('receiver', rod(0.0065, 0.001, 'x'), [0.0017, -0.0115, 0], 'glass'),
         piece('bezel', box([0.003, 0.044, 0.036], 0.0005), [-0.0015, 0, 0], lit(on)), // a face plate that glows while it detects
-        piece('lamp', box([0.05, 0.004, 0.032], 0.001), [back, 0.026, 0], lit(on)), // a lit window over the top of the housing
+        piece('lamp', box([0.058, 0.01, 0.041], 0.002), [back, 0.0225, 0], lit(on)), // the top of the housing, seen from every side
         ...[-1, 1].flatMap((side) =>
           [
             [back + 0.024, 0.015],

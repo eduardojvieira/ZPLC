@@ -46,7 +46,11 @@ interface Target {
   points: Vec3[];
   /** Where a person who uses the control stands, seen from it; null for a sensor. */
   facing: Vec3 | null;
+  /** The way a reading looks that is on one face of the part, which tells nothing from behind. */
+  face: Vec3 | null;
 }
+/** The parts that say a number on their front. */
+const READ: ReadonlySet<string> = new Set(['scale', 'numeric-display', 'vision-sensor']);
 
 /** The pieces of a part that are light or paint, not a body. */
 export const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
@@ -96,6 +100,7 @@ function survey(snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): { occluders: 
       id: view.id,
       points: heads.filter((_, i) => i % step === 0).map((p) => place(view, [p.at[0], p.at[1] + pieceExtent(p)[1], p.at[2]])),
       facing: isControl ? rotate(view.pose.q, [0, 0, 1]) : null,
+      face: READ.has(view.part) ? rotate(view.pose.q, [0, 0, 1]) : null,
     });
   }
   for (const item of snapshot.items) {
@@ -127,6 +132,11 @@ function hiddenFrom(eye: Vec3, { occluders, targets }: ReturnType<typeof survey>
   let hidden = 0;
   for (const target of targets) {
     if (target.points.length === 0) continue;
+    const { face, points } = target;
+    if (face && face[0] * (eye[0] - points[0]![0]) + face[2] * (eye[2] - points[0]![2]) <= 0) {
+      hidden += 1;
+      continue;
+    }
     let lost = 0;
     for (const point of target.points) {
       let most = 0;

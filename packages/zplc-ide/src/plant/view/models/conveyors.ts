@@ -115,8 +115,8 @@ export const BELT = {
   drum: 0.05,
   leg: 0.04,
   /** Distance between two still direction marks along the band, and the radius of each arrow head (PL-24). */
-  markPitch: 0.6,
-  markRadius: 0.045,
+  markPitch: 0.5,
+  markRadius: 0.048,
   /** The joint of the band: how long it is, how many strips draw it as it bends round a drum, and where it is on a belt that never ran. */
   joint: { length: 0.07, strips: 2, from: 0.62 },
   /** The gear motor under the drive end: its axis below the belt's surface, its radius, and how far in from the drum's axis. */

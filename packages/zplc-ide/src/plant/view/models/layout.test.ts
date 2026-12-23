@@ -23,7 +23,9 @@ describe('PL-07 the parts that move while a scene runs', () => {
         const commands = core.signals.filter((signal) => signal.direction === 'command');
         const drive = (on: (name: string, k: number) => boolean) =>
           core.apply(
-            Object.fromEntries(commands.map((s, k) => [s.name, s.type === 'BOOL' ? on(s.name, k) : on(s.name, k) ? (s.range?.max ?? 1) : 0])),
+            Object.fromEntries(
+              commands.map((s, k) => [s.name, s.type === 'BOOL' ? on(s.name, k) : on(s.name, k) ? (s.range?.max ?? 1) : 0]),
+            ),
           );
         let before = at();
         // All on; then every other one, so that two opposite commands of an axis do not hold it; then the others.

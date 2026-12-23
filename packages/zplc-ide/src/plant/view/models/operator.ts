@@ -94,7 +94,7 @@ const controlBox = (view: PartView, role: Role = 'housing', station: ControlStat
 // Push button: the head travels into its collar while pressed
 // ---------------------------------------------------------------------------------------------------------------------
 
-export const PUSH_BUTTON = { collarTop: -0.006, released: 0.024, pressed: -0.003, head: 0.034, radius: 0.03 } as const;
+export const PUSH_BUTTON = { collarTop: -0.006, released: 0.028, pressed: -0.003, head: 0.038, radius: 0.031 } as const;
 
 function pushButtonModel(view: PartView, context: ModelContext): Piece[] {
   const pressed = view.state.pressed === true;
