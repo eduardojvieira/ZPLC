@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "tank-level-fault-reset",
-  "version": 9,
+  "version": 10,
   "order": 19,
   "module": 6,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "TankLevel",
     "path": "tests/tank-level.scenario.json",
-    "sha256": "a65830ba6879d2c3497732eec2fd59965c53c591676073e0d4ca6a94ec860a16"
+    "sha256": "6f1e04df8a0ed33b60d95b2ed7c0229ff5eb9113225850e5d8a7ae1888bf3596"
   },
   "regressionScenarios": []
 }

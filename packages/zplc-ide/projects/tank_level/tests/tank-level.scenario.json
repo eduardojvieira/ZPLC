@@ -3,7 +3,7 @@
   "id": "TankLevel",
   "plant": "tank-v1",
   "tickMs": 10,
-  "durationMs": 430,
+  "durationMs": 540,
   "events": [
     {
       "atMs": 0,
@@ -23,7 +23,8 @@
     { "atMs": 390, "set": { "TankLevel.PumpFault": false } },
     { "atMs": 410, "set": { "TankLevel.Reset": false } },
     { "atMs": 420, "set": { "TankLevel.Reset": true } },
-    { "atMs": 430, "set": { "TankLevel.Reset": false } }
+    { "atMs": 430, "set": { "TankLevel.Reset": false } },
+    { "atMs": 530, "set": { "TankLevel.AutoEnable": false } }
   ],
   "expectations": [
     { "kind": "AT", "atMs": 0, "condition": { "TankLevel.Pump": false, "TankLevel.Alarm": false } },
@@ -42,6 +43,7 @@
     { "kind": "AT", "atMs": 360, "condition": { "TankLevel.Pump": true, "TankLevel.Alarm": false } },
     { "kind": "AT", "atMs": 370, "condition": { "TankLevel.Pump": false, "TankLevel.Alarm": true } },
     { "kind": "FOR", "fromMs": 370, "forMs": 40, "condition": { "TankLevel.Pump": false, "TankLevel.Alarm": true } },
-    { "kind": "AT", "atMs": 420, "condition": { "TankLevel.Alarm": false } }
+    { "kind": "AT", "atMs": 420, "condition": { "TankLevel.Alarm": false } },
+    { "kind": "FOR", "fromMs": 530, "forMs": 10, "condition": { "TankLevel.Pump": false } }
   ]
 }

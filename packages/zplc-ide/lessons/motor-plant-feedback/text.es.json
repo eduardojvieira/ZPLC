@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MotorPlant.st, Start es un pulsador. Command debe seguir en ON después de soltar Start, hasta Stop. Running debe decir que el motor está girando: en ON solo mientras Command está en ON y AtSpeed ya llegó.",
-      "checkpoint": "Command sigue en ON desde Start hasta Stop; Running necesita además AtSpeed."
+      "body": "En src/MotorPlant.st, Start es un pulsador. Command debe seguir en ON después de soltar Start, hasta Stop. Stop tiene prioridad cuando se pulsan los dos, y un Start que sigue pulsado cuando se suelta Stop no es una pulsación nueva: el motor espera hasta que se vuelva a pulsar Start. Running debe decir que el motor está girando: en ON solo mientras Command está en ON y AtSpeed ya llegó.",
+      "checkpoint": "Command sigue en ON desde una pulsación de Start hasta Stop, y solo una pulsación nueva lo recupera; Running necesita además AtSpeed."
     },
     {
       "key": "predict",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la orden al motor y la confirmación de que gira: Running debe esperar la velocidad, y nunca debe estar en ON sin la orden."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la orden al motor y la confirmación de que gira: Running debe esperar la velocidad, y nunca debe estar en ON sin la orden. También revisan un Stop pulsado mientras Start se mantiene pulsado: el motor debe detenerse y esperar una pulsación nueva."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:10}} con {{t:30}} ms: la planta registra la orden antes de AtSpeed; Stop a los {{t:40}} ms apaga ambos.",
-      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la matriz y la traza registradas muestran el avance discreto de speed/AtSpeed."
+      "body": "Compare {{t:10}} con {{t:30}} ms: la planta registra la orden antes de AtSpeed; Stop a los {{t:40}} ms apaga ambos. Luego Start se mantiene pulsado desde los {{t:70}} hasta los {{t:130}} ms: Stop a los {{t:100}} ms detiene el motor, y sigue detenido hasta la pulsación nueva de los {{t:140}} ms.",
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, Command pasa a ON a los {{t:10}} ms y Running recién a los {{t:30}} ms, dos ciclos después: es el tiempo que el motor de la simulación necesita para alcanzar su velocidad."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare en VAR una memoria BOOL Requested: Start la activa y Stop la borra (Stop tiene prioridad si ambos están en TRUE). Luego escriba Command := Requested; y Running := Requested AND AtSpeed; Command sube primero, Running lo sigue cuando la planta informa la velocidad, y ambos caen juntos con Stop."
+      "text": "Declare en VAR una memoria BOOL Requested: una pulsación nueva de Start la activa (el flanco ascendente, Q de un R_TRIG) y Stop la borra (Stop tiene prioridad si ambos están en TRUE). Luego escriba Command := Requested; y Running := Requested AND AtSpeed; Command sube primero, Running lo sigue cuando la planta informa la velocidad, y ambos caen juntos con Stop."
     }
   ],
   "faultCases": [

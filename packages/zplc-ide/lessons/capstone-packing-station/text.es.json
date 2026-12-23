@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta siga apagada mientras Start no esté pulsado.",
-      "checkpoint": "La cinta funciona después de Start, se detiene con Stop, EStop, un lote lleno y un atasco, y nunca se reinicia mientras Start no esté pulsado."
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta siga apagada hasta que se vuelva a pulsar Start; un Start que sigue pulsado no es una pulsación nueva.",
+      "checkpoint": "La cinta funciona después de Start, se detiene con Stop, EStop, un lote lleno y un atasco, y nunca se reinicia sin una pulsación nueva de Start."
     },
     {
       "key": "predict",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia y un sensor bloqueado."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia, un sensor bloqueado y una parada de emergencia con Start mantenido."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:310}} y {{t:360}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y después de la parada de emergencia a los {{t:320}} ms la cinta sigue apagada a los {{t:360}} ms hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms activa la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor está bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
-      "checkpoint": "A los {{t:490}} ms Fault está encendida y la cinta apagada aunque se pulsó Reset; a los {{t:550}} ms Fault está apagada y la cinta sigue apagada."
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga las tres salidas. Reset vacía el lote a los {{t:240}} ms, pero la cinta vuelve solo con el Start de los {{t:280}} ms. EStop apaga la cinta a los {{t:320}} ms, y la cinta espera el Start de los {{t:370}} ms. Una pieza queda frente al sensor desde los {{t:410}} ms: Fault pasa a ON a los {{t:460}} ms y la cinta se detiene. Reset a los {{t:480}} ms no cambia nada, porque el sensor sigue bloqueado; Fault pasa a OFF solo con el Reset de los {{t:530}} ms. Al final Start se mantiene pulsado desde los {{t:650}} ms durante una parada de emergencia: la cinta sigue apagada hasta la pulsación nueva de los {{t:720}} ms.",
+      "checkpoint": "Fault está en ON en todas las filas desde los {{t:460}} ms hasta los {{t:530}} ms, y cuando pasa a OFF la cinta sigue apagada."
     },
     {
       "key": "reflect",

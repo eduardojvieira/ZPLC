@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "capstone-packing-station",
-  "version": 6,
+  "version": 7,
   "order": 26,
   "module": 11,
   "level": "advanced",
-  "prerequisites": ["conveyor-two-parts-diagnosis"],
+  "prerequisites": ["temporal-assertions-jam-fault"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackingStation",
     "path": "tests/packing-station.scenario.json",
-    "sha256": "5705c7ca4e886540daf77169e833592591752438cdf7d4ede47aece139f7637f"
+    "sha256": "3794da43a90c8157e676a5bb5080e75a96076ebf556e765f0f0d4f92b9bbc751"
   },
   "regressionScenarios": []
 }

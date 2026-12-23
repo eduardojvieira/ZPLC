@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
-  "alsoGreen": [],
+  "alsoGreen": [
+    {
+      "intent": "arms Start when it is released instead of using R_TRIG",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR StartArmed : BOOL; END_VAR\nIF Stop THEN Command := FALSE; StartArmed := FALSE;\nELSIF NOT Start THEN StartArmed := TRUE;\nELSIF StartArmed THEN Command := TRUE; END_IF;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
+    }
+  ],
   "wrong": [
     {
       "intent": "command never drops on Stop",
@@ -18,6 +25,18 @@
       "intent": "Running follows AtSpeed alone and ignores the command",
       "files": {
         "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nIF Stop THEN Command := FALSE; ELSIF Start THEN Command := TRUE; END_IF;\nRunning := AtSpeed;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "lets Start win when Start and Stop are pressed together",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\n(* Exercise: retain the request between Start and Stop; Command follows the request and Running also needs AtSpeed. *)\nCommand := Start OR (Command AND NOT Stop); Running := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "reads the level of Start, so a Start that is still held starts the motor again when Stop is released",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nCommand := (Start OR Command) AND NOT Stop;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
       }
     }
   ]

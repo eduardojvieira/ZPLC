@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/MotorPlant.st, Start is a push button. Command must stay ON after Start is released, until Stop. Running must say that the motor is turning: ON only while Command is ON and AtSpeed has arrived.",
-      "checkpoint": "Command stays ON from Start until Stop; Running also needs AtSpeed."
+      "body": "In src/MotorPlant.st, Start is a push button. Command must stay ON after Start is released, until Stop. Stop wins when both are pressed, and a Start that is still held down when Stop is released is not a new press: the motor waits until Start is pressed again. Running must say that the motor is turning: ON only while Command is ON and AtSpeed has arrived.",
+      "checkpoint": "Command stays ON from a press of Start until Stop, and only a new press brings it back; Running also needs AtSpeed."
     },
     {
       "key": "predict",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the command of the motor and the confirmation that it runs: Running must wait for the speed, and must never be ON without the command."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the command of the motor and the confirmation that it runs: Running must wait for the speed, and must never be ON without the command. They also check a Stop pressed while Start is held down: the motor must stop, and it must wait for a new press."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:10}} with {{t:30}} ms: the plant records the command before AtSpeed; Stop at {{t:40}} turns both off.",
-      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the recorded matrix and trace show the discrete speed/AtSpeed advance."
+      "body": "Compare {{t:10}} with {{t:30}} ms: the plant records the command before AtSpeed; Stop at {{t:40}} turns both off. Then Start is held down from {{t:70}} to {{t:130}} ms: Stop at {{t:100}} ms stops the motor, and it stays stopped until the new press at {{t:140}} ms.",
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, Command comes ON at {{t:10}} ms and Running only at {{t:30}} ms, two scans later: that is the time the motor of the simulation needs to reach its speed."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare a BOOL memory Requested in VAR: Start sets it and Stop clears it (Stop wins when both are TRUE). Then write Command := Requested; and Running := Requested AND AtSpeed; Command rises first, Running follows when the plant reports speed, and both fall together at Stop."
+      "text": "Declare a BOOL memory Requested in VAR: a new press of Start sets it (the rising edge, Q of an R_TRIG) and Stop clears it (Stop wins when both are TRUE). Then write Command := Requested; and Running := Requested AND AtSpeed; Command rises first, Running follows when the plant reports speed, and both fall together at Stop."
     }
   ],
   "faultCases": [

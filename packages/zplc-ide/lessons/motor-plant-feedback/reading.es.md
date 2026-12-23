@@ -44,6 +44,7 @@ La misma ejecución con `GateOpenLamp := OpenSwitch;` puso la lámpara en ON a l
 - Usar la orden como confirmación. La lámpara, o la salida «en marcha», pasa a ON en cuanto se ordena arrancar al motor, antes de que se haya movido.
 - Usar solo la respuesta. Una entrada como un final de carrera o un interruptor de velocidad puede seguir en TRUE un momento después de que la orden pasó a OFF, y la salida que la informa dice entonces que el motor está en marcha cuando se le ordenó detenerse.
 - Tratar un pulsador como un selector. Un pulsador está en TRUE solo mientras se lo mantiene pulsado, así que una orden copiada de él pasa a OFF cuando el dedo se levanta.
+- Leer el nivel de un pulsador de arranque después de una parada. Si un dedo, o un pulsador trabado, todavía lo mantiene cuando se suelta la parada, el nivel arranca el motor otra vez por sí solo. Un pedido nuevo es un flanco ascendente, que lo da `R_TRIG`.
 
 ## Compruébelo usted
 
@@ -67,4 +68,6 @@ options:
 
 La práctica tiene un motor que responde a su `Command` con `AtSpeed`, y un pulsador, `Start`. En el proyecto inicial `Command` está en ON durante un solo ciclo de escaneo, a los {{t:10}} ms, y pasa a OFF a los {{t:20}} ms cuando se suelta `Start`. El motor nunca alcanza la velocidad y `Running` nunca pasa a ON.
 
-Usted hará que `Command` siga en ON desde la pulsación de `Start` a los {{t:10}} ms hasta `Stop` a los {{t:40}} ms. La planta informa `AtSpeed` a los {{t:30}} ms, dos ciclos de escaneo después de la orden, y `Running` debe pasar a ON entonces, no antes. A los {{t:40}} ms llega `Stop`: `Command` y `Running` pasan a OFF en ese ciclo de escaneo, aunque `AtSpeed` sigue en TRUE y no cae hasta los {{t:50}} ms. Después pulse {{ui:learn.check}}.
+Usted hará que `Command` siga en ON desde la pulsación de `Start` a los {{t:10}} ms hasta `Stop` a los {{t:40}} ms. La planta informa `AtSpeed` a los {{t:30}} ms, dos ciclos de escaneo después de la orden, y `Running` debe pasar a ON entonces, no antes. A los {{t:40}} ms llega `Stop`: `Command` y `Running` pasan a OFF en ese ciclo de escaneo, aunque `AtSpeed` sigue en TRUE y no cae hasta los {{t:50}} ms.
+
+Luego `Start` se pulsa a los {{t:70}} ms y sigue pulsado. `Stop` a los {{t:100}} ms debe detener el motor aunque `Start` siga pulsado, y cuando `Stop` se suelta a los {{t:110}} ms el motor debe seguir detenido. `Start` se suelta a los {{t:130}} ms, y solo la pulsación nueva de los {{t:140}} ms pasa `Command` a ON. Después pulse {{ui:learn.check}}.
