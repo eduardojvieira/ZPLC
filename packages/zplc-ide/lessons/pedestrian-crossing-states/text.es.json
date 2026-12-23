@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/PedestrianCrossing.st, haga que el cruce atienda la solicitud peatonal, que la planta activa a partir de los {{t:10}} ms.",
-      "checkpoint": "Cada fase del cruce debe dejar una combinación explícita de lámparas."
+      "body": "En src/PedestrianCrossing.st, haga que el cruce atienda la solicitud peatonal, que la planta activa a partir de los {{t:10}} ms. Los vehículos conservan el verde, con STOP para los peatones, hasta que llega una solicitud. Entonces las fases se suceden: amarillo durante 2 ciclos de escaneo, rojo durante 2, rojo con WALK durante 3, rojo con STOP durante 2, y verde otra vez hasta la solicitud siguiente.",
+      "checkpoint": "Usted puede nombrar las cinco fases, las lámparas de cada una y qué la termina: una solicitud o un número de ciclos de escaneo."
     },
     {
       "key": "predict",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas en cada fase del cruce, y lo que nunca debe ocurrir: WALK con los vehículos en verde, o dos lámparas que se contradicen."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas en cada fase del cruce, y lo que nunca debe ocurrir: WALK con los vehículos en verde, dos lámparas que se contradicen o un cruce que empieza de nuevo sin que nadie lo pida."
     },
     {
       "key": "observe",

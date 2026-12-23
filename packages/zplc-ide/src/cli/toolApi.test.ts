@@ -2990,8 +2990,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 7 });
-        expect(scenario?.assertions).toHaveLength(7);
+        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 8 });
+        expect(scenario?.assertions).toHaveLength(8);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(expect.arrayContaining(['AT', 'RISING', 'FALLING']));
         expect(first.evidence.artifacts).toHaveLength(2);
         expect(first.evidence.artifacts).toEqual(
@@ -3052,8 +3052,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 9 });
-        expect(scenario?.assertions).toHaveLength(9);
+        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 13 });
+        expect(scenario?.assertions).toHaveLength(13);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(
           expect.arrayContaining(['AT', 'RISING', 'FALLING', 'NEVER']),
         );
@@ -3080,6 +3080,10 @@ END_PROGRAM`);
           [10, true, false, true],
           [20, false, true, false],
           [30, false, false, false],
+          [40, true, false, true],
+          [50, true, true, false],
+          [60, false, true, false],
+          [70, false, false, false],
         ]);
         expect(second).toEqual(first);
         expect(JSON.stringify(second)).toEqual(JSON.stringify(first));

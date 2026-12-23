@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/PedestrianCrossing.st, make the crossing answer the pedestrian request, which the plant raises from {{t:10}} ms.",
-      "checkpoint": "Every phase of the crossing must leave one explicit combination of lamps."
+      "body": "In src/PedestrianCrossing.st, make the crossing answer the pedestrian request, which the plant raises from {{t:10}} ms. The vehicles keep green, with STOP for the pedestrians, until a request comes. Then the phases follow one another: yellow for 2 scans, red for 2 scans, red with WALK for 3 scans, red with STOP for 2 scans, and green again until the next request.",
+      "checkpoint": "You can name the five phases, the lamps of each one, and what ends it: a request, or a number of scans."
     },
     {
       "key": "predict",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamps in each phase of the crossing, and what must never happen: WALK with the vehicles on green, or two lamps that contradict each other."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamps in each phase of the crossing, and what must never happen: WALK with the vehicles on green, two lamps that contradict each other, or a crossing that starts again when nobody asked."
     },
     {
       "key": "observe",
