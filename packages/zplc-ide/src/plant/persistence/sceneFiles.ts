@@ -57,6 +57,9 @@ export function clearOwnWrites(): void {
   ownWrites.clear();
 }
 
+/** The text of `scene.json` for a scene, as every save writes it. */
+export const sceneText = (scene: PlantSceneFile): string => `${JSON.stringify(scene, null, 2)}\n`;
+
 const tooLarge = (name: string) => new Error(`The scene "${name}" is larger than ${MAX_SCENE_BYTES} bytes.`);
 
 async function write(folder: FileSystemDirectoryHandle, file: string, text: string): Promise<void> {
@@ -68,7 +71,7 @@ async function write(folder: FileSystemDirectoryHandle, file: string, text: stri
 /** Saves the scene, and its plant map next to it (`<name>.plant-map.json`) when one is given. */
 export async function saveScene(root: FileSystemDirectoryHandle, name: string, scene: PlantSceneFile, map?: string): Promise<void> {
   sceneFilePath(name);
-  const text = `${JSON.stringify(scene, null, 2)}\n`;
+  const text = sceneText(scene);
   if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(name);
   const folder = await root.getDirectoryHandle(SCENES_FOLDER, { create: true });
   await write(folder, `${name}.scene.json`, text);
@@ -80,7 +83,7 @@ export async function saveScene(root: FileSystemDirectoryHandle, name: string, s
  * read them. Creates no folder.
  */
 export async function saveProjectScene(root: FileSystemDirectoryHandle, scene: PlantSceneFile, map?: string): Promise<void> {
-  const text = `${JSON.stringify(scene, null, 2)}\n`;
+  const text = sceneText(scene);
   if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(scene.name);
   assertAnswered('scene.json', 'plant-map.json');
   recordOwnWrite('scene.json', text);

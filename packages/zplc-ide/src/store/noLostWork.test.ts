@@ -7,7 +7,7 @@ await import('../plant/core/plantCore'); // the shipped parts register when it l
 const { parseScene } = await import('../plant/core/scene');
 const { usePlantEdit } = await import('../plant/editSession');
 const { followExternalChange, resolveConflict, useExternalConflicts } = await import('./externalChangeWatch');
-const { saveAllDocuments } = await import('./saveAll');
+const { offerPlantMapSave, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
 const { readFileSync } = await import('node:fs');
 const { join } = await import('node:path');
@@ -102,6 +102,7 @@ afterEach(() => {
   });
   useExternalConflicts.setState({ conflicts: [], notices: [], review: null });
   usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+  usePlantMapSave.setState({ offers: {} });
 });
 
 describe('while the question about a file is open (R4-17)', () => {
@@ -152,5 +153,79 @@ describe('while the question about a file is open (R4-17)', () => {
     expect(result.failed.join()).toContain('scene.json');
     expect(disk.get('scene.json')).toBe(theirs);
     expect(disk.get('plant-map.json')).toBe(mapText);
+  });
+});
+
+describe('a scene closed with Done and not saved, when its files change outside (R4-15)', () => {
+  const firstPart = (text: string) => JSON.parse(text).parts[0].position as number[];
+  const MOVED = firstPart(sceneText).map((value, axis) => (axis === 1 ? value : value + 1));
+  const theirMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const unsaved = () => Object.keys(usePlantEdit.getState().unsaved);
+
+  it('is asked about, and keeping it leaves it to the next save', async () => {
+    edit('project', true);
+    edit('file:second', true);
+    await outside('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
+    expect(questions()).toEqual(['scene.json']);
+    expect(unsaved()).toEqual(['project', 'file:second']);
+    resolveConflict('scene.json', 'mine');
+    expect(await saveAllDocuments()).toEqual({ saved: 2, failed: [] });
+    expect(firstPart(disk.get('scene.json')!)).toEqual(MOVED);
+    expect(firstPart(disk.get('scenes/second.scene.json')!)).toEqual(MOVED);
+  });
+
+  it('loading scene.json from the disk drops only the scene of the project', async () => {
+    edit('project', true);
+    edit('file:second', true);
+    const theirs = JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' });
+    await outside('scene.json', theirs);
+    resolveConflict('scene.json', 'disk');
+    expect(unsaved()).toEqual(['file:second']);
+    await saveAllDocuments();
+    expect(disk.get('scene.json')).toBe(theirs);
+  });
+
+  it('loading plant-map.json from the disk keeps the parts that were moved', async () => {
+    for (const done of [true, false]) {
+      disk.set('scene.json', sceneText);
+      disk.set('plant-map.json', mapText);
+      edit('project', done);
+      await outside('plant-map.json', theirMap);
+      expect(questions()).toEqual(['plant-map.json']);
+      resolveConflict('plant-map.json', 'disk');
+      expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+      expect(firstPart(disk.get('scene.json')!)).toEqual(MOVED);
+      expect(disk.get('plant-map.json')).toContain('Main.Theirs');
+      usePlantEdit.getState().end();
+    }
+  });
+
+  it('loading scene.json from the disk keeps the bindings that were made', async () => {
+    edit('project');
+    const signal = usePlantEdit.getState().editor!.signals()[0]!.name;
+    usePlantEdit.getState().mapEditor!.bind(signal, 'Main.Mine');
+    await outside('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
+    resolveConflict('scene.json', 'disk');
+    expect(usePlantEdit.getState().editor).toBeNull();
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(JSON.parse(disk.get('scene.json')!).name).toBe('Theirs');
+    expect(JSON.parse(disk.get('plant-map.json')!).signals[signal].point).toBe('Main.Mine');
+  });
+
+  it('the bindings of the plant map editor that were not saved are asked about too', async () => {
+    const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+    offerPlantMapSave({ key: 'project', text: mine, name: 'plant-map.json', save: async () => void disk.set('plant-map.json', mine) });
+    await outside('plant-map.json', theirMap);
+    expect(questions()).toEqual(['plant-map.json']);
+    resolveConflict('plant-map.json', 'disk');
+    expect(usePlantMapSave.getState().offers).toEqual({});
+    expect(disk.get('plant-map.json')).toBe(theirMap);
+  });
+
+  it('a file that was only written again with the same content asks nothing', async () => {
+    edit('project', true);
+    await outside('plant-map.json', JSON.stringify(JSON.parse(mapText)));
+    expect(questions()).toEqual([]);
+    expect(unsaved()).toEqual(['project']);
   });
 });

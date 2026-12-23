@@ -9,12 +9,14 @@
  * begin is refused, so a second plant document never takes or discards its edits.
  */
 import { create } from 'zustand';
-import type { PlantMapV2 } from '../plants/plantMap';
+import { validatePlantMap, type PlantMap, type PlantMapV2 } from '../plants/plantMap';
+import { sameJson } from '../project/projectModel';
 import type { PlantSceneFile } from './contracts';
 import { catalogue } from './core/catalogue';
 import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
-import { saveProjectScene, saveScene } from './persistence/sceneFiles';
+import { offerPlantMap } from './mapOffer';
+import { saveProjectScene, saveScene, sceneText } from './persistence/sceneFiles';
 import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
@@ -232,10 +234,69 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   };
 });
 
-// Loading a scene from disk, or a change made outside Studio, drops the edits that were closed and never saved.
-usePlantDocument.subscribe((state, before) => {
-  if (state.sceneRevision !== before.sceneRevision) usePlantEdit.setState({ unsaved: {} });
-});
+/** The unsaved version of the project's own scene: the session open on it, else the edits closed with Done. */
+export function projectSceneEdits(): { scene: string; map: string } | undefined {
+  const { editor, mapEditor, sceneRef, hadMap, unsaved } = usePlantEdit.getState();
+  if (editor && mapEditor && sceneRef === 'project') {
+    const { file, map } = textsOf(editor, mapEditor, hadMap);
+    return { scene: sceneText(file), map };
+  }
+  const closed = unsaved.project;
+  return closed && closed.project === useIDEStore.getState().directoryHandle
+    ? { scene: sceneText(closed.file), map: closed.map }
+    : undefined;
+}
+
+const parsedOrNull = (text: string | null): unknown => {
+  try {
+    return JSON.parse(text ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+/** A baseline (the pair of `textsOf`) with another map: what the scene was when the disk had that map. */
+const withMap = (baseline: string | null, map: unknown): string | null => {
+  const before = parsedOrNull(baseline);
+  return Array.isArray(before) ? JSON.stringify([before[0], map]) : baseline;
+};
+
+/**
+ * The person took the disk's version of one file of the project's scene (R4-15). Only the edits of that file go: `scene.json` ends the
+ * session and leaves the bindings that were made to the plant map editor; `plant-map.json` leaves the parts as they were edited.
+ */
+export function takeProjectSceneFromDisk(path: 'scene.json' | 'plant-map.json', disk: string): void {
+  const { editor, mapEditor, sceneRef, baseline: liveBaseline, unsaved } = usePlantEdit.getState();
+  const live = editor !== null && sceneRef === 'project';
+  if (path === 'scene.json') {
+    const map = projectSceneEdits()?.map;
+    const before = parsedOrNull(live ? liveBaseline : (unsaved.project?.baseline ?? null));
+    if (live) usePlantEdit.setState((state) => ({ ...CLOSED, version: state.version + 1 }));
+    markSceneSaved('project');
+    const handle = useIDEStore.getState().directoryHandle;
+    if (handle && map && !(Array.isArray(before) && sameJson(before[1], JSON.parse(map)))) offerPlantMap(handle, 'project', map);
+  } else {
+    takePlantMapOffer('project');
+    const value = parsedOrNull(disk);
+    const map = validatePlantMap(value).length === 0 ? (value as PlantMap) : null;
+    if (live && mapEditor && map) {
+      mapEditor.load(map);
+      usePlantEdit.setState({ hadMap: true, baseline: withMap(liveBaseline, mapEditor.map()) });
+      return; // the session goes on: the document is not mounted again under it
+    }
+    if (live) usePlantEdit.getState().end();
+    const closed = usePlantEdit.getState().unsaved.project;
+    if (closed) {
+      const baseline = withMap(closed.baseline, map);
+      if (JSON.stringify([closed.file, map]) === baseline) markSceneSaved('project');
+      else {
+        const next = { ...closed, map: map ? JSON.stringify(map) : '', baseline };
+        usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, project: next } }));
+      }
+    }
+  }
+  usePlantDocument.getState().notifyExternalPlantChange();
+}
 
 /** Whether the scene of `ref` has edits that Save would write: a session in progress that changed, or one closed and not saved. */
 export function hasEditedScene(ref: string): boolean {

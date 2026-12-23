@@ -8,7 +8,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
-import { offerPlantMapSave, usePlantMapSave } from '../../store/saveAll';
+import { usePlantMapSave } from '../../store/saveAll';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -24,7 +24,7 @@ import { createMapEditor } from '../editor/mapEditor';
 import { createSceneEditor } from '../editor/model';
 import { SignalTable } from '../editor/SignalTable';
 import type { ProblemAt } from '../editor/validate';
-import { saveProjectPlantMap, saveScenePlantMap } from '../persistence/sceneFiles';
+import { offerPlantMap } from '../mapOffer';
 import { applyDeclarations, plantMapProblems, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
 import { usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
@@ -123,20 +123,10 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (editing) return editing.touch();
     refresh();
     if (!handle || !saveTarget) return;
-    const text = JSON.stringify(mapEditor.map());
-    const file = saveTarget === 'project' ? undefined : saveTarget.slice('file:'.length);
-    const withdraw = offerPlantMapSave({
-      key: saveTarget,
-      text,
-      name: file === undefined ? 'plant-map.json' : `${file}.plant-map.json`,
-      save: async () => {
-        if (file === undefined) await saveProjectPlantMap(handle, text);
-        else await saveScenePlantMap(handle, file, text);
-        withdraw();
-        const message = t('plantMap.saved');
-        setStatus(message);
-        announce(message);
-      },
+    offerPlantMap(handle, saveTarget, JSON.stringify(mapEditor.map()), () => {
+      const message = t('plantMap.saved');
+      setStatus(message);
+      announce(message);
     });
   };
   const act = (fn: () => ProblemAt | ProblemAt[] | null | void) => {

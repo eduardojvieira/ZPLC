@@ -80,12 +80,12 @@ describe('the plant session (SCN-006, FLW-005)', () => {
     expect((await saveAllDocuments()).saved).toBe(1);
     expect(written).toEqual(['Closed floor.scene.json']);
     expect((await saveAllDocuments()).saved).toBe(0); // saved: no longer pending
-    // an edit closed and then dropped by loading the scene from disk is not written over it
+    // a change made outside to the project's own scene never drops the closed edits of another one (R4-15)
     dom.act(() => edit().begin({ scene, map: null }, 'empty'));
     dom.act(() => void edit().editor!.place('belt-y', 'belt', [4, 0, 4]));
     dom.act(() => void edit().end());
     dom.act(() => usePlantDocument.getState().notifyExternalPlantChange());
-    expect((await saveAllDocuments()).saved).toBe(0);
+    expect((await saveAllDocuments()).saved).toBe(1);
   });
   it('FLW-005 a plant map binding edited in the session is saved with its scene', async () => {
     const written: string[] = [];
