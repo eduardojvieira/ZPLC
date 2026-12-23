@@ -29,11 +29,19 @@ export { LEARN_PROGRESS_FILENAME, LEARN_PROGRESS_LEGACY_FILENAME };
 
 const LEGACY_MAX_BYTES = 4096;
 const INVALID = 'Invalid Learn progress';
+/** A plain file of the store that does not hold a progress this version can read. */
+class Damaged extends Error {
+  constructor() {
+    super(INVALID);
+  }
+}
 
 /**
  * Main-process owner of the per-user Learn progress (LRN-031): one versioned file in the user-data directory, never inside a
  * project. A change is validated, merged with what is stored, and written atomically (temporary file, then rename), one at
- * a time. A file that is linked, oversized or malformed is refused and is never overwritten.
+ * a time. A file that is linked is refused. One that is damaged, oversized or of a newer version reads as a
+ * failure and is never overwritten: the first change after it sets the file aside, under a name that says so, and begins a new record
+ * (RB-08), so a pass or an import is kept.
  *
  * The first release kept `zplc-learn-mastery.v1.json`. When the new file does not exist yet, that one is read and its
  * lessons become passed lessons without a grade record; it is left where it is.
@@ -66,9 +74,10 @@ export function createLearnProgressStore(userDataPath: string, now: () => Date =
       if (missing(error)) return undefined;
       throw error;
     }
-    if (status.isSymbolicLink() || !status.isFile() || status.size > limit) throw new Error(INVALID);
+    if (status.isSymbolicLink() || !status.isFile()) throw new Error(INVALID);
+    if (status.size > limit) throw new Damaged();
     const raw = await readFile(path, 'utf8');
-    if (Buffer.byteLength(raw, 'utf8') > limit) throw new Error(INVALID);
+    if (Buffer.byteLength(raw, 'utf8') > limit) throw new Damaged();
     return raw;
   };
 
@@ -85,13 +94,13 @@ export function createLearnProgressStore(userDataPath: string, now: () => Date =
     const current = await readBounded(file, LEARN_PROGRESS_MAX_BYTES);
     if (current !== undefined) {
       const parsed = parseProgress(current);
-      if (!parsed) throw new Error(INVALID);
+      if (!parsed) throw new Damaged();
       return parsed;
     }
     const legacy = await readBounded(legacyFile, LEGACY_MAX_BYTES);
     if (legacy === undefined) return emptyProgress();
     const migrated = migrateLegacyMastery(legacy);
-    if (!migrated) throw new Error(INVALID);
+    if (!migrated) throw new Damaged();
     return migrated;
   };
 
@@ -110,10 +119,28 @@ export function createLearnProgressStore(userDataPath: string, now: () => Date =
     }
   };
 
+  /** What a change starts from: the stored progress, or an empty one once a damaged file is out of the way. Nothing is deleted. */
+  const loadForChange = async (): Promise<{ current: LearnProgress; damaged: boolean }> => {
+    try {
+      return { current: await load(), damaged: false };
+    } catch (error) {
+      if (!(error instanceof Damaged)) throw error;
+      return { current: emptyProgress(), damaged: true };
+    }
+  };
+  const setAside = async (): Promise<void> => {
+    const stamp = now().toISOString().replace(/[-:.]/g, '');
+    await rename(file, join(userDataPath, `${basename(file)}.damaged-${stamp}`)).catch((error: unknown) => {
+      if (!missing(error)) throw error; // the damaged one is the file of the first release, which stays where it is
+    });
+  };
+
   /** Applies `change` to what is stored and keeps the result; nothing is written when it throws. */
   const update = (change: (current: LearnProgress) => LearnProgress): Promise<LearnProgress> =>
     serial(async () => {
-      const next = change(await load());
+      const { current, damaged } = await loadForChange();
+      const next = change(current);
+      if (damaged) await setAside();
       await write(next);
       return next;
     });

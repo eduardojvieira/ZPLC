@@ -9,7 +9,8 @@ export const learnHomeEn = {
   'learn.home.continue.done': 'Every lesson is passed',
   'learn.home.progress': '{passed} of {total} lessons passed',
   'learn.home.loading': 'Reading your progress…',
-  'learn.home.progressFailed': 'Your saved progress could not be read. Lessons are shown as not started.',
+  'learn.home.progressFailed':
+    'Your saved progress could not be read, so the lessons are shown as not started. The next lesson you start or pass begins a new record; the old file stays in the data folder of ZPLC with “damaged” in its name. If you exported your progress before, import that file.',
   'learn.home.folderUnavailable': 'Starting a lesson needs access to a folder, which this window does not have.',
   'learn.home.tracks': 'Tracks',
   'learn.home.whyOrder': 'Why this order',
@@ -86,7 +87,8 @@ export const learnHomeEs: Record<keyof typeof learnHomeEn, string> = {
   'learn.home.continue.done': 'Todas las lecciones están aprobadas',
   'learn.home.progress': '{passed} de {total} lecciones aprobadas',
   'learn.home.loading': 'Leyendo su progreso…',
-  'learn.home.progressFailed': 'No se pudo leer su progreso guardado. Las lecciones se muestran como no iniciadas.',
+  'learn.home.progressFailed':
+    'No se pudo leer su progreso guardado, así que las lecciones se muestran como no iniciadas. La próxima lección que inicie o apruebe comienza un registro nuevo; el archivo anterior queda en la carpeta de datos de ZPLC con «damaged» en su nombre. Si exportó su progreso antes, importe ese archivo.',
   'learn.home.folderUnavailable': 'Iniciar una lección requiere acceso a una carpeta, y esta ventana no lo tiene.',
   'learn.home.tracks': 'Rutas',
   'learn.home.whyOrder': 'Por qué este orden',
