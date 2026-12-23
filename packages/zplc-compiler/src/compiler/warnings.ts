@@ -360,6 +360,24 @@ export function analyzeUnit(unit: CompilationUnit): CodegenWarning[] {
         for (const variable of declaration.locals) {
             if (isChecked(variable)) report(variable, usage, `FUNCTION ${declaration.name}`, declaration.sourceRef, false);
         }
+        // a call gives the VAR_INPUT parameters and takes the result: nothing connects the caller to these
+        for (const [section, variables] of [
+            ['VAR_OUTPUT', declaration.outputs ?? []],
+            ['VAR_IN_OUT', declaration.inouts ?? []],
+        ] as const) {
+            for (const variable of variables) {
+                warnings.push({
+                    code: 'FUNCTION_OUTPUT_NOT_READABLE',
+                    message:
+                        `The ${section} '${variable.name}' of FUNCTION ${declaration.name} is never connected to the caller: no call of a ` +
+                        `function can bind or read it yet. Return the value as the result of the function, or use a FUNCTION_BLOCK`,
+                    line: variable.line,
+                    column: variable.column,
+                    ...(variable.endLine === undefined ? {} : { endLine: variable.endLine, endColumn: variable.endColumn }),
+                    ...(declaration.sourceRef === undefined ? {} : { sourceRef: declaration.sourceRef }),
+                });
+            }
+        }
     }
     for (const declaration of unit.functionBlocks as FunctionBlockDecl[]) {
         const usage = blockUsage.get(declaration.name)!;
