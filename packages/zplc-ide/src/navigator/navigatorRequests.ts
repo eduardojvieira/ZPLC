@@ -91,7 +91,10 @@ export function liveCreateContext(): CreateContext {
   };
 }
 
-/** Closes the project, asking first when something is unsaved (IDE-005) and last when a board is fed (LNK-008); the forced values keep their own refusal. */
+/**
+ * Closes the project, asking first when something is unsaved (IDE-005) and last when a board is fed (LNK-008); the forced values keep
+ * their own refusal.
+ */
 export function closeProjectCommand(): void {
   const state = useIDEStore.getState();
   const { forcedValues, forcesUnconfirmed } = state.debug;
