@@ -44,7 +44,7 @@ The plant map is what binds each signal of the scene to a variable of your progr
 
 ## The card of a device
 
-In the 3D view, each device carries a plate with its name in the scene, such as `EyeFar`. Point at a device to see its card beside it. The card says what the device is in a real plant and, for each of its signals, the variable of the program that the plant map binds, its address, whether it is an input or an output of the program, and its value now. A command that the program has not written yet reads "Not read yet", and an address appears once the program is built.
+In the 3D view, belts, diffuse sensors, push buttons and most emitters carry a plate with their name in the scene, such as `EyeFar`. Point at any device to see its card, with its name, beside it. The card says what the device is in a real plant and, for each of its signals, the variable of the program that the plant map binds, its address, whether it is an input or an output of the program, and its value now. A command that the program has not written yet reads "Not read yet", and an address appears once the program is built.
 
 - **Pointer.** A click keeps the card open until you click another device, click the floor or press Escape.
 - **Keyboard.** With the view focused, **Enter** goes to the next device and **Shift+Enter** to the one before; a screen reader says the card. **Escape** closes it.

@@ -44,7 +44,7 @@ El mapa de la planta es lo que enlaza cada señal de la escena con una variable 
 
 ## La ficha de un dispositivo
 
-En la vista 3D, cada dispositivo lleva una placa con su nombre en la escena, como `EyeFar`. Apunte a un dispositivo para ver su ficha al lado. La ficha dice qué es el dispositivo en una planta real y, para cada una de sus señales, la variable del programa que enlaza el mapa de la planta, su dirección, si es una entrada o una salida del programa, y su valor en ese momento. Una orden que el programa aún no ha escrito dice "Aún sin leer", y la dirección aparece cuando el programa está compilado.
+En la vista 3D, las cintas, los sensores difusos, los pulsadores y la mayoría de los emisores llevan una placa con su nombre en la escena, como `EyeFar`. Apunte a cualquier dispositivo para ver al lado su ficha, con su nombre. La ficha dice qué es el dispositivo en una planta real y, para cada una de sus señales, la variable del programa que enlaza el mapa de la planta, su dirección, si es una entrada o una salida del programa, y su valor en ese momento. Una orden que el programa aún no ha escrito dice "Aún sin leer", y la dirección aparece cuando el programa está compilado.
 
 - **Puntero.** Un clic deja la ficha abierta hasta que usted hace clic en otro dispositivo o en el suelo, o pulsa Escape.
 - **Teclado.** Con el foco en la vista, **Intro** pasa al dispositivo siguiente y **Mayús+Intro** al anterior; un lector de pantalla dice la ficha. **Escape** la cierra.
