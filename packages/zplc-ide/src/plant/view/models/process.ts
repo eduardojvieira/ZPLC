@@ -15,6 +15,9 @@ import { box, levellingLeg, piece, rod, type ModelContext, type ModelFamily, typ
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
+/** The scale of the level gauge: the numbers on it, as fractions of the height of the tank, and how many ticks it has. */
+export const GAUGE = { labels: [0, 0.25, 0.5, 0.75, 1], ticks: 20 } as const;
+
 /** The size of the parts of the tank, in metres. */
 export const TANK = { margin: 0.03, stub: 0.25, pipe: 0.015, leg: 0.12, cap: 0.05, top: 0.1, steps: 50 } as const;
 
