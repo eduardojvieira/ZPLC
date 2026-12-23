@@ -167,7 +167,8 @@ export const consoleEn = {
   'console.logicalSingleTaskScan': 'Logical single-task scan.',
   'console.passed': 'Passed',
   'console.failed': 'Failed',
-  'console.previewTruncated': 'Preview truncated.',
+  'console.previewTruncated':
+    'Some samples are left out. The ones where an output changes are kept first: as a rule, no output changed at a time that is not listed.',
   'console.runAgainOnNative': 'Run {id} again on native POSIX',
   'console.runThisScenarioAgain': 'Run this scenario again',
   'console.recordedAssertionsFor': 'Recorded assertions for {id}.',
@@ -422,7 +423,8 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.logicalSingleTaskScan': 'Escaneo lógico de una sola tarea.',
   'console.passed': 'Superado',
   'console.failed': 'Fallido',
-  'console.previewTruncated': 'Vista previa truncada.',
+  'console.previewTruncated':
+    'Faltan algunas muestras. Primero se conservan las muestras en que cambia una salida: por lo general, ninguna salida cambió en un instante que no está en la lista.',
   'console.runAgainOnNative': 'Ejecutar {id} de nuevo en POSIX nativo',
   'console.runThisScenarioAgain': 'Ejecutar este escenario de nuevo',
   'console.recordedAssertionsFor': 'Aserciones registradas de {id}.',
