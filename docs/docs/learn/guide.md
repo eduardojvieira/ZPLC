@@ -25,7 +25,7 @@ Choosing a lesson opens its reading page when it has one; otherwise ZPLC opens t
 
 ## Read first: the reading page
 
-The reading page covers the workbench while you read. While [the plant feeds a board](../plant/io-mode.md#what-ends-it-in-zplc-and-what-does-not), ZPLC asks before it opens the page. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 26".
+The reading page covers the workbench while you read. While [the plant feeds a board](../plant/io-mode.md#what-ends-it-in-zplc-and-what-does-not), the status bar stays above the page with **Stop feeding the board**. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 26".
 
 The page explains one idea in plain words, with Ladder figures and timing diagrams; a timing diagram also opens as a table, **Signal changes as a table**. **Check yourself** questions are not graded or saved. A **Try it** block is a small Ladder program that runs beside its diagram: hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. A Try it block runs its own simulation inside the page and never touches your project.
 

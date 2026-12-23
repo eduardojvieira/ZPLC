@@ -25,7 +25,7 @@ Elegir una lección abre su página de lectura cuando la tiene; si no, ZPLC abre
 
 ## Primero lea: la página de lectura
 
-La página de lectura cubre el entorno de trabajo mientras usted lee. Mientras [la planta alimenta una placa](../plant/io-mode.md#qué-lo-termina-en-zplc-y-qué-no), ZPLC pregunta antes de abrir la página. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 26".
+La página de lectura cubre el entorno de trabajo mientras usted lee. Mientras [la planta alimenta una placa](../plant/io-mode.md#qué-lo-termina-en-zplc-y-qué-no), la barra de estado queda encima de la página con **Dejar de alimentar la placa**. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 26".
 
 La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
 
