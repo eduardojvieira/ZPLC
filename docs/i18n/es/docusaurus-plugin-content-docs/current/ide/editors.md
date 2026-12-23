@@ -1,6 +1,6 @@
 # Editores de texto y visuales
 
-ZPLC edita los cinco lenguajes en un solo entorno de trabajo. El texto estructurado y la lista de instrucciones son texto. La escalera, el diagrama de bloques de función y el diagrama funcional secuencial son modelos visuales, y cada uno conserva su propio modelo. Esta página cubre lo que los editores comparten: el servicio de lenguaje, las paletas, el teclado, deshacer, los diagnósticos, los puntos de parada y los valores en línea. Para aprender a escribir en un lenguaje, use su guía: [texto estructurado](../languages/st.md), [lista de instrucciones](../languages/il.md), [diagrama de escalera](../languages/ld.md), [diagrama de bloques de función](../languages/fbd.md) o [diagrama funcional secuencial](../languages/sfc.md).
+ZPLC edita los cinco lenguajes en un solo entorno de trabajo. El texto estructurado y la lista de instrucciones son texto. La escalera, el diagrama de bloques de función y el diagrama funcional secuencial son modelos visuales, y cada uno conserva su propio modelo. Esta página cubre lo que los editores comparten: el servicio de lenguaje, las paletas, el teclado, deshacer, los diagnósticos, los puntos de interrupción y los valores en línea. Para aprender a escribir en un lenguaje, use su guía: [texto estructurado](../languages/st.md), [lista de instrucciones](../languages/il.md), [diagrama de escalera](../languages/ld.md), [diagrama de bloques de función](../languages/fbd.md) o [diagrama funcional secuencial](../languages/sfc.md).
 
 | Lenguaje | Editor                                                                            | Límite                                                     |
 | -------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -38,7 +38,7 @@ Nivel de evidencia: host. `packages/zplc-compiler/src/compiler/check.test.ts` ej
 La paleta de bloques de diagrama de bloques de función y de escalera muestra, además de los bloques estándar, un grupo **Proyecto** con los bloques de función y las funciones que declaran los archivos de texto estructurado del proyecto. Un bloque del grupo tiene los puertos de su declaración: en un bloque de función, sus `VAR_INPUT` y `VAR_IN_OUT` son entradas y sus `VAR_OUTPUT` son salidas, y en una función las entradas son las entradas y el resultado es la salida `OUT`. El texto estructurado generado llama al bloque con argumentos con nombre, así que el orden en que conecta las entradas no importa.
 
 - **El diagrama de bloques de función** coloca tanto bloques de función (con un nombre de instancia) como funciones. Una función cuyo resultado no usa nada se llama de todos modos.
-- **La escalera** coloca bloques de función en un peldaño, como un temporizador: el elemento nombra el tipo y la instancia, y los parámetros nombran las entradas de la declaración. Una función no se coloca en un peldaño; llámela desde un diagrama de bloques de función o desde texto estructurado.
+- **La escalera** coloca bloques de función en un peldaño, como un temporizador: el elemento nombra el tipo y la instancia, y los parámetros nombran las entradas de la declaración. Una función del proyecto no se coloca en un peldaño; llámela desde un diagrama de bloques de función o desde texto estructurado.
 - Un bloque que ningún archivo declara se rechaza por su nombre cuando se compila el diagrama. Una declaración del proyecto prevalece sobre un bloque estándar del mismo nombre, como en el compilador.
 - La paleta lista los bloques de los archivos de texto estructurado de `src`, de los archivos de una carpeta de biblioteca (vea [Declaraciones y carpetas de biblioteca](./projects.md#declaraciones-y-carpetas-de-biblioteca)) y de cualquier archivo abierto en el editor. La compilación lee los archivos de `src` y los que están directamente en las carpetas de biblioteca que lista `libraries` en `zplc.json`.
 
@@ -46,8 +46,8 @@ La paleta de bloques de diagrama de bloques de función y de escalera muestra, a
 
 Una paleta ofrece solo lo que su traductor traduce, y cada elemento que ofrece se ejecuta en el conjunto de pruebas: se coloca en un programa, se compila, se carga en la máquina virtual y se ejecuta un ciclo.
 
-- **La escalera** ofrece cuatro contactos (normalmente abierto, normalmente cerrado, flanco ascendente y descendente), seis bobinas (normal, negada, de activación, de desactivación, flanco ascendente y descendente), la rama, los bloques de función de la biblioteca y del proyecto, y las quince cajas de función IEC del grupo **Funciones**. Los bloques de comunicación `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` y `COMM_MODBUS` no se ofrecen: ningún archivo de escalera puede declarar una instancia de ellos.
-- **El diagrama de bloques de función** ofrece las compuertas, las comparaciones, `ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `ABS`, `MAX`, `MIN`, `LIMIT` y `SEL`, los bloques de función de la biblioteca y del proyecto, y los bloques que transportan un valor (`constant`, `variable`, `input`, `output`). Las funciones de la biblioteca (`SQRT`, `SIN`, `LEN`, `CONCAT`, las conversiones) no se ofrecen: un diagrama no puede llamarlas, y la compilación las rechaza por su nombre.
+- **La escalera** ofrece cuatro contactos (normalmente abierto, normalmente cerrado, flanco ascendente y descendente), seis bobinas (normal, negada, de activación, de desactivación, flanco ascendente y descendente), la rama, los bloques de función de la biblioteca y del proyecto, y las funciones de la biblioteca: las quince cajas del grupo **Funciones** (las comparaciones, `ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `MOVE`, `LIMIT`, `MIN` y `MAX`) y, en los grupos que siguen, todas las demás, incluidas las conversiones. Los bloques de comunicación `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` y `COMM_MODBUS` no se ofrecen: ningún archivo de escalera puede declarar una instancia de ellos.
+- **El diagrama de bloques de función** ofrece las compuertas, todas las funciones de la biblioteca (desde `ADD` y `SEL` hasta `SQRT`, `SIN`, `CONCAT` y las conversiones), las funciones del proyecto, los bloques de función de la biblioteca y del proyecto, y los bloques que transportan un valor (`constant`, `variable`, `input`, `output`). Los cuatro bloques `COMM_` tampoco se ofrecen aquí, y la compilación los rechaza por su nombre.
 - **El diagrama funcional secuencial** ofrece el paso, el paso inicial y la transición.
 
 ## Archivos visuales en disco
@@ -109,9 +109,9 @@ La línea y la columna de un diagnóstico de un diagrama siguen siendo las del t
 
 Nivel de evidencia: host. `packages/zplc-ide/src/editors/diagnosticElement.test.ts` cubre la elección entre el elemento transportado y el archivo abierto, y el recorrido 25 de `bun run test:journeys` devuelve el cable al disco tras una compilación fallida y aun así obtiene el bloque que nombró la compilación.
 
-## Puntos de parada en un diagrama
+## Puntos de interrupción en un diagrama {#puntos-de-parada-en-un-diagrama}
 
-Un punto de parada se puede poner en el elemento del diagrama o en la línea IL que usted editó. El mapa de depuración relaciona cada rango de instrucciones con ese elemento, y el runtime se detiene en la primera instrucción de él. Como el punto de una línea de un archivo de texto, se puede poner antes de cargar el programa y se arma cuando el programa se carga con Ejecutar o con Cargar.
+Un punto de interrupción se puede poner en el elemento del diagrama o en la línea IL que usted editó. El mapa de depuración relaciona cada rango de instrucciones con ese elemento, y el runtime se detiene en la primera instrucción de él. Como el punto de una línea de un archivo de texto, se puede poner antes de cargar el programa y se arma cuando el programa se carga con Ejecutar o con Cargar. El runtime acepta puntos de interrupción solo en un programa con una tarea ([Simular y depurar](../guides/simulate-and-debug.md)).
 
 | Lenguaje | Dónde                                                                                                                                                              | Cómo                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
@@ -120,7 +120,7 @@ Un punto de parada se puede poner en el elemento del diagrama o en la línea IL 
 | FBD      | El bloque: la primera instrucción que genera. Una constante o una lectura de variable no la tienen.                                                                | `F9` sobre el bloque seleccionado.                                         |
 | SFC      | Un paso se detiene donde entra una transición; una transición se detiene donde se dispara. Un paso en el que no entra ninguna transición no tiene dónde detenerse. | `F9` sobre el paso o la transición seleccionados.                          |
 
-Un punto de parada se guarda en el elemento, no en una línea generada, así que sigue a su peldaño, bloque o paso cuando el diagrama cambia y se vuelve a compilar. Uno cuyo elemento se eliminó se olvida, y uno en un elemento sin instrucción se rechaza una vez cargado un programa. El elemento donde está el programa detenido se perfila en amarillo. Los contadores de programa son los que toman el runtime de la simulación y el de una placa; aquí no se ha comprobado la detención en una placa.
+Un punto de interrupción se guarda en el elemento, no en una línea generada, así que sigue a su peldaño, bloque o paso cuando el diagrama cambia y se vuelve a compilar. Uno cuyo elemento se eliminó se olvida, y uno en un elemento sin instrucción se rechaza una vez cargado un programa. El elemento donde está el programa detenido se perfila en amarillo. Los contadores de programa son los que toman el runtime de la simulación y el de una placa; aquí no se ha comprobado la detención en una placa.
 
 ## Valores en línea desde el mapa de depuración
 
@@ -142,7 +142,7 @@ Nivel de evidencia: host, contra el runtime real. `packages/zplc-ide/src/monitor
 
 ## Un solo vocabulario para los estados de señal
 
-Todos los lugares que muestran el valor de una señal usan los mismos cinco estados: los valores en línea del editor de código, la tabla de observación, la escalera, FBD, SFC, el monitor de instancia, la vista del controlador y los escenarios registrados en la vista **Repetición** del documento de la planta (el comando **Planta**). El color nunca transmite un estado por sí solo.
+Todos los lugares que muestran el valor de una señal usan los mismos cinco estados: los valores en línea del editor de código, la tabla de observación, la escalera, FBD, SFC, el monitor de instancia, la vista del controlador y los escenarios registrados en la vista **Repetición** del documento de la planta (**Mostrar la planta**). El color nunca transmite un estado por sí solo.
 
 | Estado      | Color                                        | Glifo | También se muestra como                                                                      |
 | ----------- | -------------------------------------------- | ----- | -------------------------------------------------------------------------------------------- |
@@ -172,7 +172,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/editors/signalVocabulary.test.t
 
 Los tres editores visuales y el editor de código siguen los temas claro, oscuro y de alto contraste, el modo de colores forzados del sistema y el ajuste de movimiento reducido. Se dibujan solo con los tokens del tema, y un nodo, una arista, un botón de la caja de herramientas y el campo que edita un nombre muestran el mismo anillo de foco que cualquier otro control: dos píxeles en los temas claro y oscuro, tres en alto contraste, y el color de resalte del sistema en el modo de colores forzados. Con el movimiento reducido, cada transición se acorta, la cámara de un diagrama no se anima y un cable no se anima nunca.
 
-El minimapa del editor de código está desactivado hasta que usted lo activa en Configuración, Preferencias, "Mostrar el minimapa en el editor de código", y la elección se conserva para su usuario. Mientras depura, el estado está en la barra de estado bajo la barra de herramientas, como "Depuración: en pausa en la línea N" o "Depuración: conectado, sin pausa", y no se dibuja nada sobre el código. Los puntos de parada permanecen en el margen.
+El minimapa del editor de código está desactivado hasta que usted lo activa en **Preferencias**, con **Mostrar el minimapa en el editor de código**, y la elección se conserva para su usuario. Mientras depura, el estado está en la línea de estado bajo la barra de comandos, como **Depuración**, "En pausa en la línea N" o "Conectado, sin pausa", y no se dibuja nada sobre el código. Los puntos de interrupción permanecen en el margen.
 
 Nivel de evidencia: host, en la aplicación real. El recorrido 46 abre un archivo de escalera, uno de FBD, uno de SFC y uno de texto estructurado, cambia el tema y lee los colores calculados frente a los tokens de ese tema. Emula colores forzados y movimiento reducido, y da el foco a un nodo con el teclado para leer el contorno calculado. No se compara ninguna captura de pantalla.
 

@@ -29,6 +29,7 @@ Pause, resume and step keep the logical state of the program where it is, and St
 | Step   | Kept, and shows the stepped scan | Kept    | Runs one whole scan, or finishes the scan stopped at a breakpoint.                            |
 | Resume | Kept                             | Kept    | A scan stopped at a breakpoint continues from there.                                          |
 | Stop   | Zeroed                           | Cleared | Every task is back at its entry point, and a scan that a breakpoint interrupted is discarded. |
+| Reset  | Back to the initial values       | Cleared | The program is back at its first scan, with its declared values, and waits for **Run**.       |
 
 A fault clears the image and the forces as Stop does. On a board, Pause, Step and Stop also drive the physical outputs to their safe state, off. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) has the full table and the Zephyr tests behind it, run on `native_sim` and QEMU with no board measured. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
 
@@ -40,7 +41,7 @@ Evidence level: host. `packages/zplc-ide/src/components/watchTable.test.ts` cove
 
 ## Live I/O
 
-During a native simulation the **Watch** tab opens by itself and begins with **Live I/O**, the faceplate of the running program. It reads the I/O map of the loaded program, so it lists every input and output by its own name. The inputs are each variable mapped to the input image (`AT %IX0.3`, `AT %IW2`) and each `VAR_INPUT` of a program; the outputs are each variable mapped to the output image (`AT %QX0.5`). Each row has its type, its address and its live value, in the same vocabulary as the Watch table: TRUE, FALSE and a value that has not been read are each a glyph and a word, and a forced value says it is forced.
+The **Watch** tab (**Show watched variables** in the View menu and the command palette) begins with **Live I/O**, the faceplate of the running program: every input and output of its I/O map, each by its own name. Open the tab yourself: running a program does not change the tab you are on. The inputs are each variable mapped to the input image (`AT %IX0.3`, `AT %IW2`) and each `VAR_INPUT` of a program; the outputs are each variable mapped to the output image (`AT %QX0.5`). Each row has its type, its address and its live value, in the same vocabulary as the Watch table: TRUE, FALSE and a value that has not been read are each a glyph and a word, and a forced value says it is forced.
 
 An input is operated with the control that fits its type:
 
@@ -49,7 +50,7 @@ An input is operated with the control that fits its type:
 - Every other numeric type has a number box with **Set**.
 - A value that does not fit the type is refused with a message before anything is written.
 
-A change reaches the program at a scan boundary, never inside a scan: the runtime queues the write and applies it when the next scan starts. The row says **Pending until next scan** from the moment you act until the runtime holds the value, then **Applied** for a moment. When the runtime cannot apply a change (the simulation is stopped, paused or faulted, or the simulator does not report the capability) the controls are disabled and the panel says why. A paused program is edited from the Watch table, whose write is taken at once. **Force** holds an input at its present value, and **Set** then changes the forced value, for types up to 32 bits; releasing the force hands the input back.
+A change reaches the program at a scan boundary, never inside a scan: the runtime queues the write and applies it when the next scan starts. The row says **Pending until next scan** from the moment you act until the runtime holds the value, then **Applied** for a moment. When the runtime cannot apply a change (the simulation is stopped, paused or faulted, or the simulator does not report the capability) the controls are disabled and the panel says why. A paused program is edited from the Watch table, whose write is taken at once. **Force** holds an input at its present value, and **Set** then changes the forced value, for types up to 32 bits; releasing the force hands the input back. While a plant runs with the program, an input that the plant sets says **From the plant** and stays locked until you force it ([The plant in the workbench](../plant/workspace.md#inputs-that-the-plant-sets)).
 
 Neither the agent nor the MCP server can operate the faceplate. On hardware, inputs are forced from the Watch table.
 
