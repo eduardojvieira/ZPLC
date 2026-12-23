@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/modules/index. Do not edit. >>> */}
 
+The course has 113 lessons, and 14 of them come in two languages, Structured Text and Ladder: you take one of the two. A module lists both, so the table counts such a lesson twice.
+
 | Module | Level | Lessons |
 | --- | --- | --- |
 | [0: Getting ready: a tour of ZPLC, the simulation and, for hardware, checking your board](./module-0.md) | Foundation | 2 |

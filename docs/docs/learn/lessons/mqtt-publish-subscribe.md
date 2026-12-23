@@ -14,6 +14,8 @@ This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/
 
 Join the broker of the simulation, subscribe to a topic, publish a message on it, and keep a record of the message when it comes back for a single scan.
 
+On Windows you can read this lesson and write its program, but not check it: the simulator there has no Modbus or MQTT blocks ([known limit](../../getting-started/install.md#known-limit-on-windows-simulator-communication)).
+
 ## Facts
 
 - Module: [10](../modules/module-10.md)
