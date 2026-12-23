@@ -22,6 +22,7 @@ const DOCS = new URL('../../../', import.meta.url).pathname;
 const LIMIT = 300_000;
 const scratch = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'site-language-'));
 const site = join(scratch, 'docs');
+const preview = join(scratch, 'preview');
 
 /** The same texts, each one 40 % longer, with whole words of its own. */
 function longer(value) {
@@ -59,7 +60,8 @@ let browser;
 let cdp;
 
 beforeAll(async () => {
-  mkdirSync(join(site, 'static/img/landing/run'), { recursive: true });
+  mkdirSync(join(preview, 'img/landing/run'), { recursive: true });
+  mkdirSync(join(site, 'static/img'), { recursive: true });
   cpSync(join(DOCS, 'src'), join(site, 'src'), { recursive: true });
   for (const name of ['site-captures.js', 'package.json']) cpSync(join(DOCS, name), join(site, name));
   cpSync(join(DOCS, 'docusaurus.config.js'), join(site, 'published.config.js'));
@@ -89,17 +91,18 @@ export default {
 `,
   );
 
-  // the run, with a picture of the repository in the place of each of its captures: what is measured is the page around them
+  // the run, with a picture of the repository in the place of each of its captures: what is measured is the page around them. It comes
+  // as a preview, which stands for the captures that a marker of the sources still waits for
   const picture = join(DOCS, 'static/img/landing/plant-belt-to-sensor-en.png');
-  const place = (name) => cpSync(picture, join(site, 'static/img/landing/run', name));
+  const place = (name) => cpSync(picture, join(preview, 'img/landing/run', name));
   const frames = Array.from({ length: 24 }, (_, index) => index * 400);
   frames.forEach((_, index) => place(`plant-light-${String(index).padStart(2, '0')}.webp`));
   for (const state of [0, 1, 2]) place(`program-light-en-${state}.webp`);
   const signals = { Start: [[0, 400]], EyeFar: [[8000, 9200]], Run: [[0, 8000]] };
   const size = { plant: [1400, 624], program: [1400, 624] };
-  writeFileSync(join(site, 'static/img/landing/run/run.json'), JSON.stringify({ frames, signals, size, end: 9200 }));
+  writeFileSync(join(preview, 'img/landing/run/run.json'), JSON.stringify({ frames, signals, size, end: 9200 }));
 
-  const env = { ...process.env, ZPLC_SITE_PREVIEW: '', NODE_ENV: 'production' };
+  const env = { ...process.env, ZPLC_SITE_PREVIEW: preview, NODE_ENV: 'production' };
   const build = Bun.spawnSync(['node', join(DOCS, 'node_modules/@docusaurus/core/bin/docusaurus.mjs'), 'build'], {
     cwd: site,
     env,
