@@ -38,9 +38,9 @@ Connectivity lives in the `communication` section of the project's `zplc.json`. 
 
 1. Configure Modbus RTU and TCP (baud rate, parity, port, unit identifier).
 2. Set the MQTT broker, profile, security level and certificates.
-3. Bind PLC variables to Modbus registers and coils or to MQTT metrics with **Communication Tags**.
+3. Bind PLC variables to Modbus registers and coils or to MQTT metrics with **Communication tags**.
 
-The runtime moves the data while your logic runs. Provisioning a board with these settings is a human action: ZPLC sends them over the serial link, and you can do the same with `zplc config` ([Use the device shell](../operations/shell.md)).
+The runtime moves the data while your logic runs. You put the settings on the board yourself: a deploy carries the program and the addresses of its variables, and not the settings of `communication` or `network` in `zplc.json`. Connect the board and type the `zplc config set` commands in [its shell](../operations/shell.md), from a serial terminal or from the **Terminal** tab of ZPLC. The [Modbus](../guides/modbus.md) and [MQTT](../guides/mqtt-sparkplug.md) guides list them.
 
 ### Modbus areas and addresses
 
@@ -103,7 +103,7 @@ Two checks hold this. The object files of the handlers of every board image are 
 
 `zplc config save` writes every setting that `zplc config get` reports, and the Modbus mapping overrides, into the same non-volatile store as the program, one entry per setting. It reports an error when an entry could not be written, and a reboot reads the entries back over the defaults. A firmware test sets each setting through the shell, saves, restarts the configuration the way a reboot does, and compares each one. Two limits remain:
 
-- A board whose store cannot be mounted cannot save settings. The Nucleo-H743ZI keeps its storage in one 128 KB sector that the store cannot use, so `config save` there reports an error and no longer says `OK`.
+- A board whose store cannot be mounted cannot save settings, and `config save` there reports an error. Every shipped board has a partition for the store: NVS on six of them, and ZMS on three 128 KB sectors of the Nucleo-H743ZI. No board has been measured ([Which store takes which partition](./persistence.md#which-store-takes-which-partition)).
 - The save writes the entries one after the other. A power loss in the middle leaves some settings new and some old, each valid by itself.
 
 ## What has been exercised

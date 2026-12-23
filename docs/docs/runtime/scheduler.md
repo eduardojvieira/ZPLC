@@ -27,7 +27,7 @@ flowchart LR
 3. The tasks run one after the other, each to its end. Nothing preempts a task.
 4. The output image is committed once, after the last task, and the pins are written from it.
 
-The logic you write sees a consistent set of inputs for the whole scan, and the outputs change together at its end. That is why the order of the rungs or statements matters inside a task and why a value set late in a scan is not seen by the pins until the commit.
+The logic you write sees a consistent set of inputs for the whole scan, and the outputs change together at its end. That is why the order of the rungs or statements matters inside a task and why a value set late in a scan is not seen by the pins until the commit. It also means that an input that changes and changes back between two latches is never seen: a pulse has to last longer than the interval of the task that reads it.
 
 ## Task model
 
@@ -120,7 +120,7 @@ The five rules are the same in simulation and on a target. These points are not,
 
 ## Pause, resume, step and stop
 
-The runtime keeps two things apart: the **physical outputs** (the pins) and the **logical state of the program** (the output image, the force table and each task's program counter and stacks). A pause makes the pins safe and keeps the logical state, so a resume or a step continues from where the program stopped. `STOP` ends the run and discards both.
+The runtime keeps two things apart: the **physical outputs** (the pins) and the **logical state of the program** (the output image, the force table and each task's program counter and stacks). A pause makes the pins safe and keeps the logical state, so a resume or a step continues from where the program stopped. `STOP` ends the run: the pins go to their safe state, the output image is zeroed, the forces are cleared and every task returns to its entry point. The variables keep their values, and the next start goes on from them. A **Reset** makes the program start again from its declared values.
 
 | Operation                  | Physical outputs                                                  | Output image                 | Force table | Task scans                                                                                                            |
 | -------------------------- | ----------------------------------------------------------------- | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -128,10 +128,12 @@ The runtime keeps two things apart: the **physical outputs** (the pins) and the 
 | Breakpoint                 | Safe (off); the batch commits once, then the pins are driven safe | Kept, partial scan included  | Kept        | The scan stops at the breakpoint with its program counter and stacks                                                  |
 | Step (`zplc dbg step`)     | The scan is committed, then the pins are driven safe              | Kept, shows the stepped scan | Kept        | Finishes the scan stopped at a breakpoint, or runs one whole scan, and stops at the next cycle boundary or breakpoint |
 | Resume (`zplc dbg resume`) | Not driven by the resume itself                                   | Kept                         | Kept        | A scan stopped at a breakpoint continues there at the next release; a pause between scans starts a new scan           |
-| `STOP`                     | Safe (off)                                                        | Zeroed                       | Cleared     | Every task is back at its entry point; an interrupted scan is discarded                                               |
+| `STOP`                     | Safe (off)                                                        | Zeroed                       | Cleared     | Every task is back at its entry point; an interrupted scan is discarded. The variables keep their values              |
+| Reset (`zplc reset`)       | Safe (off)                                                        | Zeroed                       | Cleared     | The program is loaded again and waits for a start. Its first scan after that sets the declared values                 |
 | Fault                      | Safe (off)                                                        | Zeroed                       | Cleared     | Latched; the faulted task keeps its program counter and error until a program is loaded                               |
 
 - Safe means off unless the project declares another value ([Safe state of an output](#safe-state-of-an-output)). The pins are driven from that policy, never from the image, so a paused image with a bit set does not energize it.
+- A reset treats the retained variables differently in each place. In the simulation it erases them. On a board it keeps them: the runtime stores them when it stops the program, loads the stored program again and restores them; after a fault it restores the last ones stored before the fault. The second part is read in the code of the firmware, and no test covers it ([Persistence](./persistence.md#what-is-saved-and-when)).
 - The first normal commit after a resume copies the output image, with the force table applied, to the pins. A resume energizes nothing by itself, and a forced output that is on stays off while paused and comes on at that commit.
 - A scan that continues after a resume or a step keeps what its first part saw: the instructions already executed, the evaluation stack, the first-scan flag and its task id. Inputs are latched again at the start of the batch that continues it.
 - Evidence level: emulated target. The Zephyr suites `scheduler_run_control` and `scheduler_admission` run on `native_sim` and QEMU, and the pin level is observed through the GPIO emulator of `native_sim`. No board has been measured, and the time between the commit and the safe write is the driver's.

@@ -40,7 +40,7 @@ La conectividad vive en la sección `communication` del `zplc.json` del proyecto
 2. Definir el broker MQTT, el perfil, el nivel de seguridad y los certificados.
 3. Vincular variables del PLC a registros y bobinas Modbus o a métricas MQTT con **Etiquetas de comunicación**.
 
-El runtime mueve los datos mientras su lógica se ejecuta. Cargar estos ajustes en una placa es una acción humana: ZPLC los envía por el enlace serie, y usted puede hacer lo mismo con `zplc config` ([Use la consola del dispositivo](../operations/shell.md)).
+El runtime mueve los datos mientras su lógica se ejecuta. Usted pone los ajustes en la placa: una carga lleva el programa y las direcciones de sus variables, y no los ajustes de `communication` ni de `network` de `zplc.json`. Conecte la placa y escriba los comandos `zplc config set` en [su consola](../operations/shell.md), desde una terminal serie o desde la pestaña **Terminal** de ZPLC. Las guías de [Modbus](../guides/modbus.md) y [MQTT](../guides/mqtt-sparkplug.md) los listan.
 
 ### Áreas y direcciones Modbus
 
@@ -103,7 +103,7 @@ Dos comprobaciones sostienen esto. Los archivos objeto de los manejadores de cad
 
 `zplc config save` escribe cada ajuste que informa `zplc config get`, y las anulaciones del mapeo Modbus, en el mismo almacén no volátil que el programa, una entrada por ajuste. Informa un error cuando una entrada no se pudo escribir, y un reinicio las lee de vuelta sobre los valores por defecto. Una prueba del firmware define cada ajuste por la consola, guarda, reinicia la configuración como lo hace un reinicio y compara cada uno. Quedan dos límites:
 
-- Una placa cuyo almacén no se puede montar no puede guardar ajustes. La Nucleo-H743ZI guarda su almacenamiento en un solo sector de 128 KB que el almacén no puede usar, así que ahí `config save` informa un error y ya no dice `OK`.
+- Una placa cuyo almacén no se puede montar no puede guardar ajustes, y ahí `config save` informa un error. Cada placa distribuida tiene una partición para el almacén: NVS en seis de ellas, y ZMS en tres sectores de 128 KB de la Nucleo-H743ZI. Ninguna placa se ha medido ([Qué almacén ocupa qué partición](./persistence.md#qué-almacén-ocupa-qué-partición)).
 - El guardado escribe las entradas una tras otra. Un corte de energía a la mitad deja algunos ajustes nuevos y otros antiguos, cada uno válido por sí solo.
 
 ## Qué se ha ejercitado

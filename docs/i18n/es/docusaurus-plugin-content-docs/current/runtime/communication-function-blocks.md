@@ -111,7 +111,7 @@ Estos bloques leen y escriben un dispositivo remoto sin mapeo automático implí
 - `AWS_FLEET_PROV` ejecuta el aprovisionamiento de flota de AWS IoT. `THING_NAME` es el objeto registrado, y un `TEMPLATE_NAME` no vacío es la plantilla usada.
 - `SPB_REBIRTH` pide a la sesión Sparkplug B que publique de nuevo su certificado de nacimiento (el perfil Sparkplug B).
 
-El compilador registra los doce, así que puede instanciarlos en texto estructurado. No se verificó para esta versión si los editores de diagrama de escalera y de diagrama de bloques de función ofrecen cada bloque.
+El compilador registra los doce, así que usted puede declarar una instancia en texto estructurado, y las paletas de los editores de diagrama de escalera y de diagrama de bloques de función ofrecen cada uno.
 
 ## En simulación
 

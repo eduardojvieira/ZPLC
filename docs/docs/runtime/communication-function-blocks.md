@@ -111,7 +111,7 @@ These blocks read and write a remote device without implicit auto-mapping. `COUN
 - `AWS_FLEET_PROV` runs AWS IoT fleet provisioning. `THING_NAME` is the thing that was registered, and a non-empty `TEMPLATE_NAME` is the template used.
 - `SPB_REBIRTH` asks the Sparkplug B session to publish its birth certificate again (the Sparkplug B profile).
 
-The compiler registers all twelve, so you can instance them in Structured Text. Whether the Ladder Diagram and Function Block Diagram editors offer each block has not been verified for this release.
+The compiler registers all twelve, so you can declare an instance in Structured Text, and the palettes of the Ladder Diagram and Function Block Diagram editors offer each one.
 
 ## In simulation
 
