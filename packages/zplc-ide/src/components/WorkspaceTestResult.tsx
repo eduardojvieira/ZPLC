@@ -234,6 +234,11 @@ function ScenarioPreview({
   const conveyorPlant = presentRecordedConveyorPlant(scenario);
   const pedestrianCrossing = presentRecordedPedestrianCrossing(scenario);
   const tankLevel = presentRecordedTankLevel(scenario);
+  const samplesShown = scenario.totalSamples > scenario.samples.length && (
+    <p data-recorded-samples-shown className="text-xs text-[var(--color-surface-200)]">
+      {t('console.samplesShown', { shown: scenario.samples.length, total: scenario.totalSamples })}
+    </p>
+  );
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -365,6 +370,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </div>
       )}
       {motorPlant && (
@@ -425,6 +431,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {conveyorPlant && (
@@ -526,6 +533,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {pedestrianCrossing && (
@@ -615,6 +623,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {tankLevel && (
@@ -670,6 +679,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
     </section>
