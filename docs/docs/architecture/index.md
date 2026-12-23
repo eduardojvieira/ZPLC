@@ -59,7 +59,7 @@ flowchart LR
 | Software runtime (WebAssembly)     | The same session code and scheduler core, built with the WebAssembly port | Host, degraded: no network blocks, no serial, no pins. See [the software runtime](../runtime/browser-runtime.md) |
 | Zephyr firmware                    | The core and the Zephyr port, one image per board                         | Emulated target or `cross-build` today; see [hardware support](../reference/capabilities-evidence.md)            |
 
-All three load the same `.zplc` artifacts and answer the same session requests, so a scenario that passes in simulation exercises the logic you will deploy. It does not exercise the timing or the electrical behaviour of a board.
+All three load the same `.zplc` artifacts through the same loader, so a scenario that passes in simulation exercises the logic you will deploy. The two on your computer answer the [session protocol](../reference/runtime-protocol.md); a board answers over its [shell and device link](../operations/shell.md). It does not exercise the timing or the electrical behaviour of a board.
 
 ## Rules the design holds
 

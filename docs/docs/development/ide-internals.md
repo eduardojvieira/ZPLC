@@ -33,12 +33,12 @@ Every text the interface shows is in two catalogs, English and Spanish, and a co
 ```ts
 // packages/zplc-ide/src/i18n/catalog/notices.ts
 export const noticesEn = {
-  'notices.tests.scenarios.one': '{count} scenario',
-  'notices.tests.scenarios.other': '{count} scenarios',
+  'notices.tests.scenarios.one': '{count} test',
+  'notices.tests.scenarios.other': '{count} tests',
 };
 export const noticesEs: Record<keyof typeof noticesEn, string> = {
-  'notices.tests.scenarios.one': '{count} escenario',
-  'notices.tests.scenarios.other': '{count} escenarios',
+  'notices.tests.scenarios.one': '{count} prueba',
+  'notices.tests.scenarios.other': '{count} pruebas',
 };
 ```
 
@@ -56,11 +56,12 @@ If a key is missing from a catalog at run time, ZPLC shows the English text, or 
 | `sentence-case`                                    | A capital letter in the middle of a sentence that is not an acronym, a code token, a quoted label or a name on the `PROPER_NOUNS` list                                                                                                                                                                                                                                                                                       | UX-031      |
 | `exclamation`                                      | An exclamation mark, `!` or `¡`                                                                                                                                                                                                                                                                                                                                                                                              | UX-031      |
 | `internal-term`                                    | A term of the engineering team: `candidate`, `link zplc.json`, `stopgap` and their Spanish forms                                                                                                                                                                                                                                                                                                                             | UX-031      |
-| `voseo`                                            | Rioplatense voseo in the Spanish text (decision D-10, neutral register)                                                                                                                                                                                                                                                                                                                                                      | UX-030      |
+| `voseo`, `tuteo`                                   | Rioplatense voseo, or an imperative of _tú_, in the Spanish text (decision D-10, neutral register)                                                                                                                                                                                                                                                                                                                           | UX-030      |
+| `implementation-term`                              | A word of the implementation, such as POSIX, native or host, in a text of the main path; a Details, Inspector or Terminal text may hold one                                                                                                                                                                                                                                                                                  | MSG-002     |
 
 The tests, the i18n module itself, the component gallery, the MCP server, the command line, the compiler and the language service are out of the guard's reach: the last four speak to programs and keep the compiler's own English.
 
-The catalogs have no list of exceptions; they start clean and stay clean. The hard-coded-text rules have none left either. The only exceptions are the 26 entries for `hard-coded-message` in `tools/ci/i18n-offenders.json`, each with a file, a count and a reason. That list can only shrink: a count above its entry, or an unlisted file, fails; a count below must be lowered (`--write` does it); an entry that reached zero must be removed.
+The catalogs have no list of exceptions; they start clean and stay clean. The hard-coded-text rules have none left either. The only exceptions are the entries for `hard-coded-message` in `tools/ci/i18n-offenders.json`, each with a file, a count and a reason; the guard prints how many are left. That list can only shrink: a count above its entry, or an unlisted file, fails; a count below must be lowered (`--write` does it); an entry that reached zero must be removed.
 
 The checks are `tools/ci/i18n-guard.test.ts` for the guard, `packages/zplc-ide/src/i18n/i18n.test.tsx` for the catalogs and `packages/zplc-ide/src/utils/appSettings.test.ts` for the language setting (UX-029, UX-030, UX-031).
 
@@ -71,6 +72,7 @@ The first screen is Welcome. It must not pay for the editors, so the build split
 - the chunks the entry page loads at start contain the Welcome screen and none of `monaco-editor`, `@xyflow`, the code editor, the Ladder, FBD and SFC editors, or the project settings;
 - the code editor, the project settings and the Ladder editor each have a chunk of their own that is not loaded at start;
 - the start chunks together are smaller than the chunks that load on use;
+- the 3D view and its physics engine (`three`, `jolt-physics`) are in no start chunk, and the plant chunk stays under 6 MB;
 - the packaged application holds no source map and still holds the page and its scripts;
 - only the editor core and the Structured Text language of Monaco are bundled, with the editor worker and no language worker.
 
@@ -78,14 +80,15 @@ The same build is checked for the network (LRN-030): the content security policy
 
 ### Measured baseline
 
-The test sets a rule, not a number. These sizes are from a production build of this tree on a Linux development machine on 2026-11-06, with source maps off, so treat them as a baseline to compare against and not as a limit:
+The test sets a rule, not a number. These sizes are from a production build of this tree on a Linux development machine on 2026-12-23, with source maps off, so treat them as a baseline to compare against and not as a limit:
 
-| Measure                                             | Value                       |
-| --------------------------------------------------- | --------------------------- |
-| JavaScript loaded at start (entry and React vendor) | about 3,800 KB in 2 chunks  |
-| JavaScript in the whole build                       | about 8,270 KB in 28 chunks |
-| CSS in the whole build                              | about 240 KB                |
-| The Monaco chunk, loaded when a project opens       | about 3,600 KB              |
+| Measure                                             | Value                        |
+| --------------------------------------------------- | ---------------------------- |
+| JavaScript loaded at start (entry and React vendor) | about 9,000 KB in 2 chunks   |
+| JavaScript in the whole build                       | about 18,520 KB in 86 chunks |
+| CSS in the whole build                              | about 250 KB                 |
+| The Monaco chunk, loaded when a project opens       | about 3,690 KB               |
+| The plant core and `three`, loaded with a plant     | about 3,700 KB and 750 KB    |
 
 To measure again, run `bun test packages/zplc-ide/scripts/welcomeBundle.test.ts` for the rules, and `vite build` in `packages/zplc-ide` with `build.manifest` on to read the sizes from `dist/.vite/manifest.json`.
 

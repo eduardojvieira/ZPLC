@@ -8,7 +8,9 @@
 // sidebar (there are over a hundred of them): they show it, and are reached from the course outline, which links the module index.
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
+import { lessonNeedsComm } from '../../packages/zplc-ide/src/learn/commLimit.ts';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course.ts';
+import { alternativePairs } from '../../packages/zplc-ide/src/learn/lessonSiblings.ts';
 import { code, outputsOf, prose, runGenerator, table, type L10n, type Lang, type ReferencePage } from './reference-lib';
 import { wiringSection } from './generate_hardware_pages';
 
@@ -47,6 +49,7 @@ const T = {
   stages: { en: 'Stages', es: 'Etapas' },
   scope: { en: 'What the evidence covers', es: 'Qué cubre la evidencia' },
   hardware: { en: 'On a board', es: 'En una placa' },
+  simulation: { en: 'In simulation', es: 'En simulación' },
   lessons: { en: 'Lessons', es: 'Lecciones' },
   requires: { en: 'Requires module', es: 'Requiere el módulo' },
   lesson: { en: 'Lesson', es: 'Lección' },
@@ -74,6 +77,16 @@ const RUNS_IN_THE_APPLICATION: L10n = {
     'elija **Aprender**. Esta página dice de qué trata la lección.',
 };
 
+/** A lesson that talks to the Modbus server or the MQTT broker of the simulation: the simulator of Windows has neither block. */
+const NOT_ON_WINDOWS: L10n = {
+  en:
+    'On Windows you can read this lesson and write its program, but not check it: the simulator there has no Modbus or MQTT blocks ' +
+    '([known limit](../../getting-started/install.md#known-limit-on-windows-simulator-communication)).',
+  es:
+    'En Windows puede leer esta lección y escribir su programa, pero no comprobarlo: el simulador de ese sistema no tiene los bloques ' +
+    'Modbus ni MQTT ([límite conocido](../../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)).',
+};
+
 function lessonBody(lesson: Lesson, lang: Lang): string {
   const text = lesson.text[lang];
   const facts = [
@@ -88,10 +101,11 @@ function lessonBody(lesson: Lesson, lang: Lang): string {
       ? [`- ${T.prerequisites[lang]}: ${lesson.prerequisites.map((id) => `[${id}](./${id}.md)`).join(', ')}`]
       : []),
   ];
-  const hardware = lesson.unsupported.hardware;
+  const { hardware, simulation } = lesson.unsupported;
   return [
     RUNS_IN_THE_APPLICATION[lang],
     prose(text.summary),
+    ...(lessonNeedsComm(lesson.id) ? [NOT_ON_WINDOWS[lang]] : []),
     `## ${T.facts[lang]}`,
     facts.join('\n'),
     `## ${T.objectives[lang]}`,
@@ -100,6 +114,7 @@ function lessonBody(lesson: Lesson, lang: Lang): string {
     text.stages.map((stage: { title: string; checkpoint: string }, index: number) => `${index + 1}. **${prose(stage.title)}**`).join('\n'),
     `## ${T.scope[lang]}`,
     prose(text.scope),
+    ...(simulation ? [`## ${T.simulation[lang]}`, `${prose(simulation.reason[lang])} ${prose(simulation.instead[lang])}`] : []),
     ...(hardware
       ? [`## ${T.hardware[lang]}`, `${prose(hardware.reason[lang])} ${prose(hardware.instead[lang])}`]
       : wiringSection(lesson, lang)),
@@ -126,27 +141,42 @@ function moduleBody(module: Module, lang: Lang): string {
 }
 
 function moduleIndexBody(lang: Lang): string {
-  return table(
-    [T.module[lang], T.level[lang], T.lessons[lang]],
-    LESSON_INDEX.course.modules.map((module) => [
-      `[${module.id}: ${prose(module.title[lang])}](./module-${module.id}.md)`,
-      level(module.level, lang),
-      String(lessonsOf(module).length),
-    ]),
-  );
+  const pairs = alternativePairs(LESSON_INDEX).length;
+  const lessons = LESSON_INDEX.lessons.length - pairs;
+  const intro: L10n = {
+    en:
+      `The course has ${lessons} lessons, and ${pairs} of them come in two languages, Structured Text and Ladder: you take one of the ` +
+      'two. A module lists both, so the table counts such a lesson twice.',
+    es:
+      `El curso tiene ${lessons} lecciones, y ${pairs} de ellas vienen en dos lenguajes, texto estructurado y escalera: usted toma una ` +
+      'de las dos. Un módulo enumera ambas, así que la tabla cuenta dos veces esas lecciones.',
+  };
+  return [
+    intro[lang],
+    table(
+      [T.module[lang], T.level[lang], T.lessons[lang]],
+      LESSON_INDEX.course.modules.map((module) => [
+        `[${module.id}: ${prose(module.title[lang])}](./module-${module.id}.md)`,
+        level(module.level, lang),
+        String(lessonsOf(module).length),
+      ]),
+    ),
+  ].join('\n\n');
 }
 
 function plantsBody(lang: Lang): string {
   const plants = [...new Set(LESSON_INDEX.lessons.flatMap((lesson) => (lesson.plant ? [lesson.plant] : [])))].sort();
   const intro: L10n = {
     en:
-      'A plant is a simulated machine that a lesson connects to your program: the lesson maps the signals of the plant to the inputs ' +
-      'and outputs of its starter project. [Live plants](../plant/live-plants.md) explains how a plant runs with your program. This ' +
-      'list is generated from the lesson packages.',
+      'This page says which lesson uses each simulated machine. A plant is one of four machines that a lesson connects to your ' +
+      'program: the lesson maps the signals of the plant to the inputs and outputs of its starter project. ' +
+      '[Live plants](../plant/live-plants.md) explains those four: how they run with your program, what they show and the faults you ' +
+      'can cause.',
     es:
-      'Una planta es una máquina simulada que una lección conecta a su programa: la lección asigna las señales de la planta a las ' +
-      'entradas y salidas de su proyecto inicial. [Plantas en vivo](../plant/live-plants.md) explica cómo corre una planta con su ' +
-      'programa. Esta lista se genera de los paquetes de lecciones.',
+      'Esta página dice qué lección usa cada máquina simulada. Una planta es una de cuatro máquinas que una lección conecta a su ' +
+      'programa: la lección asigna las señales de la planta a las entradas y salidas de su proyecto inicial. ' +
+      '[Plantas en vivo](../plant/live-plants.md) explica esas cuatro: cómo corren con su programa, qué muestran y las fallas que ' +
+      'usted puede provocar.',
   };
   const sceneIntro: L10n = {
     en:
