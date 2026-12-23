@@ -1076,6 +1076,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerWires.dom.test.tsx","test":"LNG-006 the power through a box"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerWires.dom.test.tsx","test":"LNG-006 the power through a branch"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/powerFlow.test.ts","test":"LNG-006 the power on every wire of a rung"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/powerFlow.test.ts","test":"LNG-006 what of a rung decides its power"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"a variable is read from the program of its own file (LNG-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"every variable that a translated source says it reads exists in the debug map (LNG-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"forced and faulted variables reach the state of the element that shows them (UX-009, LNG-006)"},

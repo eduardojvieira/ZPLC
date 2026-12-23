@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { LDBranch, LDRung } from '../../models/ld';
 import type { ElementState, Reading } from '../../monitoring/elementStates';
 import { box, coil, contact, rungsFile } from '../../transpiler/ldFunctionFixture';
-import { rungPower } from './powerFlow';
+import { powerShape, rungPower } from './powerFlow';
 
 type Cell = Record<string, unknown> | null;
 const rungOf = (grid: Cell[][], branches: LDBranch[] = []): LDRung =>
@@ -11,10 +11,40 @@ const states = (cells: Record<string, { out: boolean | undefined; value?: Readin
   new Map<string, ElementState>(
     Object.entries(cells).map(([at, { out, value, pins }]) => [
       `rung:r1/cell:${at}`,
-      { power: true, powerOut: out, value, pins: pins ?? {}, pinFlags: {} },
+      { power: true, powerOut: out, passes: out, value, pins: pins ?? {}, pinFlags: {} },
     ]),
   );
 const [A, B, C, K] = [contact('a', 'A'), contact('b', 'B'), contact('c', 'C'), coil('k', 'Y')];
+
+describe('LNG-006 what of a rung decides its power', () => {
+  const branch: LDBranch = { id: 'x', startCol: 0, endCol: 1, rows: [0, 1] };
+  const top: Cell[] = [A, null, K];
+  const grid: Cell[][] = [top, [B, C, null]];
+  const shape = powerShape(rungOf(grid, [branch]));
+
+  it('not its number, its comment, nor the ids of its elements and branches', () => {
+    const renamed = grid.map((row) => row.map((cell) => cell && { ...cell, id: 'other' + String(cell.id), comment: 'note' }));
+    const rung = rungOf(renamed, [{ ...branch, id: 'y' }]);
+    expect(powerShape({ ...rung, number: 7, comment: 'a comment' })).toBe(shape);
+  });
+
+  it('its elements, their cells, its columns and its branches', () => {
+    for (const other of [
+      rungOf([top, [C, B, null]], [branch]),
+      rungOf([[null, A, K], grid[1]!], [branch]),
+      rungOf(
+        [
+          [...top, null],
+          [...grid[1]!, null],
+        ],
+        [branch],
+      ),
+      rungOf(grid, [{ ...branch, endCol: 0 }]),
+      rungOf(grid),
+    ])
+      expect(powerShape(other)).not.toBe(shape);
+  });
+});
 
 describe('LNG-006 the power on every wire of a rung', () => {
   it('has none with no session, and none while no value of the rung was read', () => {

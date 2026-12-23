@@ -22,7 +22,7 @@ function fakeLab(values: Record<string, boolean> = {}, closed: Record<string, bo
     readings: async () => {
       calls.push('read');
       const states = new Map(
-        Object.entries(closed).map(([id, value]) => [id, { power: true, powerOut: value, value, pins: {}, pinFlags: {} }]),
+        Object.entries(closed).map(([id, value]) => [id, { power: true, powerOut: value, passes: value, value, pins: {}, pinFlags: {} }]),
       );
       return { read: (variable) => values[variable], states };
     },
@@ -140,6 +140,20 @@ describe('try-it lab (LRN-041)', () => {
     await dom.waitFor(() => expect(powered()).toBe('false'));
     fake.closed['rung:rung_1/cell:0,0'] = true;
     await dom.waitFor(() => expect(powered()).toBe('true'));
+  });
+
+  it('draws no power after Reset, while Pause keeps it', async () => {
+    const fake = fakeLab({}, { 'rung:rung_1/cell:0,0': true });
+    const { container, user } = lab(fake);
+    await run(user);
+    const live = () => container.querySelectorAll('[data-wire][stroke-width="3"]').length;
+    await dom.waitFor(() => expect(live()).toBeGreaterThan(5));
+    await user.click(dom.screen.getByRole('button', { name: 'Pause' }));
+    await dom.waitFor(() => expect(statusOf()).toBe('paused'));
+    expect(live()).toBeGreaterThan(5);
+    await user.click(dom.screen.getByRole('button', { name: 'Reset' }));
+    await dom.waitFor(() => expect(statusOf()).toBe('idle'));
+    expect(live()).toBe(0);
   });
 
   it('draws the timing chart of its signals from the run, and only while it runs', async () => {

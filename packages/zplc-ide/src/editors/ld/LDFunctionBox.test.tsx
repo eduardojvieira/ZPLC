@@ -8,7 +8,13 @@ import LDRungGrid from './LDRungGrid';
 
 const rungOf = (...series: Array<Record<string, unknown>>): LDRung =>
   (rungsFile({}, [{ cols: series.length, grid: [series] }]).rungs as LDRung[])[0];
-const state = (power: boolean | undefined, powerOut: boolean | undefined): ElementState => ({ power, powerOut, pins: {}, pinFlags: {} });
+const state = (power: boolean | undefined, powerOut: boolean | undefined): ElementState => ({
+  power,
+  powerOut,
+  passes: powerOut,
+  pins: {},
+  pinFlags: {},
+});
 
 describe('LNG-028 LNG-006 a function box in a read-only rung', () => {
   const rung = rungOf(contact('c1', 'Start'), box('f1', 'ADD', ['Level', '3'], 'Sum'), coil('k1', 'Lamp'));
@@ -29,9 +35,10 @@ describe('LNG-028 LNG-006 a function box in a read-only rung', () => {
   });
 
   it('shows EN and ENO apart: a comparison that fails has power on its left wire and none on its right', () => {
+    const rung = rungOf(contact('c1', 'Start'), box('f1', 'GT', ['Level', '100']), coil('k1', 'Lamp'));
     const wires = (powerOut: boolean | undefined) => {
       const at = new Map([
-        ['rung:' + rung.id + '/cell:0,0', { ...state(true, true), value: true }],
+        ['rung:' + rung.id + '/cell:0,0', state(true, true)],
         ['rung:' + rung.id + '/cell:0,1', state(true, powerOut)],
       ]);
       const markup = renderToStaticMarkup(<LDRungGrid rung={rung} readOnly elementStates={at} />);

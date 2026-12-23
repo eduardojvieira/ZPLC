@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'bun:test';
 import { setupDom } from '../../test/dom';
 import { normalizeGridRung, type LDBranch, type LDModel } from '../../models/ld';
+import type { ProjectBlock } from '../../models/projectBlocks';
 import { readElementStates, type Reading } from '../../monitoring/elementStates';
 import { box, coil, contact, rungsFile, variable } from '../../transpiler/ldFunctionFixture';
 import { transpileLDToST } from '../../transpiler/ldToST';
@@ -35,10 +36,17 @@ const DECLARED = {
 };
 
 /** Draws a rung with the values read (`undefined`: no session) and returns what each wire shows: `live`, `idle` or a mix. */
-function draw(grid: Cell[][], values: Values | undefined, branches: LDBranch[] = [], readOnly = true) {
-  const file = rungsFile(DECLARED, [{ cols: grid[0]!.length, grid, branches }]) as unknown as LDModel;
+function draw(
+  grid: Cell[][],
+  values: Values | undefined,
+  branches: LDBranch[] = [],
+  readOnly = true,
+  blocks: readonly ProjectBlock[] = [],
+) {
+  const instances = blocks.map(({ name }) => variable('H1', name));
+  const file = rungsFile({ local: [...DECLARED.local, ...instances] }, [{ cols: grid[0]!.length, grid, branches }]) as unknown as LDModel;
   const rung = normalizeGridRung(file.rungs[0]!);
-  const built = transpileLDToST({ ...file, rungs: [rung] });
+  const built = transpileLDToST({ ...file, rungs: [rung] }, blocks);
   expect(built.errors).toEqual([]);
   const states = values && readElementStates(built.monitor ?? [], (name) => values[name]);
   const { container } = dom.render(<LDRungGrid rung={rung} readOnly={readOnly} elementStates={states} />);
@@ -115,11 +123,33 @@ describe('LNG-006 the power along a series rung', () => {
     }
   });
 
-  it('never leaves a coil or a function that no power is shown to reach: a contact written after its rung ran', () => {
-    // the rung ran with A TRUE; A was reset later in the scan, before the values were read
-    const values = { A: false, Y: true, Level: 1, Sum: 4, _rung1_result: true };
-    expect(draw([[contact('c1', 'A'), coil('k1', 'Y')]], values).cell('0,1')).toBe('idle idle');
-    expect(draw([[contact('c1', 'A'), box('f1', 'ADD', ['Level', '3'], 'Sum')]], values).box('0,1')).toBe('idle idle');
+  it('the right wire of a coil and ENO of a function are their left wire, when the stored power of the rung says otherwise', () => {
+    // the values are read after the scan: another rung, or a pause, changed A after the rung ran and stored its power
+    for (const [A, ran] of [
+      [true, false],
+      [false, true],
+    ]) {
+      const both = A ? 'live live' : 'idle idle';
+      const values = { A, Y: ran, Level: 1, Sum: 4, _rung1_result: ran };
+      for (const type of ['coil', 'coil_negated', 'coil_set', 'coil_reset', 'coil_p', 'coil_n']) {
+        const rung = draw([[contact('c1', 'A'), typed(type, 'k1', 'Y')]], values);
+        expect([type, rung.cell('0,1'), rung.wire('rail-right')]).toEqual([type, both, A ? 'live' : 'idle']);
+      }
+      expect(draw([[contact('c1', 'A'), box('f1', 'ADD', ['Level', '3'], 'Sum')]], values).box('0,1')).toBe(both);
+    }
+  });
+
+  it('a contact after a coil passes by its own value, not by the power the rung stored', () => {
+    const grid: Cell[][] = [[contact('c1', 'A'), coil('k1', 'Y'), contact('c2', 'B'), typed('contact_nc', 'c3', 'C'), coil('k2', 'Z')]];
+    const values = { A: true, B: true, C: false, Y: false, Z: false, _rung1_result: false, _rung1_result_2: false };
+    expect(draw(grid, values).all()).toBe('live');
+    expect(draw(grid, { ...values, B: false }).cell('0,2')).toBe('live idle');
+  });
+
+  it('a rung that writes its own contact shows one line with no gap at the coil', () => {
+    const grid: Cell[][] = [[typed('contact_nc', 'c1', 'Y'), coil('k1', 'Y')]];
+    expect(draw(grid, { Y: true, _rung1_result: true }).cell('0,1')).toBe('idle idle');
+    expect(draw(grid, { Y: false, _rung1_result: false }).cell('0,1')).toBe('live live');
   });
 });
 
@@ -136,6 +166,32 @@ describe('LNG-006 the power through a box', () => {
 
   it('a comparison that holds passes it', () => {
     expect(draw(grid, { A: true, Level: 500, Y: true, _rung1_result: true, _rung1_result_2: true }).all()).toBe('live');
+  });
+
+  it('a comparison keeps its own result, also after a coil whose stored power is another', () => {
+    const after: Cell[][] = [[contact('c1', 'A'), coil('k1', 'Y'), box('f1', 'GT', ['Level', '100'])]];
+    const values = { A: true, Y: false, Level: 5, _rung1_result: false };
+    expect(draw(after, { ...values, _rung1_result_2: true }).box('0,2')).toBe('live live');
+    expect(draw(after, { ...values, _rung1_result_2: false }).box('0,2')).toBe('live idle');
+  });
+
+  it('a rung with no variable to read shows its power once the runtime stored its result', () => {
+    const lone: Cell[][] = [[box('f1', 'GT', ['5', '3']), null]];
+    expect(draw(lone, { _rung1_result: true }).all()).toBe('live');
+    expect(draw(lone, { _rung1_result: false }).box('0,0')).toBe('live idle');
+    expect(draw(lone, {}).all()).toBe('idle');
+  });
+
+  it('a block with no output of power passes on the power of the rung, and one read output feeds the rail', () => {
+    const hold: ProjectBlock[] = [
+      { name: 'Hold', kind: 'FUNCTION_BLOCK', inputs: [{ name: 'IN', type: 'INT' }], outputs: [{ name: 'OUT', type: 'INT' }], source: '' },
+    ];
+    const pass: Cell[][] = [[block('b1', 'Hold', 'H1', { IN: 'Level' }), contact('c1', 'A')]];
+    const rung = draw(pass, { 'H1.OUT': 3 }, [], true, hold);
+    expect(rung.cell('0,0')).toBe('live live');
+    expect(rung.cell('0,1')).toBe('live idle');
+    const cut: Cell[][] = [[contact('c1', 'A'), block('b1', 'Hold', 'H1', { IN: 'Level' })]];
+    expect(draw(cut, { A: false, 'H1.OUT': 3 }, [], true, hold).cell('0,1')).toBe('idle idle');
   });
 
   it('a function block gives its own output: a TOF holds the power after the one that reached it is gone', () => {
@@ -214,6 +270,17 @@ describe('LNG-006 the power through a branch', () => {
     expect(rung.wire('branch:inner:close')).toBe('live');
     expect(rung.wire('branch:outer:close')).toBe('live');
     expect(rung.wire('rail-right')).toBe('live');
+  });
+
+  it('the stub that opens a lower row carries the power that reaches it, though its first contact is open', () => {
+    const first: Cell[][] = [
+      [contact('c1', 'A'), null, coil('k1', 'Y')],
+      [contact('c2', 'B'), null, null],
+    ];
+    const rung = draw(first, { A: true, B: false, Y: true, _rung1_result: true }, [{ id: 'b', startCol: 0, endCol: 1, rows: [0, 1] }]);
+    expect(rung.wire('branch:b:open:1')).toBe('live');
+    expect(rung.cell('1,0')).toBe('live idle');
+    expect(rung.wire('branch:b:close:1')).toBe('idle');
   });
 
   it('the stub of a rail on a row that does not reach it is never live', () => {

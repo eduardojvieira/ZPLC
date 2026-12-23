@@ -23,6 +23,8 @@ export interface ElementState {
   /** LD: the power that reaches the element, and the power that leaves it. */
   power?: boolean;
   powerOut?: boolean;
+  /** LD: what the element itself says of the power, apart from the one that reaches it: a contact closed, a comparison that holds, Q. */
+  passes?: boolean;
   /** The value of the variable an element names. */
   value?: Reading;
   /** The value each output pin holds, by port. */
@@ -74,6 +76,15 @@ export function evaluatePower(expression: PowerExpr, read: Read): boolean | unde
   }
 }
 
+/**
+ * What an element adds to the power that leaves it: the transpiler writes that power as the one that reached it AND the element's own
+ * condition, last, or as a variable alone (the output of a block, the stored power of a coil).
+ */
+function ownCondition(out: PowerExpr | undefined, read: Read): boolean | undefined {
+  const own = out?.op === 'and' ? out.terms.at(-1) : out;
+  return own?.op === 'var' ? evaluatePower(own, read) : undefined;
+}
+
 /** The variables a set of entries reads, once each: what the runtime is asked for. */
 export function variablesOf(entries: readonly MonitorEntry[]): string[] {
   const found = new Set<string>();
@@ -106,6 +117,7 @@ export function readElementStates(entries: readonly MonitorEntry[], read: Read, 
       case 'power':
         state.power = entry.in ? evaluatePower(entry.in, read) : undefined;
         state.powerOut = entry.out ? evaluatePower(entry.out, read) : undefined;
+        state.passes = ownCondition(entry.out, read);
         break;
       case 'value':
         state.value = value;

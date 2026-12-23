@@ -104,8 +104,9 @@ and version when the release is cut (see `RELEASING.md`).
 - The element properties of the Ladder editor edit every input and output pin of a function block, and a contact can read
   any `BOOL` output of a block instance, such as `C1.QU`, not only `.Q`.
 - A running Ladder rung shows its power as one continuous green and heavier line, from the left rail to the element that cuts
-  it, each path of a branch with its own. In 2.0.1 the wires between elements stayed gray, and an open contact with power
-  on its left was drawn as if it conducted.
+  it, each path of a branch with its own. After Stop, and on a rung that you edit while the program runs, the wires are
+  neutral. In 2.0.1 the wires between elements stayed gray, and an open contact with power on its left was drawn as if it
+  conducted.
 - A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
   refused it.
 - Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A

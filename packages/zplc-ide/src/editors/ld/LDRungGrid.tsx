@@ -75,6 +75,8 @@ interface LDRungGridProps {
   readOnly?: boolean;
   /** The state of each element online, by element id: the power that reaches it comes from the debug map (LNG-006). */
   elementStates?: ReadonlyMap<string, ElementState>;
+  /** The program executes. When it does not, the values stay and there is no power to draw. */
+  executing?: boolean;
   /** Full debug values map for rich value display on elements */
   debugValues?: DebugValuesMap;
   projectBlocks?: readonly ProjectBlock[];
@@ -102,6 +104,7 @@ export default function LDRungGrid({
   selectedElementId,
   readOnly = false,
   elementStates,
+  executing = true,
   debugValues,
   projectBlocks,
   onInsert,
@@ -127,7 +130,7 @@ export default function LDRungGrid({
   }, [rung]);
 
   // The power on every wire of the rung, from the states the debug map gives its elements (LNG-006)
-  const power = useMemo(() => rungPower(gridRung, elementStates), [gridRung, elementStates]);
+  const power = useMemo(() => rungPower(gridRung, executing ? elementStates : undefined), [gridRung, elementStates, executing]);
 
   // Grid configuration
   const config = gridRung.gridConfig || DEFAULT_GRID_CONFIG;
