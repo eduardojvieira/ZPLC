@@ -23,7 +23,7 @@ Todo lo de esta página es evidencia de host, de simulador o de compilación. Un
 | SDK de Zephyr 1.0.1 | La cadena de herramientas `arm-zephyr-eabi` y las herramientas de host del SDK, que incluyen `qemu-system-arm`. La fila de tamaño de la ESP32-S3 requiere además `xtensa-espressif_esp32s3_zephyr-elf`. |
 | Red                 | Solo la primera vez, para `west update`.                                                                                                                                                                |
 
-Los scripts leen el SDK de `~/zephyr-sdk-1.0.1`; defina `ZEPHYR_SDK_INSTALL_DIR` para usar otro lugar. Si falta el SDK, el script de preparación imprime la línea `west sdk install` que debe ejecutar y no la ejecuta.
+Los scripts leen el SDK de `~/zephyr-sdk-1.0.1`; defina `ZEPHYR_SDK_INSTALL_DIR` para usar otro lugar. Instale el SDK antes de ejecutar el script de preparación, que lo busca primero y se detiene si falta: [Compilar el firmware](../guides/build-firmware.md) dice cómo. La línea `west sdk install` que imprime el script solo funciona cuando ya tiene `west` y un espacio de trabajo de Zephyr, que el script crea después de esa comprobación.
 
 ## Preparación única
 
@@ -72,9 +72,9 @@ Una ejecución termina con un bloque como este, de `run.sh native32`:
 
 ```text
 PASS native32  zplc.core.vm_core                              1/1 cases
-PASS native32  zplc.scheduler_admission                       46/46 cases
-PASS native32  zplc.scheduler_run_control                     9/9 cases
-PASS native32  19/19 scenarios passed, 0 filtered out
+PASS native32  zplc.scheduler_admission                       52/52 cases
+PASS native32  zplc.scheduler_run_control                     13/13 cases
+PASS native32  48/48 scenarios passed, 0 filtered out
 ```
 
 Para examinar un escenario, abra su registro en el directorio de salida de Twister del modo, o ejecútelo solo desde el espacio de trabajo:
@@ -214,15 +214,15 @@ Sus pruebas unitarias son `tools/hil/test_hil_storage_partitions.py`. Es evidenc
 
 ## Integración continua
 
-| Trabajo                                    | Qué ejecuta                                                                                                                                                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `host-core-sanitized`                      | La compilación de host con saneadores y, después, la pasada de host de `clang-tidy` (fijado en 23.1.3 con `pipx`, porque los hallazgos cambian entre versiones)                                                                                         |
-| `zephyr-twister`                           | `native` con su propio paso de Twister y luego `native32`, `qemu-m3` y `qemu-m0` con `run.sh`, en el mismo espacio de trabajo; las pruebas unitarias de las herramientas de informe (`test_fwtest.py`, `test_footprint_report.py`)                      |
-| `zephyr-cross-build` (uno por placa)       | La puerta de tamaño contra `size-budget.json`, con la tabla escrita en el resumen del trabajo; la pasada de `clang-tidy` de Zephyr contra la línea base de la placa (la placa Xtensa no tiene destino clang y se omite); la comprobación de particiones |
-| `native-sim-twister` (nightly-quality.yml) | Twister en `native_sim/native/64`, ejecutado dos veces                                                                                                                                                                                                  |
-| `loader-fuzz` (nightly-quality.yml)        | Aplica fuzzing a la verificación del cargador (vea la nota siguiente)                                                                                                                                                                                   |
+| Trabajo                                    | Qué ejecuta                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host-core-sanitized`                      | La compilación de host con saneadores y, después, la pasada de host de `clang-tidy` (fijado en 23.1.3 con `pipx`, porque los hallazgos cambian entre versiones)                                                                                                                                                                                                                                                                                                  |
+| `zephyr-twister`                           | `native` con su propio paso de Twister y luego `native32`, `qemu-m3` y `qemu-m0` con `run.sh`, en el mismo espacio de trabajo; la aplicación en `native_sim`, manejada por su consola: la identidad que informa, su enlace de dispositivo por tramas y el modo de E/S de planta (`firmware/tests/app_shell_identity`, `app_device_link` y `app_plant_link`); las pruebas unitarias de las herramientas de informe (`test_fwtest.py`, `test_footprint_report.py`) |
+| `zephyr-cross-build` (uno por placa)       | La puerta de tamaño contra `size-budget.json`, con la tabla escrita en el resumen del trabajo; la pasada de `clang-tidy` de Zephyr contra la línea base de la placa (la placa Xtensa no tiene destino clang y se omite); la comprobación de particiones                                                                                                                                                                                                          |
+| `native-sim-twister` (nightly-quality.yml) | Twister en `native_sim/native/64`, ejecutado dos veces                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `loader-fuzz` (nightly-quality.yml)        | Aplica fuzzing a la verificación del cargador (vea la nota siguiente)                                                                                                                                                                                                                                                                                                                                                                                            |
 
-`test_fwtest.py` demuestra que la puerta de tamaño falla cuando un tamaño excede su presupuesto en un byte. El paso de particiones está escrito en `.github/workflows/ci.yml` y aquí no se ha ejecutado en CI; `run.sh size` ejecuta la misma comprobación en local.
+`test_fwtest.py` demuestra que la puerta de tamaño falla cuando un tamaño excede su presupuesto en un byte. `run.sh size` ejecuta en su máquina la puerta de tamaño y la comprobación de particiones del trabajo de compilación cruzada.
 
 El trabajo nocturno `loader-fuzz` de `.github/workflows/nightly-quality.yml` aplica fuzzing solo a la verificación del cargador, y todavía no hay registrada ninguna ejecución suya.
 
@@ -239,8 +239,8 @@ El trabajo nocturno `loader-fuzz` de `.github/workflows/nightly-quality.yml` apl
 - `hal_gpio_policy.partial_required` y `post_shutdown` necesitan el emulador de GPIO y el alias de LED de `native_sim`.
 - `scheduler_run_control` observa el nivel físico del canal de salida 0 mediante el mismo emulador y alias de LED. En `qemu_cortex_m3`, que no tiene ninguno, comprueba solo la imagen de salida, la tabla de forzados y los ciclos de las tareas, de modo que "salidas seguras durante la pausa" se observa solo en `native_sim`.
 - El modo `app` todavía no forma parte de la integración continua: ningún trabajo compila una placa y luego ejecuta la prueba de host.
-- La línea base de la pasada de `clang-tidy` de Zephyr para `firmware/app` es la lista de hallazgos que aún faltan por corregir allí. Se comprobó contra compilaciones locales de placas con una sola versión de `clang-tidy`. En una estación de trabajo Linux, solo con la compilación del Arduino Opta, el núcleo y el HAL de Zephyr no informaron nada y `firmware/app` informó 24 hallazgos, todos dentro de la línea base de esa placa. Al leerlos no se halló ningún defecto: el único `strcpy` está protegido por la comprobación de longitud que lo precede, y el único `memcpy` escribe un registro binario. Las líneas base de las demás placas no se midieron en esa ejecución, y no hay registrada ninguna ejecución alojada en CI de la pasada.
-- Dos casos de integración de `test_vm_core.c` se omiten en todos los objetivos, el host incluido, porque los binarios de ejemplo que cargan son anteriores al campo CRC. Las líneas `SKIP:` están en el registro de la suite y el resumen sigue informando un resultado correcto.
+- La línea base de la pasada de `clang-tidy` de Zephyr para `firmware/app` es la lista de hallazgos que aún faltan por corregir allí. Se comprobó contra compilaciones locales de placas con una sola versión de `clang-tidy`. En una estación de trabajo Linux, solo con la compilación del Arduino Opta, el núcleo y el HAL de Zephyr no informaron nada y `firmware/app` informó 24 hallazgos, todos dentro de la línea base de esa placa. Al leerlos no se halló ningún defecto: el único `strcpy` está protegido por la comprobación de longitud que lo precede, y el único `memcpy` escribe un registro binario. Las líneas base de las demás placas no se midieron en esa ejecución; el trabajo `zephyr-cross-build` compara cada placa con la suya.
+- Dos casos de integración de `test_vm_core.c` cargan un binario de ejemplo del repositorio. Se ejecutan en las suites de host (`host`, `host32`) y se omiten en las de Zephyr, que no encuentran el archivo. Las líneas `SKIP:` están en el registro de la suite y el resumen sigue informando un resultado correcto.
 
 ## Páginas relacionadas
 

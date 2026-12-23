@@ -13,8 +13,8 @@ A project is a folder. An archive is that folder as one file, so you can send it
 
 ## Export
 
-1. Save the modified files of the project. The archive holds the files as they are on disk, so ZPLC asks you to save first.
-2. Open the **Build** menu of the toolbar and choose **Export Project Archive**.
+1. Save the modified files of the project. The archive holds the files as they are on disk: with a modified file, ZPLC exports nothing and **Output** says to save first.
+2. Open the **Build** menu of the toolbar and choose **Export project archive…**.
 3. Choose where to write the file in the system save dialog.
 
 **Output** says how many files were written. The archive leaves out what the project tree hides (`node_modules`, `.git`, `build`, `dist` and `.vscode`) and links.
@@ -25,11 +25,11 @@ The same project gives the same bytes on every computer: entries are sorted by p
 python3 -m zipfile -l my-project.zip
 ```
 
-**Export Project**, next to it, writes a JSON document of the files and the configuration without its secrets. That document is for reading. It does not import.
+**Export project**, next to it, writes a JSON document of the files and the configuration without its secrets. That document is for reading. It does not import.
 
 ## Import
 
-1. On the Welcome screen, choose **Import a project archive** and select the file. Nothing is written yet. A dialog says what the archive holds (its files, folders and size), whose project it is and, for a version 1 project, the lines that migrating it changes in `zplc.json`.
+1. On the Welcome screen, choose **Import a project archive…** and select the file. Nothing is written yet. A dialog says what the archive holds (its files, folders and size), whose project it is and, for a version 1 project, the lines that migrating it changes in `zplc.json`.
 2. Choose **Choose a folder and import** and select an empty folder. ZPLC writes the files there byte for byte and opens the project.
 
 ![The Import archive dialog of ZPLC](/img/screens/guide-import-archive.png)

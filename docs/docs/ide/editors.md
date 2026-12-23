@@ -38,7 +38,7 @@ Evidence level: host. `packages/zplc-compiler/src/compiler/check.test.ts` runs t
 The block palette of Function Block Diagram and Ladder shows, besides the standard blocks, a **Project** group with the function blocks and functions that the Structured Text files of the project declare. A block of the group has the ports of its declaration: for a function block, its `VAR_INPUT` and `VAR_IN_OUT` are inputs and its `VAR_OUTPUT` are outputs, and for a function the inputs are the inputs and the result is the output `OUT`. The generated Structured Text calls the block with named arguments, so the order in which you wire the inputs does not matter.
 
 - **Function Block Diagram** places both function blocks (with an instance name) and functions. A function whose result nothing uses is still called.
-- **Ladder** places function blocks in a rung, like a timer: the element names the type and the instance, and the parameters name the inputs of the declaration. A function is not placed in a rung; call it from a Function Block Diagram or from Structured Text.
+- **Ladder** places function blocks in a rung, like a timer: the element names the type and the instance, and the parameters name the inputs of the declaration. A function of the project is not placed in a rung; call it from a Function Block Diagram or from Structured Text.
 - A block that no file declares is refused by name when the diagram is built. A declaration in the project wins over a standard block of the same name, as in the compiler.
 - The palette lists the blocks of the Structured Text files in `src`, of the files in a library folder (see [Declarations and library folders](./projects.md#declarations-and-library-folders)), and of any file open in the editor. The build reads the files in `src` and directly in the library folders that `libraries` of `zplc.json` lists.
 
@@ -46,8 +46,8 @@ The block palette of Function Block Diagram and Ladder shows, besides the standa
 
 A palette offers only what its translator translates, and every element it offers is run in the test suite: placed in a program, built, loaded into the virtual machine and scanned.
 
-- **Ladder** offers four contacts (normally open, normally closed, rising and falling edge), six coils (normal, negated, set, reset, rising and falling edge), the branch, the function blocks of the library and of the project, and the fifteen IEC function boxes of the **Functions** group. The communication blocks `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` and `COMM_MODBUS` are not offered: no Ladder file can declare an instance of them.
-- **Function Block Diagram** offers the gates, the comparisons, `ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `ABS`, `MAX`, `MIN`, `LIMIT` and `SEL`, the function blocks of the library and of the project, and the blocks that carry a value (`constant`, `variable`, `input`, `output`). The functions of the library (`SQRT`, `SIN`, `LEN`, `CONCAT`, the conversions) are not offered: a diagram cannot call them, and the build refuses them by name.
+- **Ladder** offers four contacts (normally open, normally closed, rising and falling edge), six coils (normal, negated, set, reset, rising and falling edge), the branch, the function blocks of the library and of the project, and the functions of the library: the fifteen boxes of the **Functions** group (the comparisons, `ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `MOVE`, `LIMIT`, `MIN` and `MAX`) and, in the groups after it, every other one, the conversions included. The communication blocks `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` and `COMM_MODBUS` are not offered: no Ladder file can declare an instance of them.
+- **Function Block Diagram** offers the gates, every function of the library (from `ADD` and `SEL` to `SQRT`, `SIN`, `CONCAT` and the conversions), the functions of the project, the function blocks of the library and of the project, and the blocks that carry a value (`constant`, `variable`, `input`, `output`). The four `COMM_` blocks are not offered here either, and the build refuses them by name.
 - **Sequential Function Chart** offers the step, the initial step and the transition.
 
 ## Visual files on disk
@@ -111,7 +111,7 @@ Evidence level: host. `packages/zplc-ide/src/editors/diagnosticElement.test.ts` 
 
 ## Breakpoints on a diagram
 
-A breakpoint can be set on the element of the diagram or the IL line you edited. The debug map relates each instruction range to that element, and the runtime stops at the first instruction of it. Like the dot on a line of a text file, it can be set before the program is loaded and is armed when Run or Deploy loads it.
+A breakpoint can be set on the element of the diagram or the IL line you edited. The debug map relates each instruction range to that element, and the runtime stops at the first instruction of it. Like the dot on a line of a text file, it can be set before the program is loaded and is armed when Run or Deploy loads it. The native simulation accepts breakpoints only in a program with one task; a board sets the breakpoint in every task ([Simulate and debug](../guides/simulate-and-debug.md)).
 
 | Language | Where                                                                                                                                | How                                                            |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -142,7 +142,7 @@ Evidence level: host, against the real runtime. `packages/zplc-ide/src/monitorin
 
 ## One vocabulary for signal states
 
-Every place that shows the value of a signal uses the same five states: the inline values of the code editor, the Watch table, Ladder, FBD, SFC, the instance monitor, the controller view and the recorded scenarios in the **Replay** view of the plant document (the **Plant** command). Colour never carries a state alone.
+Every place that shows the value of a signal uses the same five states: the inline values of the code editor, the Watch table, Ladder, FBD, SFC, the instance monitor, the controller view and the recorded scenarios in the **Replay** view of the plant document (**Show the plant**). Colour never carries a state alone.
 
 | State   | Colour                                            | Glyph | Also shown as                                                                     |
 | ------- | ------------------------------------------------- | ----- | --------------------------------------------------------------------------------- |
@@ -172,7 +172,7 @@ Evidence level: host. `packages/zplc-ide/src/editors/signalVocabulary.test.tsx` 
 
 The three visual editors and the code editor follow the light, dark and high-contrast themes, the forced-colours mode of the system and the reduced-motion setting. They are drawn only from the tokens of the theme, and a node, an edge, a toolbox button and the field that edits a name show the same focus ring as every other control: two pixels in the light and dark themes, three in high contrast, and the system highlight colour in forced-colours mode. Under reduced motion every transition shortens, the camera of a diagram does not animate, and a wire is never animated.
 
-The minimap of the code editor is off until you turn it on in Settings, Preferences, "Show the minimap in the code editor", and the choice is kept for your user. While you debug, the state is in the status bar under the toolbar, as "Debug: Paused at line N" or "Debug: Attached, not paused", and nothing is drawn over the code. The breakpoints stay in the margin.
+The minimap of the code editor is off until you turn it on in **Preferences**, with **Show the minimap in the code editor**, and the choice is kept for your user. While you debug, the state is in the status line under the command bar: "Paused" after **Pause**, and the place when a breakpoint stops the program, for example "Paused at Keep, line 17". Nothing is drawn over the code. The breakpoints stay in the margin.
 
 Evidence level: host, in the real application. Journey 46 opens a Ladder, an FBD, an SFC and a Structured Text file, switches the theme, and reads the computed colours against the tokens of that theme. It emulates forced colours and reduced motion, and focuses a node by keyboard to read the computed outline. No screenshot is compared.
 

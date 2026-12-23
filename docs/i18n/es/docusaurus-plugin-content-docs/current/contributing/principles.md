@@ -51,7 +51,7 @@ Un asistente de IA o un cliente MCP puede inspeccionar, planificar, editar, comp
 
 ## Páginas en español
 
-Las páginas en español se escriben a partir del texto en inglés, en español neutro con formas impersonales o de "usted" (decisión D-10). Las páginas en español se revisaron contra el texto en inglés. Las páginas de referencia generadas citan el texto fuente en inglés por diseño: los encabezados de C, la ayuda de Kconfig y las notas de una placa no se traducen.
+Las páginas en español se escriben a partir del texto en inglés, en español neutro con formas impersonales o de "usted" (decisión D-10). Las páginas en español se revisaron contra el texto en inglés. Las páginas de referencia generadas citan el texto fuente en inglés por diseño: los encabezados de C y la ayuda de Kconfig no se traducen, y tampoco los textos de una placa, salvo los de las dos placas de aprendizaje.
 
 ## Cómo usar las reglas
 

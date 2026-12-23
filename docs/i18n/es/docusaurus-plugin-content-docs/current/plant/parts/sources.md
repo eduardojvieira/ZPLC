@@ -22,22 +22,22 @@ Emite una pieza en cada flanco ascendente de su señal, y por sí solo cada inte
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `kind` | enum | `box`, `pallet`, `lid`, `base`, `workpiece`, `crate` | `box` |   |
-| `vary` | enum | `none`, `colour`, `weight`, `code` | `none` |   |
-| `codes` | number | 1 a 9 | `3` |   |
-| `colour` | enum | `red`, `blue` | `red` |   |
-| `material` | enum | `plastic`, `metal` | `plastic` |   |
-| `code` | number | 0 a 9 | `0` |   |
-| `height` | enum | `0.2`, `0.3`, `0.4` | `0.3` | m |
-| `mass` | enum | `2`, `5` | `2` | kg |
-| `intervalMs` | number | 0 a 600000 | `0` | ms |
-| `maxItems` | number | 1 a 1000 | `10` |   |
+| `kind` | lista | `box`, `pallet`, `lid`, `base`, `workpiece`, `crate` | `box` |   |
+| `vary` | lista | `none`, `colour`, `weight`, `code` | `none` |   |
+| `codes` | número | 1 a 9 | `3` |   |
+| `colour` | lista | `red`, `blue` | `red` |   |
+| `material` | lista | `plastic`, `metal` | `plastic` |   |
+| `code` | número | 0 a 9 | `0` |   |
+| `height` | lista | `0.2`, `0.3`, `0.4` | `0.3` | m |
+| `mass` | lista | `2`, `5` | `2` | kg |
+| `intervalMs` | número | 0 a 600000 | `0` | ms |
+| `maxItems` | número | 1 a 1000 | `10` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `emit` | command | BOOL |   |   |
+| `emit` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -53,11 +53,11 @@ Un volumen que retira cada pieza cuyo centro entra en él y las cuenta como entr
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `width` | number | 0.2 a 2 | `0.6` | m |
-| `depth` | number | 0.2 a 2 | `0.6` | m |
-| `height` | number | 0.2 a 2 | `0.6` | m |
-| `accepts` | enum | `any`, `red`, `blue`, `metal`, `plastic`, `light`, `heavy`, `short`, `medium`, `tall`, `code` | `any` |   |
-| `acceptsCode` | number | 0 a 9 | `0` |   |
+| `width` | número | 0.2 a 2 | `0.6` | m |
+| `depth` | número | 0.2 a 2 | `0.6` | m |
+| `height` | número | 0.2 a 2 | `0.6` | m |
+| `accepts` | lista | `any`, `red`, `blue`, `metal`, `plastic`, `light`, `heavy`, `short`, `medium`, `tall`, `code` | `any` |   |
+| `acceptsCode` | número | 0 a 9 | `0` |   |
 
 ### Señales
 

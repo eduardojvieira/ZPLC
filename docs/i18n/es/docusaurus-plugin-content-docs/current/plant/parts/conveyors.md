@@ -22,17 +22,17 @@ Una cinta transportadora. Su posición es el centro de la superficie superior; c
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `length` | number | 0.5 a 8 | `2` | m |
-| `width` | number | 0.4 a 0.8 | `0.6` | m |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `accelMps2` | number | 0.1 a 5 | `1` | m/s2 |
-| `allowReverse` | boolean |   | `false` |   |
+| `length` | número | 0.5 a 8 | `2` | m |
+| `width` | número | 0.4 a 0.8 | `0.6` | m |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `accelMps2` | número | 0.1 a 5 | `1` | m/s2 |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `run` | command | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -48,17 +48,17 @@ Un transportador de rodillos. Mueve las piezas como una cinta; los rodillos son 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `length` | number | 0.5 a 8 | `2` | m |
-| `width` | number | 0.4 a 0.8 | `0.6` | m |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `accelMps2` | number | 0.1 a 5 | `1` | m/s2 |
-| `allowReverse` | boolean |   | `false` |   |
+| `length` | número | 0.5 a 8 | `2` | m |
+| `width` | número | 0.4 a 0.8 | `0.6` | m |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `accelMps2` | número | 0.1 a 5 | `1` | m/s2 |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `run` | command | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -74,18 +74,18 @@ Un transportador de cuarto de vuelta con el radio de línea central indicado. La
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `radius` | number | 0.5 a 3 | `1` | m |
-| `hand` | enum | `right`, `left` | `right` |   |
-| `width` | number | 0.4 a 0.8 | `0.6` | m |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `accelMps2` | number | 0.1 a 5 | `1` | m/s2 |
-| `allowReverse` | boolean |   | `false` |   |
+| `radius` | número | 0.5 a 3 | `1` | m |
+| `hand` | lista | `right`, `left` | `right` |   |
+| `width` | número | 0.4 a 0.8 | `0.6` | m |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `accelMps2` | número | 0.1 a 5 | `1` | m/s2 |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `run` | command | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -101,22 +101,22 @@ Un módulo dentro de una línea de cintas. Su posición es el centro de la super
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `lengthM` | number | 0.4 a 2 | `0.8` | m |
-| `widthM` | number | 0.4 a 0.8 | `0.6` | m |
-| `liftM` | number | 0.02 a 0.2 | `0.05` | m |
-| `liftTravelMs` | number | 100 a 2000 | `400` | ms |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `accelMps2` | number | 0.1 a 5 | `1` | m/s2 |
-| `allowReverse` | boolean |   | `false` |   |
+| `lengthM` | número | 0.4 a 2 | `0.8` | m |
+| `widthM` | número | 0.4 a 0.8 | `0.6` | m |
+| `liftM` | número | 0.02 a 0.2 | `0.05` | m |
+| `liftTravelMs` | número | 100 a 2000 | `400` | ms |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `accelMps2` | número | 0.1 a 5 | `1` | m/s2 |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `lift` | command | BOOL |   |   |
-| `run` | command | BOOL |   |   |
-| `moveRight` | command | BOOL |   |   |
-| `moveLeft` | command | BOOL |   |   |
+| `lift` | orden | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
+| `moveRight` | orden | BOOL |   |   |
+| `moveLeft` | orden | BOOL |   |   |
 | `raised` | sensor | BOOL |   |   |
 | `lowered` | sensor | BOOL |   |   |
 
@@ -134,20 +134,20 @@ Una plataforma cuadrada cuya posición es el centro de su superficie superior. G
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `sizeM` | number | 0.6 a 1.2 | `0.9` | m |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `accelMps2` | number | 0.1 a 5 | `1` | m/s2 |
-| `angleDeg` | number | 30 a 90 | `90` | deg |
-| `degPerS` | number | 30 a 120 | `90` | deg/s |
-| `allowReverse` | boolean |   | `false` |   |
+| `sizeM` | número | 0.6 a 1.2 | `0.9` | m |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `accelMps2` | número | 0.1 a 5 | `1` | m/s2 |
+| `angleDeg` | número | 30 a 90 | `90` | deg |
+| `degPerS` | número | 30 a 120 | `90` | deg/s |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `run` | command | BOOL |   |   |
-| `toLeft` | command | BOOL |   |   |
-| `toRight` | command | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
+| `toLeft` | orden | BOOL |   |   |
+| `toRight` | orden | BOOL |   |   |
 | `atCentre` | sensor | BOOL |   |   |
 | `atLeft` | sensor | BOOL |   |   |
 | `atRight` | sensor | BOOL |   |   |
@@ -166,22 +166,22 @@ Una plataforma con superficie de cinta que se mueve en vertical entre niveles. S
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `levels` | number | 2 a 4 | `2` |   |
-| `levelPitchM` | number | 0.3 a 1.5 | `0.6` | m |
-| `lengthM` | number | 0.8 a 1.6 | `1` | m |
-| `widthM` | number | 0.5 a 1 | `0.7` | m |
-| `speedMps` | number | 0.1 a 1 | `0.5` | m/s |
-| `travelSpeedMps` | number | 0.1 a 1 | `0.4` | m/s |
-| `accelMps2` | number | 0.1 a 3 | `0.8` | m/s2 |
-| `allowReverse` | boolean |   | `false` |   |
+| `levels` | número | 2 a 4 | `2` |   |
+| `levelPitchM` | número | 0.3 a 1.5 | `0.6` | m |
+| `lengthM` | número | 0.8 a 1.6 | `1` | m |
+| `widthM` | número | 0.5 a 1 | `0.7` | m |
+| `speedMps` | número | 0.1 a 1 | `0.5` | m/s |
+| `travelSpeedMps` | número | 0.1 a 1 | `0.4` | m/s |
+| `accelMps2` | número | 0.1 a 3 | `0.8` | m/s2 |
+| `allowReverse` | sí o no |   | `false` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `up` | command | BOOL |   |   |
-| `down` | command | BOOL |   |   |
-| `run` | command | BOOL |   |   |
+| `up` | orden | BOOL |   |   |
+| `down` | orden | BOOL |   |   |
+| `run` | orden | BOOL |   |   |
 | `atLevel1` | sensor | BOOL |   |   |
 | `atLevel2` | sensor | BOOL |   |   |
 

@@ -19,18 +19,24 @@ Ejecutar es una sola acción. En simulación, **Ejecutar** (F5) guarda el proyec
 
 Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo, cargar un programa compilado, y luego ejecutar y depurar. Una persona inicia cada una de ellas. Vea [Cargar un programa](./deployment.md).
 
-## Pausa, reanudación, paso y Stop
+## Pausa, reanudación, paso y Detener {#pausa-reanudación-paso-y-stop}
 
-La pausa, la reanudación y el paso mantienen el estado lógico del programa donde está, y Detener lo descarta. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
+La pausa, la reanudación y el paso mantienen el programa donde está. **Detener** termina el ciclo en curso y pone las salidas a cero, pero las variables conservan sus valores, y el siguiente **Ejecutar** continúa desde ellos. **Reiniciar** hace que el programa empiece de nuevo desde sus valores declarados. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
 
-| Acción           | Imagen de salida                          | Forzados     | El ciclo                                                                                            |
-| ---------------- | ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
-| Pausar           | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                 |
-| Avanzar un ciclo | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de parada.                       |
-| Reanudar         | Se conserva                               | Se conservan | Un ciclo detenido en un punto de parada continúa desde allí.                                        |
-| Detener          | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y se descarta un ciclo que interrumpió un punto de parada. |
+| Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                                                                   |
+| ------------------------ | ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pausar (`F6`)            | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                                                        |
+| Avanzar un ciclo (`F10`) | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                                                        |
+| Reanudar (`F5`)          | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                                                         |
+| Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. Las variables conservan sus valores. |
+| Reiniciar (`F8`)         | A cero                                    | Se borran    | El programa espera **Ejecutar**. Su primer ciclo después de eso pone los valores declarados.                                               |
 
-Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso y Detener además llevan las salidas físicas a su estado seguro, apagadas. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y las pruebas de Zephyr que la respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
+**Reiniciar** trata las [variables retentivas](../guides/retained-variables.md) de forma distinta en cada lugar:
+
+- **En la simulación las borra.** Usted no puede recuperar los valores anteriores. **Detener** las conserva.
+- **En una placa las conserva.** La placa las guarda, vuelve a cargar su programa guardado y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.
+
+Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso, Detener y Reiniciar además llevan las salidas físicas a su estado seguro: apagadas, salvo que el proyecto declare otro valor seguro. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) muestra las salidas físicas en cada una de esas operaciones, sin Reiniciar, y nombra las pruebas de Zephyr que las respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
 
 ## La tabla de observación
 
@@ -40,7 +46,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/components/watchTable.test.ts` 
 
 ## E/S en vivo
 
-Durante una simulación nativa, la pestaña **Observación** se abre sola y empieza con **E/S en vivo**, el panel del programa en ejecución. Lee el mapa de E/S del programa cargado, así que lista cada entrada y cada salida con su propio nombre. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
+La pestaña **Observación** (**Mostrar las variables vigiladas** en el menú Ver y en la paleta de comandos) empieza con **E/S en vivo**, el panel del programa en ejecución: cada entrada y cada salida de su mapa de E/S, con su propio nombre. Abra usted la pestaña: ejecutar un programa no cambia la pestaña en la que está. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
 
 Una entrada se opera con el control que corresponde a su tipo:
 
@@ -49,7 +55,7 @@ Una entrada se opera con el control que corresponde a su tipo:
 - Cada otro tipo numérico tiene una casilla numérica con **Aplicar**.
 - Un valor que no cabe en el tipo se rechaza con un mensaje antes de escribir nada.
 
-Un cambio llega al programa en un límite de ciclo, nunca dentro de uno: el runtime pone la escritura en cola y la aplica cuando empieza el ciclo siguiente. La fila dice **Pendiente hasta el próximo ciclo** desde que usted actúa hasta que el runtime tiene el valor, y luego **Aplicado** un momento. Cuando el runtime no puede aplicar un cambio (la simulación está detenida, en pausa o en falla, o el simulador no informa la capacidad), los controles se deshabilitan y el panel dice por qué. Un programa en pausa se edita desde la tabla de observación, cuya escritura se toma al instante. **Forzar** mantiene una entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado, en los tipos de hasta 32 bits; liberar el forzado devuelve la entrada.
+Un cambio llega al programa en un límite de ciclo, nunca dentro de uno: el runtime pone la escritura en cola y la aplica cuando empieza el ciclo siguiente. La fila dice **Pendiente hasta el próximo ciclo** desde que usted actúa hasta que el runtime tiene el valor, y luego **Aplicado** un momento. Cuando el runtime no puede aplicar un cambio (la simulación está detenida, en pausa o en falla, o el simulador no informa la capacidad), los controles se deshabilitan y el panel dice por qué. Un programa en pausa se edita desde la tabla de observación, cuya escritura se toma al instante. **Forzar** mantiene una entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado, en los tipos de hasta 32 bits; liberar el forzado devuelve la entrada. Mientras una [escena](../plant/scenes.md) corre con el programa, una entrada que establece la escena dice **Desde la planta** y queda bloqueada hasta que usted la fuerza. Las entradas de una [planta en vivo](../plant/live-plants.md) no se marcan ni se bloquean ([La planta en el entorno de trabajo](../plant/workspace.md#entradas-que-establece-la-planta)).
 
 Ni el agente ni el servidor MCP pueden operar el panel de E/S en vivo. En hardware, las entradas se fuerzan desde la tabla de observación.
 
@@ -57,4 +63,4 @@ Nivel de evidencia: host, simulación POSIX nativa, no hardware. `packages/zplc-
 
 ## Límite de la depuración
 
-Las observaciones, las trazas, los puntos de parada y los forzados muestran solo lo que el adaptador conectado puede informar. Una traza del host no es evidencia de hardware, y forzar o ejecutar y detener en un sistema físico necesita autoridad humana explícita y un procedimiento de seguridad de la instalación. Las herramientas de IA y MCP no pueden forzar valores ni cambiar ejecutar y detener en un equipo ni en una sesión que maneja una persona; vea [IA y privacidad](./ai-privacy.md).
+Las observaciones, las trazas, los puntos de interrupción y los forzados muestran solo lo que el adaptador conectado puede informar. Una traza del host no es evidencia de hardware, y forzar o ejecutar y detener en un sistema físico necesita autoridad humana explícita y un procedimiento de seguridad de la instalación. Las herramientas de IA y MCP no pueden forzar valores ni cambiar ejecutar y detener en un equipo ni en una sesión que maneja una persona; vea [IA y privacidad](./ai-privacy.md).

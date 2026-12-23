@@ -46,7 +46,7 @@ Ninguna.
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `lit` | command | BOOL |   |   |
+| `lit` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -62,8 +62,8 @@ Un selector rotativo de 2 a 4 posiciones. Salida "contacts": un contacto BOOL po
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `positions` | number | 2 a 4 | `3` |   |
-| `output` | enum | `contacts`, `integer` | `contacts` |   |
+| `positions` | número | 2 a 4 | `3` |   |
+| `output` | lista | `contacts`, `integer` | `contacts` |   |
 
 ### Señales
 
@@ -114,10 +114,10 @@ Una perilla que una persona gira entre min y max. Señal: value, un REAL en la u
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `min` | number | -1000 a 1000 | `0` |   |
-| `max` | number | -1000 a 1000 | `100` |   |
-| `initial` | number | -1000 a 1000 | `0` |   |
-| `unit` | enum | `%`, `m`, `L/s`, `bar`, `V`, `C` | `%` |   |
+| `min` | número | -1000 a 1000 | `0` |   |
+| `max` | número | -1000 a 1000 | `100` |   |
+| `initial` | número | -1000 a 1000 | `0` |   |
+| `unit` | lista | `%`, `m`, `L/s`, `bar`, `V`, `C` | `%` |   |
 
 ### Señales
 
@@ -143,9 +143,9 @@ Ninguna.
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `red` | command | BOOL |   |   |
-| `amber` | command | BOOL |   |   |
-| `green` | command | BOOL |   |   |
+| `red` | orden | BOOL |   |   |
+| `amber` | orden | BOOL |   |   |
+| `green` | orden | BOOL |   |   |
 
 ### Acciones de falla
 
@@ -161,17 +161,17 @@ Un indicador que muestra un número que envía el programa, limitado a su rango,
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `type` | enum | `REAL`, `INT` | `REAL` |   |
-| `min` | number | -1000 a 1000 | `0` |   |
-| `max` | number | -1000 a 1000 | `100` |   |
-| `unit` | enum | `%`, `m`, `L/s`, `bar`, `V`, `C` | `%` |   |
-| `decimals` | number | 0 a 3 | `1` |   |
+| `type` | lista | `REAL`, `INT` | `REAL` |   |
+| `min` | número | -1000 a 1000 | `0` |   |
+| `max` | número | -1000 a 1000 | `100` |   |
+| `unit` | lista | `%`, `m`, `L/s`, `bar`, `V`, `C` | `%` |   |
+| `decimals` | número | 0 a 3 | `1` |   |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `value` | command | REAL | % | 0 a 100 |
+| `value` | orden | REAL | % | 0 a 100 |
 
 ### Acciones de falla
 

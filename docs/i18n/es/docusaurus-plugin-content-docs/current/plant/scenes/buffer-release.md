@@ -39,12 +39,12 @@ Acumular piezas y liberarlas de una en una a petición.
 | `EyeFull.detect` | sensor | BOOL | `BufferRelease.EyeFull` |
 | `EyeBlade.detect` | sensor | BOOL | `BufferRelease.EyeBlade` |
 | `EyeRelease.detect` | sensor | BOOL | `BufferRelease.EyeRelease` |
-| `Buffer1.run` | command | BOOL | `BufferRelease.RunBuffer` |
-| `Release1.run` | command | BOOL | `BufferRelease.RunRelease` |
-| `Emitter1.emit` | command | BOOL | `BufferRelease.Emit` |
-| `Blade1.extend` | command | BOOL | `BufferRelease.Hold` |
-| `DoneLight.lit` | command | BOOL | `BufferRelease.Done` |
-| `FaultLight.lit` | command | BOOL | `BufferRelease.Fault` |
+| `Buffer1.run` | orden | BOOL | `BufferRelease.RunBuffer` |
+| `Release1.run` | orden | BOOL | `BufferRelease.RunRelease` |
+| `Emitter1.emit` | orden | BOOL | `BufferRelease.Emit` |
+| `Blade1.extend` | orden | BOOL | `BufferRelease.Hold` |
+| `DoneLight.lit` | orden | BOOL | `BufferRelease.Done` |
+| `FaultLight.lit` | orden | BOOL | `BufferRelease.Fault` |
 
 ## El escenario
 

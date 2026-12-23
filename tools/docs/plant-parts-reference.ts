@@ -101,6 +101,100 @@ const INDEX_HEAD = {
   es: ['Pieza', 'Identificador', 'En pocas palabras'],
 } as const;
 
+/** The words of the application for the direction of a signal (`plantEditor.dirCommand`), and of the kinds of a setting. */
+export const DIRECTION: Record<PlantSignalDef['direction'], L10n> = {
+  command: { en: 'command', es: 'orden' },
+  sensor: { en: 'sensor', es: 'sensor' },
+};
+const KIND: Record<ConfigField['kind'], L10n> = {
+  number: { en: 'number', es: 'número' },
+  enum: { en: 'enum', es: 'lista' },
+  boolean: { en: 'boolean', es: 'sí o no' },
+};
+/**
+ * What the index says of a part whose definition opens with its name or its place ("A belt conveyor.") instead of what it does. A part
+ * leaves this list when its definition says it in the first sentence, which the editor of scenes shows too.
+ */
+const IN_SHORT: Record<string, L10n> = {
+  belt: { en: 'Carries items along a straight line.', es: 'Lleva los elementos en línea recta.' },
+  roller: {
+    en: 'Carries items along a straight line, as a belt does; the rollers are only drawn.',
+    es: 'Lleva los elementos en línea recta, como una cinta; los rodillos solo se dibujan.',
+  },
+  'light-array': {
+    en: 'Measures the height of the items that cross its row of beams.',
+    es: 'Mide la altura de los elementos que cruzan su fila de haces.',
+  },
+  'diverter-arm': {
+    en: 'A hinged plate that turns the boxes of a belt to the right.',
+    es: 'Una placa articulada que desvía hacia la derecha las cajas de una cinta.',
+  },
+  'chain-transfer': {
+    en: 'Carries items along a belt line and, raised, moves them to either side.',
+    es: 'Lleva los elementos por una línea de cintas y, subida, los mueve hacia cualquiera de los lados.',
+  },
+  turntable: {
+    en: 'Turns an item to the left, the centre or the right and sends it on.',
+    es: 'Gira un elemento a la izquierda, al centro o a la derecha y lo envía.',
+  },
+  'stop-blade': {
+    en: 'Rises across a belt to hold the items that arrive.',
+    es: 'Sube a través de una cinta para retener los elementos que llegan.',
+  },
+  'limit-switch': {
+    en: 'Tells that an item is at its lever, without stopping it.',
+    es: 'Indica que hay un elemento en su palanca, sin detenerlo.',
+  },
+  emitter: {
+    en: 'Emits one item on each rising edge of its signal, and also by itself when you set an interval.',
+    es: 'Emite un elemento en cada flanco ascendente de su señal, y también por sí solo cuando usted fija un intervalo.',
+  },
+  remover: {
+    en: 'Removes every item whose centre enters its volume and counts it as delivered.',
+    es: 'Retira cada elemento cuyo centro entra en su volumen y lo cuenta como entregado.',
+  },
+  pusher: {
+    en: 'A plate that pushes items sideways.',
+    es: 'Una placa que empuja los elementos hacia un lado.',
+  },
+  aligner: {
+    en: 'Two guides at the sides of a belt that close to square a box to the belt.',
+    es: 'Dos guías a los lados de una cinta que se cierran para alinear una caja con la cinta.',
+  },
+  chute: {
+    en: 'A fixed, tilted plate that items slide down.',
+    es: 'Una placa fija e inclinada por la que bajan los elementos.',
+  },
+  'sensor-diffuse': {
+    en: 'Detects any item that enters its beam.',
+    es: 'Detecta cualquier elemento que entre en su haz.',
+  },
+  'sensor-retro': {
+    en: 'A beam to a reflector; it detects an item that cuts the beam.',
+    es: 'Un haz hasta un reflector; detecta un elemento que corte el haz.',
+  },
+  'sensor-inductive': {
+    en: 'Detects only metal items; plastic items, boxes and pallets pass unseen.',
+    es: 'Detecta solo elementos metálicos; los de plástico, las cajas y las tarimas pasan sin ser vistos.',
+  },
+  'sensor-capacitive': {
+    en: 'Detects any item or pallet, metal or not.',
+    es: 'Detecta cualquier elemento o tarima, sea de metal o no.',
+  },
+  'sensor-colour': {
+    en: 'Detects any item in its beam, and tells whether it has the colour you chose, red or blue.',
+    es: 'Detecta cualquier elemento en su haz, e indica si tiene el color que usted eligió, rojo o azul.',
+  },
+  scale: {
+    en: 'Adds the masses of the items and pallets whose centre is inside its weighing volume.',
+    es: 'Suma las masas de los elementos y las tarimas cuyo centro está dentro de su volumen de pesaje.',
+  },
+  'vision-sensor': {
+    en: 'Reads the code of the item in view, not an image.',
+    es: 'Lee el código del elemento a la vista, no una imagen.',
+  },
+};
+
 const range = (f: ConfigField): string =>
   f.kind === 'enum' ? (f.values ?? []).map((v) => code(v)).join(', ') : f.kind === 'number' ? `${f.min ?? ''} to ${f.max ?? ''}` : '';
 
@@ -149,7 +243,7 @@ function partSection(part: PartDefinition, lang: Lang): string {
           [...HEAD.config[lang]],
           fields.map(([key, f]) => [
             code(key),
-            f.kind,
+            KIND[f.kind][lang],
             lang === 'es' ? range(f).replace(' to ', ' a ') : range(f),
             code(String(f.default)),
             f.unit ?? '',
@@ -162,7 +256,7 @@ function partSection(part: PartDefinition, lang: Lang): string {
       ? LABEL.none[lang]
       : table(
           [...HEAD.signals[lang]],
-          signals.map((s) => [code(short(s.name)), s.direction, s.type, s.unit ?? '', span(s, lang)]),
+          signals.map((s) => [code(short(s.name)), DIRECTION[s.direction][lang], s.type, s.unit ?? '', span(s, lang)]),
         ),
     '',
     `### ${LABEL.actions[lang]}`,
@@ -194,7 +288,7 @@ function indexBody(parts: readonly PartDefinition[], lang: Lang): string {
     return [
       `<Section id="${anchor}" to="/docs/plant/parts/${family}#${anchor}">${names[lang]}</Section>`,
       code(id),
-      prose(firstSentence(doc[lang])),
+      prose(IN_SHORT[id]?.[lang] ?? firstSentence(doc[lang])),
     ];
   };
   const heading = (family: PartDefinition['family']) =>

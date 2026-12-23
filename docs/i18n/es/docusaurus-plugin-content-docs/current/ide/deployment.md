@@ -22,14 +22,14 @@ Use esta página para poner un programa en un dispositivo con seguridad y para l
 
 La línea de estado bajo la barra de comandos siempre dice a qué está conectado ZPLC, con palabras, un icono y un color. El color nunca es la única señal.
 
-| Indicador                        | Icono y color             | Significado                                                                                                                                              |
-| -------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sin conexión                     | Enchufe, gris             | Nada se está ejecutando.                                                                                                                                 |
-| Simulación                       | Monitor, azul             | El programa se ejecuta en el simulador nativo de esta computadora.                                                                                       |
-| Simulación · runtime de software | Globo, azul               | El programa se ejecuta en el runtime de software (WebAssembly), que es degradado. La barra lista lo que le falta.                                        |
-| Conectando con el hardware       | Indicador de carga, ámbar | ZPLC está abriendo el enlace con un dispositivo.                                                                                                         |
-| Hardware real · placa · enlace   | Chip, ámbar               | ZPLC está conectado a un dispositivo real. La placa es la que el dispositivo informó, y el enlace es el enlace enmarcado o la consola de texto anterior. |
-| Falla del hardware · placa       | Triángulo de aviso, rojo  | El dispositivo conectado informa una falla.                                                                                                              |
+| Indicador                        | Icono y color             | Significado                                                                                                                                                                  |
+| -------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sin conexión                     | Enchufe, gris             | Nada se está ejecutando.                                                                                                                                                     |
+| Simulación                       | Monitor, azul             | El programa se ejecuta en el simulador nativo de esta computadora.                                                                                                           |
+| Simulación · runtime de software | Globo, azul               | El programa se ejecuta en el runtime de software (WebAssembly), que es degradado. La barra lista lo que le falta.                                                            |
+| Conectando con el hardware       | Indicador de carga, ámbar | ZPLC está abriendo el enlace con un dispositivo.                                                                                                                             |
+| Hardware real · placa · enlace   | Chip, ámbar               | ZPLC está conectado a un dispositivo real. La placa es la que el dispositivo informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
+| Falla del hardware · placa       | Triángulo de aviso, rojo  | El dispositivo conectado informa una falla.                                                                                                                                  |
 
 En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los forzados y los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 

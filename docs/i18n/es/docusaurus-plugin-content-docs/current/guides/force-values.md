@@ -20,32 +20,32 @@ Los asistentes de IA y el servidor MCP nunca fuerzan un valor, nunca cambian RUN
 ## En el simulador
 
 1. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Ejecutar compila el proyecto cuando la compilación está desactualizada, y una simulación no necesita **Conectar**.
-2. Abra la pestaña **Observación**, pulse **+** y escriba el nombre de la variable.
-3. Marque **Forzar** en la fila de la variable. El estado del panel dice `1 forzado activo`.
+2. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+**, escriba el nombre de la variable y pulse **Agregar**.
+3. Marque **Forzar** en la fila de la variable. La línea de estado dice **1 forzado activo**, y el valor en la tabla lleva la marca **(forzado)**.
 4. Haga doble clic en la celda **Valor**, escriba el valor y pulse Enter. El programa lee el valor forzado a partir del siguiente ciclo.
 5. Desmarque **Forzar** para devolver la variable al programa.
 
 ![La tabla Watch con una variable forzada y el estado 1 active force (interfaz en inglés)](/img/screens/guide-force.png)
 
-El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada entrada que declara el programa en ejecución. Cada una tiene un interruptor (**Poner TRUE** y **Poner FALSE**) o un cuadro numérico con **Aplicar**. **Forzar** allí mantiene la entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado. En el simulador, una entrada que usted forzó conserva su último valor forzado cuando libera el forzado, hasta que usted la fija de nuevo.
+El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada entrada que declara el programa en ejecución. Una `BOOL` tiene un interruptor (**Poner TRUE** y **Poner FALSE**) y un pulsador **Mantener**; un número tiene un control deslizante, o un cuadro con **Aplicar**. **Forzar** allí mantiene la entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado. En el simulador, una entrada que usted forzó conserva su último valor forzado cuando libera el forzado, hasta que usted la fija de nuevo.
 
 ## Qué hace un forzado
 
-| Evento                                                | Forzados                                                   |
-| ----------------------------------------------------- | ---------------------------------------------------------- |
-| El programa asigna la variable                        | Gana el valor forzado                                      |
-| Un mensaje Modbus, MQTT o de nube escribe la variable | El valor forzado permanece                                 |
-| Pausa, paso y reanudación                             | Se conservan                                               |
-| Detención                                             | Se borran, y la imagen de salida se pone en cero           |
-| Una falla del runtime                                 | Se borran, como con la detención                           |
-| Carga de un programa nuevo                            | Se borran: una carga es un arranque en frío                |
-| Una prueba de escenario                               | Se rechaza mientras haya un forzado activo: libérelo antes |
+| Evento                                                | Forzados                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| El programa asigna la variable                        | Gana el valor forzado                                             |
+| Un mensaje Modbus, MQTT o de nube escribe la variable | El valor forzado permanece                                        |
+| Pausa, paso y reanudación                             | Se conservan                                                      |
+| Detención                                             | Se borran, y la imagen de salida se pone en cero                  |
+| Una falla del runtime                                 | Se borran, como con la detención                                  |
+| Carga de un programa nuevo                            | Se borran: una carga es un arranque en frío                       |
+| Una prueba de escenario                               | Se conservan, y la prueba no los ve: corre en un simulador propio |
 
 Un forzado admite los tipos de hasta 32 bits. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y sus pruebas, incluido lo que hace una salida forzada en la primera confirmación después de una reanudación.
 
 ## En un controlador
 
-En una placa conectada, una persona fuerza desde la tabla de observación. Una persona ante la consola del dispositivo tiene las mismas operaciones en el shell:
+En una placa conectada, una persona fuerza desde la tabla de observación, y ZPLC pregunta antes: **Forzar variable** confirma un forzado, y también pregunta al liberarlo o cambiarlo. Una persona ante la consola del dispositivo tiene las mismas operaciones en el shell:
 
 ```bash
 zplc dbg force list

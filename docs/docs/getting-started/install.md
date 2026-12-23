@@ -62,15 +62,15 @@ The notes of every release list the signing state of each file, and say so when 
 The release pipeline names its installers from one template, in lower case with no spaces (only the `AppImage`
 extension keeps its capitals): `zplc-<version>-<system>-<architecture>[-<variant>].<extension>`.
 
-| Your system                | File                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Windows, Intel or AMD      | `zplc-<version>-win-x64-setup-unsigned.exe`, or `zplc-<version>-win-x64-portable-unsigned.exe` to run in place |
-| Windows on ARM             | `zplc-<version>-win-arm64-setup-unsigned.exe`                                                                  |
-| macOS, Apple silicon       | `zplc-<version>-mac-arm64.dmg`                                                                                 |
-| macOS, Intel               | `zplc-<version>-mac-x64.dmg`                                                                                   |
-| Linux, Debian and Ubuntu   | `zplc-<version>-linux-amd64.deb` (`arm64` on ARM)                                                              |
-| Linux, Fedora family       | `zplc-<version>-linux-x86_64.rpm` (`aarch64` on ARM)                                                           |
-| Linux, other distributions | `zplc-<version>-linux-x86_64.AppImage`                                                                         |
+| Your system                | File                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Windows, Intel or AMD      | `zplc-<version>-win-x64-setup-unsigned.exe`, or `zplc-<version>-win-x64-portable-unsigned.exe` to run in place     |
+| Windows on ARM             | `zplc-<version>-win-arm64-setup-unsigned.exe`, or `zplc-<version>-win-arm64-portable-unsigned.exe` to run in place |
+| macOS, Apple silicon       | `zplc-<version>-mac-arm64.dmg`                                                                                     |
+| macOS, Intel               | `zplc-<version>-mac-x64.dmg`                                                                                       |
+| Linux, Debian and Ubuntu   | `zplc-<version>-linux-amd64.deb` (`arm64` on ARM)                                                                  |
+| Linux, Fedora family       | `zplc-<version>-linux-x86_64.rpm` (`aarch64` on ARM)                                                               |
+| Linux, other distributions | `zplc-<version>-linux-x86_64.AppImage` (`arm64` on ARM)                                                            |
 
 The variant is `setup` or `portable` for the two Windows files, followed by `unsigned` while they carry no signature.
 Each package format spells the Linux architecture as its own tooling does. The pipeline checks the name and the type of
@@ -84,12 +84,16 @@ Download `SHA256SUMS` from the same release, into the folder of the file, and co
 
 ```text
 Linux:    sha256sum --ignore-missing -c SHA256SUMS
-macOS:    shasum -a 256 -c SHA256SUMS
+macOS:    grep '<file>$' SHA256SUMS | shasum -a 256 -c -
 Windows:  Get-FileHash .\<file> -Algorithm SHA256
 ```
 
-On Windows, compare the printed hash with the line of your file in `SHA256SUMS`. Do not open a file whose hash is
-different.
+On Linux and macOS the line of your file must end in `OK`. On Windows, compare the printed hash with the line of your file
+in `SHA256SUMS`. Do not open a file whose hash is different.
+
+The release notes give a shorter command for macOS, `shasum -a 256 -c SHA256SUMS`. It checks every file of the release, so
+it prints `FAILED open or read` for each one that you did not download and ends with an error: read only the line of your
+file.
 
 Each release that the pipeline makes also carries a build provenance attestation for every file, which says which run of
 the project's workflow built it. With the GitHub CLI:
@@ -113,9 +117,9 @@ Neither shows that the program is safe, and neither changes what Windows or macO
    unsigned, SmartScreen asks again for every new version. See
    [Microsoft's SmartScreen documentation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 3. If Windows blocks the file and offers no **Run anyway**, Smart App Control is on. It blocks every unsigned app, and
-   Microsoft documents no override for a single app. Turn it off in Windows Security, or
-   [run ZPLC from source](./index.md#run-zplc-from-source). See
-   [Microsoft's Smart App Control page](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   Microsoft documents no override for a single app. To run ZPLC on that computer, turn it off in Windows Security. Read
+   first what that changes, on [Microsoft's Smart App Control page](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   Running ZPLC from source is not a way around it: those steps are for Linux and macOS.
 
 ### macOS
 
@@ -268,17 +272,17 @@ lesson on Linux or macOS. This is a statement of a limit, not a measurement.
 
 ## Troubleshooting
 
-| What you see                                                                 | Why                                                                                                                                                           | What to do                                                                                                     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Windows protected your PC**                                                | SmartScreen: the file is unsigned.                                                                                                                            | **More info**, then **Run anyway**, after the checksum matched.                                                |
-| Windows blocks the file and has no **Run anyway**                            | Smart App Control is on.                                                                                                                                      | Turn it off in Windows Security, or run from source.                                                           |
-| macOS says it could not verify the app                                       | The app has no developer identity and is not notarized.                                                                                                       | **Open Anyway** in **Privacy & Security**.                                                                     |
-| macOS says the app is damaged                                                | The quarantine flag of the download, on an app that is not notarized.                                                                                         | Check the checksum, then remove the flag with `xattr`.                                                         |
-| The checksum does not match                                                  | The download is incomplete, or it is not the published file.                                                                                                  | Download it again. If it still differs, do not open it.                                                        |
-| `gh attestation verify` fails                                                | The file was not built by the project's workflow, or it belongs to a release that was made by hand.                                                           | Check the checksum and download from the releases page of this repository.                                     |
-| The AppImage does not start                                                  | The system has no `fusermount3` or `fusermount` program, or, on Ubuntu 24.04 and later, AppArmor restricts the Chromium sandbox. Neither was tried with ZPLC. | Use the `.rpm` or `.deb` where your system supports it, or run ZPLC from source.                               |
-| The port of a board is refused                                               | Your user is not in the serial group.                                                                                                                         | See [Linux: serial port access](#linux-serial-port-access).                                                    |
-| The ZPLC application cannot connect to the simulator, in a build from source | The native runtime is a separate program.                                                                                                                     | Build it first and point the application to it, as in [Run ZPLC from source](./index.md#run-zplc-from-source). |
+| What you see                                                                                                | Why                                                                                                                                                           | What to do                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Windows protected your PC**                                                                               | SmartScreen: the file is unsigned.                                                                                                                            | **More info**, then **Run anyway**, after the checksum matched.                                                      |
+| Windows blocks the file and has no **Run anyway**                                                           | Smart App Control is on.                                                                                                                                      | Turn it off in Windows Security: [First launch](#windows).                                                           |
+| macOS says it could not verify the app                                                                      | The app has no developer identity and is not notarized.                                                                                                       | **Open Anyway** in **Privacy & Security**.                                                                           |
+| macOS says the app is damaged                                                                               | The quarantine flag of the download, on an app that is not notarized.                                                                                         | Check the checksum, then remove the flag with `xattr`.                                                               |
+| The checksum does not match                                                                                 | The download is incomplete, or it is not the published file.                                                                                                  | Download it again. If it still differs, do not open it.                                                              |
+| `gh attestation verify` fails                                                                               | The file was not built by the project's workflow, or it belongs to a release that was made by hand.                                                           | Check the checksum and download from the releases page of this repository.                                           |
+| The AppImage does not start                                                                                 | The system has no `fusermount3` or `fusermount` program, or, on Ubuntu 24.04 and later, AppArmor restricts the Chromium sandbox. Neither was tried with ZPLC. | Use the `.rpm` or `.deb` where your system supports it, or run ZPLC from source.                                     |
+| The port of a board is refused                                                                              | Your user is not in the serial group.                                                                                                                         | See [Linux: serial port access](#linux-serial-port-access).                                                          |
+| The simulation does not start, or the target selector says **Simulation, degraded**, in a build from source | The native runtime is a separate program.                                                                                                                     | Build it with `bun run build:runtime` and start ZPLC again: [Run ZPLC from source](./index.md#run-zplc-from-source). |
 
 If your problem is not here, open an issue from the bug report template of the
 [repository](https://github.com/eduardojvieira/ZPLC/issues). Do not put credentials or device identifiers in it.

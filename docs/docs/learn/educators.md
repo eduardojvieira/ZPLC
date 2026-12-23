@@ -50,7 +50,7 @@ ZPLC does not set a path for a class and does not keep a student on it: the choi
 1. Open the Learn home.
 2. Turn on **Classroom: hide reference solutions**.
 
-While the setting is on, the lesson panel offers no reference solution and says that the classroom setting hides it. The earlier hints still work, but the last hint of each lesson is hidden too, because it is the full answer; the Guide, the assistant and `zplc://lesson/current` all leave it out. The setting belongs to that computer and is off by default; turn it off in the same place.
+While the setting is on, the lesson guide offers no reference solution and says that the classroom setting hides it. The earlier hints still work, but the last hint of each lesson is hidden too, because it is the full answer; the guide, the assistant and the lesson an AI agent reads over MCP (`zplc://lesson/current`) all leave it out. The setting belongs to that computer and is off by default; turn it off in the same place.
 
 ## Check a student's progress file
 

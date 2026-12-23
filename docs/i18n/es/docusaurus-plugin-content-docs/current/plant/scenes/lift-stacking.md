@@ -40,15 +40,15 @@ Una secuencia de movimientos del elevador con una cuenta, en la que el programa 
 | `OutEye.detect` | sensor | BOOL | `LiftStacking.OutEye` |
 | `Lift1.atLevel1` | sensor | BOOL | `LiftStacking.AtLevel1` |
 | `Lift1.atLevel2` | sensor | BOOL | `LiftStacking.AtLevel2` |
-| `CrateSource.emit` | command | BOOL | `LiftStacking.EmitCrate` |
-| `PartSource.emit` | command | BOOL | `LiftStacking.EmitPart` |
-| `FloorIn.run` | command | BOOL | `LiftStacking.RunIn` |
-| `FloorOut.run` | command | BOOL | `LiftStacking.RunOut` |
-| `Feeder.run` | command | BOOL | `LiftStacking.RunFeeder` |
-| `Lift1.up` | command | BOOL | `LiftStacking.Up` |
-| `Lift1.down` | command | BOOL | `LiftStacking.Down` |
-| `Lift1.run` | command | BOOL | `LiftStacking.RunLift` |
-| `StackLight1.green` | command | BOOL | `LiftStacking.Green` |
+| `CrateSource.emit` | orden | BOOL | `LiftStacking.EmitCrate` |
+| `PartSource.emit` | orden | BOOL | `LiftStacking.EmitPart` |
+| `FloorIn.run` | orden | BOOL | `LiftStacking.RunIn` |
+| `FloorOut.run` | orden | BOOL | `LiftStacking.RunOut` |
+| `Feeder.run` | orden | BOOL | `LiftStacking.RunFeeder` |
+| `Lift1.up` | orden | BOOL | `LiftStacking.Up` |
+| `Lift1.down` | orden | BOOL | `LiftStacking.Down` |
+| `Lift1.run` | orden | BOOL | `LiftStacking.RunLift` |
+| `StackLight1.green` | orden | BOOL | `LiftStacking.Green` |
 
 ## El escenario
 
