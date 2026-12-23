@@ -1,14 +1,16 @@
 /** Real packaged Electron launch smoke; host-only, never HIL. */
 import { accessSync, constants, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseFirmwareImagesResult } from '../electron/firmwareImagesProtocol';
 import { menuCommands } from '../src/commands/menuEntry';
+import { activeDebugPort } from './cdpHarness';
 import { START_PAGE } from './startPage';
 
 const HOST = '127.0.0.1';
 const TIMEOUT_MS = 20_000;
+/** The portable Windows executable unpacks the whole application before it starts: 11 to 12 s in 2.0.1, and it now holds zplc-mcp too. */
+const LAUNCH_TIMEOUT_MS = 90_000;
 const packageRoot = join(import.meta.dir, '..');
 type OwnedProcess = ReturnType<typeof Bun.spawn>;
 
@@ -169,19 +171,25 @@ export function assertAsarHasNoDevOnlyCode(asar: Uint8Array): void {
     assert(!bytes.includes(variable), `Packaged app.asar contains ${variable}: a test hook of the suite shipped.`);
 }
 
-async function freePort(): Promise<number> {
-  return await new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once('error', reject);
-    server.listen(0, HOST, () => {
-      const address = server.address();
-      server.close((error) => (error ? reject(error) : resolve(typeof address === 'object' && address ? address.port : 0)));
-    });
-  });
+/**
+ * The packaged page and the DevTools port that the application chose, which it writes in its profile folder (the portable Windows executable
+ * hands its arguments on, the folder included); undefined until both are there.
+ */
+export async function packagedRenderer(profile: string): Promise<{ port: number; url: string } | undefined> {
+  const port = activeDebugPort(profile);
+  if (port === undefined) return undefined;
+  const response = await fetch(`http://${HOST}:${port}/json/list`);
+  const targets = (await response.json()) as Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>;
+  const url = targets.find((item) => item.type === 'page' && item.url?.startsWith('file:'))?.webSocketDebuggerUrl;
+  return url ? { port, url } : undefined;
 }
 
-async function waitFor<T>(description: string, check: () => Promise<T | undefined> | T | undefined): Promise<T> {
-  const deadline = Date.now() + TIMEOUT_MS;
+async function waitFor<T>(
+  description: string,
+  check: () => Promise<T | undefined> | T | undefined,
+  timeout: number = TIMEOUT_MS,
+): Promise<T> {
+  const deadline = Date.now() + timeout;
   let last: unknown;
   while (Date.now() < deadline) {
     try {
@@ -368,22 +376,19 @@ async function main(): Promise<void> {
   let electron: OwnedProcess | undefined;
   let cdp: Cdp | undefined;
   try {
-    const cdpPort = await freePort();
-    electron = Bun.spawn(
-      [executable, '--headless', '--disable-gpu', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${join(tempRoot, 'profile')}`],
-      { stdout: 'pipe', stderr: 'pipe' },
-    );
-    drain(electron, output);
-    const target = await waitFor('packaged file renderer target', async () => {
-      const targets: Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }> = await fetch(
-        `http://${HOST}:${cdpPort}/json/list`,
-      )
-        .then((response) => response.json() as Promise<Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>>)
-        .catch(() => []);
-      return targets.find((item) => item.type === 'page' && item.url?.startsWith('file:') && item.webSocketDebuggerUrl)
-        ?.webSocketDebuggerUrl;
+    const profile = join(tempRoot, 'profile');
+    electron = Bun.spawn([executable, '--headless', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`], {
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
-    cdp = await Cdp.connect(target);
+    drain(electron, output);
+    const { port: cdpPort, url } = await waitFor('packaged file renderer target', () => packagedRenderer(profile), LAUNCH_TIMEOUT_MS).catch(
+      (error: Error) => {
+        const seen = activeDebugPort(profile);
+        throw new Error(`${error.message} (${seen ? `DevTools port ${seen}` : 'no DevTools port written'} in ${profile})`);
+      },
+    );
+    cdp = await Cdp.connect(url);
     await cdp.command('Runtime.enable');
     await cdp.command('Log.enable');
     await cdp.command('Page.enable');

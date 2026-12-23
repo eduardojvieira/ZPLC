@@ -9,6 +9,7 @@ import {
   installedExecutable,
   isReloadOrDevToolsAccelerator,
   PACKAGED_PRELOAD_SURFACE,
+  packagedRenderer,
   reloadOrDevToolsAccelerators,
 } from './run-packaged-desktop-smoke';
 import { buildMenuTemplate } from '../electron/appMenu';
@@ -164,6 +165,25 @@ test('the packaged menu check passes the menu of the command registry, and still
     expect(accelerators).toContain('F12');
     expect(reloadOrDevToolsAccelerators(accelerators)).toEqual([]);
     expect(reloadOrDevToolsAccelerators([...accelerators, 'F12', 'CmdOrCtrl+R'])).toEqual(['F12', 'CmdOrCtrl+R']);
+  }
+});
+
+test('finds the packaged page through the port that the application wrote in its profile folder', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'zplc-packaged-smoke-'));
+  const page = { type: 'page', url: 'file:///app.asar/dist/index.html', webSocketDebuggerUrl: 'ws://127.0.0.1/devtools/page/1' };
+  let targets: object[] = [{ ...page, type: 'worker' }];
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => Response.json(targets) });
+  try {
+    expect(await packagedRenderer(profile)).toBeUndefined(); // still unpacking: no file yet
+    writeFileSync(join(profile, 'DevToolsActivePort'), '');
+    expect(await packagedRenderer(profile)).toBeUndefined(); // created, not written yet
+    writeFileSync(join(profile, 'DevToolsActivePort'), `${server.port}\n/devtools/browser/x`);
+    expect(await packagedRenderer(profile)).toBeUndefined(); // listening, no page yet
+    targets = [page];
+    expect(await packagedRenderer(profile)).toEqual({ port: server.port!, url: page.webSocketDebuggerUrl });
+  } finally {
+    await server.stop(true);
+    rmSync(profile, { recursive: true, force: true });
   }
 });
 
