@@ -60,10 +60,10 @@ Un `stacker-crane` guarda cajas en un estante y las saca de nuevo.
 
 La transferencia es una secuencia de órdenes. El transelevador no la hace por usted.
 
-| Transferencia | Secuencia                                                                    |
-| ------------- | ---------------------------------------------------------------------------- |
-| **Guardar**   | Suba la horquilla cargada, extiéndala a la derecha, bájela y luego recójala. |
-| **Retirar**   | Extiéndala baja, súbala y luego recójala.                                    |
+| Transferencia | Secuencia                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| **Guardar**   | Suba la horquilla cargada, extiéndala a la derecha (hacia el estante), bájela y luego recójala. |
+| **Retirar**   | Extiéndala baja, súbala y luego recójala.                                                       |
 
 Una celda cuenta como ocupada cuando una caja descansa en reposo sobre ambos rieles de esa celda. Una caja sobre la horquilla subida queda 0,03 m sobre los rieles, así que no está guardada hasta que se baja la horquilla.
 

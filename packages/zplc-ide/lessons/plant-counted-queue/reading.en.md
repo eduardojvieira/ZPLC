@@ -1,6 +1,6 @@
 ## The machine
 
-This station runs a fixed batch of three boxes across a belt conveyor. Pressing `StartButton` starts the batch: `Emitter1` places boxes onto the left end of `Belt1` one at a time, `EyeIn` sees each box 0.7 m after the emitter, `EyeOut` sees each box near the discharge end, `Remover1` takes away every box that reaches the far end, and `DoneLight` lights once the third box has reached `EyeOut`.
+This station runs a fixed batch of three boxes across a belt conveyor. Pressing `StartButton` starts the batch: `Emitter1` places boxes at the start of `Belt1` one at a time, `EyeIn` sees each box 0.7 m after the emitter, `EyeOut` sees each box near the discharge end, `Remover1` takes away every box that reaches the far end, and `DoneLight` lights once the third box has reached `EyeOut`.
 
 ![The counted-queue scene seen from the front. A belt conveyor on legs runs from left to right. On the left end, four cyan corner marks show where Emitter1 places a box, with StartButton on a pedestal behind the belt. Two diffuse optical sensors, EyeIn near the entry and EyeOut near the exit, stand behind the belt looking across it. Behind the right end stands DoneLight on a pedestal, and at the far right end a metal bin labeled Remover1 collects the boxes. Each wired part has a label with its name, its kind and its signal; Remover1 has no signal.](images/machine.en.png)
 

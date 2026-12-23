@@ -1,10 +1,10 @@
 ## La máquina
 
-Esta estación ejecuta un lote fijo de tres cajas a lo largo de una cinta transportadora. A la izquierda, un emisor coloca cajas sobre la cinta junto a un pulsador de inicio y un sensor de entrada `EyeIn`. A la derecha, un sensor de salida `EyeOut` detecta las cajas que salen de la cinta hacia un retirador, y un piloto luminoso `DoneLight` indica cuando el lote ha terminado.
+Esta estación ejecuta un lote fijo de tres cajas a lo largo de una cinta transportadora. Al principio de `Belt1`, `Emitter1` coloca las cajas junto a `StartButton`, y un poco más adelante el sensor de entrada `EyeIn` ve cada una. Al final de la cinta, el sensor de salida `EyeOut` detecta las cajas que salen hacia un retirador, y un piloto luminoso `DoneLight` indica cuando el lote ha terminado.
 
 ![La escena de cola contada vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. Cerca del extremo izquierdo, cuatro marcas cian en las esquinas muestran la zona del emisor, con StartButton detrás de la cinta y el sensor óptico EyeIn más a la derecha. Cerca del extremo derecho están el sensor óptico EyeOut, el piloto luminoso DoneLight y un retirador en el extremo final. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene siete elementos. `Remover1` retira toda caja que llega al extremo derecho y no está cableado al PLC; su programa sigue el lote a través de los dos sensores ópticos.
+La estación tiene siete elementos. `Remover1` retira toda caja que llega al final de la cinta y no está cableado al PLC; su programa sigue el lote a través de los dos sensores ópticos.
 
 | Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,6 +1,6 @@
 ## The machine
 
-This station joins two parts into one: a lid arrives on the left belt, a base arrives on the middle belt, and a two-axis pick-and-place unit lifts the lid with a vacuum pad and sets it onto the base. Once the lid is in place, the stop blade on the base belt opens and the finished assembly rides out onto the exit belt to the remover.
+This station joins two parts into one: a lid arrives on `LidBelt`, a base arrives on `BaseBelt`, the next belt in the line, and a two-axis pick-and-place unit lifts the lid with a vacuum pad and sets it onto the base. Once the lid is in place, the stop blade on the base belt opens and the finished assembly rides out onto `ExitBelt` to the remover.
 
 ![The two-axis assembly scene seen from the front. Three belt conveyors stand in a line from left to right: LidBelt with LidEmitter, LidBlade and LidEye on the left; BaseBelt with BaseEmitter, BaseBlade and BaseEye in the middle; and ExitBelt ending at Remover1 on the right. A two-axis pick-and-place frame, Pick1, bridges LidBelt and BaseBelt. StartButton sits behind LidBelt and StackLight1 stands beside ExitBelt. Each part has a label with its name, its kind and its wired signals.](images/machine.en.png)
 

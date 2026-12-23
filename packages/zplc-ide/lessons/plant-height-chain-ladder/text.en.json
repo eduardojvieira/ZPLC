@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting project has no rungs, so no belt moves and no box is sorted. Run the belts after Start, then send each box by its height: straight on, to the right or to the left. Declare whatever else your program needs.",
+      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting project has no rungs, so no belt moves and no box is sorted. Run the belts after Start, then send each box by its height: straight on, to the right (`SideRight`) or to the left (`SideLeft`). Declare whatever else your program needs.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {

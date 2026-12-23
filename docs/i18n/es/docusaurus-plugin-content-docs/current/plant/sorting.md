@@ -67,7 +67,7 @@ Tres sensores dan un número en lugar de un interruptor. Son [señales numérica
 
 ## Piezas desviadoras
 
-Cuatro piezas envían una pieza hacia un lado o a otra línea. En todas **la derecha es +z** en el sistema de la propia pieza.
+Cuatro piezas envían una pieza hacia un lado o a otra línea. En todas **la derecha es +z** en el sistema de la propia pieza: la mano derecha de quien viaja con las piezas, desde cualquier lado que se mire la escena.
 
 | Pieza            | Órdenes                                | Límites y sensores              | Regla                                                                                     |
 | ---------------- | -------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |

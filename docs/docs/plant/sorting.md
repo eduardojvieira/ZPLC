@@ -67,7 +67,7 @@ Three sensors give a number instead of a switch. They are [numeric signals](./nu
 
 ## Diverting parts
 
-Four parts send an item sideways or onto another line. In all of them **right is +z** in the part's own frame.
+Four parts send an item sideways or onto another line. In all of them **right is +z** in the part's own frame: the right hand of someone who rides with the items, whatever the side the scene is seen from.
 
 | Part             | Commands                               | Limits and sensors              | Rule                                                                             |
 | ---------------- | -------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |

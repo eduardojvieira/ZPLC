@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación clasifica cajas por altura y es la primera máquina de su escena en el curso. Cajas de tres alturas llegan una a una por una cinta de entrada. Una cortina de luz junto a la cinta mide cada caja al pasar, y un tope retráctil retiene la caja delante de una mesa giratoria. La mesa gira la caja hacia una de tres cintas de salida, de frente, a la derecha o a la izquierda, y cada cinta termina en un contenedor de su propia clase: baja, media o alta. Las líneas reales dividen un flujo de mercancía en varios de la misma manera, según una propiedad que un sensor puede medir.
+Esta estación clasifica cajas por altura y es la primera máquina de su escena en el curso. Cajas de tres alturas llegan una a una por una cinta de entrada. Una cortina de luz junto a la cinta mide cada caja al pasar, y un tope retráctil retiene la caja delante de una mesa giratoria. La mesa gira la caja hacia una de tres cintas de salida, de frente, a la derecha o a la izquierda, y cada cinta termina en un contenedor de su propia clase: baja, media o alta. Izquierda y derecha son las que usted tendría si viajara sobre `Infeed` con las cajas. Las líneas reales dividen un flujo de mercancía en varios de la misma manera, según una propiedad que un sensor puede medir.
 
 ![La escena de clasificación por altura vista desde arriba en ángulo. Una cinta de entrada va desde la izquierda hasta una mesa giratoria cuadrada en el centro, con la cortina de luz sobre un poste junto a ella, cerca del extremo izquierdo de la cinta. Tres cintas salen de la mesa, una de frente hacia la derecha, otra hacia el observador y otra alejándose de él, y cada una termina en un contenedor. Marcas cian en las esquinas del extremo izquierdo de la cinta de entrada muestran dónde el emisor pone una caja. Cada elemento tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
 
@@ -24,30 +24,30 @@ Las tablas dicen qué es cada elemento en una planta real y qué significa su se
 | `StartButton` | Pulsador             | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                                     |
 | `Beacon`      | Torre de luces       | Una torre de lámparas de colores que muestra a distancia qué hace la máquina.                                                         |
 
-| Variable del PLC | Señal                 | Dirección y tipo                           | Significado                                                                                        |
-| ---------------- | --------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                        |
-| —                | `Source1`             | —                                          | No está cableado al PLC.                                                                           |
-| `ArrayBusy`      | `LightArray1.detect`  | Entrada del PLC · BOOL                     | TRUE mientras algún haz está cortado.                                                              |
-| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0.6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.        |
-| `Hold`           | `Stop1.extend`        | Salida del PLC · BOOL                      | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                                  |
-| `AtBlade`        | `EyeStop.detect`      | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                             |
-| `AtCentre`       | `Table1.atCentre`     | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la línea central.                                               |
-| `AtLeft`         | `Table1.atLeft`       | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la línea izquierda.                                             |
-| `AtRight`        | `Table1.atRight`      | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la línea derecha.                                               |
-| `RunTable`       | `Table1.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la superficie de la plataforma.                                                  |
-| `ToLeft`         | `Table1.toLeft`       | Salida del PLC · BOOL                      | TRUE gira la plataforma hacia la línea izquierda; sin ninguna de las dos órdenes vuelve al centro. |
-| `ToRight`        | `Table1.toRight`      | Salida del PLC · BOOL                      | TRUE gira la plataforma hacia la línea derecha; sin ninguna de las dos órdenes vuelve al centro.   |
-| `OnTable`        | `EyeTable.detect`     | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                             |
-| `RunCentre`      | `OutCentre.run`       | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                        |
-| `RunRight`       | `OutRight.run`        | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                        |
-| `RunLeft`        | `OutLeft.run`         | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                        |
-| —                | `BinShort`            | —                                          | No está cableado al PLC.                                                                           |
-| —                | `BinMedium`           | —                                          | No está cableado al PLC.                                                                           |
-| —                | `BinTall`             | —                                          | No está cableado al PLC.                                                                           |
-| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL                     | TRUE mientras el pulsador se mantiene presionado.                                                  |
-| `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara ámbar.                                                                    |
-| `Done`           | `Beacon.green`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara verde.                                                                    |
+| Variable del PLC | Señal                 | Dirección y tipo                           | Significado                                                                                                                   |
+| ---------------- | --------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                                                   |
+| —                | `Source1`             | —                                          | No está cableado al PLC.                                                                                                      |
+| `ArrayBusy`      | `LightArray1.detect`  | Entrada del PLC · BOOL                     | TRUE mientras algún haz está cortado.                                                                                         |
+| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0.6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.                                   |
+| `Hold`           | `Stop1.extend`        | Salida del PLC · BOOL                      | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                                                             |
+| `AtBlade`        | `EyeStop.detect`      | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                                                        |
+| `AtCentre`       | `Table1.atCentre`     | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta de frente.                                                                                   |
+| `AtLeft`         | `Table1.atLeft`       | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la izquierda del sentido en que llegan las piezas.                                         |
+| `AtRight`        | `Table1.atRight`      | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la derecha del sentido en que llegan las piezas.                                           |
+| `RunTable`       | `Table1.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la superficie de la plataforma.                                                                             |
+| `ToLeft`         | `Table1.toLeft`       | Salida del PLC · BOOL                      | TRUE gira la plataforma a la izquierda del sentido en que llegan las piezas; sin ninguna de las dos órdenes vuelve al centro. |
+| `ToRight`        | `Table1.toRight`      | Salida del PLC · BOOL                      | TRUE gira la plataforma a la derecha del sentido en que llegan las piezas; sin ninguna de las dos órdenes vuelve al centro.   |
+| `OnTable`        | `EyeTable.detect`     | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                                                        |
+| `RunCentre`      | `OutCentre.run`       | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                                                   |
+| `RunRight`       | `OutRight.run`        | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                                                   |
+| `RunLeft`        | `OutLeft.run`         | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                                                   |
+| —                | `BinShort`            | —                                          | No está cableado al PLC.                                                                                                      |
+| —                | `BinMedium`           | —                                          | No está cableado al PLC.                                                                                                      |
+| —                | `BinTall`             | —                                          | No está cableado al PLC.                                                                                                      |
+| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL                     | TRUE mientras el pulsador se mantiene presionado.                                                                             |
+| `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara ámbar.                                                                                               |
+| `Done`           | `Beacon.green`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara verde.                                                                                               |
 
 Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El emisor y los tres contenedores no están cableados: su programa nunca ve una caja si no es a través de los sensores, y solo el escenario cuenta las cajas que llegan a cada contenedor. El escenario suelta siete cajas, una cada 8,5 segundos: una de 20 cm, cinco de 30 cm y una de 40 cm.
 
@@ -117,4 +117,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas y las salidas de la estación y no acciona nada. Usted escribirá el programa de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone en marcha la línea, y las siete cajas deben salir por la cinta de su clase, las bajas por la cinta central, las medias a la derecha y las altas a la izquierda, sin que ninguna caiga. La lámpara verde debe estar encendida al final, a los {{t:77000}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas y las salidas de la estación y no acciona nada. Usted escribirá el programa de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone en marcha la línea, y las siete cajas deben salir por la cinta de su clase, las bajas por `OutCentre`, las medias por `OutRight` y las altas por `OutLeft`, sin que ninguna caiga. La lámpara verde debe estar encendida al final, a los {{t:77000}} ms. Después pulse {{ui:learn.check}}.
