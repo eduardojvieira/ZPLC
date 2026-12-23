@@ -80,7 +80,7 @@ La memoria que un programa puede usar está limitada solo por el perfil del dest
 | `OVERLAPPING_CASE_LABELS` | Dos etiquetas del mismo `CASE` seleccionan el mismo valor. |
 | `INVALID_FOR_COUNTER` | El contador de un bucle `FOR` no es una variable entera declarada. |
 | `JUMP_OUTSIDE_LOOP` | `EXIT` o `CONTINUE` está escrito fuera de un bucle `FOR`, `WHILE` o `REPEAT`. |
-| `UNSUPPORTED_ARGUMENT_TYPE` | A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). |
+| `UNSUPPORTED_ARGUMENT_TYPE` | A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor. |
 | `INVALID_INHERITANCE` | Un bloque de función extiende un bloque que no está declarado, que es `FINAL`, o que lo extiende a él. |
 | `ABSTRACT_INSTANTIATION` | Se declara una instancia de un bloque de función `ABSTRACT`. |
 | `INVALID_OVERRIDE` | Un método se declara `OVERRIDE` sin método base, sobrescribe un método `FINAL`, cambia el tipo de retorno, u oculta un método heredado sin `OVERRIDE`. |
@@ -790,7 +790,7 @@ Se informa en: `src/Main.st` `6:3`. Mensaje: `EXIT outside of loop`
 
 ### UNSUPPORTED_ARGUMENT_TYPE
 
-A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING).
+A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor.
 
 ```text
 PROGRAM Main

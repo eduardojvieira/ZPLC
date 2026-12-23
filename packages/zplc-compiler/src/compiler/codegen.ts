@@ -5138,6 +5138,44 @@ function checkStringSignature(state: CodeGenState, call: FunctionCall): void {
     });
 }
 
+const SHIFT_FUNCTIONS = new Set(['SHL', 'SHR', 'ROL', 'ROR']);
+
+/**
+ * SHL, SHR, ROL and ROR move the bits of an integer or a bit string by an integer count (CMP-014). A REAL, a BOOL or a
+ * text has no such bits, and a count of another type was read as its bit pattern: the result was garbage.
+ */
+function checkShiftOperands(state: CodeGenState, call: FunctionCall): void {
+    const name = call.name.toUpperCase();
+    const [value, count] = call.args.map(argumentValue);
+    if (!SHIFT_FUNCTIONS.has(name) || !value || !count) return;
+    const convert = (type: string, to: string): string =>
+        conversionResultType(`${type}_TO_${to}`) ? `, or convert it first, for example with ${type}_TO_${to}` : '';
+
+    const type = conversionType(state, value);
+    const kind = typeKind(type);
+    const text = parseStringType(type) !== null;
+    if (kind === 'real' || kind === 'bool' || text) {
+        const instead = kind === 'real' ? `To multiply or divide by a power of two use * or /` : `Give it an integer or a bit string`;
+        fail(
+            'UNSUPPORTED_ARGUMENT_TYPE',
+            value,
+            `${name} does not take a value of type ${type} as IN: it moves the bits of an integer or a bit string. ${instead}` +
+                convert(type, kind === 'bool' ? 'WORD' : 'DINT'),
+        );
+    }
+    const countType = conversionType(state, count);
+    const countKind = typeKind(countType);
+    const integer = countKind === 'signed' || countKind === 'unsigned' || countKind === 'bits';
+    if ((countKind !== undefined && !integer) || parseStringType(countType) !== null) {
+        fail(
+            'UNSUPPORTED_ARGUMENT_TYPE',
+            count,
+            `the count N of ${name} must be an integer and this is a value of type ${countType}: give an integer` +
+                convert(countType, 'INT'),
+        );
+    }
+}
+
 function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
     // a method of the block being generated, called by its name (CMP-041)
     const implicit = implicitMethodCall(state, expr);
@@ -5219,6 +5257,7 @@ function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
 
     checkStringSignature(state, expr);
     checkDateUnits(state, expr.name, expr.args.map(argumentValue));
+    checkShiftOperands(state, expr);
 
     emit(state, `    ; ${expr.name}(...)`);
 
