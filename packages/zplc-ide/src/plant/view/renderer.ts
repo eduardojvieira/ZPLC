@@ -1189,6 +1189,11 @@ export function createRenderer(
     else drawShape(view);
   };
 
+  /** The body of a part: its pieces that are there, without its light and the paint on it. */
+  const bodyOf = ({ object, pieces }: PartEntry): THREE_NS.Object3D[] => {
+    const body = [...pieces].filter(([slot, mesh]) => mesh.visible && !LIGHT.test(slot)).map(([, mesh]) => mesh);
+    return body.length > 0 ? body : [object];
+  };
   const placeHighlight = (): void => {
     if (highlight) {
       world.remove(highlight);
@@ -1198,7 +1203,9 @@ export function createRenderer(
     const entry = highlightId ? partEntries.get(highlightId) : undefined;
     if (!entry) return;
     entry.object.updateMatrixWorld(true);
-    highlight = new THREE.Box3Helper(new THREE.Box3().setFromObject(entry.object), palette.outline ?? 0xf59e0b);
+    const box = new THREE.Box3();
+    for (const object of bodyOf(entry)) box.expandByObject(object);
+    highlight = new THREE.Box3Helper(box, palette.outline ?? 0xf59e0b);
     world.add(highlight);
   };
 
@@ -1381,10 +1388,9 @@ export function createRenderer(
       placeCamera();
       camera.updateMatrixWorld();
       entry.object.updateMatrixWorld(true);
-      const solid = [...entry.pieces].filter(([name, mesh]) => mesh.visible && !LIGHT.test(name)).map(([, mesh]) => mesh);
       const [x, y]: [number[], number[]] = [[], []];
       const [box, corner] = [new THREE.Box3(), new THREE.Vector3()];
-      for (const object of solid.length > 0 ? solid : [entry.object]) {
+      for (const object of bodyOf(entry)) {
         box.setFromObject(object);
         for (let i = 0; i < 8; i++) {
           corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
