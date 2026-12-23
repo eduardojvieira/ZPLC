@@ -101,6 +101,23 @@ describe('PL-07 the pieces that stand still are drawn together', () => {
     expect(merged.geometry.boundingBox!.max.x).toBe(3.5);
   });
 
+  it('a merged piece is measured where it is, also after its part has moved under it: the card and the mark of a device read it', () => {
+    const { batches, material, pieces, build, world } = rig();
+    const part = new THREE.Group();
+    part.position.set(10, 0, 0);
+    part.add(pieces[0]!, pieces[1]!);
+    world.add(part);
+    for (const piece of pieces) batches.hold(piece, material, true);
+    build();
+    const middle = () => new THREE.Box3().setFromObject(pieces[1]!).getCenter(new THREE.Vector3()).x;
+    world.updateMatrixWorld(true);
+    expect(middle()).toBeCloseTo(13, 9);
+    part.position.x = 12;
+    pieces[1]!.position.x = 1; // it stands where it stood
+    world.updateMatrixWorld(true);
+    expect(middle()).toBeCloseTo(13, 9);
+  });
+
   it('nothing is merged again while nothing changes, and a piece alone in its material is not merged', () => {
     const { batches, material, pieces, build, drawn } = rig();
     batches.hold(pieces[0]!, material, true);

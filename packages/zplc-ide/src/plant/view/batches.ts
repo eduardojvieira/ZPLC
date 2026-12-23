@@ -111,10 +111,13 @@ export function createBatches(THREE: Three, world: THREE_NS.Object3D): Batches {
   };
   let opened = false;
   const stills = new Map<THREE_NS.Object3D, THREE_NS.Group>();
-  // A piece in it does not move in the world, so its world matrix is right for as long as it stays.
+  // A piece in it does not move in the world, so its own world matrix is right for as long as it stays. The group follows its part, for
+  // whoever measures a piece from its parent (`Box3.setFromObject`).
   const apply = (still: THREE_NS.Group): void => {
     still.visible = opened;
-    still.updateMatrixWorld = opened ? THREE.Group.prototype.updateMatrixWorld : () => undefined;
+    still.updateMatrixWorld = opened
+      ? THREE.Group.prototype.updateMatrixWorld
+      : () => void still.matrixWorld.copy(still.parent!.matrixWorld);
   };
   const park = (mesh: THREE_NS.Mesh): void => {
     const home = mesh.parent;
