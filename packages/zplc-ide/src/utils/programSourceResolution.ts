@@ -48,3 +48,33 @@ export function resolveProgramSource(
 
   return null;
 }
+
+/**
+ * What a build compiles, of the files directly in `src` and in the library folders: the program of every task, found in `src`,
+ * and the Structured Text files that no task runs. The project is one compilation unit (CMP-042): what those declare is seen by
+ * every program, and they are named by their path, which no task uses. `from` is the file each source was read from.
+ */
+export function buildSources<File extends { name: string; path: string; content: string; language: string; library?: string }>(
+  tasks: ReadonlyArray<{ programs: readonly string[] }>,
+  files: readonly File[],
+) {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const inSrc = files.filter((file) => file.library === undefined);
+  const programs = [...new Set(tasks.flatMap((task) => task.programs))].flatMap((name) => {
+    const source = resolveProgramSource(name, inSrc);
+    const from = source?.sourceRef === undefined ? undefined : byPath.get(source.sourceRef);
+    return source && from ? [{ ...source, name, sourceRef: from.path, from }] : [];
+  });
+  const run = new Set(programs.map((source) => source.sourceRef));
+  const rest = files
+    .filter((file) => file.language === 'ST' && !run.has(file.path))
+    .map((from) => ({
+      name: from.path,
+      content: from.content,
+      language: 'ST' as const,
+      sourceRef: from.path,
+      ...(from.library === undefined ? {} : { library: from.library }),
+      from,
+    }));
+  return [...programs, ...rest];
+}
