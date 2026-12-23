@@ -19,10 +19,9 @@
 //                                       a Ladder function box in the editor, into docs/static/img/screens; the manifest records
 //                                       their commit
 //   bun run docs:screenshots -- --site
-//                                       journey 73 in the real application (a display, the built runtime and application), in
-//                                       English and Spanish: the course outline, the Guide, the plant running (a still and the
-//                                       frames of the plant in motion, an animated WebP), the Plant activity, the plant map and the
-//                                       MCP connection; and journey 72 for the board picture. Into docs/static/img/screens,
+//                                       journey 73 in the real application (a display, the built runtime and application), in English and
+//                                       Spanish: the course outline, the Guide, the plant running, the Plant activity, the plant map and
+//                                       the MCP connection; and journey 72 for the board picture. Into docs/static/img/screens,
 //                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
 //   bun run docs:screenshots -- --scenes
 //                                       every shipped scene drawn by the renderer of the application in its development window (a
@@ -30,11 +29,12 @@
 //                                       and a small one of each scene of the gallery of the landing page, from the same frame;
 //                                       the manifest records their commit and the scene pages are written again to show them
 //   bun run docs:screenshots -- --landing
-//                                       the run of the first screen of the site (landing-run.ts), in the real application (a display,
-//                                       the built runtime and application): one run for each theme and language of a copy of the lesson
-//                                       belt-to-sensor in Ladder, stepped scan by scan. The plant in 24 pictures for each theme, the
-//                                       program in 3 for each theme and language, and run.json with the times and the edges of that
-//                                       run, into docs/static/img/landing/run; the manifest records their commit
+//                                       the run of the first screen of the site and of the page of what is new (landing-run.ts), in the
+//                                       real application (a display, the built runtime and application): one run for each theme and
+//                                       language of a copy of the lesson belt-to-sensor in Ladder, stepped scan by scan. The plant as a
+//                                       video and its first picture for each theme (WebM and MP4: this needs ffmpeg, and nothing else here
+//                                       does), the program in 3 pictures for each theme and language, and run.json with the times and the
+//                                       edges of that run, into docs/static/img/landing/run; the manifest records their commit
 //   ZPLC_DOC_SHOTS_OUT=<folder> with --site, --scenes or --landing
 //                                       writes the pictures below that folder and leaves the manifest and the pages alone (a trial run)
 //   bun tools/docs/capture-screenshots.ts --check
@@ -70,15 +70,17 @@ import {
   LANDING_COMMAND,
   LANDING_RUN_FILES,
   LOCALES,
-  plantFile,
+  plantStill,
+  plantVideo,
   programFile,
   RUN_JSON,
   runJson,
   sameRun,
   type Theme,
   THEMES,
+  VIDEOS,
 } from './landing-run';
-import { animateWebp } from './webp';
+import { encode, requireEncoders, videoProblems } from './video';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 export const IMAGE_DIR = 'docs/static/img';
@@ -176,8 +178,6 @@ export const SITE_PICTURES = [
   { shot: 'assistant-mcp', files: ['whats-new/assistant-mcp'], step: 'The MCP connection of Preferences' },
   { shot: 'board', files: ['whats-new/board'], step: 'The Raspberry Pi Pico example built, with Hardware chosen' },
 ] as const;
-/** The plant in motion: the frames journey 73 writes, `plant-in-motion-<locale>-NN.webp`, made into one animated WebP. */
-export const SITE_MOTION = { shot: 'plant-in-motion', file: 'landing/plant-in-motion', frames: 20, frameMs: 150 } as const;
 
 /**
  * The pictures of each shipped scene (SR-18 of spec 014, site-redesign.md): the scene as the renderer of the product draws
@@ -226,10 +226,7 @@ export const LANDING_RUN_DIR = `${IMAGE_DIR}/landing/run`;
 export function captureCommandOf(file: string): string | undefined {
   if (SCENE_PICTURES.some((scene) => scene.file === file)) return SCENES_COMMAND;
   if (LANDING_RUN_FILES.includes(file)) return LANDING_COMMAND;
-  const site = EDITOR_LOCALES.flatMap((locale) => [
-    ...SITE_PICTURES.flatMap(({ files }) => files.map((base) => `${base}-${locale}.png`)),
-    `${SITE_MOTION.file}-${locale}.webp`,
-  ]);
+  const site = EDITOR_LOCALES.flatMap((locale) => SITE_PICTURES.flatMap(({ files }) => files.map((base) => `${base}-${locale}.png`)));
   if (site.includes(file)) return SITE_COMMAND;
   const editor = EDITOR_LANGUAGES.flatMap((language) =>
     EDITOR_LOCALES.flatMap((locale) => EDITOR_THEMES.map((theme) => `editors/${editorFile(language, locale, theme)}`)),
@@ -305,7 +302,7 @@ export interface Manifest {
   worktreeClean: boolean;
   productVersion: string;
   images: ManifestImage[];
-  /** What a command wrote with its pictures: the times of the run of the landing page (run.json). */
+  /** What a command wrote with its pictures: the videos of the run of the landing page and its times (run.json). */
   data?: { file: string; step: string; sha256: string; commit: string }[];
 }
 
@@ -699,9 +696,9 @@ function runJourney(journey: string, env: Record<string, string>, what: string):
 }
 
 /**
- * The pictures of what 2.1 adds (`--site`): journeys 73 and 72 run once per language, the frames of the plant in motion become
- * one animated WebP, and this script hashes every picture into the manifest. ZPLC_DOC_SHOTS_OUT writes them below another
- * folder than docs/static/img and leaves the manifest alone (a trial run of the mode).
+ * The pictures of what 2.1 adds (`--site`): journeys 73 and 72 run once per language and this script hashes every picture into the
+ * manifest. ZPLC_DOC_SHOTS_OUT writes them below another folder than docs/static/img and leaves the manifest alone (a trial run of
+ * the mode). The plant in motion of the page of what is new is the video of `--landing`, of the same scene.
  */
 function captureSite(): void {
   const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
@@ -728,16 +725,6 @@ function captureSite(): void {
         if (!existsSync(taken)) throw new Error(`the journeys took no ${shot}-${locale}.png`);
         for (const base of files) keep(`${base}-${locale}.png`, `${step}, ${language}`, readFileSync(taken));
       }
-      const frames = Array.from({ length: SITE_MOTION.frames }, (_, index) =>
-        join(scratch, `${SITE_MOTION.shot}-${locale}-${String(index).padStart(2, '0')}.webp`),
-      );
-      const missing = frames.filter((frame) => !existsSync(frame));
-      if (missing.length > 0) throw new Error(`the journey took no ${missing.join(', ')}`);
-      const motion = animateWebp(
-        frames.map((frame) => new Uint8Array(readFileSync(frame))),
-        SITE_MOTION.frameMs,
-      );
-      keep(`${SITE_MOTION.file}-${locale}.webp`, `The plant in motion, running the solution of its lesson, ${language}`, motion);
     }
     if (process.env.ZPLC_DOC_SHOTS_OUT) {
       console.log(`docs-screenshots: ${images.length} pictures of the site written to ${out} (the manifest is unchanged)`);
@@ -806,20 +793,19 @@ async function captureLanding(): Promise<void> {
   const trial = process.env.ZPLC_DOC_SHOTS_OUT;
   const out = trial ?? join(ROOT, IMAGE_DIR);
   try {
+    requireEncoders();
     // imported only here: the check of the pages must not need the application
-    const { captureLandingRuns } = await import('./capture-landing-run');
+    const { captureLandingRuns, FRAMES } = await import('./capture-landing-run');
     const run = runJson(sameRun(await captureLandingRuns(scratch)));
     const commit = git(['rev-parse', 'HEAD']);
     const states = ['Start pressed', 'Start released and the belt running', 'EyeFar reached and the belt stopped'];
     const pictures = [
-      ...THEMES.flatMap((theme) =>
-        run.frames.map((ms, frame) => ({
-          from: `${theme}-en`,
-          file: plantFile(theme, frame),
-          size: run.size.plant,
-          step: `The plant of the lesson belt-to-sensor ${ms} ms into the run, ${theme} theme`,
-        })),
-      ),
+      ...THEMES.map((theme) => ({
+        from: `${theme}-en`,
+        file: plantStill(theme),
+        size: run.size.plant,
+        step: `The plant of the lesson belt-to-sensor as Start is pressed, the first frame of its video, ${theme} theme`,
+      })),
       ...THEMES.flatMap((theme) =>
         LOCALES.flatMap((locale) =>
           states.map((state, index) => ({
@@ -839,22 +825,38 @@ async function captureLanding(): Promise<void> {
       return { bytes, image: { file, step, sha256: sha256(bytes), bytes: bytes.length, width, height, commit } };
     });
     const json = new TextEncoder().encode(`${JSON.stringify(run)}\n`);
+    const videos = THEMES.flatMap((theme) =>
+      VIDEOS.map((video) => {
+        const file = plantVideo(theme, video);
+        const made = join(scratch, `${theme}.${video}`);
+        const facts = encode(video, join(scratch, `${theme}-en`, FRAMES), made);
+        const problems = videoProblems(video, theme, facts, run);
+        if (problems.length > 0) throw new Error(`${file} ${problems.join(', and ')}`);
+        console.log(`docs-screenshots: ${file} weighs ${Math.round(facts.bytes / 1000)} KB`);
+        return { file, bytes: readFileSync(made), step: `The plant of the same run, ${facts.frames} frames, ${theme} theme` };
+      }),
+    );
     mkdirSync(join(out, 'landing/run'), { recursive: true });
     for (const { bytes, image } of taken) writeFileSync(join(out, image.file), bytes);
+    for (const { file, bytes } of videos) writeFileSync(join(out, file), bytes);
     writeFileSync(join(out, RUN_JSON), json);
+    const written = `${taken.length} pictures of the run, its videos and run.json written to`;
     if (trial) {
-      console.log(`docs-screenshots: ${taken.length} pictures of the run and run.json written to ${out} (the manifest is unchanged)`);
+      console.log(`docs-screenshots: ${written} ${out} (the manifest is unchanged)`);
       return;
     }
     const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest;
     const other = ({ file }: { file: string }) => !file.startsWith('landing/run/');
     manifest.images = [...manifest.images.filter(other), ...taken.map(({ image }) => image)];
     const step = 'The times and the signals of the run, read from the runtime scan by scan';
-    manifest.data = [...(manifest.data ?? []).filter(other), { file: RUN_JSON, step, sha256: sha256(json), commit }];
+    const data = [...videos, { file: RUN_JSON, step, bytes: json }].map(({ bytes, ...entry }) => ({
+      ...entry,
+      sha256: sha256(bytes),
+      commit,
+    }));
+    manifest.data = [...(manifest.data ?? []).filter(other), ...data];
     writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
-    console.log(
-      `docs-screenshots: ${taken.length} pictures of the run of ${commit.slice(0, 8)} and run.json written to ${LANDING_RUN_DIR}`,
-    );
+    console.log(`docs-screenshots: ${written} ${LANDING_RUN_DIR}, of ${commit.slice(0, 8)}`);
   } catch (error) {
     kept = true;
     console.error(`docs-screenshots: the pictures of the refused run are in ${scratch}`);

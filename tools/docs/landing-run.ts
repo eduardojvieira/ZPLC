@@ -12,17 +12,29 @@ export type Theme = (typeof THEMES)[number];
 const PROJECT = 'packages/zplc-ide/projects/plant_belt_to_sensor_ladder';
 export const SOURCE = { project: PROJECT, program: `${PROJECT}/src/BeltToSensor.ld.json` } as const;
 
-export const LANDING_FRAMES = 24;
+/**
+ * The plant is a video of the simulated time at real speed. The view draws the state after a scan of 10 ms and nothing between two
+ * scans (`setSnapshot` of the plant renderer does not interpolate), so 60 frames a second would come at uneven times of the simulation:
+ * a frame every 2 scans is the smoothest there is.
+ */
+export const FPS = 50;
+export const FRAME_MS = 1000 / FPS;
+/** 3.8 s: the box reaches the sensor about 3 s after the press, and the stopped belt stays a moment in view. */
+export const LANDING_FRAMES = 191;
 /** Start pressed; Start released and running; EyeFar reached and stopped. */
 export const PROGRAM_STATES = 3;
 const DIR = 'landing/run';
 export const RUN_JSON = `${DIR}/run.json`;
-export const plantFile = (theme: Theme, frame: number): string => `${DIR}/plant-${theme}-${String(frame).padStart(2, '0')}.webp`;
+/** The first frame of the plant: what the page shows before the video, and in its place when it does not play. */
+export const plantStill = (theme: Theme): string => `${DIR}/plant-${theme}.webp`;
+export const VIDEOS = ['webm', 'mp4'] as const;
+export type Video = (typeof VIDEOS)[number];
+export const plantVideo = (theme: Theme, video: Video): string => `${DIR}/plant-${theme}.${video}`;
 export const programFile = (theme: Theme, locale: Locale, state: number): string => `${DIR}/program-${theme}-${locale}-${state}.webp`;
 const upTo = (count: number) => Array.from({ length: count }, (_, index) => index);
 /** Everything the command writes, below docs/static/img. */
 export const LANDING_RUN_FILES: readonly string[] = [
-  ...THEMES.flatMap((theme) => upTo(LANDING_FRAMES).map((frame) => plantFile(theme, frame))),
+  ...THEMES.flatMap((theme) => [plantStill(theme), ...VIDEOS.map((video) => plantVideo(theme, video))]),
   ...THEMES.flatMap((theme) => LOCALES.flatMap((locale) => upTo(PROGRAM_STATES).map((state) => programFile(theme, locale, state)))),
   RUN_JSON,
 ];
@@ -74,19 +86,21 @@ export type Size = [width: number, height: number];
 /** What one run gives: the values of the program after every scan, read from the runtime at its own simulated time. */
 export interface RunRecord {
   scans: { atMs: number; values: Values<(typeof VARIABLES)[number]> }[];
-  /** The simulated time of the scan after which each plant picture was taken. */
+  /** The simulated time of the scan after which each frame of the video was taken. */
   frames: number[];
   size: { plant: Size; program: Size };
 }
 
 export interface RunJson {
-  /** ms from the first frame, one per plant picture. */
-  frames: number[];
-  /** For each picture of the program, the index of its frame: `plant-<theme>-<index>` shows the same moment. */
+  /** The frames of the video and how many a second shows: frame `n` is the plant at n * 1000 / fps ms. */
+  frames: number;
+  fps: number;
+  /** For each picture of the program, the time of the frame it was taken with, in ms from the first frame. */
   program: number[];
   /** The intervals in which each signal is TRUE, in ms from the first frame. */
   signals: Record<(typeof SIGNALS)[number], [from: number, to: number][]>;
   size: { plant: Size; program: Size };
+  /** The time of the last frame. */
   end: number;
 }
 
@@ -101,8 +115,8 @@ export function runJson({ scans, frames, size }: RunRecord): RunJson {
   if (frames.length !== LANDING_FRAMES) throw new Error(`the run has ${frames.length} pictures of the plant, not ${LANDING_FRAMES} frames`);
   const zero = frames[0]!;
   const end = frames.at(-1)! - zero;
-  if (frames.some((at, index) => at - zero !== index * (frames[1]! - zero)))
-    throw new Error(`the frames are not evenly spaced in simulated time: ${frames.join(', ')} ms`);
+  if (frames.some((at, index) => at - zero !== index * FRAME_MS))
+    throw new Error(`the video is not at real speed, its frames are not ${FRAME_MS} ms of simulation apart: ${frames.join(', ')} ms`);
   const at = (ms: number) => {
     const scan = scans.find(({ atMs }) => atMs === ms);
     if (!scan) throw new Error(`no scan of the run is at ${ms} ms, where a picture was taken`);
@@ -131,7 +145,7 @@ export function runJson({ scans, frames, size }: RunRecord): RunJson {
       return [name, spans];
     }),
   ) as RunJson['signals'];
-  return { frames: frames.map((ms) => ms - zero), program, signals, size, end };
+  return { frames: frames.length, fps: FPS, program: program.map((frame) => frame * FRAME_MS), signals, size, end };
 }
 
 /**

@@ -3,7 +3,8 @@
 //   a. D differs from C only in:
 //      - pictures under docs/static/img/ (.png, .webp, .jpg, .jpeg) whose bytes really are PNG, WebP or JPEG;
 //      - docs/static/img/manifest.json;
-//      - docs/static/img/landing/run/run.json, the times of the pictures of the landing page, with the hash the manifest records;
+//      - the data of the run of the landing page in docs/static/img/landing/run/, with the hashes the manifest records: its
+//        videos (.webm, .mp4), whose bytes really are WebM or MP4, and run.json, its times;
 //      - text files under docs/ whose every hunk removes only `capture-pending:` marker lines and blank lines, and adds
 //        blank lines and, for each removed marker, at most one line that shows its picture, in one of the forms of
 //        PICTURE_LINES and nothing else on the line.
@@ -21,8 +22,13 @@ import { parseArgs } from 'node:util';
 export const MANIFEST = 'docs/static/img/manifest.json';
 const IMAGE_DIR = 'docs/static/img/';
 const IMAGE = /^docs\/static\/img\/.+\.(png|webp|jpe?g)$/;
-/** What a capture command writes beside its pictures (`data` of the manifest): one file, by its whole path. */
-const DATA = `${IMAGE_DIR}landing/run/run.json`;
+/** What a capture command writes beside its pictures (`data` of the manifest): these files and no other. */
+const DATA = /^docs\/static\/img\/landing\/run\/(run\.json|plant-(light|dark)\.(webm|mp4))$/;
+/** The first bytes of a video, by its extension. */
+const VIDEO_BYTES: Record<string, (bytes: Buffer) => boolean> = {
+  webm: (b) => b.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])),
+  mp4: (b) => b.subarray(4, 8).toString('latin1') === 'ftyp',
+};
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FILE_MODE = '100644';
 /** A blank line: nothing but ASCII spaces and tabs (a no-break space or a byte order mark is content). */
@@ -110,7 +116,7 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
   // `:<old mode> <new mode> <old blob> <new blob> <status>` then the path, NUL separated
   const raw = git(top, 'diff', '--raw', '--no-renames', '--no-abbrev', '-z', c, d).split('\0');
   const changedPictures: string[] = [];
-  let dataSha256: string | undefined;
+  const dataSha256 = new Map<string, string>();
   for (let at = 0; at + 1 < raw.length; at += 2) {
     const [oldMode, newMode, , blob, status] = raw[at]!.slice(1).split(' ') as [string, string, string, string, string];
     const path = raw[at + 1]!;
@@ -127,11 +133,15 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
       continue;
     }
     if (path === MANIFEST && status !== 'D') continue;
-    if (path === DATA && status !== 'D') {
-      changedPictures.push(path.slice(IMAGE_DIR.length));
-      dataSha256 = createHash('sha256')
-        .update(run(top, ['cat-file', 'blob', blob]))
-        .digest('hex');
+    if (DATA.test(path) && status !== 'D') {
+      const bytes = run(top, ['cat-file', 'blob', blob]);
+      const file = path.slice(IMAGE_DIR.length);
+      if (VIDEO_BYTES[path.slice(path.lastIndexOf('.') + 1)]?.(bytes) === false) {
+        problems.push(`${path}: is not a WebM or MP4 video`);
+        continue;
+      }
+      changedPictures.push(file);
+      dataSha256.set(file, createHash('sha256').update(bytes).digest('hex'));
       continue;
     }
     const page = status === 'M' && path.startsWith('docs/');
@@ -162,11 +172,11 @@ export function checkCut(cwd: string, candidate: string, docs: string): CutResul
     if (manifest.productVersion !== version)
       problems.push(`${MANIFEST}: the captures record version ${manifest.productVersion}, the candidate is ${version}`);
     for (const file of changedPictures) {
-      const isData = `${IMAGE_DIR}${file}` === DATA;
-      const image = (isData ? manifest.data : manifest.images)?.find((entry) => entry.file === file);
+      const sha256 = dataSha256.get(file);
+      const image = (sha256 ? manifest.data : manifest.images)?.find((entry) => entry.file === file);
       const from = image?.commit ?? manifest.commit;
       if (!image) problems.push(`${MANIFEST}: ${file} is not listed`);
-      else if (isData && image.sha256 !== dataSha256) problems.push(`${DATA}: differs from what the manifest records`);
+      else if (sha256 && image.sha256 !== sha256) problems.push(`${IMAGE_DIR}${file}: differs from what the manifest records`);
       else if (from !== c) problems.push(`${MANIFEST}: ${file} was captured from ${from}, not from the candidate ${c}`);
     }
   }

@@ -87,6 +87,8 @@ const SIGNATURES: Record<string, (head: Buffer) => boolean> = {
   '.jpeg': (head) => head.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])),
   '.gif': (head) => head.subarray(0, 4).toString('latin1') === 'GIF8',
   '.webp': (head) => head.subarray(0, 4).toString('latin1') === 'RIFF' && head.subarray(8, 12).toString('latin1') === 'WEBP',
+  '.webm': (head) => head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])),
+  '.mp4': (head) => head.subarray(4, 8).toString('latin1') === 'ftyp',
   '.ico': (head) => head.subarray(0, 4).equals(Buffer.from([0, 0, 1, 0])),
   '.svg': (head) => /^\s*(<\?xml|<svg)/.test(head.toString('utf8')),
 };

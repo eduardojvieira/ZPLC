@@ -69,15 +69,15 @@ describe('the copies of the lesson that the pictures show', () => {
   });
 });
 
-/** A run of three scans a frame: Start for the first frame, EyeFar and the stop at scan 60. */
+/** A run of two scans a frame: Start for the first 40 scans, EyeFar and the stop at scan 305, between two frames. */
 const record = (): RunRecord => {
-  const scans = Array.from({ length: (LANDING_FRAMES - 1) * 3 + 1 }, (_, n) => ({
+  const scans = Array.from({ length: (LANDING_FRAMES - 1) * 2 + 1 }, (_, n) => ({
     atMs: 500 + n * 10,
-    values: { Start: n < 3, EyeFar: n >= 60, Running: n < 60, Run: n < 60, Emit: n < 3 },
+    values: { Start: n < 40, EyeFar: n >= 305, Running: n < 305, Run: n < 305, Emit: n < 40 },
   }));
   return {
     scans,
-    frames: Array.from({ length: LANDING_FRAMES }, (_, n) => 500 + n * 30),
+    frames: Array.from({ length: LANDING_FRAMES }, (_, n) => 500 + n * 20),
     size: { plant: [1560, 860], program: [924, 1008] },
   };
 };
@@ -85,21 +85,26 @@ const record = (): RunRecord => {
 describe('run.json', () => {
   it('has the times, the states and the edges of the run, in ms from the first frame', () => {
     expect(runJson(record())).toEqual({
-      frames: Array.from({ length: LANDING_FRAMES }, (_, n) => n * 30),
-      program: [0, 1, 20],
-      signals: { Start: [[0, 30]], EyeFar: [[600, 690]], Run: [[0, 600]] },
+      frames: 191,
+      fps: 50,
+      program: [0, 400, 3060],
+      signals: { Start: [[0, 400]], EyeFar: [[3050, 3800]], Run: [[0, 3050]] },
       size: { plant: [1560, 860], program: [924, 1008] },
-      end: 690,
+      end: 3800,
     });
   });
 
-  it('refuses a run that does not show the three states in order, or whose frames are not evenly spaced', () => {
+  it('refuses a run that does not show the three states in order, or whose video would not be at real speed', () => {
     const never = record();
     for (const scan of never.scans) Object.assign(scan.values, { EyeFar: false, Run: true });
     expect(() => runJson(never)).toThrow('EyeFar');
     const uneven = record();
     uneven.frames[5]! += 10;
-    expect(() => runJson(uneven)).toThrow('evenly');
+    expect(() => runJson(uneven)).toThrow('real speed');
+    // even, and still not real: a frame every 3 scans, shown 50 times a second
+    const fast = record();
+    fast.frames = fast.frames.map((_, n) => 500 + n * 30);
+    expect(() => runJson(fast)).toThrow('real speed');
     const short = record();
     short.frames.pop();
     expect(() => runJson(short)).toThrow(`${LANDING_FRAMES} frames`);
@@ -115,7 +120,7 @@ describe('run.json', () => {
   it('is one file only when every theme and language gave the same run', () => {
     expect(() => sameRun({ 'light-en': record(), 'dark-es': record() })).not.toThrow();
     const late = record();
-    late.scans[60]!.values.EyeFar = false;
+    late.scans[305]!.values.EyeFar = false;
     expect(() => sameRun({ 'light-en': record(), 'dark-es': late })).toThrow('dark-es');
   });
 });
@@ -134,8 +139,8 @@ describe('the picture of the program', () => {
   });
 });
 
-it('lists the 60 pictures and run.json', () => {
-  expect(LANDING_RUN_FILES).toHaveLength(61);
-  for (const file of ['plant-light-00.webp', 'plant-dark-23.webp', 'program-dark-es-2.webp', 'run.json'])
+it('lists the videos and the still of each theme, the pictures of the program and run.json', () => {
+  expect(LANDING_RUN_FILES).toHaveLength(19);
+  for (const file of ['plant-light.webp', 'plant-light.webm', 'plant-dark.mp4', 'program-dark-es-2.webp', 'run.json'])
     expect(LANDING_RUN_FILES).toContain(`landing/run/${file}`);
 });

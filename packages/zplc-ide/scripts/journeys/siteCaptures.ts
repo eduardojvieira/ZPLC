@@ -1,8 +1,8 @@
 // DOC-013, PUB-003: the pictures of the site that show what 2.1 adds, taken by `bun run docs:screenshots -- --site` once per
 // language (ZPLC_DOC_SHOTS_LOCALE, en or es) into the folder ZPLC_DOC_SHOTS names. The journey follows the first lesson of the
 // Structured Text plant path: the course outline, the lesson with its Guide beside the program, the program running the plant
-// in 3D (a still and the frames of the plant in motion), the Plant activity, the plant map and the MCP connection of
-// Preferences. Nothing is flashed, deployed or forced, no board is used and no assistant is asked.
+// in 3D, the Plant activity, the plant map and the MCP connection of Preferences. Nothing is flashed, deployed or forced, no board
+// is used and no assistant is asked.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { learnLessonCatalog } from '../../src/components/learnLesson';
@@ -19,10 +19,6 @@ type Locale = 'en' | 'es';
 const LESSON = LESSON_INDEX.course.paths!.find(({ id }) => id === 'plant-st')!.lessons[0]!;
 const ENTRY = LESSON_INDEX.lessons.find(({ id }) => id === LESSON)!;
 const GUIDE = '[data-sidebar-kind="secondary"]';
-/** The frames of the plant in motion: one every FRAME_MS, the size of the hero of the landing page. */
-export const MOTION_FRAMES = 20;
-export const FRAME_MS = 150;
-const MOTION_SIZE = { width: 1400, height: 624 };
 
 const say = (locale: Locale, key: string) => translate(locale, key as Parameters<typeof translate>[1]);
 
@@ -68,31 +64,6 @@ async function putProgram(app: App, file: string, text: string): Promise<void> {
     },
     45_000,
   );
-}
-
-/** The frames of the plant in motion: still WebP pictures of the 3D view, cut to the shape of the hero and scaled to its size. */
-async function motionFrames(app: App, name: string): Promise<void> {
-  if (!process.env.ZPLC_DOC_SHOTS) return;
-  const box = await app.eval<{ x: number; y: number; width: number; height: number } | null>(
-    `(() => { const r = document.querySelector('[data-plant-canvas]')?.getBoundingClientRect(); ` +
-      `return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; })()`,
-  );
-  assert(box !== null && box.width > 0 && box.height > 0, 'The 3D view of the plant is not on the screen.');
-  const ratio = MOTION_SIZE.width / MOTION_SIZE.height;
-  const width = Math.min(box.width, box.height * ratio);
-  const height = width / ratio;
-  const clip = {
-    x: box.x + (box.width - width) / 2,
-    y: box.y + (box.height - height) / 2,
-    width,
-    height,
-    scale: MOTION_SIZE.width / width,
-  };
-  for (let frame = 0; frame < MOTION_FRAMES; frame++) {
-    const picture = (await app.cdp.command('Page.captureScreenshot', { format: 'webp', quality: 80, clip })) as { data: string };
-    writeFileSync(join(process.env.ZPLC_DOC_SHOTS!, `${name}-${String(frame).padStart(2, '0')}.webp`), Buffer.from(picture.data, 'base64'));
-    await pause(FRAME_MS);
-  }
 }
 
 export const journeysSiteCaptures: Journey[] = [
@@ -161,7 +132,6 @@ export const journeysSiteCaptures: Journey[] = [
       await holdPushButton(app, 'StartButton', 'keyboard');
       await pause(500);
       await take('plant-at-speed');
-      await motionFrames(app, `plant-in-motion-${locale}`);
       await take('plant-3d');
 
       // the Plant activity with the signals of the scene, the plant map, and the MCP connection of Preferences

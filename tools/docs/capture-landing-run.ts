@@ -1,8 +1,9 @@
 // Drives ZPLC for the run of the first screen of the site (landing-run.ts says what it is): once for each theme and language, a
 // temporary copy of the lesson's project is opened in the real application, the simulation is stepped scan by scan on its virtual
 // clock with the Step of the command bar's transport, and between two steps, while the plant and the program stand still, the
-// pictures are taken and the values of the program are read from the runtime. So a picture of the plant, a picture of the program
-// and a time that go together are of the same scan of the same run.
+// pictures are taken and the values of the program are read from the runtime. So a frame of the plant, a picture of the program
+// and a time that go together are of the same scan of the same run, however long the computer takes to draw them: the video that
+// video.ts makes of the frames shows the simulated time at real speed.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -10,12 +11,13 @@ import { button, css, launchApp, startHarness, type App, type Harness } from '..
 import { translate } from '../../packages/zplc-ide/src/i18n/translate';
 import {
   type Box,
+  FRAME_MS,
   type LadderProgram,
   LANDING_FRAMES,
   landingProgram,
   LOCALES,
   type Locale,
-  plantFile,
+  plantStill,
   programFile,
   type RunRecord,
   rungCrop,
@@ -30,10 +32,10 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const PROGRAM = SOURCE.program.slice(SOURCE.project.length + 1);
 
 /**
- * Scans between two pictures and scans that Start is held; a scan of the project is 10 ms. The box reaches the sensor about 3 s after the
- * press, so the last pictures show the belt stopped; runJson refuses the run when they do not.
+ * Scans between two frames and scans that Start is held; a scan of the project is 10 ms. The box reaches the sensor about 3 s after the
+ * press, so the last frames show the belt stopped; runJson refuses the run when they do not.
  */
-const SCANS_PER_FRAME = 16;
+const SCANS_PER_FRAME = FRAME_MS / 10;
 const SCANS_PRESSED = 40;
 /** Two pixels of the picture for each pixel of the interface. */
 const SCALE = 2;
@@ -58,19 +60,24 @@ const page = <T>(app: App, body: string) => app.eval<T>(`(async () => { ${body} 
 
 type Scan = RunRecord['scans'][number];
 
-async function picture(app: App, clip: Box): Promise<Buffer> {
-  const shot = (await app.cdp.command('Page.captureScreenshot', { format: 'webp', quality: 86, clip: { ...clip, scale: 1 } })) as {
-    data: string;
-  };
+/** A picture for the page, or a frame for the video, which loses nothing before it is encoded. */
+type Format = 'webp' | 'png';
+/** The frames of the plant, below the folder of one run, as video.ts reads them. */
+export const FRAMES = 'frames';
+const frameFile = (frame: number) => join(FRAMES, `${String(frame).padStart(3, '0')}.png`);
+
+async function picture(app: App, clip: Box, format: Format): Promise<Buffer> {
+  const quality = format === 'webp' ? { quality: 86 } : { optimizeForSpeed: true };
+  const shot = (await app.cdp.command('Page.captureScreenshot', { format, ...quality, clip: { ...clip, scale: 1 } })) as { data: string };
   return Buffer.from(shot.data, 'base64');
 }
 
 /** The picture once two in a row are the same: the camera has stopped, the last frame is drawn. */
-async function still(app: App, clip: Box): Promise<Buffer> {
-  let last = await picture(app, clip);
+async function still(app: App, clip: Box, format: Format = 'webp'): Promise<Buffer> {
+  let last = await picture(app, clip, format);
   for (let attempt = 0; attempt < 60; attempt++) {
     await page(app, 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true;');
-    const next = await picture(app, clip);
+    const next = await picture(app, clip, format);
     if (next.equals(last)) return next;
     last = next;
   }
@@ -80,7 +87,7 @@ async function still(app: App, clip: Box): Promise<Buffer> {
 const boxOf = (element: string) =>
   `(() => { const r = ${element}.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`;
 
-/** The 3D view, which is the picture (VIEW_STYLE): all of it on the screen, with nothing over it and no label. */
+/** The 3D view, which is the picture (VIEW_STYLE): all of it on the screen, with nothing over it, no label and no pointer on it. */
 async function plantBox(app: App): Promise<Box> {
   const view = `document.querySelector('[data-plant-canvas]')`;
   const box = await app.eval<Box>(boxOf(view));
@@ -88,11 +95,11 @@ async function plantBox(app: App): Promise<Box> {
     `(() => { const r = ${view}.getBoundingClientRect(); const [w, h] = [r.width - 1, r.height - 1]; ` +
       `const points = [[1, 1], [w, 1], [1, h], [w, h], [w / 2, h / 2]]; ` +
       // the view does not take the pointer (VIEW_STYLE), so what is found where it is free is the element around it
-      `return !document.querySelector('[data-plant-part-label]') && ` +
+      `return !document.querySelector('[data-plant-part-label]') && !${view}.matches(':hover') && ` +
       `points.every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y)?.contains(${view})); })()`,
   );
   if (!clear || box.width !== PLANT.width || box.height !== PLANT.height)
-    throw new Error(`the 3D view (${js(box)}) is covered, cut, labelled, or not ${PLANT.width}x${PLANT.height}`);
+    throw new Error(`the 3D view (${js(box)}) is covered, cut, labelled, under the pointer, or not ${PLANT.width}x${PLANT.height}`);
   return box;
 }
 
@@ -235,7 +242,7 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
     await narrowEditor(app);
     await holdSimulation(app);
     await page(app, `return ${module('/src/commands/bus.ts')}.runCommand('view.fitPlantScene');`);
-    // the plant and the program at rest, on the first scans; the pictures start with the press
+    // the plant and the program at rest, on the first scans; the video starts with the press
     await step(app, 5);
     await still(app, await plantBox(app));
 
@@ -243,9 +250,10 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
     const frames: number[] = [];
     const taken = new Set<number>();
     let program: Box | undefined;
+    mkdirSync(join(out, FRAMES), { recursive: true });
     await press(app, true);
     for (let frame = 0; frame < LANDING_FRAMES; frame++) {
-      // the first picture is of the scan in which the program reads the press
+      // the first frame is of the scan in which the program reads the press
       const until = frame * SCANS_PER_FRAME + 1;
       if (scans.length < SCANS_PRESSED && until > SCANS_PRESSED) {
         scans.push(...(await step(app, SCANS_PRESSED - scans.length)));
@@ -254,7 +262,9 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
       scans.push(...(await step(app, until - scans.length)));
       const { atMs, values } = scans.at(-1)!;
       frames.push(atMs);
-      writeFileSync(join(out, plantFile(theme, frame)), await still(app, await plantBox(app)));
+      const plant = await plantBox(app);
+      writeFileSync(join(out, frameFile(frame)), await still(app, plant, 'png'));
+      if (frame === 0) writeFileSync(join(out, plantStill(theme)), await still(app, plant));
 
       const state = stateOf(values);
       if (state === undefined || taken.has(state)) continue;
@@ -280,8 +290,9 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
 }
 
 /**
- * The four runs, their pictures below `out`, by `<theme>-<locale>`. The view of the plant has no words, so a theme has one set of its
- * pictures: the run in the second language must draw every one of them again, byte for byte.
+ * The four runs, their pictures and their frames below `out`, by `<theme>-<locale>`. The view of the plant has no words, so a theme has
+ * one video: the run in the second language must draw every frame of it again, byte for byte. That is also the proof that a recording
+ * depends on the simulation only, and not on the computer or the moment.
  */
 export async function captureLandingRuns(out: string): Promise<Record<string, RunRecord>> {
   const { harness, scratch, stop } = await startHarness();
@@ -298,11 +309,11 @@ export async function captureLandingRuns(out: string): Promise<Record<string, Ru
         rmSync(root, { recursive: true, force: true });
         console.log(`docs-screenshots: the run in ${name} took ${Math.round((Date.now() - started) / 1000)} s`);
       }
-      const different = Array.from({ length: LANDING_FRAMES }, (_, frame) => plantFile(theme, frame)).filter((file) => {
+      const different = Array.from({ length: LANDING_FRAMES }, (_, frame) => frameFile(frame)).filter((file) => {
         const [first, ...others] = LOCALES.map((locale) => readFileSync(join(out, `${theme}-${locale}`, file)));
         return others.some((other) => !other.equals(first!));
       });
-      if (different.length > 0) throw new Error(`one set of pictures cannot serve both languages, these differ: ${different.join(', ')}`);
+      if (different.length > 0) throw new Error(`one video cannot serve both languages, these frames differ: ${different.join(', ')}`);
     }
   } finally {
     await stop();

@@ -192,7 +192,7 @@ describe('the pictures of the recorded screen-reader check are captured ones too
 describe('a capture still to be taken fails the check until it is taken from the candidate (PUB-003, U3-D2)', () => {
   it('names the page and the file of every capture-pending marker, in pages and site sources alike', () => {
     const page = 'docs/docs/release-notes/whats-new.md';
-    const landing = 'docs/src/components/LandingPage/content.js';
+    const landing = 'docs/src/components/LandingPage/recordedRun.js';
     const problems = pendingCaptures([
       {
         page,
@@ -200,12 +200,12 @@ describe('a capture still to be taken fails the check until it is taken from the
           'Intro.\n\n{/* capture-pending: whats-new/guide-en.png (PUB-003) */}\n\n' +
           'More {/* capture-pending: whats-new/outline-en.png (PUB-003) */}',
       },
-      { page: landing, text: 'plantMotion: null, // capture-pending: landing/plant-in-motion-en.webp (PUB-003)' },
+      { page: landing, text: '// capture-pending: landing/run/run.json (SR-17)' },
     ]);
     expect(problems).toEqual([
       { where: page, message: 'capture pending: whats-new/guide-en.png is still to be taken from the candidate' },
       { where: page, message: 'capture pending: whats-new/outline-en.png is still to be taken from the candidate' },
-      { where: landing, message: 'capture pending: landing/plant-in-motion-en.webp is still to be taken from the candidate' },
+      { where: landing, message: 'capture pending: landing/run/run.json is still to be taken from the candidate' },
     ]);
   });
 
@@ -271,9 +271,9 @@ describe('the capture commands', () => {
       for (const mode of ['light', 'dark'] as const)
         expect(captureCommandOf(sceneFile(id, mode))).toBe('bun run docs:screenshots -- --scenes');
     for (const file of LANDING_RUN_FILES) expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --landing');
-    expect(captureCommandOf('landing/run/plant-light-24.webp')).toBeUndefined();
+    expect(captureCommandOf('landing/run/plant-light-00.webp')).toBeUndefined();
     expect(captureCommandOf('plant/scenes/no-such-scene.webp')).toBeUndefined();
-    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png', 'landing/plant-in-motion-es.webp'])
+    for (const file of ['screens/plant-activity-es.png', 'whats-new/board-en.png'])
       expect(captureCommandOf(file)).toBe('bun run docs:screenshots -- --site');
     expect(captureCommandOf('whats-new/plant-colour-separation-en.png')).toBeUndefined();
   });
@@ -328,7 +328,7 @@ describe('the data of the run on the landing page', () => {
   });
 
   it('fails a picture or data of the folder that the manifest does not list', () => {
-    expect(checkManifest(manifest([]), [], read, [path, 'docs/static/img/landing/run/plant-light-00.webp'])).toHaveLength(2);
+    expect(checkManifest(manifest([]), [], read, [path, 'docs/static/img/landing/run/plant-light.webm'])).toHaveLength(2);
   });
 });
 

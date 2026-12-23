@@ -158,6 +158,23 @@ describe('checkCut', () => {
     expect(cut([{}], other)).toEqual([`${other}: not a docs image, the capture manifest or a page that loses its marker`]);
   });
 
+  it('accepts a video of that run only when it is one, as the manifest records it', () => {
+    const cut = (file: string, text: string, listed = true) => {
+      const { cwd, c } = candidate();
+      write(cwd, `docs/static/img/${file}`, text);
+      const data = listed ? [{ file, sha256: createHash('sha256').update(text).digest('hex'), commit: c }] : [];
+      write(cwd, MANIFEST, JSON.stringify({ schemaVersion: 1, commit: c, productVersion: '2.1.0', images: [], data }));
+      return checkCut(cwd, c, commitAll(cwd, 'the video')).problems;
+    };
+    const mp4 = '\0\0\0 ftypisom';
+    expect(cut('landing/run/plant-dark.mp4', mp4)).toEqual([]);
+    expect(cut('landing/run/plant-dark.mp4', mp4, false)).toEqual([`${MANIFEST}: landing/run/plant-dark.mp4 is not listed`]);
+    expect(cut('landing/run/plant-dark.webm', mp4)).toEqual(['docs/static/img/landing/run/plant-dark.webm: is not a WebM or MP4 video']);
+    expect(cut('landing/other.mp4', mp4)).toEqual([
+      'docs/static/img/landing/other.mp4: not a docs image, the capture manifest or a page that loses its marker',
+    ]);
+  });
+
   it('stops when the candidate carries a prerelease version (guard b)', () => {
     const { cwd, c } = candidate('2.1.0-rc.1');
     captures(cwd, c);
