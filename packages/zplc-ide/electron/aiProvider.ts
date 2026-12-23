@@ -27,6 +27,21 @@ export type AiErrorCode =
   | 'AI_RESPONSE_INVALID'
   | 'AI_RESPONSE_LIMIT'
   | 'AI_CONTEXT_REJECTED';
+/** Why ZPLC sent nothing, or could not use an answer: never a word of the request or of the provider (AIX-006). */
+export type AiErrorDetail =
+  | 'secret-text'
+  | 'secret-context'
+  | 'no-program'
+  | 'program'
+  | 'too-large'
+  | 'tool'
+  | 'empty'
+  | 'cut'
+  | 'several'
+  | 'path'
+  | 'change'
+  | 'credential'
+  | 'action';
 export type AiMode = 'ask' | 'plan' | 'edit' | 'debug';
 
 export interface AiProviderConfig {
@@ -201,7 +216,8 @@ function scanJsonObjectEnd(text: string, openIndex: number, budget: number): { e
   }
   return { end: -1, steps };
 }
-type ExtractedAnswer = { kind: 'none' } | { kind: 'invalid' } | { kind: 'structured'; value: Record<string, unknown>; prose: string };
+type ExtractedAnswer =
+  { kind: 'none' } | { kind: 'invalid'; detail?: AiErrorDetail } | { kind: 'structured'; value: Record<string, unknown>; prose: string };
 function remainingProse(text: string, start: number, end: number): string {
   return [text.slice(0, start).trim(), text.slice(end).trim()].filter(Boolean).join('\n').trim();
 }
@@ -239,12 +255,13 @@ function scanBareJsonObjects(
 }
 function extractStructuredAnswer(message: string): ExtractedAnswer {
   const trimmed = message.trim();
-  if (trimmed.length === 0) return { kind: 'invalid' };
+  if (trimmed.length === 0) return { kind: 'invalid', detail: 'empty' };
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     try {
       const parsed = JSON.parse(trimmed) as unknown;
       if (isPlainObject(parsed)) {
-        if (hasForbiddenPayloadKey(parsed) || !isStructuredCandidate(parsed)) return { kind: 'invalid' };
+        if (hasForbiddenPayloadKey(parsed)) return { kind: 'invalid', detail: hasForbiddenToolKey(parsed) ? 'tool' : 'change' };
+        if (!isStructuredCandidate(parsed)) return { kind: 'invalid' };
         return { kind: 'structured', value: parsed, prose: '' };
       }
     } catch {
@@ -279,7 +296,7 @@ function extractStructuredAnswer(message: string): ExtractedAnswer {
     try {
       const parsed = JSON.parse(message.slice(objStart, scanned.end)) as unknown;
       if (isPlainObject(parsed)) {
-        if (hasForbiddenPayloadKey(parsed)) return { kind: 'invalid' };
+        if (hasForbiddenPayloadKey(parsed)) return { kind: 'invalid', detail: hasForbiddenToolKey(parsed) ? 'tool' : 'change' };
         if (isStructuredCandidate(parsed)) fencedCandidates.push({ value: parsed, start: fenceMatch.index, end: closeEnd });
         fenceOpen.lastIndex = closeEnd;
       }
@@ -287,21 +304,29 @@ function extractStructuredAnswer(message: string): ExtractedAnswer {
       /* non-JSON fenced block */
     }
   }
-  if (fencedCandidates.length > 1) return { kind: 'invalid' };
+  if (fencedCandidates.length > 1) return { kind: 'invalid', detail: 'several' };
   if (fencedCandidates.length === 1) {
     const [found] = fencedCandidates;
     const prose = remainingProse(message, found!.start, found!.end);
     const trailing = scanBareJsonObjects(prose);
-    if (trailing.invalid || trailing.candidates.length > 0) return { kind: 'invalid' };
+    if (trailing.invalid || trailing.candidates.length > 0) return { kind: 'invalid', detail: trailing.invalid ? undefined : 'several' };
     return { kind: 'structured', value: found!.value, prose };
   }
   const bare = scanBareJsonObjects(message);
-  if (bare.invalid || bare.candidates.length > 1) return { kind: 'invalid' };
+  if (bare.invalid || bare.candidates.length > 1) return { kind: 'invalid', detail: bare.invalid ? undefined : 'several' };
   if (bare.candidates.length === 1) {
     const [found] = bare.candidates;
     return { kind: 'structured', value: found!.value, prose: remainingProse(message, found!.start, found!.end) };
   }
-  return { kind: 'none' };
+  // an object of the answer that never closes: the model stopped at its limit, and what is there is no explanation
+  return /^(?:`{3,}\w*\s*)?\{\s*"(?:answer|changes|proposals)"/.test(trimmed) ? { kind: 'invalid', detail: 'cut' } : { kind: 'none' };
+}
+/** The draft a reasoning model leaves before its answer is not the answer. */
+const withoutReasoning = (message: string): string => message.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '');
+/** What the person reads when the model sent a change or an action and no words. */
+const NO_WORDS = { en: 'The model gave no explanation.', es: 'El modelo no dio ninguna explicación.' } as const;
+function because(code: 'AI_RESPONSE_INVALID' | 'AI_CONTEXT_REJECTED', detail: AiErrorDetail | undefined) {
+  return { ok: false as const, code, ...(detail ? { detail } : {}) };
 }
 function code(code: AiErrorCode, retryAfter?: number): { ok: false; code: AiErrorCode; retryAfter?: number } {
   return { ok: false, code, ...(retryAfter ? { retryAfter } : {}) };
@@ -381,10 +406,6 @@ function parseStored(value: unknown): Stored | null {
   return Object.hasOwn(value, 'keyCiphertext')
     ? { schemaVersion: 1, enabled: value.enabled, endpoint, model: value.model, keyCiphertext: value.keyCiphertext as string }
     : { schemaVersion: 1, enabled: value.enabled, endpoint, model: value.model };
-}
-function compact(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  return value.trim().length > 0 && Buffer.byteLength(value) <= MAX_ANSWER ? value : null;
 }
 async function boundedBody(response: Response, signal: AbortSignal): Promise<string | null> {
   if (!response.body) return null;
@@ -617,7 +638,6 @@ export function createAiProvider(options: AiProviderOptions) {
       return null;
     }
   }
-  /** Where the proposed files stand: the sha256 of the one each replaces, or that it is new; null when the set cannot be one. */
   async function programEntries(root: string): Promise<Map<string, 'file' | 'link' | 'other'> | null> {
     try {
       if (!(await sourceFolderIsReal(root))) return null;
@@ -630,42 +650,43 @@ export function createAiProvider(options: AiProviderOptions) {
       return null;
     }
   }
+  /** Where the proposed files stand: the sha256 of the one each replaces, or that it is new; a file sent as it is on the disk is left out. */
   async function resolveChanges(
     root: string,
     value: unknown,
-  ): Promise<Array<{ path: string; kind: 'modify' | 'create'; content: string; baselineSha256?: string }> | null> {
-    if (!Array.isArray(value) || value.length < 1 || value.length > CANDIDATE_CHANGE_CAP) return null;
+  ): Promise<Array<{ path: string; kind: 'modify' | 'create'; content: string; baselineSha256?: string }> | AiErrorDetail> {
+    if (!Array.isArray(value) || value.length < 1 || value.length > CANDIDATE_CHANGE_CAP) return 'change';
     // what is on the disk decides modify or create, not the capped list of the summary; a link counts as taken and is never replaced
     const entries = await programEntries(root);
-    if (!entries) return null;
+    if (!entries) return 'path';
     const taken = new Set([...entries.keys()].map(sourceKey));
     const seen = new Set<string>();
     const resolved: Array<{ path: string; kind: 'modify' | 'create'; content: string; baselineSha256?: string }> = [];
     for (const item of value as unknown[]) {
-      if (!exact(item, ['path', 'content'])) return null;
+      // some models add the language, which the path already says; any other field is one nobody would read
+      if (!exact(item, ['path', 'content']) && !(exact(item, ['path', 'content', 'language']) && typeof item.language === 'string'))
+        return 'change';
       const { path, content } = item;
-      if (
-        !isCandidateChangePath(path) ||
-        typeof content !== 'string' ||
-        content.length === 0 ||
-        Buffer.byteLength(content) > MAX_REPLACEMENT
-      )
-        return null;
+      if (!isCandidateChangePath(path)) return 'path';
+      if (typeof content !== 'string' || content.length === 0 || Buffer.byteLength(content) > MAX_REPLACEMENT) return 'change';
       const key = sourceKey(path);
-      if (seen.has(key)) return null;
+      if (seen.has(key)) return 'path';
       seen.add(key);
       if (path === 'zplc.json') {
-        if (!manifestIsAllowed(content)) return null;
+        if (!manifestIsAllowed(content)) return 'credential';
         const before = await readProjectFile(root, path, MAX_MANIFEST);
-        if (before === null || before === content) return null;
+        if (before === null) return 'path';
+        if (before === content) continue;
         resolved.push({ path, kind: 'modify', content, baselineSha256: sha256(before) });
       } else if (entries.has(path)) {
-        if (entries.get(path) !== 'file') return null;
+        if (entries.get(path) !== 'file') return 'path';
         const before = await readProjectFile(root, path, MAX_REPLACE_BASE);
-        if (before === null || before === content) return null;
+        if (before === null) return 'path';
+        if (before === content) continue;
         resolved.push({ path, kind: 'modify', content, baselineSha256: sha256(before) });
       } else {
-        if (taken.has(key) || Buffer.byteLength(content) > MAX_SOURCE_FILE) return null;
+        if (taken.has(key)) return 'path';
+        if (Buffer.byteLength(content) > MAX_SOURCE_FILE) return 'change';
         resolved.push({ path, kind: 'create', content });
       }
     }
@@ -698,7 +719,8 @@ export function createAiProvider(options: AiProviderOptions) {
     async storeKey(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode }> {
       if (!validKey(input)) return code('AI_CONTEXT_REJECTED');
       const current = await stored();
-      if (!current || !vaultState(options.vault).usable) return code('AI_VAULT_UNAVAILABLE');
+      if (!current) return code('AI_UNCONFIGURED');
+      if (!vaultState(options.vault).usable) return code('AI_VAULT_UNAVAILABLE');
       try {
         return (await save({ ...current, keyCiphertext: options.vault.encryptString(input).toString('base64') }))
           ? { ok: true }
@@ -748,15 +770,15 @@ export function createAiProvider(options: AiProviderOptions) {
     },
     async request(root: string, request: AiRequest, gatewaySignal: AbortSignal): Promise<unknown> {
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
+      if (hasKnownSecretPattern(request.prompt)) return because('AI_CONTEXT_REJECTED', 'secret-text');
       if (
-        hasKnownSecretPattern(request.prompt) ||
         request.diagnostics?.some(({ code, path }) => hasKnownSecretPattern(code) || (path !== undefined && hasKnownSecretPattern(path))) ||
         request.trace?.some(({ signal }) => hasKnownSecretPattern(signal)) ||
         hasKnownSecretPattern(
           JSON.stringify([request.diagnostics?.map(({ message }) => message), request.selection, request.failedScenarios, request.facts]),
         )
       )
-        return code('AI_CONTEXT_REJECTED');
+        return because('AI_CONTEXT_REJECTED', 'secret-context');
       const config = await publicConfig();
       const secret = await key();
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
@@ -764,13 +786,13 @@ export function createAiProvider(options: AiProviderOptions) {
       if (!config?.enabled || (!secret && !keyFree))
         return code(vaultState(options.vault).usable ? 'AI_UNCONFIGURED' : 'AI_VAULT_UNAVAILABLE');
       let source: Awaited<ReturnType<typeof readActiveSource>> | undefined;
-      if (request.mode === 'edit' && !request.activeFile) return code('AI_CONTEXT_REJECTED');
+      if (request.mode === 'edit' && !request.activeFile) return because('AI_CONTEXT_REJECTED', 'no-program');
       if (request.activeFile) {
         // a proposal needs its baseline, so edit mode refuses a file it may not send; the other modes simply go without it
         const activeSource = await readActiveSource(root, request.activeFile);
         if (gatewaySignal.aborted) return code('AI_CANCELLED');
         if (activeSource) source = activeSource;
-        else if (request.mode === 'edit') return code('AI_CONTEXT_REJECTED');
+        else if (request.mode === 'edit') return because('AI_CONTEXT_REJECTED', 'program');
       }
       // the project summary and the context are not requirements: they are reduced, in this order, before a request is refused for its size
       const summary = await readProjectSummary(root, true);
@@ -824,7 +846,7 @@ export function createAiProvider(options: AiProviderOptions) {
         shed();
         body = contextBody();
       }
-      if (Buffer.byteLength(body) > MAX_BODY) return code('AI_CONTEXT_REJECTED');
+      if (Buffer.byteLength(body) > MAX_BODY) return because('AI_CONTEXT_REJECTED', 'too-large');
       const controller = new AbortController();
       active = controller;
       activeCancelled = false;
@@ -860,32 +882,32 @@ export function createAiProvider(options: AiProviderOptions) {
         )
           return code('AI_RESPONSE_INVALID');
         const choice = (payload as { choices: unknown[] }).choices[0];
-        if (asksForTool(payload) || typeof choice !== 'object' || choice === null || Array.isArray(choice) || asksForTool(choice))
-          return code('AI_RESPONSE_INVALID');
+        if (typeof choice !== 'object' || choice === null || Array.isArray(choice)) return code('AI_RESPONSE_INVALID');
+        if (asksForTool(payload) || asksForTool(choice)) return because('AI_RESPONSE_INVALID', 'tool');
         const messageObject = (choice as Record<string, unknown>).message;
-        if (typeof messageObject !== 'object' || messageObject === null || Array.isArray(messageObject) || asksForTool(messageObject))
-          return code('AI_RESPONSE_INVALID');
-        const message = extractMessageText((messageObject as Record<string, unknown>).content);
-        if (message === null) return code('AI_RESPONSE_INVALID');
+        if (typeof messageObject !== 'object' || messageObject === null || Array.isArray(messageObject)) return code('AI_RESPONSE_INVALID');
+        if (asksForTool(messageObject)) return because('AI_RESPONSE_INVALID', 'tool');
+        const { content, refusal } = messageObject as Record<string, unknown>;
+        // a model that declines may say so in a field of its own, with no content
+        const text = extractMessageText((content === null || content === undefined) && typeof refusal === 'string' ? refusal : content);
+        if (text === null) return because('AI_RESPONSE_INVALID', content === null || content === undefined ? 'empty' : undefined);
+        const message = withoutReasoning(text);
         const extracted = extractStructuredAnswer(message);
-        if (extracted.kind === 'invalid') return code('AI_RESPONSE_INVALID');
-        let answer: string | null = null;
-        let changes: Awaited<ReturnType<typeof resolveChanges>> | undefined;
-        let withheld: 'edit-mode' | 'solutions-hidden' | undefined;
+        if (extracted.kind === 'invalid') return because('AI_RESPONSE_INVALID', extracted.detail);
+        let answer: string;
+        let changes: Exclude<Awaited<ReturnType<typeof resolveChanges>>, string> | undefined;
+        let withheld: 'edit-mode' | 'solutions-hidden' | 'no-change' | undefined;
         let proposals: AiProposal[] | undefined;
         if (extracted.kind === 'structured') {
           const parsed = extracted.value;
-          if (Object.hasOwn(parsed, 'answer')) {
-            if (typeof parsed.answer !== 'string') return code('AI_RESPONSE_INVALID');
-            answer = compact(parsed.answer);
-            if (answer === null && parsed.answer.trim().length === 0 && extracted.prose.length > 0) answer = compact(extracted.prose);
-          } else if (extracted.prose.length > 0) {
-            answer = compact(extracted.prose);
-          }
+          if (Object.hasOwn(parsed, 'answer') && typeof parsed.answer !== 'string') return code('AI_RESPONSE_INVALID');
+          const more = Object.hasOwn(parsed, 'changes') || Object.hasOwn(parsed, 'proposals');
+          answer = [parsed.answer as string | undefined, extracted.prose].find((words) => words?.trim()) ?? '';
+          if (answer === '' && more) answer = NO_WORDS[request.locale ?? 'en'];
           if (Object.hasOwn(parsed, 'proposals')) {
             // editor actions and display settings from a closed list; a person clicks each one, nothing here runs it
             proposals = parseProposals(parsed.proposals) ?? undefined;
-            if (!proposals) return code('AI_RESPONSE_INVALID');
+            if (!proposals) return because('AI_RESPONSE_INVALID', 'action');
           }
           if (Object.hasOwn(parsed, 'changes')) {
             // a change set is a proposal for the person to review, and only an edit request asks for one: in another mode the
@@ -894,15 +916,18 @@ export function createAiProvider(options: AiProviderOptions) {
             if (lesson?.hidden) withheld = 'solutions-hidden';
             else if (request.mode !== 'edit' || !source) withheld = 'edit-mode';
             else {
-              changes = await resolveChanges(root, parsed.changes);
+              const resolved = await resolveChanges(root, parsed.changes);
               if (gatewaySignal.aborted) return code('AI_CANCELLED');
-              if (!changes) return code('AI_RESPONSE_INVALID');
+              if (typeof resolved === 'string') return because('AI_RESPONSE_INVALID', resolved);
+              if (resolved.length > 0) changes = resolved;
+              else withheld = 'no-change';
             }
           }
         } else {
-          answer = compact(message);
+          answer = message;
         }
-        if (answer === null) return code('AI_RESPONSE_INVALID');
+        if (answer.trim().length === 0) return because('AI_RESPONSE_INVALID', 'empty');
+        if (Buffer.byteLength(answer) > MAX_ANSWER) return code('AI_RESPONSE_LIMIT');
         return {
           ok: true,
           answer,

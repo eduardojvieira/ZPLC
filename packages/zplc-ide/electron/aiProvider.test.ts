@@ -68,11 +68,11 @@ describe('optional AI provider (IDE-030)', () => {
     expect(await provider.storeKey('secret-key')).toEqual({ ok: true });
     expect(await provider.getConfig()).toEqual({ enabled: true, endpoint: 'https://api.example.test/base', model: 'gpt-test' });
     expect(JSON.stringify(await Bun.file(join(directory, 'ai-provider.json')).json())).not.toContain('secret-key');
-    expect(await provider.saveConfig({ enabled: true, endpoint: 'http://example.test', model: 'gpt-test' })).toEqual({
+    expect(await provider.saveConfig({ enabled: true, endpoint: 'http://example.test', model: 'gpt-test' })).toMatchObject({
       ok: false,
       code: 'AI_CONTEXT_REJECTED',
     });
-    expect(await provider.saveConfig({ enabled: true, endpoint: 'https://user@example.test/?key=x', model: 'gpt-test' })).toEqual({
+    expect(await provider.saveConfig({ enabled: true, endpoint: 'https://user@example.test/?key=x', model: 'gpt-test' })).toMatchObject({
       ok: false,
       code: 'AI_CONTEXT_REJECTED',
     });
@@ -93,7 +93,7 @@ describe('optional AI provider (IDE-030)', () => {
     await protectedProvider.saveConfig({ enabled: true, endpoint: 'https://api.example.test', model: 'gpt-test' });
     await protectedProvider.storeKey('secret');
     await writeFile(join(clean, 'workspace', 'src', 'Main.st'), "api_key := 'secret';");
-    expect(await protectedProvider.request(join(clean, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await protectedProvider.request(join(clean, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_CONTEXT_REJECTED',
     });
@@ -123,7 +123,7 @@ describe('optional AI provider (IDE-030)', () => {
       "myApiSecret := 'x';",
     ]) {
       await writeFile(join(directory, 'workspace', 'src', 'Main.st'), source);
-      expect(await provider.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+      expect(await provider.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
         ok: false,
         code: 'AI_CONTEXT_REJECTED',
       });
@@ -165,7 +165,7 @@ describe('optional AI provider (IDE-030)', () => {
           { workspaceId: request.workspaceId, ...candidate },
           new AbortController().signal,
         ),
-      ).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+      ).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
     expect(calls).toBe(0);
   });
 
@@ -193,7 +193,7 @@ describe('optional AI provider (IDE-030)', () => {
           { workspaceId: request.workspaceId, mode: 'debug', prompt: 'Explain this trace', ...debugContext },
           new AbortController().signal,
         ),
-      ).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+      ).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
     expect(calls).toBe(0);
   });
 
@@ -216,7 +216,7 @@ describe('optional AI provider (IDE-030)', () => {
         { ...request, activeFile: { ...request.activeFile, fileId: 'file:src/Other.st' } },
         new AbortController().signal,
       ),
-    ).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+    ).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
     expect(calls).toBe(0);
   });
 
@@ -271,7 +271,7 @@ describe('optional AI provider (IDE-030)', () => {
       return provider;
     };
     const tools = await setup(JSON.stringify({ choices: [{ message: { content: 'x', tool_calls: [{ function: { name: 'deploy' } }] } }] }));
-    expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
     });
@@ -282,7 +282,7 @@ describe('optional AI provider (IDE-030)', () => {
         ],
       }),
     );
-    expect(await invalid.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await invalid.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
     });
@@ -342,7 +342,7 @@ describe('optional AI provider (IDE-030)', () => {
       answer: 'An inert explanation.',
     });
     const malformed = await setup('{');
-    expect(await malformed.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await malformed.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
     });
@@ -351,7 +351,7 @@ describe('optional AI provider (IDE-030)', () => {
         choices: [{ message: { content: JSON.stringify({ answer: 'x', changes: [{ path: 'src/Main.st' }] }) } }],
       }),
     );
-    expect(await malformedEdit.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await malformedEdit.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
     });
@@ -371,7 +371,7 @@ describe('optional AI provider (IDE-030)', () => {
     });
     await provider.saveConfig({ enabled: true, endpoint: 'https://api.example.test', model: 'gpt-test' });
     await provider.storeKey('secret');
-    expect(await provider.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+    expect(await provider.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
       ok: false,
       code: 'AI_CONTEXT_REJECTED',
     });
@@ -396,8 +396,8 @@ describe('optional AI provider (IDE-030)', () => {
     const provider = createAiProvider({ userDataPath: directory, vault: vault() });
     expect(await provider.saveConfig({ enabled: true, endpoint: 'https://api.example.test', model: 'gpt-test' })).toEqual({ ok: true });
     expectOwnerOnly(join(directory, 'ai-provider.json'), 0o600);
-    expect(await provider.storeKey('bad key')).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
-    expect(await provider.storeKey('bad\nkey')).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+    expect(await provider.storeKey('bad key')).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+    expect(await provider.storeKey('bad\nkey')).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
   });
 
   describe('read in every mode, in the five languages (S4)', () => {
@@ -565,7 +565,6 @@ describe('optional AI provider (IDE-030)', () => {
         ['a scenario', [{ path: 'tests/a.scenario.json', content: '{}' }]],
         ['a traversal', [{ path: 'src/../zplc.json', content: '{}' }]],
         ['an empty file', [{ path: 'src/A.st', content: '' }]],
-        ['a file that does not change', [{ path: 'src/Main.st', content: 'PROGRAM Main\nEND_PROGRAM\n' }]],
         ['a manifest that is not JSON', [{ path: 'zplc.json', content: '{' }]],
         ['a manifest that is not an object', [{ path: 'zplc.json', content: '[]' }]],
         [
@@ -579,7 +578,7 @@ describe('optional AI provider (IDE-030)', () => {
       ];
       for (const [label, changes] of cases) {
         const provider = await configured(directory, { answer: 'x', changes });
-        expect(await ask(directory, provider), label).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+        expect(await ask(directory, provider), label).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
       }
     });
 
@@ -588,7 +587,7 @@ describe('optional AI provider (IDE-030)', () => {
       await writeFile(join(directory, 'workspace', 'src', 'Lamp.ld.json'), '{"name":"Lamp"}');
       for (const path of ['src/lamp.ld.json', 'src/MAIN.st']) {
         const provider = await configured(directory, { answer: 'x', changes: [{ path, content: 'PROGRAM A\nEND_PROGRAM\n' }] });
-        expect(await ask(directory, provider), path).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+        expect(await ask(directory, provider), path).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
       }
     });
 
@@ -609,9 +608,9 @@ describe('optional AI provider (IDE-030)', () => {
         changes: [{ path: 'src/Zeta.st', kind: 'modify', baselineSha256: expect.any(String) }],
       });
       const clash = await configured(directory, { answer: 'x', changes: [{ path: 'src/zeta.st', content: 'PROGRAM A\nEND_PROGRAM\n' }] });
-      expect(await ask(directory, clash)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      expect(await ask(directory, clash)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
       const link = await configured(directory, { answer: 'x', changes: [{ path: 'src/Zlink.st', content: 'PROGRAM A\nEND_PROGRAM\n' }] });
-      expect(await ask(directory, link)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      expect(await ask(directory, link)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
       const fresh = await configured(directory, { answer: 'x', changes: [{ path: 'src/Znew.st', content: 'PROGRAM A\nEND_PROGRAM\n' }] });
       expect(await ask(directory, fresh)).toMatchObject({ ok: true, changes: [{ path: 'src/Znew.st', kind: 'create' }] });
     });
@@ -634,7 +633,7 @@ describe('optional AI provider (IDE-030)', () => {
       const plain = await configured(directory, { answer: 'Only words' });
       expect(await ask(directory, plain)).toMatchObject({ ok: true, answer: 'Only words' });
       const old = await configured(directory, { answer: 'x', replacement: { path: 'src/Main.st', content: 'y' } });
-      expect(await ask(directory, old)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      expect(await ask(directory, old)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
     });
   });
 
@@ -695,13 +694,13 @@ describe('optional AI provider (IDE-030)', () => {
         [],
       ]) {
         const provider = await configured(directory, { answer: 'x', proposals: bad });
-        expect(await provider.request(join(directory, 'workspace'), request, new AbortController().signal), JSON.stringify(bad)).toEqual({
-          ok: false,
-          code: 'AI_RESPONSE_INVALID',
-        });
+        expect(
+          await provider.request(join(directory, 'workspace'), request, new AbortController().signal),
+          JSON.stringify(bad),
+        ).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
       }
       const tools = await configured(directory, { answer: 'x', tool_calls: [{ name: 'deploy' }] });
-      expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
+      expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toMatchObject({
         ok: false,
         code: 'AI_RESPONSE_INVALID',
       });
@@ -929,10 +928,7 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       [{ type: 'text', text: 'ok', tool_calls: [{ name: 'deploy' }] }],
       [{ type: 'text', text: 'ok', function_call: { name: 'deploy' } }],
     ]) {
-      expect(await replyWith(badParts), JSON.stringify(badParts)).toEqual({
-        ok: false,
-        code: 'AI_RESPONSE_INVALID',
-      });
+      expect(await replyWith(badParts), JSON.stringify(badParts)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
     }
   });
 
@@ -945,10 +941,7 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       JSON.stringify({ answer: '' }),
       JSON.stringify({ answer: '   \t\n ' }),
     ]) {
-      expect(await replyWith(empty), JSON.stringify(empty)).toEqual({
-        ok: false,
-        code: 'AI_RESPONSE_INVALID',
-      });
+      expect(await replyWith(empty), JSON.stringify(empty)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
     }
   });
 
@@ -964,19 +957,19 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
 
   it('preserves security boundaries for fenced and prose-wrapped JSON payloads', async () => {
     const fencedToolCall = `\`\`\`json\n${JSON.stringify({ answer: 'x', tool_calls: [{ name: 'deploy' }] })}\n\`\`\``;
-    expect(await replyWith(fencedToolCall)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedToolCall)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const proseNestedToolCall = `Sure.\n${JSON.stringify({ answer: 'x', meta: { tool_calls: [{ name: 'flash' }] } })}`;
-    expect(await replyWith(proseNestedToolCall)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(proseNestedToolCall)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const fencedFunctionCall = `\`\`\`json\n${JSON.stringify({ answer: 'x', function_call: { name: 'run' } })}\n\`\`\``;
-    expect(await replyWith(fencedFunctionCall)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedFunctionCall)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const fencedExtraChangeField = `\`\`\`json\n${JSON.stringify({
       answer: 'x',
       changes: [{ path: 'src/Main.st', content: UPDATED_ST, extra: true }],
     })}\n\`\`\``;
-    expect(await replyWith(fencedExtraChangeField)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedExtraChangeField)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     // outside Edit the explanation is shown and the change is not handed on, only that there was one (R4-30)
     const fencedAskChanges = `\`\`\`json\n${JSON.stringify(VALID_EDIT)}\n\`\`\``;
@@ -1001,30 +994,30 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       answer: 'x',
       changes: [{ path: 'src/../zplc.json', content: '{}' }],
     })}\n\`\`\``;
-    expect(await replyWith(fencedTraversal)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedTraversal)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const proseTraversal = `Fixed:\n${JSON.stringify({
       answer: 'x',
       changes: [{ path: '../outside.st', content: UPDATED_ST }],
     })}`;
-    expect(await replyWith(proseTraversal)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(proseTraversal)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const fencedPhysicalProposal = `\`\`\`json\n${JSON.stringify({
       answer: 'x',
       proposals: [{ type: 'deploy' }],
     })}\n\`\`\``;
-    expect(await replyWith(fencedPhysicalProposal)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedPhysicalProposal)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const fencedLegacyReplacement = `\`\`\`json\n${JSON.stringify({
       answer: 'x',
       replacement: { path: 'src/Main.st', content: UPDATED_ST },
     })}\n\`\`\``;
-    expect(await replyWith(fencedLegacyReplacement)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedLegacyReplacement)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const fencedWithTrailingToolCall = `\`\`\`json\n${JSON.stringify(VALID_EDIT)}\n\`\`\`\n${JSON.stringify({
       tool_calls: [{ name: 'deploy' }],
     })}`;
-    expect(await replyWith(fencedWithTrailingToolCall)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await replyWith(fencedWithTrailingToolCall)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
   });
 
   // R-07: an ```st fence is not a json fence; the object inside it is read by the bare-object scan and must stay as strict as the bare form
@@ -1053,8 +1046,8 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
     // the same manifest change without the credential is accepted, so the credential is what refuses it
     expect(await withManifest(stFence(manifest({ name: 'P', version: '1.0.0' })))).toMatchObject({ ok: true });
     const credential = manifest({ name: 'P', network: { wifi: { password: 'hunter2' } } });
-    expect(await withManifest(credential)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
-    expect(await withManifest(stFence(credential))).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await withManifest(credential)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    expect(await withManifest(stFence(credential))).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
     const refused: Array<[string, string]> = [
       ['a top-level replacement', JSON.stringify({ answer: 'x', replacement: { path: 'src/Main.st', content: UPDATED_ST } })],
@@ -1062,8 +1055,8 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       ['an unknown change key', JSON.stringify({ answer: 'x', changes: [{ path: 'src/Main.st', content: UPDATED_ST, extra: true }] })],
     ];
     for (const [label, body] of refused) {
-      expect(await replyWith(body), label).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
-      expect(await replyWith(stFence(body)), `st fence: ${label}`).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      expect(await replyWith(body), label).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      expect(await replyWith(stFence(body)), `st fence: ${label}`).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
     }
 
     const huge = JSON.stringify({ answer: 'x'.repeat(256 * 1024), changes: VALID_EDIT.changes });
@@ -1303,7 +1296,7 @@ describe('the assistant gets the context of the project, the plant and the lesso
       { selection: { startLine: 1, endLine: 1, text: 'api_key := 1;' } },
     ]) {
       const { result, seen } = await ask({}, extra);
-      expect(result).toEqual({ ok: false, code: 'AI_CONTEXT_REJECTED' });
+      expect(result).toMatchObject({ ok: false, code: 'AI_CONTEXT_REJECTED' });
       expect(seen).toBeUndefined();
     }
   });
@@ -1385,6 +1378,80 @@ describe('hide solutions holds for every way into the Assistant (R4-29)', () => 
   });
 });
 
+describe('a request that was not sent, and an answer that cannot be used, say why (AIX-006, AJ-11)', () => {
+  const GOOD = { answer: 'I latch the start.', changes: [{ path: 'src/Main.st', content: 'PROGRAM Main\n(* new *)\nEND_PROGRAM\n' }] };
+  const said = (content: unknown, message: Record<string, unknown> = {}) =>
+    overLocalServer(
+      { choices: [{ message: { content: typeof content === 'string' ? content : JSON.stringify(content), ...message } }] },
+      'edit',
+    );
+  const file = (path: string, more = {}) => ({ answer: 'x', changes: [{ path, content: 'PROGRAM A\nEND_PROGRAM\n', ...more }] });
+
+  it('names the cause of each answer it cannot use, and never repeats a word of it', async () => {
+    const block = `\`\`\`json\n${JSON.stringify(GOOD)}\n\`\`\``;
+    for (const [detail, content] of [
+      ['several', `${block}\n${block}`],
+      ['several', `${JSON.stringify(GOOD)}\n${JSON.stringify(GOOD)}`],
+      ['path', file('Main.st')],
+      ['path', file('../outside.st')],
+      ['change', file('src/A.st', { run: 'sentinel' })],
+      ['change', { answer: 'x', changes: { 'src/A.st': 'sentinel' } }],
+      ['credential', { answer: 'x', changes: [{ path: 'zplc.json', content: '{"network":{"wifi":{"password":"sentinel"}}}' }] }],
+      ['action', { ...GOOD, proposals: [{ type: 'sentinel' }] }],
+      ['tool', { ...GOOD, tool_calls: [{ name: 'sentinel' }] }],
+      ['cut', JSON.stringify(GOOD).slice(0, 60)],
+      ['cut', `\`\`\`json\n${JSON.stringify(GOOD).slice(0, 60)}`],
+      ['empty', '  '],
+      ['empty', '<think>sentinel</think>'],
+    ] as const)
+      expect(await said(content), JSON.stringify(content)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID', detail });
+    expect(await said('x'.repeat(17 * 1024))).toEqual({ ok: false, code: 'AI_RESPONSE_LIMIT' });
+  });
+
+  it('uses the common shapes that only differ in dress', async () => {
+    const change = { ok: true, changes: [{ path: 'src/Main.st', kind: 'modify' }] };
+    const draft = `<think>${JSON.stringify({ answer: 'draft', changes: [] })}</think>\n${JSON.stringify(GOOD)}`;
+    expect(await said(draft)).toMatchObject({ ...change, answer: GOOD.answer });
+    expect(await said({ answer: 'x', changes: [{ ...GOOD.changes[0]!, language: 'ST' }] })).toMatchObject(change);
+    expect(await said({ changes: GOOD.changes })).toMatchObject({ ...change, answer: 'The model gave no explanation.' });
+    expect(await said(null, { content: null, refusal: 'I cannot help with that.' })).toMatchObject({
+      ok: true,
+      answer: 'I cannot help with that.',
+    });
+    // a file sent back as it is on the disk is no change: the words are shown, and the rest of the set stays
+    const same = { path: 'src/Main.st', content: 'PROGRAM Main\nEND_PROGRAM\n' };
+    const nothing = await said({ answer: 'It is right already.', changes: [same] });
+    expect(nothing).toMatchObject({ ok: true, answer: 'It is right already.', withheld: 'no-change' });
+    expect(nothing).not.toHaveProperty('changes');
+    const lamp = file('src/Lamp.st').changes[0]!;
+    expect(((await said({ answer: 'x', changes: [same, lamp] })) as { changes: unknown[] }).changes).toHaveLength(1);
+  });
+
+  it('says why it sent nothing, and sends nothing', async () => {
+    const directory = await fixture();
+    let calls = 0;
+    const provider = createAiProvider({
+      userDataPath: directory,
+      vault: vault(),
+      fetch: async () => {
+        calls += 1;
+        return Response.json({ choices: [{ message: { content: 'ok' } }] });
+      },
+    });
+    expect(await provider.storeKey('secret')).toEqual({ ok: false, code: 'AI_UNCONFIGURED' });
+    await provider.saveConfig({ enabled: true, endpoint: 'http://localhost:1234', model: 'local-model' });
+    const root = join(directory, 'workspace');
+    const send = (extra: object) => provider.request(root, { ...request, ...extra }, new AbortController().signal);
+    const refused = (detail: string) => ({ ok: false, code: 'AI_CONTEXT_REJECTED', detail });
+    expect(await send({ prompt: 'Add a password check to the operator panel' })).toEqual(refused('secret-text'));
+    expect(await send({ selection: { startLine: 1, endLine: 1, text: 'api_key := 1;' } })).toEqual(refused('secret-context'));
+    expect(await send({ activeFile: undefined })).toEqual(refused('no-program'));
+    await writeFile(join(root, 'src', 'Main.st'), "api_key := 'x';");
+    expect(await send({})).toEqual(refused('program'));
+    expect(calls).toBe(0);
+  });
+});
+
 describe('an answer that calls no tool is an answer (R4-28)', () => {
   it('reads the text beside an empty or null list of tool calls, wherever the envelope carries it', async () => {
     for (const none of [[], null]) {
@@ -1415,7 +1482,7 @@ describe('an answer that calls no tool is an answer (R4-28)', () => {
         { choices: [{ message: { content: 'x' } }], tool_calls: some },
         { choices: [{ message: { content: JSON.stringify({ answer: 'x', meta: { tool_calls: some } }) } }] },
       ])
-        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toMatchObject({ ok: false, code: 'AI_RESPONSE_INVALID' });
   });
 });
 
@@ -1517,7 +1584,7 @@ describe('a local model on loopback needs no key (AIX-006, AI-17)', () => {
       code: 'AI_UNCONFIGURED',
     });
     for (const endpoint of ['http://localhost.evil.test', 'http://127.0.0.2', 'http://[::ffff:127.0.0.1]', 'http://example.test'])
-      expect(await provider.saveConfig({ enabled: true, endpoint, model: 'gpt-test' }), endpoint).toEqual({
+      expect(await provider.saveConfig({ enabled: true, endpoint, model: 'gpt-test' }), endpoint).toMatchObject({
         ok: false,
         code: 'AI_CONTEXT_REJECTED',
       });
