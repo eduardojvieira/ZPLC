@@ -412,6 +412,31 @@ describe('PL-10 PL-11 the tank in its plant', () => {
     }
   });
 
+  it('PL-20 nothing of the tank stands before its name in the opening view of either scene', async () => {
+    for (const [id, variant] of [
+      ['tank-level-control', 'numeric'],
+      ['timed-tank', 'digital'],
+    ] as const) {
+      const snapshot = (await sceneCore(id)).snapshot();
+      const eye = cameraPosition(openingView(snapshot, snapshotBounds(snapshot)!, 16 / 9, SCENES[id]!.cameras[0]));
+      const view = plantTank(0.5, flowing(variant, 1, 1));
+      const pieces = inPlant(view, variant).filter((p) => p.visible && !p.slot.startsWith('tag-'));
+      const text = slot(pieces.concat(inPlant(view, variant)), 'tag-front-text');
+      const half = pieceExtent(text)[0];
+      const covered = new Set<string>();
+      for (let k = -8; k <= 8; k++) {
+        const from: Vec3 = [text.at[0] + (k / 8) * half, text.at[1], text.at[2]];
+        const way = [0, 1, 2].map((i) => eye[i]! - view.pose.p[i]! - from[i]!) as [number, number, number];
+        const far = Math.hypot(...way);
+        for (let d = 0.004; d < 0.4; d += 0.002) {
+          const at: Vec3 = [from[0] + (way[0] * d) / far, from[1] + (way[1] * d) / far, from[2] + (way[2] * d) / far];
+          for (const p of pieces) if (inside(p, at, 0)) covered.add(p.slot);
+        }
+      }
+      expect([id, [...covered]]).toEqual([id, []]);
+    }
+  });
+
   it('PL-11 every piece has a size and stands on the floor or over it in the smallest and the largest tank a scene may have', () => {
     for (const size of [
       [0.2, 0.3, 0.2],

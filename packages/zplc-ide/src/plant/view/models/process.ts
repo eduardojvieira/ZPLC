@@ -14,12 +14,14 @@ import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import {
   aboutZ,
+  airHose,
   box,
   cable,
   FACING,
   isClear,
   levellingLeg,
   piece,
+  pluggedCable,
   rod,
   slotted,
   TAG,
@@ -202,7 +204,7 @@ const BEND = 0.035;
  * The header behind the tank: its radius, how far behind the glass it is, how far it runs past the branch, its own bend, its post with
  * the plate under it, and how far in from the ends of the tank's pipes its post and its riser stand.
  */
-const HEADER = { radius: 0.02, back: 0.075, past: 0.05, bend: 0.045, post: 0.03, foot: 0.06, postAt: 0.075, riserAt: 0.03 } as const;
+const HEADER = { radius: 0.02, back: 0.075, past: 0.05, bend: 0.045, post: 0.03, foot: 0.055, postAt: 0.075, riserAt: 0.03 } as const;
 /** The gully in the floor under the outlet: its side, its height, the grate, and how high over the floor the pipe ends. */
 const DRAIN = { side: 0.13, height: 0.008, well: 0.05, bars: 4, gap: 0.08 } as const;
 
@@ -267,8 +269,8 @@ function header(v: Vessel): Piece[] {
     piece('header-riser', rod(radius, inletY - bend - floor, 'y'), [right, (inletY - bend + floor) / 2, z], 'steel'),
     collar('header-floor', [right, floor + 0.004, z], 'y', radius + 0.01),
     piece('header-post', slotted(post, post, under - floor - 0.012, 'y'), [postX(v), (under + floor) / 2, z], 'frame'),
-    piece('header-foot', box([foot, 0.006, foot], 0.001), [postX(v), floor + 0.003, z], 'steel'),
-    piece('header-saddle', box([post, 0.008, post + 0.012], 0.001), [postX(v), under - 0.003, z], 'steel'),
+    piece('header-foot', box([foot, 0.006, foot], 0), [postX(v), floor + 0.003, z], 'steel'),
+    piece('header-saddle', box([post, 0.008, post + 0.012], 0), [postX(v), under - 0.003, z], 'steel'),
   ];
 }
 
@@ -307,7 +309,7 @@ function outletLine(v: Vessel, hasDrain: boolean): Piece[] {
     collar('outlet-ring', [end - BEND, outletY, 0], 'x', TANK.pipe + 0.004),
     piece('outlet-drop', rod(TANK.pipe, drop, 'y'), [end, floor + gap + drop / 2, 0], 'steel'),
     collar('outlet-mouth', [end, floor + gap + 0.004, 0], 'y', TANK.pipe + 0.004),
-    piece('drain-frame', box([side, height, side], 0.002), [end, floor + height / 2, 0], 'steel'),
+    piece('drain-frame', box([side, height, side], 0), [end, floor + height / 2, 0], 'steel'),
     piece('drain-well', rod(well, 0.002, 'y'), [end, floor + height, 0], 'lens'),
     ...Array.from({ length: bars }, (_, k) => {
       const x = (((k + 0.5) / bars) * 2 - 1) * well;
@@ -384,12 +386,12 @@ function valve(id: Line, v: Vessel, state: ValveState): Piece[] {
     ...[-1, 1].map((k) =>
       collar(`${id}-valve-flange-${k}`, [x + (k * (body.length + flange.thick)) / 2, y, 0], 'x', flange.radius, flange.thick),
     ),
-    piece(`${id}-yoke`, box([0.03, 0.016, 0.024], 0.001), [x, y + body.radius + 0.002, 0], 'steel'),
+    piece(`${id}-yoke`, box([0.03, 0.016, 0.024], 0), [x, y + body.radius + 0.002, 0], 'steel'),
     piece(`${id}-actuator`, box(actuator.size, 0.005), [x, middle, 0], 'motor'),
     ...[-1, 1].map((k) =>
       piece(
         `${id}-actuator-cap-${k}`,
-        box([actuator.cap, height + 0.003, depth + 0.004], 0.002),
+        box([actuator.cap, height + 0.003, depth + 0.004], 0),
         [x + (k * (length + actuator.cap)) / 2, middle, 0],
         'collar',
       ),
@@ -407,7 +409,7 @@ function valve(id: Line, v: Vessel, state: ValveState): Piece[] {
     pieces.push(piece(`${id}-solenoid`, box([0.034, 0.03, 0.024], 0.003), [x, middle, front + 0.012], 'collar'));
     if (state.told !== null)
       pieces.push(
-        piece(`${id}-lamp`, box([0.014, 0.01, 0.003], 0.001), [x, middle + 0.008, front + 0.025], state.told > 0 ? 'lamp' : 'lampOff'),
+        piece(`${id}-lamp`, box([0.014, 0.01, 0.003], 0), [x, middle + 0.008, front + 0.025], state.told > 0 ? 'lamp' : 'lampOff'),
       );
   }
   if (state.open !== null) {
@@ -503,7 +505,7 @@ function gauge(view: PartView, v: Vessel): Piece[] {
     piece('gauge-bracket-high', box([0.02, 0.007, back - stay], 0), [x + 0.02, rim + 0.0155, (back + stay) / 2], 'steel'),
     piece(
       'gauge-scale',
-      box([plate.left + plate.right, high - low, plate.thick], 0.001),
+      box([plate.left + plate.right, high - low, plate.thick], 0),
       [x + (plate.right - plate.left) / 2, (low + high) / 2, back],
       'plate',
     ),
@@ -538,7 +540,7 @@ function display(id: string, at: Vec3, kind: typeof TRANSMITTER | typeof METER, 
   const front = at[2] + kind.head[2] / 2;
   const text = typeof value === 'number' ? value.toFixed(decimals) : '';
   return [
-    piece(`${id}-display`, box([width, height, 0.002], 0.0008), [at[0], at[1], front + 0.001], 'plate'),
+    piece(`${id}-display`, box([width, height, 0.002], 0), [at[0], at[1], front + 0.001], 'plate'),
     ...digits(id, text, [at[0] + width / 2 - room, at[1], front + 0.0026], kind.capital),
   ];
 }
@@ -590,7 +592,7 @@ function levelSwitches(view: PartView, context: ModelContext, { r, bottom, body 
     return [
       collar(`level-boss-${id}`, [-r - 0.006, y, 0], 'x', 0.014, 0.018),
       piece(`level-head-${id}`, box([0.046, 0.044, 0.04], 0.004), [-r - 0.036, y, 0], 'motor'),
-      piece(`level-lamp-${id}`, box([0.018, 0.012, 0.004], 0.001), [-r - 0.036, y + 0.008, 0.021], on ? 'lamp' : 'lampOff'),
+      piece(`level-lamp-${id}`, box([0.018, 0.012, 0.004], 0), [-r - 0.036, y + 0.008, 0.021], on ? 'lamp' : 'lampOff'),
       piece(`level-arm-${id}`, rod(0.003, 0.018, 'x'), [pivot - 0.009, y, 0], 'steel'),
       {
         ...piece(`level-float-${id}`, rod(0.009, 0.028, 'x'), [pivot + reach * Math.cos(angle), y + reach * Math.sin(angle), 0], 'collar'),
@@ -600,7 +602,133 @@ function levelSwitches(view: PartView, context: ModelContext, { r, bottom, body 
   });
 }
 
-/** The plate with the name of the tank, on a rail between its two front legs and on one between its two back legs (PL-20). */
+// ---------------------------------------------------------------------------------------------------------------------
+// The cables and the air (PL-10): what is up goes to a junction box on the post of the header, what is down into the floor
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The junction box: its size at most, how high up the post it is, and how far apart its cable glands are. */
+const JUNCTION = { size: [0.09, 0.12, 0.045], up: 0.55, pitch: 0.02, gland: 0.014 } as const;
+
+/** Where the junction box is: its middle, its height, and the last points of a cable that goes into it from above or from below. */
+function junctionOf(v: Vessel) {
+  const [, tallest, depth] = JUNCTION.size;
+  const rise = v.inletY - v.floor;
+  const height = Math.min(tallest, 0.25 * rise);
+  const at: Vec3 = [postX(v), v.floor + JUNCTION.up * rise, headerZ(v) + (HEADER.post + depth) / 2];
+  const into = (x: number, up: 1 | -1): Vec3[] => [0.05, 0.012].map((d): Vec3 => [x, at[1] + up * (height / 2 + d), at[2]]);
+  const top = (gland: number) => at[0] + (gland - 1.5) * JUNCTION.pitch;
+  const under = at[0] + 0.03;
+  return { at, height, top, under, above: (gland: number) => into(top(gland), 1), below: () => into(under, -1) };
+}
+
+/** The junction box on the post, a gland for each cable, and the conduit that takes them all down into the floor. */
+function junctionBox(v: Vessel, glands: readonly number[]): Piece[] {
+  const [width, , depth] = JUNCTION.size;
+  const { at, height, top, under } = junctionOf(v);
+  const gland = (id: string, x: number, up: 1 | -1): Piece =>
+    piece(`junction-gland-${id}`, rod(0.007, JUNCTION.gland, 'y'), [x, at[1] + (up * (height + JUNCTION.gland)) / 2, at[2]], 'collar');
+  const conduit = at[1] - height / 2 - v.floor;
+  return [
+    piece('junction-box', box([width, height, depth], 0.005), at, 'housing'),
+    piece('junction-lid', box([width - 0.012, height - 0.012, 0.004], 0), [at[0], at[1], at[2] + depth / 2 + 0.001], 'plate'),
+    piece('junction-conduit', rod(0.009, conduit, 'y'), [at[0] - 0.02, v.floor + conduit / 2, at[2]], 'steel'),
+    ...glands.map((k) => gland(String(k), top(k), 1)),
+    ...(v.numeric ? [] : [gland('low', under, -1)]),
+  ];
+}
+
+/** A cable or a hose that ends in the floor at (x, z): the sleeve it goes into, and its last points. */
+const sleeve = (id: string, x: number, z: number, floor: number): Piece =>
+  collar(`${id}-sleeve`, [x, floor + 0.0125, z], 'y', 0.009, 0.025);
+const intoFloor = (x: number, z: number, floor: number): Vec3[] => [
+  [x, floor + 0.06, z],
+  [x, floor + 0.02, z],
+];
+
+/** The air of an actuator starts behind it, and its cable under what drives it: where each does, and the fitting of the air. */
+function valveEnds(id: Line, v: Vessel): { cable: Vec3; air: Vec3; port: Piece } {
+  const [x, middle] = [valveX(id, v) + (id === 'inlet' ? 0.02 : -0.02), pipeY(id, v) + VALVE.actuator.at];
+  const half = VALVE.actuator.size[2] / 2;
+  return {
+    cable: [valveX(id, v), middle - (v.numeric ? 0.016 : 0.015), half + (v.numeric ? 0.014 : 0.012)],
+    air: [x, middle, -half - 0.01],
+    port: piece(`${id}-port`, rod(0.006, 0.012, 'z'), [x, middle, -half - 0.005], 'steel'),
+  };
+}
+
+/** The lines of what is up on the tank, to the junction box and the air tap on the post of the header. */
+function upperLines(v: Vessel, context: ModelContext): Piece[] {
+  const { r, inletY, lid } = v;
+  const junction = junctionOf(v);
+  const [x, near] = [valveX('inlet', v), headerZ(v) + 0.045]; // just before the header
+  const { cable: pilot, air, port } = valveEnds('inlet', v);
+  const tap: Vec3 = [postX(v) + HEADER.post / 2 + 0.006, inletY - 0.07, headerZ(v)];
+  const pieces = [
+    ...junctionBox(v, v.numeric ? [1, 2, 3] : [2, 3]),
+    ...pluggedCable('inlet-cable', pilot, '-y', [
+      [x - 0.01, inletY - 0.06, 0.02],
+      [x - 0.035, inletY - 0.15, -0.06],
+      ...junction.above(3),
+    ]),
+    port,
+    airHose('inlet-hose', [air, [air[0], air[1], air[2] - 0.03], [air[0] - 0.015, tap[1] + 0.03, near + 0.02], [tap[0] + 0.025, tap[1] - 0.01, tap[2]], tap]),
+    piece('header-air', rod(0.007, 0.014, 'x'), tap, 'steel'),
+  ];
+  if (!v.numeric) {
+    const head = -r - 0.059;
+    const [low, high] = SWITCHES.map(([, key, fallback]) => v.bottom + setting<number>(context, key, fallback) * v.body) as [number, number];
+    return [
+      ...pieces,
+      ...pluggedCable('level-high-cable', [head, high, 0], '-x', [[head - 0.055, high - 0.02, -0.03], ...junction.above(2)]),
+      ...pluggedCable('level-low-cable', [head, low, 0], '-x', [[head - 0.055, low + 0.01, -0.04], ...junction.below()]),
+    ];
+  }
+  const meterX = -(r + METER_AT);
+  return [
+    ...pieces,
+    ...pluggedCable('inlet-meter-cable', [meterX, inletY + METER.up, -METER.head[2] / 2], '-z', [
+      [meterX, inletY + 0.01, -r + 0.01],
+      [meterX, inletY - 0.09, near + 0.015],
+      ...junction.above(1),
+    ]),
+    ...pluggedCable('transmitter-cable', [0, lid + TRANSMITTER.up, -TRANSMITTER.head[2] / 2], '-z', [
+      [0.3 * x, inletY + 0.06, -r - 0.01],
+      [0.6 * x, inletY + 0.03, near],
+      [x - 0.02, inletY - 0.07, near],
+      ...junction.above(2),
+    ]),
+  ];
+}
+
+/** The lines of what is down on the outlet, into the floor. */
+function lowerLines(v: Vessel): Piece[] {
+  const { r, outletY, floor } = v;
+  const x = valveX('outlet', v);
+  const { cable: pilot, air, port } = valveEnds('outlet', v);
+  const behind = -0.085; // clear of the drain
+  const pieces = [
+    ...pluggedCable('outlet-cable', pilot, '-y', [[x, outletY - 0.03, 0.055], ...intoFloor(x, 0.08, floor)]),
+    sleeve('outlet-cable', x, 0.08, floor),
+    port,
+    airHose('outlet-hose', [air, [air[0], air[1], air[2] - 0.03], [air[0], outletY - 0.02, behind], ...intoFloor(air[0], behind, floor)]),
+    sleeve('outlet-hose', air[0], behind, floor),
+  ];
+  if (!v.numeric) return pieces;
+  const meterX = r + METER_AT;
+  return [
+    ...pieces,
+    ...pluggedCable('outlet-meter-cable', [meterX, outletY + METER.up, -METER.head[2] / 2], '-z', [
+      [meterX, outletY - 0.02, behind],
+      ...intoFloor(meterX, behind, floor),
+    ]),
+    sleeve('outlet-meter-cable', meterX, behind, floor),
+  ];
+}
+
+/**
+ * The plate with the name of the tank, on the front legs and on the back ones, each pair with a rail between (PL-20). The front one is
+ * on the left leg, where the foot of the gauge does not hide it.
+ */
 function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
   const room = bottom - floor;
   const down = Math.min(0.052, 0.5 * room);
@@ -611,7 +739,7 @@ function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
     const out = side === 'front' ? 1 : -1;
     return [
       piece(`brace-${side}`, slotted(0.03, 0.03, 2 * LEG * r - 0.04, 'x'), [0, bottom - down, out * (LEG * r + 0.005)], 'frame'),
-      ...tagPlate(side, view.name, [0, bottom - down, out * (LEG * r + 0.02)], FACING[side], widest),
+      ...tagPlate(side, view.name, [side === 'front' ? -LEG * r - 0.012 : 0, bottom - down, out * (LEG * r + 0.02)], FACING[side], widest),
     ];
   });
 }
@@ -643,6 +771,9 @@ function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[
     ...(v.numeric
       ? [...transmitter(view, v), ...meter('inlet', view, v), ...meter('outlet', view, v)]
       : levelSwitches(view, context, v)),
+    // ponytail: with no room for the header there is no post to take the upper cables to, and they are left out.
+    ...(room.header ? upperLines(v, context) : []),
+    ...lowerLines(v),
     ...namePlates(view, v),
     ...spill(v, view.state.spilling === true),
   ];
