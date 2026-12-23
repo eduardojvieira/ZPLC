@@ -22,6 +22,7 @@ import { studioTransportEs } from './catalog/studioTransport';
 import { studioFlowEs } from './catalog/studioFlow';
 import { studioNoticesEs } from './catalog/studioNotices';
 import { studioStatusEs } from './catalog/studioStatus';
+import { compilerMessageEs } from './catalog/compilerMessage';
 import { editorGesturesEs } from './catalog/editorGestures';
 import { ldEs } from './catalog/ld';
 import { importArchiveEs } from './catalog/importArchive';
@@ -687,6 +688,7 @@ export const es: Record<MessageKey, string> = {
   ...studioFlowEs,
   ...studioNoticesEs,
   ...studioStatusEs,
+  ...compilerMessageEs,
   ...plantEditorEs,
   ...plantEditorLearnerEs,
   ...plantCourseEs,

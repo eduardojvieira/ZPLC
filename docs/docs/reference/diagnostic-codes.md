@@ -66,7 +66,7 @@ The memory a program can use is limited by the target profile only: the board th
 | `INVALID_ARGUMENTS` | The arguments of a call do not fit its declaration: a parameter given twice, a positional argument after a named one, or the wrong number of arguments. |
 | `RECURSIVE_CALL` | A function or function block calls itself, directly or through other calls; the language has no recursion. |
 | `DUPLICATE_DECLARATION` | A name is declared twice in the same scope, or a function, function block, type or global is declared in two files of the project. |
-| `TYPE_MISMATCH` | A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an initial value. |
+| `TYPE_MISMATCH` | A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an initial value. A `DATE` in a sum or a difference, or mixed with a `TIME`, a `TOD` or a `DT`, is one: for the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) for a date with its time, where the difference of two is right up to 49 days. |
 | `NARROWING_NOT_ALLOWED` | A value is stored in a narrower type and the project turns implicit narrowing into an error (`compiler.strictTypes`). |
 | `CONSTANT_OUT_OF_RANGE` | A constant does not fit the type it is stored in or compared with, or an integer literal does not fit 32 bits. |
 | `STRING_TOO_LONG` | A string literal has more characters than the capacity of the variable it initialises or is assigned to. |
@@ -80,7 +80,7 @@ The memory a program can use is limited by the target profile only: the board th
 | `OVERLAPPING_CASE_LABELS` | Two labels of the same `CASE` select the same value. |
 | `INVALID_FOR_COUNTER` | The counter of a `FOR` loop is not a declared integer variable. |
 | `JUMP_OUTSIDE_LOOP` | `EXIT` or `CONTINUE` is written outside a `FOR`, `WHILE` or `REPEAT` loop. |
-| `UNSUPPORTED_ARGUMENT_TYPE` | A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). |
+| `UNSUPPORTED_ARGUMENT_TYPE` | A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first. |
 | `INVALID_INHERITANCE` | A function block extends a block that is not declared, that is `FINAL`, or that extends it back. |
 | `ABSTRACT_INSTANTIATION` | An instance of an `ABSTRACT` function block is declared. |
 | `INVALID_OVERRIDE` | A method is declared `OVERRIDE` with no base method, overrides a `FINAL` method, changes the return type, or hides an inherited method without `OVERRIDE`. |
@@ -553,7 +553,7 @@ Reported at: `src/Main.st` `5:3`. Message: `Symbol 'X' already defined`
 
 ### TYPE_MISMATCH
 
-A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an initial value.
+A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an initial value. A `DATE` in a sum or a difference, or mixed with a `TIME`, a `TOD` or a `DT`, is one: for the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) for a date with its time, where the difference of two is right up to 49 days.
 
 ```text
 PROGRAM Main
@@ -790,7 +790,7 @@ Reported at: `src/Main.st` `6:3`. Message: `EXIT outside of loop`
 
 ### UNSUPPORTED_ARGUMENT_TYPE
 
-A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING).
+A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first.
 
 ```text
 PROGRAM Main

@@ -267,6 +267,7 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-statement-after-return-is-unreachable.expect.json","test":"CMP-008 a statement after RETURN is reported as unreachable and never runs"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-unused-variable-is-reported.expect.json","test":"CMP-008 a variable that is never read nor written is reported at its declaration"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-write-only-variable-is-not-reported-by-default.expect.json","test":"CMP-008 a variable that is read is not reported, however often it is written"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"an output of a FUNCTION that no call can read is reported at its declaration (CMP-008, CMP-035)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"non-IEC spellings (CMP-008, CMP-031)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"the selection of warnings by the compiler.warnings option (CMP-008)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"unreachable statements (CMP-008)"},
@@ -356,6 +357,9 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-not-word.expect.json","test":"CMP-014 NOT on a WORD"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-rol-byte-rotates-within-8-bits.expect.json","test":"CMP-014 ROL on a BYTE rotates within 8 bits"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-ror-word-rotates-within-16-bits.expect.json","test":"CMP-014 ROR on a WORD rotates within 16 bits"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-count-of-64-bits.expect.json","test":"CMP-014 a LINT count shifts and rotates a WORD by its value"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-count-that-is-not-an-integer-is-rejected.expect.json","test":"CMP-014 a shift or rotation count that is not an integer is rejected"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-of-a-real-or-a-bool-is-rejected.expect.json","test":"CMP-014 a shift or a rotation of a REAL, an LREAL or a BOOL is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-shl-byte-keeps-8-bits.expect.json","test":"CMP-014 SHL on a BYTE drops the bits shifted past bit 7"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-shr-and-word-logic-functions.expect.json","test":"CMP-014 SHR, AND_WORD, OR_WORD, XOR_WORD, NOT_WORD and their DWORD forms use the full width"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-015-lword-shifts-and-rotates-use-64-bits.expect.json","test":"CMP-014 SHL, SHR, ROL and ROR on an LWORD work on all 64 bits"}
@@ -420,8 +424,14 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_vm_arith_edges.c","test":"Defined results for the integer and float edge cases of the VM (RT-005, CMP-016)"}
   ],
   "CMP-017": [
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-arithmetic-is-rejected.expect.json","test":"CMP-017 a sum and a difference with a DATE are rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-assign-and-compare.expect.json","test":"CMP-017 DATE is assigned from a literal and compares"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-mixed-with-dt-is-rejected.expect.json","test":"CMP-017 a DATE compared or combined with a DT is rejected"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates-in-fbd.expect.json","test":"CMP-017 the days between two DATE values in FBD, with a block written in Structured Text"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates-in-ld.expect.json","test":"CMP-017 the days between two DATE values in LD, with a block written in Structured Text"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates.expect.json","test":"CMP-017 the days between two DATE values, in the integer form the message of the build gives"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-dt-compare-and-assign.expect.json","test":"CMP-017 DT is assigned from a literal and compares across the 32-bit word boundary"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-next-day-of-a-date.expect.json","test":"CMP-017 the day after a DATE, in the form the message of the build gives"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-arithmetic-above-24-days.expect.json","test":"CMP-017 TIME addition, division and comparison above 24.8 days"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-compare-short.expect.json","test":"CMP-017 TIME comparison of short durations"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-compound-literal.expect.json","test":"CMP-017 TIME compound literal T#1h30m"},
@@ -437,7 +447,10 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-underscores-and-all-units.expect.json","test":"CMP-017 a TIME literal with underscores between its components"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-tod-compare-and-subtract-time.expect.json","test":"CMP-017 TOD compares and subtracts a TIME"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-tod-plus-time.expect.json","test":"CMP-017 TOD plus TIME"},
-    {"kind":"conformance","ref":"conformance/cmp/cmp-017-ton-with-a-30-day-preset-is-not-done.expect.json","test":"CMP-017 a TON with a 30 day preset is not done after 20 ms"}
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-ton-with-a-30-day-preset-is-not-done.expect.json","test":"CMP-017 a TON with a 30 day preset is not done after 20 ms"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE does not mix with another time type (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE where another time type is expected (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"the arithmetic of a DATE is refused (CMP-017)"}
   ],
   "CMP-018": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-018-argument-does-not-fit.expect.json","test":"CMP-018 a constant argument that does not fit its parameter type is rejected"},
@@ -574,6 +587,7 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-function-local-initial-value.expect.json","test":"CMP-025 function local holds its declared initial value"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-global-initial-value.expect.json","test":"CMP-025 VAR_GLOBAL holds its declared initial value"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-global-structure-and-array-initial-values.expect.json","test":"CMP-025 a global structure and a global array hold their declared values"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-025-il-text-and-negative-initial-values.expect.json","test":"CMP-025 Instruction List variables take a text and a negative number as initial values"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-initial-value-is-written-once.expect.json","test":"CMP-025 an initial value is written at the first scan only"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-initial-values-of-each-type.expect.json","test":"CMP-025 BOOL, REAL, DINT and TIME variables hold their declared values"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-lifo-default-size-is-eight.expect.json","test":"CMP-025 a LIFO called without SIZE holds its documented default of eight items"},
@@ -702,6 +716,7 @@
   "CMP-035": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-call-statement-runs-the-function.expect.json","test":"CMP-035 a function called as a statement runs, and its result is discarded"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-function-call-as-statement.expect.json","test":"CMP-035 a function call used as a statement"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-035-function-output-is-reported.expect.json","test":"CMP-035 a VAR_OUTPUT of a FUNCTION builds with the warning FUNCTION_OUTPUT_NOT_READABLE and the result is right"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-missing-argument.expect.json","test":"CMP-035 a call with a missing required argument is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-named-arguments-any-order.expect.json","test":"CMP-035 named arguments bind by name"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-parameter-given-twice-is-rejected.expect.json","test":"CMP-035 a parameter bound by position and by name is rejected"},
@@ -712,7 +727,8 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-recursive-call.expect.json","test":"CMP-035 a recursive function is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-too-many-arguments-is-rejected.expect.json","test":"CMP-035 a call with one argument too many is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-unknown-argument-name.expect.json","test":"CMP-035 a call with an unknown argument name is rejected"},
-    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/calls.test.ts","test":"function calls (CMP-035)"}
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/calls.test.ts","test":"function calls (CMP-035)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"an output of a FUNCTION that no call can read is reported at its declaration (CMP-008, CMP-035)"}
   ],
   "CMP-036": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-036-return-in-a-program-ends-its-scan.expect.json","test":"CMP-036 RETURN in a program ends the scan of that program"},
