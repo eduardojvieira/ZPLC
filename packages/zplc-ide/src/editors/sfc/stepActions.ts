@@ -8,6 +8,8 @@ import { transpileSFCToST } from '../../transpiler/sfcToST';
 
 /** The time a qualifier starts with when it needs one: the person changes it. */
 export const FIRST_TIME = 'T#1s';
+/** The time as the build reads it: a person who writes 2s means T#2s. */
+export const timeText = (typed: string): string => typed.trim().replace(/^(?=[\d.])/, 'T#');
 export const isTimed = (qualifier: string): boolean => qualifier === 'L' || qualifier === 'D';
 
 const withStep = (model: SFCModel, stepId: string, change: (actions: StepAction[]) => StepAction[]): SFCModel => ({

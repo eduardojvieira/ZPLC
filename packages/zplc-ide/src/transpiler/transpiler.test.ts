@@ -1571,6 +1571,10 @@ describe('SFC scan semantics (LNG-024, LNG-025, LNG-002)', () => {
     expect(rejected(withAction({ qualifier: 'D', time: 'soon' }))).toEqual([
       expect.stringContaining("Step 'a' D action qualifier has an invalid time"),
     ]);
+    // without its prefix the program would hold `2s`, which the compiler refuses far from the step
+    expect(rejected(withAction({ qualifier: 'L', time: '2s' }))).toEqual([
+      "Step 'a' L action qualifier has an invalid time: 2s is written T#2s",
+    ]);
     expect(rejected(withAction({ qualifier: 'P', time: 'T#1s' }))).toEqual(["Step 'a' P action qualifier does not support time"]);
   });
 

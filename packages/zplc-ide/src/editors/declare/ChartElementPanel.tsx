@@ -21,8 +21,10 @@ import {
   removeStepAction,
   setPriority,
   stepsRunning,
+  timeText,
 } from '../sfc/stepActions';
 import { CommitField } from './CommitField';
+import { Refusal } from './Refusal';
 
 interface PanelProps {
   model: SFCModel;
@@ -41,7 +43,7 @@ function TransitionPanel({ model, transition, readOnly, onChange }: PanelProps &
   const { t } = useT();
   const [refusal, setRefusal] = useState<string | null>(null);
   return (
-    <div className="max-w-md">
+    <div className="max-w-md min-h-0 overflow-auto">
       <CommitField
         label={t('declare.priority')}
         hint={t('declare.priority.hint')}
@@ -62,11 +64,7 @@ function TransitionPanel({ model, transition, readOnly, onChange }: PanelProps &
           return typed === '' ? '' : String(Number(typed));
         }}
       />
-      {refusal && (
-        <p role="alert" className="py-1 text-xs text-[var(--color-accent-red)]">
-          {refusal}
-        </p>
-      )}
+      <Refusal text={refusal ?? undefined} />
     </div>
   );
 }
@@ -94,14 +92,15 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   const actionName = (name: string) => findAction(model, name)?.name ?? name;
 
   /** Makes the change when the build accepts it, and says why when it does not. */
-  const change = (next: SFCModel, said?: string): boolean => {
+  const change = (next: SFCModel, said?: string, refused = t('declare.action.refused')): boolean => {
     const problem = chartProblem(model, next);
     if (problem !== undefined) {
-      setRefusal(`${t('declare.action.refused')} ${t('declare.refused.said', { reason: problem })}`);
+      setRefusal(`${refused} ${t('declare.refused.said', { reason: problem })}`);
       return false;
     }
     setRefusal(null);
-    onChange(next);
+    // the same text written in another way, such as 1s for T#1s, is not a step of the history
+    if (JSON.stringify(next) !== JSON.stringify(model)) onChange(next);
     if (said) announce(said);
     return true;
   };
@@ -123,170 +122,176 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   };
 
   return (
-    <div ref={root} className="flex flex-wrap gap-4" data-step-actions>
-      <div className="min-w-[380px] flex-1">
-        {refs.length === 0 && <p className="px-1 py-2 text-xs text-[var(--text-secondary)]">{t('declare.actions.empty')}</p>}
-        <ul aria-label={t('declare.actions')} className="space-y-1">
-          {refs.map((ref, index) => {
-            const name = actionName(ref.actionName);
-            const label = (control: Parameters<typeof t>[0]) => t('declare.action.ofRow', { control: t(control), name });
-            return (
-              <li
-                key={index}
-                data-chosen={index === at || undefined}
-                onFocus={() => setChosen(index)}
-                onClick={() => setChosen(index)}
-                className={cx(
-                  'flex flex-wrap items-center gap-1 rounded border px-1 py-1',
-                  index === at ? 'border-[var(--color-accent-blue)]' : 'border-[var(--border-color)]',
-                )}
-              >
-                <Select
-                  aria-label={label('declare.action.qualifier')}
-                  value={ref.qualifier}
-                  disabled={readOnly}
-                  data-applied=""
-                  data-declare-field={`action:${index}:qualifier`}
-                  className="w-56"
-                  onChange={(event) =>
-                    change(changeStepAction(model, step.id, index, { qualifier: event.target.value as ActionQualifier }))
-                  }
+    <>
+      <div ref={root} className="flex min-h-0 flex-wrap gap-4 overflow-auto" data-step-actions>
+        <div className="min-w-[380px] flex-1">
+          {refs.length === 0 && <p className="px-1 py-2 text-xs text-[var(--text-secondary)]">{t('declare.actions.empty')}</p>}
+          <ul aria-label={t('declare.actions')} className="space-y-1">
+            {refs.map((ref, index) => {
+              const name = actionName(ref.actionName);
+              const label = (control: Parameters<typeof t>[0]) => t('declare.action.ofRow', { control: t(control), name });
+              return (
+                <li
+                  key={index}
+                  data-chosen={index === at || undefined}
+                  onFocus={() => setChosen(index)}
+                  onClick={() => setChosen(index)}
+                  className={cx(
+                    'flex flex-wrap items-center gap-1 rounded border px-1 py-1',
+                    index === at ? 'border-[var(--color-accent-blue)]' : 'border-[var(--border-color)]',
+                  )}
                 >
-                  {SFC_QUALIFIERS.map((qualifier) => (
-                    <option key={qualifier} value={qualifier}>
-                      {t(QUALIFIER_LABEL[qualifier])}
-                    </option>
-                  ))}
-                </Select>
-                {isTimed(ref.qualifier) && (
-                  <CommitField
-                    aria-label={label('declare.action.time')}
-                    value={ref.time ?? ''}
-                    readOnly={readOnly}
-                    className="w-20 font-mono"
-                    field={`action:${index}:time`}
-                    onRevert={() => setRefusal(null)}
-                    onCommit={(text) => (change(changeStepAction(model, step.id, index, { time: text.trim() })) ? text.trim() : undefined)}
-                  />
-                )}
-                <Select
-                  aria-label={label('declare.action.action')}
-                  value={name}
-                  disabled={readOnly}
-                  data-applied=""
-                  className="min-w-0 flex-1 font-mono"
-                  onChange={(event) => change(changeStepAction(model, step.id, index, { actionName: event.target.value }))}
-                >
-                  {!actions.some((other) => other.name === name) && <option value={name}>{name}</option>}
-                  {actions.map((other) => (
-                    <option key={other.id} value={other.name}>
-                      {other.name}
-                    </option>
-                  ))}
-                </Select>
-                {!readOnly && (
-                  <>
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      label={label('declare.action.up')}
-                      icon={<ArrowUp size={14} aria-hidden="true" />}
-                      disabled={index === 0}
-                      data-declare-field={`action:${index}:up`}
-                      onClick={() => move(index, -1)}
-                    />
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      label={label('declare.action.down')}
-                      icon={<ArrowDown size={14} aria-hidden="true" />}
-                      disabled={index === refs.length - 1}
-                      data-declare-field={`action:${index}:down`}
-                      onClick={() => move(index, 1)}
-                    />
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      label={label('declare.action.remove')}
-                      icon={<X size={14} aria-hidden="true" />}
-                      onClick={() => {
-                        setRefusal(null);
-                        wanted.current = 'action:add';
-                        onChange(removeStepAction(model, step.id, index));
-                        announce(t('declare.done.actionRemoved', { name }));
+                  <Select
+                    aria-label={label('declare.action.qualifier')}
+                    value={ref.qualifier}
+                    disabled={readOnly}
+                    data-applied=""
+                    data-declare-field={`action:${index}:qualifier`}
+                    className="w-56"
+                    onChange={(event) =>
+                      change(changeStepAction(model, step.id, index, { qualifier: event.target.value as ActionQualifier }))
+                    }
+                  >
+                    {SFC_QUALIFIERS.map((qualifier) => (
+                      <option key={qualifier} value={qualifier}>
+                        {t(QUALIFIER_LABEL[qualifier])}
+                      </option>
+                    ))}
+                  </Select>
+                  {isTimed(ref.qualifier) && (
+                    <CommitField
+                      aria-label={label('declare.action.time')}
+                      value={ref.time ?? ''}
+                      readOnly={readOnly}
+                      className="w-20 font-mono"
+                      field={`action:${index}:time`}
+                      onRevert={() => setRefusal(null)}
+                      onCommit={(text) => {
+                        const time = timeText(text);
+                        const refused = t('declare.action.timeRefused', { value: text.trim() });
+                        return change(changeStepAction(model, step.id, index, { time }), undefined, refused) ? time : undefined;
                       }}
                     />
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {!readOnly && (
-          <div className="mt-1" data-declare-field="action:add">
-            {actions.length === 0 ? (
-              <Button size="sm" onClick={() => add()}>
-                <Plus size={14} aria-hidden="true" />
-                {t('declare.action.add')}
-              </Button>
-            ) : (
-              <MenuButton
-                size="sm"
-                label={t('declare.action.add')}
-                items={[
-                  { id: 'new', label: t('declare.action.new'), onSelect: () => add() },
-                  ...actions.map((other, index) => ({
-                    id: `action:${other.id}`,
-                    label: other.name,
-                    separatorBefore: index === 0,
-                    onSelect: () => add(other.name),
-                  })),
-                ]}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t('declare.action.add')}
-              </MenuButton>
+                  )}
+                  <Select
+                    aria-label={label('declare.action.action')}
+                    value={name}
+                    disabled={readOnly}
+                    data-applied=""
+                    className="min-w-0 flex-1 font-mono"
+                    onChange={(event) => change(changeStepAction(model, step.id, index, { actionName: event.target.value }))}
+                  >
+                    {!actions.some((other) => other.name === name) && <option value={name}>{name}</option>}
+                    {actions.map((other) => (
+                      <option key={other.id} value={other.name}>
+                        {other.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {!readOnly && (
+                    <>
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        label={label('declare.action.up')}
+                        icon={<ArrowUp size={14} aria-hidden="true" />}
+                        disabled={index === 0}
+                        data-declare-field={`action:${index}:up`}
+                        onClick={() => move(index, -1)}
+                      />
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        label={label('declare.action.down')}
+                        icon={<ArrowDown size={14} aria-hidden="true" />}
+                        disabled={index === refs.length - 1}
+                        data-declare-field={`action:${index}:down`}
+                        onClick={() => move(index, 1)}
+                      />
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        label={label('declare.action.remove')}
+                        icon={<X size={14} aria-hidden="true" />}
+                        onClick={() => {
+                          setRefusal(null);
+                          wanted.current = 'action:add';
+                          onChange(removeStepAction(model, step.id, index));
+                          announce(t('declare.done.actionRemoved', { name }));
+                        }}
+                      />
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {!readOnly && (
+            <div className="mt-1" data-declare-field="action:add">
+              {actions.length === 0 ? (
+                <Button size="sm" onClick={() => add()}>
+                  <Plus size={14} aria-hidden="true" />
+                  {t('declare.action.add')}
+                </Button>
+              ) : (
+                <MenuButton
+                  size="sm"
+                  label={t('declare.action.add')}
+                  items={[
+                    { id: 'new', label: t('declare.action.new'), onSelect: () => add() },
+                    ...actions.map((other, index) => ({
+                      id: `action:${other.id}`,
+                      label: other.name,
+                      separatorBefore: index === 0,
+                      onSelect: () => add(other.name),
+                    })),
+                  ]}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  {t('declare.action.add')}
+                </MenuButton>
+              )}
+            </div>
+          )}
+        </div>
+        {action && (
+          <div key={action.id} className="min-w-[260px] flex-1 space-y-1">
+            <CommitField
+              label={t('declare.action.name')}
+              value={action.name}
+              readOnly={readOnly}
+              className="w-full font-mono"
+              field="action:name"
+              onRevert={() => setRefusal(null)}
+              onCommit={(text) => (change(changeAction(model, action.id, { name: text.trim() })) ? text.trim() : undefined)}
+            />
+            <CommitField
+              area
+              label={t('declare.action.body')}
+              value={action.body}
+              readOnly={readOnly}
+              className="w-full font-mono"
+              field="action:body"
+              placeholder={t('declare.action.bodyExample')}
+              onCommit={(text) => {
+                onChange(changeAction(model, action.id, { body: text }));
+                return text;
+              }}
+            />
+            {bodyProblem && action.body.trim() !== '' && (
+              <p role="alert" className="text-xs text-[var(--color-accent-red)]">
+                {t('declare.refused.said', { reason: bodyProblem })}
+              </p>
             )}
+            {others > 0 && <p className="text-xs text-[var(--text-secondary)]">{tn('declare.action.shared', others)}</p>}
           </div>
         )}
-        {refusal && (
-          <p role="alert" className="px-1 py-1 text-xs text-[var(--color-accent-red)]">
-            {refusal}
-          </p>
-        )}
       </div>
-      {action && (
-        <div key={action.id} className="min-w-[260px] flex-1 space-y-1">
-          <CommitField
-            label={t('declare.action.name')}
-            value={action.name}
-            readOnly={readOnly}
-            className="w-full font-mono"
-            field="action:name"
-            onRevert={() => setRefusal(null)}
-            onCommit={(text) => (change(changeAction(model, action.id, { name: text.trim() })) ? text.trim() : undefined)}
-          />
-          <CommitField
-            area
-            label={t('declare.action.body')}
-            value={action.body}
-            readOnly={readOnly}
-            className="w-full font-mono"
-            field="action:body"
-            placeholder={t('declare.action.bodyExample')}
-            onCommit={(text) => {
-              onChange(changeAction(model, action.id, { body: text }));
-              return text;
-            }}
-          />
-          {bodyProblem && action.body.trim() !== '' && (
-            <p role="alert" className="text-xs text-[var(--color-accent-red)]">
-              {t('declare.refused.said', { reason: bodyProblem })}
-            </p>
-          )}
-          {others > 0 && <p className="text-xs text-[var(--text-secondary)]">{tn('declare.action.shared', others)}</p>}
+      {refusal !== null && (
+        <div className="flex shrink-0 pt-1">
+          <Refusal text={refusal} />
         </div>
       )}
-    </div>
+    </>
   );
 }

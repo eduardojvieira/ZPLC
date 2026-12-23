@@ -41,7 +41,7 @@ The global variables that the Structured Text files of the project declare are i
 Select one step. The button beside **Variables** has its name, and opens its list of actions.
 
 1. **Add action** adds a new action to the step, or one that another step already runs.
-2. Choose its **qualifier**. `L` and `D` show a **time** beside it, which starts at `T#1s`; the other qualifiers take none.
+2. Choose its **qualifier**. `L` and `D` show a **time** beside it, which starts at `T#1s`: write a number and its unit, and `2s` becomes `T#2s`. The other qualifiers take none.
 3. Write the **name** of the action and its **body** in Structured Text, such as `Motor := TRUE;`. The build refuses an action with an empty body. What it finds wrong in the form of a body is said under it, and your text stays.
 4. Put the actions in order with **Move up** and **Move down**, and take one off with **Remove from the step**. An action that no step runs stays in the program and **Add action** offers it, unless its body is empty.
 

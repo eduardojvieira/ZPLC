@@ -154,6 +154,34 @@ describe('LNG-033 the selected element of a chart', () => {
     expect(current.steps[0].actions).toEqual([{ qualifier: 'N', actionName: 'Fill' }]);
   });
 
+  it('takes 2s for T#2s, as the build needs it, and says what to write for what is not a time', async () => {
+    const { user } = show('SFC', {
+      steps: [
+        { id: 's', name: 'Run', isInitial: true, position: { x: 0, y: 0 }, actions: [{ qualifier: 'D', actionName: 'A', time: 'T#1s' }] },
+      ],
+      actions: [{ id: 'a', name: 'A', type: 'ST', body: 'X := 1;' }],
+    });
+    select('step:s');
+    await user.click(dom.screen.getByRole('button', { name: 'Step Run' }));
+    const write = async (text: string) => {
+      await user.clear(field('Time: A'));
+      await user.type(field('Time: A'), `${text}{Enter}`);
+    };
+    await write('2s');
+    expect(current.steps[0].actions[0].time).toBe('T#2s');
+    expect(field('Time: A').value).toBe('T#2s');
+    expect(commits).toBe(1);
+    // the same time in the short form changes nothing
+    await write('2s');
+    expect(field('Time: A').value).toBe('T#2s');
+    expect(commits).toBe(1);
+    for (const text of ['2', 'soon', '-2s']) {
+      await write(text);
+      expect(dom.screen.getByRole('alert').textContent).toContain(`${text} is not a time. Write a number and its unit: T#2s`);
+      expect(current.steps[0].actions[0].time).toBe('T#2s');
+    }
+  });
+
   it('orders and removes the actions of a step', async () => {
     const { user } = show('SFC', {
       steps: [

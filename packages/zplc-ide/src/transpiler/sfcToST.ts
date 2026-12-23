@@ -372,6 +372,8 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
         } else {
           try {
             parseTimeLiteral(actionRef.time);
+            // the parser also takes the text that the lexer leaves of a literal; in the program a time has its prefix
+            if (!/^\s*(?:T|TIME)#/i.test(actionRef.time)) throw new Error(`${actionRef.time} is written T#${actionRef.time.trim()}`);
           } catch (error) {
             errors.push(
               `Step ${describeId(step.id)} ${qualifier} action qualifier has an invalid time: ${

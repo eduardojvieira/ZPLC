@@ -41,7 +41,7 @@ Las variables globales que declaran los archivos de texto estructurado del proye
 Seleccione un paso. El botón que está junto a **Variables** lleva su nombre y abre su lista de acciones.
 
 1. **Agregar acción** agrega al paso una acción nueva, o una que otro paso ya ejecuta.
-2. Elija su **calificador**. `L` y `D` muestran al lado un **tiempo**, que empieza en `T#1s`; los demás calificadores no llevan ninguno.
+2. Elija su **calificador**. `L` y `D` muestran al lado un **tiempo**, que empieza en `T#1s`: escriba un número y su unidad, y `2s` pasa a ser `T#2s`. Los demás calificadores no llevan ninguno.
 3. Escriba el **nombre** de la acción y su **cuerpo** en texto estructurado, como `Motor := TRUE;`. La compilación rechaza una acción con el cuerpo vacío. Lo que encuentra mal en la forma de un cuerpo se dice debajo de él, y su texto se conserva.
 4. Ordene las acciones con **Subir** y **Bajar**, y quite una con **Quitar del paso**. Una acción que ningún paso ejecuta queda en el programa y **Agregar acción** la ofrece, salvo que su cuerpo esté vacío.
 
