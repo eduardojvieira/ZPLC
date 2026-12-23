@@ -634,8 +634,8 @@ function clampSide(id: string, side: 1 | -1, [w, , d]: Vec3, close: number): Pie
   const yoke: Section = [
     [-half, 0],
     [half, 0],
-    ...xs
-      .toReversed()
+    ...[...xs]
+      .reverse()
       .flatMap((x) => [
         ...(x + arm.width / 2 < half ? [[x + arm.width / 2, arm.bar] as const] : []),
         [x + arm.width / 2, reach] as const,
