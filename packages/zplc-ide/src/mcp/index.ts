@@ -83,7 +83,8 @@ async function selfCheck(
   const problems: Array<{ cause: string; nextStep: string }> = [];
   if (!workspace) {
     // a relative path is the mistake to name first, whatever folder it would reach from here
-    const holdsProject = isAbsolute(parsed.workspace) && (await stat(join(parsed.workspace, 'zplc.json')).catch(() => undefined))?.isFile() === true;
+    const holdsProject =
+      isAbsolute(parsed.workspace) && (await stat(join(parsed.workspace, 'zplc.json')).catch(() => undefined))?.isFile() === true;
     problems.push({
       cause: await whyUnavailable('workspace', parsed.workspace, 'zplc.json'),
       nextStep: holdsProject

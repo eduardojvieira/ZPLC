@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { FORMATS } from '../formats';
 import { runMcpEntrypoint } from './index';
-import { MCP_CONTEXT_CAPS } from './resources';
+import { EVIDENCE_LEVEL, MCP_CONTEXT_CAPS } from './resources';
 import {
   MAX_OUTPUT_BYTES,
   MCP_BOUNDARY,
@@ -411,6 +411,18 @@ describe('AIX-007 server_self_check and zplc-mcp --self-check report the folder,
 });
 
 describe('AIX-008 every tool and resource says in plain words what it returns, and the server tells an agent how to work', () => {
+  test('every parameter of every tool says what to give, and the evidence topic explains every level (AJ-23)', async () => {
+    const { tools, read } = captured(await bind(await copyProject('plant_belt_to_sensor')));
+    const silent = [...tools].flatMap(([name, config]) =>
+      Object.entries((config.inputSchema as { shape: Record<string, { description?: string }> }).shape)
+        .filter(([, field]) => (field.description ?? '').length < 15)
+        .map(([key]) => `${name}.${key}`),
+    );
+    expect(silent).toEqual([]);
+    const { text } = (await read('zplc://docs/evidence')) as { text: string };
+    for (const level of new Set(Object.values(EVIDENCE_LEVEL))) expect(text).toContain(`${level}: `);
+  });
+
   test('every tool description and every resource description is a plain sentence of some length', async () => {
     const { tools, resources } = captured(await bind(await plain()));
     expect([...tools.keys()].sort()).toEqual([...MCP_TOOL_NAMES].sort());

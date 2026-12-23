@@ -4,6 +4,12 @@
  */
 type Body = Record<string, unknown>;
 
+/** How a wrong name is answered everywhere (AIX-015): the valid ones sorted, at most 32, and `more` counting the rest. */
+export function validNames(names: readonly string[]): { validValues: string[]; more?: number } {
+  const sorted = [...new Set(names)].sort();
+  return { validValues: sorted.slice(0, 32), ...(sorted.length > 32 ? { more: sorted.length - 32 } : {}) };
+}
+
 const WORDS: Record<string, { message: string; nextStep: string }> = {
   MCP_BUSY: {
     message: 'The server is still answering another call.',
@@ -72,7 +78,7 @@ export function unknownTool(name: string, tools: readonly string[]): Body {
         error: 'MCP_NOT_FOUND',
         message: `There is no tool ${shown}.`,
         nextStep: 'Use one of validValues.',
-        validValues: [...tools].sort(),
+        ...validNames(tools),
       };
 }
 
@@ -101,6 +107,6 @@ export function argumentsRefusal(tool: string, issues: readonly Issue[], accepte
       accepted.length > 0
         ? 'Pass only the arguments of validValues, as the input schema describes them.'
         : `${tool} takes no arguments: call it with {}.`,
-    ...(accepted.length > 0 ? { validValues: [...accepted].sort() } : {}),
+    ...(accepted.length > 0 ? validNames(accepted) : {}),
   };
 }

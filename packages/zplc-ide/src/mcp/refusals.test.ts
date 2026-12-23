@@ -9,6 +9,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { itNative } from '../cli/nativeRuntimeGuard';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { runMcpEntrypoint } from './index';
+import { validNames } from './refusals';
 import { buildMcpServer, openMcpWorkspace, type McpWorkspace } from './server';
 
 const temporary: string[] = [];
@@ -58,6 +59,50 @@ async function client(workspace: McpWorkspace) {
   };
 }
 const open = async (root: string) => client((await openMcpWorkspace(root))!);
+
+itNative(
+  'a run in a lesson says whether it ran the scenario of the lesson, and a pass is answered without its samples (AJ-19, AJ-24)',
+  async () => {
+    const base = await mkdtemp(join(tmpdir(), 'zplc-mcp-lesson-run-'));
+    temporary.push(base);
+    const root = join(base, 'learn-workspaces', 'plant-belt-to-sensor');
+    await cp(fileURLToPath(new URL('../../projects/plant_belt_to_sensor', import.meta.url)), root, { recursive: true });
+    const { call } = await open(root);
+    type Run = Json & { lesson: Json; preview: { scenarios: Array<{ samples: unknown[]; assertions: unknown[] }> } };
+    const own = (await call('scenario_run', { scenarioId: 'belt-to-sensor' })) as Run;
+    expect(own).toMatchObject({ ok: true, lesson: { lessonId: 'plant-belt-to-sensor', ownScenario: true } });
+    expect(String(own.lesson.note)).toContain('Only Check in ZPLC passes a lesson');
+    expect(own.preview.scenarios[0]!.samples).toEqual([]);
+    expect(own.preview.scenarios[0]!.assertions).toHaveLength(4);
+    expect(JSON.stringify(own).length).toBeLessThan(2600);
+
+    const weaker = {
+      schemaVersion: 1,
+      id: 'belt-to-sensor',
+      tickMs: 10,
+      durationMs: 100,
+      events: [],
+      expectations: [{ kind: 'AT', atMs: 0, condition: { 'BeltToSensor.Run': false } }],
+    };
+    await writeFile(join(root, 'tests', 'belt-to-sensor.scenario.json'), JSON.stringify(weaker));
+    for (const [tool, args] of [
+      ['scenario_run', { scenarioId: 'belt-to-sensor' }],
+      ['tests_run', {}],
+    ] as const) {
+      const run = (await call(tool, args)) as Run;
+      expect(run, tool).toMatchObject({ ok: true, lesson: { ownScenario: false } });
+      expect(String(run.lesson.note), tool).toContain('says nothing about the lesson');
+    }
+    // outside a lesson nothing is said of one
+    expect((await (await open(await folder('plant_belt_to_sensor'))).call('tests_run')).lesson).toBeUndefined();
+  },
+);
+
+test('the valid names of every refusal are sorted, at most 32, and more counts the rest (AJ-21)', () => {
+  const names = Array.from({ length: 40 }, (_, index) => `n${String(39 - index).padStart(2, '0')}`);
+  expect(validNames(names)).toEqual({ validValues: [...names].sort().slice(0, 32), more: 8 });
+  expect(validNames(['b', 'a', 'b'])).toEqual({ validValues: ['a', 'b'] });
+});
 const explains = (body: Json, label: string) => {
   expect(String(body.message ?? '').length, `${label}: ${JSON.stringify(body)}`).toBeGreaterThan(20);
   expect(String(body.nextStep ?? '').length, label).toBeGreaterThan(20);

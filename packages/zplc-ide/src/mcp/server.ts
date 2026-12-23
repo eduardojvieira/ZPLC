@@ -16,6 +16,7 @@ import {
   type McpSelfCheck,
   formatResource,
   lessonCurrentResource,
+  lessonOfRun,
   manifestFile,
   nativeSimulatorReady,
   plantInspect,
@@ -59,20 +60,15 @@ export { executionSchema } from './resultSchemas';
 /** The largest answer of a tool or a resource, in bytes of its JSON text. */
 export const MAX_OUTPUT_BYTES = trace.MAX_OUTPUT_BYTES;
 const EMPTY_INPUT = z.object({}).strict();
-const SCENARIO_INPUT = z
-  .object({
-    scenarioId: z
-      .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
-  })
-  .strict();
+const SCENARIO_ID = z
+  .string()
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+  .describe('The id of a scenario of tests, as scenarios_list answers it.');
+const SCENARIO_INPUT = z.object({ scenarioId: SCENARIO_ID }).strict();
 const REPLAY_INPUT = z
   .object({
-    scenarioId: z
-      .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
+    scenarioId: SCENARIO_ID,
     cursor: z
       .number()
       .int()
@@ -87,10 +83,7 @@ const REPLAY_INPUT = z
   .strict();
 const TRACE_INPUT = z
   .object({
-    scenarioId: z
-      .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
+    scenarioId: SCENARIO_ID,
     mode: z.enum(trace.TRACE_MODES).optional().describe(trace.TRACE_HELP.mode),
     signals: z.array(z.string().min(1).max(256)).max(64).optional().describe(trace.TRACE_HELP.signals),
     includeInputs: z.boolean().optional().describe(trace.TRACE_HELP.includeInputs),
@@ -112,7 +105,8 @@ const FIRMWARE_BUILD_INPUT = z
     ideId: z
       .string()
       .max(64)
-      .regex(/^[a-z0-9][a-z0-9_]{0,63}$/),
+      .regex(/^[a-z0-9][a-z0-9_]{0,63}$/)
+      .describe('The ideId of a board, as boards_list answers it, such as rpi_pico.'),
   })
   .strict();
 /** One file of a batch of workspace_check_write or workspace_write (AIX-011): the path is checked by workspaceWrite.ts. */
@@ -173,7 +167,10 @@ const DEBUG_LOCATION = z
       .max(128)
       .regex(/^[a-z]+:\S+$/)
       .optional()
-      .describe('line:8, rung:r1, rung:r1/cell:0,2, block:ton_1, step:s1, transition:t1 or action:a1.'),
+      .describe(
+        'line:8, rung:r1, block:ton_1, step:s1, transition:t1 or action:a1. In Ladder execution stops at a rung, or at the cell of its ' +
+          'coil or block (rung:r1/cell:0,7), not at a contact.',
+      ),
   })
   .strict()
   .refine((location) => (location.line === undefined) !== (location.element === undefined), 'give exactly one of line or element');
@@ -195,10 +192,11 @@ const DEBUG_START_INPUT = z
     mapFile: z.string().max(256).refine(logicalPath).optional().describe('Plant map path in the project; plant-map.json when omitted.'),
   })
   .strict();
-const DEBUG_STOP_INPUT = z.object({ sessionId: z.string().uuid() }).strict();
+const SESSION_ID = z.string().uuid().describe('The sessionId that debug_session_start answered; a session of a person has none.');
+const DEBUG_STOP_INPUT = z.object({ sessionId: SESSION_ID }).strict();
 const DEBUG_INPUTS_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     inputs: z
       .record(DEBUG_NAME, z.union([z.boolean(), z.number().finite()]))
       .refine((record) => Object.keys(record).length <= 64, 'at most 64 inputs')
@@ -209,14 +207,16 @@ const DEBUG_INPUTS_INPUT = z
   .strict();
 const DEBUG_BREAKPOINTS_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
-    action: z.enum(['list', 'set', 'add', 'remove', 'clear']),
+    sessionId: SESSION_ID,
+    action: z
+      .enum(['list', 'set', 'add', 'remove', 'clear'])
+      .describe('list them; set replaces them all by locations; add or remove locations; clear removes them all.'),
     locations: z.array(DEBUG_LOCATION).max(32).optional().describe('Where to stop, for set, add and remove.'),
   })
   .strict();
 const DEBUG_STEP_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     mode: z.enum(['cycles', 'ms', 'continue']).optional().describe('cycles (default), ms, or continue to a breakpoint.'),
     cycles: z.number().int().min(1).max(1000).optional().describe('Scans to run in mode cycles; 1 when omitted.'),
     durationMs: z.number().int().min(1).max(60_000).optional().describe('Virtual time to run in mode ms, a multiple of the scan.'),
@@ -227,7 +227,7 @@ const DEBUG_STEP_INPUT = z
   .strict();
 const DEBUG_INSPECT_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     signals: z.array(DEBUG_NAME).max(64).optional().describe('Variables to read; the inputs and outputs when omitted.'),
     functionBlocks: z.array(z.string().min(1).max(128)).max(16).optional().describe('Instances to expand, Main.Delay1.'),
     includeSfc: z.boolean().optional().describe('Active SFC steps and transitions; true when omitted.'),
@@ -576,6 +576,14 @@ function validArtifacts(tool: McpToolName, ok: boolean, artifacts: Array<{ kind:
 
 /** The name of the project as the filter of zplc.json lets it out: the resource and the two answers with a summary say the same. */
 const shownName = (name: unknown): string => (manifestView({ name }).shown as { name?: string }).name ?? '<name not shown>';
+
+/** A run without the recorded samples of the scenarios that passed: trace_get answers them to whoever wants them (AJ-24). */
+function briefRun(content: Record<string, unknown>): Record<string, unknown> {
+  const preview = content.preview as { scenarios: Array<{ passed: boolean; samples: unknown[] }> } | undefined;
+  if (!preview) return content;
+  const scenarios = preview.scenarios.map((run) => (run.passed ? { ...run, samples: [], truncated: true } : run));
+  return { ...content, preview: { ...preview, scenarios } };
+}
 
 function keyedIdentity(value: unknown): unknown {
   const { sha256 } = (value ?? {}) as { sha256?: unknown };
@@ -966,6 +974,10 @@ function dispatcher(
       const missing = tool === 'scenario_run' ? trace.scenarioNotFound(value, ownValue(args, 'scenarioId') as string) : undefined;
       if (missing) return asResult({ ...result.structuredContent, ...missing.structuredContent }, true);
       // the files a passed build left out, also when the project reports no warnings (R4-25)
+      if (tool === 'tests_run' || tool === 'scenario_run') {
+        const lesson = await lessonOfRun(workspace, tool === 'scenario_run' ? (ownValue(args, 'scenarioId') as string) : undefined);
+        return asResult({ ...briefRun(result.structuredContent), ...(lesson ? { lesson } : {}) }, result.isError === true);
+      }
       const notCompiled =
         tool === 'compiler_check' || tool === 'compiler_compile' ? (value as toolApi.CompilerCheckResult).notCompiled : [];
       return notCompiled?.length && !result.isError ? asResult({ ...result.structuredContent, notCompiled }, false) : result;
@@ -1356,7 +1368,11 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
         topic,
         text:
           topic === 'evidence'
-            ? 'Tool results are evidence; recorded host results are not HIL.'
+            ? 'evidenceLevel says what a result was seen on. host-static: read or compiled on this computer, nothing ran. ' +
+              'host-simulation: the program ran in the simulator of this computer, with its virtual clock. local-cross-build: the ' +
+              'firmware was built for a board and not flashed. repository-metadata: read from the files of the ZPLC checkout. No tool of this server gives evidence of a board: that needs a test ' +
+              'with hardware in the loop (HIL), made by a person. Say which level a claim has, and never call a simulated pass a ' +
+              'pass on the machine.'
             : topic === 'safety'
               ? MCP_BOUNDARY
               : 'Use scenario_run or stateless simulation tools for deterministic native POSIX tests.',

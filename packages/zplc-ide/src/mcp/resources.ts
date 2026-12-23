@@ -16,6 +16,8 @@ import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
 import { manifestView } from '../ai/manifestPrivacy';
 import { fileVersion } from './fileVersion';
+import { validNames } from './refusals';
+import { canonicalJson } from '../learn/lessonPackage';
 import { buildProjectContext, lessonOfFolder, textCapUnder } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
@@ -461,7 +463,7 @@ export async function scenarioResource(workspace: McpWorkspace, scenarioId: stri
   // A scenario file is at most 128 KiB (cli/workspace.ts), so the definition is served whole: an agent edits it.
   if (found) return { ok: true, path: found.path, scenario: found.input, sha256: found.sha256 };
   const ids = files.map((file) => idOf(file.input)).filter((id): id is string => typeof id === 'string');
-  return errorBody('MCP_NOT_FOUND', { validValues: ids });
+  return errorBody('MCP_NOT_FOUND', validNames(ids));
 }
 
 /**
@@ -502,6 +504,31 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
   return lesson
     ? okBody({ lesson: { ...lesson, stages, stageNote } })
     : { ok: false, error: 'MCP_NOT_FOUND', cause: 'The lesson has no text in this ZPLC.' };
+}
+
+/**
+ * What a run in a lesson says about the lesson (AJ-19): an agent may change the scenario of the project, and a pass of a changed one
+ * would read as progress. Check in ZPLC grades with its own copy. Undefined outside a lesson.
+ */
+export async function lessonOfRun(workspace: McpWorkspace, scenarioId?: string): Promise<Body | undefined> {
+  const lesson = await workspaceLesson(workspace);
+  const entry = lesson && lesson !== 'changed' ? LESSON_INDEX.lessons.find((candidate) => candidate.id === lesson.lessonId) : undefined;
+  if (!entry) return undefined;
+  const files = await scenarioFiles(workspace);
+  const idOf = (input: unknown) => String((input as { id?: unknown } | null)?.id).toLowerCase();
+  const ran = (Array.isArray(files) ? files : []).filter(
+    ({ input }) => scenarioId === undefined || idOf(input) === scenarioId.toLowerCase(),
+  );
+  const ownScenario = ran.some(({ input }) => canonicalJson(input) === entry.scenario.canonical);
+  return {
+    lessonId: entry.id,
+    ownScenario,
+    note:
+      (ownScenario
+        ? 'The scenario of the lesson is in this run as the lesson gives it.'
+        : 'The scenario of the lesson is not in this run: it was changed or removed, so the result says nothing about the lesson.') +
+      ' Only Check in ZPLC passes a lesson, with a copy of its own; the person presses it.',
+  };
 }
 
 /**
@@ -610,9 +637,6 @@ export async function sourceResource(workspace: McpWorkspace, name: string): Pro
         error: 'MCP_NOT_FOUND',
         message: `src has no program ${JSON.stringify(name)}.`,
         nextStep: 'Use one of validValues, with a space written as %20.',
-        validValues: read.sources
-          .map((candidate) => candidate.name)
-          .sort()
-          .slice(0, MCP_CONTEXT_CAPS.listItems),
+        ...validNames(read.sources.map((candidate) => candidate.name)),
       };
 }
