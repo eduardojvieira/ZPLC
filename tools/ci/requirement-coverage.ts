@@ -311,7 +311,9 @@ export function groups(index: Requirement[], states: Map<string, State>) {
 const SCOPE_FILE = 'specs/014-zplc-2-1-release-quality/scope.md';
 export interface ScopeRow {
   item: string;
+  state: string;
   done: boolean;
+  blockedBy: string;
   /** The requirements its Spec column names, as "012 VIS-014". */
   requirements: string[];
 }
@@ -334,9 +336,28 @@ export function scopeRows(markdown: string): ScopeRow[] {
   const [, , ...body] = markdown.split('\n').filter((line) => line.startsWith('|'));
   return body.map((line) => {
     const cells = line.slice(1, -1).split('|');
-    const [item = '', spec = '', state = ''] = cells.map((cell) => cell.trim());
-    return { item, done: state.startsWith('done'), requirements: requirementsOf(spec) };
+    const [item = '', spec = '', state = '', blockedBy = ''] = cells.map((cell) => cell.trim());
+    return { item, state, done: state.startsWith('done'), blockedBy, requirements: requirementsOf(spec) };
   });
+}
+
+/** An open row says who or what blocks it (FRZ-001): "none" is only for a row that is done. */
+export function rowsWithoutBlocker(rows: ScopeRow[]): string[] {
+  return rows
+    .filter((row) => !row.done && /^(none\b|$)/i.test(row.blockedBy))
+    .map(
+      (row) =>
+        `the row "${row.item}" is ${row.state} and its "Blocked by" names nobody: write in ${SCOPE_FILE} who or what it waits for, or ` +
+        `close it with its commit`,
+    );
+}
+
+/** What is wrong with the words a limit quotes, or nothing: they are a sentence a reader finds once, not a word that is in any text. */
+function limitProblem(quoted: string, limits: string): string | undefined {
+  if (quoted.length < 20) return 'must be at least 20 characters of the sentence that tells it';
+  if (/^evidence:/i.test(quoted)) return 'must be the sentence that tells the limit, not its evidence';
+  if (limits.split(quoted).length !== 2) return 'must stand exactly once in the Known limits of CHANGELOG.md';
+  return undefined;
 }
 
 /** The Known limits of the release being made: under Unreleased until the cut, under 2.1.0 after it. */
@@ -358,38 +379,45 @@ export function scopeGate(
   limits: string,
 ) {
   const { states } = coverage(index, evidence, listed);
-  const flat = (text: string) => text.replace(/\s+/g, ' ');
+  const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
   const record = `tools/ci/requirement-evidence-${spec}.json`;
-  const problems: string[] = [];
+  const known = new Set(index.map((entry) => entry.id));
+  // a scanned test may name an id of another spec with the same prefix; what a person recorded here may not
+  const problems = Object.entries(evidence)
+    .filter(([id, checks]) => !known.has(id) && checks.some((check) => check.note !== undefined))
+    .map(([id]) => `${record} names ${id}, which spec ${spec} does not have: correct the id or take the record out`);
   /** The open rows that name each requirement. */
   const rows = new Map<string, string[]>();
   const counts = { covered: 0, open: 0, limits: 0 };
   for (const { id, title } of index) {
     const checks = evidence[id] ?? [];
-    for (const { kind, test } of checks) {
-      if (kind !== 'limit' || (test && flat(limits).includes(flat(test)))) continue;
-      problems.push(
-        `${id} (spec ${spec}) is recorded as a known limit, but the Known limits of CHANGELOG.md do not say "${test ?? ''}": write ` +
-          `the limit there in words for a user, and quote them in the "test" of its record in ${record}`,
-      );
+    const recordedLimits = checks.filter((check) => check.kind === 'limit');
+    for (const { test = '' } of recordedLimits) {
+      const problem = limitProblem(flat(test), flat(limits));
+      if (problem)
+        problems.push(
+          `${id} (spec ${spec}) is recorded as a known limit, and what its record quotes, "${flat(test)}", ${problem}: write the limit ` +
+            `there in words for a user, and quote them in the "test" of its record in ${record}`,
+        );
     }
     const named = scope.filter((entry) => entry.requirements.includes(`${spec} ${id}`));
     const open = named.filter((entry) => !entry.done).map((entry) => entry.item);
     rows.set(id, open);
     const gates = checks.filter((check) => check.kind === 'gate');
     if (states.get(id) === 'covered') counts.covered++;
-    else if (gates.length === 0 && checks.some((check) => check.kind === 'limit')) counts.limits++;
+    else if (gates.length === 0 && recordedLimits.length > 0) counts.limits++;
     else if (open.length > 0) counts.open++;
     else {
       const items = named.map((entry) => entry.item).join('; ');
       const where = items ? `only done rows of ${SCOPE_FILE} name it (${items})` : `no row of ${SCOPE_FILE} names it`;
       const heldBy = gates.map((gate) => ` It is held by: ${gate.note}`).join('');
-      problems.push(
-        `${id} (spec ${spec}) is not covered by a check, and ${where}: "${title}"${heldBy} Do one of three: cover it (a test title ` +
-          `that names ${id}, and no gate left in ${record}); or put "${spec} ${id}" in the Spec column of the row that holds its ` +
-          `work, with a state that is not done and who or what blocks it; or, when the owner takes it as a known limit, tell it ` +
-          `under Known limits in CHANGELOG.md and record it with "kind": "limit" in ${record}`,
-      );
+      const todo =
+        recordedLimits.length > 0
+          ? `It is already recorded as a known limit; a limit closes nothing while a gate stands: remove the gate or give it a row.`
+          : `Do one of three: cover it (a test title that names ${id}, and no gate left in ${record}); or put "${spec} ${id}" in the ` +
+            `Spec column of the row that holds its work, with a state that is not done and who or what blocks it; or, when the owner ` +
+            `takes it as a known limit, tell it under Known limits in CHANGELOG.md and record it with "kind": "limit" in ${record}`;
+      problems.push(`${id} (spec ${spec}) is not covered by a check, and ${where}: "${title}"${heldBy} ${todo}`);
     }
   }
   return { problems, rows, counts };
@@ -565,6 +593,7 @@ if (import.meta.main) {
           overall.uncovered
         } uncovered, ${gated.length} gated`,
       );
+    errors.push(...rowsWithoutBlocker(scopeRows(readFileSync(new URL(SCOPE_FILE, ROOT), 'utf8'))));
     for (const spec of Object.keys(RELEASE_INDEX).sort()) {
       const { problems, counts } = scopeOf(spec);
       errors.push(...problems);

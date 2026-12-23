@@ -3,7 +3,7 @@
     {
       "kind": "limit",
       "ref": "CHANGELOG.md",
-      "test": "does not read the plant map",
+      "test": "**Find all references** does not read the plant map (`plant-map.json`)",
       "note": "Taken by the owner as a known limit, left to 2.2 (2026-12-22, owner-queue 11). src/refs/referenceIndex.ts reads no plant map; the watch table and the scenarios are covered by the scanned checks."
     }
   ]

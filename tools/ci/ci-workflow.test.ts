@@ -30,6 +30,17 @@ describe('ci.yml expected-failure check (VF-027)', () => {
   });
 });
 
+describe('ci.yml scope of 2.1.0 (FRZ-004)', () => {
+  it('runs the check of the requirements as a command of its own, whose failure fails the job', () => {
+    const command = 'bun tools/ci/requirement-coverage.ts --check';
+    const lines = (step: Step) => (step.run ?? '').split('\n').map((line) => line.trim());
+    const step = workflow.jobs.typescript!.steps.find((candidate) => lines(candidate).includes(command));
+    expect(step).toBeDefined();
+    expect(step!.if).toBeUndefined();
+    expect(step).not.toHaveProperty('continue-on-error');
+  });
+});
+
 describe('ci.yml type-check (VF-010, VF-011)', () => {
   const steps = workflow.jobs.typescript!.steps;
   const indexOf = (text: string) => steps.findIndex((step) => step.run?.includes(text));
