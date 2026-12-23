@@ -89,7 +89,7 @@ async function selfCheck(
   if (parsed.userData && !opened.userData)
     problems.push({
       cause: `user data is unavailable: ${await whyUnavailable('user-data', parsed.userData)}`,
-      nextStep: 'Pass --user-data the folder where ZPLC Studio keeps your lessons, or leave it out: lessons then hide their solutions.',
+      nextStep: 'Pass --user-data the folder where ZPLC keeps your lessons, or leave it out: lessons then hide their solutions.',
     });
   if (!summary.nativeSimulatorReady)
     problems.push({

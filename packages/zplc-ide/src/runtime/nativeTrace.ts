@@ -1,12 +1,11 @@
 import { ZPLC_CONTRACT } from '@zplc/compiler';
 import { MEMORY_MAP, bytesToValue, getTypeSize, type IDebugAdapter, type RuntimeSnapshot, type VMState } from './debugAdapter';
-import type { DebugMap, DebugVarInfo } from '../compiler';
+import type { DebugMap } from '../compiler';
 import { readTypeOf, type ReadType } from '../monitoring/debugVariables';
 
 export const NATIVE_TRACE_LIMIT = 200;
 /** How many bytes of each I/O image a snapshot of the native runtime brings. */
 const TRACE_IMAGE_BYTES = 8;
-export const LIVE_NATIVE_OUTPUT_MAX_AGE_MS = 500;
 
 export interface NativeTraceSample {
   source: 'native';
@@ -20,21 +19,6 @@ export interface NativeTraceSample {
   ipi: number[];
   programGeneration: number;
   forceCount: number;
-  compilerRunId: number;
-  receivedAtMs: number;
-}
-
-export interface LiveNativeMotorOutput {
-  forward: boolean;
-  reverse: boolean;
-  uptimeMs: number;
-  cycles: number;
-  state: 'running' | 'paused';
-}
-
-export interface LiveNativeMotorControls {
-  eStopAsserted: boolean;
-  receivedAtMs: number;
 }
 
 function isByteArray(value: unknown): value is number[] {
@@ -80,10 +64,7 @@ function hasValidForceEntries(value: unknown): value is RuntimeSnapshot['forceEn
   );
 }
 
-export function projectNativeTrace(
-  snapshot: RuntimeSnapshot,
-  seal: { compilerRunId: number; receivedAtMs: number },
-): NativeTraceSample | null {
+export function projectNativeTrace(snapshot: RuntimeSnapshot): NativeTraceSample | null {
   const programGeneration = snapshot.programGeneration;
   if (
     snapshot.source !== 'native' ||
@@ -93,11 +74,7 @@ export function projectNativeTrace(
     !Number.isSafeInteger(programGeneration) ||
     programGeneration < 0 ||
     programGeneration > 0xffff_ffff ||
-    !hasValidForceEntries(snapshot.forceEntries) ||
-    !Number.isSafeInteger(seal.compilerRunId) ||
-    seal.compilerRunId < 0 ||
-    !Number.isSafeInteger(seal.receivedAtMs) ||
-    seal.receivedAtMs < 0
+    !hasValidForceEntries(snapshot.forceEntries)
   ) {
     return null;
   }
@@ -114,210 +91,31 @@ export function projectNativeTrace(
     ipi: [...snapshot.ipi],
     programGeneration,
     forceCount: snapshot.forceEntries.length,
-    compilerRunId: seal.compilerRunId,
-    receivedAtMs: seal.receivedAtMs,
   };
 }
 
-function readExactMotorInputBit(variable: DebugVarInfo | undefined, debugMap: DebugMap, bitOffset: number): boolean | null {
-  const { memoryLayout } = debugMap;
-  if (
-    !variable ||
-    variable.type !== 'BOOL' ||
-    variable.region !== 'IPI' ||
-    variable.addr !== MEMORY_MAP.ipi.baseAddress ||
-    variable.size !== 1 ||
-    variable.bitOffset !== bitOffset ||
-    memoryLayout.ipiBase !== MEMORY_MAP.ipi.baseAddress ||
-    !Number.isSafeInteger(memoryLayout.ipiSize) ||
-    memoryLayout.ipiSize < 8 ||
-    memoryLayout.opiBase !== MEMORY_MAP.opi.baseAddress ||
-    !Number.isSafeInteger(memoryLayout.opiSize) ||
-    memoryLayout.opiSize < 8
-  ) {
-    return null;
-  }
-  return true;
-}
-
-export function presentLiveNativeMotorControls({
-  adapterType,
-  connected,
-  simulationInputsAuthorized,
-  vmState,
-  debugMap,
-  sample,
-  currentCompilerRunId,
-  nowMs,
-}: {
-  adapterType: IDebugAdapter['type'] | null | undefined;
-  connected: boolean;
-  simulationInputsAuthorized: boolean;
-  vmState: VMState;
-  debugMap: DebugMap | null;
-  sample: NativeTraceSample | null | undefined;
-  currentCompilerRunId: number;
-  nowMs: number;
-}): LiveNativeMotorControls | null {
-  if (
-    adapterType !== 'native' ||
-    !connected ||
-    !simulationInputsAuthorized ||
-    !debugMap ||
-    !sample ||
-    (vmState !== 'running' && vmState !== 'paused') ||
-    sample.source !== 'native' ||
-    sample.state !== vmState ||
-    sample.forceCount !== 0 ||
-    !isByteArray(sample.opi) ||
-    !isByteArray(sample.ipi) ||
-    !Number.isSafeInteger(sample.programGeneration) ||
-    sample.programGeneration <= 0 ||
-    sample.programGeneration > 0xffff_ffff ||
-    !Number.isSafeInteger(currentCompilerRunId) ||
-    currentCompilerRunId < 0 ||
-    !Number.isSafeInteger(nowMs) ||
-    nowMs < 0 ||
-    sample.compilerRunId !== currentCompilerRunId ||
-    !Number.isSafeInteger(sample.receivedAtMs) ||
-    sample.receivedAtMs < 0 ||
-    sample.receivedAtMs > nowMs ||
-    nowMs - sample.receivedAtMs > LIVE_NATIVE_OUTPUT_MAX_AGE_MS
-  ) {
-    return null;
-  }
-  const vars = debugMap.pou.Motor?.vars;
-  if (
-    !readExactMotorInputBit(vars?.Start, debugMap, 0) ||
-    !readExactMotorInputBit(vars?.Stop, debugMap, 1) ||
-    !readExactMotorInputBit(vars?.EStop, debugMap, 2)
-  ) {
-    return null;
-  }
-  return { eStopAsserted: (sample.ipi[0]! & 0x04) !== 0, receivedAtMs: sample.receivedAtMs };
-}
-
-function readMotorBit(variable: DebugVarInfo | undefined, debugMap: DebugMap, opi: number[]): { key: string; value: boolean } | null {
-  const { memoryLayout } = debugMap;
-  const bitOffset = variable?.bitOffset;
-  if (
-    !variable ||
-    variable.type !== 'BOOL' ||
-    variable.region !== 'OPI' ||
-    !Number.isSafeInteger(variable.size) ||
-    variable.size < 1 ||
-    !Number.isSafeInteger(variable.addr) ||
-    variable.addr < 0 ||
-    typeof bitOffset !== 'number' ||
-    !Number.isInteger(bitOffset) ||
-    bitOffset < 0 ||
-    bitOffset > 7 ||
-    !Number.isSafeInteger(memoryLayout.opiBase) ||
-    memoryLayout.opiBase < 0 ||
-    !Number.isSafeInteger(memoryLayout.opiSize) ||
-    memoryLayout.opiSize < 1 ||
-    memoryLayout.opiBase !== MEMORY_MAP.opi.baseAddress ||
-    memoryLayout.opiBase > Number.MAX_SAFE_INTEGER - memoryLayout.opiSize ||
-    variable.addr > Number.MAX_SAFE_INTEGER - variable.size
-  ) {
-    return null;
-  }
-  const byteOffset = variable.addr - memoryLayout.opiBase;
-  if (
-    byteOffset < 0 ||
-    byteOffset >= memoryLayout.opiSize ||
-    variable.size > memoryLayout.opiSize - byteOffset ||
-    byteOffset >= opi.length
-  ) {
-    return null;
-  }
-  return { key: `${variable.addr}:${bitOffset}`, value: (opi[byteOffset]! & (1 << bitOffset)) !== 0 };
-}
-
-export function presentLiveNativeMotorOutput({
-  adapterType,
-  connected,
-  vmState,
-  debugMap,
-  sample,
-  currentCompilerRunId,
-  nowMs,
-}: {
-  adapterType: IDebugAdapter['type'] | null | undefined;
-  connected: boolean;
-  vmState: VMState;
-  debugMap: DebugMap | null;
-  sample: NativeTraceSample | null | undefined;
-  currentCompilerRunId: number;
-  nowMs: number;
-}): LiveNativeMotorOutput | null {
-  if (
-    adapterType !== 'native' ||
-    !connected ||
-    !debugMap ||
-    !sample ||
-    (vmState !== 'running' && vmState !== 'paused') ||
-    sample.source !== 'native' ||
-    sample.state !== vmState ||
-    sample.forceCount !== 0 ||
-    !isByteArray(sample.opi) ||
-    !Number.isSafeInteger(currentCompilerRunId) ||
-    currentCompilerRunId < 0 ||
-    !Number.isSafeInteger(nowMs) ||
-    nowMs < 0 ||
-    !Number.isSafeInteger(sample.compilerRunId) ||
-    sample.compilerRunId !== currentCompilerRunId ||
-    !Number.isSafeInteger(sample.receivedAtMs) ||
-    sample.receivedAtMs < 0 ||
-    sample.receivedAtMs > nowMs ||
-    nowMs - sample.receivedAtMs > LIVE_NATIVE_OUTPUT_MAX_AGE_MS
-  ) {
-    return null;
-  }
-  const forward = readMotorBit(debugMap.pou.Motor?.vars.Forward, debugMap, sample.opi);
-  const reverse = readMotorBit(debugMap.pou.Motor?.vars.Reverse, debugMap, sample.opi);
-  if (!forward || !reverse || forward.key === reverse.key) {
-    return null;
-  }
-  return { forward: forward.value, reverse: reverse.value, uptimeMs: sample.uptimeMs, cycles: sample.cycles, state: vmState };
-}
-
+/**
+ * A sample is taken from the adapter in use, since the trace was last emptied. An edit does not end the trace: the program that runs is
+ * still the one that was loaded, and the debug map that names its signals is of that program too.
+ */
 export function canCaptureNativeTrace({
   activeAdapter,
   owner,
   snapshot,
-  capturedCompilerRunId,
-  currentCompilerRunId,
   capturedTraceEpoch,
   currentTraceEpoch,
 }: {
   activeAdapter: IDebugAdapter | null;
   owner: IDebugAdapter;
   snapshot: RuntimeSnapshot;
-  capturedCompilerRunId: number;
-  currentCompilerRunId: number;
   capturedTraceEpoch: number;
   currentTraceEpoch: number;
 }): boolean {
-  return (
-    activeAdapter === owner &&
-    owner.type === 'native' &&
-    snapshot.source === 'native' &&
-    capturedCompilerRunId === currentCompilerRunId &&
-    capturedTraceEpoch === currentTraceEpoch
-  );
+  return activeAdapter === owner && owner.type === 'native' && snapshot.source === 'native' && capturedTraceEpoch === currentTraceEpoch;
 }
 
 export function canCommitNativeLoad(ownerIsCurrent: boolean, loadedCompilerRunId: number, currentCompilerRunId: number): boolean {
   return ownerIsCurrent && loadedCompilerRunId === currentCompilerRunId;
-}
-
-export function canReenableNativeTrace(
-  captureWasEnabled: boolean,
-  boundCompilerRunId: number | null,
-  currentCompilerRunId: number,
-): boolean {
-  return captureWasEnabled && boundCompilerRunId === currentCompilerRunId;
 }
 
 export function appendNativeTrace(
@@ -325,22 +123,19 @@ export function appendNativeTrace(
   activeAdapter: IDebugAdapter | null,
   owner: IDebugAdapter,
   snapshot: RuntimeSnapshot,
-  seal: { compilerRunId: number; receivedAtMs: number },
 ): NativeTraceSample[] {
   if (
     !canCaptureNativeTrace({
       activeAdapter,
       owner,
       snapshot,
-      capturedCompilerRunId: 0,
-      currentCompilerRunId: 0,
       capturedTraceEpoch: 0,
       currentTraceEpoch: 0,
     })
   ) {
     return trace;
   }
-  const sample = projectNativeTrace(snapshot, seal);
+  const sample = projectNativeTrace(snapshot);
   if (!sample) {
     return trace;
   }
@@ -362,8 +157,7 @@ export interface NativeTraceBatcher {
 
 /**
  * One `flush` per `delayMs` with every sample that arrived meanwhile, in order, at most the newest NATIVE_TRACE_LIMIT.
- * A sample whose state differs from the one before it (the first one included) flushes at once: the live panel shows
- * only a sample of the current state, so a start or a pause must not leave it empty for a whole delay.
+ * A sample whose state differs from the one before it (the first one included) flushes at once: a start or a pause shows without a delay.
  */
 export function createNativeTraceBatcher(
   flush: (samples: NativeTraceSample[]) => void,

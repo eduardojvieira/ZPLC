@@ -42,6 +42,23 @@ describe('Welcome screen (UX-022, IDE-008) in a DOM', () => {
     }
   });
 
+  it('ST-12 writes the title of an action, of a recent project and of an example larger than its description, on the type scale', () => {
+    prepare({ recentProjects: [{ recentId: 'r1', displayName: 'Boiler', lastOpenedAt: 1, available: true }] });
+    dom.render(<WelcomeScreen />);
+    const scale = ['--font-size-caption', '--font-size-label', '--font-size-body', '--font-size-title', '--font-size-heading'];
+    const size = (element: Element) => scale.indexOf(/text-\[length:var\((--font-size-[a-z]+)\)\]/.exec(element.className)?.[1] ?? '');
+    const titles = [
+      ...(['welcome.open.title', 'welcome.new.title', 'welcome.learn.title'] as const).map((key) => dom.t(key)),
+      'Boiler',
+      exampleTitle,
+    ].map((text) => dom.screen.getByText(text));
+    for (const title of titles) {
+      const description = title.parentElement!.querySelector('[data-example-summary]') ?? title.nextElementSibling!;
+      expect(size(description)).toBeGreaterThanOrEqual(0);
+      expect(size(title)).toBeGreaterThan(size(description));
+    }
+  });
+
   it('Open runs the open action by click and by keyboard', async () => {
     const { openProjectFromFolder } = prepare();
     const { user } = dom.render(<WelcomeScreen />);

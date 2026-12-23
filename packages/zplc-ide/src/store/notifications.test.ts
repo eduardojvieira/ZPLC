@@ -186,6 +186,17 @@ describe('a failure offers its way back (IDE-021, UX-021)', () => {
   });
 });
 
+describe('a normal event with something to offer (ST-08)', () => {
+  it('keeps its action, is not replaced by the success of the same action, and leaves by itself', () => {
+    const recover = { label: 'Preferences', run: () => undefined };
+    const said = finishNotification([], 'a', { kind: 'save', status: 'info', title: 'Saved first', details: 'output', recover }, t0);
+    expect(said[0]!.recover?.label).toBe('Preferences');
+    const list = finishNotification(said, 'b', { kind: 'run', status: 'success', title: 'Running', details: 'output' }, t0);
+    expect(list.map((entry) => entry.id)).toEqual(['a', 'b']);
+    expect(expireNotifications(list, t0 + SUCCESS_VISIBLE_MS + 1)).toEqual([]);
+  });
+});
+
 describe('one notice per composite action (FLW-013, FLW-001)', () => {
   afterEach(() => useNotifications.getState().clear());
   const ok = (kind: 'build' | 'run' | 'save', title: string) => ({ kind, status: 'success' as const, title, details: 'output' as const });

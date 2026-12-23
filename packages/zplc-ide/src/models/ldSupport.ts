@@ -115,11 +115,10 @@ export function ldPlacesFunctionBlock(type: string, projectBlocks?: readonly Pro
   return getFB(type) !== undefined;
 }
 
-/** The function blocks the palette offers: the catalogue's, as far as a rung can hold them, then the project's. */
+/** The function blocks the palette offers: the project's, as in the FBD palette, then the catalogue's a rung can hold, in its order. */
 export function ldPaletteFunctionBlocks(projectBlocks: readonly ProjectBlock[] = []): string[] {
-  const names = new Set(getFunctionBlockNamesForVisualEditors().filter((name) => ldPlacesFunctionBlock(name)));
-  for (const block of projectBlocks) if (block.kind === 'FUNCTION_BLOCK') names.add(block.name);
-  return [...names].sort();
+  const own = projectBlocks.filter((block) => block.kind === 'FUNCTION_BLOCK').map((block) => block.name);
+  return [...new Set([...own.sort(), ...getFunctionBlockNamesForVisualEditors().filter((name) => ldPlacesFunctionBlock(name))])];
 }
 
 /** How an element is named to someone who cannot see it: the label of its button and what the keyboard editor says (LNG-012). */

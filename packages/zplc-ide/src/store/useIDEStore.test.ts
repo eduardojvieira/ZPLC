@@ -131,8 +131,6 @@ describe('useIDEStore native trace', () => {
     ipi: [0, 0, 0, 0, 0, 0, 0, 0],
     programGeneration: 1,
     forceCount: 0,
-    compilerRunId: 0,
-    receivedAtMs: 0,
   };
 
   it('appends bounded samples and clears them with the debug session', () => {

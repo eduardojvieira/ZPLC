@@ -105,6 +105,14 @@ describe('the result of Check in the Guide', () => {
       expect(offset()).toBe(0);
     });
 
+  it('ST-07 a lesson that has just passed reads as completed, not as completed some time ago', async () => {
+    const guide = openGuide({ ok: true, record: record(false) }, true);
+    await guide.press();
+    await graded('passed');
+    const progress = document.querySelector(`[aria-label="${dom.t('learn.lessonProgress')}"]`)!;
+    expect(progress.textContent).toStartWith('Completed ·');
+  });
+
   it('a check that gave no grade says why next to the result', async () => {
     const guide = openGuide({ ok: false, reason: 'build-failed', codes: ['ST2001'] });
     await guide.press();
