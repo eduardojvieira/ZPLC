@@ -70,7 +70,8 @@ export const plantViewEn = {
   'plant.panel.saveFailed': 'The scene could not be saved: {detail}',
   'plant.panel.saved': 'The scene {name} is saved in the project.',
   'plant.panel.canvas': '3D view of the plant {scene}. Use the arrow keys to orbit, plus and minus to zoom, W A S D to pan.',
-  'plant.card.keys': 'Enter goes to the next device and says what it is, Shift and Enter to the one before. Escape closes its card.',
+  'plant.card.keys':
+    'Press "Enter" to go to the next device and hear what it is, "Shift+Enter" for the one before and "Escape" to close its card.',
   'plant.panel.toolbar': 'Plant tools',
   'plant.panel.view': 'View',
   'plant.panel.view3d': '3D view',
@@ -257,7 +258,8 @@ export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
   'plant.camera.level2': 'Nivel 2',
   'plant.camera.level3': 'Nivel 3',
   'command.view.fitPlantScene': 'Encuadrar la escena',
-  'plant.card.keys': 'Enter pasa al dispositivo siguiente y dice qué es; Mayús y Enter, al anterior. Escape cierra su ficha.',
+  'plant.card.keys':
+    'Pulse «Intro» para pasar al dispositivo siguiente y saber qué es, «Mayús+Intro» para el anterior y «Escape» para cerrar su ficha.',
   'plant.card.sensor': 'entrada del programa',
   'plant.card.command': 'salida del programa',
   'plant.card.noVariable': 'El programa no la usa',

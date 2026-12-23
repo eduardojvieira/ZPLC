@@ -47,7 +47,7 @@ El mapa de la planta es lo que enlaza cada señal de la escena con una variable 
 En la vista 3D, cada dispositivo lleva una placa con su nombre en la escena, como `EyeFar`. Apunte a un dispositivo para ver su ficha al lado. La ficha dice qué es el dispositivo en una planta real y, para cada una de sus señales, la variable del programa que enlaza el mapa de la planta, su dirección, si es una entrada o una salida del programa, y su valor en ese momento. Una orden que el programa aún no ha escrito dice "Aún sin leer", y la dirección aparece cuando el programa está compilado.
 
 - **Puntero.** Un clic deja la ficha abierta hasta que usted hace clic en otro dispositivo o en el suelo, o pulsa Escape.
-- **Teclado.** Con el foco en la vista, **Enter** pasa al dispositivo siguiente y **Mayús+Enter** al anterior; un lector de pantalla dice la ficha. **Escape** la cierra.
+- **Teclado.** Con el foco en la vista, **Intro** pasa al dispositivo siguiente y **Mayús+Intro** al anterior; un lector de pantalla dice la ficha. **Escape** la cierra.
 
 El estado de un dispositivo también está en el propio dispositivo. La luz de un sensor está encendida mientras detecta. Una cinta que corre lo muestra en su banda, en la junta de la banda y en el ventilador de su motor; con movimiento reducido o alto contraste lleva, en cambio, puntas de flecha quietas. Un sensor óptico difuso emite un haz de luz y detecta la pieza que devuelve parte de esa luz: la vista dibuja el haz, a trazos mientras no encuentra nada, y el punto rojo sobre la pieza que encuentra.
 
