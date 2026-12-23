@@ -3,7 +3,7 @@
 import { Capture } from '../LandingPage/captures';
 
 /** What a browser is offered, in this order: the codecs of tools/docs/video.ts, said so that it fetches only one it can play. */
-const TYPES = ['video/webm; codecs="vp9"', 'video/mp4; codecs="avc1.640028"'];
+const TYPES = ['video/webm; codecs="vp9"', 'video/mp4; codecs="avc1.64002a"'];
 
 export default function PlantVideo({ run, alt, video }) {
   const { element, look, wanted, onFail, ...events } = video;

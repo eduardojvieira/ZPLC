@@ -13,12 +13,12 @@ const run: RunJson = {
   size: { plant: [1560, 860], program: [924, 1020] },
   end: 3800,
 };
-const facts: VideoFacts = { codec: 'vp9', size: [1560, 860], rate: '50/1', frames: 191, bytes: 400_000 };
+const facts: VideoFacts = { codec: 'vp9', size: [1560, 860], rate: '50/1', level: -99, frames: 191, bytes: 400_000 };
 
 describe('the video of the run', () => {
   it('passes when its time is that of run.json', () => {
     expect(videoProblems('webm', 'light', facts, run)).toEqual([]);
-    expect(videoProblems('mp4', 'dark', { ...facts, codec: 'h264' }, run)).toEqual([]);
+    expect(videoProblems('mp4', 'dark', { ...facts, codec: 'h264', level: 42 }, run)).toEqual([]);
   });
 
   it('is refused for another codec, size, rate, count of frames, end or weight', () => {
@@ -32,6 +32,11 @@ describe('the video of the run', () => {
     for (const [fact, problem] of wrong)
       expect(videoProblems('webm', 'dark', { ...facts, ...fact }, run)).toEqual([expect.stringContaining(problem)]);
     expect(videoProblems('webm', 'dark', facts, { ...run, end: 3680 })).toEqual(['ends at 3800 ms and the run at 3680 ms']);
+  });
+
+  it('is refused in H.264 above level 4.2, which older phones do not play and the page does not announce', () => {
+    const h264 = { ...facts, codec: 'h264' };
+    expect(videoProblems('mp4', 'light', { ...h264, level: 50 }, run)).toEqual(['is H.264 level 50, above 42']);
   });
 
   it('is made at the rate of the run, without sound, with a key frame near every moment', () => {
