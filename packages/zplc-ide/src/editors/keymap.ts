@@ -146,6 +146,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'Bind the element under the cursor to a variable chosen from the declared symbols',
     'Enlaza el elemento bajo el cursor a una variable elegida entre los símbolos declarados',
   ),
+  ld(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
   ld('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the rung of the cursor', 'Edita el comentario del peldaño del cursor'),
   ld(
     'moveElementLeft',
@@ -216,13 +223,6 @@ export const KEYMAP: readonly KeyAction[] = [
     'other',
     'Set or clear the breakpoint of the selected rung',
     'Pone o quita el punto de parada del peldaño seleccionado',
-  ),
-  ld(
-    'showVariables',
-    ['D'],
-    'bind',
-    'Show or hide the variables of the program, to declare, change or delete one',
-    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   ld('fitView', ['Ctrl+Alt+0'], 'other', 'Show every rung from its left edge', 'Muestra cada peldaño desde su borde izquierdo'),
   ld(
@@ -331,6 +331,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'List the wires of the selected block, and remove the chosen one',
     'Lista los cables del bloque seleccionado y quita el elegido',
   ),
+  fbd(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
   fbd('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the selected block', 'Edita el comentario del bloque seleccionado'),
   fbd(
     'deleteSelection',
@@ -409,13 +416,6 @@ export const KEYMAP: readonly KeyAction[] = [
     'structure',
     'Space three or more selected elements evenly from top to bottom',
     'Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo',
-  ),
-  fbd(
-    'showVariables',
-    ['D'],
-    'bind',
-    'Show or hide the variables of the program, to declare, change or delete one',
-    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   fbd('fitView', ['Ctrl+Alt+0'], 'other', 'Fit the whole diagram in the view', 'Ajusta todo el diagrama a la vista'),
   fbd(
@@ -541,6 +541,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'List the wires of the selected element, and remove the chosen one',
     'Lista los cables del elemento seleccionado y quita el elegido',
   ),
+  sfc(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
   sfc('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the selected element', 'Edita el comentario del elemento seleccionado'),
   sfc(
     'deleteSelection',
@@ -613,13 +620,6 @@ export const KEYMAP: readonly KeyAction[] = [
     'structure',
     'Space three or more selected elements evenly from top to bottom',
     'Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo',
-  ),
-  sfc(
-    'showVariables',
-    ['D'],
-    'bind',
-    'Show or hide the variables of the program, to declare, change or delete one',
-    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   sfc(
     'editElement',
