@@ -648,7 +648,7 @@ app
       /* a leftover file is harmless */
     }
     try {
-      await recoveryStore.prune(new Set((await recentProjects.list()).map((entry) => entry.id)));
+      await recoveryStore.prune();
     } catch {
       /* a leftover file is harmless */
     }

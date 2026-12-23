@@ -9,7 +9,7 @@
  * a window's folder, so the renderer never names a location on the machine.
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { projectKey } from './recentProjects.js';
@@ -117,23 +117,20 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
     },
 
     /**
-     * Removes the directories of projects whose key is not in `keep` (the remembered ones) and the leftovers of
-     * interrupted writes, so the store cannot grow without bound. Anything it did not create is left alone.
+     * Removes the leftovers of interrupted writes and the directories that hold nothing else. A copy is never removed here: a project that
+     * left the recent list, or a list that was damaged, is no reason to lose what a crash kept (RB-21). Only the person's answer removes one.
      */
-    prune(keep: ReadonlySet<string>): Promise<void> {
+    prune(): Promise<void> {
       return serial(async () => {
         if (!(await isRealDirectory(root))) return;
         for (const name of await readdir(root)) {
           if (!PROJECT_DIRECTORY.test(name)) continue;
           const directory = path.join(root, name);
-          if (!keep.has(name)) {
-            await rm(directory, { recursive: true, force: true }).catch(() => undefined);
-            continue;
-          }
           if (!(await isRealDirectory(directory))) continue;
           for (const leftover of await readdir(directory).catch(() => [] as string[])) {
             if (LEFTOVER.test(leftover)) await unlink(path.join(directory, leftover)).catch(() => undefined);
           }
+          await rmdir(directory).catch(() => undefined); // only when it is empty
         }
       });
     },
