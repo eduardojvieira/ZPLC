@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial acciona Motor solo mientras StartPB está pulsado, así que se apaga en cuanto se suelta Start a los {{t:20}} ms. Cámbielo para que Motor siga en ON al soltar Start, pase a OFF al pulsar Stop a los {{t:40}} ms, siga en OFF al soltar Stop y quede en OFF a los {{t:70}} ms cuando se pulsan Start y Stop a la vez.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Motor se apaga en cuanto se suelta Start a los {{t:20}} ms. Cámbielo para que Motor siga en ON al soltar Start, pase a OFF al pulsar Stop a los {{t:40}} ms, siga en OFF al soltar Stop y quede en OFF a los {{t:70}} ms cuando se pulsan Start y Stop a la vez.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama SealIn y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el motor siga en marcha después de soltar Start, se detenga con Stop y quede apagado cuando se pulsan los dos."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Agregue un contacto normalmente abierto de Motor en la segunda fila, bajo el contacto de StartPB, y únalo a la primera fila para que queden en paralelo. Deje el contacto de StopPB donde está."
+      "text": "Mientras el motor funciona, la propia Motor es TRUE, así que un contacto que la lea puede dar a la energía un segundo camino hacia la bobina. ¿Qué pulsador debe rodear ese segundo camino y qué pulsador debe poder cortarlo todavía? Los dos extremos de la rama responden ambas preguntas."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial acciona Motor solo mientras StartPB está pulsado, así que se apaga en cuanto se suelta Start a los {{t:20}} ms."
-  ]
+  "faultCases": ["Motor se apaga en cuanto se suelta Start a los {{t:20}} ms."]
 }

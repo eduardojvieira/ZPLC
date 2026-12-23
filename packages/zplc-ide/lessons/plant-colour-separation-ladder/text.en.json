@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so no belt moves and no workpiece is sorted; run the belts after Start, read IsRed once the workpiece is still, push red ones out and release blue ones.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so no belt moves and no workpiece is sorted. Run the belts after Start, read IsRed once the workpiece is still, push red ones out and release blue ones.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named colour-separation and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade and the plate at rest before the press, the blade holding once the line runs, the plate at rest at the end, a workpiece in each bin, none in the wrong bin, and the lamp on."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Keep the step in a state number: 0 wait for a still workpiece, 1 push, 2 retract, 3 let a blue one go. A TON of T#300ms on Waiting gives the settle time. Leave state 0 with two rungs: a normally open contact of IsRed goes to state 1, a normally closed one to state 3. A pushed workpiece is handled when Retracted is TRUE; a released one is handled when it has left the blade (for example a TON of T#1500ms on NOT Waiting; the time is a choice, not a requirement). Drive Hold from Active in series with an NE block on State and 3, and count with a CTU of 8."
+      "text": "Keep the step in State: wait, push, retract, let go. A TON on Waiting says that the workpiece lies still; read IsRed then, and let it choose between two steps. End each movement of the plate on its own sensor, not on a time. In which single step must the blade be down? Count a workpiece when it is finished, not when it arrives."
     }
   ],
-  "faultCases": [
-    "The starter has no rungs, so no belt moves and no workpiece is sorted; run the belts after Start, read IsRed once the workpiece is still, push red ones out and release blue ones."
-  ]
+  "faultCases": ["The starter has no rungs, so no belt moves and no workpiece is sorted."]
 }

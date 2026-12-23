@@ -93,14 +93,27 @@ export const journeysU2V3: Journey[] = [
       const place = /(src\/Conveyor\.st):(\d+)/.exec(text);
       assert(place !== null, `The build error does not name the file and the line: ${text}`);
       await app.click(css('section[aria-label="Latest build diagnostics"] button'), 'the build error, which opens its place');
-      await app.until(
-        'the editor at the line of the error',
-        async () =>
-          (await app.eval<boolean>(
-            `(async () => { const monaco = await ${MONACO_MODULE}; ` +
-              `return monaco.editor.getEditors()[0]?.getPosition()?.lineNumber === ${Number(place![2])}; })()`,
-          )) || undefined,
-      );
+      await app
+        .until(
+          'the editor at the line of the error',
+          async () =>
+            (await app.eval<boolean>(
+              `(async () => { const monaco = await ${MONACO_MODULE}; ` +
+                `return monaco.editor.getEditors()[0]?.getPosition()?.lineNumber === ${Number(place![2])}; })()`,
+            )) || undefined,
+        )
+        .catch(async (error: Error) => {
+          // A target still set was never taken by an editor; none, with every cursor elsewhere, says the click opened nothing.
+          const state = await app.eval<string>(
+            `(async () => { const monaco = await ${MONACO_MODULE}; const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
+              `const ide = useIDEStore.getState(); return JSON.stringify({ target: ide.compilerNavigationTarget, ` +
+              `activeFile: ide.loadedFiles.get(ide.activeFileId)?.path ?? null, editors: monaco.editor.getEditors().map((editor) => ` +
+              `({ model: editor.getModel()?.uri.path ?? null, position: editor.getPosition(), visible: ` +
+              `Boolean(editor.getDomNode()?.offsetParent) })), ` +
+              `problems: document.querySelector('#console-panel-problems')?.innerText ?? null }); })()`,
+          );
+          throw new Error(`${error.message}, ${place![0]}: ${state}`);
+        });
       // Output at its normal level still shows the failure
       await app.click(css('#console-tab-output'), 'the Output tab');
       assert(await app.visible(css('[data-output-level="normal"]')), 'Output should start at the normal level');

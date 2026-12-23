@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaño para Percent, así que Percent se queda en 0 y HighAlarm nunca pasa a ON a los {{t:80}} ms. Agregue el peldaño que hace de Percent el nivel como porcentaje de Capacity, para que el peldaño de la alarma pase HighAlarm a ON cuando el tanque llegue al 75 por ciento, y asegúrese de que ninguna división se ejecute mientras Capacity todavía vale 0. Deje como están el peldaño de la alarma y los demás peldaños.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms. Agregue el peldaño que hace de Percent el nivel como porcentaje de Capacity, para que el peldaño de la alarma pase HighAlarm a ON cuando el tanque llegue al 75 por ciento, y asegúrese de que ninguna división se ejecute mientras Capacity todavía vale 0. Deje como están el peldaño de la alarma y los demás peldaños.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama TankMonitor y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que la preparación quede hecha, y cuándo sube y cuándo cae la alarma de nivel alto con el nivel del tanque."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Inserte NE con Capacity y 0, luego MUL con Level y 100 hacia Scaled, y luego DIV con Scaled y Capacity hacia Percent. Deje el peldaño de la alarma y los demás peldaños como están."
+      "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Un bloque se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene peldaño para Percent, así que Percent se queda en 0 y HighAlarm nunca pasa a ON a los {{t:80}} ms."
-  ]
+  "faultCases": ["HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms."]
 }

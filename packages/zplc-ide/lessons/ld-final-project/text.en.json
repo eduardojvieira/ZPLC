@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value. If you want to see inside, run the program in Simulation and use the Watch table, as in the previous lesson.",
-      "checkpoint": "The scenario is named PackStation and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the batch lamp and the fault after the starts, the stops, the full batch, the blocked sensor and the resets of the scenario, and that the belt never runs with a fault."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Take the full batch first and then the blocked sensor, and put the new rungs above the belt rung of the starter, so that the belt rung is the last one: it reads Fault and BatchFull, which the other rungs write in the same scan. Rung 1: Part, then a CTU block Count with CU connected, R set to Reset and PV set to 3, then the coil BatchFull. Rung 2: Part, then a TON block Stuck with PT set to T#80ms, then a SET coil on Fault. Rung 3: Reset in series with a normally closed contact of Part, then a RESET coil on Fault. Belt rung: Start in parallel with Belt, then StopOK, EStopOK, a normally closed Fault and a normally closed BatchFull, then the coil Belt."
+      "text": "Leave the belt rung last, because it must read what the other rungs found in the same scan. The batch needs a counter and the blocked sensor needs a timer, each in its own rung. Fault must outlast the signal that caused it, and its reset has one condition more than the button. In the belt rung, each reason to stop is one more contact in series."
     }
   ],
   "faultCases": ["The starter has only the belt rung, so a full batch never stops the belt and a blocked sensor never raises Fault."]
