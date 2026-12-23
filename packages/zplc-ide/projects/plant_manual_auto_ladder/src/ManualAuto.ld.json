@@ -2625,7 +2625,7 @@
     {
       "id": "rung_32",
       "number": 32,
-      "comment": "The pad toward the base belt: the carry in automatic, the jog in manual; it stops at the limit switch.",
+      "comment": "Pad toward the base belt: cycle or jog; it stops at the limit switch.",
       "branches": [
         {
           "id": "branch_32",

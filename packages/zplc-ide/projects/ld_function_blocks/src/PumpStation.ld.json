@@ -60,7 +60,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Pump 1: when Start1 is pressed the block Pump1Ctl starts the pump, and its Run output is written to Pump1.",
+      "comment": "Pump 1: Start1 starts it through the block Pump1Ctl.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -129,7 +129,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Pump 2: when Start2 is pressed the block Pump2Ctl starts the pump, and its Run output is written to Pump2.",
+      "comment": "Pump 2: Start2 starts it through the block Pump2Ctl.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -66,7 +66,7 @@ La memoria que un programa puede usar está limitada solo por el perfil del dest
 | `INVALID_ARGUMENTS` | Los argumentos de una llamada no corresponden con su declaración: un parámetro dado dos veces, un argumento posicional después de uno con nombre, o una cantidad incorrecta de argumentos. |
 | `RECURSIVE_CALL` | Una función o un bloque de función se llama a sí mismo, directa o indirectamente; el lenguaje no tiene recursión. |
 | `DUPLICATE_DECLARATION` | Un nombre se declara dos veces en el mismo alcance, o una función, un bloque de función, un tipo o una global se declara en dos archivos del proyecto. |
-| `TYPE_MISMATCH` | Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. |
+| `TYPE_MISMATCH` | Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) para una fecha con su hora, donde la diferencia de dos es correcta hasta 49 días. |
 | `NARROWING_NOT_ALLOWED` | Un valor se guarda en un tipo más estrecho y el proyecto convierte el estrechamiento implícito en un error (`compiler.strictTypes`). |
 | `CONSTANT_OUT_OF_RANGE` | Una constante no cabe en el tipo en que se guarda o con el que se compara, o un literal entero no cabe en 32 bits. |
 | `STRING_TOO_LONG` | Un literal de cadena tiene más caracteres que la capacidad de la variable que inicializa o a la que se asigna. |
@@ -80,7 +80,7 @@ La memoria que un programa puede usar está limitada solo por el perfil del dest
 | `OVERLAPPING_CASE_LABELS` | Dos etiquetas del mismo `CASE` seleccionan el mismo valor. |
 | `INVALID_FOR_COUNTER` | El contador de un bucle `FOR` no es una variable entera declarada. |
 | `JUMP_OUTSIDE_LOOP` | `EXIT` o `CONTINUE` está escrito fuera de un bucle `FOR`, `WHILE` o `REPEAT`. |
-| `UNSUPPORTED_ARGUMENT_TYPE` | A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). |
+| `UNSUPPORTED_ARGUMENT_TYPE` | A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor. |
 | `INVALID_INHERITANCE` | Un bloque de función extiende un bloque que no está declarado, que es `FINAL`, o que lo extiende a él. |
 | `ABSTRACT_INSTANTIATION` | Se declara una instancia de un bloque de función `ABSTRACT`. |
 | `INVALID_OVERRIDE` | Un método se declara `OVERRIDE` sin método base, sobrescribe un método `FINAL`, cambia el tipo de retorno, u oculta un método heredado sin `OVERRIDE`. |
@@ -553,7 +553,7 @@ Se informa en: `src/Main.st` `5:3`. Mensaje: `Symbol 'X' already defined`
 
 ### TYPE_MISMATCH
 
-Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial.
+Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) para una fecha con su hora, donde la diferencia de dos es correcta hasta 49 días.
 
 ```text
 PROGRAM Main
@@ -790,7 +790,7 @@ Se informa en: `src/Main.st` `6:3`. Mensaje: `EXIT outside of loop`
 
 ### UNSUPPORTED_ARGUMENT_TYPE
 
-A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING).
+A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor.
 
 ```text
 PROGRAM Main

@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_language_reference.ts): reference/language-st. Do not edit. >>> */}
 
-The status of every element on this page is read off the executed conformance tests, not written by hand: an element works when at least one conformance case that names it builds, runs and holds its expected values, and no case of it is on the list of known failures. CI runs the whole suite on every change. This page covers 87 elements: 75 work, 11 are rejected on purpose and 1 are not yet proven.
+The status of every element on this page is read off the executed conformance tests, not written by hand: an element works when at least one conformance case that names it builds, runs and holds its expected values, and no case of it is on the list of known failures. CI runs the whole suite on every change. This page covers 88 elements: 75 work, 12 are rejected on purpose and 1 are not yet proven.
 
 ## Editor
 
@@ -37,6 +37,7 @@ The picture is a real screenshot of this editor, captured by automation from the
 | LREAL | Works | 21 | CMP-015 |
 | TIME | Works | 6 | CMP-017 |
 | DATE, TOD, DT | Works | 5 | CMP-017 |
+| DATE minus DATE | Rejected with a message | 1 | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Rejected with a message | 4 | CMP-003 |
 | CHAR, WCHAR | Rejected with a message | 2 | CMP-003 |
 | STRING, STRING\[n\] | Works | 4 | CMP-021 |
@@ -80,7 +81,7 @@ The picture is a real screenshot of this editor, captured by automation from the
 | AT %I, AT %Q (bit, byte, word, double word) | Works | 4 | CMP-047, IO-003 |
 | AT %M | Works | 1 | CMP-044 |
 | Several names in one declaration | Works | 1 | CMP-030 |
-| Initial values | Works | 4 | CMP-025 |
+| Initial values | Works | 5 | CMP-025 |
 
 ### Program organisation units
 
@@ -124,7 +125,7 @@ The picture is a real screenshot of this editor, captured by automation from the
 | All other X\_TO\_Y conversions | Works | 9 | CMP-057 |
 | ABS, MAX, MIN, LIMIT, SEL, MUX, SQRT | Works | 14 | CMP-011, CMP-058 |
 | Trigonometric, logarithmic and exponential functions | Works | 9 | CMP-058 |
-| SHL, SHR, ROL, ROR and the word logic functions | Works | 7 | CMP-014, CMP-058 |
+| SHL, SHR, ROL, ROR and the word logic functions | Works | 8 | CMP-014, CMP-058 |
 | String functions (14) | Works | 10 | CMP-021 |
 | UPTIME, CYCLE\_TIME, WATCHDOG\_RESET | Works | 2 | CMP-058, RT-034 |
 | Function forms of operators (ADD, MUL, GT, EQ, MOVE) | Rejected with a message, decision open | 1 | CMP-006 |
@@ -175,6 +176,7 @@ These elements do not work today. Each is rejected with a located message or is 
 
 | Element | Status | What happens | Requirement |
 | --- | --- | --- | --- |
+| DATE minus DATE | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-003 |
 | CHAR, WCHAR | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-003 |
 | Arrays of arrays | Rejected with a message, decision open | Not supported: the build refuses it with a message that names the position; whether a later release supports it is an open decision. | CMP-006 |
