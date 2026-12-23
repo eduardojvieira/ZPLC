@@ -26,7 +26,7 @@ export const HALL = {
   wallHeight: 9,
   lightHeight: 7,
   /** The least distance from the middle to a wall. */
-  min: 14,
+  min: 10,
 } as const;
 
 const COLOUR = {

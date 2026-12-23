@@ -6,7 +6,7 @@ import { createPlantCore } from '../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera } from './camera';
 import { snapshotBounds } from './geometry';
 import { rotate } from './models';
-import { hiddenDevices, openingCandidates, openingView, STANDING_M, sunDirection } from './opening';
+import { hallSeen, hiddenDevices, openingCandidates, openingView, STANDING_M, sunDirection } from './opening';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
 const IDS = readdirSync(SCENES).sort();
@@ -90,6 +90,23 @@ describe('PL-05 the opening view', () => {
       expect(cameraPosition(opened)[1]).toBeGreaterThan(STANDING_M - 0.25);
     }
   });
+
+  it('PL-04 shows some of the hall over the machine, and not only its floor', async () => {
+    const [bare, without]: [string[], string[]] = [[], []];
+    for (const id of IDS) {
+      const { scene, snapshot } = await load(id);
+      const bounds = snapshotBounds(snapshot)!;
+      const seen = hallSeen(openingView(snapshot, bounds, ASPECT, scene.cameras[0]), bounds, ASPECT);
+      if (seen >= 0.5) continue;
+      // Seeing the devices comes first (PL-05): only a scene where every view with more of the hall hides one may go without.
+      const all = openingCandidates(snapshot, bounds, ASPECT).map((c) => ({ c, hidden: hiddenDevices(c, snapshot) }));
+      const fewest = Math.min(...all.map(({ hidden }) => hidden));
+      if (all.some(({ c, hidden }) => hidden <= fewest + 0.15 && hallSeen(c, bounds, ASPECT) >= 0.5)) bare.push(`${id}: ${seen}`);
+      else without.push(id);
+    }
+    expect(bare).toEqual([]);
+    expect(without.length).toBeLessThanOrEqual(2);
+  }, 60_000);
 
   it('is the same every time for the same scene', async () => {
     const { scene, snapshot } = await load('merge-lines');

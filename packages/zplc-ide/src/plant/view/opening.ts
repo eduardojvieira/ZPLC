@@ -3,15 +3,16 @@
  * the fewest sensors and controls. It is computed from what the scene draws, so the scene files do not change. Pure.
  */
 import type { CameraPreset, PartView, PlantSnapshot, Vec3 } from '../contracts';
-import { cameraFromPreset, cameraPosition, fitCamera, type Bounds, type CameraState } from './camera';
+import { cameraFromPreset, cameraPosition, fitCamera, FOV_DEG, viewAxes, type Bounds, type CameraState } from './camera';
 import { drawnPoints } from './geometry';
+import { HALL, hallSize } from './hall';
 import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
 import { SENSORS } from './models/sensors';
 
 /** How far off the front of the scene the camera stands, and how far down it looks from (degrees from the vertical). */
 const TURNS = [30, 40, 50] as const;
-const POLARS = [75, 70, 65, 60] as const;
+const POLARS = [75, 70, 67.5, 65, 60] as const;
 /** The height a standing person looks from, in metres. */
 export const STANDING_M = 1.7;
 /** Two sides hide as much when their counts differ by less than this many devices: then the nicer picture is chosen. */
@@ -175,6 +176,22 @@ export function openingCandidates(snapshot: Pick<PlantSnapshot, 'parts' | 'items
   );
 }
 
+/** The share of the top of the picture that looks past the floor of the hall, to its racks and walls, and not at bare floor (PL-04). */
+export function hallSeen(camera: CameraState, { min, max }: Bounds, aspect: number): number {
+  const { eye, r, u, f, shift } = viewAxes(camera);
+  const [x, z] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
+  const front = hallSize(Math.max(max[0] - min[0], max[2] - min[2]) / 2, camera.distance) - HALL.racks;
+  const tall = Math.tan((FOV_DEG * Math.PI) / 360);
+  let seen = 0;
+  for (let k = 0; k < 20; k++) {
+    const across = ((k + 0.5) / 10 - 1) * tall * aspect;
+    const way = ([0, 1, 2] as const).map((i) => f[i] + across * r[i] + (tall - shift) * u[i]) as [number, number, number];
+    const t = way[1] < 0 ? -eye[1] / way[1] : Infinity;
+    if (t === Infinity || Math.max(Math.abs(eye[0] + t * way[0] - x), Math.abs(eye[2] + t * way[2] - z)) > front) seen += 1;
+  }
+  return seen / 20;
+}
+
 /** The opening view of a scene on a panel of `aspect`; `authored` is its first preset, which decides between views that show as much. */
 export function openingView(
   snapshot: Pick<PlantSnapshot, 'parts' | 'items'>,
@@ -193,7 +210,7 @@ export function openingView(
   const controls = seen.targets.filter((t) => t.facing);
   /**
    * What makes one picture nicer than another that shows as much: large, from a person's height, with the sensors and controls near and
-   * the controls turned to it, and from the side the scene was drawn from.
+   * the controls turned to it, from the side the scene was drawn from, and with some of the hall over it.
    */
   const cost = (camera: CameraState): number => {
     const eye = cameraPosition(camera);
@@ -208,7 +225,8 @@ export function openingView(
       Math.max((STANDING_M - eye[1]) * 1.2, (eye[1] - STANDING_M) * 0.3) +
       (heads.length > 0 ? (near / heads.length) * 2 : 0) +
       (controls.length > 0 ? (away / controls.length) * 0.3 : 0) +
-      (turn / 180) * 0.2
+      (turn / 180) * 0.2 +
+      (1 - Math.min(1, hallSeen(camera, bounds, aspect) * 2)) * 0.6
     );
   };
   return candidates
