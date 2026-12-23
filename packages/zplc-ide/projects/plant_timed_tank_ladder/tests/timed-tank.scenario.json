@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "timed-tank",
   "tickMs": 10,
-  "durationMs": 35000,
+  "durationMs": 64000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -18,7 +18,10 @@
       { "atMs": 16000, "operate": { "signal": "EStop1.pressed", "value": true } },
       { "atMs": 17000, "operate": { "signal": "EStop1.pressed", "value": false } },
       { "atMs": 18000, "operate": { "signal": "StartButton.pressed", "value": true } },
-      { "atMs": 18200, "operate": { "signal": "StartButton.pressed", "value": false } }
+      { "atMs": 18200, "operate": { "signal": "StartButton.pressed", "value": false } },
+      { "atMs": 36000, "fault": { "part": "Tank1", "action": "outletStuck" } },
+      { "atMs": 36500, "operate": { "signal": "StartButton.pressed", "value": true } },
+      { "atMs": 36700, "operate": { "signal": "StartButton.pressed", "value": false } }
     ]
   },
   "events": [],
@@ -42,6 +45,14 @@
       "forMs": 960,
       "condition": { "TimedTank.Fill": false, "TimedTank.Drain": false, "TimedTank.Amber": false }
     },
+    { "kind": "FOR", "fromMs": 4100, "forMs": 3300, "condition": { "TimedTank.Fill": true, "TimedTank.Amber": true } },
+    {
+      "kind": "FOR",
+      "fromMs": 7600,
+      "forMs": 1800,
+      "condition": { "TimedTank.Fill": false, "TimedTank.Drain": false, "TimedTank.Amber": true }
+    },
+    { "kind": "AT", "atMs": 9700, "condition": { "TimedTank.Fill": false, "TimedTank.Drain": true } },
     {
       "kind": "FOR",
       "fromMs": 16030,
@@ -55,6 +66,8 @@
       "condition": { "TimedTank.Fill": false, "TimedTank.Drain": false, "TimedTank.Amber": false }
     },
     { "kind": "AT", "atMs": 35000, "condition": { "TimedTank.Green": true, "TimedTank.Drain": false, "TimedTank.Red": false } },
+    { "kind": "AT", "atMs": 61000, "condition": { "TimedTank.Drain": true, "TimedTank.Green": false } },
+    { "kind": "AT", "atMs": 63000, "condition": { "TimedTank.Drain": false, "TimedTank.Amber": false, "TimedTank.Green": true } },
     { "kind": "ALWAYS", "condition": { "fact:spilledL:Tank1": false } }
   ]
 }
