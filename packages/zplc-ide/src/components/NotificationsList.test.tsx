@@ -101,6 +101,17 @@ describe('the notification list (IDE-021)', () => {
   });
 });
 
+describe('the place of the notices (ST-09)', () => {
+  it('takes room in the status rail instead of lying over the window, whatever a notice says', () => {
+    const items = (['running', 'success', 'info', 'warning', 'error', 'cancelled'] as const).map((status, index) =>
+      item({ id: String(index), status, detail: 'src/main.st, line 4: unexpected token' }),
+    );
+    const html = renderToStaticMarkup(<NotificationList items={items} onOpenDetails={noop} onDismiss={noop} />);
+    expect(html.match(/data-notification=/g)).toHaveLength(items.length);
+    expect(html).not.toMatch(/[" ](fixed|absolute|sticky|z-\d+|z-\[)/);
+  });
+});
+
 describe('a refusal is an offer (FLW-004)', () => {
   it('FLW-004 a refusal shows the offered step as a button and runs it once', () => {
     let ran = 0;

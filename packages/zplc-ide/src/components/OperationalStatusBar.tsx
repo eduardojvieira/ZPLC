@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useVmInfo } from '../store/vmInfo';
 import { useCurrentExecution } from '../hooks/useDebugValue';
@@ -33,6 +33,8 @@ interface OperationalStatusBarProps {
   connecting: boolean;
   /** The runtime reports a fault. */
   faulted: boolean;
+  /** The notices of the window, which stand in the free part of the rail (ST-09). */
+  notices?: ReactNode;
 }
 
 // The status dot is a tone of the signal vocabulary (UX-009): the same borders as a TRUE chip, a forced chip and a fault chip.
@@ -56,7 +58,7 @@ function Detail({ label, value, numeric = false }: { label: string; value: strin
 }
 
 /** Persistent, read-only operational truth for the current project session. */
-export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted }: OperationalStatusBarProps) {
+export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted, notices }: OperationalStatusBarProps) {
   const { t } = useT();
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectConfig = useIDEStore((state) => state.projectConfig);
@@ -146,6 +148,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
       presentation={presentation}
       indicator={indicator}
       rows={rows}
+      notices={notices}
       {...(ioModeShown(ioMode) ? { ioMode } : {})}
       {...(action ? { action } : {})}
     />
@@ -195,6 +198,7 @@ export function OperationalStatusView({
   rows = [],
   action,
   ioMode,
+  notices,
 }: {
   presentation: OperationalStatusPresentation;
   indicator: ConnectionIndicatorView;
@@ -204,6 +208,7 @@ export function OperationalStatusView({
   action?: { label: string; run: () => void; command: CommandId };
   /** Plant I/O mode, when it starts or runs: its indicator replaces the connection indicator (PLS-008). */
   ioMode?: IoModeStatus;
+  notices?: ReactNode;
 }) {
   const { t } = useT();
   return (
@@ -211,62 +216,65 @@ export function OperationalStatusView({
       aria-label={t('status.label')}
       className="min-h-[34px] border-b border-[var(--color-surface-700)] bg-[var(--color-surface-900)] px-3 py-1.5"
     >
-      <div className="overflow-x-auto [scrollbar-width:thin]">
-        <div className="flex flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
-          <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
-          <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
-          <span className="flex items-center gap-2" data-status-item>
-            <span
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
-                aria-hidden="true"
-              />
-              <span>{presentation.status.text}</span>
-            </span>
-            {action && (
-              <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
-                {action.label}
-              </Button>
-            )}
-          </span>
-          {presentation.taskIntervalMs !== undefined && (
-            <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
-          )}
-          {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
-          {presentation.forceCount !== undefined && (
-            <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
-          )}
-          {presentation.overruns !== undefined && presentation.overruns > 0 && (
-            <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
-          )}
-          <span className="ml-auto">
-            <StatusDetails rows={rows} />
-          </span>
+      <div className="flex items-start gap-x-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+          <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
+            <div className="flex min-h-[var(--control-height-sm)] flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
+              <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
+              <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
+              <span className="flex items-center gap-2" data-status-item>
+                <span
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
+                    aria-hidden="true"
+                  />
+                  <span>{presentation.status.text}</span>
+                </span>
+                {action && (
+                  <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
+                    {action.label}
+                  </Button>
+                )}
+              </span>
+              {presentation.taskIntervalMs !== undefined && (
+                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
+              )}
+              {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
+              {presentation.forceCount !== undefined && (
+                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
+              )}
+              {presentation.overruns !== undefined && presentation.overruns > 0 && (
+                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
+              )}
+            </div>
+          </div>
+          {notices}
         </div>
-        {presentation.limits && (
-          <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
-            {presentation.limits}
-          </div>
-        )}
-        {presentation.force && (
-          <div
-            className={
-              `mt-1 border-l-2 px-2 text-xs ` +
-              `text-[var(--color-surface-100)] ${
-                presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
-              }`
-            }
-            {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
-          >
-            {presentation.force.text}
-          </div>
-        )}
+        <StatusDetails rows={rows} />
       </div>
+      {presentation.limits && (
+        <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
+          {presentation.limits}
+        </div>
+      )}
+      {presentation.force && (
+        <div
+          className={
+            `mt-1 border-l-2 px-2 text-xs ` +
+            `text-[var(--color-surface-100)] ${
+              presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
+            }`
+          }
+          {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
+        >
+          {presentation.force.text}
+        </div>
+      )}
     </section>
   );
 }

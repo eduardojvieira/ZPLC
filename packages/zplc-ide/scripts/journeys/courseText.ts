@@ -601,7 +601,7 @@ export async function followFirstLesson(app: App): Promise<void> {
   await app.until('the stage before Reflect', async () => (await guideText(app)).includes(L.stage('observe').body) || undefined);
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
   assert(
-    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.completed')),
     'The Guide does not say the lesson was completed.',
   );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');
@@ -856,7 +856,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await app.click(guideButton(translate('en', 'u3Guide.back')), 'Back in the Guide');
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
   assert(
-    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.completed')),
     'The Guide does not say the lesson was completed.',
   );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');

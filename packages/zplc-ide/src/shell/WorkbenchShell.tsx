@@ -23,7 +23,6 @@ import { onLayoutSizesReset, useShellLayoutSizes, useWorkspaceLayout } from '../
 import { workspaceLayoutFrom } from '../utils/sessionState';
 import { ActivityRail } from './ActivityRail';
 import { PrimarySidebar, SecondarySidebar } from './Sidebars';
-import { useSecondaryView } from './useSelection';
 import { claimLostFocus } from './claimLostFocus';
 import { COMPACT_MAX_WIDTH, useShellDensity } from './shellDensity';
 
@@ -153,9 +152,6 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);
   }, [density]);
 
-  // The notification stack stands left of the secondary sidebar (UXV F-067); a shell that goes away leaves it at the window edge.
-  useEffect(() => () => useSecondaryView.getState().setWidth(0), []);
-
   const follow =
     (visible: boolean, set: (visible: boolean) => void) =>
     (size: PanelSize): void => {
@@ -265,10 +261,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             maxSize="520px"
             collapsible
             collapsedSize={0}
-            onResize={(size) => {
-              useSecondaryView.getState().setWidth(size.inPixels);
-              follow(secondaryVisible, setSecondaryVisible)(size);
-            }}
+            onResize={follow(secondaryVisible, setSecondaryVisible)}
             className="overflow-hidden"
           >
             {secondaryVisible && <SecondarySidebar />}

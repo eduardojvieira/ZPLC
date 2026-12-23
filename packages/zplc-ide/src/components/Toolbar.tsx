@@ -45,11 +45,12 @@ import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/worksp
 import { useNotifications } from '../store/notifications';
 import { vmInfoNow } from '../store/vmInfo';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
+import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
+import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
 import { Button, MenuButton } from '../ui';
@@ -340,7 +341,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       savedFirstNoticeShown = true;
       useNotifications.getState().report({
         kind: 'save',
-        status: 'warning',
+        status: 'info',
         title: t('studio.flow.savedFirst'),
         details: 'output',
         recover: {
@@ -593,7 +594,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           message: t('toolbarMsg.builtSavedWorkspaceLocally', {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
-            taskCount: canonical.summary.taskCount,
+            tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
             DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
           }),
           source: 'compiler',
@@ -1194,7 +1195,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmReset))) return;
     try {
       await transport.reset();
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.reset'), step: true, source: 'runtime' });
+      addConsoleEntry({
+        type: 'info',
+        message: t(needsPhysicalConfirmation(executionMode) ? 'toolbarMsg.reset' : 'toolbarMsg.resetSimulation'),
+        step: true,
+        source: 'runtime',
+      });
     } catch (e) {
       addConsoleEntry({
         type: 'error',
@@ -1300,6 +1306,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
   // Render
   // ==========================================================================
+
+  // Every notice of the window stands in the status rail, or in a row of its own over a reading page, which has no rail (ST-09).
+  const notices = (
+    <>
+      <Notifications />
+      <ExternalNotices />
+    </>
+  );
 
   return (
     <>
@@ -1449,8 +1463,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      <Notifications />
-      {!reading && (
+      {reading ? (
+        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
+      ) : (
         <OperationalStatusBar
           mode={executionMode}
           adapterType={adapter?.type ?? null}
@@ -1458,6 +1473,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           status={status}
           connecting={isConnecting}
           faulted={vmState === 'error'}
+          notices={notices}
         />
       )}
     </>

@@ -24,6 +24,10 @@ const PreferencesDocument = lazy(() =>
   import('./settings/PreferencesDocument').then((module) => ({ default: module.PreferencesDocument })),
 );
 
+/** A title and its description, on the type scale: the title is the larger one. */
+const titleClass = 'text-[length:var(--font-size-title)] font-medium text-[var(--text-primary)]';
+const descriptionClass = 'text-[length:var(--font-size-body)] leading-5 font-normal text-[var(--text-secondary)]';
+
 const badgeClass = 'border border-[var(--border-color)] px-1.5 py-0.5 text-[11px] leading-4 text-[var(--text-secondary)]';
 
 function ExampleBadges({ example }: { example: ExampleListing }) {
@@ -166,22 +170,22 @@ function WelcomeStart() {
             <Button variant="ghost" onClick={() => void openProjectFromFolder()} disabled={unavailable} className={actionClass}>
               <FolderOpen size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--color-accent-blue)]" />
               <span className="min-w-0">
-                <span className="block font-medium">{t('welcome.open.title')}</span>
-                <span className="mt-0.5 block text-sm leading-5 text-[var(--text-secondary)]">{t('welcome.open.hint')}</span>
+                <span className={`block ${titleClass}`}>{t('welcome.open.title')}</span>
+                <span className={`mt-0.5 block ${descriptionClass}`}>{t('welcome.open.hint')}</span>
               </span>
             </Button>
             <Button variant="ghost" onClick={() => useNewProjectDialog.getState().show()} disabled={unavailable} className={actionClass}>
               <FolderPlus size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--color-accent-blue)]" />
               <span className="min-w-0">
-                <span className="block font-medium">{t('welcome.new.title')}</span>
-                <span className="mt-0.5 block text-sm leading-5 text-[var(--text-secondary)]">{t('welcome.new.hint')}</span>
+                <span className={`block ${titleClass}`}>{t('welcome.new.title')}</span>
+                <span className={`mt-0.5 block ${descriptionClass}`}>{t('welcome.new.hint')}</span>
               </span>
             </Button>
             <Button variant="ghost" onClick={openLearnHome} disabled={isCopyingExample} data-welcome-learn className={actionClass}>
               <BookOpen size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--color-accent-blue)]" />
               <span className="min-w-0">
-                <span className="block font-medium">{t('welcome.learn.title')}</span>
-                <span className="mt-0.5 block text-sm leading-5 text-[var(--text-secondary)]">{t('welcome.learn.hint')}</span>
+                <span className={`block ${titleClass}`}>{t('welcome.learn.title')}</span>
+                <span className={`mt-0.5 block ${descriptionClass}`}>{t('welcome.learn.hint')}</span>
               </span>
             </Button>
           </div>
@@ -216,8 +220,8 @@ function WelcomeStart() {
                   >
                     <History size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--color-accent-blue)]" />
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{row.name}</span>
-                      <span className="mt-0.5 block text-sm leading-5 text-[var(--text-secondary)]">
+                      <span className={`block truncate ${titleClass}`}>{row.name}</span>
+                      <span className={`mt-0.5 block ${descriptionClass}`}>
                         {row.available ? t('welcome.recent.opened', { when: row.opened }) : row.reason}
                       </span>
                     </span>
@@ -282,10 +286,10 @@ function WelcomeStart() {
                               'duration-150'
                             }
                           >
-                            <span className="font-medium">{example.title}</span>
+                            <span className={titleClass}>{example.title}</span>
                             <ExampleBadges example={example} />
                             {example.summary && (
-                              <span data-example-summary className="text-sm leading-5 text-[var(--text-secondary)]">
+                              <span data-example-summary className={descriptionClass}>
                                 {example.summary}
                               </span>
                             )}

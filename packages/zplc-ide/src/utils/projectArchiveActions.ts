@@ -4,7 +4,7 @@
  */
 import { exportArchive } from '../ipc/projectArchiveBridge';
 import { projectRootId } from '../ipc/projectFilesHandles';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { redactProjectConfigForExport } from '../project/sensitiveConfig';
 import { collectProjectFilesForExport } from './projectExport';
@@ -20,25 +20,26 @@ export async function exportOpenProjectArchive(): Promise<void> {
     state.addConsoleEntry({ type, message, source: 'system' });
   const rootId = projectRootId(state.directoryHandle);
   if (!state.isProjectOpen || rootId === null) {
-    report('error', 'Exporting a project archive needs a project folder opened in the desktop app.');
+    report('error', t('workbench.export.archiveNoFolder'));
     return;
   }
   // An archive holds the files as they are on disk; an export that left the typed text out would be a surprise.
   if (state.hasUnsavedChanges()) {
-    report('warning', 'Save your changes before exporting: an archive holds the project as it is on disk.');
+    report('warning', t('workbench.export.archiveUnsaved'));
     return;
   }
   const outcome = await exportArchive(window.electronAPI?.projectFiles, rootId);
   if (outcome.status === 'done') {
     const { fileName, fileCount, folderCount, bytes, skipped } = outcome.value;
-    report(
-      'success',
-      `Exported ${fileName}: ${fileCount} files and ${folderCount} folders, ${sizeOf(bytes)}${
-        skipped > 0 ? `; ${skipped} link${skipped === 1 ? '' : 's'} left out` : ''
-      }.`,
-    );
-  } else if (outcome.status === 'failed') report('error', `Export failed: ${outcome.message}`);
-  else if (outcome.status === 'unavailable') report('error', 'Exporting a project archive needs the desktop app.');
+    const exported = t('workbench.export.archiveDone', {
+      name: fileName,
+      files: tn('importArchive.files', fileCount),
+      folders: tn('importArchive.folders', folderCount),
+      size: sizeOf(bytes),
+    });
+    report('success', skipped > 0 ? `${exported} ${tn('workbench.export.archiveSkipped', skipped)}` : exported);
+  } else if (outcome.status === 'failed') report('error', t('workbench.export.jsonFailed', { message: outcome.message }));
+  else if (outcome.status === 'unavailable') report('error', t('workbench.export.archiveNoDesktop'));
 }
 
 /** Downloads the open project as one JSON document, with the sensitive fields of its configuration omitted (`file.exportProjectJson`). */
