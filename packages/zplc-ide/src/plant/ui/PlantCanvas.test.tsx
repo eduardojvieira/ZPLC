@@ -6,12 +6,16 @@ await stubProjectLoader();
 const { StrictMode } = await import('react');
 const { PlantCanvas } = await import('./PlantCanvas');
 const { createSceneEditor } = await import('../editor/model');
-const { createCatalogue } = await import('../core/catalogue');
+const { catalogue: shippedCatalogue, createCatalogue } = await import('../core/catalogue');
+const { MEMORY_MAP } = await import('../../runtime/debugAdapter');
+const { announcementsSnapshot } = await import('../../utils/announce');
+const { PART_TEXT } = await import('../text/machineText');
 const { FRAME_BUDGET_MS, PLANT_QUALITY_STORAGE_KEY } = await import('../view/quality');
 import type { PartDefinition, PlantSceneFile, PlantSnapshot, ScenePart } from '../contracts';
 import type { PlantEngine } from './loadPlantEngine';
 import type { PlantRenderer, RendererOptions } from '../view/renderer';
 import type { QualityLevel } from '../view/quality';
+import type { SignalSource } from './deviceCard';
 import type { SnapshotFeed } from './usePlantSession';
 
 const conveyor: PartDefinition = {
@@ -158,7 +162,8 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
     const v = await open('Measured', { ...FAST, high: FRAME_BUDGET_MS * 2 });
     expect(v.options[0]).not.toHaveProperty('quality');
     expect(v.sizes).toEqual([[800, 450]]);
-    await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: 'Measured', level: 'medium' }]), { timeout: 5000 });
+    const medium = { scene: expect.stringMatching(/^Measured#/), level: 'medium' };
+    await dom.waitFor(() => expect(kept()).toMatchObject([medium]), { timeout: 5000 });
     expect(v.levels).toEqual(['medium']);
     expect(v.failures).toEqual([]);
   });
@@ -169,10 +174,14 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect([v.state.measured, v.levels, kept()]).toEqual([0, [], []]);
     // The canvas opened at low can never have antialiasing, so Automatic, which starts at high, takes a new one.
+    const before = document.querySelector('canvas')!;
+    before.focus();
     v.choose(undefined);
-    await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: 'Chosen', level: 'high' }]), { timeout: 5000 });
+    await dom.waitFor(() => expect(kept()).toMatchObject([{ scene: expect.stringMatching(/^Chosen#/), level: 'high' }]), { timeout: 5000 });
     expect(v.options).toHaveLength(2);
     expect(v.options[0]).not.toHaveProperty('viewpoint');
+    expect(document.querySelector('canvas')).not.toBe(before);
+    expect(document.activeElement).toBe(document.querySelector('canvas')); // the keyboard stays on the view
     expect(v.options[1]).not.toHaveProperty('quality');
     expect(v.options[1]).toMatchObject({ viewpoint: { camera: CAMERA, fitted: false } });
     expect(v.canvases[1]).not.toBe(v.canvases[0]);
@@ -370,7 +379,7 @@ await import('../core/plantCore'); // registers the shipped parts, whose signals
 
 describe('the part under the pointer and the focused part (VIS-003)', () => {
   const belt: ScenePart = { id: 'b1', part: 'belt', name: 'Belt1', position: [0, 0.5, 0], rotationYDeg: 0, config: {} };
-  const shipped: PlantSceneFile = { schemaVersion: 1, name: 'Hover', parts: [belt], cameras: [] };
+  const shipped: PlantSceneFile = { schemaVersion: 1, name: 'Hover', parts: [belt, { ...belt, id: 'b2', name: 'Belt2' }], cameras: [] };
   function hoverRig() {
     const highlights: Array<string | null> = [];
     const picks: Array<readonly [number, number]> = [];
@@ -390,10 +399,16 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       // The belt fills the left half of the canvas.
       pick: (ndc) => (picks.push(ndc), ndc[0] < 0 ? 'b1' : null),
       setHighlight: (id) => void highlights.push(id),
-      anchorOf: () => [0.25, 0.4],
+      boxOf: () => [0.1, 0.4, 0.4, 0.6],
     };
     const engine = { loadRenderer: async () => fake } as unknown as PlantEngine;
     const feed: SnapshotFeed = { latest: () => undefined, subscribe: () => () => undefined, count: () => 0 };
+    const written: Record<string, boolean> = {};
+    const signals = {
+      map: { signals: { 'Belt1.run': { direction: 'command', type: 'BOOL', point: 'Main.BeltRun' } } },
+      ioMap: { inputs: [], outputs: [{ path: 'Main.BeltRun', type: 'BOOL', address: MEMORY_MAP.opi.baseAddress, size: 1, bitOffset: 3 }] },
+      commands: () => written,
+    } as unknown as SignalSource;
     const mount = async (focusedPart?: string) => {
       dom.render(
         <PlantCanvas
@@ -405,6 +420,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
           display={{ mode: 'light', reducedMotion: false }}
           label="canvas"
           {...(focusedPart ? { focusedPart } : {})}
+          signals={signals}
           onRenderer={() => undefined}
           onFailure={() => undefined}
         />,
@@ -415,10 +431,10 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       return canvas;
     };
     const label = () => document.querySelector<HTMLElement>('[data-plant-part-label]');
-    return { highlights, picks, mount, label };
+    return { highlights, picks, mount, label, written };
   }
 
-  it('VIS-003 a pointer over a part marks it and shows its name and signal names; leaving the part removes both', async () => {
+  it('VIS-003 a pointer over a part marks it and shows its card, with its name and signals; leaving the part removes both', async () => {
     const r = hoverRig();
     const canvas = await r.mount();
     expect(r.label()).toBeNull();
@@ -426,9 +442,10 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     await dom.settle();
     expect(r.picks.at(-1)![0]).toBeCloseTo(-0.6, 9);
     expect(r.picks.at(-1)![1]).toBeCloseTo(0, 9);
-    expect(r.label()?.textContent).toBe('Belt1 · signals: Belt1.run');
+    // The card took the place of a label that said "Belt1 · signals: Belt1.run" (PL-21).
+    expect(r.label()?.textContent).toContain('Belt1');
+    expect(r.label()?.querySelector('[data-plant-card-signal]')?.getAttribute('data-plant-card-signal')).toBe('run');
     expect(r.label()?.dataset.plantPartLabel).toBe('b1');
-    expect(r.label()?.style.left).toBe('25%');
     expect(r.highlights.at(-1)).toBe('b1');
     dom.fireEvent.pointerMove(canvas, at(80, 50)); // empty floor
     await dom.settle();
@@ -444,8 +461,61 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     const r = hoverRig();
     await r.mount('b1');
     await dom.settle();
-    expect(r.label()?.textContent).toBe('Belt1 · signals: Belt1.run');
+    expect(r.label()?.textContent).toContain('Belt1');
+    expect(r.label()?.querySelector('[data-plant-card-signal="run"]')).not.toBeNull();
     expect(r.highlights.at(-1)).toBe('b1');
+  });
+
+  it('PL-21 the card says what the device is and, of its signal, the variable, the address, the direction and the value now', async () => {
+    const r = hoverRig();
+    await r.mount('b1');
+    const text = () => r.label()?.textContent ?? '';
+    expect(text()).toContain(PART_TEXT.belt!.plant.en);
+    expect(text()).toContain('Main.BeltRun · %QX0.3');
+    expect(text()).toContain(dom.t('plant.card.command'));
+    expect(text()).toContain(dom.t('signal.cue.unknown')); // the program has not written it yet
+    r.written['Belt1.run'] = true;
+    await dom.waitFor(() => expect(text()).toContain('TRUE'));
+    r.written['Belt1.run'] = false;
+    await dom.waitFor(() => expect(text()).toContain('FALSE'));
+  });
+
+  it('PL-21 a click on a device keeps its card when the pointer goes; the floor or Escape closes it, and an orbit does not', async () => {
+    const r = hoverRig();
+    const canvas = await r.mount();
+    const press = async (from: ReturnType<typeof at>, to = from) => {
+      dom.fireEvent.pointerDown(canvas, from);
+      if (to !== from) dom.fireEvent.pointerMove(canvas, to);
+      dom.fireEvent.pointerUp(canvas, to);
+      dom.fireEvent.pointerLeave(canvas, to);
+      await dom.settle();
+    };
+    await press(at(20, 50));
+    expect(r.label()?.dataset.plantPartLabel).toBe('b1');
+    await press(at(80, 50), at(60, 50)); // an orbit
+    expect(r.label()?.dataset.plantPartLabel).toBe('b1');
+    await press(at(80, 50));
+    expect(r.label()).toBeNull();
+    await press(at(20, 50));
+    dom.fireEvent.keyDown(canvas, { key: 'Escape' });
+    await dom.settle();
+    expect(r.label()).toBeNull();
+    expect(r.highlights.at(-1)).toBeNull();
+  });
+
+  it('PL-21 Enter on the view goes from device to device without a pointer and says each one to a screen reader', async () => {
+    const r = hoverRig();
+    const canvas = await r.mount();
+    expect(canvas.getAttribute('aria-label')).toContain(dom.t('plant.card.keys'));
+    const order: Array<string | undefined> = [];
+    for (const shiftKey of [false, false, false, true]) {
+      dom.fireEvent.keyDown(canvas, { key: 'Enter', shiftKey });
+      await dom.settle();
+      order.push(r.label()?.dataset.plantPartLabel);
+    }
+    expect(order).toEqual(['b1', 'b2', 'b1', 'b2']); // round the scene, and back
+    expect(announcementsSnapshot().polite.message).toContain(`Belt2, ${shippedCatalogue.get('belt')!.names.en}.`);
+    expect(announcementsSnapshot().polite.message).toContain(PART_TEXT.belt!.plant.en);
   });
 
   it('VIS-003 a drag still orbits and does not pick', async () => {

@@ -8,7 +8,7 @@ import { crossings, layoutLabels, layoutProblems, type LabelBox } from './labelL
 import * as labelLayout from './labelLayout';
 import * as labelShot from './labelShot';
 import { LOCALES, machineRows, partLabels, readMachine, SCENES_DIR, signalTable, type Machine } from './machinePage';
-import { PART_TEXT } from './machineText';
+import { PART_TEXT } from '../../src/plant/text/machineText';
 import { staleTables, tablesOf } from './signal-table';
 
 /** The machine page of a plant lesson (course review L8): the signal table and the labels, from the scene and its plant map. */
@@ -97,7 +97,7 @@ describe('signal table', () => {
       },
       map: {
         signals: {
-          'Belt1.runReverse': { direction: 'command', type: 'BOOL', point: 'P.Back' },
+          'Belt1.madeUp': { direction: 'command', type: 'BOOL', point: 'P.Back' },
           'Ghost.on': { direction: 'command', type: 'BOOL', point: 'P.On' },
         },
       },
@@ -106,7 +106,7 @@ describe('signal table', () => {
       'made-up: Ghost.on names no part of the scene',
       'made-up: part kind widget (Widget1) has no text in machineText.ts',
       'made-up: part kind widget (Widget1) is not in the catalogue',
-      'made-up: signal Belt1.runReverse of belt has no meaning in machineText.ts',
+      'made-up: signal Belt1.madeUp of belt has no meaning in machineText.ts',
     ]);
   });
 

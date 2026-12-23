@@ -591,7 +591,10 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     await dom.waitFor(() => expect(b.renderer.options.length).toBe(1));
     expect(b.renderer.options[0]).toMatchObject({ quality: 'low' });
     await dom.act(async () => useAppSettings.getState().update({ plantQuality: 'high' }));
-    await dom.waitFor(() => expect(b.renderer.qualities).toEqual(['high']));
+    // The canvas opened at low has no antialiasing for its whole life: a higher level is drawn on a new one.
+    await dom.waitFor(() => expect(b.renderer.options.length).toBe(2));
+    expect(b.renderer.options[1]).toMatchObject({ quality: 'high' });
+    expect(b.renderer.qualities).toEqual([]);
   });
 
   // The shell binds the command in every state (FND-002); the 3D view on screen is what it fits.

@@ -20,6 +20,7 @@ import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } 
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import type { RendererUnavailable } from '../view/renderer';
 import { loadPlantEngine, type PlantEngine } from './loadPlantEngine';
+import { lastCommands, type SignalValues } from './deviceCard';
 
 /** `project` is the `scene.json` at the project root, `file` a scene of `<project>/scenes/`, `empty` the empty floor of SCN-016. */
 export type SceneRef = { kind: 'project' } | { kind: 'file'; name: string } | { kind: 'shipped'; id: string } | { kind: 'empty' };
@@ -125,7 +126,15 @@ type Load =
   | { phase: 'loading' }
   /** `scene` when the text was read (its schematic can be drawn); `at` where the text stops being JSON when it was not (PLS-009). */
   | { phase: 'failed'; detail: string; scene?: PlantSceneFile | undefined; at?: { line: number; column: number } | undefined }
-  | { phase: 'ready'; engine: PlantEngine; scene: PlantSceneFile; core: PlantCore; map: PlantMapV2 | undefined };
+  | {
+      phase: 'ready';
+      engine: PlantEngine;
+      scene: PlantSceneFile;
+      core: PlantCore;
+      map: PlantMapV2 | undefined;
+      /** The last value the program gave to each command of the plant (PL-21). */
+      commands: () => SignalValues;
+    };
 
 /** The snapshots, pushed to whoever draws them. Not React state: a scan arrives far more often than the interface needs to repaint. */
 export interface SnapshotFeed {
@@ -347,9 +356,10 @@ export function usePlantSession(
       const core = await engine.createPlantCore(parsed.scene);
       if (cancelled) return core.dispose();
       created = core;
+      const commands = lastCommands(core);
       latest.current = undefined;
       push(core.snapshot());
-      setLoaded({ key, load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map) } });
+      setLoaded({ key, load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map), commands } });
     })().catch((error: unknown) => {
       if (!cancelled)
         setLoaded({ key, load: { phase: 'failed', detail: error instanceof Error ? error.message : String(error), scene: read, at } });
