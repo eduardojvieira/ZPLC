@@ -21,7 +21,6 @@ import { REVIEW_VIEW_ID } from '../store/useReviewDocument';
 import { PREFERENCES_VIEW_ID } from '../store/usePreferencesDocument';
 import { useSceneUnsaved } from '../plant/editSession';
 import { PLANT_VIEW_ID, SETTINGS_VIEW_ID, isVisualWorkflow, type ViewId } from '../layout/documentKinds';
-import type { DebugController } from '../hooks/useDebugController';
 import { Button, IconButton } from '../ui';
 import { PlaceBar } from './PlaceBar';
 
@@ -36,7 +35,6 @@ const PreferencesDocument = lazy(() =>
   import('./settings/PreferencesDocument').then((module) => ({ default: module.PreferencesDocument })),
 );
 const ReviewDocument = lazy(() => import('./ReviewDocument').then((module) => ({ default: module.ReviewDocument })));
-const PlantDocument = lazy(() => import('../shell/PlantDocument').then((module) => ({ default: module.PlantDocument })));
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
 const configKindOf = (viewId: ViewId): ConfigEditorKind | null => {
@@ -95,8 +93,8 @@ export interface EditorGroupProps {
   maximised: boolean;
   /** False below the compact width, where the area is one group (UX-023). */
   canMove: boolean;
-  /** The runtime the plant document shows; the plant is a view of the editor area (PLS-001). */
-  debugController?: DebugController;
+  /** The element that holds the plant document, a view of the editor area (PLS-001): the group that has its tab takes it in. */
+  plantHost: HTMLElement;
 }
 
 export function EditorGroup({
@@ -119,7 +117,7 @@ export function EditorGroup({
   onMaximise,
   maximised,
   canMove,
-  debugController,
+  plantHost,
 }: EditorGroupProps) {
   const { t } = useT();
   const activeFile = activeViewId ? (files.get(activeViewId) ?? null) : null;
@@ -539,9 +537,12 @@ export function EditorGroup({
               </div>
             )}
             {plantOpen && (
-              <div className={plantActive ? 'h-full' : 'hidden'}>
-                <PlantDocument controller={debugController} visible={plantActive} />
-              </div>
+              <div
+                className={plantActive ? 'h-full' : 'hidden'}
+                ref={(slot) => {
+                  if (slot && plantHost.parentElement !== slot) slot.append(plantHost);
+                }}
+              />
             )}
           </Suspense>
         </ErrorBoundary>

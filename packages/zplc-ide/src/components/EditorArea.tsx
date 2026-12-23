@@ -8,7 +8,8 @@
 
 import { offerVisualHistory } from '../commands/bind/plantEdit';
 import { discardEditedScenes, saveEditedScenes, unsavedSceneNames } from '../plant/editSession';
-import { useMemo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Group, Panel, useGroupCallbackRef } from 'react-resizable-panels';
 import { useT } from '../i18n';
 import { FileCode } from 'lucide-react';
@@ -38,6 +39,7 @@ import { ConfigCloseDialog } from '../navigator/ConfigEditorTab';
 import { configCloseNeedsConfirmation, configEditorViewId, isConfigEditorKind, type ConfigEditorKind } from '../navigator/configEditors';
 import { discardProjectConfigEdits } from '../navigator/discardConfigEdits';
 import { bindCommands, runCommand } from '../commands/bus';
+import { ErrorBoundary } from './ErrorBoundary';
 import { shownGroups } from '../layout/editorGroups';
 import { PLANT_VIEW_ID, SETTINGS_VIEW_ID, isVisualWorkflow, type ViewId } from '../layout/documentKinds';
 import { usePlantDocument } from '../store/usePlantDocument';
@@ -49,6 +51,8 @@ import { useShellDensity } from '../shell/shellDensity';
 
 const EDITOR_PANEL_ID = 'editor-panel';
 const SECOND_PANEL_ID = 'editor-panel-second';
+
+const PlantDocument = lazy(() => import('../shell/PlantDocument').then((module) => ({ default: module.PlantDocument })));
 
 interface VisualHistoryState {
   projectSession: number;
@@ -512,6 +516,14 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   };
 
   const [groupHandle, setGroupHandle] = useGroupCallbackRef();
+  // The plant document holds a running session, so it is one element for as long as its tab is open: a window that becomes narrow, and a
+  // move to the other group, take that element to another place and do not make the document again (SU-15).
+  const [plantHost] = useState(() => {
+    const host = document.createElement('div');
+    host.className = 'h-full';
+    return host;
+  });
+  const focusPlantGroup = () => focusGroup(secondViews.includes(PLANT_VIEW_ID) ? 'second' : 'first');
   const filesById = new Map<ViewId, ProjectFileWithHandle>(tabFiles.map((file) => [file.id, file]));
   const groupProps = {
     files: filesById,
@@ -528,7 +540,7 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
     moveLabel: t(shown === 2 ? 'studio.document.moveToOther' : 'studio.document.splitRight'),
     onMove: () => moveActive(false),
     canMove: !compact,
-    debugController,
+    plantHost,
   };
 
   // No open tabs state (only if settings not shown)
@@ -599,6 +611,20 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
           onFocusGroup={() => {}}
         />
       )}
+      {plantOpen &&
+        createPortal(
+          <div className="h-full" onFocusCapture={focusPlantGroup} onPointerDownCapture={focusPlantGroup}>
+            <ErrorBoundary region="Editor">
+              <Suspense fallback={null}>
+                <PlantDocument
+                  controller={debugController}
+                  visible={(secondViews.includes(PLANT_VIEW_ID) ? secondActive : firstActive) === PLANT_VIEW_ID}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>,
+          plantHost,
+        )}
       {closingConfig && <ConfigCloseDialog busy={savingConfig} onChoice={(choice) => void answerConfigClose(choice)} />}
       {closingPlant && (
         <UnsavedChangesDialog
