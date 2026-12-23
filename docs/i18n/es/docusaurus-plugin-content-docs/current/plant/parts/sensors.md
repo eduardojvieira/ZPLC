@@ -22,8 +22,8 @@ Detecta cualquier pieza que entre en su haz. El haz parte de la posición de la 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeM` | number | 0.05 a 2 | `0.5` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
+| `rangeM` | número | 0.05 a 2 | `0.5` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
 
 ### Señales
 
@@ -45,8 +45,8 @@ Un haz hasta un reflector a rangeM de distancia; detecta una pieza que corte el 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeM` | number | 0.05 a 2 | `1.5` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
+| `rangeM` | número | 0.05 a 2 | `1.5` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
 
 ### Señales
 
@@ -68,8 +68,8 @@ Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeM` | number | 0.02 a 0.3 | `0.1` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
+| `rangeM` | número | 0.02 a 0.3 | `0.1` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
 
 ### Señales
 
@@ -91,8 +91,8 @@ Detecta cualquier pieza o paleta, sea metálica o no. El haz parte de la posici�
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeM` | number | 0.02 a 0.5 | `0.15` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
+| `rangeM` | número | 0.02 a 0.5 | `0.15` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
 
 ### Señales
 
@@ -114,9 +114,9 @@ Sensor de color con aprendizaje: detect es TRUE con cualquier pieza en su haz y 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeM` | number | 0.05 a 1 | `0.3` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
-| `target` | enum | `red`, `blue` | `red` |   |
+| `rangeM` | número | 0.05 a 1 | `0.3` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
+| `target` | lista | `red`, `blue` | `red` |   |
 
 ### Señales
 
@@ -139,9 +139,9 @@ Una fila de haces a través de la línea, uno cada pitchM, el primero a medio pa
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `beams` | number | 4 a 32 | `12` |   |
-| `pitchM` | number | 0.025 a 0.1 | `0.05` | m |
-| `spanM` | number | 0.4 a 1.2 | `0.8` | m |
+| `beams` | número | 4 a 32 | `12` |   |
+| `pitchM` | número | 0.025 a 0.1 | `0.05` | m |
+| `spanM` | número | 0.4 a 1.2 | `0.8` | m |
 
 ### Señales
 
@@ -164,11 +164,11 @@ Una báscula estática: suma las masas de las piezas y palés cuyo centro está 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `rangeKg` | number | 5 a 200 | `20` | kg |
-| `lengthM` | number | 0.3 a 1.5 | `0.6` | m |
-| `widthM` | number | 0.3 a 1.2 | `0.6` | m |
-| `heightM` | number | 0.2 a 1 | `0.5` | m |
-| `settleMs` | number | 0 a 2000 | `300` | ms |
+| `rangeKg` | número | 5 a 200 | `20` | kg |
+| `lengthM` | número | 0.3 a 1.5 | `0.6` | m |
+| `widthM` | número | 0.3 a 1.2 | `0.6` | m |
+| `heightM` | número | 0.2 a 1 | `0.5` | m |
+| `settleMs` | número | 0 a 2000 | `300` | ms |
 
 ### Señales
 
@@ -191,8 +191,8 @@ Lee la identidad de la pieza a la vista como un código, no como una imagen. El 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `fieldM` | number | 0.2 a 1 | `0.5` | m |
-| `heightM` | number | 0.2 a 1 | `0.5` | m |
+| `fieldM` | número | 0.2 a 1 | `0.5` | m |
+| `heightM` | número | 0.2 a 1 | `0.5` | m |
 
 ### Señales
 
@@ -215,8 +215,8 @@ Una palanca mecánica delante de la pieza. La palanca es una caja de reachM de l
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `reachM` | number | 0.02 a 0.2 | `0.05` | m |
-| `heightM` | number | 0 a 2 | `0.1` | m |
+| `reachM` | número | 0.02 a 0.2 | `0.05` | m |
+| `heightM` | número | 0 a 2 | `0.1` | m |
 
 ### Señales
 

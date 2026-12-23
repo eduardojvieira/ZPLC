@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named vision-sorting and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check an item in each of the two bins, none in the wrong bin or dropped, and at the end the green lamp on with the arm back."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Latch Start into Active and run RunIn and RunSide while Active. Count scans of 0.01 s with three INT variables, Lock, Wait and ArmHold, each counted down by one per scan while above 0. When Active is TRUE, Lock = 0 and Code <> 0, add one to Handled, set Lock to 450 so the item is counted once, and if Code = 2 set Wait to 70. When Wait comes down to 0, set Divert and load ArmHold with 530, so a code 2 item read while the arm is still across renews the hold; when ArmHold comes down to 0, clear Divert. Done := Handled >= 12; Busy := Active AND NOT Done."
+      "text": "Count scans in three INT variables that go down to 0; a scan is 0.01 s. The first starts with each code that is read and keeps the same item from being read twice, for 4.5 s. The second starts with a code 2 item and waits 0.7 s, until the item ahead has passed the arm. The third holds the arm across for 5.3 s. What must happen when another code 2 item arrives meanwhile?"
     }
   ],
   "faultCases": ["The starting program drives no output, so no belt moves and no item is sorted."]

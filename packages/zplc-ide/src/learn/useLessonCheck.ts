@@ -125,7 +125,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
       }
       if (link && stands()) {
         runCompilerRunId = useIDEStore.getState().compilerRunId;
-        const answer = parseLessonCheckAnswer(await bridge.lessonCheck({ workspaceId: link.workspaceId, lessonId }));
+        const answer = parseLessonCheckAnswer(await bridge.lessonCheck({ workspaceId: link.workspaceId, lessonId }, mine));
         if (answer?.ok)
           outcome = {
             status: 'done',
@@ -166,7 +166,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     const mine = useLearnUi.getState().check;
     if (mine?.outcome !== 'running') return;
     void bridge
-      ?.cancel('lessonCheck')
+      ?.cancel('lessonCheck', mine)
       .then((answer) => {
         // nothing to stop yet: the project is being saved or linked, and the check goes no further
         if (answer?.requested === false && useLearnUi.getState().check === mine)

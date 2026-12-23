@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
   BLOCKED_LOADS,
+  cleanUp,
   drawWindow,
   journeyExecutable,
   launchApp,
@@ -367,5 +368,46 @@ describe('the reason a wait gives up', () => {
       100,
     ).catch((error: Error) => error.message);
     expect(failure).toBe('Timed out waiting for a thing: the renderer is gone');
+  });
+});
+
+describe('the clean-up after a journey', () => {
+  const busy = () => Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+  const warnings = async (work: () => Promise<void>) => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await work();
+      return warn.mock.calls.map(([line]) => String(line));
+    } finally {
+      warn.mockRestore();
+    }
+  };
+
+  test('waits for a folder that Windows keeps locked for a moment, and says nothing', async () => {
+    let tries = 0;
+    const remove = () => {
+      if (++tries < 3) throw busy();
+    };
+    expect(await warnings(() => cleanUp(async () => undefined, '/tmp/journey-x', { remove, delayMs: 1 }))).toEqual([]);
+    expect(tries).toBe(3);
+  });
+
+  test('a folder that cannot be removed is told with its path and does not fail the run', async () => {
+    const remove = () => {
+      throw busy();
+    };
+    const said = await warnings(() => cleanUp(async () => undefined, '/tmp/journey-x', { remove, delayMs: 1 }));
+    expect(said).toEqual([expect.stringContaining('/tmp/journey-x was not removed: EBUSY')]);
+  });
+
+  test('an application that did not close still fails, whatever becomes of its folder', async () => {
+    const removed: string[] = [];
+    const stop = async () => {
+      throw new Error('process 7 is still running 5 s after SIGKILL');
+    };
+    await expect(cleanUp(stop, '/tmp/journey-x', { remove: (path) => void removed.push(path), delayMs: 1 })).rejects.toThrow(
+      'still running',
+    );
+    expect(removed).toEqual([]);
   });
 });

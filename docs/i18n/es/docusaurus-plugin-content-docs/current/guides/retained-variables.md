@@ -43,13 +43,15 @@ ZPLC guarda el almacén en la carpeta `native-simulation` de su carpeta de datos
 
 ## 3. Qué descarta los valores
 
-| Evento                                                         | Valores retentivos                                              |
-| -------------------------------------------------------------- | --------------------------------------------------------------- |
-| Detener y ejecutar de nuevo, o un reinicio, del mismo programa | Se restauran                                                    |
-| Una recompilación del programa, aunque solo mueva código       | Se descartan: el programa tiene otra identidad                  |
-| Un comando de reinicio                                         | Se descartan: es un reinicio en frío                            |
-| Se carga otro programa                                         | Se descartan: el registro almacenado pertenece al otro programa |
-| Una falla                                                      | La detención de un runtime con falla no almacena nada           |
+| Evento                                                                                  | Valores retentivos                                                              |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Detener** (Mayús+F5) y **Ejecutar** de nuevo, con el mismo programa                   | Se restauran                                                                    |
+| ZPLC o la placa arranca de nuevo, con el mismo programa                                 | Se restauran, como estaban la última vez que se almacenó la región              |
+| Una recompilación del programa, aunque solo mueva código                                | Se descartan: el programa tiene otra identidad                                  |
+| **Reiniciar** (F8) en la simulación                                                     | Se descartan: es un arranque en frío, y vuelven a sus valores iniciales         |
+| **Reiniciar** (F8) en una placa, o `zplc reset` en [su consola](../operations/shell.md) | Se conservan: el runtime las almacena cuando detiene el programa y las restaura |
+| Se carga otro programa                                                                  | Se descartan: el registro almacenado pertenece al otro programa                 |
+| Una falla                                                                               | La detención de un runtime con falla no almacena nada                           |
 
 El estado del runtime dice cuál de estos casos ocurrió, con un `reason` como `restored`, `none`, `identity_mismatch` o `layout_mismatch`. Léalo en el campo `retain` del estado de la sesión, o con `zplc sched status` en una placa.
 
@@ -62,18 +64,20 @@ El perfil de cada placa distribuida fija `CONFIG_ZPLC_RETAIN_PERSIST=y`, así qu
 CONFIG_ZPLC_RETAIN_PERSIST=y
 ```
 
-La ruta de escritura se probó en `native_sim`, y ninguna placa se ha medido. Una escritura en flash puede detener la captura de instrucciones en un componente que ejecuta código desde la misma flash, y los borrados por día están acotados por el presupuesto de flash de la placa. Un programa en ejecución almacena la región como máximo una vez por `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s por defecto salvo que el archivo de la placa fije el suyo; 0 almacena solo al detener), y la compilación falla si el intervalo desgastaría la flash. [Persistencia y memoria retentiva](../runtime/persistence.md#presupuesto-de-desgaste-de-flash-por-placa) tiene el presupuesto de desgaste de cada placa.
+La ruta de escritura se probó en `native_sim`, y ninguna placa se ha medido. Una escritura en flash puede detener la captura de instrucciones en un componente que ejecuta código desde la misma flash, y los borrados por día están acotados por el presupuesto de flash de la placa. Un programa en ejecución almacena la región como máximo una vez por `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s por defecto; cada placa distribuida fija el suyo, de 60 a 600 s; 0 almacena solo al detener), y la compilación falla si el intervalo desgastaría la flash. [Persistencia y memoria retentiva](../runtime/persistence.md#presupuesto-de-desgaste-de-flash-por-placa) tiene el presupuesto de desgaste de cada placa.
 
 La Nucleo-H743ZI guarda sus registros en ZMS, que solo `native_sim` ha ejecutado. Si el almacenamiento falla en una placa, la región se inicializa en cada arranque y el estado dice `io_error`.
 
 ## Qué está verificado y qué no
 
-| Parte                                                                        | Verificado                                 | Nivel               |
-| ---------------------------------------------------------------------------- | ------------------------------------------ | ------------------- |
-| El formato del registro, las ranuras alternas, la restauración y los motivos | Pruebas con fallas inyectadas en cada paso | Host y `native_sim` |
-| Los valores sobreviven a una detención y un arranque del runtime nativo      | Prueba de la sesión nativa                 | Host                |
-| Un corte de energía en una placa                                             | Sin probar                                 | Ninguno             |
-| Cuánto retrasa una escritura en flash a un ciclo                             | Sin medir                                  | Ninguno             |
+| Parte                                                                        | Verificado                                  | Nivel               |
+| ---------------------------------------------------------------------------- | ------------------------------------------- | ------------------- |
+| El formato del registro, las ranuras alternas, la restauración y los motivos | Pruebas con fallas inyectadas en cada paso  | Host y `native_sim` |
+| Los valores sobreviven a una detención y un arranque del runtime nativo      | Prueba de la sesión nativa                  | Host                |
+| **Reiniciar** descarta los valores en la simulación                          | Una ejecución del runtime nativo, a mano    | Host                |
+| **Reiniciar** conserva los valores en una placa                              | Leído en el código del firmware, sin probar | Ninguno             |
+| Un corte de energía en una placa                                             | Sin probar                                  | Ninguno             |
+| Cuánto retrasa una escritura en flash a un ciclo                             | Sin medir                                   | Ninguno             |
 
 ## Vea también
 

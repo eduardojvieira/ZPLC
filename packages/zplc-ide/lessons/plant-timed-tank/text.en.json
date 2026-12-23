@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, predict the outputs at {{t:100}} ms (before the press), at {{t:800}} ms (the cycle has started) and at {{t:1500}} ms (the emergency stop has been pressed). Then predict where the cycle stands at {{t:25000}} ms, after a second press at {{t:4000}} ms.",
-      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Everything OFF}} at {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill and Amber ON}} at {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|both valves closed and Red ON}} at {{t:1500}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@25000|Green ON and the drain closed}} at {{t:25000}} ms."
+      "body": "Before running, predict the outputs at {{t:100}} ms (before the press), at {{t:800}} ms (the cycle has started) and at {{t:1500}} ms (the emergency stop has been pressed). At {{t:2000}} ms Start is pressed with the emergency stop still pushed in: predict what the valves do. Then predict where the cycle stands at {{t:35000}} ms, after a second stop at {{t:16000}} ms and the press at {{t:18000}} ms.",
+      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Everything OFF}} at {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill and Amber ON}} at {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|both valves closed and Red ON}} at {{t:1500}} ms, and still so while Start is pressed at {{t:2000}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@35000|Green ON and the drain closed}} at {{t:35000}} ms."
     },
     {
       "key": "edit",
@@ -29,14 +29,14 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs src/TimedTank.st against the tank of scene timed-tank, presses Start, operates the emergency stop and presses Start again, and tests {{assertions}} assertions: the outputs at fixed times, and that the tank never spills.",
-      "checkpoint": "The scenario is named timed-tank and contains {{assertions}} assertions and passes them all."
+      "body": "Press {{ui:learn.check}}. ZPLC runs src/TimedTank.st against the simulated tank, presses Start, operates the emergency stop and presses Start again.",
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the valves and the lights before the press, during the fill, during the two emergency stops, also while Start is pressed, from each release until the next press, and after the last cycle, and that the tank never spills."
     },
     {
       "key": "observe",
       "title": "Observe",
       "body": "Watch the tank fill while Amber is on, hold, then empty until the low switch. Relate the emergency stop at {{t:1000}} ms to the step: the cycle goes back to idle, so the press at {{t:4000}} ms starts a new one.",
-      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the trace shows two cycles aborted by the stop, one while the tank fills and one while it drains, and a third that ends in Green."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Start with IF NOT EStopOk THEN Step := 0; ELSIF Step = 0 AND Start THEN Step := 1; END_IF; then one block for each step: FillT(IN := Step = 1, PT := T#3500ms) and the move to step 2 when FillT.Q is TRUE, HoldT for two seconds, DrainT for twenty seconds with the exit condition LevelLow OR DrainT.Q. Finally Fill := Step = 1; Drain := Step = 3; Amber := Step <> 0; Red := NOT EStopOk, and Green is TRUE after a finished cycle."
+      "text": "Keep the step in one variable: 0 at rest, 1 fill, 2 hold, 3 drain. The emergency stop sends it to 0 before anything else is looked at. Each timed step has its own TON, whose IN is TRUE only in that step, and whose Q moves on to the next; the drain can also end with LevelLow. The valves and Amber then only look at the step. What must Green remember that the step does not say?"
     }
   ],
   "faultCases": ["The starter has no logic: no valve ever opens, so the cycle never runs."]

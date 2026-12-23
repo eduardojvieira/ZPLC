@@ -141,7 +141,13 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
   };
 
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
-  const refusalText = refusal ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason }) : noAnswer ? t(noAnswer) : '';
+  const refusalText = refusal
+    ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
+    : lessonCheck.otherRuns(lesson.id)
+      ? t('u3Guide.check.otherRuns')
+      : noAnswer
+        ? t(noAnswer)
+        : '';
   // The manifest names the reference solution as `src/<file>`; the example loader keys files by their name under src.
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
   const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
@@ -257,10 +263,6 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
               <h3 className="font-medium text-[var(--color-surface-100)]">{gradeCopy.title}</h3>
               <p className="mt-1 leading-5 text-[var(--color-surface-300)]">{gradeCopy.body}</p>
               <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">{lesson.scope}</p>
-              <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
-                <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span>{' '}
-                {lesson.faultCases.join(' ')}
-              </p>
               {lesson.authorScenarioIds.length > 0 && (
                 <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
                   <span className="font-medium text-[var(--color-surface-200)]">{t('learn.includedRegressions')}</span>{' '}

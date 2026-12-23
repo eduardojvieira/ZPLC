@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/WhatIsPlc.ld.json hay un peldaño dibujado: una bobina llamada Lamp a la derecha. La bobina es la salida, la lámpara. La entrada es el pulsador, StartButton, y todavía nada en el peldaño lo lee. Haga que el peldaño diga: la lámpara está encendida mientras el pulsador está pulsado.",
+      "body": "En src/WhatIsPlc.ld.json hay un peldaño dibujado, con una bobina llamada Lamp. El programa también declara StartButton, el pulsador. Haga que el peldaño diga: la lámpara está encendida mientras el pulsador está pulsado.",
       "checkpoint": "Puede decir qué parte del peldaño es la salida y qué señal debe leer el peldaño para decidirla."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo. Cambie el peldaño para que Lamp esté en ON solo mientras StartButton está pulsado: encendida a los {{t:20}} ms y apagada otra vez a los {{t:50}} ms. Deje la bobina como está.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. La lámpara del proyecto inicial ya está encendida a los {{t:0}} ms, antes de que alguien pulse el pulsador. Cambie el peldaño para que Lamp esté en ON solo mientras StartButton está pulsado: encendida a los {{t:20}} ms y apagada otra vez a los {{t:50}} ms. Deje la bobina como está.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama WhatIsPlc y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara antes de la pulsación, mientras se mantiene el pulsador y después de soltarlo."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Agregue un contacto normalmente abierto a la izquierda de la bobina Lamp y asígnele la variable StartButton. No cambie la bobina."
+      "text": "Un contacto normalmente abierto deja pasar la energía solo mientras su variable está en TRUE. Colóquelo donde pueda cortar la energía antes de que llegue a la lámpara, y pregúntese qué variable debe leer."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial tiene la bobina Lamp pero nada que lea el pulsador, así que la energía siempre llega a la bobina y la lámpara está encendida a los {{t:0}} ms antes de que alguien pulse algo."
-  ]
+  "faultCases": ["La lámpara del proyecto inicial ya está encendida a los {{t:0}} ms, antes de que alguien pulse el pulsador."]
 }

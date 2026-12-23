@@ -32,7 +32,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
-      "checkpoint": "El escenario se llama MqttLoop y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la conexión, la suscripción, el mensaje enviado y el mensaje recibido: Heard debe seguir en ON después de que START vuelve, sin ningún error en el camino."
     },
     {
       "key": "observe",
@@ -54,7 +54,7 @@
     },
     {
       "level": 2,
-      "text": "MQTT_PUBLISH envía un mensaje por cada flanco ascendente de su EN, así que Send AND Sub.DONE publica una vez, cuando ambas son TRUE. Sub.VALID es TRUE durante un solo ciclo, así que Heard necesita un IF que lo ponga en TRUE y nada que lo borre. Pub(EN := Send AND Sub.DONE, QOS := 0, RETAIN := FALSE, TOPIC := 'plant/cmd', PAYLOAD := 'START'); Published := Pub.DONE; IF Sub.VALID AND (Sub.PAYLOAD = 'START') THEN Heard := TRUE; END_IF; Failed := Con.ERROR OR Sub.ERROR OR Pub.ERROR;"
+      "text": "MQTT_PUBLISH envía un mensaje cada vez que su EN pasa de FALSE a TRUE, así que dé a EN una condición que se cumpla una vez: Send está en ON y la suscripción está activa. Sub.VALID está en TRUE un solo ciclo, así que Heard necesita una instrucción que la active cuando llega START, y nada que la borre. Published y Failed salen de DONE y ERROR de los bloques. ¿Cuántos bloques pueden fallar?"
     }
   ],
   "faultCases": [

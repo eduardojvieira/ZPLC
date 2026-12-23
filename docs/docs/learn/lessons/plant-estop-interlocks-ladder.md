@@ -45,7 +45,7 @@ Passing means your program behaved correctly in the simulator on this computer. 
 
 ## On a board
 
-The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit or lifts, and the hardware track comes with the HIL run. Complete it in Simulation, where the scene and its boxes are part of the scenario.
+The Ladder version reads the emergency stop of the scene and stops its lifts and belts; a learner board has no emergency-stop circuit and no lifts. Complete it in Simulation, where the scene and its boxes are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-estop-interlocks-ladder <<< */}
 

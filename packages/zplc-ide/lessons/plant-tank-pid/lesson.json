@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid",
-  "version": 7,
+  "version": 8,
   "order": 133,
   "module": 13,
   "level": "advanced",
@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The loop of this lesson closes through the simulated tank and its drain disturbance, and the hardware track of the plant lessons opens in a later release, after the loop's scan time has been measured through plant I/O mode on a learner board.",
-        "es": "El lazo de esta lección se cierra a través del tanque simulado y su perturbación de vaciado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el tiempo de ciclo del lazo se haya medido con el modo de E/S de planta en una placa del estudiante."
+        "en": "The loop of this lesson closes through the simulated tank and its drain disturbance, and a learner board has no tank, valve or level sensor for the loop to control.",
+        "es": "El lazo de esta lección se cierra a través del tanque simulado y su perturbación de vaciado, y una placa del estudiante no tiene tanque, válvula ni sensor de nivel que el lazo pueda controlar."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.",

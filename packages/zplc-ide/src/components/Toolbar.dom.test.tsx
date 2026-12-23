@@ -497,6 +497,18 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
   });
 
+  it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const failure = { code: 'UNSUPPORTED_ARGUMENT_TYPE', message, path: 'src/main.st', line: 3, column: 2 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toStartWith('src/main.st:3: la cantidad N de SHL debe ser un entero');
+    expect(useIDEStore.getState().compilerMessages.map((each) => each.message)).toEqual([message]);
+  });
+
   it('FLW-004 no refusal is written to Output alone', async () => {
     withBoard();
     const { controller, calls } = simulatorController();
@@ -941,6 +953,68 @@ describe('Run while Build is building (JRN-008) in a DOM', () => {
     await dom.waitFor(() => expect(compile).toHaveBeenCalledTimes(2));
     release();
     await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+  });
+});
+
+describe('Build and the other operations of the project in a DOM', () => {
+  /** The project in the desktop host, with an operation of the project that runs until `end`. */
+  async function whileAnotherRuns(refusal?: string) {
+    const { compile } = openProject(BUILD_OK);
+    if (refusal !== undefined) compile.mockImplementation(async () => Promise.reject(new Error(refusal)));
+    const api = (window as unknown as { electronAPI: { workspaceTests: Record<string, unknown> } }).electronAPI;
+    api.workspaceTests.registerProjectRoot = async () => ({ workspaceId: 'w1' });
+    const { chooseProjectFolder } = await import('../ipc/projectFilesHandles');
+    const directoryHandle = await chooseProjectFolder({
+      chooseFolder: async () => ({ ok: true, value: { rootId: 'root-1', name: 'blinky' } }),
+    } as never);
+    dom.patchStore(useIDEStore, { directoryHandle } as never);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await dom.settle(); // the bar links the project as it opens
+    const { takeTurn } = await import('../ipc/workspaceTurn');
+    const other = Promise.withResolvers<void>();
+    void takeTurn(api.workspaceTests, 'run', () => other.promise);
+    return { compile, calls, user, end: () => other.resolve() };
+  }
+  const running = () => notices().find((item) => item.status === 'running');
+
+  it('Build says at once that it waits, then that it builds, and builds', async () => {
+    const { compile, end } = await whileAnotherRuns();
+    runCommand('build.compile');
+    await dom.waitFor(() => expect(running()).toMatchObject({ kind: 'build', title: dom.t('u2Tests.waiting') }));
+    expect(compile).not.toHaveBeenCalled();
+    end();
+    await dom.waitFor(() => expect(notices().some((item) => item.kind === 'build' && item.status === 'success')).toBe(true));
+    expect(compile).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Build that waits is cancelled at once and never builds', async () => {
+    const { compile, end } = await whileAnotherRuns();
+    runCommand('build.compile');
+    await dom.waitFor(() => expect(running()?.title).toBe(dom.t('u2Tests.waiting')));
+    running()!.cancel!();
+    await dom.waitFor(() => expect(notices().find((item) => item.kind === 'build')?.status).toBe('cancelled'));
+    end();
+    await dom.settle();
+    expect(compile).not.toHaveBeenCalled();
+  });
+
+  it('Run says in its notice that its build waits', async () => {
+    const { calls, end } = await whileAnotherRuns();
+    runCommand('debug.run');
+    await dom.waitFor(() => expect(running()).toMatchObject({ kind: 'run', title: dom.t('u2Tests.waiting') }));
+    end();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+  });
+
+  it('a Build with no answer says the cause and what to do, in its notice and in Problems', async () => {
+    const { end } = await whileAnotherRuns('Workspace operation failed (timeout)');
+    end();
+    runCommand('build.compile');
+    const words = dom.t('u2Tests.unavailable.timeout');
+    await dom.waitFor(() => expect(notices().find((item) => item.kind === 'build')).toMatchObject({ status: 'error', detail: words }));
+    expect(useIDEStore.getState().compilerMessages.map((message) => message.message)).toEqual([words]);
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('(timeout)'))).toBe(true);
   });
 });
 

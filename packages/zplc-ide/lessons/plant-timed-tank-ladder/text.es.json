@@ -4,8 +4,8 @@
   "summary": "Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y una parada de emergencia.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
   "objectives": [
-    "Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
-    "Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo."
+    "Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.",
+    "Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo."
   ],
   "stages": [
     {
@@ -17,26 +17,26 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (se pulsa la parada de emergencia). Luego prediga dónde está el ciclo en {{t:25000}} ms, después de una segunda pulsación en {{t:4000}} ms.",
-      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Todo apagado}} en {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill y Amber encendidas}} en {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|ambas válvulas cerradas y Red encendida}} en {{t:1500}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@25000|Green encendida y el vaciado cerrado}} en {{t:25000}} ms."
+      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (se pulsa la parada de emergencia). En {{t:2000}} ms se pulsa Start con la parada de emergencia todavía pulsada: prediga qué hacen las válvulas. Luego prediga dónde está el ciclo en {{t:35000}} ms, después de una segunda parada en {{t:16000}} ms y de la pulsación en {{t:18000}} ms.",
+      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Todo apagado}} en {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill y Amber encendidas}} en {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|ambas válvulas cerradas y Red encendida}} en {{t:1500}} ms, y también mientras se pulsa Start en {{t:2000}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@35000|Green encendida y el vaciado cerrado}} en {{t:35000}} ms."
     },
     {
       "key": "edit",
       "title": "Editar",
-      "body": "El proyecto inicial no tiene peldaños: ninguna válvula se abre, así que el ciclo nunca se ejecuta. Declara las entradas y las salidas. Guarde un número de paso (0 reposo, 1 llenado, 2 retención, 3 vaciado) en una variable INT, un bloque TON por cada paso temporizado, y gobierne las salidas desde el paso con un peldaño por cada salida. El llenado dura 3,5 segundos: un bloque TON con PT de T#3500ms.",
+      "body": "El proyecto inicial no tiene peldaños: ninguna válvula se abre, así que el ciclo nunca se ejecuta. Declara las entradas y las salidas. También declara un número de paso y tres temporizadores. Numere los pasos 0 reposo, 1 llenado, 2 retención y 3 vaciado. El llenado dura 3,5 segundos, la retención 2 segundos y el vaciado 20 segundos como máximo.",
       "checkpoint": "El programa tiene una variable de paso, tres temporizadores y un peldaño por cada salida."
     },
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TimedTank.ld.json contra el tanque de la escena timed-tank, pulsa Start, opera la parada de emergencia y pulsa Start otra vez, y prueba {{assertions}} aserciones: las salidas en tiempos fijos, y que el tanque nunca se derrame.",
-      "checkpoint": "El escenario se llama timed-tank y contiene {{assertions}} aserciones y las pasa todas."
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TimedTank.ld.json con el tanque, pulsa Start, opera la parada de emergencia y pulsa Start otra vez, y prueba {{assertions}} aserciones: las salidas en tiempos fijos, y que el tanque nunca se derrame.",
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las válvulas y las luces antes de la pulsación, durante el llenado, durante las dos paradas de emergencia, también mientras se pulsa Start, desde cada liberación hasta la pulsación siguiente, y tras el último ciclo, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",
       "title": "Observar",
       "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione la parada de emergencia de {{t:1000}} ms con el paso: el ciclo vuelve a reposo, así que la pulsación de {{t:4000}} ms inicia uno nuevo.",
-      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra dos ciclos abortados por la parada, uno mientras el tanque se llena y otro mientras se vacía, y un tercero que termina en Green."
     },
     {
       "key": "reflect",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Cada peldaño de temporizador empieza con una comparación del paso: un bloque EQ sobre Step y 1 alimenta un bloque TON con PT de T#3500ms, y cuando su Q es TRUE un bloque MOVE escribe el paso siguiente."
+      "text": "Primero haga la lista de los pasos del ciclo: ¿qué válvula está abierta en cada uno y qué lo termina, un tiempo o un sensor? Después pregúntese cómo puede saber un peldaño qué paso está activo, y qué debe pasar con el paso cuando se pulsa la parada de emergencia."
     },
     {
       "level": 2,
-      "text": "Un peldaño por cada transición: un contacto EStopOk en forma normalmente cerrada alimenta un MOVE de 0 a Step, y EStopOk, un EQ de Step y 0, y Start alimentan un MOVE de 1. Luego HoldT para dos segundos y DrainT para veinte segundos, cuyo peldaño de salida necesita LevelLow O la salida de DrainT. Por último un peldaño por cada salida: Fill cuando Step es 1, Drain cuando Step es 3, Amber cuando Step difiere de 0, Red cuando EStopOk está apagado, y Green es TRUE tras un ciclo terminado."
+      "text": "Guarde el paso en la variable INT: un bloque EQ lo lee, un TON lo mide y un bloque MOVE escribe el número siguiente cuando el paso termina. El vaciado termina con el sensor o con su límite de tiempo, lo que ocurra primero: ¿esos contactos van en serie o en paralelo? Dé un peldaño a cada salida. Green necesita su propia memoria, porque el ciclo ya terminó."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños: ninguna válvula se abre, así que el ciclo nunca se ejecuta."]

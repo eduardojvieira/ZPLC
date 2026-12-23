@@ -228,7 +228,7 @@
       },
       "why": {
         "en": "Your first programs now move real parts. Each one reads a sensor and drives a belt or a gate in a plant you can watch, using the set, reset, edge and counter skills of module 3.",
-        "es": "Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna una banda o una compuerta en una planta que se puede observar, con las habilidades de set, reset, flancos y contadores del módulo 3."
+        "es": "Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna una cinta o una compuerta en una planta que se puede observar, con las habilidades de set, reset, flancos y contadores del módulo 3."
       }
     },
     {
@@ -435,11 +435,11 @@
       },
       "summary": {
         "en": "The plant lessons of modules 12 to 19 in Structured Text: from a box and a sensor on a belt to a production line, an operator panel and a scene you build yourself.",
-        "es": "Las lecciones de planta de los módulos 12 a 19 en texto estructurado: desde una caja y un sensor en una banda hasta una línea de producción, un panel de operador y una escena que usted mismo construye."
+        "es": "Las lecciones de planta de los módulos 12 a 19 en texto estructurado: desde una caja y un sensor en una cinta hasta una línea de producción, un panel de operador y una escena que usted mismo construye."
       },
       "rationale": {
-        "en": "Each lesson runs your program against a 3D machine in simulation and grades what the machine did, not only the outputs. The path follows the modules in order, so each machine adds one idea to the one before: sensors, timers, analog values, sequences, sorting, coordination, interlocks, manual and automatic modes and, at the end, building the scene. The lessons in FBD, SFC or IL stay in their modules of the full course.",
-        "es": "Cada lección ejecuta su programa contra una máquina 3D en simulación y califica lo que hizo la máquina, no solo las salidas. El camino sigue los módulos en orden, así que cada máquina suma una idea a la anterior: sensores, temporizadores, valores analógicos, secuencias, clasificación, coordinación, enclavamientos, modos manual y automático y, al final, la construcción de la escena. Las lecciones en FBD, SFC o IL quedan en sus módulos del curso completo."
+        "en": "This path is for someone who finished the path Structured Text from zero: it uses its timers, counters, states and function blocks without teaching them again. Each lesson runs your program against a 3D machine in simulation and grades what the machine did, not only the outputs. The path follows the modules in order, so each machine adds one idea to the one before: sensors, timers, analog values, sequences, sorting, coordination, interlocks, manual and automatic modes and, at the end, building the scene. The lessons in FBD, SFC or IL stay in their modules of the full course.",
+        "es": "Este camino es para quien terminó el camino Texto estructurado desde cero: usa sus temporizadores, contadores, estados y bloques de función sin volver a enseñarlos. Cada lección ejecuta su programa contra una máquina 3D en simulación y califica lo que hizo la máquina, no solo las salidas. El camino sigue los módulos en orden, así que cada máquina suma una idea a la anterior: sensores, temporizadores, valores analógicos, secuencias, clasificación, coordinación, enclavamientos, modos manual y automático y, al final, la construcción de la escena. Las lecciones en FBD, SFC o IL quedan en sus módulos del curso completo."
       },
       "lessons": [
         "plant-belt-to-sensor",
@@ -479,8 +479,8 @@
         "es": "Las versiones en escalera de las lecciones de planta: las mismas máquinas y los mismos escenarios calificados que las lecciones en texto estructurado, escritos como peldaños."
       },
       "rationale": {
-        "en": "The plant lessons that come in two languages are here in their Ladder version, in course order, for someone who finished the Ladder path or works in Ladder at the plant. Passing a Ladder lesson also opens what follows it in the full course, as its Structured Text twin would.",
-        "es": "Las lecciones de planta que vienen en dos lenguajes están aquí en su versión en escalera, en el orden del curso, para quien terminó el camino de escalera o trabaja en escalera en la planta. Aprobar una lección en escalera también abre lo que sigue en el curso completo, como lo haría su gemela en texto estructurado."
+        "en": "The plant lessons that come in two languages are here in their Ladder version, in course order, for someone who finished the path Ladder diagram from zero or works in Ladder at the plant. Passing a Ladder lesson also opens what follows it in the full course, as its Structured Text twin would.",
+        "es": "Las lecciones de planta que vienen en dos lenguajes están aquí en su versión en escalera, en el orden del curso, para quien terminó el camino Diagrama de escalera desde cero o trabaja en escalera en la planta. Aprobar una lección en escalera también abre lo que sigue en el curso completo, como lo haría su gemela en texto estructurado."
       },
       "lessons": [
         "plant-belt-to-sensor-ladder",

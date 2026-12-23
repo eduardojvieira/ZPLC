@@ -2,7 +2,7 @@
 
 Piense en un estacionamiento con un letrero de "LLENO" en la entrada. Un sensor en el pavimento detecta cada auto que entra. El letrero debe encenderse cuando el estacionamiento llega a su límite, y un encargado debe poder borrar la cuenta al comenzar el día. Alguien tiene que llevar el número, y ese alguien es el PLC.
 
-Contar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por paleta, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.
+Contar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por tarima, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.
 
 ## La idea
 

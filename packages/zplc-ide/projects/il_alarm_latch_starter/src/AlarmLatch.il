@@ -8,7 +8,8 @@ VAR_OUTPUT
     ResetFirst AT %Q0.1 : BOOL;
 END_VAR
 
-(* Exercise: both outputs latch a fault until Ack. SetFirst wins when Fault and Ack arrive together; ResetFirst loses to Ack. *)
+(* Exercise: both outputs latch a fault until Ack. SetFirst wins when Fault and
+   Ack arrive together; ResetFirst loses to Ack. *)
         LD    Fault
         ST    SetFirst
         ST    ResetFirst

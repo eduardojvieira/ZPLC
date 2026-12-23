@@ -26,6 +26,7 @@ export const u3GuideEn = {
   'u3Guide.check.saveFailed': 'The check did not start: some documents could not be saved. Save them and press Check again.',
   'u3Guide.check.noProject': 'The check did not start: open the exercise folder first.',
   'u3Guide.check.noLink': 'The check did not start: the project could not be reached. Open the folder again and press Check.',
+  'u3Guide.check.otherRuns': 'The check of another lesson is running. Press Check when it ends.',
   'u3Guide.check.desktop': 'The check did not start: this window cannot run it.',
 } as const;
 export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
@@ -55,5 +56,6 @@ export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
   'u3Guide.check.saveFailed': 'La comprobación no empezó: algunos documentos no se pudieron guardar. Guárdelos y pulse Comprobar de nuevo.',
   'u3Guide.check.noProject': 'La comprobación no empezó: abra primero la carpeta del ejercicio.',
   'u3Guide.check.noLink': 'La comprobación no empezó: no se pudo llegar al proyecto. Abra la carpeta de nuevo y pulse Comprobar.',
+  'u3Guide.check.otherRuns': 'La comprobación de otra lección está en curso. Pulse Comprobar cuando termine.',
   'u3Guide.check.desktop': 'La comprobación no empezó: esta ventana no puede ejecutarla.',
 };

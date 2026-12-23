@@ -29,6 +29,20 @@
         }
       },
       {
+        "atMs": 16200,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 16400,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": false
+        }
+      },
+      {
         "atMs": 17000,
         "operate": {
           "signal": "EStop1.pressed",
@@ -44,6 +58,34 @@
       },
       {
         "atMs": 17700,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 28100,
+        "operate": {
+          "signal": "EStop1.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 29000,
+        "operate": {
+          "signal": "EStop1.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 29500,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 29700,
         "operate": {
           "signal": "StartButton.pressed",
           "value": false
@@ -76,6 +118,23 @@
       }
     },
     {
+      "kind": "FOR",
+      "fromMs": 15530,
+      "forMs": 1950,
+      "condition": {
+        "ThreeLevelLifts.Red": true,
+        "ThreeLevelLifts.RunInfeed": false,
+        "ThreeLevelLifts.RunTransfer": false,
+        "ThreeLevelLifts.RunOutfeed": false,
+        "ThreeLevelLifts.ARun": false,
+        "ThreeLevelLifts.AUp": false,
+        "ThreeLevelLifts.ADown": false,
+        "ThreeLevelLifts.BRun": false,
+        "ThreeLevelLifts.BUp": false,
+        "ThreeLevelLifts.BDown": false
+      }
+    },
+    {
       "kind": "AT",
       "atMs": 17300,
       "condition": {
@@ -88,6 +147,23 @@
       "atMs": 18000,
       "condition": {
         "ThreeLevelLifts.Red": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 28130,
+      "forMs": 1350,
+      "condition": {
+        "ThreeLevelLifts.Red": true,
+        "ThreeLevelLifts.RunInfeed": false,
+        "ThreeLevelLifts.RunTransfer": false,
+        "ThreeLevelLifts.RunOutfeed": false,
+        "ThreeLevelLifts.ARun": false,
+        "ThreeLevelLifts.AUp": false,
+        "ThreeLevelLifts.ADown": false,
+        "ThreeLevelLifts.BRun": false,
+        "ThreeLevelLifts.BUp": false,
+        "ThreeLevelLifts.BDown": false
       }
     },
     {

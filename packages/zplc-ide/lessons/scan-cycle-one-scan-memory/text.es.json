@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Antes de ejecutar, prediga las cuatro muestras registradas como Current, Delayed, RisingPulse.",
-      "checkpoint": "{{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@0|000@0}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@10|101@10}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@20|010@20}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@30|000@30}}."
+      "body": "Antes de ejecutar, prediga las ocho muestras registradas como Current, Delayed, RisingPulse.",
+      "checkpoint": "{{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@0|000@0}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@10|101@10}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@20|010@20}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@30|000@30}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@40|101@40}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@50|110@50}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@60|010@60}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@70|000@70}}."
     },
     {
       "key": "edit",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama ScanSnapshot y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las tres salidas en cada ciclo de escaneo: Current sigue a la entrada, RisingPulse dura un ciclo, también cuando la segunda pulsación dura dos, y Delayed llega un ciclo después, nunca junto con el pulso."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "evidence",
       "title": "Qué mira Comprobar",
-      "body": "El escenario mira las tres salidas a los {{t:0}}, {{t:10}}, {{t:20}} y {{t:30}} ms, el ciclo en que RisingPulse y Delayed se encienden y se apagan, y una combinación que nunca debe ocurrir: Delayed y RisingPulse en TRUE en el mismo ciclo.",
+      "body": "El escenario mira las tres salidas en cada ciclo desde los {{t:0}} hasta los {{t:70}} ms, con una pulsación de un ciclo y otra de dos, el ciclo en que RisingPulse y Delayed se encienden y se apagan, y una combinación que nunca debe ocurrir: Delayed y RisingPulse en TRUE en el mismo ciclo.",
       "checkpoint": "Usted puede decir por qué Delayed y RisingPulse nunca están en TRUE en el mismo ciclo."
     },
     {

@@ -27,8 +27,8 @@ Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejec
 
 ## Objetivos
 
-- Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.
-- Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.
+- Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Los peldaños leen cinco botones de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Los peldaños leen cinco pulsadores de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-manual-auto-ladder <<< */}
 

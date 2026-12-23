@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named MotorInterlock and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor when the guard opens and when it closes again: it must stop at once, and it must not run again until a new Start."
     },
     {
       "key": "observe",

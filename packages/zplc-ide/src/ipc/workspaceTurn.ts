@@ -15,6 +15,8 @@ export const TURN_WAIT_LIMIT_MS = 120_000;
 
 interface Turn {
   operation: WorkspaceOperation;
+  /** What asked for it, when a cancel must tell it from another of the same operation (the check of the project before). */
+  owner: object | undefined;
   begin(): void;
   refuse(code: WorkspaceRefusal): void;
 }
@@ -34,7 +36,7 @@ function laneOf(bridge: object): Lane {
 /** The operations that wait for their turn now, for the views that say so. */
 export const useWaitingOperations = create<{ waiting: readonly WorkspaceOperation[] }>(() => ({ waiting: [] }));
 
-export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call: () => Promise<T>): Promise<T> {
+export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call: () => Promise<T>, owner?: object): Promise<T> {
   const lane = laneOf(bridge);
   return new Promise<T>((resolve, reject) => {
     const timers: { limit?: ReturnType<typeof setTimeout> } = {};
@@ -48,6 +50,7 @@ export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call:
     };
     const turn: Turn = {
       operation,
+      owner,
       begin: () => {
         leave();
         lane.active = turn;
@@ -70,15 +73,20 @@ export function takeTurn<T>(bridge: object, operation: WorkspaceOperation, call:
   });
 }
 
-/** Cancels an operation of this window: one that waits leaves the lane, and only one that runs is aborted (`abort`). */
+/**
+ * Cancels an operation of this window, and with `owner` only the one it asked for: one that waits leaves the lane, and only one that runs
+ * is aborted (`abort`).
+ */
 export async function cancelTurn(
   bridge: object,
   operation: WorkspaceOperation,
   abort: () => Promise<{ requested: boolean }>,
+  owner?: object,
 ): Promise<{ requested: boolean }> {
   const lane = laneOf(bridge);
-  const waiting = lane.waiting.find((turn) => turn.operation === operation);
-  if (!waiting) return lane.active?.operation === operation ? abort() : { requested: false };
+  const meant = (turn: Turn) => turn.operation === operation && (owner === undefined || turn.owner === owner);
+  const waiting = lane.waiting.find(meant);
+  if (!waiting) return lane.active !== null && meant(lane.active) ? abort() : { requested: false };
   waiting.refuse('cancelled');
   return { requested: true };
 }

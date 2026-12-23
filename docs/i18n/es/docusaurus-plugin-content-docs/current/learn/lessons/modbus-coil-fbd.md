@@ -14,6 +14,8 @@ Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPL
 
 Edite un diagrama de bloques de función para que MB_READ_COIL vuelva a leer la bobina 4 una vez que MB_WRITE_COIL la haya escrito, y Echo informe la bobina leída.
 
+En Windows puede leer esta lección y escribir su programa, pero no comprobarlo: el simulador de ese sistema no tiene los bloques Modbus ni MQTT ([límite conocido](../../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)).
+
 ## Datos
 
 - Módulo: [10](../modules/module-10.md)

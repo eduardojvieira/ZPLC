@@ -50,6 +50,24 @@ caption: Las cuentas de carga y descarga se solapan, y la cinta se detiene con l
 
 Como `Emit` suelta una pieza en cada flanco ascendente, soltar tres cajas significa generar tres flancos ascendentes separados, con espacio suficiente para que cada caja se haya alejado antes de colocar la siguiente sobre la cinta.
 
+## El momento en que termina una señal
+
+Usted ya conoce `R_TRIG`: su salida `Q` está en TRUE durante un ciclo de escaneo cuando una señal pasa de FALSE a TRUE. El bloque `F_TRIG` hace lo mismo en el otro extremo. Su `Q` está en TRUE durante un ciclo cuando `CLK` pasa de TRUE a FALSE, el **flanco descendente**. Úselo cuando lo que importa es que algo se ha ido, no que ha llegado.
+
+Una cámara fría cuenta cuántas veces se ha abierto su puerta. La visita termina cuando la puerta se cierra, así que el programa espera el flanco descendente de `DoorOpen`:
+
+```st
+PROGRAM ColdRoom
+VAR_INPUT DoorOpen : BOOL; END_VAR
+VAR_OUTPUT Visits : INT; END_VAR
+VAR DoorShut : F_TRIG; END_VAR
+DoorShut(CLK := DoorOpen);
+IF DoorShut.Q THEN Visits := Visits + 1; END_IF;
+END_PROGRAM
+```
+
+Mientras la puerta sigue abierta, `DoorShut.Q` está en FALSE. En el primer ciclo con la puerta cerrada está en TRUE, y en el siguiente vuelve a FALSE, así que cada visita cuenta una vez. Como un contador, el bloque debe llamarse en cada ciclo de escaneo: compara `CLK` con el valor del ciclo anterior.
+
 ## Ejemplo resuelto
 
 Una tolva de embalaje de botellas llena cajas de seis unidades. Un solo sensor óptico `BottleEye` ve caer cada botella dentro de la caja. Mientras hayan entrado menos de seis botellas, `FeedGate` permanece abierta (`TRUE`). En cuanto la sexta botella pasa por `BottleEye`, `FeedGate` se cierra (`FALSE`) y `CartonFull` se enciende hasta que el operario acciona `NewCarton` para reiniciar el contador con la siguiente caja vacía:

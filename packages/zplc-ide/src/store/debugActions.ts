@@ -53,7 +53,17 @@ export const createDebugActions: StateCreator<
 
   setDebugMap: (debugMap) =>
     set((state) => ({
-      debug: { ...state.debug, debugMap, debugMapRunId: debugMap ? state.compilerRunId : null },
+      debug: {
+        ...state.debug,
+        debugMap,
+        debugMapRunId: debugMap ? state.compilerRunId : null,
+        // a map is attached only while its build is the current one (`canCommitNativeLoad`): the files hold what was built
+        builtLadder: debugMap
+          ? new Map(
+              [...state.loadedFiles.values()].filter((file) => file.language === 'LD').map((file) => [file.path, file.content] as const),
+            )
+          : undefined,
+      },
     })),
 
   toggleBreakpoint: (fileId, line) =>

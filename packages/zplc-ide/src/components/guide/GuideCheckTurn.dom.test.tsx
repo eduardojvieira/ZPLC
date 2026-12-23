@@ -185,6 +185,7 @@ describe('a check outlives the Guide that started it', () => {
     const other = LESSON_INDEX.lessons.find((entry) => entry.id !== lesson.id)!;
     await dom.act(async () => useLearnUi.setState({ selected: other.id }));
     expect([kind(), button().textContent, button().disabled]).toEqual(['not-run', dom.t('learn.check'), true]);
+    expect(status()).toBe(dom.t('u3Guide.check.otherRuns'));
     guide.check.resolve();
     await dom.waitFor(() => expect(button().disabled).toBe(false));
     expect([kind(), status()]).toEqual(['not-run', '']);
@@ -222,6 +223,46 @@ describe('a check outlives the Guide that started it', () => {
     await dom.settle();
     expect([checks, kind(), status()]).toEqual([0, 'unavailable', dom.t('u2Tests.unavailable.cancelled')]);
   });
+});
+
+describe('Cancel stops the check on screen and no other', () => {
+  /** A check runs in the first project; the second project is open and Check is pressed there. */
+  async function twoProjects() {
+    const guide = await open();
+    const { projectSession, workspaceScenarioLink } = useIDEStore.getState();
+    const calls: string[] = [];
+    const first = Promise.withResolvers<void>();
+    Object.assign(host.electronAPI!.workspaceTests as object, {
+      registerProjectRoot: async () => ({ workspaceId: workspaceScenarioLink!.workspaceId }),
+      cancel: async () => {
+        calls.push('abort');
+        return { requested: true };
+      },
+      lessonCheck: async () => {
+        calls.push('check');
+        if (calls.length === 1) await first.promise;
+        return { ok: true, record };
+      },
+    });
+    await guide.press();
+    const second = { projectSession: projectSession + 1, directoryHandle: await folder(), workspaceScenarioLink: null };
+    dom.patchStore(useIDEStore, { projectSession, directoryHandle: null } as never);
+    return { guide, calls, first, second };
+  }
+  const cancel = () => dom.screen.findByRole('button', { name: dom.t('common.cancel') });
+
+  for (const linked of [false, true])
+    it(`the check of the project before goes on, and the one on screen ends (${linked ? 'in its turn' : 'being linked'})`, async () => {
+      const { guide, calls, first, second } = await twoProjects();
+      const link = linked ? { workspaceId: crypto.randomUUID(), projectSession: second.projectSession } : null;
+      await dom.act(async () => useIDEStore.setState({ ...second, workspaceScenarioLink: link } as never));
+      await guide.press();
+      await guide.view.user.click(await cancel());
+      await dom.waitFor(() => expect(status()).toBe(dom.t('u2Tests.unavailable.cancelled')));
+      first.resolve();
+      await dom.settle();
+      expect([calls, kind()]).toEqual([['check'], 'unavailable']);
+    });
 });
 
 describe('Check with the Guide closed before it ends', () => {

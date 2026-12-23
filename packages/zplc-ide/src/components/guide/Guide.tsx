@@ -149,9 +149,11 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
     : refusal
       ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
-      : noAnswer
-        ? t(noAnswer)
-        : '';
+      : lessonCheck.otherRuns(lesson.id)
+        ? t('u3Guide.check.otherRuns')
+        : noAnswer
+          ? t(noAnswer)
+          : '';
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
     setResetStatus('idle');
@@ -266,6 +268,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           key={lesson.id}
           stages={lesson.stages.map((stage, index) => ({ ...stage, key: lesson.stageKeys[index] }))}
           reflectOpen={alreadyPassed || solutionShown}
+          fault={lesson.faultCases.join(' ')}
         />
 
         <section aria-label={t('learn.hints')} className="border-b border-[var(--color-surface-700)] pb-3">

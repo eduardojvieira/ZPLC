@@ -7,15 +7,15 @@ tags: [plant, reference]
 
 # Estaciones: elevadores, cajones, transelevadores y mecanizado
 
-Estas piezas mueven objetos entre niveles, los guardan en un estante y los transforman. La [referencia de piezas](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica las reglas que los conectan. Los tamaños y umbrales de abajo son los valores de esta versión, no verdades físicas.
+Estas piezas mueven elementos entre niveles, los guardan en un estante y los transforman. La [referencia de piezas](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica las reglas que los conectan. Los tamaños y umbrales de abajo son los valores de esta versión, no verdades físicas.
 
 ## El cajón
 
 Un `crate` es una caja abierta de 0,8 por 0,6 m y 0,25 m de alto, de 4 kg: un piso y cuatro paredes de 0,02 m en un solo cuerpo rígido. Su posición es el centro de su cara inferior. Un cajón puede colocarse en la escena o emitirse: un emisor de cajones ignora `vary`, `height` y `mass`.
 
 - **Apilado.** Un segundo cajón se apoya en los bordes del primero y se queda ahí.
-- **Captura.** Los objetos que caen dentro de un cajón se quedan dentro. Un cajón viaja en una cinta como cualquier pieza.
-- **Qué cuenta como cargado.** El hecho `loaded:crate:N` cuenta los objetos que no son cajones, en reposo y con su centro dentro del interior del cajón número N (dentro de las paredes, sobre el piso y bajo el borde). N cuenta los cajones en el orden de la escena, desde 0. El interior se lee como una caja alineada con los ejes, así que el hecho es exacto para un cajón alineado con ellos.
+- **Captura.** Los elementos que caen dentro de un cajón se quedan dentro. Un cajón viaja en una cinta como cualquier elemento.
+- **Qué cuenta como cargado.** El hecho `loaded:crate:N` cuenta los elementos que no son cajones, en reposo y con su centro dentro del interior del cajón número N (dentro de las paredes, sobre el piso y bajo el borde). N cuenta los cajones en el orden de la escena, desde 0. El interior se lee como una caja alineada con los ejes, así que el hecho es exacto para un cajón alineado con ellos.
 
 ## El elevador
 
@@ -25,7 +25,7 @@ Un `lift` es una plataforma con superficie de cinta que se mueve en vertical ent
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Convención de niveles | La posición de la pieza es el centro de la superficie superior en el **nivel 1**, el más bajo. El nivel K está (K - 1) veces `levelPitchM` por encima. |
 | Órdenes               | `up` la sube y `down` la baja a `travelSpeedMps`, con `accelMps2`. Con ambas o ninguna se mantiene. Se detiene en los extremos.                        |
-| Superficie            | `run` lleva las piezas a lo largo del +x de la plataforma a `speedMps`. `runReverse` existe solo cuando `allowReverse` es TRUE.                        |
+| Superficie            | `run` lleva los elementos a lo largo del +x de la plataforma a `speedMps`. `runReverse` existe solo cuando `allowReverse` es TRUE.                     |
 | Sensores              | `atLevelK` es TRUE a menos de 0,01 m del nivel K cuando la plataforma se mueve a 0,02 m/s o menos. Hay uno por nivel.                                  |
 | Entradas y salidas    | `in1` a `inN` y `out1` a `outN`, un par por nivel, a la altura de ese nivel.                                                                           |
 
@@ -105,20 +105,20 @@ Un flanco de `start` cuando la pieza no está lista, o cuando su puerta está at
 
 Tres piezas pequeñas completan el catálogo.
 
-| Pieza          | Qué hace                                                                                                                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limit-switch` | Una palanca de `reachM` de largo a lo largo de +x, 0,1 m de ancho y `heightM` de alto. `contact` es TRUE mientras el centro de una pieza o paleta está dentro. El hecho `count:Nombre` cuenta cada subida. No detiene la pieza. |
-| `aligner`      | Dos guías a los lados de una cinta. `align` en TRUE las cierra de `widthM` a `gapM` en 0,4 s y al soltarlo se abren. `aligned` y `open` indican los límites. Un `gapM` mayor que `widthM` cierra a `widthM`.                    |
-| `chute`        | Una placa fija inclinada `tiltDeg` (5 a 35) que desciende a lo largo de +x, desde la entrada `in` en el extremo alto hasta la salida `out` en el extremo bajo. No tiene señales ni fallas.                                      |
+| Pieza          | Qué hace                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `limit-switch` | Una palanca de `reachM` de largo a lo largo de +x, 0,1 m de ancho y `heightM` de alto. `contact` es TRUE mientras el centro de un elemento o de una tarima está dentro. El hecho `count:Nombre` cuenta cada subida. No detiene el elemento. |
+| `aligner`      | Dos guías a los lados de una cinta. `align` en TRUE las cierra de `widthM` a `gapM` en 0,4 s y al soltarlo se abren. `aligned` y `open` indican los límites. Un `gapM` mayor que `widthM` cierra a `widthM`.                                |
+| `chute`        | Una placa fija inclinada `tiltDeg` (5 a 35) que desciende a lo largo de +x, desde la entrada `in` en el extremo alto hasta la salida `out` en el extremo bajo. No tiene señales ni fallas.                                                  |
 
-**La rampa necesita inclinación.** La placa tiene un rozamiento de 0,2 y una caja tiene 0,6. El rozamiento combinado es la raíz cuadrada de 0,6 por 0,2, cerca de 0,346, así que una caja se desliza solo cuando la tangente de la inclinación lo supera: 20 grados (tangente 0,364) o más. La inclinación por defecto es 20 grados; por debajo, la caja se queda sobre la placa. La placa no tiene bordes y nada frena la pieza.
+**La rampa necesita inclinación.** La placa tiene un rozamiento de 0,2 y una caja tiene 0,6. El rozamiento combinado es la raíz cuadrada de 0,6 por 0,2, cerca de 0,346, así que una caja se desliza solo cuando la tangente de la inclinación lo supera: 20 grados (tangente 0,364) o más. La inclinación por defecto es 20 grados; por debajo, la caja se queda sobre la placa. La placa no tiene bordes y nada frena el elemento.
 
 ## Fallas y qué enseñan
 
 | Pieza                | Falla                 | Qué hace                                     | Qué enseña                                           |
 | -------------------- | --------------------- | -------------------------------------------- | ---------------------------------------------------- |
 | Elevador             | `stuck`               | La plataforma se queda donde está            | Usar las señales de nivel, no el tiempo              |
-| Elevador             | `stall`               | La superficie se detiene                     | Detectar una pieza que no llega                      |
+| Elevador             | `stall`               | La superficie se detiene                     | Detectar un elemento que no llega                    |
 | Elevador             | `levelStuckOff`       | Todos los `atLevelK` leen FALSE              | Un sensor puede fallar con la pieza en su sitio      |
 | Transelevador        | `stuckX`, `stuckY`    | Ese eje se queda donde está                  | Comparar `inPosition` con lo que se ordenó           |
 | Transelevador        | `forkStuck`           | La horquilla se queda donde está             | Usar los límites de la horquilla, no el tiempo       |

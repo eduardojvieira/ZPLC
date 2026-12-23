@@ -684,6 +684,27 @@ export async function launchPackagedApp(
   }
 }
 
+/**
+ * Stops what used a temporary folder, then removes the folder. Windows keeps the files of a process that has just ended locked for a
+ * moment (EBUSY), so the removal is tried again for 3 s; a folder that still stays is told and fails nothing. A process that does not
+ * stop is a failure. The tries are made here because Bun 1.3 reads `maxRetries` and `retryDelay` of rmSync and does not use them.
+ */
+export async function cleanUp(
+  stopProcess: () => Promise<void>,
+  folder: string,
+  { remove = (path: string) => rmSync(path, { recursive: true, force: true }), delayMs = 300 } = {},
+): Promise<void> {
+  await stopProcess();
+  for (let tries = 1; ; tries++) {
+    try {
+      return remove(folder);
+    } catch (error) {
+      if (tries > 10) return console.warn(`journeys: ${folder} was not removed: ${error instanceof Error ? error.message : String(error)}`);
+      await Bun.sleep(delayMs);
+    }
+  }
+}
+
 /** One Vite server for the whole run; every journey launches its own Electron against it. */
 export async function startHarness(
   env: Record<string, string | undefined> = process.env,
@@ -694,7 +715,7 @@ export async function startHarness(
     const scratch = mkdtempSync(join(tmpdir(), 'zplc-journeys-'));
     // the scripted MCP client of journey 5 starts the native runtime itself; the packaged app uses the one in its resources
     const harness = { vitePort: 0, rendererUrl: '', runtime: env.ZPLC_NATIVE_SIM_BIN ?? '', output: [], executable };
-    return { harness, scratch, stop: async () => rmSync(scratch, { recursive: true, force: true }) };
+    return { harness, scratch, stop: () => cleanUp(async () => undefined, scratch) };
   }
   const runtime = preflight();
   const vitePort = smokeVitePort();
@@ -707,10 +728,7 @@ export async function startHarness(
   });
   const output: string[] = [];
   drain(vite, output, 'vite');
-  const dispose = async () => {
-    await stop(vite);
-    rmSync(scratch, { recursive: true, force: true });
-  };
+  const dispose = () => cleanUp(() => stop(vite), scratch);
   try {
     await waitFor('Vite at the owned trusted origin', async () =>
       (await fetch(`http://${HOST}:${vitePort}/`).catch(() => null))?.ok ? true : undefined,

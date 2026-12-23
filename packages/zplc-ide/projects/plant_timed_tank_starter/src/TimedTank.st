@@ -1,9 +1,12 @@
 PROGRAM TimedTank
 VAR_INPUT
     Start     AT %I0.0 : BOOL;  (* StartButton.pressed: start the cycle *)
-    EStopOk   AT %I0.1 : BOOL;  (* EStop1.ok: TRUE while the emergency stop is released *)
-    LevelLow  AT %I0.2 : BOOL;  (* Tank1.levelLow: the level is at or below the low switch *)
-    LevelHigh AT %I0.3 : BOOL;  (* Tank1.levelHigh: the level is at or above the high switch *)
+    (* EStop1.ok: TRUE while the emergency stop is released *)
+    EStopOk   AT %I0.1 : BOOL;
+    (* Tank1.levelLow: the level is at or below the low switch *)
+    LevelLow  AT %I0.2 : BOOL;
+    (* Tank1.levelHigh: the level is at or above the high switch *)
+    LevelHigh AT %I0.3 : BOOL;
 END_VAR
 VAR_OUTPUT
     Fill  AT %Q0.0 : BOOL;  (* Tank1.fill: open the fill valve *)

@@ -4,8 +4,8 @@
   "summary": "Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.",
-    "Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático."
+    "Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.",
+    "Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama plant-manual-auto y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, el ciclo terminado en automático sin elementos caídos, y las luces y la ventosa apagadas al final."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare Auto : BOOL, ModeEdge : R_TRIG y Begin : BOOL en VAR. Antes de las instrucciones del ciclo, llame a ModeEdge(CLK := ModeBtn) y, cuando ModeEdge.Q sea TRUE, escriba Auto := NOT Auto, para que mantener el pulsador cambie el modo una sola vez y la máquina arranque en manual. Siempre que Auto sea FALSE, limpie el ciclo: Active := FALSE, Step := 0, Cycles := 0, FreeBase := FALSE, LidsFed := 0 y BasesFed := 0. Escriba Begin := Start AND Auto y use Begin en todos los lugares donde el proyecto inicial usa Start (el IF que activa Active, Go(CLK := Begin) y IF Step = 0 AND Begin). Añada el avance a cada salida del brazo con OR, conservando el término propio del ciclo: XPlus lleva OR (NOT Auto AND JogXPlus AND NOT JogXMinus AND NOT XAtMax), XMinus lleva OR (NOT Auto AND JogXMinus AND NOT JogXPlus AND NOT XAtMin), YPlus lleva OR (NOT Auto AND JogYPlus AND NOT JogYMinus AND NOT YAtMax) y YMinus lleva OR (NOT Auto AND JogYMinus AND NOT JogYPlus AND NOT YAtMin)."
+      "text": "Un R_TRIG sobre ModeBtn da un TRUE por pulsación: úselo para pasar Auto a su valor opuesto. Start cuenta solo en automático; ponga esa condición en una variable y úsela donde el proyecto inicial usa Start. En manual, devuelva el ciclo a su comienzo en cada ciclo de escaneo. Cada salida del brazo tiene entonces dos motivos para estar en ON: el ciclo en automático, o su pulsador en manual. ¿Qué debe detener un avance manual?"
     }
   ],
   "faultCases": [

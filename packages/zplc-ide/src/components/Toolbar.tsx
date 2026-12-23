@@ -16,7 +16,8 @@ import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
-import { useT } from '../i18n';
+import { currentLocale, useT } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
@@ -41,13 +42,14 @@ import { generateStructuredText } from './visualToStructuredText';
 import { downloadBlob } from '../utils/downloadBlob';
 import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorkspaceCompileRoute } from './workspaceTestPresentation';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
 import { vmInfoNow } from '../store/vmInfo';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
-import { canLinkProjectWorkspace, linkProjectWorkspace } from '../utils/workspaceTestLink';
+import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
@@ -421,7 +423,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
    * Builds the saved project. With `quiet` (Run's sequence, FLW-001) the build opens no notice of its own: the one notice of
    * the run names the step, and a failure comes back as a located message instead of a second notice.
    */
-  const compileProject = async (quiet: boolean): Promise<BuildOutcome> => {
+  const compileProject = async (quiet: boolean, onWait?: (waits: boolean) => void): Promise<BuildOutcome> => {
     clearCompilerMessages();
     const compilerRunId = useIDEStore.getState().compilerRunId;
     const isCurrentRun = () => useIDEStore.getState().compilerRunId === compilerRunId;
@@ -462,25 +464,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
 
     if (workspaceCompileRoute === 'canonical' && workspaceTests) {
-      // Build the folder the main process owns, registered afresh for this build: the user never chooses a zplc.json (IDE-001).
-      const link = canLinkProjectWorkspace() ? await linkProjectWorkspace() : currentWorkspaceLink;
-      if (!isCurrentRun()) return { ok: false };
-      if (!link) {
-        revealCompileProblems();
-        const message = t('toolbarMsg.savedWorkspaceCouldNot');
-        addConsoleEntry({ type: 'error', message, source: 'compiler' });
-        addCompilerMessage({ type: 'error', message });
-        markCompilerMessagesChecked();
-        if (!quiet)
-          useNotifications
-            .getState()
-            .report({ kind: 'build', status: 'error', title: t('toolbarMsg.buildDidNotStart'), detail: message, details: 'problems' });
-        return { ok: false, message };
-      }
-      const workspaceId = link.workspaceId;
-      const expected = { projectSession, compilerRunId, workspaceId };
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.buildingSavedWorkspaceLocally'), step: true, source: 'compiler' });
+      // The notice opens before the project is linked: the build may wait there for another operation of the project to end.
+      const mine = {};
       let cancelRequested = false;
+      const cancelling = Promise.withResolvers<null>();
       const notices = useNotifications.getState();
       const operation = quiet
         ? null
@@ -490,7 +477,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
             details: 'output',
             cancel: () => {
               cancelRequested = true;
-              void workspaceTests.cancel('compile').catch(() => undefined);
+              cancelling.resolve(null);
+              void workspaceTests.cancel('compile', mine).catch(() => undefined);
             },
           });
       const finishNotice = (result: Parameters<typeof notices.finish>[1]) => {
@@ -499,8 +487,45 @@ export function Toolbar({ debugController }: ToolbarProps) {
       const dismissNotice = () => {
         if (operation !== null) notices.dismiss(operation);
       };
+      const cancelledBuild = (): BuildOutcome => {
+        addConsoleEntry({ type: 'warning', message: t('toolbarMsg.buildCancelled'), source: 'compiler' });
+        finishNotice({
+          kind: 'build',
+          status: 'cancelled',
+          title: t('toolbarMsg.buildCancelled'),
+          detail: t('toolbarMsg.noArtifactWasKept'),
+          details: 'output',
+        });
+        return { ok: false };
+      };
+      const stopWatching = useWaitingOperations.subscribe(({ waiting }) => {
+        const waits = waiting.includes('register') || waiting.includes('compile');
+        if (operation !== null) notices.advance(operation, t(waits ? 'u2Tests.waiting' : 'toolbarMsg.buildingProject'));
+        onWait?.(waits);
+      });
+      // Build the folder the main process owns, registered afresh for this build: the user never chooses a zplc.json (IDE-001).
+      const link = await Promise.race([canLinkProjectWorkspace() ? linkProjectWorkspace() : currentWorkspaceLink, cancelling.promise]);
+      if (cancelRequested || !isCurrentRun() || !link) stopWatching();
+      if (cancelRequested) return cancelledBuild();
+      if (!isCurrentRun()) {
+        dismissNotice();
+        return { ok: false };
+      }
+      if (!link) {
+        revealCompileProblems();
+        const code = canLinkProjectWorkspace() ? linkRefusal() : undefined;
+        const message = t(code === undefined || code === 'not-linked' ? 'toolbarMsg.savedWorkspaceCouldNot' : refusalWords(code));
+        addConsoleEntry({ type: 'error', message, source: 'compiler' });
+        addCompilerMessage({ type: 'error', message });
+        markCompilerMessagesChecked();
+        finishNotice({ kind: 'build', status: 'error', title: t('toolbarMsg.buildDidNotStart'), detail: message, details: 'problems' });
+        return { ok: false, message };
+      }
+      const workspaceId = link.workspaceId;
+      const expected = { projectSession, compilerRunId, workspaceId };
+      addConsoleEntry({ type: 'info', message: t('toolbarMsg.buildingSavedWorkspaceLocally'), step: true, source: 'compiler' });
       try {
-        const response = await workspaceTests.compile({ workspaceId });
+        const response = await workspaceTests.compile({ workspaceId }, mine);
         const latest = useIDEStore.getState();
         if (!isWorkspaceTestRunCurrent(latest, expected)) {
           dismissNotice();
@@ -509,7 +534,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
         const canonical = presentWorkspaceCompileResult(response);
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${first.message}` : undefined;
+          const words = first && compilerMessageText(first.message, currentLocale(), first.code);
+          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${words}` : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({
             kind: 'build',
@@ -588,35 +614,23 @@ export function Toolbar({ debugController }: ToolbarProps) {
           details: 'output',
         });
         return { ok: true };
-      } catch {
+      } catch (error) {
+        const code = recordRefusal('compile', error);
         const latest = useIDEStore.getState();
         if (!isWorkspaceTestRunCurrent(latest, expected)) {
           dismissNotice();
           return { ok: false };
         }
-        if (cancelRequested) {
-          addConsoleEntry({ type: 'warning', message: t('toolbarMsg.buildCancelled'), source: 'compiler' });
-          finishNotice({
-            kind: 'build',
-            status: 'cancelled',
-            title: t('toolbarMsg.buildCancelled'),
-            detail: t('toolbarMsg.noArtifactWasKept'),
-            details: 'output',
-          });
-          return { ok: false };
-        }
+        if (cancelRequested) return cancelledBuild();
+        const message = t(refusalWords(code));
         revealCompileProblems();
         addConsoleEntry({ type: 'error', message: t('toolbarMsg.canonicalWorkspaceBuildFailed'), source: 'compiler' });
-        addCompilerMessage({ type: 'error', message: t('toolbarMsg.canonicalWorkspaceBuildFailed') });
+        addCompilerMessage({ type: 'error', message });
         markCompilerMessagesChecked();
-        finishNotice({
-          kind: 'build',
-          status: 'error',
-          title: t('toolbarMsg.buildFailed'),
-          detail: t('toolbarMsg.theCompilerCouldNot'),
-          details: 'problems',
-        });
-        return { ok: false, message: t('toolbarMsg.theCompilerCouldNot') };
+        finishNotice({ kind: 'build', status: 'error', title: t('toolbarMsg.buildFailed'), detail: message, details: 'problems' });
+        return { ok: false, message };
+      } finally {
+        stopWatching();
       }
     }
 
@@ -660,13 +674,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
    * Builds once for Build and Run together: a build in flight is awaited instead of starting a second one. When an edit
    * came after it started, its outcome is out of date, and the edited program is built once it has ended.
    */
-  const sharedBuild = async (quiet: boolean): Promise<BuildOutcome> => {
+  const sharedBuild = async (quiet: boolean, onWait?: (waits: boolean) => void): Promise<BuildOutcome> => {
     for (let running = buildInFlightRef.current; running; running = buildInFlightRef.current) {
       const outcome = await running.build;
       if (running.compilerRunId === useIDEStore.getState().compilerRunId) return outcome;
       if (buildInFlightRef.current === running) buildInFlightRef.current = null;
     }
-    const build = compileProject(quiet);
+    const build = compileProject(quiet, onWait);
     const entry = { build, compilerRunId: useIDEStore.getState().compilerRunId };
     buildInFlightRef.current = entry;
     try {
@@ -938,8 +952,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
       return true;
     },
     askToSave,
-    build: async () => {
-      const outcome = await sharedBuild(true);
+    build: async (onWait) => {
+      const outcome = await sharedBuild(true, onWait);
       if (outcome.ok) return true;
       reveal('buildFailed');
       if (outcome.message !== undefined) throw new Error(outcome.message);

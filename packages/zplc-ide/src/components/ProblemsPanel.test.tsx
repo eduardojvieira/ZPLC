@@ -1,7 +1,11 @@
 // IDE-020: the Problems tab labels the live diagnostics apart from the build's, lists errors first and offers a way to a location.
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ProblemsPanel } from './ProblemsPanel';
+import { stubProjectLoader } from '../test/dom';
+
+await stubProjectLoader();
+const { useAppSettings } = await import('../store/useAppSettings');
+const { ProblemsPanel } = await import('./ProblemsPanel');
 
 const tree = {
   name: 'p',
@@ -42,5 +46,23 @@ describe('the Problems tab (IDE-020)', () => {
     expect(html).toContain('src/Motor.st:3:2');
     expect(html).toContain('data-diagnostic-code');
     expect((html.match(/<button/g) ?? []).length).toBe(2);
+  });
+  it('shows the messages that have a translation in the language of the interface, of the build and live', () => {
+    const { language } = useAppSettings.getState().settings;
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const problem = { type: 'error', message, file: 'src/Motor.st', line: 3 };
+    try {
+      useAppSettings.getState().update({ language: 'es' });
+      expect(render({ checked: true, buildMessages: [problem] })).toContain('la cantidad N de SHL debe ser un entero');
+      expect(render({ live: [problem] })).toContain('la cantidad N de SHL debe ser un entero');
+      // a message with no text of its own: the sentence of its code, which a live one carries apart
+      const exit = { ...problem, message: 'EXIT outside of loop' };
+      const both = /`?EXIT`? .*\nEXIT outside of loop/;
+      expect(render({ checked: true, buildMessages: [{ ...exit, code: 'JUMP_OUTSIDE_LOOP' }] })).toMatch(both);
+      expect(render({ live: [{ ...exit, code: 'ST_SEMANTIC', errorCode: 'JUMP_OUTSIDE_LOOP' }] })).toMatch(both);
+    } finally {
+      useAppSettings.getState().update({ language });
+    }
+    expect(render({ checked: true, buildMessages: [problem] })).toContain(message);
   });
 });

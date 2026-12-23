@@ -71,7 +71,7 @@ export function NotificationList({
             <Icon status={entry.status} />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
               <p className="min-w-0 font-medium break-words">{entry.title}</p>
-              {entry.detail && <p className="min-w-0 break-words text-[var(--color-surface-300)]">{entry.detail}</p>}
+              {entry.detail && <p className="min-w-0 whitespace-pre-line break-words text-[var(--color-surface-300)]">{entry.detail}</p>}
               {entry.status === 'running' && (
                 <div
                   role="progressbar"

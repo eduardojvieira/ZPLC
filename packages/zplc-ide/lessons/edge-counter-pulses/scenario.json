@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "EdgeCounter",
   "tickMs": 10,
-  "durationMs": 80,
+  "durationMs": 150,
   "events": [
     { "atMs": 0, "set": { "EdgeCounter.PulseInput": false, "EdgeCounter.Reset": false } },
     { "atMs": 10, "set": { "EdgeCounter.PulseInput": true } },
@@ -12,7 +12,9 @@
     { "atMs": 50, "set": { "EdgeCounter.PulseInput": true } },
     { "atMs": 60, "set": { "EdgeCounter.PulseInput": false } },
     { "atMs": 70, "set": { "EdgeCounter.Reset": true } },
-    { "atMs": 80, "set": { "EdgeCounter.Reset": false } }
+    { "atMs": 80, "set": { "EdgeCounter.Reset": false } },
+    { "atMs": 90, "set": { "EdgeCounter.PulseInput": true } },
+    { "atMs": 140, "set": { "EdgeCounter.PulseInput": false } }
   ],
   "expectations": [
     { "kind": "AT", "atMs": 0, "condition": { "EdgeCounter.CountReached": false } },
@@ -21,6 +23,7 @@
     { "kind": "AT", "atMs": 50, "condition": { "EdgeCounter.CountReached": true } },
     { "kind": "AT", "atMs": 70, "condition": { "EdgeCounter.CountReached": false } },
     { "kind": "RISING", "fromMs": 50, "withinMs": 0, "condition": { "EdgeCounter.CountReached": true } },
-    { "kind": "FALLING", "fromMs": 70, "withinMs": 0, "condition": { "EdgeCounter.CountReached": false } }
+    { "kind": "FALLING", "fromMs": 70, "withinMs": 0, "condition": { "EdgeCounter.CountReached": false } },
+    { "kind": "FOR", "fromMs": 90, "forMs": 60, "condition": { "EdgeCounter.CountReached": false } }
   ]
 }

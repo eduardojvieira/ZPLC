@@ -4,8 +4,8 @@
   "summary": "Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que la caja llegue a la transferencia de cadenas y envíela de frente, a la derecha o a la izquierda.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Decidir una ruta a partir de una combinación de dos sensores.",
-    "Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura."
+    "Decida una ruta a partir de una combinación de dos sensores.",
+    "Recuerde una decisión mientras la caja siguiente ya pasa por los sensores de altura."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama height-sorting-chain y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el módulo en reposo al principio y abajo al final, una caja en cada uno de los tres contenedores, ninguna en el equivocado ni caída, y la lámpara encendida."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Active SawLow y SawHigh con bobinas SET siempre que Low y High sean TRUE, y decida la dirección con ellos cuando AtBlade lleve un segundo en TRUE (un TON sobre AtBlade). Desactive ambas memorias justo después con bobinas RESET, en peldaños posteriores del mismo ciclo. Un estado por paso: 1 esperar la caja, 2 de frente, 3 elevar y esperar a que Raised se mantenga T#300ms, 4 deslizar, 5 bajar y esperar a Lowered. No haga avanzar el módulo mientras Lift es TRUE."
+      "text": "Guarde lo que vio cada sensor en su propia memoria, SawLow y SawHigh. Decida cuando la caja lleve un momento en el tope y borre ambas memorias justo después: la caja siguiente ya puede estar ante los sensores. Después vaya paso a paso: elevar, deslizar, bajar. Cada paso espera la señal de que terminó el movimiento anterior. ¿Qué debe estar en FALSE antes de elevar el módulo?"
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se clasifica ninguna caja."]

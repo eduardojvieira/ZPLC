@@ -12,7 +12,8 @@ VAR
     FilterTimer : TON;
 END_VAR
 
-(* Exercise: Light stays on 300 ms after Button is released (TOF). Confirmed turns on only after Sensor has been on for 200 ms (TON). *)
+(* Exercise: Light stays on 300 ms after Button is released (TOF). Confirmed
+   turns on only after Sensor has been on for 200 ms (TON). *)
         LD    Button
         ST    Light
         LD    Sensor

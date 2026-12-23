@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named BatchCount and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check BatchFull: OFF for the first two parts, ON from the third one, and OFF again after Reset."
     },
     {
       "key": "observe",

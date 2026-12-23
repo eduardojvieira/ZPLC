@@ -18,7 +18,7 @@ Choose **Plant** on the activity rail, or run **Show the plant sidebar** from th
 - **No plant open.** The view says "No plant is open" and offers **Add a plant**, which opens the plant document.
 - **A plant open.** The view names the scene ("Scene:" and its name) and has the **Scene** list: **Empty floor**, the scenes that ship with ZPLC and the scenes of your project. While you edit a scene, choosing another one is refused with "Finish editing the scene first".
 - **The parts.** While a scene is being edited, the view holds the catalogue and the parts of the scene: **Filter parts**, **Part to add**, **Add part**, and a row for each part with **Duplicate** and **Delete**. While no scene is being edited it says "Edit the scene to add parts from the catalogue."
-- **Signals of the scene.** A table with **Signal**, **Type**, **Direction** (Command or Sensor) and **Binding**. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
+- **Signals of the scene.** A table with two columns. **Signal** has the name and, under it, the type and the direction (Command or Sensor); **Binding** has the variable. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
 
 ## Add a plant to a project
 
@@ -56,7 +56,9 @@ Four commands of the **Edit** menu, also in the command palette, act on the plan
 
 ## Inputs that the plant sets
 
-While a plant runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+While a [scene](./scenes.md) runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+
+The inputs of a [live plant](./live-plants.md) are neither marked nor locked. A value that you set there stays until that sensor of the plant changes.
 
 ## Feed a board from the plant
 

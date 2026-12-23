@@ -33,8 +33,8 @@ Arrancar un actuador con un pulsador, recordar que está en marcha y detenerlo c
 | --- | --- | --- | --- |
 | `StartButton.pressed` | sensor | BOOL | `BeltToSensor.Start` |
 | `EyeFar.detect` | sensor | BOOL | `BeltToSensor.EyeFar` |
-| `Belt1.run` | command | BOOL | `BeltToSensor.Run` |
-| `Emitter1.emit` | command | BOOL | `BeltToSensor.Emit` |
+| `Belt1.run` | orden | BOOL | `BeltToSensor.Run` |
+| `Emitter1.emit` | orden | BOOL | `BeltToSensor.Emit` |
 
 ## El escenario
 

@@ -30,19 +30,19 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the motor plant answering your outputs.",
-      "checkpoint": "The scenario is named MotorInterlock and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor when the guard opens and when it closes again: it must stop at once, and it must not run again until a new Start, also when Start is held down while the guard opens and closes, or is pressed while the guard is open and held until it closes."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:30}}, {{t:50}} and {{t:80}} ms: the motor is at speed at {{t:30}} ms, drops when the guard opens at {{t:50}} ms, and does not restart at {{t:80}} ms when the guard closes, because Start was released.",
-      "checkpoint": "Command stays OFF from {{t:60}} to {{t:80}} ms and rises again only at {{t:90}} ms, with a new Start."
+      "body": "Compare {{t:30}}, {{t:50}} and {{t:80}} ms: the motor is at speed at {{t:30}} ms, drops when the guard opens at {{t:50}} ms, and does not restart at {{t:80}} ms when the guard closes, because Start was released. Then compare {{t:190}} and {{t:230}} ms: the guard closes with Start still held down since {{t:140}} ms, and the motor waits for the new press. At {{t:280}} ms the guard closes with a Start that was pressed while it was open, and the motor stays stopped.",
+      "checkpoint": "Command stays OFF from {{t:60}} to {{t:80}} ms and rises again only at {{t:90}} ms, with a new Start. At {{t:190}} ms a held Start is not a new one."
     },
     {
       "key": "reflect",
       "title": "Reflect",
       "body": "The guard opens while the motor runs and closes later. Which is worse here: a motor that keeps running when the guard opens, or a motor that restarts by itself when the guard closes? Which assertion of the scenario would notice each one?",
-      "checkpoint": "Both are wrong. The first is checked at {{t:50}} ms and the second at {{t:80}} ms; what the assertions check is tested, nothing else is."
+      "checkpoint": "Both are wrong. The first is checked at {{t:50}} ms and the second at {{t:80}} ms and, with Start held down, from {{t:190}} ms; what the assertions check is tested, nothing else is."
     }
   ],
   "hints": [
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Command may be TRUE only if the guard is closed, Stop is not pressed, and either Start is pressed or Command was already TRUE: Command := (Start OR Command) AND NOT Stop AND GuardClosed; Do not put GuardClosed inside the brackets with Start."
+      "text": "A new Start is the rising edge of Start, not its level. Declare StartPress : R_TRIG and call it on every scan as StartPress(CLK := Start). Command may be TRUE only if the guard is closed, Stop is not pressed, and either the edge has come or Command was already TRUE: Command := (StartPress.Q OR Command) AND NOT Stop AND GuardClosed; Do not put GuardClosed inside the brackets."
     }
   ],
   "faultCases": [

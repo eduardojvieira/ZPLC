@@ -67,6 +67,20 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   `16#FFFFFFFE`, donde 2.0 daba 0.
 - Un literal de 64 bits con tipo (`LWORD#`, `ULINT#`, `LINT#`) compila como entrada de `SHL`, `SHR`, `ROL`, `ROR`, `ABS`,
   `NEG` y de las conversiones de 64 bits.
+- La compilación rechaza `+` y `-` con un `DATE`, y un `DATE` comparado o combinado con un `TIME`, un `TOD` o un `DT`.
+  Antes, la mayoría de estos daba un valor equivocado: un día era 86400 ms. Unos pocos eran correctos, y
+  [Pasar desde 2.0](#pasar-desde-20) indica qué escribir en su lugar.
+- Con la aplicación en español, los mensajes de estos rechazos también están en español. Los demás mensajes del compilador
+  siguen en inglés.
+- La compilación rechaza `SHL`, `SHR`, `ROL` y `ROR` de un `REAL`, un `LREAL` o un `BOOL`, y una cantidad que no sea
+  entera. Antes, el resultado era incorrecto.
+- Una cantidad de 64 bits desplaza y rota correctamente un valor de 32 bits o menos.
+
+### Lista de instrucciones y placas
+
+- La lista de instrucciones acepta `a: INT;` sin espacio antes de los dos puntos, un texto como valor inicial y números
+  negativos.
+- La Arduino Opta muestra los ajustes de Ethernet y no los de Wi-Fi: su firmware no tiene Wi-Fi.
 
 ### Ejecución y depuración
 
@@ -83,25 +97,31 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de
   observación, y Buscar lee también los diagramas.
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
-  los mismos forzados que la tabla de observación.
+  los mismos forzados que la tabla de observación. Con un valor forzado, la lista de observación se puede desplazar hasta su
+  fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla.
 
 ### La planta
 
 - Una escena que usted editó y no guardó cuenta como trabajo sin guardar: al cerrar el proyecto o la ventana se ofrece
   guardarla, **Comprobar** de la lección pregunta primero, y la exportación del archivo del proyecto se niega hasta que
   se guarda.
+- La calidad de la vista 3D es una preferencia: **Automática** mide su computadora y elige, y **Baja** sirve para una con poca
+  capacidad gráfica.
 - **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena que usted edita, incluido un enlace del mapa de la
   planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
   el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
-  repetición del laboratorio se divide en columnas según el ancho de su panel, un veredicto de prueba pone su indicador
-  de límite debajo de la frase cuando no caben juntos, y los tipos de puerto y la pista de un monitor de bloque de
-  función se leen con contraste suficiente.
+  repetición del laboratorio se divide en columnas según el ancho de su panel, y los tipos de puerto y la pista de
+  un monitor de bloque de función se leen con contraste suficiente.
 - Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
   `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
 
 ### Aprender
 
+- Las comprobaciones de algunas lecciones son más estrictas: ahora rechazan el error del que trata la lección y un programa
+  que arranca una máquina por sí solo cuando se suelta una parada o se cierra una protección. Una lección que usted aprobó
+  sigue aprobada; si vuelve a pulsar **Comprobar**, es posible que su programa anterior no pase. **Continuar** se mantiene en
+  su ruta de aprendizaje.
 - El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas. La ruta de escalera tiene 26
   lecciones en lugar de 21.
 - Una lección abierta ya no está en la barra lateral izquierda: la Guía la tiene a la derecha, y la barra lateral izquierda
@@ -112,8 +132,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
 - La etapa Reflexione se abre cuando la lección se aprueba o usted elige ver la solución.
-- Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
-  oculta en la Guía.
+- Con la opción de clase que oculta las soluciones activada, la última pista, la que más se acerca a la
+  respuesta, también se oculta en la Guía.
 - La lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
 - Los peldaños de escalera de una página de lectura y de su laboratorio de prueba caben en su columna: las celdas vacías
   se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.
@@ -128,10 +148,15 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
   `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
   tareas.
+- Renombrar o mover un archivo con cambios sin guardar, o una carpeta que contiene uno, ya no lo cierra ni pierde esos cambios.
+  En 2.0 podía ocurrir cuando el explorador leía el proyecto en ese mismo momento.
+- Abrir una declaración, un problema o un resultado de búsqueda justo después de escribir un archivo del proyecto lleva a su
+  lugar. Antes, el archivo podía abrirse con el cursor en la línea 1.
 - **Preferencias** es un documento propio, que se abre con o sin un proyecto.
 - Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
 - La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
   también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
+- Una barra lateral que estaba oculta al iniciar ZPLC se abre a 280 px. En 2.0 podía abrirse en su mínimo de 200 px.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
 - Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás.
@@ -182,6 +207,13 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   rechaza con los modos que se deben usar en su lugar, y un archivo de traza de más de 16 MiB se rechaza antes de leerlo.
 - Cada respuesta que lleva `execution` lleva también `audit`, y un escenario, una señal o un modo equivocado se responde
   con los valores válidos.
+- El servidor MCP atiende también a los clientes de las revisiones de 2025 del protocolo, que empiezan con `initialize`; 2.0
+  los rechazaba.
+- En una lección, el Asistente tiene la indicación de dar primero una pista y la solución solo cuando usted la pide con claridad,
+  y nunca mientras la opción de clase oculta las soluciones.
+- Cuando el proveedor de IA rechaza una solicitud, ZPLC dice por qué: la clave, un modelo que no conoce, un límite de
+  solicitudes, un error del proveedor o una red que no llega a él. Un proveedor en su propia computadora no necesita clave.
+- En macOS, ZPLC ya no abre el llavero del sistema al iniciar, salvo que haya un proveedor de IA activado.
 
 ## Pasar desde 2.0
 
@@ -192,7 +224,20 @@ archivos del proyecto.
    compilación en su propia línea, y el mensaje dice qué escribir en su lugar. Por ejemplo, una tres cadenas con
    `CONCAT(CONCAT(a, b), c)` y ordene dos cadenas con `STRCMP(a, b) < 0`. Un `VAR_EXTERNAL` en un bloque de función o en un método debe
    nombrar ahora un `VAR_GLOBAL` del mismo tipo, y no puede llevar el nombre de una variable del bloque o del método. Un
-   `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`.
+   `REF_TO STRING` pasado a una función de cadena necesita `^`: escriba `LEN(p^)`. Un proyecto que usa `+` o `-` con un
+   `DATE`, o que mezcla un `DATE` con un `TIME`, un `TOD` o un `DT`, deja de compilar:
+   - Para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`. Reemplaza a
+     `TIME_TO_DINT(d - e) / 86400`, que era correcta en 2.0, y vale para fechas separadas por hasta 24855 días (68 años).
+   - Para el día siguiente escriba `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. Reemplaza a `d + 86400`, que también era
+     correcta.
+   - En LD y FBD, coloque un bloque escrito en texto estructurado que lo haga.
+   - Para una fecha con su hora use `DATE_AND_TIME` (`DT`). La diferencia de dos es un `TIME`, correcta hasta 49 días;
+     después vuelve a empezar sin ningún mensaje.
+
+   También deja de compilar un proyecto que desplaza o rota un `REAL`, un `LREAL` o un `BOOL`, o con una cantidad que no es
+   entera: use `*` o `/`, o convierta antes el valor. En la lista de instrucciones, escriba sin comillas el valor inicial de
+   un `INT`, un `BOOL` o un `TIME`: `n : INT := '5';` compilaba en 2.0 y ahora se rechaza.
+
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
    `mode: "full"`. `mode: "full"` no acepta ninguna otra opción: una llamada que agrega `signals`, `watchSignals`,
@@ -215,6 +260,14 @@ lazo) o manual.
   cadenas. Escriba un `IF` en texto estructurado. Evidencia: host.
 - Un literal entero sin tipo tiene 32 bits, así que `ROL(16#8000, 1)` en un `WORD` da 0. Escriba `ROL(WORD#16#8000, 1)`
   para rotar dentro de 16 bits; lo mismo vale para `ROR`, `SHL` y `SHR`. Evidencia: host.
+- Ninguna llamada puede leer un `VAR_OUTPUT` ni un `VAR_IN_OUT` de una `FUNCTION`; la compilación lo advierte en la
+  declaración. Devuelva el valor como resultado, o use un `FUNCTION_BLOCK`. Queda para 2.2. Evidencia: host.
+- Un `DATE` posterior al 19 de enero de 2038 se compara como anterior a uno de hasta ese día: `D#2040-01-01 > D#2037-01-01`
+  es `FALSE`. `MAX`, `MIN` y `LIMIT` eligen mal por el mismo motivo, y ningún mensaje lo dice. `=` y `<>` son correctos, y
+  también los días entre las dos fechas. La corrección está prevista para 2.2. Evidencia: host.
+- ZPLC no envía a la placa la configuración de comunicación de un proyecto (Modbus, MQTT, Wi-Fi, nube), igual que en 2.0.1:
+  una carga lleva el programa. Escríbala en la consola de la placa; vea [Conectividad](../runtime/connectivity.md). Una acción
+  que la envíe está prevista para 2.2. Evidencia: host (leído en el código).
 - Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
   que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar un
   programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:
@@ -223,8 +276,8 @@ lazo) o manual.
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
   `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
   medición.
-- La vista 3D de la planta en macOS se comprueba a mano en el ensayo de la versión en macOS, porque la máquina de pruebas
-  alojada de macOS no tiene WebGL 2. Evidencia: manual.
+- La vista 3D de la planta no se ha comprobado en macOS: la máquina de pruebas alojada de macOS no tiene WebGL 2, y nadie la ha
+  mirado todavía en una Mac. Evidencia: ninguna todavía.
 - **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
@@ -241,6 +294,8 @@ lazo) o manual.
   queda para 2.2. Tampoco avisa cuando el enlace es demasiado lento para el pulso más corto de la escena. El tiempo de
   respuesta de la planta se muestra en la barra de estado. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
   enunciado de un límite, no una medición: no se midió ninguna placa.
+- **Buscar todas las referencias** no lee el mapa de la planta (`plant-map.json`): enumera los usos en los cinco lenguajes, el
+  mapeo de E/S, la tabla de observación y los escenarios. Queda para 2.2. Evidencia: host (leído en el código).
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
   en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
   medición.
@@ -267,8 +322,8 @@ lazo) o manual.
   desplaza. Evidencia: host (leído en el código).
 - En una lección en español el programa queda en inglés, incluidos sus nombres y comentarios. Es una decisión del curso.
 - No se miraron todos los estados de la interfaz: 119 estados de 55 superficies no tienen captura de pantalla, ni en un
-  instalador ni en desarrollo, algunos porque necesitan una placa. La lista está en la sección 7 de
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidencia: ninguna sobre el aspecto de esos estados.
+  instalador ni en desarrollo: por ejemplo, un editor con un valor forzado o un despliegue en curso. Algunos necesitan una
+  placa. Evidencia: ninguna sobre el aspecto de esos estados.
 
 # Notas de la versión ZPLC 2.0.0
 

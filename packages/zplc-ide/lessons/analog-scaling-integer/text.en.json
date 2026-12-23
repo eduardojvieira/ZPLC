@@ -5,7 +5,7 @@
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety, and it does not show the accuracy, noise or calibration of a real analog input.",
   "objectives": [
     "Scale a raw count to engineering units with whole numbers, without losing the part of the value below the divisor.",
-    "See that integer division drops the remainder, and choose an integer type wide enough for the intermediate product."
+    "See that integer division drops the remainder, and choose for each variable an integer type wide enough for the largest value stored in it."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named Scaling and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the warning from 50 percent, the alarm from 80 percent, and that the alarm is never ON without the warning."
     },
     {
       "key": "observe",
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Why is DINT used here? Which values does the program form on its way to Percent, and would each of them fit in a 16-bit INT? What would adding half the divisor before the division change, and for which values of Raw?",
-      "checkpoint": "You can list the values the program forms on its way to Percent and say which of them needs more than 16 bits. The scenario checks the two thresholds only; it does not check the rounding of other values."
+      "body": "Which values does the program form on its way to Percent? Try the same line with Raw and Percent as INT, and then store the product in an INT variable of its own before you divide. What does each program do? What would adding half the divisor before the division change, and for which values of Raw?",
+      "checkpoint": "With INT variables and one expression the scenario still passes, because ZPLC computes in 32 bits. With the product stored in an INT it fails: 50000 does not fit in 16 bits and is cut. DINT variables avoid the question. The scenario checks the two thresholds only; it does not check the rounding of other values."
     }
   ],
   "hints": [

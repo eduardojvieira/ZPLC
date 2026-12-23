@@ -65,7 +65,7 @@ La comprobación encontró estos defectos, y cada uno se corrigió en el mismo c
 
 ### Lo que queda como está
 
-- El mensaje propio de Monaco sobre Tab ("Pressing Tab will now move focus…") y los diagnósticos del compilador están en inglés en una sesión en español.
+- El mensaje propio de Monaco sobre Tab ("Pressing Tab will now move focus…") está en inglés en una sesión en español. Un mensaje del compilador sin texto propio en español se lee después de la frase en español de su código.
 - El editor muestra la línea fija de Monaco como una parada de tabulación adicional ("PROGRAM Blinky, list item") cuando se desplaza un programa.
 - Un valor cambiante de la tabla de observación no se anuncia.
 
@@ -93,7 +93,7 @@ Cada imagen es la ventana al terminar el paso, tomada por el script.
 
 ## El guion para una persona con lector de pantalla
 
-El resto de la página es el guion que sigue la comprobación registrada. Ejecútelo con un lector de pantalla para agregar las filas que este registro no tiene: NVDA, Narrator y VoiceOver. Donde una frase de "Escuche" difiera del registro de arriba, el registro es lo que hizo la aplicación el 2026-10-20.
+El resto de la página es el guion que sigue la comprobación registrada. Ejecútelo con un lector de pantalla para agregar las filas que este registro no tiene: NVDA, Narrator y VoiceOver. Donde una frase de "Escuche" difiera del registro de arriba, el registro es lo que hizo la aplicación el 2026-10-20. Las ventanas de las imágenes de arriba también son las de ese día: las versiones posteriores las ordenan de otra manera, y una simulación ya no tiene un paso **Conectar**.
 
 ### Qué necesita
 
@@ -153,7 +153,7 @@ Escuche «Simulador listo» (cortés) y luego la barra de estado diciendo «En e
 
 #### 5. Observar
 
-1. Abra **Observación**, pulse **+** y escriba `LED_Output`.
+1. Abra **Observación**, pulse **Agregar variable** y escriba `LED_Output`.
 2. Espere unos segundos.
 
 Escuche la fila nueva anunciada con su nombre y valor, y el valor cambiando entre TRUE y FALSE. La tabla no anuncia cada cambio por sí sola, así que vaya a la fila y léala dos veces con un segundo de diferencia. Anote si puede darse cuenta de que el valor cambia.
@@ -161,7 +161,7 @@ Escuche la fila nueva anunciada con su nombre y valor, y el valor cambiando entr
 #### 6. Forzar
 
 1. En **Observación**, marque **Forzar** en `LED_Output` y fije un valor.
-2. Libérelo. Luego fuércelo otra vez y use el comando de liberar todos.
+2. Libérelo. Luego fuércelo otra vez y elija **Liberar todos los forzados**.
 
 Escuche «Forzado LED_Output» y luego «Se liberó el forzado de LED_Output». Cuando se liberan varios forzados juntos en un dispositivo, se oye «Se liberaron todos los forzados». Si se pierde la conexión con un dispositivo mientras hay un forzado activo, la región de alertas dice «Un forzado no está confirmado: verifique y vuelva a conectar antes de operar». Ninguno de esos dos es alcanzable en el simulador, que borra sus forzados al terminar la conexión.
 
@@ -178,10 +178,10 @@ Escuche que el foco entre al diálogo al abrirse, permanezca dentro con Tab y vu
 #### 8. Una lección de Aprender
 
 1. Desde la pantalla de bienvenida elija **Aprender** y luego **Iniciar** en la primera lección.
-2. Lea la lección, haga la edición que pide y ejecute la comprobación.
-3. Use una vez la acción de restablecer.
+2. Lea la página de lectura y elija **Practicar**. Después siga la guía, haga la edición que pide y pulse **Comprobar**.
+3. Use una vez **Restaurar el proyecto inicial**.
 
-Escuche el panel de la lección leído en orden, el resultado de la comprobación y, tras restablecer, el mensaje «Se restauró el proyecto inicial.». Escuche también el equivalente en texto de cualquier imagen de planta: un cambio de situación debe decirse, no solo mostrarse.
+Escuche la página de lectura y la guía leídas en orden, el resultado de la comprobación y, tras restablecer, el mensaje «Se restauró el proyecto inicial.». Escuche también el equivalente en texto de cualquier imagen de planta: un cambio de situación debe decirse, no solo mostrarse.
 
 ### Registrar los resultados
 

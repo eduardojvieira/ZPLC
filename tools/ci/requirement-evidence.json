@@ -48,7 +48,7 @@
   ],
   "VF-009": [
     {"kind":"unit","ref":"tools/ci/release-gate.test.ts","test":"the release is gated on the Linux journeys (VF-009)","partial":true,"note":"release.yml calls ci.yml, whose typescript job runs the journeys, and every build or publish job of the release needs that run to have succeeded; the workflows are parsed, not executed, and no hosted release run is recorded"},
-    {"kind":"manual","ref":".github/workflows/ci.yml","partial":true,"note":"the journeys run under xvfb in the typescript job (every pull request) and on macOS and Windows in the nightly-quality workflow; configuration only, no hosted run is recorded, and a release is not gated on the macOS and Windows run"}
+    {"kind":"manual","ref":".github/workflows/ci.yml","partial":true,"note":"the journeys run under xvfb in the typescript job (every pull request) and on macOS and Windows in the nightly-quality workflow; hosted runs: ci.yml 51351506068 (Linux, 0465da632, 2026-12-23) and nightly-quality.yml 51137780560 (macOS and Windows, a62f49aba, 2026-12-22, green on its second attempt), both success; the journeys that a runner cannot do are listed as not possible, and a release is not gated on the macOS and Windows run"}
   ],
   "VF-010": [
     {"kind":"unit","ref":"tools/ci/ci-workflow.test.ts","test":"ci.yml type-check (VF-010, VF-011)"},
@@ -93,7 +93,7 @@
   ],
   "VF-018": [
     {"kind":"unit","ref":"tools/ci/ci-workflow.test.ts","test":"ci.yml clang-tidy jobs (VF-018)"},
-    {"kind":"unit","ref":"tools/ci/test_run_clang_tidy.py","test":"HostUnits","partial":true,"note":"the host pass of clang-tidy runs in CI over the core, the POSIX HAL and the host application with warnings as errors; the Zephyr HAL and firmware/app are analysed only where a west build tree exists (run.sh tidy) and firmware/app carries a per-board baseline of findings; -Werror on the Zephyr library was applied without a Zephyr build; the Zephyr pass was run locally on the Arduino Opta build (core and HAL clean, firmware/app 24 findings within its baseline, none a defect), not in a hosted run"}
+    {"kind":"unit","ref":"tools/ci/test_run_clang_tidy.py","test":"HostUnits","partial":true,"note":"the host pass of clang-tidy runs in CI over the core, the POSIX HAL and the host application with warnings as errors; firmware/app carries a per-board baseline of findings; -Werror on the Zephyr library was applied without a Zephyr build; the Zephyr pass runs in CI on the build of each of the seven boards (the Zephyr cross-build jobs of ci.yml, all success in run 51351506068, 0465da632, 2026-12-23)"}
   ],
   "VF-019": [
     {"kind":"unit","ref":"tools/docs/test_validate_docs_pages.py","test":"test_endings_the_spec_rejects","note":"run by the docs-and-truth job of ci.yml (python3 tools/docs/test_validate_docs_pages.py) and by bun run check:docs: one fixture per rule of VF-019 (a page that stops mid-sentence, in the header of a table or inside a code block; a page that no sidebar entry names; an English and Spanish pair whose heading levels or number of code blocks differ), run over the English and the Spanish tree"}
@@ -119,7 +119,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/cli/nativeRuntimeGuard.test.ts","test":"the loopback tests on each platform (VF-023)"}
   ],
   "VF-024": [
-    {"kind":"manual","ref":".github/workflows/nightly-quality.yml","partial":true,"note":"the compiler and IDE unit tests run on macOS and Windows in the desktop-platforms job, nightly; configuration only, no hosted run is recorded and the IDE suite has never been run on those systems"}
+    {"kind":"manual","ref":".github/workflows/nightly-quality.yml","partial":true,"note":"the compiler and IDE unit tests run on macOS and Windows in the desktop jobs of the nightly; run 51137780560 (a62f49aba, 2026-12-22) passed on both, the eight IDE shards of each included, on its second attempt; run 51357604247 (cb3536c07, 2026-12-23) failed, and no release is gated on it"}
   ],
   "VF-025": [
     {"kind":"unit","ref":"tools/firmware-test/test_fwtest.py","test":"BudgetOfTheBoards","partial":true,"note":"the gate fails above the budget of the board (SizeGate in the same file), the budget file covers exactly the boards of the supported-boards manifest, and the cross-build job runs it on the linker table of each board, writes it to the job summary and keeps it as a file; only a hosted run shows the report published for every board"},
@@ -267,6 +267,7 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-statement-after-return-is-unreachable.expect.json","test":"CMP-008 a statement after RETURN is reported as unreachable and never runs"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-unused-variable-is-reported.expect.json","test":"CMP-008 a variable that is never read nor written is reported at its declaration"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-008-write-only-variable-is-not-reported-by-default.expect.json","test":"CMP-008 a variable that is read is not reported, however often it is written"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"an output of a FUNCTION that no call can read is reported at its declaration (CMP-008, CMP-035)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"non-IEC spellings (CMP-008, CMP-031)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"the selection of warnings by the compiler.warnings option (CMP-008)"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"unreachable statements (CMP-008)"},
@@ -356,6 +357,9 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-not-word.expect.json","test":"CMP-014 NOT on a WORD"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-rol-byte-rotates-within-8-bits.expect.json","test":"CMP-014 ROL on a BYTE rotates within 8 bits"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-ror-word-rotates-within-16-bits.expect.json","test":"CMP-014 ROR on a WORD rotates within 16 bits"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-count-of-64-bits.expect.json","test":"CMP-014 a LINT count shifts and rotates a WORD by its value"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-count-that-is-not-an-integer-is-rejected.expect.json","test":"CMP-014 a shift or rotation count that is not an integer is rejected"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-014-shift-of-a-real-or-a-bool-is-rejected.expect.json","test":"CMP-014 a shift or a rotation of a REAL, an LREAL or a BOOL is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-shl-byte-keeps-8-bits.expect.json","test":"CMP-014 SHL on a BYTE drops the bits shifted past bit 7"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-014-shr-and-word-logic-functions.expect.json","test":"CMP-014 SHR, AND_WORD, OR_WORD, XOR_WORD, NOT_WORD and their DWORD forms use the full width"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-015-lword-shifts-and-rotates-use-64-bits.expect.json","test":"CMP-014 SHL, SHR, ROL and ROR on an LWORD work on all 64 bits"}
@@ -420,8 +424,14 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_vm_arith_edges.c","test":"Defined results for the integer and float edge cases of the VM (RT-005, CMP-016)"}
   ],
   "CMP-017": [
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-arithmetic-is-rejected.expect.json","test":"CMP-017 a sum and a difference with a DATE are rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-assign-and-compare.expect.json","test":"CMP-017 DATE is assigned from a literal and compares"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-date-mixed-with-dt-is-rejected.expect.json","test":"CMP-017 a DATE compared or combined with a DT is rejected"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates-in-fbd.expect.json","test":"CMP-017 the days between two DATE values in FBD, with a block written in Structured Text"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates-in-ld.expect.json","test":"CMP-017 the days between two DATE values in LD, with a block written in Structured Text"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-days-between-dates.expect.json","test":"CMP-017 the days between two DATE values, in the integer form the message of the build gives"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-dt-compare-and-assign.expect.json","test":"CMP-017 DT is assigned from a literal and compares across the 32-bit word boundary"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-next-day-of-a-date.expect.json","test":"CMP-017 the day after a DATE, in the form the message of the build gives"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-arithmetic-above-24-days.expect.json","test":"CMP-017 TIME addition, division and comparison above 24.8 days"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-compare-short.expect.json","test":"CMP-017 TIME comparison of short durations"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-compound-literal.expect.json","test":"CMP-017 TIME compound literal T#1h30m"},
@@ -437,7 +447,11 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-time-underscores-and-all-units.expect.json","test":"CMP-017 a TIME literal with underscores between its components"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-tod-compare-and-subtract-time.expect.json","test":"CMP-017 TOD compares and subtracts a TIME"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-017-tod-plus-time.expect.json","test":"CMP-017 TOD plus TIME"},
-    {"kind":"conformance","ref":"conformance/cmp/cmp-017-ton-with-a-30-day-preset-is-not-done.expect.json","test":"CMP-017 a TON with a 30 day preset is not done after 20 ms"}
+    {"kind":"conformance","ref":"conformance/cmp/cmp-017-ton-with-a-30-day-preset-is-not-done.expect.json","test":"CMP-017 a TON with a 30 day preset is not done after 20 ms"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE does not mix with another time type (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"a DATE where another time type is expected (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/date-operands.test.ts","test":"the arithmetic of a DATE is refused (CMP-017)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/models/visualFileRoundTrip.test.ts","test":"CMP-017 a diagram that places a block of its project"}
   ],
   "CMP-018": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-018-argument-does-not-fit.expect.json","test":"CMP-018 a constant argument that does not fit its parameter type is rejected"},
@@ -574,6 +588,7 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-function-local-initial-value.expect.json","test":"CMP-025 function local holds its declared initial value"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-global-initial-value.expect.json","test":"CMP-025 VAR_GLOBAL holds its declared initial value"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-global-structure-and-array-initial-values.expect.json","test":"CMP-025 a global structure and a global array hold their declared values"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-025-il-text-and-negative-initial-values.expect.json","test":"CMP-025 Instruction List variables take a text and a negative number as initial values"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-initial-value-is-written-once.expect.json","test":"CMP-025 an initial value is written at the first scan only"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-initial-values-of-each-type.expect.json","test":"CMP-025 BOOL, REAL, DINT and TIME variables hold their declared values"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-025-lifo-default-size-is-eight.expect.json","test":"CMP-025 a LIFO called without SIZE holds its documented default of eight items"},
@@ -702,6 +717,7 @@
   "CMP-035": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-call-statement-runs-the-function.expect.json","test":"CMP-035 a function called as a statement runs, and its result is discarded"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-function-call-as-statement.expect.json","test":"CMP-035 a function call used as a statement"},
+    {"kind":"conformance","ref":"conformance/cmp/cmp-035-function-output-is-reported.expect.json","test":"CMP-035 a VAR_OUTPUT of a FUNCTION builds with the warning FUNCTION_OUTPUT_NOT_READABLE and the result is right"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-missing-argument.expect.json","test":"CMP-035 a call with a missing required argument is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-named-arguments-any-order.expect.json","test":"CMP-035 named arguments bind by name"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-parameter-given-twice-is-rejected.expect.json","test":"CMP-035 a parameter bound by position and by name is rejected"},
@@ -712,7 +728,8 @@
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-recursive-call.expect.json","test":"CMP-035 a recursive function is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-too-many-arguments-is-rejected.expect.json","test":"CMP-035 a call with one argument too many is rejected"},
     {"kind":"conformance","ref":"conformance/cmp/cmp-035-unknown-argument-name.expect.json","test":"CMP-035 a call with an unknown argument name is rejected"},
-    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/calls.test.ts","test":"function calls (CMP-035)"}
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/calls.test.ts","test":"function calls (CMP-035)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/warnings.test.ts","test":"an output of a FUNCTION that no call can read is reported at its declaration (CMP-008, CMP-035)"}
   ],
   "CMP-036": [
     {"kind":"conformance","ref":"conformance/cmp/cmp-036-return-in-a-program-ends-its-scan.expect.json","test":"CMP-036 RETURN in a program ends the scan of that program"},
@@ -1072,6 +1089,14 @@
   "LNG-006": [
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDFunctionBox.test.tsx","test":"LNG-028 LNG-006 a function box in a read-only rung"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDFunctionBox.test.tsx","test":"LNG-028 LNG-006 live values in a function box"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerOnline.dom.test.tsx","test":"LNG-006 a program that does not execute has no power to show"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerOnline.dom.test.tsx","test":"LNG-006 a rung that is not the one that was built shows no power"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerWires.dom.test.tsx","test":"LNG-006 the power along a series rung"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerWires.dom.test.tsx","test":"LNG-006 the power through a box"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDPowerWires.dom.test.tsx","test":"LNG-006 the power through a branch"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/powerFlow.random.test.ts","test":"LNG-006 the power of 400 random rungs is the one of their nets"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/powerFlow.test.ts","test":"LNG-006 the power on every wire of a rung"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/powerFlow.test.ts","test":"LNG-006 what of a rung decides its power"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"a variable is read from the program of its own file (LNG-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"every variable that a translated source says it reads exists in the debug map (LNG-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/monitoring/elementStates.test.ts","test":"forced and faulted variables reach the state of the element that shows them (UX-009, LNG-006)"},
@@ -3334,6 +3359,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"LRN-043 starts a lesson from the path when the path unlocks it, although the full course keeps it locked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"LRN-043 the full course below stays as it was, and a course without paths shows no path section"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/learnPaths.dom.test.tsx","test":"learning paths on the Learn home (LRN-043)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"Continue stays in the path of the learner (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the paths in the course view and the Continue of a path (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the paths of the course file (LRN-043)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/learn/coursePaths.test.ts","test":"the state of a lesson inside a path (LRN-043)"},
@@ -3622,7 +3648,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/scripts/release-config.test.ts","test":"offers no input that selects what to upload, and a rehearsal that is on unless a person turns it off (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"a rehearsal publishes nothing (REL-030)"},
     {"kind":"unit","ref":"scripts/release/resolve-release.test.ts","test":"the command line (REL-030)"},
-    {"kind":"gate","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | not yet recorded","note":"Needs one tag release made entirely by the hosted release pipeline, recorded in the Recorded runs table of RELEASING.md. The rehearsal is recorded there (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26). The tests check the workflow configuration only."}
+    {"kind":"manual","ref":"RELEASING.md","test":"Tag release (draft made by the pipeline) | 2.0.0, commit 1b8e6ef50","note":"Both runs are in the Recorded runs table of RELEASING.md, and both are before GA: the rehearsal (runs 40229883140 and 40371553429, 2026-10-25 and 2026-10-26) and the tag release v2.0.0 (run 43271361407, 2026-11-12, 41 jobs passed on the first attempt, before the owner published 2.0.0). What the pipeline signs is what the notes of the release state: macOS ad hoc, Windows unsigned."}
   ],
   "REL-031": [
     {"kind":"unit","ref":"scripts/release/release-notes.test.ts","test":"the title of a release says how complete a prerelease is (REL-031)"},

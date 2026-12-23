@@ -37,7 +37,7 @@ Las entradas están en direcciones de entrada porque un escenario escribe las en
 
 ## 2. El escenario
 
-Un escenario es un archivo JSON en la carpeta `tests` del proyecto, con el nombre `<nombre>.scenario.json`. Una señal se escribe `Programa.variable`, aquí `Pump.Start`.
+Un escenario es un archivo JSON en la carpeta `tests` del proyecto, con el nombre `<nombre>.scenario.json`. **Nueva prueba**, en la vista **Pruebas**, escribe uno inicial para que usted lo cambie. Una señal se escribe `Programa.variable`, aquí `Pump.Start`.
 
 ```json zplc-scenario
 {
@@ -67,7 +67,7 @@ La comprobación de la documentación ejecuta este escenario contra el programa 
 
 ## 3. Ejecutarlo
 
-**En ZPLC**, elija **Pruebas** en la barra de actividades y pulse **Ejecutar todas**, o **Ejecutar** en la fila de una prueba. La pestaña **Resultados de las pruebas** se abre con el veredicto en una oración, como "1 de 1 pruebas pasaron", y luego las pruebas que fallaron: para cada expectativa que falló, su tiempo, el valor esperado y el valor observado, con enlaces al paso del escenario y a ese instante en la traza. El registro completo de la ejecución está detrás de **Detalles**, y [Pruebas y resultados de las pruebas](../ide/tests.md) explica cada parte. Un escenario no se ejecuta mientras haya un valor forzado, así que libere antes sus forzados ([Forzar un valor](./force-values.md)).
+**En ZPLC**, elija **Pruebas** en la barra de actividades y pulse **Ejecutar todas**, o **Ejecutar** en la fila de una prueba. La pestaña **Resultados de las pruebas** se abre con el veredicto en una oración, como "1 de 1 pruebas pasaron", y luego las pruebas que fallaron: para cada expectativa que falló, su tiempo, el valor esperado y el valor observado, con enlaces al paso del escenario y a ese instante en la traza. El registro completo de la ejecución está detrás de **Detalles**, y [Pruebas y resultados de las pruebas](../ide/tests.md) explica cada parte. Una prueba corre en un simulador propio: no toca el programa que usted está ejecutando, y sus forzados no llegan a ella ([Forzar un valor](./force-values.md)).
 
 ![La pestaña Test results después de una ejecución, con su veredicto y la insignia Simulation result (interfaz en inglés)](/img/screens/guide-scenario-tests.png)
 
@@ -77,7 +77,7 @@ La comprobación de la documentación ejecuta este escenario contra el programa 
 bun run simulate path/to/your/project
 ```
 
-Ejecuta sin interfaz todos los escenarios del proyecto, imprime `test passed` o la aserción fallida, y termina con 0 si pasan y con 1 si falla alguno. Para ejecutar un escenario por su `id`, use `zplc-cli scenario-run <workspace> <scenario-id>`. La [referencia de la línea de comandos](../reference/cli.md) enumera todas las opciones, incluida `--json` para un resultado legible por máquina.
+Ejecuta sin interfaz todos los escenarios del proyecto, imprime `test passed` o `Test execution failed [SCENARIO_ASSERTION_FAILED]`, y termina con 0 si pasan y con 1 si falla alguno. Agregue `--json` para leer cada expectativa que falló, con el valor esperado y el observado. Para ejecutar un escenario por su `id`, use `zplc-cli scenario-run <workspace> <scenario-id>`. La [referencia de la línea de comandos](../reference/cli.md) enumera todas las opciones.
 
 ## 4. Hacerlo útil
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "modbus-register-round-trip",
-  "version": 5,
+  "version": 7,
   "order": 27,
   "module": 10,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "ModbusRegister",
     "path": "tests/modbus-register.scenario.json",
-    "sha256": "4c97f0cac18847a03a036d294809b5e98a076b5587cfb6313f91cd081aba8ed4"
+    "sha256": "e90b1e98d68290683786b879b145dc21c2595d4879173ac016c69fbd77188531"
   },
   "regressionScenarios": []
 }

@@ -8,11 +8,19 @@ import type { ElementState } from '../../monitoring/elementStates';
 import type { LdFigureData } from '../readingTypes';
 import { useLdRungs, type LoadedRungs } from './useLdRungs';
 
-export function LdRungs({ loaded, states }: { loaded: Extract<LoadedRungs, { ok: true }>; states?: ReadonlyMap<string, ElementState> }) {
+export function LdRungs({
+  loaded,
+  states,
+  executing,
+}: {
+  loaded: Extract<LoadedRungs, { ok: true }>;
+  states?: ReadonlyMap<string, ElementState>;
+  executing?: boolean;
+}) {
   return (
     <div className="space-y-2 overflow-x-auto">
       {loaded.rungs.map((rung) => (
-        <LDRungGrid key={rung.id} rung={rung} readOnly fit elementStates={states} />
+        <LDRungGrid key={rung.id} rung={rung} readOnly fit elementStates={states} executing={executing} />
       ))}
     </div>
   );

@@ -13,6 +13,15 @@ describe('compilerMarkersForFile', () => {
     ]);
   });
 
+  it('shows a message that has a translation in the language of the interface', () => {
+    const text = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const message = { type: 'error' as const, message: text, file: 'src/Motor.st', line: 1, column: 1, timestamp: new Date() };
+    expect(compilerMarkersForFile([message], 'src/Motor.st', 1, () => 5, 'es')[0]!.message).toStartWith('la cantidad N de SHL');
+    expect(compilerMarkersForFile([message], 'src/Motor.st', 1, () => 5)[0]!.message).toBe(text);
+    const coded = { ...message, message: 'EXIT outside of loop', code: 'JUMP_OUTSIDE_LOOP' };
+    expect(compilerMarkersForFile([coded], 'src/Motor.st', 1, () => 5, 'es')[0]!.message).toEndWith('\nEXIT outside of loop');
+  });
+
   it('marks one character when it exists and keeps EOL markers valid', () => {
     const message = { type: 'error' as const, message: 'bad', file: 'src/Motor.st', line: 1, column: 2, timestamp: new Date() };
     expect(compilerMarkersForFile([message], 'src/Motor.st', 1, () => 5)[0]).toMatchObject({ column: 2, endColumn: 3 });

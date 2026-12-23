@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama SprayBoothLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuándo funciona el ventilador y cuándo puede salir pintura después de cada arranque, cada parada y cada movimiento de la puerta."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Dibuje cuatro peldaños. En el peldaño 1 coloque el contacto Start y un bloque RS vinculado a la instancia declarada Booth: deje S conectada al contacto, ajuste R1 a Stop y vincule su salida Q1 a BoothOn. En el peldaño 2 coloque el contacto BoothOn y un bloque TOF vinculado a RunOn, ajuste PT a T#1s y vincule su salida Q a Fan. En el peldaño 3 coloque el contacto BoothOn y un bloque TON vinculado a Purge, y ajuste PT a T#500ms. En el peldaño 4 coloque el contacto Purge.Q, el contacto DoorClosed y la bobina GunEnable. Un bloque RS tiene prioridad de reinicio: cuando S y R1 están en TRUE a la vez, gana R1, así que la pulsación de los {{t:3000}} ms detiene la cabina. Purge cuenta desde BoothOn, así que empieza de nuevo en cada arranque, mientras RunOn mantiene Fan en ON un segundo después de que BoothOn cae."
+      "text": "Dé a cada bloque un solo trabajo. La memoria es un bloque RS, cuya entrada R1 gana cuando se pulsan los dos. Un temporizador hace esperar la pintura y el otro mantiene el ventilador tras la parada: ¿cuál es el TON y cuál el TOF? Ambos deben seguir a la memoria. La puerta es una condición posterior al temporizador, para no reiniciar la espera."
     }
   ],
   "faultCases": [

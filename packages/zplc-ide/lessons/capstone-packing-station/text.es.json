@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
-      "checkpoint": "El escenario se llama PackingStation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia y un sensor bloqueado."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Constrúyalo en este orden: primero el contador y BatchFull, luego el temporizador y la falla, y al final la condición de Belt, que tiene que contener todos los motivos para detenerse: Stop, EStop, Fault y BatchFull. Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
+      "text": "Constrúyalo en este orden y pulse {{ui:learn.check}} después de cada parte. Primero el contador y BatchFull. Luego la falla: Stuck mide cuánto tiempo sigue Part en ON, y Fault se retiene sola, como Belt en el proyecto inicial, hasta que llega Reset con el sensor libre. Al final la cinta: repase uno por uno sus motivos para detenerse. ¿Cada uno la detiene, y sigue detenida hasta un nuevo Start?"
     }
   ],
   "faultCases": [

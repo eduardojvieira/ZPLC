@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named PressCell and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the feeder and the press in a normal cycle, and the fault: both must stop at once, the alarm must stay ON until the reset, and only then may a new cycle begin."
     },
     {
       "key": "observe",

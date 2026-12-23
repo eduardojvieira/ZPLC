@@ -90,8 +90,8 @@ Four parts send an item sideways or onto another line. In all of them **right is
 | Light array, scale   | `readingOffset`             | Adds one pitch (array) or 2 kg (scale) | A constant error shifts every decision    |
 | Vision sensor        | `blind`, `misread`          | Reads 0, or another code               | Do not trust one reading to route an item |
 | Pusher, diverter arm | `stuck`                     | The plate stops where it is            | Use the limit signals, not time           |
-| Chain transfer       | `liftStuck`, `stall`, `jam` | The lift or the surface stops          | Detect a part that does not arrive        |
-| Turntable            | `turnStuck`, `stall`, `jam` | The turn or the surface stops          | Detect a part that does not arrive        |
+| Chain transfer       | `liftStuck`, `stall`, `jam` | The lift or the surface stops          | Detect an item that does not arrive       |
+| Turntable            | `turnStuck`, `stall`, `jam` | The turn or the surface stops          | Detect an item that does not arrive       |
 
 An empty scale that is not stable, with `readingOffset` on, reads 2 kg: the offset is added to the 0 of an unstable scale.
 

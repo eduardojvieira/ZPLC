@@ -17,6 +17,7 @@ import { courseOrder } from '../../src/learn/course';
 import { translate, translatePlural } from '../../src/i18n/translate';
 import { practiceFromReading } from './learnReading';
 import { holdPushButton, plantFacts } from './plantSupport';
+import { pressCheckOnce } from './pressCheck';
 
 const GUIDE = '[data-sidebar-kind="secondary"]';
 type Entry = (typeof LESSON_INDEX.lessons)[number];
@@ -24,6 +25,9 @@ type Entry = (typeof LESSON_INDEX.lessons)[number];
 // ---------------------------------------------------------------------------------------------------------------------
 // The text of a lesson, and the sentences the journey follows
 // ---------------------------------------------------------------------------------------------------------------------
+
+/** How the Run stage of a lesson says the number of assertions of its scenario. */
+export const RUN_ASSERTIONS = /The scenario contains (\d+) assertions/;
 
 /** The sentence of `body` that holds `fragment` (sentences end at a full stop followed by a space or the end). */
 const sentenceWith = (body: string, fragment: string): string =>
@@ -190,26 +194,14 @@ const gradeText = (app: App) => app.eval<string>(`${inGuide}?.querySelector('[da
 
 /** Presses Check (the button the text names) in the Guide and waits for its verdict. */
 async function pressCheck(app: App, label: string): Promise<{ kind: string; text: string; failures: string }> {
-  const refusal = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
-  const before = await app.eval<number>(`Date.now()`);
   await app.until(
-    `${label} to be enabled`,
-    async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined,
+    `the button ${label} of the Guide, which checks the lesson`,
+    () => app.eval<boolean>(`Boolean(${named('button', label, inGuide)}?.matches('[data-learn-check]'))`),
     45_000,
   );
-  await app.click(named('button', label, inGuide), `${label} in the Guide`);
-  await app.until(
-    `the verdict of ${label}`,
-    async () => {
-      const kind = await grade(app);
-      const running = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      const waited = (await app.eval<number>(`Date.now()`)) - before > 1500;
-      // a program that does not build is refused with a sentence in the status line, and no grade follows
-      return !running && waited && (kind === 'passed' || kind === 'failed' || (await refusal()) !== '') ? kind : undefined;
-    },
-    120_000,
-  );
-  return { kind: await grade(app), text: `${await gradeText(app)} ${await refusal()}`.trim(), failures: await gradeFailures(app) };
+  // a program that does not build is refused with a sentence in the status line, and no grade follows
+  const { grade: kind, status } = await pressCheckOnce(app);
+  return { kind: kind ?? 'none', text: `${await gradeText(app)} ${status}`.trim(), failures: await gradeFailures(app) };
 }
 
 /** The sentence of a passed Check, with the number of assertions the text gives. */
@@ -546,11 +538,8 @@ export async function followFirstLesson(app: App): Promise<void> {
   await step('run', 'Then press Check', async () => {
     const again = await pressCheck(app, pressed!);
     assert(again.kind === 'passed', `Check says ${again.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The scenario is named (\w+) and contains (\d+) assertions/);
-    assert(
-      again.text.includes(passedSentence(asserts!)),
-      `The result does not name the scenario ${scenario} and its ${asserts} assertions: ${again.text}`,
-    );
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
+    assert(again.text.includes(passedSentence(asserts!)), `The result does not name the ${asserts} assertions of the text: ${again.text}`);
   });
 
   // Observe
@@ -720,8 +709,11 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await step('run', 'Press Check', async () => {
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
-    assert(result.text.includes(passedSentence(asserts!)), `The result does not name ${scenario} and ${asserts}: ${result.text}`);
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
+    assert(
+      result.text.includes(passedSentence(asserts!)),
+      `The result does not name the ${asserts} assertions of the text: ${result.text}`,
+    );
   });
   const [run] = L.take('run', /press (Run \(F5\))/);
   await step('run', `press ${run}`, async () => {
