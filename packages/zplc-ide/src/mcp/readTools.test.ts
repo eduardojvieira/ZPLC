@@ -430,7 +430,7 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
     'folders you give it, and private host simulations it starts for you alone. In those private simulations you may set inputs and ' +
     'step the program. ' +
     'No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, opens a serial port or shell, or enters ' +
-    "plant I/O mode on hardware or on a session a person runs, and no tool attaches to a user's running Studio session.";
+    "plant I/O mode on hardware or on a session a person runs, and no tool attaches to a user's running ZPLC session.";
   const DEBUG_STEPS = [
     'debug_session_start',
     'debug_set_inputs',
@@ -459,7 +459,7 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
     expect(instructions).not.toContain('MCP cannot');
     // Studio flashes no board and runs no shell, so neither is sent there
     expect(instructions).toContain(
-      'If the user asks for any of these, refuse in plain words and tell them to perform that step themselves: in ZPLC Studio, or ' +
+      'If the user asks for any of these, refuse in plain words and tell them to perform that step themselves: in ZPLC, or ' +
         "with the board's own tool for flashing. A person also opens any serial port or shell.",
     );
     // every tool the instructions name is one the server serves
