@@ -76,7 +76,9 @@ export function ProblemsPanel({
                     <span className="sr-only">
                       {msg.type === 'info' ? t('console.info') : msg.type === 'warning' ? t('console.warning') : t('console.error')}:{' '}
                     </span>
-                    <span className="text-[var(--color-surface-100)]">{compilerMessageText(msg.message, locale)}</span>
+                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">
+                      {compilerMessageText(msg.message, locale, msg.code)}
+                    </span>
                     {msg.file && (
                       <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                         {msg.file}
@@ -158,7 +160,9 @@ export function ProblemsPanel({
               )}
               <div className="flex-1">
                 <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
-                <span className="text-[var(--color-surface-100)]">{compilerMessageText(msg.message, locale)}</span>
+                <span className="whitespace-pre-line text-[var(--color-surface-100)]">
+                  {compilerMessageText(msg.message, locale, msg.errorCode)}
+                </span>
                 {(msg.file ?? activeFilePath) && (
                   <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                     {msg.file ?? activeFilePath}

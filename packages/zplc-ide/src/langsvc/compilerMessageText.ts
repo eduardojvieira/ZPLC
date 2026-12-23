@@ -1,47 +1,84 @@
 /**
  * A message of the compiler in the language of the interface, for the places that show it (Problems, the markers of the
  * editor, the notice of a failed build). The compiler, the command line and the Tool API speak English; the messages with a
- * template in the catalog are recognised by their English text and any other is returned as it is.
+ * template in the catalog are recognised by their English text. Any other is shown under the Spanish sentence of its code.
  */
+import { ERROR_CODE_TABLE, isErrorCode } from '@zplc/compiler';
 import type { Locale } from '../i18n';
 import { compilerMessageEn } from '../i18n/catalog/compilerMessage';
 import { translate } from '../i18n/translate';
 
-type TemplateKey = Exclude<keyof typeof compilerMessageEn, 'compiler.generatedPosition'>;
+type CatalogKey = keyof typeof compilerMessageEn;
+/** What goes before a message: the file, or the element of a diagram. */
+type PlaceKey = Extract<CatalogKey, `compiler.at.${string}`>;
+export type TemplateKey = Exclude<CatalogKey, PlaceKey | 'compiler.generatedPosition'>;
 
 const POSITION = compilerMessageEn['compiler.generatedPosition'];
 
-/** The template as a pattern: a marker is a word, and the second time it appears it is the same word. */
+/**
+ * The template as a pattern: a marker between apostrophes is any text without them (also none), any other is one word, and the
+ * second time it appears it is the same text. `…` is some words, or the last one.
+ */
 function pattern(template: string): RegExp {
   const seen = new Set<string>();
-  const source = template
-    .split(/\{(\w+)\}/)
+  const parts = template.split(/\{(\w+)\}/);
+  const source = parts
     .map((part, index) => {
-      if (index % 2 === 0) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (index % 2 === 0)
+        return part
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/…$/, '\\S+')
+          .replaceAll('…', '.+?');
       if (seen.has(part)) return `\\k<${part}>`;
       seen.add(part);
-      return `(?<${part}>\\S+)`;
+      const quoted = parts[index - 1]!.endsWith("'") && parts[index + 1]!.startsWith("'");
+      return `(?<${part}>${quoted ? "[^']*" : '\\S+'})`;
     })
     .join('');
   return new RegExp(source);
 }
 
+const isPlace = (key: CatalogKey): key is PlaceKey => key.startsWith('compiler.at.');
+const KEYS = Object.keys(compilerMessageEn) as CatalogKey[];
+const compiled = <K extends CatalogKey>(keys: K[]) => keys.map((key) => ({ key, pattern: pattern(compilerMessageEn[key]) }));
 // in the order of the catalog: a text that begins like a longer one comes after it
-const TEMPLATES = (Object.keys(compilerMessageEn) as Array<keyof typeof compilerMessageEn>)
-  .filter((key): key is TemplateKey => key !== 'compiler.generatedPosition')
-  .map((key) => ({ key, pattern: pattern(compilerMessageEn[key]) }));
+const TEMPLATES = compiled(KEYS.filter((key): key is TemplateKey => !isPlace(key) && key !== 'compiler.generatedPosition'));
+const PLACES = compiled(KEYS.filter(isPlace));
 
-/** The template of the catalog that `message` is written with, if any. */
-export const matchedTemplate = (message: string): TemplateKey | undefined => TEMPLATES.find((each) => each.pattern.test(message))?.key;
+/** What goes before a message, translated; undefined when some of it has no text in the catalog. */
+function placeText(before: string, locale: Locale): string | undefined {
+  if (before === '') return '';
+  for (const { key, pattern } of PLACES) {
+    const match = pattern.exec(before);
+    if (match?.index !== 0) continue;
+    const rest = placeText(before.slice(match[0].length), locale);
+    return rest === undefined ? undefined : translate(locale, key, match.groups) + rest;
+  }
+  return undefined;
+}
 
-export function compilerMessageText(message: string, locale: Locale): string {
-  if (locale === 'en') return message;
+function find(message: string, locale: Locale) {
   for (const { key, pattern } of TEMPLATES) {
     const match = pattern.exec(message);
-    if (!match) continue;
-    // what surrounds it is the element of a diagram, before, and the note about the generated text, after
-    const after = message.slice(match.index + match[0].length).replace(POSITION, () => translate(locale, 'compiler.generatedPosition'));
-    return `${message.slice(0, match.index)}${translate(locale, key, match.groups)}${after}`;
+    const place = match ? placeText(message.slice(0, match.index), locale) : undefined;
+    if (match && place !== undefined) return { key, match, place };
   }
-  return message;
+  return undefined;
+}
+
+/** The template of the catalog that `message` is written with, if any. */
+export const matchedTemplate = (message: string): TemplateKey | undefined => find(message, 'en')?.key;
+
+/** `code` is the code of the error. A message with no template takes two lines: the sentence of its code, and the message as it is. */
+export function compilerMessageText(message: string, locale: Locale, code?: string): string {
+  if (locale === 'en') return message;
+  const found = find(message, locale);
+  if (found) {
+    const { key, match, place } = found;
+    // after it: what the compiler proposes, such as the nearest names, and the note about the generated text
+    const after = message.slice(match.index + match[0].length).replace(POSITION, () => translate(locale, 'compiler.generatedPosition'));
+    return `${place}${translate(locale, key, match.groups)}${after}`;
+  }
+  // the reference page writes the words of the language between backticks; here they are plain
+  return isErrorCode(code) ? `${ERROR_CODE_TABLE[code].summary[locale].replaceAll('`', '')}\n${message}` : message;
 }
