@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-xyz-palletizing",
-  "version": 8,
+  "version": 10,
   "order": 155,
   "module": 15,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "three-axis-palletizing",
     "path": "tests/three-axis-palletizing.scenario.json",
-    "sha256": "206d7b9b66ed1733fe962de857fb04308f6d337bd2846c4466759c2bc9893378"
+    "sha256": "597429f6bf2908ca4c8717743d426dc4f01e886d02ec4a5bce36eb3ba515ea94"
   },
   "regressionScenarios": []
 }

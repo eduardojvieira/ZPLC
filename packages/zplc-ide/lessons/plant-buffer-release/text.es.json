@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil reteniendo y ninguna caja más allá de él antes de la primera pulsación, una caja que pasa después, una caja retirada al final de la línea, la lámpara encendida al final, ninguna falla y ninguna caja caída ni golpeada."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil reteniendo y ninguna caja más allá de él antes de la primera pulsación, exactamente una caja que pasa después, cinco que pasaron al final, una caja retirada al final de la línea, la lámpara encendida al final, ninguna falla y ninguna caja caída ni golpeada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",

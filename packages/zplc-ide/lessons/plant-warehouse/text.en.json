@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check boxes stored in the cells, a box brought back to the outfeed bin, a crane that never gets blocked, no box dropped, and the green light on at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check boxes stored in the cells, two boxes brought back to the outfeed bin, a crane that never gets blocked, no box dropped, and the green light on at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The EVENTUALLY assertions prove that cells 1 and 2 held a box and that a box reached the outfeed bin; the ALWAYS assertion proves no move was refused and nothing fell.",
+      "body": "The EVENTUALLY assertions prove that cells 1 and 2 held a box and that a box reached the outfeed bin, and the AT assertion counts two there at the end; the ALWAYS assertion proves no move was refused and nothing fell.",
       "checkpoint": "The grade cannot see which cell a box left from, nor the order of the jobs; it sees the cells, the bin and Green."
     }
   ],

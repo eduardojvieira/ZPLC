@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-production-line",
-  "version": 7,
+  "version": 9,
   "order": 174,
   "module": 17,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "balanced-production-line",
     "path": "tests/balanced-production-line.scenario.json",
-    "sha256": "9e749979a1dac38e4021c00b27bcac3cfef43db793d3e98127a8d7f0f8480c59"
+    "sha256": "52c494a1493c598c381baa1e8a368184e7394e3d0ed38800f63770d528bb0150"
   },
   "regressionScenarios": []
 }

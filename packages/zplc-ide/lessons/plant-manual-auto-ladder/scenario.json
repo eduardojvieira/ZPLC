@@ -247,7 +247,8 @@
         "ManualAuto.XMinus": false,
         "ManualAuto.YPlus": false,
         "ManualAuto.YMinus": false,
-        "ManualAuto.Grip": false
+        "ManualAuto.Grip": false,
+        "fact:itemsAssembled": 3
       }
     },
     {
@@ -260,6 +261,13 @@
         "ManualAuto.XPlus": false,
         "ManualAuto.YMinus": false,
         "ManualAuto.Grip": false
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "ManualAuto.Green": true,
+        "fact:itemsAssembled": 2
       }
     }
   ]

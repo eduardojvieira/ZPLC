@@ -20,7 +20,12 @@
     },
     { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 50000, "condition": { "fact:placed:Gantry1": true, "fact:layers:pallet:0": true } },
     { "kind": "AT", "atMs": 50000, "condition": { "Palletizing.Green": true, "Palletizing.Grip": false, "Palletizing.Amber": false } },
-    { "kind": "AT", "atMs": 50000, "condition": { "fact:stacked:pallet:0": true, "fact:itemsEmitted": true } },
-    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Gantry1": false } }
+    {
+      "kind": "AT",
+      "atMs": 50000,
+      "condition": { "fact:stacked:pallet:0": 8, "fact:itemsEmitted": 8, "fact:placed:Gantry1": 8, "fact:layers:pallet:0": 2 }
+    },
+    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Gantry1": false } },
+    { "kind": "NEVER", "condition": { "Palletizing.Green": true, "fact:placed:Gantry1": 7 } }
   ]
 }

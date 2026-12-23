@@ -40,9 +40,13 @@
         "BeltTransfer.XMinus": false,
         "BeltTransfer.YPlus": false,
         "BeltTransfer.YMinus": false,
-        "BeltTransfer.Grip": false
+        "BeltTransfer.Grip": false,
+        "fact:itemsEmitted": 4,
+        "fact:picked:Pick1": 4,
+        "fact:placed:Pick1": 4
       }
     },
-    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Pick1": false } }
+    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:drops:Pick1": false } },
+    { "kind": "NEVER", "condition": { "BeltTransfer.Done": true, "fact:placed:Pick1": 3 } }
   ]
 }

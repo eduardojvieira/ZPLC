@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade and the plate at rest before the press, the blade holding once the line runs, the plate at rest at the end, a workpiece in each bin, none in the wrong bin, and the lamp on."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade and the plate at rest before the press, the blade holding once the line runs, the plate at rest at the end, the two red workpieces and the six blue ones in their bins, none in the wrong bin, and the lamp on. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The EVENTUALLY assertion proves both bins received a workpiece; the ALWAYS assertion proves none went to the wrong bin and none was dropped; the AT assertions pin the lamps.",
+      "body": "The last AT assertion counts the eight workpieces, two in RedBin and six in BlueBin; the ALWAYS assertion proves none went to the wrong bin and none was dropped; the other AT assertions pin the lamps.",
       "checkpoint": "The grade sees the bins, not the colour your program read."
     }
   ],

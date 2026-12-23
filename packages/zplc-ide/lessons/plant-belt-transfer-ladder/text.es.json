@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, una caja tomada y dejada, la lámpara encendida al final y ninguna caja caída."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, cuatro cajas tomadas y dejadas, la lámpara encendida al final y ninguna caja caída. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "El escenario prueba que la pinza tomó una caja y la dejó, que una caja llegó al final de la cinta de salida, que nada se cayó y que Done está encendido al final. No cuenta que crucen exactamente cuatro cajas: esa cuenta está en su programa.",
+      "body": "El escenario prueba que la pinza tomó exactamente cuatro cajas y las dejó, que una caja llegó al final de la cinta de salida, que nada se cayó y que Done está encendido al final. Su programa cuenta cuatro, y el escenario las cuenta otra vez por su lado.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

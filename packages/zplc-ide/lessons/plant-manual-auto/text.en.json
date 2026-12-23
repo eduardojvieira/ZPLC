@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, the cycle finished in automatic without a dropped part, and the lights and the grip off at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, three assemblies finished in automatic without a dropped part, and the lights and the grip off at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The AT assertions pin the idle machine, the pad at each limit, the quiet Start in manual and the running cycle; the facts prove that the assembly finished without a dropped part.",
+      "body": "The AT assertions pin the idle machine, the pad at each limit, the quiet Start in manual and the running cycle; the facts prove that exactly three assemblies were finished without a dropped part.",
       "checkpoint": "Passing shows that the modes switch and that the jogs stop at their limits. A real manual mode also needs a guarded jog speed and a protective function, which this scenario does not model."
     }
   ],

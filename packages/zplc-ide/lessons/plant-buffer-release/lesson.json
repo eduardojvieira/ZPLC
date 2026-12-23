@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-buffer-release",
-  "version": 8,
+  "version": 10,
   "order": 141,
   "module": 14,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "buffer-release",
     "path": "tests/buffer-release.scenario.json",
-    "sha256": "d5807325a9ec8f74329e4aac1c015000608d0be58feb6a0566ba59f3164a1164"
+    "sha256": "90dabc628941237baf650f3ae784d2bc2a20415f90c753c1cf5b351200b6f9e9"
   },
   "regressionScenarios": []
 }

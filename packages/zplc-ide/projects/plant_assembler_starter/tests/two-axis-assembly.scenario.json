@@ -30,8 +30,10 @@
         "Assembler.XMinus": false,
         "Assembler.YPlus": false,
         "Assembler.YMinus": false,
-        "Assembler.Grip": false
+        "Assembler.Grip": false,
+        "fact:itemsAssembled": 3
       }
-    }
+    },
+    { "kind": "NEVER", "condition": { "Assembler.Green": true, "fact:itemsAssembled": 2 } }
   ]
 }

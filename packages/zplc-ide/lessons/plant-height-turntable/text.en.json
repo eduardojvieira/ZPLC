@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, a box in each of the three bins, none in the wrong bin or dropped, and the green lamp on at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, the seven boxes in their bins (one short, five medium and one tall), none in the wrong bin or dropped, and the green lamp on at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The grade cannot compare numbers: it sees the bins, not the values your program measured. Any way of telling the three heights apart that sends every box to its own belt gives the same grade.",
+      "body": "The grade counts the boxes in each bin; it does not look at the values your program measured. Any way of telling the three heights apart that sends every box to its own belt gives the same grade.",
       "checkpoint": "A box on the wrong belt fails the ALWAYS assertion."
     }
   ],

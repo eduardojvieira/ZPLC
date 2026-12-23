@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check a product made by each machine and delivered to its bin, no cycle started without a blank in place, nothing dropped, and the green light on at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check four products made by each machine, one of each delivered to its bin, no cycle started without a blank in place, nothing dropped, and the green light on at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The EVENTUALLY assertion proves both machines made a product and both bins received one; the ALWAYS assertion proves no Start was a misfire and nothing fell.",
-      "checkpoint": "The grade cannot count the products: it reads Green, which the program lights from its own count, so read produced: in the facts for the real number."
+      "body": "The last AT assertion counts exactly four products of each machine, the EVENTUALLY assertion proves both bins received one; the ALWAYS assertion proves no Start was a misfire and nothing fell.",
+      "checkpoint": "Green comes from the count of your program, and the grade counts the products of each machine for itself. In the facts, read the sentence \"MachineA finished 4 parts.\""
     }
   ],
   "hints": [

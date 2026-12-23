@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-assembler-numeric",
-  "version": 9,
+  "version": 11,
   "order": 153,
   "module": 15,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "two-axis-assembly-numeric",
     "path": "tests/two-axis-assembly-numeric.scenario.json",
-    "sha256": "ce6df01870552197bb1cc88498910a774be9fd8feefa6b02e1b427a9f65dffed"
+    "sha256": "56e0c1ffda807a9bc0b0922b71bce77b59fca5a278dd6f0cd00c2c8b2c5eb69f"
   },
   "regressionScenarios": []
 }
