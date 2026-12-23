@@ -1497,12 +1497,7 @@ function machineHead(lo: number, hi: number, front: number, grip: number, turned
   const arm = tidy(clampZ - clamp.blank + clamp.half);
   const reach = arm / 2 - clamp.half;
   return [
-    piece(
-      'column',
-      box([column.width, bodyH - 0.06, columnDepth], 0.004),
-      [0, lo + (bodyH - 0.06) / 2, back + columnDepth / 2],
-      'housing',
-    ),
+    piece('column', box([column.width, bodyH - 0.06, columnDepth], 0.004), [0, lo + (bodyH - 0.06) / 2, back + columnDepth / 2], 'housing'),
     piece('spindle-head', box([0.15, 0.06, depth], 0.004), [0, y + 0.055, 0.05 - depth / 2], 'housing'),
     piece('spindle', rod(spindle.radius, spindle.length, 'y'), [0, y, 0], 'steel'),
     // Six flats, so that it is seen to turn.
