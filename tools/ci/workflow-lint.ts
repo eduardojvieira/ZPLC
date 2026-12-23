@@ -10,6 +10,7 @@
 //     tools/ci/test-shards.ts, that cancels the other shards when one fails, that does not pipe
 //     `bun tools/ci/test-shards.ts env` into $GITHUB_ENV or run the files it selects, or whose time limit is not above
 //     the longest shard of the plan;
+//   - a step that builds the IDE without the heap that its Vite build needs (IDE_BUILD_NODE_OPTIONS);
 //   - an env of a workflow, a job or a step that sets a variable that only `bun tools/ci/test-shards.ts env` may set.
 //
 // VF-006: a test does not match the text of a workflow, so these rules are a CI tool and not a test. The hosted run
@@ -24,7 +25,7 @@ interface Job {
   env?: Env;
   'timeout-minutes'?: unknown;
   strategy?: { 'fail-fast'?: unknown; matrix?: { shard?: unknown; include?: unknown[] } };
-  steps?: Array<{ name?: string; run?: string; env?: Env }>;
+  steps?: Array<{ name?: string; run?: string; env?: Env; 'working-directory'?: string }>;
 }
 interface Workflow {
   env?: Env;
@@ -37,6 +38,19 @@ const SHARD_VARIABLES = new Set(['ZPLC_IDE_SHARD_FILES', ...Object.values(SPLIT)
 const SELECT = 'bun tools/ci/test-shards.ts env "${{ matrix.shard }}" | tee -a "${GITHUB_ENV}"';
 const FILES = '"${ZPLC_IDE_SHARD_FILES:?}"';
 const DIR = new URL('../../.github/workflows/', import.meta.url);
+/**
+ * The Vite build of the IDE needs more than the 2 GB heap that Node takes by default on the 7 GB macOS arm64 runner (release
+ * rehearsal 51379154641 stopped there). That runner is the smallest one of the workflows, and the build passes on it with this limit
+ * (nightly 51357604247).
+ */
+export const IDE_BUILD_NODE_OPTIONS = '--max-old-space-size=6144';
+/** `bun run build` on a line of its own builds the IDE in the root and in packages/zplc-ide, and not in another package. */
+function buildsIde(run: string, directory = '.'): boolean {
+  return (
+    /\bbuild:ide\b|\belectron:build\b|\bvite build\b|package-mac-release\.mjs|zplc-ide && bun run build(?![:\w-])/.test(run) ||
+    (/^\s*bun run build\s*$/m.test(run) && /^\.$|(^|\/)zplc-ide$/.test(directory))
+  );
+}
 
 /** Every problem of the workflows, given as file name to YAML text; empty when they follow the rules. */
 export function lintWorkflows(workflows: Record<string, string>, longestShardMinutes: number): string[] {
@@ -54,7 +68,13 @@ export function lintWorkflows(workflows: Record<string, string>, longestShardMin
       if (job.uses === undefined && !(Number.isInteger(limit) && (limit as number) > 0))
         problems.push(`${file} job ${id}: timeout-minutes must be a whole number of minutes above 0`);
       envSets(job.env, `${file} job ${id}: env`);
-      (job.steps ?? []).forEach((step, index) => envSets(step.env, `${file} job ${id} step "${step.name ?? index + 1}": env`));
+      (job.steps ?? []).forEach((step, index) => {
+        const at = `${file} job ${id} step "${step.name ?? index + 1}"`;
+        envSets(step.env, `${at}: env`);
+        const options = { ...workflow.env, ...job.env, ...step.env }.NODE_OPTIONS;
+        if (buildsIde(step.run ?? '', step['working-directory']) && options !== IDE_BUILD_NODE_OPTIONS)
+          problems.push(`${at}: builds the IDE and must run with NODE_OPTIONS: ${IDE_BUILD_NODE_OPTIONS}`);
+      });
     }
   }
   for (const [file, id] of Object.entries(SHARD_JOBS)) {

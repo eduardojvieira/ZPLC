@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { SHARDS } from './test-shards';
-import { lintWorkflows } from './workflow-lint';
+import { IDE_BUILD_NODE_OPTIONS, lintWorkflows } from './workflow-lint';
 
 const MATRIX = `[${Array.from({ length: SHARDS }, (_, index) => index + 1).join(', ')}]`;
 const shardJob = (id: string) => `  ${id}:
@@ -140,6 +140,32 @@ describe('the workflow lint', () => {
     ],
   ])('names an env of %s that sets a variable of the shard plan', (file, from, to, problem) => {
     expect(lintWith(file, from, to)).toEqual([problem]);
+  });
+
+  describe('the memory of the steps that build the IDE', () => {
+    const option = `NODE_OPTIONS: ${IDE_BUILD_NODE_OPTIONS}`;
+    const missing = [`release.yml job build step "Build": builds the IDE and must run with ${option}`];
+    const build = (lines: string) => lintWith('release.yml', '      - run: make\n', `      - name: Build\n${lines}`);
+    const ide = '        working-directory: packages/zplc-ide\n';
+
+    it.each([
+      ['the package script', `${ide}        run: |\n          bun run build:assets\n          bun run build\n`],
+      ['the root script', '        run: bun run build:ide\n'],
+      ['the build of the whole repository', '        run: bun run build\n'],
+      ['the macOS packaging script', `${ide}        run: bun run scripts/package-mac-release.mjs arm64\n`],
+      ['a shell in the package', '        run: cd packages/zplc-ide && bun run build\n'],
+    ])('names a step that builds the IDE by %s without the heap it needs, and passes it with the option', (_, lines) => {
+      expect(build(lines)).toEqual(missing);
+      expect(build(`${lines}        env:\n          NODE_OPTIONS: --max-old-space-size=2048\n`)).toEqual(missing);
+      expect(build(`${lines}        env:\n          ${option}\n`)).toEqual([]);
+    });
+
+    it('reads the option from the job too, and asks nothing of a step that builds something else', () => {
+      const job = `    timeout-minutes: 90\n    env:\n      ${option}\n    steps:\n      - run: bun run build:ide\n`;
+      expect(lintWith('release.yml', '    timeout-minutes: 90\n    steps:\n      - run: make\n', job)).toEqual([]);
+      expect(build('        run: cd packages/zplc-compiler && bun run build\n')).toEqual([]);
+      expect(build('        working-directory: docs\n        run: bun run build\n')).toEqual([]);
+    });
   });
 
   describe('the journey shards of nightly-quality.yml', () => {
