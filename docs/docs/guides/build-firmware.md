@@ -17,7 +17,25 @@ Continuous integration builds every board of the manifest with `west build -p al
 
 ## 1. Create the workspace once
 
-Plan for about 15 GB free and network access the first time: the workspace is about 6.6 GB, the Zephyr SDK about 7 GB installed whole, and the build outputs take the rest. Install the Zephyr SDK 1.0.1 yourself first, in `~/zephyr-sdk-1.0.1` or in the folder that `ZEPHYR_SDK_INSTALL_DIR` names: without it the script stops and prints the command that installs it. The script creates or verifies the Zephyr workspace outside the repository, in `~/zplc-zephyr-ws`. Set `ZPLC_FW_WS` to use another folder.
+Plan for about 15 GB free and network access the first time: the workspace is about 6.6 GB, the Zephyr SDK about 7 GB installed whole, and the build outputs take the rest. The script does not install the SDK, so install the Zephyr SDK 1.0.1 yourself first. On Linux on x86-64, download its archive (about 2.1 GB) and check it:
+
+```bash
+cd ~
+wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+wget -O - https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/sha256.sum | sha256sum --check --ignore-missing
+```
+
+When the check prints `OK` for the archive, extract it in your home directory and install its host tools:
+
+```bash
+tar xf zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+rm zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+zephyr-sdk-1.0.1/setup.sh -h
+```
+
+These are the steps of [the Zephyr documentation](https://docs.zephyrproject.org/4.4.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), whose `setup.sh`, without `-h`, asks what to install: the toolchains are already in this archive. Without the SDK, the script of ZPLC stops and prints a `west sdk install` line, which works only when you already have `west` and a Zephyr workspace. The scripts look for the SDK in `~/zephyr-sdk-1.0.1`, or in the folder that `ZEPHYR_SDK_INSTALL_DIR` names.
+
+Then run the script from the root of your checkout. It creates or verifies the Zephyr workspace outside the repository, in `~/zplc-zephyr-ws`. Set `ZPLC_FW_WS` to use another folder.
 
 ```bash
 tools/firmware-test/setup.sh

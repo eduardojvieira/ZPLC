@@ -42,7 +42,9 @@ lo cual está verificado.
 Los canales y el valor seguro de cada salida, las notas eléctricas y qué pines
 demuestra el devicetree de la placa están en [Placas](../reference/boards.md).
 Lea las notas de su placa antes de cablear nada: los pines son de lógica de 3,3 V y
-no toleran 5 V. Allí están también las entradas y la entrada analógica: en la Pico,
+no toleran 5 V. El ejemplo de la Pico maneja una segunda salida: mantiene GP1 (`DO1`, pin 2 del conector) a 3,3 V
+mientras se ejecuta, y el pin 2 está entre los dos pines que usted cablea. Déjelo sin conectar, y no permita que un
+cable lo una con GND. Allí están también las entradas y la entrada analógica: en la Pico,
 `DI0` a `DI3` son GP15 a GP12 y `AI0` es GP26; en la DevKitC-1, `DI0` a `DI3` son
 GPIO5 a GPIO8 (pines 5 a 7 y 12 del conector J1) y `AI0` es GPIO4 (pin 4 del
 conector J1). El botón BOOT de la DevKitC-1 es la entrada adicional `DI4`: no lo
@@ -62,8 +64,8 @@ versiones](../release-notes/index.md#placas-y-versiones)); ninguna se ha grabado
 compilar el firmware usted mismo, use el script del repositorio, que envuelve el mismo `west build` y la misma comprobación
 de tamaño que el trabajo de integración continua.
 
-Instale antes el SDK de Zephyr 1.0.1: el script de preparación lo necesita y no lo instala
-([Pruebas de firmware](../development/firmware-testing.md#qué-necesita)). Después prepare el espacio de trabajo de Zephyr una
+Instale antes el SDK de Zephyr 1.0.1, desde su propio archivo: el script de preparación lo necesita y no lo instala.
+[Compilar el firmware](../guides/build-firmware.md#1-cree-el-espacio-de-trabajo-una-vez) tiene los comandos. Después prepare el espacio de trabajo de Zephyr una
 vez (unos 6,6 GB, o unos 15 GB con el SDK y las salidas de compilación) y compile la placa:
 
 ```bash

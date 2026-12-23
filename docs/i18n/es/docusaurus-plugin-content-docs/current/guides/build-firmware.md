@@ -17,7 +17,25 @@ La integración continua compila cada placa del manifiesto con `west build -p al
 
 ## 1. Cree el espacio de trabajo una vez
 
-Cuente con unos 15 GB libres y acceso a la red la primera vez: el espacio de trabajo ocupa unos 6,6 GB, el SDK de Zephyr unos 7 GB instalado completo y las salidas de compilación el resto. Instale antes usted el SDK de Zephyr 1.0.1, en `~/zephyr-sdk-1.0.1` o en la carpeta que indique `ZEPHYR_SDK_INSTALL_DIR`: sin él, el script se detiene e imprime el comando que lo instala. El script crea o verifica el espacio de trabajo de Zephyr fuera del repositorio, en `~/zplc-zephyr-ws`. Defina `ZPLC_FW_WS` para usar otra carpeta.
+Cuente con unos 15 GB libres y acceso a la red la primera vez: el espacio de trabajo ocupa unos 6,6 GB, el SDK de Zephyr unos 7 GB instalado completo y las salidas de compilación el resto. El script no instala el SDK, así que instale antes usted el SDK de Zephyr 1.0.1. En Linux sobre x86-64, descargue su archivo (unos 2,1 GB) y compruébelo:
+
+```bash
+cd ~
+wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+wget -O - https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/sha256.sum | sha256sum --check --ignore-missing
+```
+
+Cuando la comprobación imprima `OK` para el archivo (o `La suma coincide`, en un sistema en español), extráigalo en su directorio personal e instale sus herramientas de host:
+
+```bash
+tar xf zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+rm zephyr-sdk-1.0.1_linux-x86_64_gnu.tar.xz
+zephyr-sdk-1.0.1/setup.sh -h
+```
+
+Son los pasos de [la documentación de Zephyr](https://docs.zephyrproject.org/4.4.0/develop/toolchains/zephyr_sdk.html#zephyr-sdk-installation), cuyo `setup.sh`, sin `-h`, pregunta qué instalar: las cadenas de herramientas ya vienen en este archivo. Sin el SDK, el script de ZPLC se detiene e imprime una línea `west sdk install`, que solo funciona cuando usted ya tiene `west` y un espacio de trabajo de Zephyr. Los scripts buscan el SDK en `~/zephyr-sdk-1.0.1`, o en la carpeta que indique `ZEPHYR_SDK_INSTALL_DIR`.
+
+Después ejecute el script desde la raíz de su copia del repositorio. Crea o verifica el espacio de trabajo de Zephyr fuera del repositorio, en `~/zplc-zephyr-ws`. Defina `ZPLC_FW_WS` para usar otra carpeta.
 
 ```bash
 tools/firmware-test/setup.sh

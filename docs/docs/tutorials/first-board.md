@@ -36,7 +36,9 @@ program in the simulator, which has been checked.
 
 [Supported boards](../reference/boards.md) lists the channels and the safe value of every output, the electrical notes, and
 which pins the devicetree of the board proves. Read the notes of your board before you wire anything: the pins are 3.3 V
-logic and are not 5 V tolerant. The inputs and the analog input are there too. On the Pico, `DI0` to `DI3` are GP15 to
+logic and are not 5 V tolerant. The Pico example drives a second output: it holds GP1 (`DO1`, header pin 2) at 3.3 V for as
+long as it runs, and header pin 2 is between the two pins that you wire. Leave it unconnected, and do not let a wire bridge
+it to GND. The inputs and the analog input are there too. On the Pico, `DI0` to `DI3` are GP15 to
 GP12 and `AI0` is GP26. On the DevKitC-1, `DI0` to `DI3` are GPIO5 to GPIO8 (header J1 pins 5 to 7 and 12) and `AI0` is
 GPIO4 (header J1 pin 4). The BOOT button of the DevKitC-1 is the extra input `DI4`: do not hold it while the board
 resets, or the board starts in download mode.
@@ -53,8 +55,8 @@ releases](../release-notes/index.md#boards-and-releases)); none has yet been fla
 firmware yourself instead, use the repository script, which wraps the same `west build` and the same size check as the
 continuous integration job.
 
-Install the Zephyr SDK 1.0.1 first: the setup script needs it and does not install it
-([Firmware testing](../development/firmware-testing.md#what-you-need)). Then set up the Zephyr workspace once (about 6.6 GB,
+Install the Zephyr SDK 1.0.1 first, from its own archive: the setup script needs it and does not install it. [Build the
+firmware](../guides/build-firmware.md#1-create-the-workspace-once) has the commands. Then set up the Zephyr workspace once (about 6.6 GB,
 or about 15 GB with the SDK and the build outputs), and build the board:
 
 ```bash
