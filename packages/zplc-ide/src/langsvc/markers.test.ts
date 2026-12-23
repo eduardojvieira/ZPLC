@@ -86,6 +86,13 @@ describe('the diagnostics of the project as markers (LNG-015)', () => {
     ]);
   });
 
+  it('shows a message that has a translation in the language of the interface', () => {
+    const { monaco, set } = fakeMonaco(files);
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    applyProjectMarkers(monaco, 'live', [diagnostic({ file: 'src/main.st', line: 2, message })], 'src/main.st', 'es');
+    expect(set.get('live:/3/file:src/main.st')![0]!.message).toStartWith('la cantidad N de SHL debe ser un entero');
+  });
+
   it('clears the markers of a file that has none now, and everything when the effect is cleaned up', () => {
     const { monaco, set } = fakeMonaco(files);
     const clear = applyProjectMarkers(monaco, 'live', [diagnostic({ file: 'src/main.st', line: 2, column: 3 })], 'src/main.st');

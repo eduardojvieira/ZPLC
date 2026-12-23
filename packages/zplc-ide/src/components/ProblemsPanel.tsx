@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import { Button } from '../ui';
 import { findFileInTree } from '../utils/fileSystem';
 import type { FileTreeNode } from '../types';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { CommandEmptyState } from './panelStates';
 import { orderProblems } from './consoleAttention';
 import { AskAssistantButton } from './agent/AskAssistantButton';
@@ -46,7 +47,7 @@ export function ProblemsPanel({
   activeFilePath?: string;
   onActivate: (message: Problem) => void;
 }): React.ReactElement {
-  const { t } = useT();
+  const { t, locale } = useT();
   const plant = usePlantProblems();
   return (
     <div className="p-2 space-y-1">
@@ -74,7 +75,7 @@ export function ProblemsPanel({
                     <span className="sr-only">
                       {msg.type === 'info' ? t('console.info') : msg.type === 'warning' ? t('console.warning') : t('console.error')}:{' '}
                     </span>
-                    <span className="text-[var(--color-surface-100)]">{msg.message}</span>
+                    <span className="text-[var(--color-surface-100)]">{compilerMessageText(msg.message, locale)}</span>
                     {msg.file && (
                       <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                         {msg.file}
@@ -154,7 +155,7 @@ export function ProblemsPanel({
               )}
               <div className="flex-1">
                 <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
-                <span className="text-[var(--color-surface-100)]">{msg.message}</span>
+                <span className="text-[var(--color-surface-100)]">{compilerMessageText(msg.message, locale)}</span>
                 {(msg.file ?? activeFilePath) && (
                   <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                     {msg.file ?? activeFilePath}

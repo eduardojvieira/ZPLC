@@ -4841,8 +4841,8 @@ function checkOperands(state: CodeGenState, expr: BinaryExpr): void {
                 'TYPE_MISMATCH',
                 date[0],
                 `Type mismatch: the operator ${text} does not take a DATE. For the days between two dates write ` +
-                    `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400, and for the next day SEL(TRUE, d, UDINT_TO_DINT(d) + 86400); ` +
-                    `in LD or FBD, place a block written in Structured Text that does it. For a date with its time use ` +
+                    `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400; for the next day: SEL(TRUE, d, UDINT_TO_DINT(d) + 86400). ` +
+                    `In LD or FBD, place a block written in Structured Text that does it. For a date with its time use ` +
                     `DATE_AND_TIME (DT): the difference of two is a TIME, right up to 49 days`,
             );
         }
