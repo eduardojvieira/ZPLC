@@ -2389,7 +2389,7 @@ describe('useIDEStore project folders over the project-files bridge', () => {
     recordWrites('src/Main.scenario.json');
     await useIDEStore.getState().openProjectFromFolder();
     await expect(useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', '{ "id": "Main" }\n')).rejects.toThrow(
-      'The file may exist on disk. Refresh',
+      'Could not create Main.scenario.json',
     );
     expect(existsSync(join(folder, 'src', 'Main.scenario.json'))).toBe(false);
   });

@@ -49,6 +49,7 @@ export const moduleTextEn = {
   'archive.failed': 'The operation failed. Try again.',
   'archive.denied': 'The operating system refused access to the file or folder.',
   'archive.too-many': 'The archive holds more files than a project may (4096).',
+  'archive.no-space': 'The disk is full. Free some space on it and try again.',
   'archive.too-large': 'The archive, or a file in it, is larger than a project may be (64 MiB in all, 16 MiB a file).',
   'archive.corrupt': 'The archive is damaged: a file does not match its checksum or declared size.',
   'archive.duplicate': 'The archive holds two files with the same name, so it was refused.',
@@ -81,6 +82,10 @@ export const moduleTextEn = {
   'debugger.breakpointHit': 'Breakpoint hit at PC=0x{pc}{line}',
   'store.deleteFailed': 'Could not delete {name}. The file was not removed.',
   'store.createdFile': 'Created: {name}',
+  'store.noSpace': 'the disk is full. Free some space on it, then try again.',
+  'store.createFailed': 'Could not create {name}: {reason}',
+  'store.recoveryNotKept':
+    'ZPLC cannot keep recovery copies of your unsaved changes now, so a crash would lose them. The disk may be full: free some space, and save your work.',
   'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
   'store.configUnreadable':
     'zplc.json changed outside ZPLC and cannot be read ({place}: {reason}). ZPLC keeps the settings it had and does not write over the file: correct it, or delete it and save.',
@@ -375,6 +380,7 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'archive.failed': 'La operación falló. Inténtelo de nuevo.',
   'archive.denied': 'El sistema operativo denegó el acceso al archivo o a la carpeta.',
   'archive.too-many': 'El archivo comprimido contiene más archivos de los que puede tener un proyecto (4096).',
+  'archive.no-space': 'El disco está lleno. Libere espacio e inténtelo de nuevo.',
   'archive.too-large':
     'El archivo comprimido, o uno de sus archivos, es mayor de lo que puede ser un proyecto (64 MiB en total, 16 MiB por archivo).',
   'archive.corrupt': 'El archivo comprimido está dañado: un archivo no coincide con su suma de comprobación o con el tamaño declarado.',
@@ -411,6 +417,10 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',
   'store.deleteFailed': 'No se pudo eliminar {name}. No se quitó el archivo.',
   'store.createdFile': 'Creado: {name}',
+  'store.noSpace': 'el disco está lleno. Libere espacio e inténtelo de nuevo.',
+  'store.createFailed': 'No se pudo crear {name}: {reason}',
+  'store.recoveryNotKept':
+    'ZPLC no puede conservar ahora copias de recuperación de sus cambios sin guardar, así que un cierre inesperado los perdería. Puede que el disco esté lleno: libere espacio y guarde su trabajo.',
   'store.lessonCopyFailed':
     'no se pudieron escribir los archivos de la lección. Compruebe que haya espacio en el disco e inicie la lección otra vez.',
   'store.configUnreadable':

@@ -148,6 +148,16 @@ describe('exporting a project (IDE-022)', () => {
     expect(asked).toEqual([]);
   });
 
+  it('leaves what was at the chosen path when the export cannot be finished (RB-16)', async () => {
+    const backup = join(scratch, 'backup.zip');
+    mkdirSync(backup); // nothing can be put over a folder
+    writeFileSync(join(backup, 'kept.txt'), 'x');
+    answers.save = backup;
+    expect((await archive().handle(OWNER, PROJECT_ARCHIVE_CHANNEL.exportArchive, [{ rootId: 'root-1' }])).ok).toBe(false);
+    expect(readdirSync(backup)).toEqual(['kept.txt']);
+    expect(readdirSync(scratch).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+  });
+
   it('refuses a project that holds a file larger than the limit', async () => {
     writeFileSync(join(project, 'huge.bin'), Buffer.alloc(16 * 1024 * 1024 + 1));
     expect(await archive().handle(OWNER, PROJECT_ARCHIVE_CHANNEL.exportArchive, [{ rootId: 'root-1' }])).toEqual({

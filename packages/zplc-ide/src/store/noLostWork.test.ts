@@ -356,6 +356,25 @@ describe('what a crash may take (R4-14)', () => {
   });
 });
 
+describe('a new file that could not be written (RB-13)', () => {
+  it('says why, and that it exists only when it does', async () => {
+    const full = {
+      ...directory('src/'),
+      getFileHandle: async (name: string, options?: { create?: boolean }) => {
+        if (!options?.create) throw notFound();
+        return { ...fileAt(`src/${name}`), createWritable: async () => Promise.reject(new Error('the disk is full')) };
+      },
+    };
+    const src = { id: 'dir:src', name: 'src', type: 'directory', path: 'src', children: [] };
+    useIDEStore.setState({
+      fileTree: { id: 'dir:/', name: 'p', type: 'directory', path: '/', children: [src] },
+      directoryHandle: { ...directory(''), getDirectoryHandle: async () => full },
+    } as never);
+    await expect(useIDEStore.getState().createFile('fresh', 'ST')).rejects.toThrow('Could not create fresh.st: the disk is full');
+    useIDEStore.setState({ fileTree: null });
+  });
+});
+
 describe('a version on disk that the watch did not report (RB-14)', () => {
   const root = () => useIDEStore.getState().directoryHandle!;
   const theirScene = JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' });

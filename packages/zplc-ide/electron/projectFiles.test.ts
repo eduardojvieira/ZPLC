@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -449,6 +450,45 @@ describe('containment', () => {
       expect(JSON.stringify(failure)).not.toContain(sandbox);
       expect(JSON.stringify(failure)).not.toMatch(/ENOENT|EACCES|ENOTDIR|\/tmp|\/var/);
     }
+  });
+});
+
+describe('links between the folders of a project (RB-22)', () => {
+  it('lists a linked folder, and leaves out a link back to a folder on the way to it', async () => {
+    const { call } = await open();
+    mkdirSync(path.join(root, 'lib'));
+    symlinkSync(root, path.join(root, 'src', 'again'));
+    symlinkSync(path.join(root, 'lib'), path.join(root, 'src', 'shared'));
+    symlinkSync(path.join(root, 'src'), path.join(root, 'lib', 'back'));
+    const names = async (relative: string) =>
+      ((await call('list', { path: relative })) as { value: { name: string }[] }).value.map((entry) => entry.name);
+    expect(await names('src')).toEqual(['main.st', 'shared']);
+    expect(await names('src/shared')).toEqual([]);
+    expect(await names('lib')).toEqual(['back']);
+    expect(await names('lib/back')).toEqual(['main.st']);
+  });
+});
+
+describe('what a save leaves of the file it replaces', () => {
+  const posix = process.platform !== 'win32' && process.getuid?.() !== 0;
+
+  it.skipIf(!posix)('refuses a file that somebody marked read-only (RB-20)', async () => {
+    const { call } = await open();
+    const file = path.join(root, 'src', 'main.st');
+    chmodSync(file, 0o444);
+    expect(refused(await call('write', { path: 'src/main.st', bytes: new Uint8Array(1) }))).toBe('denied');
+    expect(readFileSync(file, 'utf8')).toBe('PROGRAM Main\nEND_PROGRAM\n');
+    expect(readdirSync(path.join(root, 'src'))).toEqual(['main.st']);
+  });
+
+  it.skipIf(!posix)('keeps who may read and write it, and a name with no room for more (RB-22)', async () => {
+    const { call } = await open();
+    const name = `${'n'.repeat(252)}.st`;
+    writeFileSync(path.join(root, name), 'x');
+    chmodSync(path.join(root, name), 0o664);
+    expect((await call('write', { path: name, bytes: new TextEncoder().encode('y') })).ok).toBe(true);
+    expect(readFileSync(path.join(root, name), 'utf8')).toBe('y');
+    expect(lstatSync(path.join(root, name)).mode & 0o777).toBe(0o664);
   });
 });
 

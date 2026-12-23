@@ -5,7 +5,7 @@
  * stops for a moment (and no later than a fixed wait after the first change of a stretch of typing); a file that is no
  * longer modified (saved, discarded, closed with the project, deleted) has its entry removed. The user's own save,
  * discard and close choices therefore leave nothing behind, and only an exit that did not go through them does.
- * A failure is silent: the previous entry stays and the next flush tries again.
+ * After a failure the previous entry stays and the next flush tries again; the person is told once that no copy is kept (RB-13).
  */
 import { discardRecovery, writeRecovery } from '../ipc/recoveryBridge';
 import { projectRootId } from '../ipc/projectFilesHandles';
@@ -48,6 +48,8 @@ export interface RecoveryTarget {
 type Timer = ReturnType<typeof setTimeout>;
 export interface RecoverySaverOptions {
   target: RecoveryTarget;
+  /** The copies stopped being kept: called once, and again only after they were kept meanwhile (RB-13). */
+  onNotKept?: () => void;
   /** The moment of sending decides what is sent: null when no project is open. */
   take: () => RecoverySnapshot | null;
   delayMs?: number;
@@ -59,6 +61,7 @@ export interface RecoverySaverOptions {
 
 export function createRecoverySaver({
   target,
+  onNotKept,
   take,
   delayMs = RECOVERY_WRITE_DELAY_MS,
   maxWaitMs = RECOVERY_MAX_WAIT_MS,
@@ -72,6 +75,7 @@ export function createRecoverySaver({
   let timer: Timer | null = null;
   let firstQueuedAt = 0;
   let chain: Promise<void> = Promise.resolve();
+  let told = false;
 
   const stop = () => {
     if (timer !== null) {
@@ -102,6 +106,8 @@ export function createRecoverySaver({
         else missing = true;
       }),
     );
+    if (missing && !told) onNotKept?.();
+    if (plan.write.length > 0) told = missing;
     await Promise.all(
       plan.discard.map(async (path) => {
         if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) kept.delete(path);
@@ -164,6 +170,7 @@ export interface RecoveryWiring {
   schedule?: RecoverySaverOptions['schedule'];
   cancel?: RecoverySaverOptions['cancel'];
   now?: () => number;
+  onNotKept?: () => void;
   /** The unsaved work outside the text files (`unsavedDocuments.ts`): the settings, the scenes and their plant maps. */
   documents?: { list: () => ModifiedFile[]; watch: (changed: () => void) => () => void };
 }
@@ -205,6 +212,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       modified.push(...(wiring.documents?.list() ?? []));
       return { rootId, modified, saved };
     },
+    onNotKept: wiring.onNotKept,
     schedule: wiring.schedule,
     cancel: wiring.cancel,
     now: wiring.now,

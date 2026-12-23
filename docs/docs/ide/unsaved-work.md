@@ -21,7 +21,7 @@ ZPLC keeps a copy of everything you have not saved in its private user-data dire
 
 If ZPLC was killed or crashed, open the project again. A **Recover unsaved changes** dialog lists each file that had changes, with the time the copy was kept. **Restore**, which has the focus when the dialog opens, puts the changes back, still unsaved: the text in its editor, a scene and its bindings in the plant document and the plant map, the settings in **Project Settings**. **Discard** removes the copy. Closing the dialog decides nothing, and the copies are offered again next time. A copy that equals the file on disk is removed without asking, and so is one of a text file that is gone; a scene that was never saved is offered.
 
-Limits: a project keeps copies of at most 256 files and about 64 MB of text. What you did in the last second before a crash, the undo history, and what you typed in a field or a dialog and did not apply yet are not in the copies.
+Limits: a project keeps copies of at most 256 files and about 64 MB of text. When ZPLC cannot keep the copies, for example because the disk is full, a notice says so: save your work then. What you did in the last second before a crash, the undo history, and what you typed in a field or a dialog and did not apply yet are not in the copies.
 
 Evidence level: host. `packages/zplc-ide/electron/recoveryStore.test.ts` covers the store, the messages and the timing, `packages/zplc-ide/src/store/noLostWork.test.ts` covers the scenes, the bindings and the settings, and two journeys of `bun run test:journeys` (19 and R4-14) kill the real application with SIGKILL, start it again and restore a text file and the project settings.
 

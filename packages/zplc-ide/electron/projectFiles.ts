@@ -14,7 +14,8 @@
  * in the native project service of WP-34.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
@@ -57,6 +58,8 @@ const ERRNO_CODES: Record<string, ProjectFilesErrorCode> = {
   EACCES: 'denied',
   EPERM: 'denied',
   EROFS: 'denied',
+  ENOSPC: 'no-space',
+  EDQUOT: 'no-space',
   ENAMETOOLONG: 'invalid-path',
 };
 
@@ -136,13 +139,20 @@ const operations: Operations = {
     const directory = await existingPath(root, relative);
     const names = (await readdir(directory, { withFileTypes: true })).filter((entry) => !UNADDRESSABLE_NAME.test(entry.name));
     if (names.length > PROJECT_FILES_LIMITS.maxListEntries) throw new Refusal('too-large');
+    // The folders on the way here, by their real paths: a link back to one of them would list the project inside itself without end (RB-22).
+    const segments = projectPathSegments(relative);
+    const way = names.some((entry) => entry.isSymbolicLink())
+      ? await Promise.all(
+          [root, ...segments.map((_, index) => path.join(root, ...segments.slice(0, index + 1)))].map((folder) => realpath(folder)),
+        )
+      : [];
     const entries: ProjectEntry[] = [];
     for (const entry of names) {
       let kind: ProjectEntryKind | undefined = entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : undefined;
       if (entry.isSymbolicLink()) {
         // A link is listed as what it points to, only when that lies inside the root.
         const info = await locate(root, relative ? `${relative}/${entry.name}` : entry.name).then(
-          (target) => stat(target.real),
+          (target) => (way.includes(target.real) ? undefined : stat(target.real)),
           () => undefined,
         );
         kind = info?.isDirectory() ? 'directory' : info?.isFile() ? 'file' : undefined;
@@ -174,11 +184,16 @@ const operations: Operations = {
     const target = await locate(root, relative);
     const directory = path.dirname(target.real);
     if (!(await stat(directory)).isDirectory()) throw new Refusal('not-a-directory');
-    if (target.exists && !(await stat(target.real)).isFile()) throw new Refusal('not-a-file');
+    const before = target.exists ? await stat(target.real) : undefined;
+    if (before && !before.isFile()) throw new Refusal('not-a-file');
+    // The rename below asks for the permission of the folder only: a file that somebody marked read-only is refused here (RB-20).
+    if (before) await access(target.real, constants.W_OK);
     // Write beside the target and rename over it, so a crash leaves the old file or the new one, never a torn one.
-    const temporary = path.join(directory, `.${path.basename(target.real)}.${randomBytes(6).toString('hex')}.tmp`);
+    // Its name is short whatever the name of the file is, which may have no room for more; the watcher knows it (`projectWatcher.ts`).
+    const temporary = path.join(directory, `.zplc.${randomBytes(6).toString('hex')}.tmp`);
     try {
       await writeFile(temporary, bytes, { flag: 'wx' });
+      if (before) await chmod(temporary, before.mode & 0o777); // a shared file stays writable for its group
       await rename(temporary, target.real);
     } catch (error) {
       await rm(temporary, { force: true });

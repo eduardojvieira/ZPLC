@@ -4,10 +4,12 @@
  */
 import { restoreSceneFile, unsavedSceneFiles, usePlantEdit } from '../plant/editSession';
 import { sceneFilePaths } from '../plant/persistence/sceneFiles';
+import { t } from '../i18n';
 import { parseAndMigrateProject } from '../project/projectModel';
 import type { ZPLCProjectV2 } from '../types';
 import { fileTreeFileId } from '../utils/fileSystem';
 import { useExternalConflicts } from './externalConflicts';
+import { useNotifications } from './notifications';
 import type { ModifiedFile } from './recoveryPersistence';
 import { saveAllDocuments, usePlantMapSave } from './saveAll';
 import { useIDEStore } from './useIDEStore';
@@ -25,6 +27,11 @@ export function unsavedDocuments(): ModifiedFile[] {
       content: text,
     })),
   ];
+}
+
+/** A crash would lose the unsaved work from now on: said where a failed save is said (RB-13). */
+export function tellRecoveryNotKept(): void {
+  useNotifications.getState().report({ kind: 'save', status: 'warning', title: t('store.recoveryNotKept'), details: 'output' });
 }
 
 /** Calls `changed` whenever one of those documents may have changed. */

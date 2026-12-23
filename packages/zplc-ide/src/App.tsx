@@ -34,7 +34,7 @@ import { WorkbenchShell } from './shell/WorkbenchShell';
 import { startSessionPersistence } from './store/sessionPersistence';
 import { startRecoveryPersistence } from './store/recoveryPersistence';
 import { startAutosave } from './store/autosave';
-import { autosaveDocuments, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
+import { autosaveDocuments, tellRecoveryNotKept, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
 import { trackProjectSources } from './store/projectSources';
 import { startExternalChangeWatch } from './store/externalChangeWatch';
 import { initializeSettings, useAppSettings } from './store/useAppSettings';
@@ -138,7 +138,14 @@ function App() {
   );
 
   // Modified files are kept in the main process a moment after the last keystroke, so that a crash loses nothing (IDE-006).
-  useEffect(() => startRecoveryPersistence(useIDEStore, { documents: { list: unsavedDocuments, watch: watchUnsavedDocuments } }), []);
+  useEffect(
+    () =>
+      startRecoveryPersistence(useIDEStore, {
+        documents: { list: unsavedDocuments, watch: watchUnsavedDocuments },
+        onNotKept: tellRecoveryNotKept,
+      }),
+    [],
+  );
 
   // The workbench code is fetched when a project opens; a failure to fetch it is shown with a way to try again.
   useEffect(() => {

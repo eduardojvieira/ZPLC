@@ -270,6 +270,7 @@ export const createFileActions: StateCreator<
     fileCreationReservations.add(reservationKey);
 
     let createdPhysicalEntry = false;
+    let writeFailure: string | null = null;
     try {
       if (directoryHandle) {
         const pathParts = parentPath.split('/');
@@ -290,9 +291,16 @@ export const createFileActions: StateCreator<
         if (exists) throw new FileNameTakenError(fileName, fileName);
         currentTreeForCreation();
         const fileHandle = await currentDir.getFileHandle(fileName, { create: true });
-        createdPhysicalEntry = true;
         currentTreeForCreation();
-        await writeFileContent(fileHandle, content);
+        try {
+          await writeFileContent(fileHandle, content);
+        } catch (error) {
+          // A file that could not be written is not there in the desktop app; a browser may have made it empty.
+          createdPhysicalEntry = (await diskText(fileHandle).catch(() => '')) !== null;
+          writeFailure = error instanceof Error ? error.message : String(error);
+          throw error;
+        }
+        createdPhysicalEntry = true;
         currentTreeForCreation();
         newFile.handle = fileHandle;
         newFile.isModified = false;
@@ -348,14 +356,16 @@ export const createFileActions: StateCreator<
       const taken = !createdPhysicalEntry && error instanceof FileNameTakenError ? error : null;
       const message = createdPhysicalEntry
         ? 'The file may exist on disk. Refresh the project before trying again.'
-        : taken
-          ? taken.message
-          : error instanceof Error &&
-              (error.message === 'A file with that name is already being created.' ||
-                error.message === 'Choose an existing project folder for the new file.' ||
-                error.message === 'The file may exist on disk. Refresh the project before trying again.')
-            ? error.message
-            : 'Could not create the file. Check the name and folder access, then try again.';
+        : writeFailure !== null
+          ? t('store.createFailed', { name: fileName, reason: writeFailure })
+          : taken
+            ? taken.message
+            : error instanceof Error &&
+                (error.message === 'A file with that name is already being created.' ||
+                  error.message === 'Choose an existing project folder for the new file.' ||
+                  error.message === 'The file may exist on disk. Refresh the project before trying again.')
+              ? error.message
+              : 'Could not create the file. Check the name and folder access, then try again.';
       get().addConsoleEntry({ type: 'error', message, source: 'system' });
       throw taken ?? new Error(message);
     } finally {
