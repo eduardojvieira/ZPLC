@@ -90,10 +90,21 @@ describe('one word for one thing', () => {
 
   it('a count that can be 1 is not followed by a plural', () => {
     // these counts are over 1 or come with a list; a new one takes `.one` and `.other`, or says "Uses: 3"
-    const accepted =
-      /^(workbench\.editor\.moreViolations|deploy\.|search\.truncated|palette\.more|assistant\.followUp|settings\.target\.records|mcp\.selfCheck\.ready|fbd\.input\.atMost|plant\.scans)/;
+    const accepted = [
+      'workbench.editor.moreViolations',
+      'deploy.',
+      'search.truncated',
+      'palette.more',
+      'assistant.followUp',
+      'settings.target.records',
+      'mcp.selfCheck.ready',
+      'fbd.input.atMost',
+      'plant.scans',
+    ];
     const wrong = (texts: readonly (readonly [string, string])[]) =>
-      saying(/\{count\} [a-záéíóúñ]+s\b/i, texts).filter((key) => !/\.other$/.test(key) && !accepted.test(key));
+      saying(/\{count\} [a-záéíóúñ]+s\b/i, texts).filter(
+        (key) => !/\.other$/.test(key) && !accepted.some((prefix) => key.startsWith(prefix)),
+      );
     expect(wrong(Object.entries(en))).toEqual([]);
     expect(wrong(spanish)).toEqual([]);
   });

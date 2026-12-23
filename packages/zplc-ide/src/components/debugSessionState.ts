@@ -29,11 +29,6 @@ export function isCompileResultCurrent(compileResultRunId: number | null, compil
   return compileResultRunId === compilerRunId;
 }
 
-/** The first compiler run that found the sources as they are now: what a run from here on made is about these sources. */
-export function sourcesRunId(state: { compilerRunId: number; sameSourceRuns?: { from: number; to: number } }): number {
-  return state.sameSourceRuns?.to === state.compilerRunId ? state.sameSourceRuns.from : state.compilerRunId;
-}
-
 export function shouldAutoLoadBeforeStart(executionMode: ExecutionMode, vmState: VMState, programLoadState: ProgramLoadState): boolean {
   return executionMode === 'simulate' && vmState === 'idle' && programLoadState === PROGRAM_LOAD_STATE.EMPTY;
 }

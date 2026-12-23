@@ -22,7 +22,12 @@ describe('the tabs of the results panel keep the names that fit (SHL-003, SU-25)
       const { container } = dom.render(
         <ConsoleTabStrip tabs={ids.map((id) => ({ id, label: id, icon: null }))} activeConsoleTab="watch" onSelect={() => undefined} />,
       );
-      expect(names(container).map((tab) => tab.id)).toEqual(['console-tab-output', 'console-tab-problems', 'console-tab-tests', 'console-tab-watch']);
+      expect(names(container).map((tab) => tab.id)).toEqual([
+        'console-tab-output',
+        'console-tab-problems',
+        'console-tab-tests',
+        'console-tab-watch',
+      ]);
     } finally {
       (['scrollWidth', 'clientWidth'] as const).forEach((name, index) => {
         if (before[index]) Object.defineProperty(HTMLElement.prototype, name, before[index]);

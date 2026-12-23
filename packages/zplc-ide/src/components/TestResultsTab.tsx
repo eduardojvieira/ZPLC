@@ -14,7 +14,7 @@ import { failureIntent, openAssistantWith } from '../store/useAssistantEntry';
 import { useWorkspaceTestResult } from '../shell/workspaceTestResult';
 import { useIDEStore } from '../store/useIDEStore';
 import { findFileInTree } from '../utils/fileSystem';
-import { sourcesRunId } from './debugSessionState';
+import { sourcesRunId } from '../store/sourceRuns';
 import { SafetyCoverageReport } from './InterlockCoverage';
 import { recordedLabScenes } from './labPlayback';
 import { TestVerdict, type VerdictFailure } from './TestVerdict';

@@ -6,7 +6,7 @@ import type { KeyboardEvent } from 'react';
 import { lookUp, showSearch } from '../commands/bind/find';
 import { useT } from '../i18n';
 import { describeElementInUi } from '../models/sourceElements';
-import { sourcesRunId } from '../components/debugSessionState';
+import { sourcesRunId } from '../store/sourceRuns';
 import { inputAddressLabel } from '../runtime/declaredInputs';
 import { listIoMap, outputAddressLabel } from '../runtime/ioMap';
 import { useIDEStore } from '../store/useIDEStore';

@@ -21,7 +21,7 @@ import {
 } from '../utils/fileSystem';
 import { getAvailableProjects, loadProject, loadProjectAssets } from '../utils/projectLoader';
 import { appendConsoleEntries, SHOW_OUTPUT } from './consoleEntries';
-import { sourcesRunId } from '../components/debugSessionState';
+import { sourcesRunId } from './sourceRuns';
 import { createDebugActions } from './debugActions';
 import { folderErrorReason } from '../utils/errorMessages';
 import {

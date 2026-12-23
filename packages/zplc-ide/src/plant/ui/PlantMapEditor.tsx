@@ -8,7 +8,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
-import { sourcesRunId } from '../../components/debugSessionState';
+import { sourcesRunId } from '../../store/sourceRuns';
 import { offerPlantMapSave, usePlantMapSave } from '../../store/saveAll';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';

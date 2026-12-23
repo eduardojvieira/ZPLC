@@ -15,7 +15,7 @@ import { t } from '../i18n';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords } from '../ipc/workspaceTurn';
 import { useWorkspaceTestResult } from '../shell/workspaceTestResult';
-import { sourcesRunId } from '../components/debugSessionState';
+import { sourcesRunId } from '../store/sourceRuns';
 import { useNotifications } from '../store/notifications';
 import { useIDEStore } from '../store/useIDEStore';
 import { findFileInTree, fileTreeFileId, loadFileFromTree } from '../utils/fileSystem';
