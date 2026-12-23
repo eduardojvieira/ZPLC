@@ -12,7 +12,7 @@
       "kind": "manual",
       "ref": "specs/014-zplc-2-1-release-quality/scope.md",
       "test": "nothing new enters the scope after 2026-11-25 (S-21)",
-      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030), S-24 (UXV-009) and S-25 (the 3D rework, plant-look-2)."
+      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030), S-24 (UXV-009), S-25 (the 3D rework, plant-look-2.md) and S-26 (the site, site-redesign.md)."
     }
   ],
   "FRZ-003": [
@@ -25,8 +25,8 @@
   "FRZ-004": [
     {
       "kind": "gate",
-      "ref": "tools/ci/requirement-coverage.ts",
-      "note": "The agent (front D, tools/ci): the check that fails when a requirement of specs 012 to 014 is neither covered, open nor a known limit does not exist; the three reports always exit 0. The other half, the list updated by the same change, has no check either and was not kept between 2026-12-06 and 2026-12-22."
+      "ref": "specs/014-zplc-2-1-release-quality/scope.md",
+      "note": "The reviewer, with FRZ-003, on the list of merges of candidate C. The check exists: requirement-coverage.ts --check fails on a requirement of specs 012 to 014 in none of the three states, and on a known limit the changelog does not tell. No check sees a row that names no requirement and went out of date, or an item that is only in plant-look-2.md or site-redesign.md."
     }
   ],
   "BAR-001": [
@@ -177,7 +177,7 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
-      "note": "The walks of C by the agent and the owner (cut-plan.md steps 3 and 5) show no gap and no stumble. The scanned tests prove two fixes, not the requirement. Known today: journey 2 step 13 is marked GAP, and the owner took it as a known limit for 2.2 (2026-12-06, spec.md 5.5); journeys.md still says it waits for him."
+      "note": "The walks of C by the agent and the owner (cut-plan.md steps 3 and 5) show no gap and no stumble. journeys.md has no gap left since 2026-12-22; the late and rejected counts of journey 2 step 13 are a known limit for 2.2 (owner, 2026-12-06). The external review 3 found four blockers on journey 1 (ST-01, ST-02, ST-04, ST-05), fixed on fix/first-lesson-blockers and not merged."
     }
   ],
   "REV-001": [
@@ -364,7 +364,7 @@
     {
       "kind": "gate",
       "ref": "packages/zplc-ide/scripts/ux/detectors.test.ts",
-      "note": "The agent: PR #14 (XR-20), then the final run. Each defect has its detector and its test, but the measure of a scene its opening camera does not hold whole was \"unmeasured\" on the 73 frames of the last 3D set, and F-094 and F-095 are open in the index."
+      "note": "The agent: the final run in development. Each defect has its detector and its test. XR-20 and XR-21 are merged (#14, 857a4f011), but F-094 and F-095 stay open in the index until that run measures them again."
     }
   ],
   "UXV-005": [
@@ -413,7 +413,7 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/finish.md",
-      "note": "The reviewer, on the final run: the measure of each finding run again. The index has 64 of 97 findings fixed, 13 false positives, 17 known limits, 2 open and F-097, decided and not merged."
+      "note": "The reviewer, on the final run: the measure of each finding run again. The index, made before the trains of 2026-12-22, has 64 of 97 findings fixed, 13 false positives, 17 known limits, 2 open (F-094, F-095) and F-097; the fixes of those three are merged (857a4f011)."
     }
   ],
   "FIX-003": [
@@ -427,7 +427,7 @@
     {
       "kind": "gate",
       "ref": "CHANGELOG.md",
-      "note": "The agent (front F): the Known limits part holds the 17 limits of the index, those of the compiler, A12 of the course and the verification limits of cut-plan.md section 7, each with its evidence level. The part exists and is not checked against those lists."
+      "note": "The agent, on C. Read on 2026-12-23 against the lists: the Known limits part holds the 17 limits of the index (F-036 and F-072, which a person cannot meet, are under Details for contributors), those of the compiler, A12 of the course and the verification limits of cut-plan.md section 7, each with its evidence. It stays open because branches not merged change the part, and the owner has two more to decide (owner-queue 15 and 17)."
     }
   ],
   "OSS-001": [
@@ -488,7 +488,7 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/cut-plan.md",
-      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 69 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
+      "note": "The agent, from C after the signature (cut-plan.md steps 6 and 7): 90 captures wait for the candidate. The gate that stops a publishing run is tested (release-gate.test.ts) and the generated pages are checked in CI."
     }
   ],
   "PUB-004": [
@@ -509,7 +509,7 @@
     {
       "kind": "gate",
       "ref": ".github/workflows/nightly-quality.yml",
-      "note": "A hosted run of ci.yml and one of nightly-quality.yml green on the same head, and again on C. The last finished runs, on 28f2cc76d (2026-12-22), are red: CI #110 on journey 65 only, nightly #73 on six journeys. No nightly of this branch has ever passed."
+      "note": "A hosted run of ci.yml and one of nightly-quality.yml green on the same head, and again on C. ci.yml is green on 0465da632 (51351506068), the head merged as f3b0551b6. The only green nightly of this branch is 51137780560 on a62f49aba (2026-12-22, second attempt); the one of cb3536c07 (51357604247, 2026-12-23) is red."
     }
   ],
   "RCN-002": [
