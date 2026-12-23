@@ -22,35 +22,40 @@ The image and the tables show thirteen of its parts. The tables say what each on
 | `StartButton` | Push button             | A button on the operator panel that is pressed only while a finger holds it.                                  |
 | `StackLight1` | Stack light             | A tower of coloured lamps that shows from afar what the machine is doing.                                     |
 
-| Variable    | Signal                | Direction & type  | Meaning                                                 |
-| ----------- | --------------------- | ----------------- | ------------------------------------------------------- |
-| `RunLid`    | `LidBelt.run`         | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `RunBase`   | `BaseBelt.run`        | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `RunExit`   | `ExitBelt.run`        | PLC output · BOOL | TRUE runs the belt forward.                             |
-| `EmitLid`   | `LidEmitter.emit`     | PLC output · BOOL | Each rising edge releases one item onto the line.       |
-| `EmitBase`  | `BaseEmitter.emit`    | PLC output · BOOL | Each rising edge releases one item onto the line.       |
-| `HoldLid`   | `LidBlade.extend`     | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it. |
-| `HoldBase`  | `BaseBlade.extend`    | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it. |
-| `LidReady`  | `LidEye.detect`       | PLC input · BOOL  | TRUE while an object is in the beam.                    |
-| `BaseReady` | `BaseEye.detect`      | PLC input · BOOL  | TRUE while an object is in the beam.                    |
-| `XAtMin`    | `Pick1.xAtMin`        | PLC input · BOOL  | TRUE when the X axis is at its start limit.             |
-| `XAtMax`    | `Pick1.xAtMax`        | PLC input · BOOL  | TRUE when the X axis is at its end limit.               |
-| `YAtMin`    | `Pick1.yAtMin`        | PLC input · BOOL  | TRUE when the Y axis (up) is at its lowest.             |
-| `YAtMax`    | `Pick1.yAtMax`        | PLC input · BOOL  | TRUE when the Y axis (up) is at its highest.            |
-| `Gripped`   | `Pick1.gripped`       | PLC input · BOOL  | TRUE while the gripper holds an item.                   |
-| `XPlus`     | `Pick1.xPlus`         | PLC output · BOOL | TRUE moves the X axis forward while it is held.         |
-| `XMinus`    | `Pick1.xMinus`        | PLC output · BOOL | TRUE moves the X axis back while it is held.            |
-| `YPlus`     | `Pick1.yPlus`         | PLC output · BOOL | TRUE moves the Y axis up while it is held.              |
-| `YMinus`    | `Pick1.yMinus`        | PLC output · BOOL | TRUE moves the Y axis down while it is held.            |
-| `Grip`      | `Pick1.grip`          | PLC output · BOOL | TRUE closes the gripper (vacuum on, or jaws closed).    |
-| —           | `Remover1`            | —                 | Not wired to the PLC.                                   |
-| `Start`     | `StartButton.pressed` | PLC input · BOOL  | TRUE while the button is held down.                     |
-| `Green`     | `StackLight1.green`   | PLC output · BOOL | TRUE lights the green lamp.                             |
-| `Amber`     | `StackLight1.amber`   | PLC output · BOOL | TRUE lights the amber lamp.                             |
+| Variable    | Signal                | Direction & type  | Meaning                                                                      |
+| ----------- | --------------------- | ----------------- | ---------------------------------------------------------------------------- |
+| `RunLid`    | `LidBelt.run`         | PLC output · BOOL | TRUE runs the belt forward.                                                  |
+| `RunBase`   | `BaseBelt.run`        | PLC output · BOOL | TRUE runs the belt forward.                                                  |
+| `RunExit`   | `ExitBelt.run`        | PLC output · BOOL | TRUE runs the belt forward.                                                  |
+| `EmitLid`   | `LidEmitter.emit`     | PLC output · BOOL | Each rising edge releases one item onto the line.                            |
+| `EmitBase`  | `BaseEmitter.emit`    | PLC output · BOOL | Each rising edge releases one item onto the line.                            |
+| `HoldLid`   | `LidBlade.extend`     | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it.                      |
+| `HoldBase`  | `BaseBlade.extend`    | PLC output · BOOL | TRUE raises the blade across the belt; FALSE lowers it.                      |
+| `LidReady`  | `LidEye.detect`       | PLC input · BOOL  | TRUE while an object is in the beam.                                         |
+| `BaseReady` | `BaseEye.detect`      | PLC input · BOOL  | TRUE while an object is in the beam.                                         |
+| `XAtMin`    | `Pick1.xAtMin`        | PLC input · BOOL  | TRUE when the X axis is at its start limit.                                  |
+| `XAtMax`    | `Pick1.xAtMax`        | PLC input · BOOL  | TRUE when the X axis is at its end limit.                                    |
+| `YAtMin`    | `Pick1.yAtMin`        | PLC input · BOOL  | TRUE when the Y axis (up) is at its lowest.                                  |
+| `YAtMax`    | `Pick1.yAtMax`        | PLC input · BOOL  | TRUE when the Y axis (up) is at its highest.                                 |
+| `Gripped`   | `Pick1.gripped`       | PLC input · BOOL  | TRUE while the gripper holds an item.                                        |
+| `XPlus`     | `Pick1.xPlus`         | PLC output · BOOL | TRUE moves the X axis forward while it is held.                              |
+| `XMinus`    | `Pick1.xMinus`        | PLC output · BOOL | TRUE moves the X axis back while it is held.                                 |
+| `YPlus`     | `Pick1.yPlus`         | PLC output · BOOL | TRUE moves the Y axis up while it is held.                                   |
+| `YMinus`    | `Pick1.yMinus`        | PLC output · BOOL | TRUE moves the Y axis down while it is held.                                 |
+| `Grip`      | `Pick1.grip`          | PLC output · BOOL | TRUE closes the gripper (vacuum on, or jaws closed).                         |
+| —           | `Remover1`            | —                 | Not wired to the PLC.                                                        |
+| `Start`     | `StartButton.pressed` | PLC input · BOOL  | TRUE while the button is held down.                                          |
+| `Green`     | `StackLight1.green`   | PLC output · BOOL | TRUE lights the green lamp.                                                  |
+| `Amber`     | `StackLight1.amber`   | PLC output · BOOL | TRUE lights the amber lamp.                                                  |
+| `ModeBtn`   | `ModeButton.pressed`  | PLC input · BOOL  | TRUE while the button is held down. It changes between automatic and manual. |
+| `JogXPlus`  | `JogXPlus.pressed`    | PLC input · BOOL  | TRUE while held. In manual it moves the pad toward the base belt.            |
+| `JogXMinus` | `JogXMinus.pressed`   | PLC input · BOOL  | TRUE while held. In manual it moves the pad toward the lid belt.             |
+| `JogYPlus`  | `JogYPlus.pressed`    | PLC input · BOOL  | TRUE while held. In manual it moves the pad up.                              |
+| `JogYMinus` | `JogYMinus.pressed`   | PLC input · BOOL  | TRUE while held. In manual it moves the pad down.                            |
 
 Notice how `Pick1` is driven in this scene: four direction outputs (`XPlus`, `XMinus`, `YPlus`, `YMinus`) move the axes while TRUE, and four limit switches (`XAtMin`, `XAtMax`, `YAtMin`, `YAtMax`) report when an axis has reached either end.
 
-The station of this lesson has five more push buttons on its panel, which the image and the tables above do not show. Like `StartButton`, each one is TRUE only while a finger holds it. `ModeBtn` is wired to `ModeButton.pressed`. The four jog buttons are `JogXPlus` (toward the base belt), `JogXMinus` (toward the lid belt), `JogYPlus` (up) and `JogYMinus` (down), wired to the signals `JogXPlus.pressed`, `JogXMinus.pressed`, `JogYPlus.pressed` and `JogYMinus.pressed`.
+Five of the push buttons are not in the image: `ModeBtn`, `JogXPlus`, `JogXMinus`, `JogYPlus` and `JogYMinus`. They are the subject of this lesson.
 
 In the run of the solution, the three assemblies take about 32 s, from the Start press to the green lamp.
 

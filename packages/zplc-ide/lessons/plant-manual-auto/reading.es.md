@@ -22,35 +22,40 @@ La imagen y las tablas muestran trece de sus elementos. Las tablas dicen qué es
 | `StartButton` | Pulsador                | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                                     |
 | `StackLight1` | Torre de luces          | Una torre de lámparas de colores que muestra a distancia qué hace la máquina.                                                         |
 
-| Variable del PLC | Señal                 | Dirección y tipo       | Significado                                                 |
-| ---------------- | --------------------- | ---------------------- | ----------------------------------------------------------- |
-| `RunLid`         | `LidBelt.run`         | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                 |
-| `RunBase`        | `BaseBelt.run`        | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                 |
-| `RunExit`        | `ExitBelt.run`        | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                 |
-| `EmitLid`        | `LidEmitter.emit`     | Salida del PLC · BOOL  | Cada flanco ascendente suelta una pieza en la línea.        |
-| `EmitBase`       | `BaseEmitter.emit`    | Salida del PLC · BOOL  | Cada flanco ascendente suelta una pieza en la línea.        |
-| `HoldLid`        | `LidBlade.extend`     | Salida del PLC · BOOL  | TRUE eleva el tope sobre la cinta; FALSE lo baja.           |
-| `HoldBase`       | `BaseBlade.extend`    | Salida del PLC · BOOL  | TRUE eleva el tope sobre la cinta; FALSE lo baja.           |
-| `LidReady`       | `LidEye.detect`       | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.                      |
-| `BaseReady`      | `BaseEye.detect`      | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.                      |
-| `XAtMin`         | `Pick1.xAtMin`        | Entrada del PLC · BOOL | TRUE cuando el eje X está en su límite inicial.             |
-| `XAtMax`         | `Pick1.xAtMax`        | Entrada del PLC · BOOL | TRUE cuando el eje X está en su límite final.               |
-| `YAtMin`         | `Pick1.yAtMin`        | Entrada del PLC · BOOL | TRUE cuando el eje Y (vertical) está en su punto más bajo.  |
-| `YAtMax`         | `Pick1.yAtMax`        | Entrada del PLC · BOOL | TRUE cuando el eje Y (vertical) está en su punto más alto.  |
-| `Gripped`        | `Pick1.gripped`       | Entrada del PLC · BOOL | TRUE mientras la pinza sostiene una pieza.                  |
-| `XPlus`          | `Pick1.xPlus`         | Salida del PLC · BOOL  | TRUE mueve el eje X hacia adelante mientras se mantiene.    |
-| `XMinus`         | `Pick1.xMinus`        | Salida del PLC · BOOL  | TRUE mueve el eje X hacia atrás mientras se mantiene.       |
-| `YPlus`          | `Pick1.yPlus`         | Salida del PLC · BOOL  | TRUE sube el eje Y mientras se mantiene.                    |
-| `YMinus`         | `Pick1.yMinus`        | Salida del PLC · BOOL  | TRUE baja el eje Y mientras se mantiene.                    |
-| `Grip`           | `Pick1.grip`          | Salida del PLC · BOOL  | TRUE cierra la pinza (vacío activado, o mordazas cerradas). |
-| —                | `Remover1`            | —                      | No está cableado al PLC.                                    |
-| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.           |
-| `Green`          | `StackLight1.green`   | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                             |
-| `Amber`          | `StackLight1.amber`   | Salida del PLC · BOOL  | TRUE enciende la lámpara ámbar.                             |
+| Variable del PLC | Señal                 | Dirección y tipo       | Significado                                                                             |
+| ---------------- | --------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `RunLid`         | `LidBelt.run`         | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                                             |
+| `RunBase`        | `BaseBelt.run`        | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                                             |
+| `RunExit`        | `ExitBelt.run`        | Salida del PLC · BOOL  | TRUE hace avanzar la cinta.                                                             |
+| `EmitLid`        | `LidEmitter.emit`     | Salida del PLC · BOOL  | Cada flanco ascendente suelta una pieza en la línea.                                    |
+| `EmitBase`       | `BaseEmitter.emit`    | Salida del PLC · BOOL  | Cada flanco ascendente suelta una pieza en la línea.                                    |
+| `HoldLid`        | `LidBlade.extend`     | Salida del PLC · BOOL  | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                       |
+| `HoldBase`       | `BaseBlade.extend`    | Salida del PLC · BOOL  | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                       |
+| `LidReady`       | `LidEye.detect`       | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.                                                  |
+| `BaseReady`      | `BaseEye.detect`      | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.                                                  |
+| `XAtMin`         | `Pick1.xAtMin`        | Entrada del PLC · BOOL | TRUE cuando el eje X está en su límite inicial.                                         |
+| `XAtMax`         | `Pick1.xAtMax`        | Entrada del PLC · BOOL | TRUE cuando el eje X está en su límite final.                                           |
+| `YAtMin`         | `Pick1.yAtMin`        | Entrada del PLC · BOOL | TRUE cuando el eje Y (vertical) está en su punto más bajo.                              |
+| `YAtMax`         | `Pick1.yAtMax`        | Entrada del PLC · BOOL | TRUE cuando el eje Y (vertical) está en su punto más alto.                              |
+| `Gripped`        | `Pick1.gripped`       | Entrada del PLC · BOOL | TRUE mientras la pinza sostiene una pieza.                                              |
+| `XPlus`          | `Pick1.xPlus`         | Salida del PLC · BOOL  | TRUE mueve el eje X hacia adelante mientras se mantiene.                                |
+| `XMinus`         | `Pick1.xMinus`        | Salida del PLC · BOOL  | TRUE mueve el eje X hacia atrás mientras se mantiene.                                   |
+| `YPlus`          | `Pick1.yPlus`         | Salida del PLC · BOOL  | TRUE sube el eje Y mientras se mantiene.                                                |
+| `YMinus`         | `Pick1.yMinus`        | Salida del PLC · BOOL  | TRUE baja el eje Y mientras se mantiene.                                                |
+| `Grip`           | `Pick1.grip`          | Salida del PLC · BOOL  | TRUE cierra la pinza (vacío activado, o mordazas cerradas).                             |
+| —                | `Remover1`            | —                      | No está cableado al PLC.                                                                |
+| `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.                                       |
+| `Green`          | `StackLight1.green`   | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                                                         |
+| `Amber`          | `StackLight1.amber`   | Salida del PLC · BOOL  | TRUE enciende la lámpara ámbar.                                                         |
+| `ModeBtn`        | `ModeButton.pressed`  | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado. Cambia entre automático y manual.     |
+| `JogXPlus`       | `JogXPlus.pressed`    | Entrada del PLC · BOOL | TRUE mientras se mantiene presionado. En manual lleva el brazo hacia la cinta de bases. |
+| `JogXMinus`      | `JogXMinus.pressed`   | Entrada del PLC · BOOL | TRUE mientras se mantiene presionado. En manual lleva el brazo hacia la cinta de tapas. |
+| `JogYPlus`       | `JogYPlus.pressed`    | Entrada del PLC · BOOL | TRUE mientras se mantiene presionado. En manual sube el brazo.                          |
+| `JogYMinus`      | `JogYMinus.pressed`   | Entrada del PLC · BOOL | TRUE mientras se mantiene presionado. En manual baja el brazo.                          |
 
 Observe cómo se gobierna `Pick1` en esta escena: cuatro salidas de dirección (`XPlus`, `XMinus`, `YPlus`, `YMinus`) mueven los ejes mientras están en TRUE, y cuatro finales de carrera (`XAtMin`, `XAtMax`, `YAtMin`, `YAtMax`) informan cuándo un eje llegó a cada extremo.
 
-La estación de esta lección tiene cinco pulsadores más en su panel, que la imagen y las tablas de arriba no muestran. Igual que `StartButton`, cada uno está en TRUE solo mientras un dedo lo mantiene presionado. `ModeBtn` está conectado a `ModeButton.pressed`. Los cuatro pulsadores de avance son `JogXPlus` (hacia la cinta de bases), `JogXMinus` (hacia la cinta de tapas), `JogYPlus` (hacia arriba) y `JogYMinus` (hacia abajo), conectados a las señales `JogXPlus.pressed`, `JogXMinus.pressed`, `JogYPlus.pressed` y `JogYMinus.pressed`.
+Cinco de los pulsadores no están en la imagen: `ModeBtn`, `JogXPlus`, `JogXMinus`, `JogYPlus` y `JogYMinus`. Son el tema de esta lección.
 
 En la ejecución de la solución, los tres ensamblajes tardan unos 32 s, desde la pulsación de Start hasta la luz verde.
 

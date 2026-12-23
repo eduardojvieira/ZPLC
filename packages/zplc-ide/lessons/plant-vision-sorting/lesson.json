@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-vision-sorting",
-  "version": 8,
+  "version": 9,
   "order": 166,
   "module": 16,
   "level": "advanced",
-  "prerequisites": ["plant-colour-separation"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-colour-separation"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
