@@ -261,6 +261,9 @@ lazo) o manual.
 - Un `DATE` posterior al 19 de enero de 2038 se compara como anterior a uno de hasta ese día: `D#2040-01-01 > D#2037-01-01`
   es `FALSE`. `MAX`, `MIN` y `LIMIT` eligen mal por el mismo motivo, y ningún mensaje lo dice. `=` y `<>` son correctos, y
   también los días entre las dos fechas. La corrección está prevista para 2.2. Evidencia: host.
+- ZPLC no envía a la placa la configuración de comunicación de un proyecto (Modbus, MQTT, Wi-Fi, nube), igual que en 2.0.1:
+  una carga lleva el programa. Escríbala en la consola de la placa; vea [Conectividad](../runtime/connectivity.md). Una acción
+  que la envíe está prevista para 2.2. Evidencia: host (leído en el código).
 - Un escenario comprueba solo las salidas `BOOL` de un programa; una salida numérica le llega solo a través de la planta
   que maneja. Por el mismo motivo **Comprobar** de la lección `st-strings` lee solo `Fits` y `LineOk`: puede aprobar un
   programa que no arma el texto de la alarma. Compare su texto con la solución de referencia. Queda para 2.2. Evidencia:

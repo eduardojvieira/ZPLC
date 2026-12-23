@@ -240,6 +240,9 @@ manual.
 - A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
   `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
   the days between the two dates. The correction is planned for 2.2. Evidence: host.
+- ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
+  carries the program. Type them in the console of the board; see [Connectivity](../runtime/connectivity.md). An action that sends them is planned
+  for 2.2. Evidence: host (read in the code).
 - A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
   For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
   not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host

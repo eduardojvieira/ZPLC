@@ -303,6 +303,9 @@ loop) or manual.
 - A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
   `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
   the days between the two dates. The correction is planned for 2.2. Evidence: host.
+- ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
+  carries the program. Type them in the console of the board; see `docs/docs/runtime/connectivity.md`. An action that sends them is planned
+  for 2.2. Evidence: host (read in the code).
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured.
