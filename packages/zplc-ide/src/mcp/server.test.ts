@@ -729,7 +729,7 @@ describe('local MCP adapter', () => {
     expect(await first).toMatchObject({ isError: true, structuredContent: { error: 'MCP_WORKSPACE_CHANGED' } });
   });
 
-  test('a file of the root saved by a temporary file and a rename keeps the folder open; another folder in its place does not (R4-24)', async () => {
+  test('a file saved over at the top keeps the folder open; another folder in its place does not (R4-24)', async () => {
     const root = await workspace();
     const bound = await openMcpWorkspace(root);
     expect(bound).toBeDefined();

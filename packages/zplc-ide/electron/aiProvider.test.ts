@@ -1331,7 +1331,7 @@ describe('hide solutions holds for every way into the Assistant (R4-29)', () => 
   const RULE = 'Solutions are hidden by the classroom setting.';
 
   /** A request from the folder of a lesson, as Studio lays it out, with what one way in attaches; `outside` is a project of the person. */
-  async function from(fields: Record<string, unknown>, hidden: boolean, mode: AiMode = 'edit', outside = false) {
+  async function from(fields: object, hidden: boolean, mode: AiMode = 'edit', outside = false) {
     const directory = await fixture();
     const root = outside ? join(directory, 'workspace') : join(directory, 'learn-workspaces', 'ld-no-nc-contacts');
     await mkdir(join(root, 'src'), { recursive: true });
@@ -1353,7 +1353,7 @@ describe('hide solutions holds for every way into the Assistant (R4-29)', () => 
     return { result, system: messages[0]!.content, lesson: JSON.parse(messages.at(-1)!.content).context.lesson, body };
   }
 
-  const ways: Array<[string, Record<string, unknown>]> = [
+  const ways: Array<[string, object]> = [
     ['the command palette, or a removed chip: nothing attached', {}],
     ['Ask the Assistant for a hint', lessonIntent('ld-no-nc-contacts', 'Stop').context.fields],
     ['Explain this failure', failureIntent({ id: 'Belt', kind: 'at', atMs: 10, index: 0, checks: [] }).context.fields],

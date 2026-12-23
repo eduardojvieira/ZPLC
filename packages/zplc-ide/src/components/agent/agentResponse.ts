@@ -10,7 +10,7 @@ import { prepareChangeSet, type ProposedChange } from '../../ai/changeSetPrepare
 import type { VisualFileViolation } from '../../models/visualFileLoad';
 import { ERROR_CODES, record, text } from '../aiProviderPresentation';
 
-/** Why the host kept back a change that came with the answer: only Edit offers one (R4-30), and no mode while solutions are hidden (R4-29). */
+/** Why the host kept back a change that came with the answer: only Edit offers one (R4-30), none does with solutions hidden (R4-29). */
 export type WithheldChange = 'edit-mode' | 'solutions-hidden';
 const WITHHELD: readonly unknown[] = ['edit-mode', 'solutions-hidden'] satisfies WithheldChange[];
 

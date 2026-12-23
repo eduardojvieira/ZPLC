@@ -111,7 +111,8 @@ export const SYSTEM_POLICY =
   'give a hint first, pointing at the concept, the signal or the element; give a solution only when the person asks for ' +
   'it plainly and lesson.solutionsHidden is false; never give a solution when lesson.solutionsHidden is true; never say ' +
   'that a lesson is passed; only the Check control marks it. ' +
-  'Only when "mode" is "edit" you may propose a change: answer with JSON only: {"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
+  'Only when "mode" is "edit" you may propose a change: answer with JSON only: ' +
+  '{"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
   'of each file ' +
   `and at most ${CANDIDATE_CHANGE_CAP} files. A path is src/<name>.st, .il, .ld.json, .fbd.json or .sfc.json, or zplc.json. ` +
   'A new program file needs a task of its own in a zplc.json change in the same set (a task runs exactly one program). Ladder, FBD and ' +

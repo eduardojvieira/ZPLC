@@ -256,7 +256,9 @@ export function AgentTab({
               </div>
             )}
             {agentState.presentation.kind === 'answer' && agentState.presentation.withheld && (
-              <p className="text-xs text-[var(--color-surface-200)]">{t(WITHHELD_TEXT[agentState.presentation.withheld])}</p>
+              <p className="text-xs text-[var(--color-surface-200)]">
+                {t(WITHHELD_TEXT[agentState.presentation.withheld], { mode: t('assistant.mode.edit') })}
+              </p>
             )}
             {agentState.presentation.kind === 'answer' && agentState.presentation.proposals && (
               <AgentProposals proposals={agentState.presentation.proposals} />

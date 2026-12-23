@@ -927,7 +927,7 @@ function safeCheckValue(value: unknown): boolean | number | { min?: number; max?
     : undefined;
 }
 
-/** What failed in the scenarios of a review: at most 8 expectations, each with what was expected and observed. No sample of the run (R4-33). */
+/** What failed in the scenarios of a review: at most 8 expectations, each with what was expected and observed, no sample (R4-33). */
 function safeReviewFailures(preview: unknown): unknown[] {
   const scenarios = safeDenseArray(ownValue(safeRecord(preview) ?? {}, 'scenarios'), 64) ?? [];
   return scenarios

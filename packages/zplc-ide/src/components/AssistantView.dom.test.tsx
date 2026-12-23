@@ -151,7 +151,7 @@ describe('an explanation that came with a change outside Edit (R4-30)', () => {
       await view.user.type(view.prompt(), 'why?');
       await view.user.click(view.send());
       expect(await view.findByText('The coil is never written.')).toBeTruthy();
-      const notice = view.getByText(dom.tFor(locale)('assistant.withheld.editMode'));
+      const notice = view.getByText(dom.tFor(locale)('assistant.withheld.editMode', { mode: dom.tFor(locale)('assistant.mode.edit') }));
       expect(notice.textContent).toContain(dom.tFor(locale)('assistant.mode.edit'));
       expect(view.queryByRole('button', { name: dom.tFor(locale)('console.reviewProposedChange') })).toBeNull();
       // in a lesson whose solutions are hidden it says that instead (R4-29)

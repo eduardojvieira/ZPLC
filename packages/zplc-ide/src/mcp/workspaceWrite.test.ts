@@ -288,7 +288,7 @@ describe('workspace_write writes what validates, in the stable form of the edito
     expect(await readFile(join(root, 'src/Main.st'), 'utf8')).toBe(broken);
   });
 
-  test('compiled is true only for a program the build compiled: one that no task runs is named, and requireCompile refuses it (R4-25)', async () => {
+  test('compiled is true only for what the build compiled: requireCompile refuses a program no task runs (R4-25)', async () => {
     const { root, workspace } = await project();
     const call = caller(workspace);
     const stray = { path: 'src/Bad.st', content: 'PROGRAM Bad\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n' };
@@ -333,7 +333,7 @@ describe('workspace_write writes what validates, in the stable form of the edito
     expect(fresh.isError, JSON.stringify(fresh)).toBe(false);
   });
 
-  test('a replacement that does not say which version was read is refused by default, with the resource that gives it (R4-32)', async () => {
+  test('a replacement that does not name the version it read is refused, with the resource that gives it (R4-32)', async () => {
     const { root, workspace } = await project(async (root) => {
       await writeFile(join(root, 'scene.json'), pretty(example('scene')));
       await writeFile(join(root, 'plant-map.json'), pretty(example('plant-map')));
@@ -462,7 +462,7 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     expect((await scenarioResource(workspace, id)).sha256).toBe(await digest('tests/belt.scenario.json'));
   });
 
-  test('a replacement that drops the interlocks or another section is refused with their names, by the check and by the write', async () => {
+  test('a replacement that drops the interlocks or another section is refused by name, by the check and by the write', async () => {
     const { root, workspace } = await safeProject();
     const call = caller(workspace);
     const before = await tree(root);

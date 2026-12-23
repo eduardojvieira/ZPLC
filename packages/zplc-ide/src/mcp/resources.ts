@@ -67,7 +67,8 @@ export const MCP_INSTRUCTIONS = [
     'check and writes nothing. To replace a file, read it first and name in expectedBaseSha256 the sha256 that came with its text; ' +
     'zplc://project/manifest, zplc://project/scene and zplc://project/plant-map answer theirs whole. Keep every section of ' +
     'zplc.json, and give a new program a task there: a program that no task runs is not compiled, and notCompiled names it. ' +
-    'A refused write leaves the file as it was and says what to do next. No tool deletes or renames a file. Then check the project with project_validate, compiler_check and safety_check.',
+    'A refused write leaves the file as it was and says what to do next. No tool deletes or renames a file. ' +
+    'Then check the project with project_validate, compiler_check and safety_check.',
   '4. Run it on the host simulator: scenario_run or tests_run, then trace_get or runtime_snapshot to see what happened. Read the ' +
     'failed checks of the result.',
   '5. Debug it when the trace does not show the cause: debug_session_start starts a private host simulation of the saved project, ' +
