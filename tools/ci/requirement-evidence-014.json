@@ -427,7 +427,7 @@
     {
       "kind": "gate",
       "ref": "CHANGELOG.md",
-      "note": "The agent (front F): the Known limits part holds the 17 limits of the index, those of the compiler, A12 of the course and the verification limits of cut-plan.md section 7, each with its evidence level. The part exists and is not checked against those lists."
+      "note": "The agent, on C. Read on 2026-12-23 against the lists: the Known limits part holds the 17 limits of the index (F-036 and F-072, which a person cannot meet, are under Details for contributors), those of the compiler, A12 of the course and the verification limits of cut-plan.md section 7, each with its evidence. It stays open because branches not merged change the part, and the owner has two more to decide (owner-queue 15 and 17)."
     }
   ],
   "OSS-001": [
