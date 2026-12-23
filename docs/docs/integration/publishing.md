@@ -8,7 +8,7 @@ tags: [operations, docs, github-pages]
 
 # Documentation Publishing
 
-The documentation is built with Docusaurus and deployed to GitHub Pages by GitHub Actions. This page tells you what checks a page change must pass, how it reaches the site, how to snapshot a release and how to roll a bad deployment back.
+The documentation is built with Docusaurus and deployed to GitHub Pages by GitHub Actions. This page tells you what checks a page change must pass, when it reaches the site, how to snapshot a release and how to put a bad deployment right.
 
 ## Check a change before you open the pull request
 
@@ -18,13 +18,13 @@ Run this once from the repository root:
 bun run check:docs
 ```
 
-It is the whole chain that CI splits over two workflows: the generators in `--check` mode, the claim checks, the page validator, the runnable samples, the configuration fragments, the screenshot manifest, the site build and the search index. A defect shows here before it shows in review.
+It is the whole chain that CI splits over two workflows: the generators in `--check` mode, the claim checks, the page validator, the runnable samples, the configuration fragments, the screenshot manifest, the site build, the search index and the pages of the built site. A defect shows here before it shows in review.
 
 ## What CI runs
 
 ### Every pull request and push: CI
 
-- **`bun test ./tools/docs`** holds the tests of the generators and of the checks, among them the configuration fragments, the screenshot manifest and the claims about capabilities (`check_capability_claims.ts`).
+- **`bun test ./tools/docs`**, in the `typescript` job, holds the tests of the generators and of the checks, among them the configuration fragments, the screenshot manifest and the claims about capabilities (`check_capability_claims.ts`).
 - **The `docs-and-truth` job** of `.github/workflows/ci.yml` runs these in order:
   1. `python3 tools/docs/validate_docs_pages.py` refuses a page that ends mid-sentence, a page that the sidebar neither lists nor leads to by links, and an English page whose Spanish twin has a different structure (or the reverse).
   2. The `--check` mode of the generators for the known limits, the function reference, the source references and the language reference: a generated page that differs from what its generator writes fails.
@@ -32,21 +32,24 @@ It is the whole chain that CI splits over two workflows: the generators in `--ch
   4. `bun tools/docs/check-docs-samples.ts` compiles each `runnable` sample and runs the ones that state a result.
   5. `bun run docs:generate`, `bun run docs:validate` and `git diff --exit-code -- docs/docs docs/i18n` regenerate every reference and fail if anything changed.
   6. `bun run docs:build` builds the site. Docusaurus is configured with `onBrokenLinks`, `onBrokenAnchors` and `onBrokenMarkdownLinks` set to `throw`, so a broken internal link, or a link to a heading that no longer exists, fails the build.
+  7. `bun tools/docs/check-site-pages.ts` and `bun test ./docs/src` read the built site: what the landing and the download page must say and offer, in every language.
 
 ### Changes under `docs/`: Deploy Documentation
 
-`.github/workflows/deploy-docs.yml` runs on a pull request, a push or a manual start when the change touches `docs/`, `tools/docs/`, `tools/hil/validate_docs_parity.py`, the core headers or `firmware/app/boards/boards.json`. It regenerates and validates the references, builds the site and uploads `docs/build` as an artifact.
+`.github/workflows/deploy-docs.yml` runs on a pull request, and on a push to `master`, that touches the documentation or a source its pages are generated from: `docs/`, `tools/docs/`, the application, the compiler, the core and its headers, or `firmware/app/boards/boards.json`. It regenerates and validates the references, builds the site and keeps `docs/build` as an artifact. Neither of the two deploys.
 
-### Pushes to the main branches: deployment
+### A published release: deployment {#pushes-to-the-main-branches-deployment}
 
-On a push to `master`, `main` or `zplc-2.0-candidate`, or when started by hand, a second job deploys that artifact to the `github-pages` environment, at `https://eduardojvieira.github.io/ZPLC/`. A pull request never deploys.
+The site changes with a release and not before. When a person publishes a release, the same workflow builds the site from the tag of that release and a second job deploys it to the `github-pages` environment, at `https://eduardojvieira.github.io/ZPLC/`. A prerelease (`-rc.<n>`) does not deploy, and neither does a release that is not the highest stable version, such as a fix of 2.0 made after 2.1.0.
+
+A person can also start the workflow by hand, for a fix of the pages alone, with the branch, tag or commit to publish. `tools/ci/docs-dispatch-guard.ts` refuses a ref that does not descend from the tag of the latest release, or that changes anything outside `docs/` since that tag.
 
 ## Publish new documentation
 
 1. Make your change in a feature branch, in English and Spanish together.
 2. Run `bun run check:docs`.
 3. Open a pull request, and wait for the `docs-and-truth` job of CI and the build job of Deploy Documentation to pass.
-4. Merge it. The deploy job publishes the site.
+4. Merge it. The page reaches the site with the next release. When it cannot wait, a person makes the same change on a branch cut from the tag of the latest release, with nothing outside `docs/`, and starts Deploy Documentation by hand with that branch.
 
 ## Retire or rename a page
 
@@ -54,7 +57,7 @@ A page that has been published keeps its address. When you merge or remove one, 
 
 ## Snapshot a release
 
-The site publishes a single version, with no version selector, until the first snapshot exists (`docs/versions.json` is empty). To take the snapshot for a release such as `2.0.0`:
+The site publishes a single version, with no version selector, until the first snapshot exists (`docs/versions.json` is empty). No release has one: the pages of an earlier release are read in the repository, at its tag. If the project decides to keep one, these are the steps, for a release such as `2.0.0`:
 
 1. Create a branch for the release.
 2. Run `cd docs && bun run docusaurus docs:version 2.0.0`. It writes the English and the Spanish version.
@@ -63,6 +66,8 @@ The site publishes a single version, with no version selector, until the first s
 
 ## Roll back a bad deployment
 
-1. Find the commit of the last good documentation on the deployed branch.
-2. Run `git revert <bad-commit-hash>`.
-3. Push the revert, or open a quick pull request. The pipeline rebuilds and deploys the previous state.
+The site is built from the tag of the latest release, so a revert on `master` alone does not change it.
+
+1. Create a branch from the tag of the latest release and correct the page there, or run `git revert <bad-commit-hash>` when the bad change is a commit of a manual deployment. Change nothing outside `docs/`.
+2. Push the branch and start **Deploy Documentation** by hand (**Actions**, **Run workflow**) with that branch as its `ref`.
+3. Make the same correction on `master` with a pull request, so that the next release keeps it.
