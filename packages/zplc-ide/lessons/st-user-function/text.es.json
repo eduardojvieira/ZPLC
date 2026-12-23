@@ -11,32 +11,32 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Oven.st un horno tiene dos zonas, Bake y Dry. Un bloque al principio del programa representa el panel del operador: cada interruptor Case1 a Case8 da un par de consignas pedidas, AskBake y AskDry, en grados. SetBake y SetDry son las consignas que reciben las zonas. SetBake debe ser AskBake mantenida entre 50 y 250 grados, y SetDry debe ser AskDry mantenida entre 20 y 120 grados. Una petición de 0 significa que la zona está apagada, y entonces la consigna es 0. Ocho lámparas muestran el resultado: BakeOff y DryOff están en ON mientras una consigna vale 0; BakeAtMin y DryAtMin mientras vale lo mismo que el valor más bajo de su zona; BakeAtMax y DryAtMax mientras vale lo mismo que el valor más alto; BakeKept y DryKept mientras vale lo mismo que la petición. Esas líneas ya están escritas. El límite lo aplica una función que usted escribe y que el programa llama. El escenario ve solo las ocho lámparas: no ve si usted escribió una función.",
-      "checkpoint": "Usted puede decir qué lámparas deben estar en ON para Bake cuando la petición es 300, cuando es 0 y cuando es -60."
+      "body": "En src/Oven.st un horno tiene dos zonas, Bake y Dry. Un bloque al principio del programa representa el panel del operador: cada interruptor Case1 a Case8 da un par de consignas pedidas, AskBake y AskDry, en grados. SetBake y SetDry son las consignas que reciben las zonas. SetBake debe ser AskBake mantenida entre 50 y 250 grados, y SetDry debe ser AskDry mantenida entre 20 y 120 grados. Una solicitud de 0 significa que la zona está apagada, y entonces la consigna es 0. Ocho lámparas muestran el resultado: BakeOff y DryOff están en ON mientras una consigna vale 0; BakeAtMin y DryAtMin mientras vale lo mismo que el valor más bajo de su zona; BakeAtMax y DryAtMax mientras vale lo mismo que el valor más alto; BakeKept y DryKept mientras vale lo mismo que la solicitud. Esas líneas ya están escritas. El límite lo aplica una función que usted escribe y que el programa llama. El escenario ve solo las ocho lámparas: no ve si usted escribió una función.",
+      "checkpoint": "Usted puede decir qué lámparas deben estar en ON para Bake cuando la solicitud es 300, cuando es 0 y cuando es -60."
     },
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Con ningún interruptor activo, las dos peticiones valen 0. A los {{t:200}} ms Case2 pide 300 grados para Bake y 130 para Dry. A los {{t:600}} ms Case6 pide -60 para Bake y 1 para Dry. Antes de ejecutar, prediga BakeAtMax y DryAtMax a los {{t:250}} ms, y BakeAtMin y DryAtMin a los {{t:650}} ms.",
+      "body": "Con ningún interruptor activo, las dos solicitudes valen 0. A los {{t:200}} ms Case2 pide 300 grados para Bake y 130 para Dry. A los {{t:600}} ms Case6 pide -60 para Bake y 1 para Dry. Antes de ejecutar, prediga BakeAtMax y DryAtMax a los {{t:250}} ms, y BakeAtMin y DryAtMin a los {{t:650}} ms.",
       "checkpoint": "{{v:Oven.BakeAtMax=true,Oven.DryAtMax=true@250|las dos en ON}} a los {{t:250}} ms y {{v:Oven.BakeAtMin=true,Oven.DryAtMin=true@650|las dos en ON}} a los {{t:650}} ms."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial pasa cada petición tal como llega. A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake. Haga que las dos consignas sigan el objetivo en cada caso del escenario. El bloque que representa el panel y las líneas que encienden las lámparas ya están escritos; usted escribe la función y las líneas que dan SetBake y SetDry.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial pasa cada solicitud tal como llega. A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake. Haga que las dos consignas sigan el objetivo en cada caso del escenario. El bloque que representa el panel y las líneas que encienden las lámparas ya están escritos; usted escribe la función y las líneas que dan SetBake y SetDry.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas de las dos zonas con cada petición: cero, dentro del rango, por debajo y por encima."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas de las dos zonas con cada solicitud: cero, dentro del rango, por debajo y por encima."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Cada caso empieza {{t:100}} ms después del anterior. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las peticiones son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
-      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una petición de 0."
+      "body": "Cada caso empieza {{t:100}} ms después del anterior. A los {{t:450}} ms se pide 0 para Bake: BakeOff y BakeKept están en ON y BakeAtMin está en OFF, aunque 0 está por debajo del valor más bajo de Bake. A los {{t:550}} ms las solicitudes son justo los extremos de los dos rangos, 250 y 20: BakeAtMax y BakeKept están en ON, y también DryAtMin y DryKept. A los {{t:850}} ms se pide 300 para Bake y 0 para Dry: BakeAtMax está en ON y BakeKept en OFF, mientras que DryOff y DryKept están en ON.",
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, cada lámpara de la traza coincide con la que usted dedujo del objetivo, también en los casos con una solicitud de 0."
     },
     {
       "key": "reflect",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:250}} ms, cerca de los {{t:450}} ms y a los {{t:650}} ms. Para cada zona, ¿cuál es la petición, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:250}} ms, cerca de los {{t:450}} ms y a los {{t:650}} ms. Para cada zona, ¿cuál es la solicitud, cuál es la consigna, qué lámparas están en ON y cuáles deberían estarlo?"
     },
     {
       "level": 2,
-      "text": "Escriba una función con tres entradas: el valor pedido, y el mínimo y el máximo del rango. Devuelve lo que contiene su propio nombre cuando termina, así que cada rama tiene que asignar ese nombre. Cuente los casos antes de escribir el IF: una petición de 0, una por debajo del rango, una por encima y una dentro. ¿Cuál debe comprobarse primero, para que 0 siga siendo 0? Luego llámela una vez para cada zona."
+      "text": "Escriba una función con tres entradas: el valor pedido, y el mínimo y el máximo del rango. Devuelve lo que contiene su propio nombre cuando termina, así que cada rama tiene que asignar ese nombre. Cuente los casos antes de escribir el IF: una solicitud de 0, una por debajo del rango, una por encima y una dentro. ¿Cuál debe comprobarse primero, para que 0 siga siendo 0? Luego llámela una vez para cada zona."
     }
   ],
   "faultCases": ["A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake."]

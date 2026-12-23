@@ -22,12 +22,12 @@ Arbitre con peldaños de enclavamiento dos alimentadores que comparten una salid
 - Lenguajes: LD
 - Rutas: Simulación
 - Página de lectura: sí
-- Planta: [Unión de dos líneas](../../plant/scenes/merge-lines.md)
+- Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
 
 ## Objetivos
 
-- Arbitre dos peticiones con una prioridad: la línea A gana cuando ambas esperan.
+- Arbitre dos solicitudes con una prioridad: la línea A gana cuando ambas esperan.
 - Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
 
 ## Etapas

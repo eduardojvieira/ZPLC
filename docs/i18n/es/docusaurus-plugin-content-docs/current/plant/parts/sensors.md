@@ -1,22 +1,22 @@
 ---
-title: "Piezas de la planta: sensores"
+title: "Componentes de la planta: sensores"
 sidebar_label: "Sensores"
-description: "Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: sensor óptico difuso, sensor óptico retrorreflectivo, sensor inductivo, sensor capacitivo, sensor de color, cortina de luz, báscula, sensor de visión y final de carrera."
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: sensor óptico difuso, sensor óptico retrorreflectivo, sensor inductivo, sensor capacitivo, sensor de color, cortina de luz, báscula, sensor de visión y final de carrera."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---
 
-# Piezas de la planta: sensores
+# Componentes de la planta: sensores
 
 {/* >>> GENERATED (tools/docs/plant-parts-reference.ts): plant/parts/sensors. Do not edit. >>> */}
 
-El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.
+El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.
 
 ## Sensor óptico difuso
 
 `sensor-diffuse`
 
-Detecta cualquier pieza que entre en su haz. El haz parte de la posición de la pieza, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
+Detecta cualquier pieza que entre en su haz. El haz parte de la posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 
@@ -62,7 +62,7 @@ Un haz hasta un reflector a rangeM de distancia; detecta una pieza que corte el 
 
 `sensor-inductive`
 
-Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas pasan sin ser vistas. El haz parte de la posición de la pieza, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
+Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas. El haz parte de la posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 
@@ -85,7 +85,7 @@ Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas
 
 `sensor-capacitive`
 
-Detecta cualquier pieza o paleta, sea metálica o no. El haz parte de la posición de la pieza, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
+Detecta cualquier pieza o tarima, sea metálica o no. El haz parte de la posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 
@@ -133,7 +133,7 @@ Sensor de color con aprendizaje: detect es TRUE con cualquier pieza en su haz y 
 
 `light-array`
 
-Una fila de haces a través de la línea, uno cada pitchM, el primero a medio paso por encima de la pieza. Señales: height (REAL, m, 0 a beams * pitchM) es el borde superior de la pieza más alta que corta un haz, en pasos de pitchM (0,20, 0,30 y 0,40 para las tres cajas con el 0,05 m por defecto; una tapa sobre una base lee la parte superior de la tapa), 0 cuando ningún haz está cortado; detect (BOOL) es VERDADERO mientras algún haz esté cortado. Hecho: count (flancos ascendentes de detect). Fallas: readingStuck mantiene la lectura, readingOffset suma un paso.
+Una fila de haces a través de la línea, uno cada pitchM, el primero a medio paso por encima del componente. Señales: height (REAL, m, 0 a beams * pitchM) es el borde superior de la pieza más alta que corta un haz, en pasos de pitchM (0,20, 0,30 y 0,40 para las tres cajas con el 0,05 m por defecto; una tapa sobre una base lee la parte superior de la tapa), 0 cuando ningún haz está cortado; detect (BOOL) es TRUE mientras algún haz esté cortado. Hecho: count (flancos ascendentes de detect). Fallas: readingStuck mantiene la lectura, readingOffset suma un paso.
 
 ### Ajustes
 
@@ -158,7 +158,7 @@ Una fila de haces a través de la línea, uno cada pitchM, el primero a medio pa
 
 `scale`
 
-Una báscula estática: suma las masas de las piezas y palés cuyo centro está dentro de su volumen de pesaje (lengthM a lo largo de la pieza, widthM a lo ancho, heightM hacia arriba). Señales: weight (REAL, kg, 0 a rangeKg) es esa suma, redondeada a 0,01 kg, solo mientras es estable y, si no, 0 (una carga mayor lee rangeKg); stable (BOOL) es VERDADERO cuando al menos una pieza lleva settleMs en reposo (como máximo 0,05 m/s). No lee la fuerza de contacto. Fallas: readingStuck mantiene el peso, readingOffset suma 2 kg.
+Una báscula estática: suma las masas de las piezas y tarimas cuyo centro está dentro de su volumen de pesaje (lengthM a lo largo del componente, widthM a lo ancho, heightM hacia arriba). Señales: weight (REAL, kg, 0 a rangeKg) es esa suma, redondeada a 0,01 kg, solo mientras es estable y, si no, 0 (una carga mayor lee rangeKg); stable (BOOL) es TRUE cuando al menos una pieza lleva settleMs en reposo (como máximo 0,05 m/s). No lee la fuerza de contacto. Fallas: readingStuck mantiene el peso, readingOffset suma 2 kg.
 
 ### Ajustes
 
@@ -185,7 +185,7 @@ Una báscula estática: suma las masas de las piezas y palés cuyo centro está 
 
 `vision-sensor`
 
-Lee la identidad de la pieza a la vista como un código, no como una imagen. El campo es un cuadrado de fieldM por fieldM centrado en la pieza, desde su posición hacia arriba heightM. Señales: code (INT, 0 a 9) es el código de la pieza cuyo centro está más cerca del centro del campo, 0 cuando el campo está vacío o la pieza no tiene código; detect (BOOL) es VERDADERO mientras haya una pieza en el campo. Fallas: blind lee 0, misread lee otro código.
+Lee la identidad de la pieza a la vista como un código, no como una imagen. El campo es un cuadrado de fieldM por fieldM centrado en el componente, desde su posición hacia arriba heightM. Señales: code (INT, 0 a 9) es el código de la pieza cuyo centro está más cerca del centro del campo, 0 cuando el campo está vacío o la pieza no tiene código; detect (BOOL) es TRUE mientras haya una pieza en el campo. Fallas: blind lee 0, misread lee otro código.
 
 ### Ajustes
 
@@ -209,7 +209,7 @@ Lee la identidad de la pieza a la vista como un código, no como una imagen. El 
 
 `limit-switch`
 
-Una palanca mecánica delante de la pieza. La palanca es una caja de reachM de largo a lo largo de +x, 0,1 m de ancho y heightM de alto, que parte de la posición de la pieza. contact es TRUE mientras el centro de una pieza o paleta está dentro, y el hecho count\:Nombre cuenta cada vez que pasa a TRUE. La palanca no detiene la pieza. Señal: contact. Fallas: stuckOn, stuckOff.
+Una palanca mecánica en la parte delantera del interruptor. La palanca es una caja de reachM de largo a lo largo de +x, 0,1 m de ancho y heightM de alto, que parte de la posición del componente. contact es TRUE mientras el centro de una pieza o tarima está dentro, y el hecho count\:Nombre cuenta cada vez que pasa a TRUE. La palanca no detiene la pieza. Señal: contact. Fallas: stuckOn, stuckOff.
 
 ### Ajustes
 

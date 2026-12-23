@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, decida qué hacen el tope y el empujador con cada color. Una pieza roja queda retenida mientras la placa la empuja; una azul se suelta. ¿Cuándo puede volver a retener el tope?",
+      "body": "Antes de ejecutar, decida qué hacen el tope y el empujador con cada color. Una pieza roja queda retenida mientras el empujador la empuja; una azul se suelta. ¿Cuándo puede volver a retener el tope?",
       "checkpoint": "Una pieza roja queda retenida mientras trabaja la placa; una azul necesita el tope abajo. Cuándo puede volver a subir el tope es la decisión de la práctica."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe la {{ui:plant.panel.view3d}}: una pieza roja se detiene en el tope, la placa la empuja a la cinta lateral y la siguiente espera; una azul pasa de largo hacia la salida.",
+      "body": "Observe la {{ui:plant.panel.view3d}}: una pieza roja se detiene en el tope, el empujador la empuja a la cinta lateral y la siguiente espera; una azul pasa de largo hacia la salida.",
       "checkpoint": "Push nunca pasa a TRUE con una pieza azul."
     },
     {

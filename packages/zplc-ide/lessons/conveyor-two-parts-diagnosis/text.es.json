@@ -58,7 +58,7 @@
     },
     {
       "level": 2,
-      "text": "El programa necesita dos memorias. Requested guarda la petición de marcha: Start la activa y Stop la borra. MetalLatched guarda el metal: se activa en el clasificador, cuando la pieza que está ahí es metálica, y se lee en el desviador. Decida dónde borrarla: si el metal se olvida antes de que la salida del desviador lo haya usado, la pieza pasa sin desviarse."
+      "text": "El programa necesita dos memorias. Requested guarda la solicitud de marcha: Start la activa y Stop la borra. MetalLatched guarda el metal: se activa en el clasificador, cuando la pieza que está ahí es metálica, y se lee en el desviador. Decida dónde borrarla: si el metal se olvida antes de que la salida del desviador lo haya usado, la pieza pasa sin desviarse."
     }
   ],
   "faultCases": [

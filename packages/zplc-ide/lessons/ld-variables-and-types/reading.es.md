@@ -79,7 +79,7 @@ caption: Un bit de memoria gobierna dos salidas
 - Olvidar el ciclo: una entrada cambia solo entre ciclos, así que el programa ve un valor estable durante una pasada.
 
 > [!WARNING]
-> Una salida del mapa de E/S es solo una variable del programa. El cable hasta un contactor real, y la parada que corta la energía de una máquina peligrosa, pertenecen al hardware: una parada de emergencia nunca depende del programa del PLC.
+> Una salida del mapa de E/S es solo una variable del programa. El cable hasta un contactor real, y la parada que corta la energía de una máquina peligrosa, pertenecen al hardware: un paro de emergencia nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

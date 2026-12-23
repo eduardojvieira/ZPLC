@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Una sola secuencia atiende todas las capas porque Layer elige lo único que difiere, el descenso, de un arreglo que un solo bucle FOR llenó. El escenario prueba que la pinza colocó elementos, que hay cajas en reposo sobre la tarima 0, que ninguna caja se cayó y que Green está encendido al final. Los hechos no cuentan exactamente tres capas de cuatro, y los tiempos de descenso son temporizados, no medidos.",
+      "body": "Una sola secuencia atiende todas las capas porque Layer elige lo único que difiere, el descenso, de un arreglo que un solo bucle FOR llenó. El escenario prueba que la pinza colocó piezas, que hay cajas en reposo sobre la tarima 0, que ninguna caja se cayó y que Green está encendido al final. Los hechos no cuentan exactamente tres capas de cuatro, y los tiempos de descenso son temporizados, no medidos.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

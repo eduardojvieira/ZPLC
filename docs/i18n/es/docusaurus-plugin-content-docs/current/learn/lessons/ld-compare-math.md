@@ -1,18 +1,18 @@
 ---
-title: "Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura"
+title: "Cajas de comparación y de cálculo en escalera: una alarma de tanque y una división segura"
 sidebar_label: "ld-compare-math"
 description: "La lección ld-compare-math: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura
+# Cajas de comparación y de cálculo en escalera: una alarma de tanque y una división segura
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-compare-math. Do not edit. >>> */}
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Use bloques de comparación como condiciones y bloques matemáticos como cálculos en escalera, y proteja una división para que un divisor en cero nunca llegue a ella.
+Use cajas de comparación como condiciones y cajas de función matemáticas como cálculos en escalera, y proteja una división para que un divisor en cero nunca llegue a ella.
 
 ## Datos
 
@@ -27,8 +27,8 @@ Use bloques de comparación como condiciones y bloques matemáticos como cálcul
 
 ## Objetivos
 
-- Use un bloque de comparación como condición en serie y elija entre GT y GE para un límite.
-- Calcule con bloques matemáticos que se ejecutan solo mientras su peldaño tiene energía, y asegúrese de que una división nunca se ejecute con un divisor en cero.
+- Use una caja de comparación como condición en serie y elija entre GT y GE para un límite.
+- Calcule con cajas de función matemáticas que se ejecutan solo mientras su peldaño tiene energía, y asegúrese de que una división nunca se ejecute con un divisor en cero.
 
 ## Etapas
 

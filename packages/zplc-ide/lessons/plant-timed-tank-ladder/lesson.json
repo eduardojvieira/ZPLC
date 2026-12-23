@@ -12,11 +12,11 @@
     "hardware": {
       "reason": {
         "en": "The tank, the valves and the emergency stop that the contacts and coils of this timed cycle read and drive are simulated; a learner board has no tank to fill, so the three TON blocks would time nothing.",
-        "es": "El tanque, las válvulas y la parada de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada."
+        "es": "El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.",
-        "es": "Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario."
+        "es": "Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario."
       }
     }
   },

@@ -2,11 +2,11 @@
 
 Este es un almacén automático, de los que guardan la mercancía en estantes demasiado altos para alcanzarlos a mano. Una sola máquina hace todo el trabajo, un transelevador: recorre un pasillo, toma una caja de la cinta de entrada, la deja en una celda de la estantería y, cuando alguien pide esa caja, la trae de vuelta al muelle. La estantería tiene tres columnas de dos estantes, seis celdas en total, y esta lección usa solo el primer estante de cada columna.
 
-![La escena del almacén con transelevador vista desde arriba y de lado. Una estantería de baldas está en el centro, con el mástil del transelevador delante. A la izquierda una cinta de entrada, con el emisor en su extremo, llega hasta el transelevador; a la derecha una cinta de salida termina en un contenedor, con una torre de luces al lado. Delante de la estantería están el pulsador de inicio y los tres pulsadores de petición. Cada elemento tiene una etiqueta con su nombre, su tipo y las señales conectadas.](images/machine.es.png)
+![La escena del almacén con transelevador vista desde arriba y de lado. Una estantería de baldas está en el centro, con el mástil del transelevador delante. A la izquierda una cinta de entrada, con el emisor en su extremo, llega hasta el transelevador; a la derecha una cinta de salida termina en un contenedor, con una torre de luces al lado. Delante de la estantería están el pulsador de inicio y los tres pulsadores de solicitud. Cada componente tiene una etiqueta con su nombre, su tipo y las señales conectadas.](images/machine.es.png)
 
-El almacén tiene once elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+El almacén tiene once componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Crane1`      | Transelevador        | La grúa de un almacén automático: recorre un pasillo, guarda cajas en las celdas de un estante y las retira.                          |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -45,13 +45,13 @@ El almacén tiene once elementos. Las tablas dicen qué es cada uno en una plant
 | `Req3`           | `Req3.pressed`        | Entrada del PLC · BOOL            | TRUE mientras el pulsador se mantiene presionado.                     |
 | `Green`          | `StackLight1.green`   | Salida del PLC · BOOL             | TRUE enciende la lámpara verde.                                       |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve estas variables: nunca ve una caja, solo lo que el transelevador y el sensor dicen de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve estas variables: nunca ve una caja, solo lo que el transelevador y el sensor dicen de ella.
 
 El transelevador hace dos clases de trabajo. Se desplaza: Bay elige una columna de la estantería y Level un estante, y Bay 0 con Level 0 es el muelle donde terminan las dos cintas. InPos pasa a TRUE cuando el transelevador está quieto en el lugar pedido. Y maneja cajas: la horquilla sale hacia la izquierda, hacia la cinta de entrada, o hacia la derecha, hacia la estantería y la cinta de salida. Raise eleva la horquilla unos centímetros, y así levanta una caja de los rieles de una celda o la apoya sobre ellos. La cinta de la horquilla hace rodar una caja para subirla o bajarla.
 
-El transelevador no puede desplazarse con la horquilla extendida. Si el programa pide otro Bay u otro Level con la horquilla fuera, el transelevador se queda donde está y el hecho `blocked` cuenta una vez la petición rechazada.
+El transelevador no puede desplazarse con la horquilla extendida. Si el programa pide otro Bay u otro Level con la horquilla fuera, el transelevador se queda donde está y el hecho `blocked` cuenta una vez la solicitud rechazada.
 
-Las cajas llegan solas: Source1 suelta una a los 8 s, otra a los 16 s y otra a los 24 s, tres en total, y la cinta de entrada lleva cada una hasta InEye mientras RunIn está en TRUE. Los pulsadores de petición Req1, Req2 y Req3 piden la caja de la columna 1, 2 o 3. Una pulsación dura una fracción de segundo, y el transelevador puede estar ocupado mucho más tiempo, así que una petición hecha mientras trabaja debe atenderse después.
+Las cajas llegan solas: Source1 suelta una a los 8 s, otra a los 16 s y otra a los 24 s, tres en total, y la cinta de entrada lleva cada una hasta InEye mientras RunIn está en TRUE. Los pulsadores de solicitud Req1, Req2 y Req3 piden la caja de la columna 1, 2 o 3. Una pulsación dura una fracción de segundo, y el transelevador puede estar ocupado mucho más tiempo, así que una solicitud hecha mientras trabaja debe atenderse después.
 
 El escenario pulsa Start a los {{t:200}} ms, deja que lleguen y se almacenen las tres cajas, y luego pulsa Req1 a los {{t:50000}} ms y Req3 a los {{t:50500}} ms, mientras el transelevador sigue ocupado con la primera. El diagrama es una ejecución del programa terminado: una celda está alta mientras guarda una caja en reposo, y Green se enciende cuando dos cajas han sido puestas en la cinta de salida.
 
@@ -64,7 +64,7 @@ signals:
   - { name: Cell2, edges: [31330, 90000] }
   - { name: Cell3, edges: [45640, 68680] }
   - { name: Green, edges: [78860, 90000] }
-caption: La petición de la columna 3 espera a que el transelevador atienda la columna 1, y después se vacía la columna 3
+caption: La solicitud de la columna 3 espera a que el transelevador atienda la columna 1, y después se vacía la columna 3
 ```
 
 ## Un trabajo es una cadena de pasos
@@ -101,7 +101,7 @@ caption: Un viaje por dos pulsaciones, porque la segunda llega mientras RISE est
 
 Siga la primera pulsación. `IDLE` está activo y ve `Send`, así que en el ciclo de escaneo siguiente `RISE` está activo y `Up` está en TRUE. Cuando el sensor del altillo pasa a TRUE, `RISE` termina y `Up` baja en el mismo ciclo de escaneo en que `Push` sube, porque la acción siguiente escribe todas las salidas. La segunda pulsación encuentra `RISE` activo, y allí nada mira `Send`, así que el montacargas la ignora. Un montacargas que no deba perder una pulsación necesitaría una memoria propia para ella.
 
-Este montacargas no tiene horquilla, ni estantería, ni nada entre lo que elegir. El transelevador de la práctica tiene una estantería con caja en unas celdas y sin ella en otras, y lo que su diagrama debe hacer ante una petición lo debe resolver usted a partir de lo que el transelevador puede y no puede hacer.
+Este montacargas no tiene horquilla, ni estantería, ni nada entre lo que elegir. El transelevador de la práctica tiene una estantería con caja en unas celdas y sin ella en otras, y lo que su diagrama debe hacer ante una solicitud lo debe resolver usted a partir de lo que el transelevador puede y no puede hacer.
 
 ## Errores comunes
 
@@ -126,11 +126,11 @@ options:
 ```quiz
 question: El programa pide al transelevador otro Bay mientras la horquilla está fuera. ¿Qué ocurre?
 options:
-  - { text: 'El transelevador se queda donde está y la petición se cuenta en blocked', correct: true, feedback: 'Sí. El transelevador no se desplaza con la horquilla fuera, y cada petición rechazada se cuenta una vez.' }
+  - { text: 'El transelevador se queda donde está y la solicitud se cuenta en blocked', correct: true, feedback: 'Sí. El transelevador no se desplaza con la horquilla fuera, y cada solicitud rechazada se cuenta una vez.' }
   - { text: 'El transelevador se desplaza con la horquilla fuera', feedback: 'No puede: su desplazamiento se mantiene detenido mientras la horquilla está fuera.' }
   - { text: 'El transelevador recoge la horquilla por sí solo y luego se desplaza', feedback: 'La horquilla se queda fuera mientras el programa mantiene ForkLeft o ForkRight; el transelevador nunca la recoge para desplazarse.' }
 ```
 
 ## Qué hará en la práctica
 
-El diagrama inicial ya almacena cada caja que llega a la cinta de entrada: la lleva a la primera celda libre, y lleva la cuenta de qué celdas guardan una caja y qué peticiones esperan. No tiene forma de traer una caja de vuelta, así que una pulsación de un pulsador de petición no hace nada. Usted hará que el transelevador atienda una petición: sacar la caja de la celda pedida, llevarla al muelle y ponerla en la cinta de salida. La lámpara debe estar verde a los {{t:90000}} ms. Después pulse {{ui:learn.check}}.
+El diagrama inicial ya almacena cada caja que llega a la cinta de entrada: la lleva a la primera celda libre, y lleva la cuenta de qué celdas guardan una caja y qué solicitudes esperan. No tiene forma de traer una caja de vuelta, así que una pulsación de un pulsador de solicitud no hace nada. Usted hará que el transelevador atienda una solicitud: sacar la caja de la celda pedida, llevarla al muelle y ponerla en la cinta de salida. La lámpara debe estar verde a los {{t:90000}} ms. Después pulse {{ui:learn.check}}.

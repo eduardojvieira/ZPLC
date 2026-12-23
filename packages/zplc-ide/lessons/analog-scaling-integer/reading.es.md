@@ -1,14 +1,14 @@
 ## De una señal a un número
 
-Un sensor de nivel, un termómetro o un transmisor de presión no le dan al programa litros, grados ni bares. Dan una señal eléctrica, una corriente o una tensión, y la entrada analógica del controlador convierte esa señal en un número entero de **cuentas en bruto**: por ejemplo 0 para la señal más baja y 4000 para la más alta. El programa ve solo las cuentas.
+Un sensor de nivel, un termómetro o un transmisor de presión no le dan al programa litros, grados ni bares. Dan una señal eléctrica, una corriente o una tensión, y la entrada analógica del controlador convierte esa señal en un número entero de **cuentas crudas**: por ejemplo 0 para la señal más baja y 4000 para la más alta. El programa ve solo las cuentas.
 
-El **escalado** convierte las cuentas en bruto en **unidades de ingeniería**, las unidades que lee una persona y en las que se escribe un límite. Cuando los dos rangos empiezan en cero, el valor es la misma fracción de las unidades que la cuenta en bruto es de las cuentas.
+El **escalado** convierte las cuentas crudas en **unidades de ingeniería**, las unidades que lee una persona y en las que se escribe un límite. Cuando los dos rangos empiezan en cero, el valor es la misma fracción de las unidades que la cuenta cruda es de las cuentas.
 
-| Cuentas en bruto | Fracción del rango | Porcentaje |
-| ---------------- | ------------------ | ---------- |
-| 0                | nada               | 0          |
-| 1000             | un cuarto          | 25         |
-| 4000             | todo               | 100        |
+| Cuentas crudas | Fracción del rango | Porcentaje |
+| -------------- | ------------------ | ---------- |
+| 0              | nada               | 0          |
+| 1000           | un cuarto          | 25         |
+| 4000           | todo               | 100        |
 
 Cuando las unidades empiezan en otro valor, por ejemplo un termómetro de −50 a 250 °C, reste primero el extremo bajo de las cuentas, escale por el ancho de cada rango y sume al final el extremo bajo de las unidades.
 
@@ -28,7 +28,7 @@ La primera forma divide dos veces y descarta dos restos; la segunda suma primero
 
 **El redondeo.** Una división corta, no redondea: `(7 + 8) / 2` da 7, no 7,5. Para valores que nunca son negativos, sume la mitad del divisor antes de dividir para redondear al más cercano: `(7 + 8 + 1) / 2` da 8.
 
-**El rango de un valor intermedio.** El número más grande de un cálculo puede ser un valor que forma en el camino, no la cuenta en bruto ni el resultado. Una cuenta de 4000 por un ancho de 250 es 1000000, muy por encima de 32767, el mayor INT. Elija el tipo para el valor más grande que forma el cálculo: declare las variables DINT y cabe.
+**El rango de un valor intermedio.** El número más grande de un cálculo puede ser un valor que forma en el camino, no la cuenta cruda ni el resultado. Una cuenta de 4000 por un ancho de 250 es 1000000, muy por encima de 32767, el mayor INT. Elija el tipo para el valor más grande que forma el cálculo: declare las variables DINT y cabe.
 
 ## Ejemplo resuelto
 
@@ -67,14 +67,14 @@ marks:
 caption: El horno calienta y se enfría; cada lámpara es una comparación del promedio en décimas de grado
 ```
 
-La práctica escala una cuenta en bruto, no un promedio. Cómo conserva su línea el resto que necesita queda para usted.
+La práctica escala una cuenta cruda, no un promedio. Cómo conserva su línea el resto que necesita queda para usted.
 
 ## Errores comunes
 
 - Dividir cada parte antes de sumar las partes. `7 / 2 + 9 / 2` es 7, no 8: cada división descarta su propio resto.
 - Esperar que la división redondee. `/` corta el resto; sume antes la mitad del divisor cuando necesite el valor más cercano.
-- Elegir el tipo según la cuenta en bruto. Un INT guarda 4000, pero un producto de 4000 por 250 llega a 1000000, que no cabe en 16 bits.
-- Comparar cuentas en bruto con un límite en unidades. 200 cuentas no son 200 revoluciones por minuto; primero escale, después compare.
+- Elegir el tipo según la cuenta cruda. Un INT guarda 4000, pero un producto de 4000 por 250 llega a 1000000, que no cabe en 16 bits.
+- Comparar cuentas crudas con un límite en unidades. 200 cuentas no son 200 revoluciones por minuto; primero escale, después compare.
 - Confiar en un valor fuera del rango. Un cable cortado o un cortocircuito dan cuentas por debajo de 0 o por encima del tope; mantenga el resultado dentro de su rango con LIMIT, o señale una falla.
 - Dividir por un ancho que puede valer cero. Cuando el rango de las cuentas viene de un ajuste, pruébelo antes: una división por cero detiene el programa.
 
@@ -98,4 +98,4 @@ options:
 
 ## Qué hará en la práctica
 
-El escenario solo da entradas BOOL, así que el proyecto inicial fabrica su propia cuenta en bruto: Raw crece 100 en cada ciclo mientras Enable está en TRUE, hasta 1000, y vuelve a 0 cuando Enable está en FALSE. Después escala Raw a Percent, de 0 a 100, pero Percent queda en 0 hasta el tope de la escala. Usted hará que Percent sea el porcentaje correcto, para que Warn pase a ON al 50 por ciento y Alarm al 80 por ciento. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.
+El escenario solo da entradas BOOL, así que el proyecto inicial fabrica su propia cuenta cruda: Raw crece 100 en cada ciclo mientras Enable está en TRUE, hasta 1000, y vuelve a 0 cuando Enable está en FALSE. Después escala Raw a Percent, de 0 a 100, pero Percent queda en 0 hasta el tope de la escala. Usted hará que Percent sea el porcentaje correcto, para que Warn pase a ON al 50 por ciento y Alarm al 80 por ciento. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.

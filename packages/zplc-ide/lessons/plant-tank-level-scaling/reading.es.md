@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
-![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento       | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente     | Tipo               | Qué es en una planta real                                                                                                       |
 | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`        | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `SetPoint`     | Potenciómetro      | Una perilla del panel del operador que fija un valor, como una velocidad o una consigna.                                        |
@@ -86,7 +86,7 @@ Este horno no tiene una segunda válvula que escalar desde una perilla del opera
 - Comprobar solo un lado de la banda de tolerancia o usar un margen fijo en metros en lugar del 5 por ciento de la consigna.
 
 > [!NOTE]
-> Un controlador proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna para que el pequeño error restante mantenga la entrada abierta lo suficiente para igualar la salida. La lección siguiente añade los términos integral y derivativo (`PID_Compact`) para eliminar ese desvío permanente.
+> Un controlador proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna para que el pequeño error restante mantenga la entrada abierta lo suficiente para igualar la salida. La lección siguiente agrega los términos integral y derivativo (`PID_Compact`) para eliminar ese desvío permanente.
 
 ## Compruébelo usted
 

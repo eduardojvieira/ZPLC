@@ -113,7 +113,7 @@ Lea cada fila con la regla de la ficha. Antes de los 0,5 s y después de los 4,5
 - Poner los peldaños de salida antes de los de transición. En una ejecución con ellos primero, `Soap` pasó a ON a los 0,51 s en lugar de a los 0,5 s, y `Rinse` a los 2,52 s en lugar de a los 2,51 s: las salidas mostraron los pasos del ciclo de escaneo anterior. Póngalos después.
 
 > [!WARNING]
-> Una secuencia no es una función de seguridad. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. Una máquina real también necesita una forma de detener y reiniciar la secuencia con seguridad.
+> Una secuencia no es una función de seguridad. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. Una máquina real también necesita una forma de detener y reiniciar la secuencia con seguridad.
 
 ## Compruebe lo aprendido
 

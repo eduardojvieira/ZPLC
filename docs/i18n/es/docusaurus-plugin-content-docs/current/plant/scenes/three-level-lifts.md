@@ -1,7 +1,7 @@
 ---
 title: 'Elevadores de tres niveles'
 sidebar_label: 'Elevadores de tres niveles'
-description: 'La escena three-level-lifts: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena three-level-lifts: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Lleve cinco cajas del nivel 1 al nivel 3 con dos elevadores y las cintas entre e
 
 Coordinar dos elevadores que se entregan una caja y un paro de emergencia que detiene todos los movimientos.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 1 |
@@ -86,7 +86,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/three-level-lifts <<< */}
 

@@ -64,7 +64,7 @@ El motor de la práctica no debe comportarse como este extractor cuando se pulsa
 - Esperar que una autorretención sobreviva a un reinicio. Las variables empiezan con sus valores iniciales cuando el PLC pierde la energía o se reinicia, así que la salida vuelve a OFF. Normalmente es lo que se quiere: una máquina no debe arrancar sola después de un corte de energía.
 
 > [!WARNING]
-> Detener con un programa no es lo mismo que detener con seguridad. Una parada de emergencia se cablea en hardware y corta la energía al motor incluso cuando el PLC está detenido o ha fallado. Nunca depende de la autorretención ni de ninguna otra parte del programa.
+> Detener con un programa no es lo mismo que detener con seguridad. Un paro de emergencia se cablea en hardware y corta la energía al motor incluso cuando el PLC está detenido o ha fallado. Nunca depende de la autorretención ni de ninguna otra parte del programa.
 
 ## Compruébelo usted
 

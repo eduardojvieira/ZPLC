@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia y un sensor bloqueado."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, paro de emergencia y un sensor bloqueado."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:310}} y {{t:360}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y después de la parada de emergencia a los {{t:320}} ms la cinta sigue apagada a los {{t:360}} ms hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms activa la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor está bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
+      "body": "Compare {{t:270}}, {{t:310}} y {{t:360}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y después del paro de emergencia a los {{t:320}} ms la cinta sigue apagada a los {{t:360}} ms hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms activa la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor está bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
       "checkpoint": "A los {{t:490}} ms Fault está encendida y la cinta apagada aunque se pulsó Reset; a los {{t:550}} ms Fault está apagada y la cinta sigue apagada."
     },
     {

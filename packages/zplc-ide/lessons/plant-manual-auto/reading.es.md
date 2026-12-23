@@ -2,11 +2,11 @@
 
 Esta estación une dos piezas en una sola: una tapa llega por la cinta izquierda, una base llega por la cinta central, y un manipulador de dos ejes levanta la tapa con una ventosa y la coloca sobre la base. Una vez colocada la tapa, el tope retráctil de la cinta de bases se abre y el ensamblaje terminado sale por la cinta de salida hacia el retirador.
 
-![La escena del ensamblador de dos ejes vista de frente. Tres cintas transportadoras están en línea de izquierda a derecha: LidBelt con LidEmitter, LidBlade y LidEye a la izquierda; BaseBelt con BaseEmitter, BaseBlade y BaseEye en el centro; y ExitBelt terminando en Remover1 a la derecha. Un bastidor manipulador de dos ejes, Pick1, une LidBelt y BaseBelt. StartButton está detrás de LidBelt y StackLight1 está junto a ExitBelt. Cada elemento tiene una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
+![La escena del ensamblador de dos ejes vista de frente. Tres cintas transportadoras están en línea de izquierda a derecha: LidBelt con LidEmitter, LidBlade y LidEye a la izquierda; BaseBelt con BaseEmitter, BaseBlade y BaseEye en el centro; y ExitBelt terminando en Remover1 a la derecha. Un bastidor manipulador de dos ejes, Pick1, une LidBelt y BaseBelt. StartButton está detrás de LidBelt y StackLight1 está junto a ExitBelt. Cada componente tiene una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
 
-La imagen y las tablas muestran trece de sus elementos. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La imagen y las tablas muestran trece de sus componentes. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                    | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                    | Qué es en una planta real                                                                                                             |
 | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `LidBelt`     | Cinta transportadora    | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `BaseBelt`    | Cinta transportadora    | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -124,4 +124,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial ya ejecuta el ciclo de ensamblaje automático, y no tiene modo. Usted añadirá uno. La máquina arranca en manual, y cada pulsación del pulsador de modo cambia entre manual y automático. En manual, los pulsadores de avance mueven el brazo y Start no hace nada; en automático, el ciclo corre y los pulsadores de avance no hacen nada. El escenario pulsa el pulsador de modo a los {{t:13200}} ms, arranca el ciclo a los {{t:13800}} ms, mantiene un pulsador de avance en mitad del ciclo y vuelve a pulsar el pulsador de modo a los {{t:54000}} ms. Luego pulse {{ui:learn.check}}.
+El proyecto inicial ya ejecuta el ciclo de ensamblaje automático, y no tiene modo. Usted agregará uno. La máquina arranca en manual, y cada pulsación del pulsador de modo cambia entre manual y automático. En manual, los pulsadores de avance mueven el brazo y Start no hace nada; en automático, el ciclo corre y los pulsadores de avance no hacen nada. El escenario pulsa el pulsador de modo a los {{t:13200}} ms, arranca el ciclo a los {{t:13800}} ms, mantiene un pulsador de avance en mitad del ciclo y vuelve a pulsar el pulsador de modo a los {{t:54000}} ms. Luego pulse {{ui:learn.check}}.

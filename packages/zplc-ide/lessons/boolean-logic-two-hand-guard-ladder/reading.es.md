@@ -1,8 +1,8 @@
 ## Por qué una prensa necesita dos manos
 
-Una prensa metálica puede aplastar una mano. Una protección clásica es el **mando a dos manos**: la prensa se mueve solo mientras el operador mantiene dos pulsadores, uno en cada mano, colocados tan separados que ninguna mano puede quedar bajo la herramienta. Una **protección** (guarda) añade una segunda defensa: si la tapa está abierta, la prensa no debe moverse en absoluto.
+Una prensa metálica puede aplastar una mano. Una protección clásica es el **mando a dos manos**: la prensa se mueve solo mientras el operador mantiene dos pulsadores, uno en cada mano, colocados tan separados que ninguna mano puede quedar bajo la herramienta. Una **protección** (guarda) agrega una segunda defensa: si la tapa está abierta, la prensa no debe moverse en absoluto.
 
-Las reglas de esa máquina son simples de decir: "ambos pulsadores pulsados, **y** la protección cerrada". También son un lugar perfecto para practicar los tres bloques de la lógica booleana: AND, NOT y OR exclusivo. Usted ya conoció AND y OR como serie y paralelo. Esta página añade los otros dos y muestra cómo se combinan.
+Las reglas de esa máquina son simples de decir: "ambos pulsadores pulsados, **y** la protección cerrada". También son un lugar perfecto para practicar los tres bloques de la lógica booleana: AND, NOT y OR exclusivo. Usted ya conoció AND y OR como serie y paralelo. Esta página agrega los otros dos y muestra cómo se combinan.
 
 ## AND: todas las condiciones juntas
 

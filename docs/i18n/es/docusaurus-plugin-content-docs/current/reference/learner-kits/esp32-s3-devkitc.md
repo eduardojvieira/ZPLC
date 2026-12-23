@@ -43,7 +43,7 @@ Alimentación: 3V3 en 3V3 · J1-1, GND en GND · J1-22, la tierra de un potenci�
 | Una placa del estudiante: una Raspberry Pi Pico o Pico H, o una ESP32-S3-DevKitC-1 N8R8 | 1 | La Pico W y la Pico 2 W no son compatibles: su LED integrado está en el chip inalámbrico. |
 | Cable USB de datos que encaje en el conector de la placa | 1 | Un cable solo de carga no transmite datos, y ZPLC no puede comunicarse con la placa a través de él. |
 | Protoboard de 830 puntos | 1 | La DevKitC-1 es ancha: dos medias protoboards una junto a otra dejan una fila libre a cada lado. |
-| LED de 5 mm: rojos, verdes y amarillos | 6 | No azules ni blancos: necesitan unos 3 V y encienden poco con 3.3 V. |
+| LED de 5 mm: rojos, verdes y amarillos | 6 | No azules ni blancos: necesitan unos 3 V y encienden poco con 3,3 V. |
 | Resistencias de 330 Ω, una en serie con cada LED | 6 |   |
 | Pulsadores táctiles de 6×6 mm | 4 |   |
 | Resistencias de 10 kΩ | 2 | Piezas de repuesto para experimentar; ninguna lección las necesita. |
@@ -78,11 +78,11 @@ Cada versión publicada tiene una imagen precompilada para esta placa, `zplc-run
 | [Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo](./esp32-s3-devkitc/edge-counter-pulses-ladder.md) | `edge-counter-pulses-ladder` |
 | [Tipos, aritmética y comparación: un total y tres rangos](./esp32-s3-devkitc/types-arithmetic-comparison.md) | `types-arithmetic-comparison` |
 | [Una secuencia en diagrama funcional secuencial: llenar y luego mezclar](./esp32-s3-devkitc/sfc-fill-mix-sequence.md) | `sfc-fill-mix-sequence` |
-| [Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](./esp32-s3-devkitc/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` |
+| [Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](./esp32-s3-devkitc/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` |
 | [Diagrama de bloques de función: un mando a dos manos con protección](./esp32-s3-devkitc/boolean-logic-two-hand-guard-fbd.md) | `boolean-logic-two-hand-guard-fbd` |
 | [Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión](./esp32-s3-devkitc/timers-on-delay-off-delay-fbd.md) | `timers-on-delay-off-delay-fbd` |
 | [Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión](./esp32-s3-devkitc/timers-on-delay-off-delay-il.md) | `timers-on-delay-off-delay-il` |
-| [Escalado analógico: de cuentas en bruto a un porcentaje](./esp32-s3-devkitc/analog-scaling-integer.md) | `analog-scaling-integer` |
+| [Escalado analógico: de cuentas crudas a un porcentaje](./esp32-s3-devkitc/analog-scaling-integer.md) | `analog-scaling-integer` |
 | [Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque](./esp32-s3-devkitc/function-block-valves-fbd.md) | `function-block-valves-fbd` |
 | [Oscilador TON y realimentación de salida](./esp32-s3-devkitc/blinky-ladder-timer-feedback.md) | `blinky-ladder-timer-feedback` |
 | [Escriba un parpadeador en texto estructurado](./esp32-s3-devkitc/blink-structured-text.md) | `blink-structured-text` |

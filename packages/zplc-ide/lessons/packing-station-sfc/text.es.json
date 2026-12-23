@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Proyecto final: una estación de empaque como diagrama",
-  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, una parada de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
+  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, un paro de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de una función de seguridad, tiempos de sensores ni ningún comportamiento de máquinas reales.",
   "objectives": [
     "Convierta cinco requisitos escritos en un diagrama de pasos, transiciones y acciones, y decida qué comportamiento es un paso y cuál es una transición.",
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} y {{t:400}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y la parada de emergencia de los {{t:320}} ms detiene la cinta a los {{t:330}} ms, donde se queda hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor siga bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
+      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} y {{t:400}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y el paro de emergencia de los {{t:320}} ms detiene la cinta a los {{t:330}} ms, donde se queda hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor siga bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
       "checkpoint": "A los {{t:490}} ms Fault está encendida y la cinta apagada aunque se pulsó Reset; a los {{t:550}} ms Fault está apagada y la cinta sigue apagada."
     },
     {

@@ -4,14 +4,14 @@
   "summary": "Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Cuente elementos con un contador de valor preestablecido.",
+    "Cuente piezas con un contador de valor preestablecido.",
     "Use un contador para dejar de cargar y otro para saber que el lote terminó."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/CountedQueue.st, cuente las cajas en EyeIn con un CTU de preset 3 y las cajas en EyeOut con un segundo CTU de preset 3.",
+      "body": "En src/CountedQueue.st, cuente las cajas en EyeIn con un CTU con valor preestablecido 3 y las cajas en EyeOut con un segundo CTU con valor preestablecido 3.",
       "checkpoint": "Cargue una caja a la vez, deje de cargar en la tercera y encienda Done cuando el segundo contador llegue a 3."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Declare dos instancias CTU y llame a cada una con CU conectado a su sensor, R := FALSE y PV := 3; la salida Q se enciende cuando la cuenta llega al preset."
+      "text": "Declare dos instancias CTU y llame a cada una con CU conectado a su sensor, R := FALSE y PV := 3; la salida Q se enciende cuando la cuenta llega al valor preestablecido."
     },
     {
       "level": 2,

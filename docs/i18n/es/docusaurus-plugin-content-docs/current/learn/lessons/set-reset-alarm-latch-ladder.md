@@ -1,12 +1,12 @@
 ---
-title: "Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños"
+title: "Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños"
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "La lección set-reset-alarm-latch-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños
+# Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-ladder. Do not edit. >>> */}
 

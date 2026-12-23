@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "El tanque no tiene una salida pasiva: su nivel solo baja cuando se abre la válvula de descarga. En src/TankLevel.st el nivel y la consigna ya están escalados a metros. Añada la llamada a PID_Compact para que la entrada (FillCmd, de 0 a 100 por ciento) mantenga el nivel en la consigna, pase el potenciómetro de vaciado a la válvula de descarga, muestre el nivel en el visualizador y encienda el verde mientras el nivel esté dentro del 5 por ciento de la consigna. Elija usted KP, KI y KD.",
+      "body": "El tanque no tiene una salida pasiva: su nivel solo baja cuando se abre la válvula de descarga. En src/TankLevel.st el nivel y la consigna ya están escalados a metros. Añada la llamada a PID_Compact para que la entrada (FillCmd, de 0 a 100 por ciento) mantenga el nivel en la consigna, pase el potenciómetro de vaciado a la válvula de descarga, muestre el nivel en el indicador numérico y encienda el verde mientras el nivel esté dentro del 5 por ciento de la consigna. Elija usted KP, KI y KD.",
       "checkpoint": "FillCmd viene de un lazo PID que mantiene el nivel dentro de la banda alrededor de la consigna, también después de que se abra el vaciado."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El código inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío. Empiece con KP := 100.0, KI := 0.0 y KD := 0.0 y observe el nivel después de que se abra el vaciado: la entrada solo crece con el error, así que el nivel se estabiliza por debajo de la banda. Suba KP hasta que se mantenga. Luego pruebe un KI pequeño para quitar el último desvío: el tanque integra el caudal, así que un término integral hace que el nivel se pase de la consigna salvo que un término derivativo lo amortigüe.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío. Empiece con KP := 100.0, KI := 0.0 y KD := 0.0 y observe el nivel después de que se abra el vaciado: la entrada solo crece con el error, así que el nivel se estabiliza por debajo de la banda. Suba KP hasta que se mantenga. Luego pruebe un KI pequeño para quitar el último desvío: el tanque integra el caudal, así que un término integral hace que el nivel se pase de la consigna salvo que un término derivativo lo amortigüe.",
       "checkpoint": "Un ajuste queda guardado en src/TankLevel.st y usted puede decir qué hizo cada ganancia al cambiarla."
     },
     {
@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Compare dos ajustes en el visualizador: solo KP, y KP con un KI pequeño y sin KD. El segundo sube por encima de la consigna y vuelve despacio, y su nivel puede salir de la banda. Con KD el sobreimpulso se amortigua.",
+      "body": "Compare dos ajustes en el indicador numérico: solo KP, y KP con un KI pequeño y sin KD. El segundo sube por encima de la consigna y vuelve despacio, y su nivel puede salir de la banda. Con KD el sobreimpulso se amortigua.",
       "checkpoint": "Puede nombrar el ajuste que se pasa de la consigna y el término que lo amortigua."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Llame a Pid en cada ciclo de escaneo con la consigna, el nivel y los límites de la entrada, 0 y 100, y copie su salida a FillCmd. Luego ajuste una ganancia a la vez. Con KP en 100.0 el nivel queda por debajo de la banda al abrirse el vaciado, y con 400.0 ya se mantiene. Un KI pequeño quita lo que falta, y KD evita que se pase. DT es el tiempo de un ciclo, en segundos."
     }
   ],
-  "faultCases": ["El código inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío."]
+  "faultCases": ["El proyecto inicial nunca llama al lazo: FillCmd se queda en 0 por ciento y el tanque permanece vacío."]
 }

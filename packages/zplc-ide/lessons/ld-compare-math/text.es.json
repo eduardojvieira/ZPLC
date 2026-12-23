@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "title": "Bloques de comparación y de cálculo en escalera: una alarma de tanque y una división segura",
-  "summary": "Use bloques de comparación como condiciones y bloques matemáticos como cálculos en escalera, y proteja una división para que un divisor en cero nunca llegue a ella.",
+  "title": "Cajas de comparación y de cálculo en escalera: una alarma de tanque y una división segura",
+  "summary": "Use cajas de comparación como condiciones y cajas de función matemáticas como cálculos en escalera, y proteja una división para que un divisor en cero nunca llegue a ella.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo mide un sensor de nivel real, cómo se cablea ni con qué rapidez se llena un tanque real.",
   "objectives": [
-    "Use un bloque de comparación como condición en serie y elija entre GT y GE para un límite.",
-    "Calcule con bloques matemáticos que se ejecutan solo mientras su peldaño tiene energía, y asegúrese de que una división nunca se ejecute con un divisor en cero."
+    "Use una caja de comparación como condición en serie y elija entre GT y GE para un límite.",
+    "Calcule con cajas de función matemáticas que se ejecutan solo mientras su peldaño tiene energía, y asegúrese de que una división nunca se ejecute con un divisor en cero."
   ],
   "stages": [
     {
@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Abra la pestaña {{ui:panel.watch}} y compare los {{t:80}}, {{t:90}} y {{t:110}} ms. Fill se suelta a los {{t:90}} ms y, aun así, HighAlarm sigue en ON: el bloque ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:110}} ms, que es el 62 por ciento, y la alarma cae.",
+      "body": "Abra la pestaña {{ui:panel.watch}} y compare los {{t:80}}, {{t:90}} y {{t:110}} ms. Fill se suelta a los {{t:90}} ms y, aun así, HighAlarm sigue en ON: la caja ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:110}} ms, que es el 62 por ciento, y la alarma cae.",
       "checkpoint": "HighAlarm sube una vez a los {{t:80}} ms y cae una vez a los {{t:110}} ms; Configured permanece en ON desde los {{t:10}} ms, aunque Setup se soltó a los {{t:20}} ms."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
       "body": "Capacity vale 0 hasta que se pulsa Setup. ¿Qué haría una división entre Capacity en el primer ciclo, y qué hay en su peldaño que impide que se ejecute entonces? ¿Qué cambiaría si usara GT en lugar de GE para la alarma?",
-      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Un bloque sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla en el primer ciclo, cuando Capacity todavía vale 0. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:80}} ms."
+      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Una caja sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla en el primer ciclo, cuando Capacity todavía vale 0. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:80}} ms."
     }
   ],
   "hints": [
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Un bloque se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
+      "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Una caja se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
     }
   ],
   "faultCases": ["HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms."]

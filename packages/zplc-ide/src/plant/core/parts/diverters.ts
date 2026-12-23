@@ -218,7 +218,7 @@ export const diverterParts: readonly RuntimePartDefinition[] = [
         'The default length 0.8 m at 35 degrees reaches only 0.46 m across, so a scene that needs a side belt sets a longer arm. ' +
         'Signals: divert, diverted, home (within 0.5 degrees of an end). Fault: stuck freezes the arm.',
       es:
-        'Una placa articulada en la posición de la pieza que reposa a lo largo de su propio +x (home). Mientras divert es TRUE gira ' +
+        'Una placa articulada en la posición del componente que reposa a lo largo de su propio +x (home). Mientras divert es TRUE gira ' +
         'hacia su propio +z (derecha) angleDeg a degPerS, con una rampa corta, y vuelve en caso contrario; una caja que viaja a lo ' +
         'largo de +x se desvía hacia la derecha. Ajustes: lengthM, heightM, angleDeg (15 a 35: un brazo más inclinado detiene las cajas ' +
         'contra él), degPerS. ' +

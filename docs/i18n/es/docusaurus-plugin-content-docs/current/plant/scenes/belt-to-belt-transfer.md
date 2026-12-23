@@ -1,7 +1,7 @@
 ---
 title: 'Transferencia entre cintas'
 sidebar_label: 'Transferencia entre cintas'
-description: 'La escena belt-to-belt-transfer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena belt-to-belt-transfer: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Tome cajas de una cinta con un manipulador de dos ejes y déjelas en otra cinta.
 
 Pasar una pieza de una máquina a otra y esperar a que quede en reposo antes de seguir.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 2 |
 | Emisor de piezas | 1 |
@@ -84,7 +84,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/belt-to-belt-transfer <<< */}
 

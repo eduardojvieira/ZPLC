@@ -2,11 +2,11 @@
 
 Esta es una línea que sube cajas por tres niveles. El emisor pone una caja en la cinta de entrada, abajo, el elevador A la sube al segundo nivel, una cinta de transferencia la lleva al otro lado, el elevador B la sube al tercer nivel, y la cinta de salida la lleva a un contenedor. En el escenario de esta lección el emisor suelta cinco cajas, una cada 10 s desde el segundo 10. El pulsador de inicio y el paro de emergencia están en el extremo izquierdo de la línea. La torre de luces tiene dos lámparas que su programa acciona: verde cuando las cinco cajas llegaron arriba, roja cuando la línea está detenida.
 
-![La escena de los elevadores de tres niveles vista de frente, con etiquetas. De izquierda a derecha: la cinta de entrada con el emisor, el pulsador de inicio y el paro de emergencia en su extremo izquierdo, el elevador A con una torre de luces al lado, una cinta de transferencia, el elevador B, y la cinta de salida sobre una estructura alta que termina en un contenedor. Cada etiqueta da el nombre y el tipo de un elemento y la variable de su programa conectada a sus señales, con una flecha para una entrada o una salida.](images/machine.es.png)
+![La escena de los elevadores de tres niveles vista de frente, con etiquetas. De izquierda a derecha: la cinta de entrada con el emisor, el pulsador de inicio y el paro de emergencia en su extremo izquierdo, el elevador A con una torre de luces al lado, una cinta de transferencia, el elevador B, y la cinta de salida sobre una estructura alta que termina en un contenedor. Cada etiqueta da el nombre y el tipo de un componente y la variable de su programa conectada a sus señales, con una flecha para una entrada o una salida.](images/machine.es.png)
 
-La línea tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La línea tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -47,7 +47,7 @@ La línea tiene trece elementos. Las tablas dicen qué es cada uno en una planta
 | `Green`          | `StackLight1.green`   | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                                                                                              |
 | `Red`            | `StackLight1.red`     | Salida del PLC · BOOL  | TRUE enciende la lámpara roja.                                                                                               |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El emisor y el contenedor no están conectados al PLC: la escena los deja funcionar solos. El escenario, no su programa, pulsa y suelta el paro de emergencia.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. El emisor y el contenedor no están conectados al PLC: la escena los deja funcionar solos. El escenario, no su programa, pulsa y suelta el paro de emergencia.
 
 ## Un paro no termina al soltar el pulsador
 
@@ -55,7 +55,7 @@ Un pulsador de paro de emergencia queda hundido hasta que alguien lo gira para l
 
 Soltar el pulsador solo dice que la causa del paro ya no está. No dice que alguien quiera que la línea funcione otra vez, y una línea que se mueve sola cuando se gira el pulsador es peligrosa para la persona que sigue trabajando en ella. Por eso, tras un paro la línea espera una pulsación deliberada de `Start`, y la lámpara roja sigue encendida hasta entonces.
 
-Eso exige una **memoria** del paro: una variable BOOL del programa, no conectada a ningún elemento. `EStopOk` vuelve a TRUE al soltar, así que no puede ser esa memoria; algo que el programa guarde debe decir "la línea estuvo detenida" después de soltar el pulsador.
+Eso exige una **memoria** del paro: una variable BOOL del programa, no conectada a ningún componente. `EStopOk` vuelve a TRUE al soltar, así que no puede ser esa memoria; algo que el programa guarde debe decir "la línea estuvo detenida" después de soltar el pulsador.
 
 ```timing
 span: 20000

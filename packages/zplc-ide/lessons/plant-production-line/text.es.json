@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "La aserción EVENTUALLY prueba que ambas máquinas hicieron un producto y que ambos depósitos recibieron uno; la aserción ALWAYS prueba que ningún Start fue un disparo en falso y que nada cayó.",
+      "body": "La aserción EVENTUALLY prueba que ambas máquinas hicieron un producto y que ambos contenedores recibieron uno; la aserción ALWAYS prueba que ningún Start fue un disparo en falso y que nada cayó.",
       "checkpoint": "La calificación no puede contar los productos: lee Green, que el programa enciende con su propio conteo, así que lea produced: en los hechos para el número real."
     }
   ],

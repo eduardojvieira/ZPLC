@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El atasco necesita una memoria propia, Faulted, como la que ya tiene la petición de marcha. Un atasco activa Faulted y borra la petición; Reset la borra solo cuando el atasco ya no está. Luego pregunte por cada salida: ¿puede funcionar la cinta con la memoria activa, y puede apagarse la lámpara antes del reset? Escriba las instrucciones de la memoria antes de las dos salidas, para que usen el valor de este ciclo."
+      "text": "El atasco necesita una memoria propia, Faulted, como la que ya tiene la solicitud de marcha. Un atasco activa Faulted y borra la solicitud; Reset la borra solo cuando el atasco ya no está. Luego pregunte por cada salida: ¿puede funcionar la cinta con la memoria activa, y puede apagarse la lámpara antes del reset? Escriba las instrucciones de la memoria antes de las dos salidas, para que usen el valor de este ciclo."
     }
   ],
   "faultCases": [

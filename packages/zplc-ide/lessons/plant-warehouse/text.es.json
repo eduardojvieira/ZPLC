@@ -1,29 +1,29 @@
 {
   "schemaVersion": 1,
   "title": "Almacenar y recuperar",
-  "summary": "Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de petición.",
+  "summary": "Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de solicitud.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.",
-    "Lleve una tabla de celdas ocupadas y las peticiones que esperan, y elija el trabajo siguiente a partir de ellas."
+    "Lleve una tabla de celdas ocupadas y las solicitudes que esperan, y elija el trabajo siguiente a partir de ellas."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Warehouse.sfc.json el transelevador ya almacena cada caja que llega a la cinta de entrada, pero una pulsación de un pulsador de petición no hace nada. Haga que el transelevador atienda una petición: saque la caja de la celda pedida, llévela al muelle y póngala en la cinta de salida.",
-      "checkpoint": "Puede decir qué hace que el transelevador almacene una caja, qué hace que recupere una, y qué hace con una petición pulsada mientras está ocupado."
+      "body": "En src/Warehouse.sfc.json el transelevador ya almacena cada caja que llega a la cinta de entrada, pero una pulsación de un pulsador de solicitud no hace nada. Haga que el transelevador atienda una solicitud: saque la caja de la celda pedida, llévela al muelle y póngala en la cinta de salida.",
+      "checkpoint": "Puede decir qué hace que el transelevador almacene una caja, qué hace que recupere una, y qué hace con una solicitud pulsada mientras está ocupado."
     },
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, siga una caja desde la cinta de entrada hasta su celda, y desde su celda hasta la cinta de salida cuando se pulsa su pulsador de petición. En cada extremo del recorrido, prediga dónde está el transelevador y qué hace su horquilla.",
+      "body": "Antes de ejecutar, siga una caja desde la cinta de entrada hasta su celda, y desde su celda hasta la cinta de salida cuando se pulsa su pulsador de solicitud. En cada extremo del recorrido, prediga dónde está el transelevador y qué hace su horquilla.",
       "checkpoint": "El transelevador permanece quieto mientras su horquilla está fuera, y Green se enciende cuando dos cajas han sido puestas en la cinta de salida."
     },
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Escriba el comportamiento que falta, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial almacena cajas, pero una petición nunca se atiende: la caja se queda en su celda, ninguna caja llega al contenedor de salida y Green nunca se enciende. Cuando una petición espera por una celda con caja, el transelevador debe traer esa caja y ponerla en la cinta de salida.",
+      "body": "Escriba el comportamiento que falta, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial almacena cajas, pero una solicitud nunca se atiende: la caja se queda en su celda, ninguna caja llega al contenedor de salida y Green nunca se enciende. Cuando una solicitud espera por una celda con caja, el transelevador debe traer esa caja y ponerla en la cinta de salida.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Observe cómo la cadena de almacenar elige la celda a la que va, y qué recuerda el transelevador de las celdas y de las peticiones. Recuperar necesita la misma clase de elección, entre las celdas que guardan una caja y las peticiones que esperan."
+      "text": "Observe cómo la cadena de almacenar elige la celda a la que va, y qué recuerda el transelevador de las celdas y de las solicitudes. Recuperar necesita la misma clase de elección, entre las celdas que guardan una caja y las solicitudes que esperan."
     },
     {
       "level": 2,
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El proyecto inicial almacena cajas, pero una petición nunca se atiende: la caja se queda en su celda, ninguna caja llega al contenedor de salida y Green nunca se enciende."
+    "El proyecto inicial almacena cajas, pero una solicitud nunca se atiende: la caja se queda en su celda, ninguna caja llega al contenedor de salida y Green nunca se enciende."
   ]
 }

@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de proceso por lotes: el líquido entra por una válvula de entrada superior, permanece en el tanque y sale por una válvula de vaciado inferior. Las plantas reales usan tanques temporizados para enjuague, dosificación y remojo, donde un temporizador fija cuánto tiempo queda abierta una válvula o limita cuánto espera el programa a un interruptor de nivel.
 
-![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente    | Tipo               | Qué es en una planta real                                                                                                       |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`       | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `StartButton` | Pulsador           | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                               |
@@ -98,7 +98,7 @@ END_PROGRAM
 
 Léalo de arriba abajo. La comprobación de seguridad va primero: siempre que `GuardClosed` es FALSE, `Phase` vuelve a `0` y la rama `ELSIF` no puede iniciar un ciclo nuevo. Ambos bloques `TON` se llaman en cada ciclo de escaneo, de modo que `WashT` corre solo en la fase 1 y `DryT` solo en la fase 2; en cuanto cambia `Phase`, el temporizador de la fase anterior ve `IN := FALSE` y se reinicia. Al final, cada salida se calcula desde `Phase` o `GuardClosed` en un solo lugar, así que ningún actuador puede quedar retenido por error.
 
-Esta lavadora tiene solo dos pasos activos y ninguna lámpara que permanezca encendida tras un ciclo terminado. En la práctica, el tanque añade un paso de espera entre el llenado y el vaciado, y una lámpara verde que debe quedar encendida tras un ciclo completo hasta que comience uno nuevo o se pulse el paro de emergencia.
+Esta lavadora tiene solo dos pasos activos y ninguna lámpara que permanezca encendida tras un ciclo terminado. En la práctica, el tanque agrega un paso de espera entre el llenado y el vaciado, y una lámpara verde que debe quedar encendida tras un ciclo completo hasta que comience uno nuevo o se pulse el paro de emergencia.
 
 ## Errores comunes
 

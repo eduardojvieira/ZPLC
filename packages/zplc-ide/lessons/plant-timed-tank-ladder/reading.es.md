@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de proceso por lotes: el líquido entra por una válvula de entrada superior, permanece en el tanque y sale por una válvula de vaciado inferior. Las plantas reales usan tanques temporizados para enjuague, dosificación y remojo, donde un temporizador fija cuánto tiempo queda abierta una válvula o limita cuánto espera el programa a un interruptor de nivel.
 
-![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente    | Tipo               | Qué es en una planta real                                                                                                       |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`       | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `StartButton` | Pulsador           | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                               |
@@ -32,7 +32,7 @@ Observe `EStopOk`: un paro de emergencia usa un contacto normalmente cerrado, as
 Un ciclo por lotes avanza por pasos numerados en orden, desde un paso de reposo `0`. Guarde el paso en una variable `INT`. En Ladder, tres clases de peldaños forman el ciclo:
 
 - **Un peldaño de transición**: las condiciones del cambio y después una caja **MOVE** que escribe el número del paso siguiente. Una caja **EQ** compara el paso con un número y da TRUE mientras son iguales, así que funciona como un contacto que dice "el ciclo está en este paso".
-- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un bloque **TON**. El bloque enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su preselección `PT`.
+- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un bloque **TON**. El bloque enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su valor preestablecido `PT`.
 - **Un peldaño de salida**: una caja EQ del paso acciona la bobina de una salida. Cada salida se escribe en un solo peldaño.
 
 Un bloque TON en un peldaño se llama en cada ciclo de escaneo, le llegue corriente o no. Cuando el ciclo sale del paso, la caja EQ pasa a FALSE, `IN` es FALSE en la llamada siguiente y el temporizador empieza desde cero la próxima vez. Use un bloque TON por cada paso temporizado: un bloque compartido por dos pasos seguidos nunca ve `IN` en FALSE y nunca vuelve a empezar.
@@ -40,7 +40,7 @@ Un bloque TON en un peldaño se llama en cada ciclo de escaneo, le llegue corrie
 En una planta de proceso aparecen dos clases de pasos temporizados:
 
 - **Un paso temporizado sin sensor.** El temporizador es la medida: cuando su `Q` se enciende, el peldaño de transición hace avanzar el ciclo.
-- **Un paso por sensor con límite de tiempo.** El paso termina normalmente con un sensor, como un interruptor de nivel bajo. Un temporizador corre a su lado con una preselección amplia, y la transición toma el sensor **o** el temporizador, dos contactos en paralelo. Si el sensor nunca conmuta, la máquina no espera para siempre.
+- **Un paso por sensor con límite de tiempo.** El paso termina normalmente con un sensor, como un interruptor de nivel bajo. Un temporizador corre a su lado con un valor preestablecido amplio, y la transición toma el sensor **o** el temporizador, dos contactos en paralelo. Si el sensor nunca conmuta, la máquina no espera para siempre.
 
 Un paro de emergencia gana a cualquier transición. Ponga su peldaño primero, con el contacto `EStopOk` en forma normalmente cerrada alimentando un MOVE de `0`: `EStopOk` está en TRUE mientras el paro está liberado, así que un contacto normalmente cerrado deja pasar corriente solo mientras el paro está presionado.
 

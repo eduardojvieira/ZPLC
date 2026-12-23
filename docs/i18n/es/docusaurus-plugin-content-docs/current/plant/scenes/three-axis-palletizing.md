@@ -1,7 +1,7 @@
 ---
 title: 'Paletizado de tres ejes'
 sidebar_label: 'Paletizado de tres ejes'
-description: 'La escena three-axis-palletizing: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena three-axis-palletizing: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Coloque cajas sobre una tarima en dos capas con un pórtico de tres ejes que rec
 
 Calcular posiciones de destino a partir de un número de lugar y un número de capa.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 1 |
@@ -79,7 +79,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/three-axis-palletizing <<< */}
 

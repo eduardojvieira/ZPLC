@@ -31,7 +31,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el servidor Modbus de la simulación en marcha.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el registro escrito y el valor leído: los dos deben confirmarse a tiempo, sin ningún error, y pasar a OFF cuando termina la petición."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el registro escrito y el valor leído: los dos deben confirmarse a tiempo, sin ningún error, y pasar a OFF cuando termina la solicitud."
     },
     {
       "key": "observe",

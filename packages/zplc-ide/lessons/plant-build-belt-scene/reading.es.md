@@ -2,11 +2,11 @@
 
 Esta es la estación más pequeña de una línea de embalaje: se pone una caja en una cinta, la cinta la lleva hasta el extremo, y un sensor allí le avisa al programa que la caja llegó. Ya la conoce de la lección "Mover una caja hasta un sensor", donde la escena venía lista. En esta lección la escena empieza como un suelo vacío, y usted construye la estación en el editor de escenas.
 
-![La escena de la cinta al sensor vista de frente, con el título "Cinta hasta un sensor". Una cinta transportadora sobre patas va de izquierda a derecha. En su parte izquierda, cuatro marcas cian en las esquinas muestran dónde el emisor pone una caja en la cinta. Detrás de la cinta está el pulsador de inicio sobre un pequeño pedestal. A la derecha, un sensor sobre un poste lanza una fina línea roja de puntos a través de la cinta. Cuatro etiquetas dan a cada elemento su nombre, su tipo y su señal, y una línea al pie dice que una flecha hacia la variable es una entrada del PLC y una flecha hacia la señal es una salida del PLC.](images/machine.es.png)
+![La escena de la cinta al sensor vista de frente, con el título "Cinta hasta un sensor". Una cinta transportadora sobre patas va de izquierda a derecha. En su parte izquierda, cuatro marcas cian en las esquinas muestran dónde el emisor pone una caja en la cinta. Detrás de la cinta está el pulsador de inicio sobre un pequeño pedestal. A la derecha, un sensor sobre un poste lanza una fina línea roja de puntos a través de la cinta. Cuatro etiquetas dan a cada componente su nombre, su tipo y su señal, y una línea al pie dice que una flecha hacia la variable es una entrada del PLC y una flecha hacia la señal es una salida del PLC.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Belt1`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Emitter1`    | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -20,22 +20,22 @@ La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una pl
 | `EyeFar`         | `EyeFar.detect`       | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.               |
 | `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.    |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve las cuatro variables: nunca ve la caja misma, solo lo que el sensor dice de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve las cuatro variables: nunca ve la caja misma, solo lo que el sensor dice de ella.
 
-## Una escena es elementos, nombres y enlaces
+## Una escena es componentes, nombres y enlaces
 
-La escena es una lista de elementos. Cada elemento tiene un nombre, una posición en el suelo, una rotación y ajustes propios, como el largo de una cinta. El nombre es la primera mitad de las señales del elemento: un elemento llamado `Belt1` ofrece `Belt1.run`.
+La escena es una lista de componentes. Cada componente tiene un nombre, una posición en el suelo, una rotación y ajustes propios, como el largo de una cinta. El nombre es la primera mitad de las señales del componente: un componente llamado `Belt1` ofrece `Belt1.run`.
 
 Una señal llega a su programa solo cuando usted la enlaza. En el editor se escribe el punto del programa, con la forma `Programa.Variable`, y se pulsa Enlazar; ZPLC nunca adivina una variable a partir de un nombre. Los enlaces se guardan en el mapa de planta, junto a la escena. {{ui:learn.check}} lee los dos archivos en la raíz del proyecto: `scene.json` y `plant-map.json`.
 
-El escenario de la lección busca dos elementos por su nombre: pulsa `StartButton` y lee cuántas cajas ha visto `EyeFar`. Si `EyeFar` falta o está mal escrito, {{ui:learn.check}} dice que el escenario nombra un elemento que la escena no tiene, lo nombra y enumera los elementos que la escena sí tiene. Use los nombres de la sección de la máquina para los cuatro elementos.
+El escenario de la lección busca dos componentes por su nombre: pulsa `StartButton` y lee cuántas cajas ha visto `EyeFar`. Si `EyeFar` falta o está mal escrito, {{ui:learn.check}} dice que el escenario nombra un componente que la escena no tiene, lo nombra y enumera los componentes que la escena sí tiene. Use los nombres de la sección de la máquina para los cuatro componentes.
 
 ## Construirla en el editor de escenas
 
 1. Abra la planta con {{ui:command.view.plant}} en la paleta de comandos. En {{ui:plant.panel.scene}}, la escena de la lección aparece como {{ui:plant.panel.projectScene}}. Déjela seleccionada: es la escena que lee {{ui:learn.check}}.
 2. Pulse {{ui:plant.panel.editScene}}. El editor necesita que la planta esté detenida.
-3. En {{ui:plantEditor.filterLabel}} y {{ui:plantEditor.addLabel}}, elija un elemento y pulse {{ui:plantEditor.add}}. El elemento aparece en el origen del suelo y queda seleccionado.
-4. En {{ui:plantEditor.formHeading}}, escriba el nombre, la posición X y Z en metros, la rotación en grados y los ajustes del elemento. Un campo se aplica al pulsar Intro o al salir del campo. Las posiciones siguen una cuadrícula de 0,25 m, las rotaciones van en pasos de 15 grados, y un elemento soltado a menos de 0,15 m de un punto de enganche de otro elemento, como el extremo de una cinta, se engancha a él.
+3. En {{ui:plantEditor.filterLabel}} y {{ui:plantEditor.addLabel}}, elija un componente y pulse {{ui:plantEditor.add}}. El componente aparece en el origen del suelo y queda seleccionado.
+4. En {{ui:plantEditor.formHeading}}, escriba el nombre, la posición X y Z en metros, la rotación en grados y los ajustes del componente. Un campo se aplica al pulsar Intro o al salir del campo. Las posiciones siguen una cuadrícula de 0,25 m, las rotaciones van en pasos de 15 grados, y un componente soltado a menos de 0,15 m de un punto de enganche de otro componente, como el extremo de una cinta, se engancha a él.
 5. En {{ui:plantEditor.signalsHeading}}, escriba el punto del programa de cada señal que aún no esté enlazada y pulse Enlazar.
 6. Pulse {{ui:plantEditor.done}} y después {{ui:plant.panel.saveToProject}}. Para la escena de la lección no pide un nombre y escribe `scene.json` y `plant-map.json` en la raíz del proyecto.
 
@@ -43,7 +43,7 @@ Si en cambio elige {{ui:plant.panel.emptyFloor}} en {{ui:plant.panel.scene}}, {{
 
 ## Cómo ve una caja un sensor difuso
 
-El haz de un sensor óptico difuso parte de la posición del elemento y avanza por el eje +x propio del elemento tantos metros como indique su ajuste de alcance. Una cinta también avanza por +x. La rotación gira el haz alrededor del eje vertical: con rotación 0 el sensor mira a lo largo de la cinta, y una rotación de 90 grados lo gira de +x hacia -z. En la imagen de la máquina el haz es la fina línea roja de puntos.
+El haz de un sensor óptico difuso parte de la posición del componente y avanza por el eje +x propio del componente tantos metros como indique su ajuste de alcance. Una cinta también avanza por +x. La rotación gira el haz alrededor del eje vertical: con rotación 0 el sensor mira a lo largo de la cinta, y una rotación de 90 grados lo gira de +x hacia -z. En la imagen de la máquina el haz es la fina línea roja de puntos.
 
 Deben cumplirse tres cosas para que el sensor vea una caja. El haz debe cruzar el camino de la caja. Debe ser lo bastante largo para llegar a la caja. Y la caja debe estar en él: el sensor está en TRUE solo mientras la caja está en el haz, y vuelve a FALSE en cuanto la caja ha pasado.
 
@@ -51,7 +51,7 @@ Deben cumplirse tres cosas para que el sensor vea una caja. El haz debe cruzar e
 
 Una sala de correo tiene una cinta de entrada larga que lleva cajas a una mesa de clasificación. Su escena tiene una cinta `Feed`, de 5 m de largo, que avanza por +x con su centro en X 0, Z 0; un emisor `Source` que suelta una caja al comienzo de la cinta; y un sensor difuso `Gate` que avisa al programa de que una caja pasa 1,5 m más allá del centro de la cinta. El sensor está del lado +z de la cinta, a 0,5 m de su línea central, y su alcance es el predeterminado, 0,5 m.
 
-Se construye en el editor así: se añade la cinta y se escribe `5` como su largo; se añade el emisor y se suelta cerca del comienzo de la cinta, donde se engancha al punto de enganche de ese extremo; se añade el sensor y se escribe X `1.5`, Z `0.5` y rotación `90`. La tabla de señales muestra entonces `Feed.run`, `Source.emit` y `Gate.detect`, y se enlaza cada una con una variable del programa.
+Se construye en el editor así: se agrega la cinta y se escribe `5` como su largo; se agrega el emisor y se suelta cerca del comienzo de la cinta, donde se engancha al punto de enganche de ese extremo; se agrega el sensor y se escribe X `1.5`, Z `0.5` y rotación `90`. La tabla de señales muestra entonces `Feed.run`, `Source.emit` y `Gate.detect`, y se enlaza cada una con una variable del programa.
 
 Para ver qué hace el sensor, una ejecución de esta escena mantuvo la cinta en marcha todo el tiempo y soltó una caja a los 0,2 s:
 
@@ -90,9 +90,9 @@ options:
 ```
 
 ```quiz
-question: 'Usted construye la escena con Suelo vacío elegido en la lista de escenas y pulsa Guardar en el proyecto. ¿Por qué Comprobar sigue diciendo que el escenario nombra un elemento que la escena no tiene?'
+question: 'Usted construye la escena con Suelo vacío elegido en la lista de escenas y pulsa Guardar en el proyecto. ¿Por qué Comprobar sigue diciendo que el escenario nombra un componente que la escena no tiene?'
 options:
-  - { text: 'Porque el editor guarda solo los elementos que ya están enlazados', feedback: 'El editor guarda todos los elementos que usted colocó. El problema es adónde fue el archivo.' }
+  - { text: 'Porque el editor guarda solo los componentes que ya están enlazados', feedback: 'El editor guarda todos los componentes que usted colocó. El problema es adónde fue el archivo.' }
   - { text: 'Porque la planta tiene que ejecutarse una vez antes de que Comprobar pueda leer la escena', feedback: 'Comprobar lee los archivos guardados; la planta no tiene que ejecutarse.' }
   - { text: 'Porque se guardó en scenes/<nombre>.scene.json, y Comprobar lee scene.json en la raíz', correct: true, feedback: 'Correcto. Solo la escena de la lección se guarda en su lugar, en la raíz.' }
 ```

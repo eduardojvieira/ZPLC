@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bocina y después el motor del portón: cuánto tiempo funciona cada uno, que una nueva petición los repita, y que los dos nunca estén en ON a la vez."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bocina y después el motor del portón: cuánto tiempo funciona cada uno, que una nueva solicitud los repita, y que los dos nunca estén en ON a la vez."
     },
     {
       "key": "observe",

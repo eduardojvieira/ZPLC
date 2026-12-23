@@ -1,12 +1,12 @@
 ## La máquina
 
-Esta es la estación de la práctica: dos líneas de embalaje, A y B, confluyen en una única cinta de salida que lleva una caja a la vez hasta el final de la línea. La imagen y las tablas muestran la estación completa, con todos los elementos que usa el escenario de la práctica. El archivo de escena de su proyecto es el que usted cambiará, y {{ui:learn.check}} dice en qué se diferencia.
+Esta es la estación de la práctica: dos líneas de embalaje, A y B, confluyen en una única cinta de salida que lleva una caja a la vez hasta el final de la línea. La imagen y las tablas muestran la estación completa, con todos los componentes que usa el escenario de la práctica. El archivo de escena de su proyecto es el que usted cambiará, y {{ui:learn.check}} dice en qué se diferencia.
 
-![La escena de fusionar dos líneas vista desde arriba en ángulo. Tres cintas transportadoras forman una T: FeedA va de la izquierda hacia la unión, FeedB llega por el lado cercano al costado de la unión, y Outfeed sigue hacia la derecha y termina en Remover1, un contenedor gris. Unas marcas cian en las esquinas señalan el lugar de EmitterA en el extremo izquierdo de FeedA y el de EmitterB en el extremo cercano de FeedB. Cada elemento tiene una etiqueta con su nombre, su tipo, y la variable del programa y la señal a las que está enlazado, con una flecha que indica la dirección.](images/machine.es.png)
+![La escena de fusionar dos líneas vista desde arriba en ángulo. Tres cintas transportadoras forman una T: FeedA va de la izquierda hacia la unión, FeedB llega por el lado cercano al costado de la unión, y Outfeed sigue hacia la derecha y termina en Remover1, un contenedor gris. Unas marcas cian en las esquinas señalan el lugar de EmitterA en el extremo izquierdo de FeedA y el de EmitterB en el extremo cercano de FeedB. Cada componente tiene una etiqueta con su nombre, su tipo, y la variable del programa y la señal a las que está enlazado, con una flecha que indica la dirección.](images/machine.es.png)
 
-La estación tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección enlaza cada señal de la escena con ella.
+La estación tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección enlaza cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `FeedA`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `FeedB`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -44,7 +44,7 @@ La estación tiene trece elementos. Las tablas dicen qué es cada uno en una pla
 
 La máquina se describe con dos archivos de su proyecto, y el programa no conoce ninguno de los dos.
 
-- La **escena**, `scene.json`, enumera los elementos: de cada uno, su nombre, su lugar en el suelo, su rotación y sus ajustes. Una señal de un elemento es el nombre del elemento, un punto y la señal de su tipo, como `FeedA.run`.
+- La **escena**, `scene.json`, enumera los componentes: de cada uno, su nombre, su lugar en el suelo, su rotación y sus ajustes. Una señal de un componente es el nombre del componente, un punto y la señal de su tipo, como `FeedA.run`.
 - El **mapa de planta**, `plant-map.json`, enlaza cada señal con un punto del programa, escrito `Programa.Variable`, como `MergeLines.RunA`. ZPLC nunca adivina una variable a partir del nombre de una señal: una señal que no está en el mapa no llega al programa.
 
 El escenario de una lección nombra los dos archivos. Cuando usted pulsa {{ui:learn.check}}, ZPLC lee los archivos guardados de su proyecto, ejecuta su programa guardado sobre esa escena con ese mapa y evalúa lo que ocurrió. Por eso el mismo programa sobre otra escena puede dar otro resultado, y el programa no siempre es el archivo que hay que cambiar.
@@ -54,12 +54,12 @@ El escenario de una lección nombra los dos archivos. Cuando usted pulsa {{ui:le
 El editor cambia el archivo de escena y el mapa de planta sin escribirlos a mano. Necesita que la planta esté detenida.
 
 1. Abra la planta con {{ui:command.view.plant}} en la paleta de comandos. En {{ui:plant.panel.scene}}, elija {{ui:plant.panel.projectScene}} y pulse {{ui:plant.panel.editScene}}.
-2. La lista de piezas muestra todos los elementos de la escena. Seleccione uno para ver {{ui:plantEditor.formHeading}}: su nombre, su posición X y Z, su rotación y un campo para cada ajuste de su tipo, con su unidad. Un campo se aplica al pulsar Enter o al salir del campo. Un valor fuera del rango de su ajuste se rechaza, con el mensaje en el campo.
-3. Para colocar un elemento, las posiciones siguen una cuadrícula de 0,25 m y las rotaciones van en pasos de 15 grados. Un elemento soltado a menos de 0,15 m de un punto de enganche de otro elemento se engancha a él.
-4. La tabla {{ui:plantEditor.signalsHeading}} enumera todas las señales que ofrecen los elementos, con su tipo, su dirección y el punto del programa al que están enlazadas. Para enlazar una señal, escriba el punto en el campo de su fila y pulse Enlazar en esa misma fila.
+2. La lista de componentes muestra todos los componentes de la escena. Seleccione uno para ver {{ui:plantEditor.formHeading}}: su nombre, su posición X y Z, su rotación y un campo para cada ajuste de su tipo, con su unidad. Un campo se aplica al pulsar Enter o al salir del campo. Un valor fuera del rango de su ajuste se rechaza, con el mensaje en el campo.
+3. Para colocar un componente, las posiciones siguen una cuadrícula de 0,25 m y las rotaciones van en pasos de 15 grados. Un componente soltado a menos de 0,15 m de un punto de enganche de otro componente se engancha a él.
+4. La tabla {{ui:plantEditor.signalsHeading}} enumera todas las señales que ofrecen los componentes, con su tipo, su dirección y el punto del programa al que están enlazadas. Para enlazar una señal, escriba el punto en el campo de su fila y pulse Enlazar en esa misma fila.
 5. Pulse {{ui:plantEditor.done}} para cerrar el editor. La planta se reconstruye a partir de la escena editada. Después pulse {{ui:plant.panel.saveToProject}}: escribe `scene.json` y `plant-map.json` en la raíz del proyecto, los dos archivos que lee {{ui:learn.check}}.
 
-Cada edición se puede deshacer con Deshacer y rehacer con Rehacer. Los ajustes de cada tipo de elemento, con sus rangos, están en la referencia de piezas de la documentación.
+Cada edición se puede deshacer con Deshacer y rehacer con Rehacer. Los ajustes de cada tipo de componente, con sus rangos, están en la referencia de piezas de la documentación.
 
 ## Ejemplo resuelto
 
@@ -76,17 +76,17 @@ En el editor, el cambio es un solo campo. Seleccione `Belt1`, escriba `0,25` en 
 
 A 0,125 m/s la caja no ha llegado al sensor cuando terminan los 8 segundos, así que fallan dos de las aserciones. El programa es el mismo en las cuatro filas. Solo la escena decidió el resultado.
 
-Ahora el dueño también cambia en el editor el nombre de la cinta, de `Belt1` a `Conv1`, y guarda la escena. {{ui:learn.check}} ya no evalúa la ejecución. Informa de un problema en `plant-map.json`: `"Belt1.run" is not a command signal of the scene`. El mapa sigue nombrando la señal de un elemento que cambió de nombre. Enlazar la señal `Conv1.run` al mismo punto de antes, `BeltToSensor.Run`, y guardar de nuevo hace que {{ui:learn.check}} apruebe.
+Ahora el dueño también cambia en el editor el nombre de la cinta, de `Belt1` a `Conv1`, y guarda la escena. {{ui:learn.check}} ya no evalúa la ejecución. Informa de un problema en `plant-map.json`: `"Belt1.run" is not a command signal of the scene`. El mapa sigue nombrando la señal de un componente que cambió de nombre. Enlazar la señal `Conv1.run` al mismo punto de antes, `BeltToSensor.Run`, y guardar de nuevo hace que {{ui:learn.check}} apruebe.
 
-Esta máquina solo cambia un ajuste y un nombre de elementos que ya existen. La práctica pide un cambio que este ejemplo no muestra: usted decide cuál es, y dónde va, a partir de la escena, del programa y de lo que dice {{ui:learn.check}}.
+Esta máquina solo cambia un ajuste y un nombre de componentes que ya existen. La práctica pide un cambio que este ejemplo no muestra: usted decide cuál es, y dónde va, a partir de la escena, del programa y de lo que dice {{ui:learn.check}}.
 
 ## Errores comunes
 
-- Editar el programa cuando lo que hay que cambiar es la escena. Un programa que da las salidas correctas no puede hacer que funcione un elemento que falta o que está mal.
+- Editar el programa cuando lo que hay que cambiar es la escena. Un programa que da las salidas correctas no puede hacer que funcione un componente que falta o que está mal.
 - Escribir un valor y no pulsar Enter ni salir del campo. Un campo se aplica solo entonces, y la escena conserva su último valor.
 - Intentar editar con la planta en marcha. {{ui:plant.panel.editScene}} está desactivado mientras la planta funciona: deténgala primero.
-- Cambiar el nombre de un elemento y no actualizar el mapa de planta. El mapa se escribe con nombres de señales, así que el nombre antiguo no se enlaza con nada y {{ui:learn.check}} rechaza la ejecución.
-- Fiarse de un elemento porque está en la lista. Un elemento que existe no siempre es un elemento que funciona: compare su lugar, su rotación y sus ajustes con los de los elementos que lo rodean, y lea lo que informa {{ui:learn.check}}.
+- Cambiar el nombre de un componente y no actualizar el mapa de planta. El mapa se escribe con nombres de señales, así que el nombre antiguo no se enlaza con nada y {{ui:learn.check}} rechaza la ejecución.
+- Fiarse de un componente porque está en la lista. Un componente que existe no siempre es un componente que funciona: compare su lugar, su rotación y sus ajustes con los de los componentes que lo rodean, y lea lo que informa {{ui:learn.check}}.
 - Salir del editor sin guardar. {{ui:plantEditor.done}} reconstruye la planta en pantalla, pero {{ui:learn.check}} lee los archivos, así que pulse también {{ui:plant.panel.saveToProject}}.
 
 > [!NOTE]
@@ -105,7 +105,7 @@ options:
 ```quiz
 question: Después de cambiar el nombre de la cinta a `Conv1` y guardar la escena, ¿por qué informa Comprobar de un problema en `plant-map.json`?
 options:
-  - { text: 'Porque el mapa sigue enlazando `Belt1.run`, una señal que la escena ya no tiene', correct: true, feedback: 'Correcto. Las señales de un elemento empiezan por su nombre, así que un elemento renombrado tiene señales nuevas que hay que enlazar.' }
+  - { text: 'Porque el mapa sigue enlazando `Belt1.run`, una señal que la escena ya no tiene', correct: true, feedback: 'Correcto. Las señales de un componente empiezan por su nombre, así que un componente renombrado tiene señales nuevas que hay que enlazar.' }
   - { text: 'Porque el programa ya no compila', feedback: 'El programa no cambió y sigue compilando. El problema está en el mapa.' }
   - { text: 'Porque el archivo de escena no es un JSON válido', feedback: 'El editor escribe una escena válida. El mensaje nombra una señal del mapa que la escena no tiene.' }
 ```

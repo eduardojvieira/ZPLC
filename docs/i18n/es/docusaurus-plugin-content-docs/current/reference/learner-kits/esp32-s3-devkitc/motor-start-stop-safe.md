@@ -1,7 +1,7 @@
 ---
-title: "Cableado: Arranque y parada seguros en ESP32-S3-DevKitC-1 (N8R8)"
-sidebar_label: "motor-start-stop-safe"
-description: "Cómo cablear la lección motor-start-stop-safe en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
+title: 'Cableado: Arranque y parada seguros en ESP32-S3-DevKitC-1 (N8R8)'
+sidebar_label: 'motor-start-stop-safe'
+description: 'Cómo cablear la lección motor-start-stop-safe en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -28,7 +28,7 @@ El cableado de la lección [Arranque y parada seguros](../../../learn/lessons/mo
 
 1. Arranque: pulsador entre GPIO5 (pin 5 del conector J1, DI0) y GND (GND · J1-22); la placa lo lee con su resistencia de pull-up interna.
 2. Parada: pulsador entre GPIO6 (pin 6 del conector J1, DI1) y GND (GND · J1-22); la placa lo lee con su resistencia de pull-up interna.
-3. Parada de emergencia (pulsador de práctica, no es un dispositivo de seguridad): pulsador entre GPIO7 (pin 7 del conector J1, DI2) y GND (GND · J1-22); la placa lo lee con su resistencia de pull-up interna.
+3. Paro de emergencia (pulsador de práctica, no es un dispositivo de seguridad): pulsador entre GPIO7 (pin 7 del conector J1, DI2) y GND (GND · J1-22); la placa lo lee con su resistencia de pull-up interna.
 4. Sobrecarga (presione para simular un disparo): pulsador entre GPIO8 (pin 12 del conector J1, DI3) y GND (GND · J1-22); la placa lo lee con su resistencia de pull-up interna.
 5. Avance: LED verde con una resistencia de 330 Ω en serie, desde GPIO15 (pin 8 del conector J1, DO0) hasta GND (GND · J1-22).
 6. Retroceso: LED amarillo con una resistencia de 330 Ω en serie, desde GPIO16 (pin 9 del conector J1, DO1) hasta GND (GND · J1-22).

@@ -1,7 +1,7 @@
 ---
 title: 'Almacén con transelevador'
 sidebar_label: 'Almacén con transelevador'
-description: 'La escena stacker-crane-warehouse: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena stacker-crane-warehouse: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/stacker-crane-warehouse.png (SR-18) */}
 
-Almacene en las celdas de un estante, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.
+Almacene en las celdas de una estantería, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.
 
 ## Qué enseña
 
 Llevar una tabla de celdas ocupadas y una cola de solicitudes, posicionar dos ejes por número y mover una horquilla en un orden fijo.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Transelevador | 1 |
 | Cinta transportadora | 2 |
@@ -85,7 +85,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/stacker-crane-warehouse <<< */}
 

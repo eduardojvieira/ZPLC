@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de petición.
+Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de solicitud.
 
 ## Datos
 
@@ -28,7 +28,7 @@ Maneje un transelevador desde un diagrama: almacene cada caja en la primera celd
 ## Objetivos
 
 - Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.
-- Lleve una tabla de celdas ocupadas y las peticiones que esperan, y elija el trabajo siguiente a partir de ellas.
+- Lleve una tabla de celdas ocupadas y las solicitudes que esperan, y elija el trabajo siguiente a partir de ellas.
 
 ## Etapas
 

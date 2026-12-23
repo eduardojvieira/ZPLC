@@ -6,11 +6,11 @@ En escalera ambos se dibujan como un bloque pequeño dentro del peldaño, junto 
 
 ## Una comparación es una condición
 
-Un **bloque de comparación** toma dos valores y hace una pregunta sobre ellos. `GT` pregunta "¿es el primero mayor que el segundo?". Los demás son `GE` (mayor o igual), `EQ` (igual), `NE` (distinto), `LE` (menor o igual) y `LT` (menor).
+Un **caja de comparación** toma dos valores y hace una pregunta sobre ellos. `GT` pregunta "¿es el primero mayor que el segundo?". Los demás son `GE` (mayor o igual), `EQ` (igual), `NE` (distinto), `LE` (menor o igual) y `LT` (menor).
 
 Los valores con los que trabaja el bloque son sus **operandos**. Un operando es una variable o un número simple como `100`.
 
-Un bloque de comparación se comporta como un contacto. Está en serie con los demás elementos del peldaño, y la energía lo atraviesa solo si la energía que llega por la izquierda está activa **y** la comparación es verdadera. En la figura, la lámpara `HighAlarm` está encendida mientras `Level` sea mayor que `100`. No hay pulsador ni bobina en medio: la comparación es la condición.
+Una caja de comparación se comporta como un contacto. Está en serie con los demás elementos del peldaño, y la energía lo atraviesa solo si la energía que llega por la izquierda está activa **y** la comparación es verdadera. En la figura, la lámpara `HighAlarm` está encendida mientras `Level` sea mayor que `100`. No hay pulsador ni bobina en medio: la comparación es la condición.
 
 ```ld-figure
 src: reading/tank-alarm.ld.json
@@ -28,11 +28,11 @@ outputs: [HighAlarm]
 caption: La quinta pulsación de Fill pasa de 100 litros
 ```
 
-Tras cuatro pulsaciones el nivel es de 100 litros y la alarma sigue apagada, porque `GT` significa estrictamente mayor. La quinta pulsación da 125, el primer valor por encima de 100. Con `GE` la alarma ya estaría encendida en 100. Elegir entre `GT` y `GE` es la decisión más común con los bloques de comparación.
+Tras cuatro pulsaciones el nivel es de 100 litros y la alarma sigue apagada, porque `GT` significa estrictamente mayor. La quinta pulsación da 125, el primer valor por encima de 100. Con `GE` la alarma ya estaría encendida en 100. Elegir entre `GT` y `GE` es la decisión más común con los cajas de comparación.
 
 ## Un cálculo se ejecuta solo mientras su peldaño tiene energía
 
-Los **bloques matemáticos** son `ADD` (sumar), `SUB` (restar), `MUL` (multiplicar), `DIV` (dividir) y `MOD` (el resto de una división). Cada uno toma dos operandos y escribe su resultado en una **variable de salida**. `MOVE` copia un valor en una variable, y `LIMIT`, `MIN` y `MAX` eligen un valor dentro de un rango. En la figura anterior, el peldaño con `Fill` y `ADD(Filled, 25) -> Filled` se lee así: mientras este peldaño tenga energía, poner `Filled + 25` en `Filled`.
+Los **cajas de función matemáticas** son `ADD` (sumar), `SUB` (restar), `MUL` (multiplicar), `DIV` (dividir) y `MOD` (el resto de una división). Cada uno toma dos operandos y escribe su resultado en una **variable de salida**. `MOVE` copia un valor en una variable, y `LIMIT`, `MIN` y `MAX` eligen un valor dentro de un rango. En la figura anterior, el peldaño con `Fill` y `ADD(Filled, 25) -> Filled` se lee así: mientras este peldaño tenga energía, poner `Filled + 25` en `Filled`.
 
 La regla importante es esta: **un bloque matemático se ejecuta solo mientras la energía que le llega está activa.** Cuando el peldaño no tiene energía, el bloque no hace nada y su variable de salida **conserva el valor que tenía**. Por eso `Filled` no vuelve a cero cuando usted suelta Fill. La variable es memoria, y ningún peldaño escribe en ella.
 

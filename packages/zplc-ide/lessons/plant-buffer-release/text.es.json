@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; añada los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; añada los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done."
+    "El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done."
   ]
 }

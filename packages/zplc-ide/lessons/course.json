@@ -270,7 +270,7 @@
       },
       "why": {
         "en": "Manipulators add steps that must happen in order. Pick, place and assembly use the state machines of flow control.",
-        "es": "Los manipuladores añaden pasos que deben ocurrir en orden. Tomar, colocar y ensamblar usan las máquinas de estados del control de flujo."
+        "es": "Los manipuladores agregan pasos que deben ocurrir en orden. Tomar, colocar y ensamblar usan las máquinas de estados del control de flujo."
       }
     },
     {
@@ -343,7 +343,7 @@
       },
       "rationale": {
         "en": "Ladder diagram is the language most PLC programmers start with, because it reads like the relay circuits it replaced. Each lesson opens with a reading page that explains the idea and lets you try it, then you practise in the IDE against a simulated machine. The path ends with a final project and a look at the other four languages.",
-        "es": "El diagrama de escalera es el lenguaje con el que empieza la mayoría de quienes programan PLC, porque se lee como los circuitos de relés que reemplazó. Cada lección abre con una página de lectura que explica la idea y le permite probarla, y luego practica en el IDE con una máquina simulada. El camino termina con un proyecto final y una mirada a los otros cuatro lenguajes."
+        "es": "El diagrama de escalera es el lenguaje con el que empieza la mayoría de quienes programan PLC, porque se lee como los circuitos de relés que reemplazó. Cada lección abre con una página de lectura que explica la idea y le permite probarla, y luego practica en el IDE con una máquina simulada. La ruta termina con un proyecto final y una mirada a los otros cuatro lenguajes."
       },
       "language": "LD",
       "lessons": [
@@ -387,7 +387,7 @@
       },
       "rationale": {
         "en": "Structured Text reads like a short program: you write the statements and the PLC runs them from top to bottom on every scan. This path takes the Structured Text lessons in the order that lets each one use only what the ones before it taught: logic, memory, timers and counters, numbers, states, interlocks, function blocks, structures and arrays, and the protocols. It ends with a small machine you write from its description. It reaches the parts a longer program needs: user functions, loops over arrays, structures, global variables and strings.",
-        "es": "El texto estructurado se lee como un programa corto: usted escribe las instrucciones y el PLC las ejecuta de arriba hacia abajo en cada ciclo de escaneo. Este camino toma las lecciones de texto estructurado en el orden que permite a cada una usar solo lo que enseñaron las anteriores: lógica, memoria, temporizadores y contadores, números, estados, enclavamientos, bloques de función, estructuras y arreglos, y los protocolos. Termina con una máquina pequeña que usted escribe a partir de su descripción. Llega hasta lo que necesita un programa más largo: funciones de usuario, bucles sobre arreglos, estructuras, variables globales y cadenas de texto."
+        "es": "El texto estructurado se lee como un programa corto: usted escribe las instrucciones y el PLC las ejecuta de arriba hacia abajo en cada ciclo de escaneo. Esta ruta toma las lecciones de texto estructurado en el orden que permite a cada una usar solo lo que enseñaron las anteriores: lógica, memoria, temporizadores y contadores, números, estados, enclavamientos, bloques de función, estructuras y arreglos, y los protocolos. Termina con una máquina pequeña que usted escribe a partir de su descripción. Llega hasta lo que necesita un programa más largo: funciones de usuario, bucles sobre arreglos, estructuras, variables globales y cadenas de texto."
       },
       "language": "ST",
       "lessons": [
@@ -439,7 +439,7 @@
       },
       "rationale": {
         "en": "This path is for someone who finished the path Structured Text from zero: it uses its timers, counters, states and function blocks without teaching them again. Each lesson runs your program against a 3D machine in simulation and grades what the machine did, not only the outputs. The path follows the modules in order, so each machine adds one idea to the one before: sensors, timers, analog values, sequences, sorting, coordination, interlocks, manual and automatic modes and, at the end, building the scene. The lessons in FBD, SFC or IL stay in their modules of the full course.",
-        "es": "Este camino es para quien terminó el camino Texto estructurado desde cero: usa sus temporizadores, contadores, estados y bloques de función sin volver a enseñarlos. Cada lección ejecuta su programa contra una máquina 3D en simulación y califica lo que hizo la máquina, no solo las salidas. El camino sigue los módulos en orden, así que cada máquina suma una idea a la anterior: sensores, temporizadores, valores analógicos, secuencias, clasificación, coordinación, enclavamientos, modos manual y automático y, al final, la construcción de la escena. Las lecciones en FBD, SFC o IL quedan en sus módulos del curso completo."
+        "es": "Esta ruta es para quien terminó la ruta Texto estructurado desde cero: usa sus temporizadores, contadores, estados y bloques de función sin volver a enseñarlos. Cada lección ejecuta su programa contra una máquina 3D en simulación y califica lo que hizo la máquina, no solo las salidas. La ruta sigue los módulos en orden, así que cada máquina suma una idea a la anterior: sensores, temporizadores, valores analógicos, secuencias, clasificación, coordinación, enclavamientos, modos manual y automático y, al final, la construcción de la escena. Las lecciones en FBD, SFC o IL quedan en sus módulos del curso completo."
       },
       "lessons": [
         "plant-belt-to-sensor",
@@ -480,7 +480,7 @@
       },
       "rationale": {
         "en": "The plant lessons that come in two languages are here in their Ladder version, in course order, for someone who finished the path Ladder diagram from zero or works in Ladder at the plant. Passing a Ladder lesson also opens what follows it in the full course, as its Structured Text twin would.",
-        "es": "Las lecciones de planta que vienen en dos lenguajes están aquí en su versión en escalera, en el orden del curso, para quien terminó el camino Diagrama de escalera desde cero o trabaja en escalera en la planta. Aprobar una lección en escalera también abre lo que sigue en el curso completo, como lo haría su gemela en texto estructurado."
+        "es": "Las lecciones de planta que vienen en dos lenguajes están aquí en su versión en escalera, en el orden del curso, para quien terminó la ruta Diagrama de escalera desde cero o trabaja en escalera en la planta. Aprobar una lección en escalera también abre lo que sigue en el curso completo, como lo haría su gemela en texto estructurado."
       },
       "lessons": [
         "plant-belt-to-sensor-ladder",

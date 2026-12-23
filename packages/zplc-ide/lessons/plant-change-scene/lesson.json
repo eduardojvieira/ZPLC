@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The lesson changes a finished scene by adding a part and re-binding its signal; a learner board has no scene to change, and the scene is edited only in Simulation.",
-        "es": "La lección modifica una escena terminada añadiendo una pieza y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
+        "es": "La lección modifica una escena terminada agregando un componente y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene editor and the scene are part of the lesson.",

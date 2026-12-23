@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Faltan dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo en un ciclo de escaneo sin atasco. StartArmed dice que Start se soltó desde la última parada o el último atasco, para que un Start mantenido no vuelva a poner en marcha la cinta. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la petición, y cuáles son los dos motivos para encender la lámpara?"
+      "text": "Faltan dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo en un ciclo de escaneo sin atasco. StartArmed dice que Start se soltó desde la última parada o el último atasco, para que un Start mantenido no vuelva a poner en marcha la cinta. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la solicitud, y cuáles son los dos motivos para encender la lámpara?"
     }
   ],
   "faultCases": [

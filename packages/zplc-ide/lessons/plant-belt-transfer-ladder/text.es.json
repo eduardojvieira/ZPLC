@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/BeltTransfer.ld.json, escriba una máquina de estados en escalera (State es un INT: un bloque EQ lo comprueba y un bloque MOVE lo cambia): para cada caja baje la pinza, ciérrela sobre la caja, eleve, lleve la caja sobre la cinta de salida, baje, abra la pinza, eleve y regrese. Hágalo con cuatro cajas y encienda Done cuando la cuarta haya pasado EyeOut.",
+      "body": "En src/BeltTransfer.ld.json, escriba una máquina de estados en escalera (State es un INT: una caja EQ lo comprueba y una caja MOVE lo cambia): para cada caja baje la pinza, ciérrela sobre la caja, eleve, lleve la caja sobre la cinta de salida, baje, abra la pinza, eleve y regrese. Hágalo con cuatro cajas y encienda Done cuando la cuarta haya pasado EyeOut.",
       "checkpoint": "Cada movimiento empieza solo cuando el anterior ha terminado."
     },
     {

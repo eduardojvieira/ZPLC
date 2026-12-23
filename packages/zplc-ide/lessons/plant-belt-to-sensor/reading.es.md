@@ -2,11 +2,11 @@
 
 Esta es la primera máquina del curso y la estación más pequeña de una línea de embalaje: se pone una caja en una cinta, la cinta la lleva hasta el extremo, y un sensor allí le avisa al programa que la caja llegó. Las líneas reales son largas cadenas de estaciones como esta, y cada una arranca y detiene una cinta según lo que ven sus sensores.
 
-![La escena de la cinta al sensor vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. A la izquierda, cuatro marcas cian en las esquinas muestran dónde el emisor pone una caja en la cinta, y detrás de la cinta está el pulsador de inicio sobre un pedestal. En el extremo derecho un sensor sobre un poste mira a través de la cinta. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de la cinta al sensor vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. A la izquierda, cuatro marcas cian en las esquinas muestran dónde el emisor pone una caja en la cinta, y detrás de la cinta está el pulsador de inicio sobre un pedestal. En el extremo derecho un sensor sobre un poste mira a través de la cinta. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Belt1`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Emitter1`    | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -20,13 +20,13 @@ La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una pl
 | `EyeFar`         | `EyeFar.detect`       | Entrada del PLC · BOOL | TRUE mientras hay un objeto en el haz.               |
 | `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.    |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve las cuatro variables: nunca ve la caja misma, solo lo que el sensor dice de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve las cuatro variables: nunca ve la caja misma, solo lo que el sensor dice de ella.
 
 ## Una pulsación es corta, el trabajo es largo
 
 Un pulsador está en TRUE solo mientras un dedo lo mantiene, una fracción de segundo. La cinta, en cambio, debe seguir en marcha varios segundos, hasta que la caja llegue al sensor. Si Run simplemente copiara Start, la cinta se movería solo mientras se mantiene el pulsador y se detendría con la caja a mitad de camino.
 
-Por eso el programa necesita una **memoria**: una variable BOOL propia — `Running` — no conectada a ningún elemento, que recuerda "la cinta debe estar en marcha". Una condición la activa, otra la borra, y la salida la sigue.
+Por eso el programa necesita una **memoria**: una variable BOOL propia — `Running` — no conectada a ningún componente, que recuerda "la cinta debe estar en marcha". Una condición la activa, otra la borra, y la salida la sigue.
 
 ```timing
 span: 6000

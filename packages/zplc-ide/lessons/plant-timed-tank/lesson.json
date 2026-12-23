@@ -12,11 +12,11 @@
     "hardware": {
       "reason": {
         "en": "The tank, its valves and the emergency stop of this timed cycle are simulated, and a learner board has none of them.",
-        "es": "El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos."
+        "es": "El tanque, sus válvulas y el paro de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.",
-        "es": "Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario."
+        "es": "Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario."
       }
     }
   },

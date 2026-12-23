@@ -27,7 +27,7 @@ Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda 
 
 ## Objetivos
 
-- Cuente elementos con un contador de valor preestablecido.
+- Cuente piezas con un contador de valor preestablecido.
 - Use un contador para dejar de cargar y otro para saber que el lote terminó.
 
 ## Etapas

@@ -1,6 +1,6 @@
 ## Una forma de arrancar, muchas de detener
 
-La mayoría de los motores de una máquina los arranca y los detiene una persona desde un tablero. El operador pulsa Start, suelta, y el motor sigue en marcha; más tarde el operador pulsa Stop y el motor se detiene. Entre los dos, otras cosas también pueden detenerlo: una parada de emergencia, o el relé de sobrecarga, que se dispara cuando el motor consume demasiada corriente durante demasiado tiempo, por ejemplo porque algo lo atasca.
+La mayoría de los motores de una máquina los arranca y los detiene una persona desde un tablero. El operador pulsa Start, suelta, y el motor sigue en marcha; más tarde el operador pulsa Stop y el motor se detiene. Entre los dos, otras cosas también pueden detenerlo: un paro de emergencia, o el relé de sobrecarga, que se dispara cuando el motor consume demasiada corriente durante demasiado tiempo, por ejemplo porque algo lo atasca.
 
 Un programa de arranque y parada responde tres preguntas, y esta página las toma una por una:
 
@@ -14,13 +14,13 @@ Un pulsador está en TRUE solo mientras un dedo lo mantiene. Si la salida copiar
 
 ## La parada siempre gana
 
-Cuando un arranque y una parada están en TRUE en el mismo ciclo, debe ganar la parada. En una autorretención cada parada se une con AND NOT, así que un pulsador de parada pulsado, una parada de emergencia o una sobrecarga disparada ponen toda la condición en FALSE, haga lo que haga el pulsador de arranque. Escrita con sentencias IF, la misma regla significa comprobar primero las paradas: la primera condición que es TRUE ejecuta su rama, y las demás ni siquiera se miran.
+Cuando un arranque y una parada están en TRUE en el mismo ciclo, debe ganar la parada. En una autorretención cada parada se une con AND NOT, así que un pulsador de parada pulsado, un paro de emergencia o una sobrecarga disparada ponen toda la condición en FALSE, haga lo que haga el pulsador de arranque. Escrita con sentencias IF, la misma regla significa comprobar primero las paradas: la primera condición que es TRUE ejecuta su rama, y las demás ni siquiera se miran.
 
 Un programa en el que gana el arranque mantendría en marcha un motor atascado mientras alguien mantenga el pulsador de arranque. Una parada nunca debe perder frente a un arranque.
 
 ## Una máquina no debe arrancar sola
 
-Suponga que el operador mantiene el pulsador de arranque, o que el pulsador se atasca, mientras se pulsa la parada de emergencia. Cuando se libera la parada de emergencia, el pulsador de arranque sigue en TRUE, y una autorretención simple vuelve a encender el motor en el ciclo siguiente, sin que nadie lo pida. Lo mismo pasa cuando el programa empieza con el pulsador de arranque ya pulsado.
+Suponga que el operador mantiene el pulsador de arranque, o que el pulsador se atasca, mientras se pulsa el paro de emergencia. Cuando se libera el paro de emergencia, el pulsador de arranque sigue en TRUE, y una autorretención simple vuelve a encender el motor en el ciclo siguiente, sin que nadie lo pida. Lo mismo pasa cuando el programa empieza con el pulsador de arranque ya pulsado.
 
 Una máquina que arranca sola sorprende a la persona que está delante. La regla es: **después de cualquier parada, y cuando el programa empieza, un arranque necesita una pulsación nueva.** El pulsador de arranque debe verse suelto antes de que una pulsación cuente.
 
@@ -62,7 +62,7 @@ Eso es lo único que una autorretención sola no puede hacer: no sabe si el puls
 - Activar la salida en una rama y no borrarla nunca. La salida se escribe desde la memoria en cada ciclo, así que sigue cada cambio.
 
 > [!WARNING]
-> Un programa que detiene un motor con sus entradas de parada es una buena práctica, pero no es lo que protege a las personas. En una máquina real un pulsador de parada y una parada de emergencia se cablean normalmente cerrados, para que un cable cortado se lea como una parada, y la parada de emergencia corta la alimentación del motor en hardware, haga lo que haga el programa.
+> Un programa que detiene un motor con sus entradas de parada es una buena práctica, pero no es lo que protege a las personas. En una máquina real un pulsador de parada y un paro de emergencia se cablean normalmente cerrados, para que un cable cortado se lea como una parada, y el paro de emergencia corta la alimentación del motor en hardware, haga lo que haga el programa.
 
 ## Compruébelo usted
 

@@ -6,7 +6,7 @@ Entre las dos marcas los interruptores solos no dicen qué debe hacer la bomba. 
 
 Además, un interruptor de nivel cambia en cuanto el nivel se mueve. La señal de nivel bajo pasa a FALSE justo después de que arranca la bomba, porque el nivel ya superó la marca. Una bomba que sigue solo esa señal se detiene casi de inmediato, mucho antes de la marca alta.
 
-Una falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o una parada de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se haya ido, hasta que una persona la haya visto y haya pulsado Reset. La bomba debe seguir apagada mientras la alarma esté en ON.
+Una falla es una segunda cosa que recordar. Una entrada de falla, como una falla de la bomba o un paro de emergencia, está en TRUE solo mientras dura la falla, pero la alarma que la informa debe seguir en ON después de que la entrada se haya ido, hasta que una persona la haya visto y haya pulsado Reset. La bomba debe seguir apagada mientras la alarma esté en ON.
 
 El diagrama de tiempos de abajo es de una ejecución del ejemplo resuelto, con un pozo que se vacía en lugar de llenarse. El tiempo avanza hacia la derecha; una línea está arriba mientras su señal está en ON.
 

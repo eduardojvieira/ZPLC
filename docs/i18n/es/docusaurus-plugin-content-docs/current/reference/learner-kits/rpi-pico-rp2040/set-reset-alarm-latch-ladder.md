@@ -1,16 +1,16 @@
 ---
-title: "Cableado: Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)"
-sidebar_label: "set-reset-alarm-latch-ladder"
-description: "Cómo cablear la lección set-reset-alarm-latch-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
+title: 'Cableado: Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)'
+sidebar_label: 'set-reset-alarm-latch-ladder'
+description: 'Cómo cablear la lección set-reset-alarm-latch-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Cableado: Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)
+# Cableado: Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)
 
 {/* >>> GENERATED (tools/docs/generate_hardware_pages.ts): reference/learner-kits/rpi-pico-rp2040/set-reset-alarm-latch-ladder. Do not edit. >>> */}
 
-El cableado de la lección [Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](../../../learn/lessons/set-reset-alarm-latch-ladder.md) en la [Raspberry Pi Pico (RP2040)](../rpi-pico-rp2040.md). Haga el cableado con el cable USB desconectado.
+El cableado de la lección [Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](../../../learn/lessons/set-reset-alarm-latch-ladder.md) en la [Raspberry Pi Pico (RP2040)](../rpi-pico-rp2040.md). Haga el cableado con el cable USB desconectado.
 
 ## Límite de tensión
 
@@ -22,7 +22,7 @@ El cableado de la lección [Enclavar una alarma en escalera: bobinas SET y RESET
 
 ## Diagrama
 
-![Cableado de Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)](/img/wiring/rpi-pico-rp2040/set-reset-alarm-latch-ladder.es.svg)
+![Cableado de Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños en Raspberry Pi Pico (RP2040)](/img/wiring/rpi-pico-rp2040/set-reset-alarm-latch-ladder.es.svg)
 
 ## Tarjeta de cableado
 

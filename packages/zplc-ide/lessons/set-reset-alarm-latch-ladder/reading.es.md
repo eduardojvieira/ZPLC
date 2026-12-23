@@ -71,7 +71,7 @@ caption: La válvula se recuerda desde la pulsación hasta la parada; una pulsac
 - Creer que una bobina SET es un pulso. Es lo contrario: retiene.
 
 > [!WARNING]
-> Un biestable arranca con su valor inicial tras un reinicio, salvo que su variable esté declarada `RETAIN`, cuyo valor ZPLC conserva a través de un reinicio. La tabla de variables de un programa en diagrama de escalera no tiene la opción RETAIN, así que un biestable dibujado en escalera siempre arranca con su valor inicial. Nunca confíe en un biestable para mantener una máquina peligrosa en estado seguro. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.
+> Un biestable arranca con su valor inicial tras un reinicio, salvo que su variable esté declarada `RETAIN`, cuyo valor ZPLC conserva a través de un reinicio. La tabla de variables de un programa en diagrama de escalera no tiene la opción RETAIN, así que un biestable dibujado en escalera siempre arranca con su valor inicial. Nunca confíe en un biestable para mantener una máquina peligrosa en estado seguro. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

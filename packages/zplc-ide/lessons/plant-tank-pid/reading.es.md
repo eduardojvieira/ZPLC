@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
-![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento       | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente     | Tipo               | Qué es en una planta real                                                                                                       |
 | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`        | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `SetPoint`     | Potenciómetro      | Una perilla del panel del operador que fija un valor, como una velocidad o una consigna.                                        |
@@ -28,7 +28,7 @@ Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un
 
 ## Tres términos: proporcional, integral, derivativo
 
-En la lección anterior la entrada se abría en proporción al error, la consigna menos el nivel. Ese lazo tiene un desvío: cuando el vaciado saca agua, solo un error restante mantiene abierta la entrada, así que el nivel se estabiliza por debajo de la consigna. Un lazo **PID** añade dos términos más al proporcional.
+En la lección anterior la entrada se abría en proporción al error, la consigna menos el nivel. Ese lazo tiene un desvío: cuando el vaciado saca agua, solo un error restante mantiene abierta la entrada, así que el nivel se estabiliza por debajo de la consigna. Un lazo **PID** agrega dos términos más al proporcional.
 
 - **P, proporcional**: `KP` por el error de ahora. Un error grande abre mucho la entrada; uno pequeño la abre poco.
 - **I, integral**: `KI` por la suma del error a lo largo del tiempo. Mientras quede algún error, este término sigue creciendo, así que sigue abriendo la entrada hasta que el error desaparece. Elimina el desvío, y puede llevar el nivel más allá de la consigna.
@@ -52,7 +52,7 @@ Con P sola, la salida es `KP` por el error. Para dar 30 por ciento, el lazo nece
 
 Un `KP` mayor achica el desvío, pero nunca lo elimina: sin error, P no da nada. Un `KP` demasiado grande hace que una perturbación pequeña lleve el calentador de 0 a 100 por ciento y de vuelta.
 
-Ahora añada un término integral con `KI` en `0.5` y deje `KP` en `10`. A 147 °C el error es de 3 °C, así que cada segundo el término integral crece `0.5` por `3`, es decir, 1,5 por ciento. El calentador pasa del 30 por ciento, el horno se calienta y el error se achica. El término integral deja de crecer solo cuando el error es cero; entonces él solo da el 30 por ciento y P no da nada. En el camino el horno tiende a pasar de 150 °C, porque el término integral todavía es grande cuando el error llega a cero. Un `KD` pequeño frena la salida mientras la temperatura sube rápido y amortigua ese sobrepaso.
+Ahora agregue un término integral con `KI` en `0.5` y deje `KP` en `10`. A 147 °C el error es de 3 °C, así que cada segundo el término integral crece `0.5` por `3`, es decir, 1,5 por ciento. El calentador pasa del 30 por ciento, el horno se calienta y el error se achica. El término integral deja de crecer solo cuando el error es cero; entonces él solo da el 30 por ciento y P no da nada. En el camino el horno tiende a pasar de 150 °C, porque el término integral todavía es grande cuando el error llega a cero. Un `KD` pequeño frena la salida mientras la temperatura sube rápido y amortigua ese sobrepaso.
 
 El horno no es el tanque: el tanque tiene un vaciado que cambia durante la ejecución y un nivel que acumula el caudal, y usted elige sus ganancias a partir de lo que hace su nivel.
 
@@ -61,7 +61,7 @@ El horno no es el tanque: el tanque tiene un vaciado que cambia durante la ejecu
 - Llamar a `PID_Compact` dentro de un `IF`. En los ciclos de escaneo en que no se llama, su suma del error y su último error se detienen, y la salida salta cuando la llamada vuelve.
 - Dar `SP` y `PV` en unidades distintas, como la consigna en metros y el nivel bruto en cuentas.
 - Un `DT` que no es el tiempo entre dos llamadas. Con un `DT` diez veces demasiado grande, el término integral crece diez veces demasiado rápido.
-- Empezar con un `KI` grande. El término integral crece mientras el nivel todavía está lejos de la consigna y lo hace pasarse; empiece con `KP` solo y después añada un `KI` pequeño.
+- Empezar con un `KI` grande. El término integral crece mientras el nivel todavía está lejos de la consigna y lo hace pasarse; empiece con `KP` solo y después agregue un `KI` pequeño.
 - Olvidar `OUT_MIN` y `OUT_MAX`. La entrada admite de 0 a 100 por ciento.
 
 ## Compruébelo usted

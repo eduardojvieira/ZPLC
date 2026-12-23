@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, el ciclo terminado en automático sin elementos caídos, y las luces y la ventosa apagadas al final."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, el ciclo terminado en automático sin piezas caídas, y las luces y la ventosa apagadas al final."
     },
     {
       "key": "observe",

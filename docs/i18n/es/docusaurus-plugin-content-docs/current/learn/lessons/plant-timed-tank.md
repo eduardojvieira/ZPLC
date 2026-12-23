@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de retardo a la conexión, un arranque desde el panel y una parada de emergencia.
+Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de retardo a la conexión, un arranque desde el panel y un paro de emergencia.
 
 ## Datos
 
@@ -28,7 +28,7 @@ Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de
 ## Objetivos
 
 - Temporice los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo.
-- Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo.
+- Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que el paro de emergencia aborte el ciclo.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos. Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario.
+El tanque, sus válvulas y el paro de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos. Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-timed-tank <<< */}
 

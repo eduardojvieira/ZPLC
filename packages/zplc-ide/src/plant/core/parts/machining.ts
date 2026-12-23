@@ -284,7 +284,7 @@ export const machiningParts: readonly RuntimePartDefinition[] = [
       es:
         'Una estación que convierte una pieza en una tapa o en una base. Su posición es el centro de la superficie superior de su cinta ' +
         'integrada, que corre a lo largo de +x mientras feed es TRUE; la cámara mide lengthM por widthM, con una puerta en cada ' +
-        'extremo que sube en 0,4 s. Una pieza en bruto es una pieza (un elemento con color y sin etiqueta; las cajas, las tapas y las ' +
+        'extremo que sube en 0,4 s. Una pieza en bruto es una pieza con color y sin etiqueta (las cajas, las tapas y las ' +
         'bases no lo son). ready es TRUE cuando exactamente una pieza en bruto está en reposo en la cámara y nada más lo está, así que ' +
         'detenga primero la cinta. Un flanco ascendente de start con ready cierra las puertas e inicia un ciclo de cycleMs: la cinta ' +
         'se detiene y busy es TRUE. Al final del ciclo la pieza en bruto se retira y un producto (una tapa o una base, según product, ' +
