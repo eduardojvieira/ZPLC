@@ -162,6 +162,14 @@ describe('release.yml macOS build jobs prove the signature on both architectures
   });
 });
 
+// Homebrew publishes no Intel macOS build of llvm any more, so on macos-15-intel `brew install llvm` has to compile it: that step
+// had not finished after 33 minutes in rehearsal 51379154641.
+describe('the macOS build uses the LLVM of the runner image', () => {
+  it('installs nothing with Homebrew', () => {
+    expect(indexOfStep(workflow.jobs['build-macos']!, 'brew install')).toBe(-1);
+  });
+});
+
 describe('the DMG and the ZIP are published for each macOS architecture (REL-005)', () => {
   const job = workflow.jobs['build-macos']!;
   const uploads = job.steps
