@@ -35,4 +35,4 @@ Look a fact up here: a name, a field, a code, a pin. Most pages are generated fr
 
 ## Generated and hand-written pages
 
-A generated page carries a `GENERATED` marker that names its generator, and it must never be edited by hand: change the source, then run `bun run docs:generate`. The hand-written pages of this section are this index, the [source of truth](./source-of-truth.md), the [learner kits](./learner-kits/index.md) index and the [hardware support](./capabilities-evidence.md) levels.
+A generated page carries a `GENERATED` marker that names its generator, and it must never be edited by hand: change the source, then run `bun run docs:generate`. The hand-written pages of this section are this index, the [source of truth](./source-of-truth.md), the [Zephyr workspace setup](./zephyr-workspace-setup.md), the [licences](./licences.md), the [learner kits](./learner-kits/index.md) index and the [hardware support](./capabilities-evidence.md) levels.

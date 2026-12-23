@@ -20,32 +20,32 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 ## In the simulator
 
 1. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). Run builds the project when the build is out of date, and a simulation needs no **Connect**.
-2. Open the **Watch** tab, press **+** and type the variable name.
-3. Tick **Force** in the variable's row. The panel status says `1 active force`.
+2. Open the **Watch** tab. In the table below **Live I/O**, press **+**, type the variable name and press **Add**.
+3. Tick **Force** in the variable's row. The status line says **1 active force**, and the value in the table is marked **(forced)**.
 4. Double-click the **Value** cell, type the value and press Enter. The program reads the forced value from the next cycle on.
 5. Untick **Force** to give the variable back to the program.
 
 ![The Watch table with one forced variable and the 1 active force status](/img/screens/guide-force.png)
 
-The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. Each has a switch (**Set TRUE** and **Set FALSE**) or a number box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you forced keeps its last forced value after you release the force, until you set it again.
+The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. A `BOOL` has a switch (**Set TRUE** and **Set FALSE**) and a **Hold** push button; a number has a slider, or a box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you forced keeps its last forced value after you release the force, until you set it again.
 
 ## What a force does
 
-| Event                                               | Forces                                            |
-| --------------------------------------------------- | ------------------------------------------------- |
-| The program assigns the variable                    | The forced value wins                             |
-| A Modbus, MQTT or cloud message writes the variable | The forced value stays                            |
-| Pause, step and resume                              | Kept                                              |
-| Stop                                                | Cleared, and the output image is zeroed           |
-| A fault of the runtime                              | Cleared, as with Stop                             |
-| Load of a new program                               | Cleared: a load is a cold start                   |
-| A scenario test                                     | Refused while a force is active: release it first |
+| Event                                               | Forces                                                                  |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| The program assigns the variable                    | The forced value wins                                                   |
+| A Modbus, MQTT or cloud message writes the variable | The forced value stays                                                  |
+| Pause, step and resume                              | Kept                                                                    |
+| Stop                                                | Cleared, and the output image is zeroed                                 |
+| A fault of the runtime                              | Cleared, as with Stop                                                   |
+| Load of a new program                               | Cleared: a load is a cold start                                         |
+| A scenario test                                     | Kept, and the test does not see them: it runs in a simulator of its own |
 
 A force carries the types of up to 32 bits. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) has the full table and its tests, including what a forced output does at the first commit after a resume.
 
 ## On a controller
 
-On a connected board, a person forces from the Watch table. A person at the device console has the same operations in the shell:
+On a connected board, a person forces from the Watch table, and ZPLC asks first: **Force variable** confirms a force, and releasing or changing one asks too. A person at the device console has the same operations in the shell:
 
 ```bash
 zplc dbg force list

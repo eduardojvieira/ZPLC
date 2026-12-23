@@ -25,19 +25,19 @@ A `BYTE`, `WORD`, `DWORD` or `LWORD` variable takes an initial value checked aga
 
 ## The elements of the palette
 
-| Group           | Elements                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Contacts        | normally open, normally closed, rising edge, falling edge                                                                                  |
-| Coils           | normal, negated, set, reset, rising edge, falling edge                                                                                     |
-| Structure       | the parallel branch                                                                                                                        |
-| Function blocks | the timers, counters, triggers and bistables of the library, and the function blocks that the Structured Text files of the project declare |
-| Functions       | every function of the compiler (297, the type conversions included) as a box with EN and ENO, described below                              |
+| Group           | Elements                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contacts        | normally open, normally closed, rising edge, falling edge                                                                                                                       |
+| Coils           | normal, negated, set, reset, rising edge, falling edge                                                                                                                          |
+| Structure       | the parallel branch                                                                                                                                                             |
+| Function blocks | the timers, counters, triggers, bistables, process, Modbus, MQTT and cloud blocks of the library, and the function blocks that the Structured Text files of the project declare |
+| Functions       | every function of the compiler (297, the type conversions included) as a box with EN and ENO, described below                                                                   |
 
 The communication blocks `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` and `COMM_MODBUS` are not offered: a Ladder file cannot declare an instance of them. A function of the project is not placed in a rung; call it from a Function Block Diagram or from Structured Text. Jumps and labels are not supported, and the build refuses them with a message.
 
 ## How power flows
 
-Read a rung from the left rail to the right. Contacts in series are an AND, contacts on parallel branches are an OR, and a coil takes the power that reaches its own position. Whatever you place after a function block follows that block's output.
+Read a rung from the left rail to the right. Contacts in series are an AND, contacts on parallel branches are an OR, and a coil takes the power that reaches its own position. Whatever you place after a function block with a `Q` output (a timer, a counter, an edge trigger, `SR` and `RS`) follows that output. A block with no such output, such as one that your project declares, passes on the power that reaches it.
 
 ## Function block pins and power
 
@@ -87,13 +87,13 @@ The operand pins of the first fifteen boxes are `IN1` and `IN2` for the comparis
 
 ## Who may write a variable
 
-| Writers of one variable                            | Result                                                                    |
-| -------------------------------------------------- | ------------------------------------------------------------------------- |
-| Several function boxes                             | Allowed. Each writes while its EN is on, and the last in scan order wins. |
-| One coil                                           | Allowed.                                                                  |
-| A set coil in one rung and a reset coil in another | Allowed.                                                                  |
-| Two normal coils                                   | Refused: `Multiple writers target ...`.                                   |
-| A coil and a function box                          | Refused, and the message names both positions.                            |
+| Writers of one variable                            | Result                                                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Several function boxes                             | Allowed. Each writes while its EN is on, and the last in scan order wins.                                 |
+| One coil                                           | Allowed.                                                                                                  |
+| A set coil in one rung and a reset coil in another | Allowed.                                                                                                  |
+| Two normal coils, or any other pair of coils       | Refused: `Multiple writers target ...`. So are a set and a reset coil in the same rung, and a third coil. |
+| A coil and a function box                          | Refused, and the message names both positions.                                                            |
 
 ## Common mistakes
 
@@ -108,6 +108,6 @@ The operand pins of the first fifteen boxes are `IN1` and `IN2` for the comparis
 
 ## Watch it run
 
-While a program runs in the simulation, an element is lit when power reaches it, and a box shows the value of each variable operand, of its output, and of EN and ENO. A value that was not read is shown as unavailable, never as FALSE. See [Text and visual editors](../ide/editors.md#online-values-from-the-debug-map) for what each editor shows, and [Run and watch a program](../ide/run-and-watch.md#pause-resume-step-and-stop) for pausing and stepping.
+While a program runs or is paused in the simulation, the green, heavier wire is continuous from the left rail to the first element that does not pass the power, and neutral from there on; each path of a branch shows its own power. A block with a `Q` output gives that output to the wire on its right, so after a `TOF` or a counter the wire can be live with no power on the left of the block. The values are read after the scan, so a contact is drawn with the last value of its variable. After Stop every wire is neutral, and so are the wires of a rung that you edit while the program runs, until you build and run again. A box shows the value of each variable operand, of its output, and of EN and ENO. A value that was not read is shown as unavailable, never as FALSE. See [Text and visual editors](../ide/editors.md#online-values-from-the-debug-map) for what each editor shows, and [Run and watch a program](../ide/run-and-watch.md#pause-resume-step-and-stop) for pausing and stepping.
 
 Evidence level: host. `packages/zplc-ide/src/transpiler/ldFunctions.test.ts` checks the statements of every box, the writer rules and the refusals, and the conformance cases of the reference run the boxes on the native runtime. No board was used.

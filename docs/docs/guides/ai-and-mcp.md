@@ -57,7 +57,7 @@ From a checkout, the same server runs from the package of the ZPLC application:
 bun run --cwd=packages/zplc-ide mcp --workspace /home/me/plants/line-3
 ```
 
-The releases after 2.0.0-rc.3 carry `zplc-mcp-<version>-<system>-<architecture>` as a standalone executable, unsigned, to verify as the [install page](../getting-started/install.md#verify-the-download) says. Two options add what a project folder cannot hold:
+Every release since 2.0.0 carries `zplc-mcp-<version>-<system>-<architecture>` as a standalone executable, unsigned, to verify as the [install page](../getting-started/install.md#verify-the-download) says. Two options add what a project folder cannot hold:
 
 - `--repository <directory>` is a checkout of ZPLC. `boards_list`, `toolchain_inspect` and `firmware_build` need it. Without it they answer `MCP_CAPABILITY_UNAVAILABLE`.
 - `--user-data <directory>` is the folder where ZPLC keeps your lesson progress. The `zplc://course/progress` resource needs it, and `zplc://lesson/current` reads from it whether solutions are hidden.

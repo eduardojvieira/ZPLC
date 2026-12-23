@@ -13,8 +13,8 @@ Un proyecto es una carpeta. Un archivo de proyecto es esa carpeta como un solo a
 
 ## Exportar
 
-1. Guarde los archivos modificados del proyecto. El archivo contiene los archivos tal como están en disco, así que ZPLC le pide guardar primero.
-2. Abra el menú **Compilación** de la barra de herramientas y elija **Exportar archivo del proyecto**.
+1. Guarde los archivos modificados del proyecto. El archivo contiene los archivos tal como están en disco: con un archivo modificado, ZPLC no exporta nada y **Salida** dice que guarde primero.
+2. Abra el menú **Compilación** de la barra de herramientas y elija **Exportar archivo del proyecto…**.
 3. Elija dónde escribir el archivo en el diálogo de guardado del sistema.
 
 **Salida** dice cuántos archivos se escribieron. El archivo omite lo que oculta el árbol del proyecto (`node_modules`, `.git`, `build`, `dist` y `.vscode`) y los enlaces.
@@ -29,7 +29,7 @@ python3 -m zipfile -l my-project.zip
 
 ## Importar
 
-1. En la pantalla de bienvenida, elija **Importar un archivo de proyecto** y seleccione el archivo. Todavía no se escribe nada. Un diálogo dice qué contiene el archivo (sus archivos, carpetas y tamaño), de quién es el proyecto y, para un proyecto de versión 1, las líneas de `zplc.json` que cambiaría su migración.
+1. En la pantalla de bienvenida, elija **Importar un archivo de proyecto…** y seleccione el archivo. Todavía no se escribe nada. Un diálogo dice qué contiene el archivo (sus archivos, carpetas y tamaño), de quién es el proyecto y, para un proyecto de versión 1, las líneas de `zplc.json` que cambiaría su migración.
 2. Elija **Elegir una carpeta e importar** y seleccione una carpeta vacía. ZPLC escribe allí los archivos byte por byte y abre el proyecto.
 
 ![El diálogo Import archive de ZPLC (interfaz en inglés)](/img/screens/guide-import-archive.png)

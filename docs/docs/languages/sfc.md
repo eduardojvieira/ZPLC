@@ -11,7 +11,7 @@ An SFC file is a model of steps, transitions and actions, not text. The build ch
 
 ## Build a chart
 
-1. Open an SFC file of the project, or create one with **New File**. A new chart starts with one initial step named `Init`.
+1. Open an SFC file of the project, or create one with **New file**. A new chart starts with one initial step named `Init`.
 2. Insert a transition after the selected step, then a step after that transition. Press an element of the palette (Step, Initial step, Transition), drag it onto the canvas, or use the keys: `T` inserts a transition below the selected step and `S` a step below the selected transition, each wired to the one it follows.
 3. Press `F2`, or double-click, to name a step and to write the condition of a transition.
 4. Define the actions the chart runs. An action has a name and a body written in Structured Text.
@@ -28,7 +28,7 @@ Every action also works from the keyboard; the [keyboard reference](../reference
 | Step         | A state of the machine. It can run actions while it is active.                     |
 | Transition   | The condition that moves the chart from the steps before it to the steps after it. |
 
-A transition condition is a `BOOL` expression in Structured Text. Inside a condition or an action body, `Step.X` is TRUE while the step named `Step` is active, and `Step.T` is the time the step has been active. A selection divergence is several transitions that leave one step; a simultaneous divergence or convergence is one transition that enters or leaves several steps.
+A transition condition is a `BOOL` expression in Structured Text. Inside a condition or an action body, `Step.X` is TRUE while the step named `Step` is active, and `Step.T` is the time the step has been active, which stops counting at 24 hours. An `L`, a `D` or a condition that waits for a longer time never sees it pass. A selection divergence is several transitions that leave one step; a simultaneous divergence or convergence is one transition that enters or leaves several steps.
 
 ## Action qualifiers
 

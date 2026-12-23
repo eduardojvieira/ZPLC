@@ -41,18 +41,18 @@ Ordenar posiciones con señales numéricas y leer la posición de vuelta.
 | `Pick1.gripped` | sensor | BOOL | `Assembler.Gripped` |
 | `Pick1.xPos` | sensor | REAL | `Assembler.XPos` |
 | `Pick1.yPos` | sensor | REAL | `Assembler.YPos` |
-| `Pick1.grip` | command | BOOL | `Assembler.Grip` |
-| `LidBelt.run` | command | BOOL | `Assembler.RunLid` |
-| `BaseBelt.run` | command | BOOL | `Assembler.RunBase` |
-| `ExitBelt.run` | command | BOOL | `Assembler.RunExit` |
-| `LidBlade.extend` | command | BOOL | `Assembler.HoldLid` |
-| `BaseBlade.extend` | command | BOOL | `Assembler.HoldBase` |
-| `LidEmitter.emit` | command | BOOL | `Assembler.EmitLid` |
-| `BaseEmitter.emit` | command | BOOL | `Assembler.EmitBase` |
-| `StackLight1.green` | command | BOOL | `Assembler.Green` |
-| `StackLight1.amber` | command | BOOL | `Assembler.Amber` |
-| `Pick1.xSet` | command | REAL | `Assembler.XSet` |
-| `Pick1.ySet` | command | REAL | `Assembler.YSet` |
+| `Pick1.grip` | orden | BOOL | `Assembler.Grip` |
+| `LidBelt.run` | orden | BOOL | `Assembler.RunLid` |
+| `BaseBelt.run` | orden | BOOL | `Assembler.RunBase` |
+| `ExitBelt.run` | orden | BOOL | `Assembler.RunExit` |
+| `LidBlade.extend` | orden | BOOL | `Assembler.HoldLid` |
+| `BaseBlade.extend` | orden | BOOL | `Assembler.HoldBase` |
+| `LidEmitter.emit` | orden | BOOL | `Assembler.EmitLid` |
+| `BaseEmitter.emit` | orden | BOOL | `Assembler.EmitBase` |
+| `StackLight1.green` | orden | BOOL | `Assembler.Green` |
+| `StackLight1.amber` | orden | BOOL | `Assembler.Amber` |
+| `Pick1.xSet` | orden | REAL | `Assembler.XSet` |
+| `Pick1.ySet` | orden | REAL | `Assembler.YSet` |
 
 ## El escenario
 

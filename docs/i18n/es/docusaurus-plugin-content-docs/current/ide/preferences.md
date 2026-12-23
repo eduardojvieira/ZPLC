@@ -17,19 +17,23 @@ Las preferencias son suyas, no de un proyecto: se aplican a todos los proyectos 
 
 | Preferencia                                     | Opciones                                                       | Por defecto                                                                                             |
 | ----------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Tema                                            | Claro, Oscuro, Alto contraste                                  | Sistema                                                                                                 |
-| Tamaño de letra del editor                      | 10 a 32 px                                                     | 14 px                                                                                                   |
+| Tema                                            | Sistema, Claro, Oscuro, Alto contraste                         | Sistema                                                                                                 |
+| Tamaño de fuente del editor                     | 10 a 32 px                                                     | 14 px                                                                                                   |
 | Tamaño de tabulación                            | 2, 3, 4 u 8 espacios                                           | 4; la sangría propia de un archivo no la reemplaza                                                      |
 | Densidad                                        | Cómoda, Compacta                                               | Cómoda; la compacta escala el espaciado de toda la ventana                                              |
 | Idioma                                          | Automático, English, Español                                   | Automático: sigue el idioma del sistema operativo (vea [Idioma de la interfaz](#idioma-de-la-interfaz)) |
-| Guardado automático                             | Desactivado, o después de 5, 15, 30 o 60 segundos sin escribir | Desactivado                                                                                             |
+| Autoguardado                                    | Desactivado, o después de 5, 15, 30 o 60 segundos sin escribir | Desactivado                                                                                             |
+| Antes de ejecutar y compilar                    | Guardar el proyecto primero, Preguntar antes de guardar        | Guardar el proyecto primero                                                                             |
+| Calidad de la planta 3D                         | Automática, Baja, Media, Alta                                  | Automática                                                                                              |
+| Mostrar el minimapa en el editor de código      | Activado o desactivado                                         | Desactivado                                                                                             |
+| Salida detallada                                | Activada o desactivada                                         | Desactivada                                                                                             |
 | Buscar una versión más reciente al iniciar ZPLC | Activado o desactivado, y un botón **Buscar ahora**            | Desactivado                                                                                             |
 
-El guardado automático escribe los archivos modificados con el mismo guardado que **Guardar todo**, sin una línea en Salida por cada guardado. Un archivo que no se puede escribir sigue modificado y se informa. Junto con las copias de recuperación, un cierre inesperado cuesta como máximo lo escrito en el último segundo.
+El autoguardado escribe los archivos modificados con el mismo guardado que **Guardar todo**, sin una línea en Salida por cada guardado. Un archivo que no se puede escribir sigue modificado y se informa. Junto con las copias de recuperación, un cierre inesperado cuesta como máximo lo escrito en los últimos segundos.
 
 La búsqueda de actualizaciones consulta las versiones de GitHub de este proyecto para obtener la última versión publicada e indica si es más reciente que la compilación en ejecución. No envía nada sobre usted, no descarga nada y no instala nada; la respuesta es una versión y un enlace. No se ejecuta nunca hasta que usted la activa o pulsa **Buscar ahora**.
 
-Nivel de evidencia: host. `packages/zplc-ide/src/utils/appSettings.test.ts`, `packages/zplc-ide/src/store/autosave.test.ts` y `packages/zplc-ide/electron/updateCheck.test.ts` cubren los ajustes, el guardado automático y la búsqueda de actualizaciones, y el recorrido 21 de `bun run test:journeys` los cambia en la aplicación real y la reinicia.
+Nivel de evidencia: host. `packages/zplc-ide/src/utils/appSettings.test.ts`, `packages/zplc-ide/src/store/autosave.test.ts` y `packages/zplc-ide/electron/updateCheck.test.ts` cubren los ajustes, el autoguardado y la búsqueda de actualizaciones, y el recorrido 21 de `bun run test:journeys` los cambia en la aplicación real y la reinicia.
 
 ## Idioma de la interfaz
 

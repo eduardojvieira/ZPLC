@@ -38,13 +38,13 @@ Los últimos 16 bytes de IPI están reservados para datos de sistema que un prog
 
 Cada tarea corre en su propia instancia de la VM, pero la memoria es una sola.
 
-| Compartido por todas las tareas         | Privado de cada instancia de la VM                                        |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| IPI y OPI                               | El contador de programa, el puntero de pila y el puntero base             |
-| El espacio de direcciones WORK y RETAIN | La profundidad de llamadas, los indicadores y el estado de error          |
-| El código cargado                       | La tabla de puntos de parada, la pila de evaluación y la pila de llamadas |
+| Compartido por todas las tareas         | Privado de cada instancia de la VM                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------- |
+| IPI y OPI                               | El contador de programa, el puntero de pila y el puntero base                   |
+| El espacio de direcciones WORK y RETAIN | La profundidad de llamadas, los indicadores y el estado de error                |
+| El código cargado                       | La tabla de puntos de interrupción, la pila de evaluación y la pila de llamadas |
 
-Esa separación permite que varias tareas intercambien datos mediante variables globales sin compartir un contexto de ejecución. La profundidad de pila (`ZPLC_STACK_MAX_DEPTH`, 256), la profundidad de llamadas (`ZPLC_CALL_STACK_MAX`, 32) y la tabla de puntos de parada (`ZPLC_MAX_BREAKPOINTS`, 16) están acotadas, de modo que un programa no puede ampliarlas.
+Esa separación permite que varias tareas intercambien datos mediante variables globales sin compartir un contexto de ejecución. La profundidad de pila (`ZPLC_STACK_MAX_DEPTH`, 256), la profundidad de llamadas (`ZPLC_CALL_STACK_MAX`, 32) y la tabla de puntos de interrupción (`ZPLC_MAX_BREAKPOINTS`, 16) están acotadas, de modo que un programa no puede ampliarlas.
 
 ## Inicio de un programa
 

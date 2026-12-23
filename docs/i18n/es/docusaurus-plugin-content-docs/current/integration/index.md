@@ -23,7 +23,7 @@ flowchart LR
   E --> F[Depuración en línea en la aplicación ZPLC]
 ```
 
-La simulación no necesita placa. Para hardware, grabe el runtime una vez ([Grabar el firmware](../guides/flash-firmware.md)) y carga después los programas desde la aplicación ([Carga en el dispositivo](../ide/deployment.md)). Son dos operaciones distintas, y usted inicia ambas.
+La simulación no necesita placa. Para hardware, grabe el runtime una vez ([Grabar el firmware](../guides/flash-firmware.md)) y cargue después los programas desde la aplicación ([Carga en el dispositivo](../ide/deployment.md)). Son dos operaciones distintas, y usted inicia ambas.
 
 ## Use una placa que ZPLC ya compila
 
@@ -35,7 +35,7 @@ Si fabrica su propio hardware, o no quiere la imagen de la aplicación de ZPLC, 
 
 1. **Enlace el núcleo.** Agregue la biblioteca ANSI C99 `firmware/lib/zplc_core` a su compilación con CMake.
 2. **Implemente el HAL.** Provea las funciones C del [contrato del HAL](../runtime/hal-contract.md) para sus pines y controladores, como `zplc_hal_tick`, `zplc_hal_gpio_read` y `zplc_hal_gpio_write`.
-3. **Inicie el planificador.** Desde su hilo `main()`, llame a `zplc_sched_init()`, cargue un programa con `zplc_sched_load()` e inícielo con `zplc_sched_start()`. Las llamadas están en la [API del runtime](../reference/runtime-api.md).
+3. **Inicie el planificador.** En Zephyr, llame a `zplc_hal_init()` y luego a `zplc_sched_init()` desde su hilo `main()`, cargue un programa con `zplc_sched_load()` e inícielo con `zplc_sched_start()`. Estas funciones `zplc_sched_*` son del puerto de Zephyr, `src/hal/zephyr`; un puerto a otro sistema operativo escribe su propio planificador sobre el núcleo del planificador de la biblioteca, como lo hace el puerto de FreeRTOS. Las llamadas están en la [API del runtime](../reference/runtime-api.md).
 
 El núcleo solo toca el hardware a través del HAL, así que el puerto es el HAL. La compilación cruzada de un puerto propio demuestra que compila. No demuestra su temporización ni su E/S.
 
@@ -43,10 +43,10 @@ El núcleo solo toca el hardware a través del HAL, así que el puerto es el HAL
 
 Un protocolo necesita la capa inferior en la placa:
 
-| Protocolo  | La placa necesita                                           |
-| ---------- | ----------------------------------------------------------- |
-| MQTT       | Una interfaz Wi-Fi o Ethernet en la configuración de Zephyr |
-| Modbus TCP | Una interfaz Ethernet o Wi-Fi y sus sockets                 |
-| Modbus RTU | Un UART con un transceptor RS-485 en la placa               |
+| Protocolo  | La placa necesita                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| MQTT       | Una interfaz Wi-Fi o Ethernet en la configuración de Zephyr                                                                        |
+| Modbus TCP | Una interfaz Ethernet o Wi-Fi y sus sockets                                                                                        |
+| Modbus RTU | Un UART que la descripción de la placa declara como puerto de bus de campo, y un transceptor RS-485, en la placa o cableado a ella |
 
 La clase de red de cada placa está en [Placas](../reference/boards.md). Qué se probó de cada protocolo, y con qué nivel de evidencia, está en [Conectividad](../runtime/connectivity.md).

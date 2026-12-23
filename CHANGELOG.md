@@ -65,7 +65,7 @@ and version when the release is cut (see `RELEASING.md`).
   while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
   saved as your choice.
 - The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
-  that hides solutions on, the last hint, which is the full answer, is hidden too.
+  that hides solutions on, the last hint, which goes closest to the answer, is hidden too.
 - **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under
   **Details** → **Scenario evidence (recorded test result)**, without leaving the lesson. When it fails, the Guide names
   that tab and offers a button to open it.

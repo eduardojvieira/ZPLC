@@ -35,7 +35,7 @@ If you make your own hardware, or you do not want the ZPLC application image, em
 
 1. **Link the core.** Add the ANSI C99 library `firmware/lib/zplc_core` to your CMake build.
 2. **Implement the HAL.** Supply the C functions of the [HAL contract](../runtime/hal-contract.md) for your pins and drivers, such as `zplc_hal_tick`, `zplc_hal_gpio_read` and `zplc_hal_gpio_write`.
-3. **Start the scheduler.** From your `main()` thread, call `zplc_sched_init()`, load a program with `zplc_sched_load()` and start it with `zplc_sched_start()`. The calls are in the [Runtime API](../reference/runtime-api.md).
+3. **Start the scheduler.** On Zephyr, call `zplc_hal_init()` and then `zplc_sched_init()` from your `main()` thread, load a program with `zplc_sched_load()` and start it with `zplc_sched_start()`. These `zplc_sched_*` functions belong to the Zephyr port, `src/hal/zephyr`; a port to another operating system writes its own scheduler on the scheduler core of the library, as the FreeRTOS port does. The calls are in the [Runtime API](../reference/runtime-api.md).
 
 The core does not touch hardware except through the HAL, so the port is the HAL. The cross-build of a custom port proves that it compiles. It does not prove its timing or its I/O.
 
@@ -43,10 +43,10 @@ The core does not touch hardware except through the HAL, so the port is the HAL.
 
 A protocol needs the layer under it on the board:
 
-| Protocol   | The board needs                                           |
-| ---------- | --------------------------------------------------------- |
-| MQTT       | A Wi-Fi or Ethernet interface in the Zephyr configuration |
-| Modbus TCP | An Ethernet or Wi-Fi interface and its sockets            |
-| Modbus RTU | A UART with an RS-485 transceiver on the board            |
+| Protocol   | The board needs                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| MQTT       | A Wi-Fi or Ethernet interface in the Zephyr configuration                                                          |
+| Modbus TCP | An Ethernet or Wi-Fi interface and its sockets                                                                     |
+| Modbus RTU | A UART that the board description lists as a fieldbus port, and an RS-485 transceiver, on the board or wired to it |
 
 Each board's network class is in [Boards](../reference/boards.md). What was exercised for each protocol, and at which evidence level, is in [Connectivity](../runtime/connectivity.md).

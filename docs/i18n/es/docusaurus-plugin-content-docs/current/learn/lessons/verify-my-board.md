@@ -44,6 +44,10 @@ Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea u
 
 La verificación de esta lección califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.
 
+## En simulación
+
+Esta lección verifica una placa real: que es la placa que usted eligió, que hace parpadear un LED y que lee un pulsador. Una simulación no puede mostrar nada de eso. Sin una placa, continúe con la lección del ciclo de escaneo: la ruta de Simulación no necesita esta verificación.
+
 ## Cableado
 
 - [Raspberry Pi Pico (RP2040)](../../reference/learner-kits/rpi-pico-rp2040/verify-my-board.md)

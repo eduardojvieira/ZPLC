@@ -22,17 +22,17 @@ Una placa que empuja piezas hacia un lado. Su posición es el centro de la placa
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `strokeM` | number | 0.2 a 1 | `0.6` | m |
-| `widthM` | number | 0.2 a 0.8 | `0.4` | m |
-| `heightM` | number | 0.1 a 0.4 | `0.25` | m |
-| `speedMps` | number | 0.2 a 1.5 | `0.8` | m/s |
-| `accelMps2` | number | 1 a 10 | `4` | m/s2 |
+| `strokeM` | número | 0.2 a 1 | `0.6` | m |
+| `widthM` | número | 0.2 a 0.8 | `0.4` | m |
+| `heightM` | número | 0.1 a 0.4 | `0.25` | m |
+| `speedMps` | número | 0.2 a 1.5 | `0.8` | m/s |
+| `accelMps2` | número | 1 a 10 | `4` | m/s2 |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `extend` | command | BOOL |   |   |
+| `extend` | orden | BOOL |   |   |
 | `extended` | sensor | BOOL |   |   |
 | `retracted` | sensor | BOOL |   |   |
 
@@ -50,16 +50,16 @@ Una placa articulada en la posición de la pieza que reposa a lo largo de su pro
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `lengthM` | number | 0.4 a 1.2 | `0.8` | m |
-| `heightM` | number | 0.1 a 0.4 | `0.25` | m |
-| `angleDeg` | number | 15 a 35 | `35` | deg |
-| `degPerS` | number | 30 a 180 | `90` | deg/s |
+| `lengthM` | número | 0.4 a 1.2 | `0.8` | m |
+| `heightM` | número | 0.1 a 0.4 | `0.25` | m |
+| `angleDeg` | número | 15 a 35 | `35` | deg |
+| `degPerS` | número | 30 a 180 | `90` | deg/s |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `divert` | command | BOOL |   |   |
+| `divert` | orden | BOOL |   |   |
 | `diverted` | sensor | BOOL |   |   |
 | `home` | sensor | BOOL |   |   |
 
@@ -77,14 +77,14 @@ Una placa a través de una cinta en la posición de la pieza (el centro de la su
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `widthM` | number | 0.2 a 1 | `0.6` | m |
-| `heightM` | number | 0.1 a 0.6 | `0.3` | m |
+| `widthM` | número | 0.2 a 1 | `0.6` | m |
+| `heightM` | número | 0.1 a 0.6 | `0.3` | m |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `extend` | command | BOOL |   |   |
+| `extend` | orden | BOOL |   |   |
 | `extended` | sensor | BOOL |   |   |
 | `retracted` | sensor | BOOL |   |   |
 
@@ -102,15 +102,15 @@ Dos guías a los lados de una cinta, en la posición de la pieza (el centro de l
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `widthM` | number | 0.4 a 1 | `0.7` | m |
-| `gapM` | number | 0.2 a 0.6 | `0.35` | m |
-| `lengthM` | number | 0.2 a 0.8 | `0.4` | m |
+| `widthM` | número | 0.4 a 1 | `0.7` | m |
+| `gapM` | número | 0.2 a 0.6 | `0.35` | m |
+| `lengthM` | número | 0.2 a 0.8 | `0.4` | m |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `align` | command | BOOL |   |   |
+| `align` | orden | BOOL |   |   |
 | `aligned` | sensor | BOOL |   |   |
 | `open` | sensor | BOOL |   |   |
 
@@ -128,9 +128,9 @@ Una placa fija de lengthM por widthM, inclinada tiltDeg (5 a 35) para que las pi
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `lengthM` | number | 0.4 a 2 | `1` | m |
-| `widthM` | number | 0.4 a 1 | `0.6` | m |
-| `tiltDeg` | number | 5 a 35 | `20` | deg |
+| `lengthM` | número | 0.4 a 2 | `1` | m |
+| `widthM` | número | 0.4 a 1 | `0.6` | m |
+| `tiltDeg` | número | 5 a 35 | `20` | deg |
 
 ### Señales
 

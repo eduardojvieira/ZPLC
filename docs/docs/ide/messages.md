@@ -32,7 +32,7 @@ ZPLC uses one word for each idea, in both languages, on the command bar, the sta
 | A physical controller           | Board             | Placa                   | hardware, device, controller                         |
 | Where Run goes                  | Target            | Destino                 | mode                                                 |
 | Turning sources into a program  | Build             | Compilar                | compile, canonical build                             |
-| Sending a program to a board    | Deploy            | Desplegar               | upload, load                                         |
+| Sending a program to a board    | Deploy            | Cargar                  | upload, load                                         |
 | A scripted check of a program   | Test              | Prueba                  | scenario, host scenario, workspace test              |
 | The graded check of a lesson    | Check             | Comprobar               | scenario verified, lesson evidence                   |
 | The machine a program drives    | Plant             | Planta                  | lab                                                  |

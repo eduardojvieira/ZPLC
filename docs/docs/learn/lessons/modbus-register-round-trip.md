@@ -14,6 +14,8 @@ This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/
 
 Write one holding register through a Modbus TCP block, read it back once the write is done, and report whether the value that came back is the one you sent.
 
+On Windows you can read this lesson and write its program, but not check it: the simulator there has no Modbus or MQTT blocks ([known limit](../../getting-started/install.md#known-limit-on-windows-simulator-communication)).
+
 ## Facts
 
 - Module: [10](../modules/module-10.md)
