@@ -24,7 +24,7 @@ import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
 import { canonicalManifest } from '../ai/changeSetPrepare';
 import { manifestSensitivePaths } from '../ai/manifestPrivacy';
-import { directoryIdentity, sameDirectoryIdentity, type DirectoryIdentity } from '../cli/firmwareBuildRunner';
+import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios, type ToolDiagnostic } from '../cli/workspace';
 import { parseScenarioFile } from '../learn/lessonPackage';
@@ -88,8 +88,6 @@ function surface(path: string): { kind: Kind; maxBytes: number } | undefined {
 const sourceNameKey = (name: string): string => name.toLowerCase().replace(/\.(ld|fbd|sfc)$/, '$&.json');
 const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-const sameRoot = (left: DirectoryIdentity, right: DirectoryIdentity | undefined) =>
-  !!right && left.path === right.path && left.dev === right.dev && left.ino === right.ino;
 
 interface Target {
   path: string;
@@ -308,7 +306,7 @@ async function commit(workspace: McpWorkspace, targets: readonly Target[]): Prom
       temporaries.push({ target, temporary: await writeBeside(target, target.final, target.before?.mode ?? 0o666 & ~mask) });
     }
     // no link swapped in since the check: the root, every folder on the way and every target are still what they were
-    if (!sameRoot(workspace.identity, await directoryIdentity(workspace.root))) throw new Error('workspace changed');
+    if (!sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root))) throw new Error('workspace changed');
     for (const target of targets) {
       const again = await locate(workspace.root, target.path);
       if ('cause' in again || !again.before !== !target.before || again.folderMissing) throw new Error('target changed');
@@ -482,8 +480,5 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     );
   const failure = await commit(workspace, targets);
   if (failure) return answer(failure);
-  // a file of the root (zplc.json, a scene, a new tests folder) changes the root's ctime: the server keeps serving this root
-  const after = await directoryIdentity(workspace.root);
-  if (after && sameRoot(workspace.identity, after)) (workspace as { identity: DirectoryIdentity }).identity = after;
   return answer({ ok: true, written: files, compiled: together.compiled ?? false, compileDiagnostics: together.compileDiagnostics });
 }

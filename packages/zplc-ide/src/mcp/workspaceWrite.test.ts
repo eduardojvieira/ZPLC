@@ -36,7 +36,7 @@ const MANIFEST = {
 
 /**
  * A project whose task runs the Ladder worked example, with the plain scenario that binds to it. `prepare` runs before the
- * workspace is opened: a change of an entry of the root changes the root's identity, which an open workspace refuses.
+ * workspace is opened.
  */
 async function project(prepare?: (root: string) => Promise<void>): Promise<{ root: string; workspace: McpWorkspace }> {
   const root = await mkdtemp(join(tmpdir(), 'zplc-mcp-write-'));

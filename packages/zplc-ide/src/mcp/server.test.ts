@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { hardwareGradeRecordOf } from '../learn/hardwareCheck';
-import { cp, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -727,6 +727,27 @@ describe('local MCP adapter', () => {
     await writeFile(join(root, 'zplc.json'), '{}');
     release();
     expect(await first).toMatchObject({ isError: true, structuredContent: { error: 'MCP_WORKSPACE_CHANGED' } });
+  });
+
+  test('a file of the root saved by a temporary file and a rename keeps the folder open; another folder in its place does not (R4-24)', async () => {
+    const root = await workspace();
+    const bound = await openMcpWorkspace(root);
+    expect(bound).toBeDefined();
+    if (!bound) return;
+    const dispatcher = createMcpDispatcher(bound);
+    const check = () => dispatcher('server_self_check', {}, new AbortController().signal);
+    // what Studio does on each save of zplc.json and plant-map.json (electron/projectFiles.ts)
+    for (const name of ['zplc.json', 'plant-map.json']) {
+      const bytes = name === 'zplc.json' ? await readFile(join(root, name)) : '{}';
+      await writeFile(join(root, `.${name}.0123.tmp`), bytes);
+      await rename(join(root, `.${name}.0123.tmp`), join(root, name));
+      expect((await check()).structuredContent, name).toMatchObject({ ok: true, summary: { workspaceValid: true } });
+    }
+    // a copy with the same files under the same path is another folder
+    await cp(root, `${root}-copy`, { recursive: true });
+    await rm(root, { recursive: true, force: true });
+    await rename(`${root}-copy`, root);
+    expect((await check()).structuredContent).toMatchObject({ ok: false, error: 'MCP_WORKSPACE_CHANGED' });
   });
 
   test('forwards cancellation to test operations and maps failed tool results to MCP errors', async () => {

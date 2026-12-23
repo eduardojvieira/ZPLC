@@ -483,16 +483,8 @@ export function formatResource(id: FormatId): Body {
  */
 export async function courseProgressResource(workspace: McpWorkspace, index: LessonIndex = LESSON_INDEX): Promise<Record<string, unknown>> {
   if (!workspace.userData) return { ok: false, error: 'MCP_CAPABILITY_UNAVAILABLE', reason: 'requires-explicit-user-data' };
-  // This directory is user-managed progress storage, so its entry generation changes when the progress file is created.
-  const sameUserData = async (): Promise<boolean> => {
-    const current = await directoryIdentity(workspace.userData!.root);
-    return (
-      !!current &&
-      workspace.userData!.identity.path === current.path &&
-      workspace.userData!.identity.dev === current.dev &&
-      workspace.userData!.identity.ino === current.ino
-    );
-  };
+  const sameUserData = async (): Promise<boolean> =>
+    sameDirectoryIdentity(workspace.userData!.identity, await directoryIdentity(workspace.userData!.root));
   if (!(await sameUserData())) return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
   /** The text of a regular, bounded, unlinked file; undefined when absent; null when it cannot be trusted. */
   const readBounded = async (name: string, limit: number): Promise<string | undefined | null> => {
