@@ -64,8 +64,10 @@ export const MCP_INSTRUCTIONS = [
   '2. Read the format before you write a JSON file: zplc://formats/ld, zplc://formats/fbd, zplc://formats/sfc, zplc://formats/scene, ' +
     'zplc://formats/plant-map and zplc://formats/scenario give the schema, the accepted values and a worked example.',
   '3. Write a file of src, tests, zplc.json, scene.json or plant-map.json with workspace_write; workspace_check_write runs the same ' +
-    'check and writes nothing. A refused write leaves the file as it was and names the place and the accepted values. No tool ' +
-    'deletes or renames a file. Then check the project with project_validate, compiler_check and safety_check.',
+    'check and writes nothing. To replace a file, read it first and name in expectedBaseSha256 the sha256 that came with its text; ' +
+    'zplc://project/manifest, zplc://project/scene and zplc://project/plant-map answer theirs whole. Keep every section of ' +
+    'zplc.json, and give a new program a task there: a program that no task runs is not compiled, and notCompiled names it. ' +
+    'A refused write leaves the file as it was and says what to do next. No tool deletes or renames a file. Then check the project with project_validate, compiler_check and safety_check.',
   '4. Run it on the host simulator: scenario_run or tests_run, then trace_get or runtime_snapshot to see what happened. Read the ' +
     'failed checks of the result.',
   '5. Debug it when the trace does not show the cause: debug_session_start starts a private host simulation of the saved project, ' +
@@ -99,9 +101,12 @@ export function registerPrompts(server: McpServer): void {
         `Goal: ${goal}\nLanguage: ${language}\n` +
           '1. Call project_inspect, symbols_list and, when the project has a scene, plant_inspect.\n' +
           (['LD', 'FBD', 'SFC'].includes(language)
-            ? `2. Read zplc://formats/${language.toLowerCase()} before you write the file.\n`
-            : '2. Read the current program with zplc://project/source/{name}.\n') +
-          '3. Write the file with workspace_write (workspace_check_write checks it without writing).\n' +
+            ? `2. Read zplc://formats/${language.toLowerCase()} before you write the file. `
+            : '2. ') +
+          'Read the current program with zplc://project/source/{name}; a new one needs a task in zplc.json, which ' +
+          'zplc://project/manifest answers whole.\n' +
+          '3. Write the file with workspace_write, naming in expectedBaseSha256 the sha256 of each file you read ' +
+          '(workspace_check_write checks it without writing).\n' +
           '4. Call project_validate and compiler_check, fix each located diagnostic, then run scenario_run or tests_run.\n' +
           '5. Report what passed, with the evidence level of each result.',
       ),

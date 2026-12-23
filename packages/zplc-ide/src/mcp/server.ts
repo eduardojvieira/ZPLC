@@ -118,6 +118,14 @@ const WRITE_FILE = z
     content: z.string().min(1).max(524_288).describe('The whole new text of the file.'),
   })
   .strict();
+const EXPECTED_BASE = z
+  .record(z.string().max(512), z.string().regex(/^[0-9a-f]{64}$/))
+  .refine((record) => Object.keys(record).length <= 8)
+  .optional()
+  .describe(
+    'For each file that exists, by its path, the sha256 that came with its text. A write that omits one, or a file saved since, is ' +
+      'refused.',
+  );
 const REMOVE_FROM_MANIFEST = z
   .array(z.string().min(1).max(256))
   .max(64)
@@ -127,6 +135,7 @@ const WORKSPACE_CHECK_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check together against the project.'),
     compileCheck: z.boolean().optional().describe('Also compile the project as it would be; true when omitted.'),
+    expectedBaseSha256: EXPECTED_BASE,
     removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();
@@ -137,11 +146,7 @@ const WORKSPACE_WRITE_INPUT = z
       .boolean()
       .optional()
       .describe('Refuse the write unless the project compiles with every program of the batch in it; false when omitted.'),
-    expectedBaseSha256: z
-      .record(z.string().max(512), z.string().regex(/^[0-9a-f]{64}$/))
-      .refine((record) => Object.keys(record).length <= 8)
-      .optional()
-      .describe('The sha256 of each replaced file as you read it; a file changed since is refused.'),
+    expectedBaseSha256: EXPECTED_BASE,
     removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();

@@ -48,8 +48,8 @@ export interface WorkspaceWriteArgs {
   removeFromManifest?: string[];
 }
 
-/** @internal Test seam: runs before each rename of a commit; a throw is a failed rename. */
-export const __workspaceWriteTestHooks: { rename?: (from: string, to: string) => Promise<void> } = {};
+/** @internal Test seams: `rename` runs before each rename of a commit, and a throw is a failed rename; `checked`, after the check. */
+export const __workspaceWriteTestHooks: { rename?: (from: string, to: string) => Promise<void>; checked?: () => Promise<void> } = {};
 
 type Kind = 'ST' | 'IL' | 'LD' | 'FBD' | 'SFC' | 'manifest' | 'scenario' | 'scene' | 'plant-map';
 type Body = Record<string, unknown>;
@@ -89,6 +89,7 @@ function surface(path: string): { kind: Kind; maxBytes: number } | undefined {
 /** The name the build reads a program under: case does not tell two programs apart, and main.ld is main.ld.json. */
 const sourceNameKey = (name: string): string => name.toLowerCase().replace(/\.(ld|fbd|sfc)$/, '$&.json');
 const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
+const sameBytes = (left: Buffer | undefined, right: Buffer | undefined) => (left && right ? left.equals(right) : left === right);
 const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 interface Target {
@@ -132,6 +133,18 @@ async function locate(root: string, path: string): Promise<Omit<Target, 'kind' |
     return { path, absolute, folder, folderMissing };
   }
 }
+
+/** The resource that answers the text of a file with the sha256 a write over it has to name. */
+const readAt = (path: string): string =>
+  path === 'zplc.json'
+    ? 'zplc://project/manifest'
+    : path === 'scene.json'
+      ? 'zplc://project/scene'
+      : path === 'plant-map.json'
+        ? 'zplc://project/plant-map'
+        : path.startsWith('tests/')
+          ? 'zplc://project/scenario/{scenarioId}'
+          : `zplc://project/source/${encodeURIComponent(basename(path))}`;
 
 const refusal = (error: string, message: string, cause: string, nextStep: string, extra: Body = {}): Body => ({
   ok: false,
@@ -315,7 +328,8 @@ async function commit(workspace: McpWorkspace, targets: readonly Target[]): Prom
     if (!sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root))) throw new Error('workspace changed');
     for (const target of targets) {
       const again = await locate(workspace.root, target.path);
-      if ('cause' in again || !again.before !== !target.before || again.folderMissing) throw new Error('target changed');
+      if ('cause' in again || !sameBytes(again.before?.bytes, target.before?.bytes) || again.folderMissing)
+        throw new Error('target changed');
     }
     for (const { target, temporary } of temporaries) {
       await __workspaceWriteTestHooks.rename?.(temporary, target.absolute);
@@ -341,7 +355,7 @@ async function commit(workspace: McpWorkspace, targets: readonly Target[]): Prom
       'MCP_INTERNAL_ERROR',
       'The write failed; the files already written were put back.',
       lost.length > 0 ? `Write failed (${reason}); these files could not be put back: ${lost.join(', ')}.` : `Write failed (${reason}).`,
-      'Compare the files with expectedBaseSha256 from a fresh workspace_check_write and run it again.',
+      'Read the files again and repeat the write on what they hold now.',
     );
   }
 }
@@ -432,6 +446,28 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         ),
       );
   }
+  // a replaced file is the version the agent read, so what the person saved since is not lost (R4-32)
+  const stale = (path: string) =>
+    refusal(
+      'MCP_WORKSPACE_CHANGED',
+      `${path} is not the file you read; nothing was written.`,
+      'It was saved, created or deleted since: its bytes are not those of the sha256 in expectedBaseSha256.',
+      `Read ${readAt(path)} again, make your change on that text, and name its sha256 in expectedBaseSha256.`,
+    );
+  for (const { path, before } of targets) {
+    const expected = args.expectedBaseSha256?.[path];
+    if (expected !== undefined && (!before || sha256(before.bytes) !== expected)) return answer(stale(path));
+    if (write && before && expected === undefined)
+      return answer(
+        refusal(
+          'MCP_BASE_REQUIRED',
+          `${path} already exists, and the call does not say which version of it you read; nothing was written.`,
+          'The person may have changed the file since you read it, and a write replaces the whole of it.',
+          `Read ${readAt(path)}, make your change on that text, and name its sha256 in expectedBaseSha256. After a write of ` +
+            'yours, the version is the afterSha256 it answered.',
+        ),
+      );
+  }
   // 3. each file alone, then the whole project on an isolated copy
   const alone: ToolDiagnostic[] = [];
   for (const target of targets) {
@@ -463,7 +499,12 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     action: target.before ? 'replace' : 'create',
     ...(['ST', 'IL', 'LD', 'FBD', 'SFC'].includes(target.kind) ? { language: target.kind } : {}),
     canonicalized: target.final !== target.content,
-    ...(target.before ? { beforeSha256: sha256(target.before.bytes) } : {}),
+    // the digest of a file that was not read is not given: named back, it would pass for a reading
+    ...(!target.before
+      ? {}
+      : args.expectedBaseSha256?.[target.path] === undefined
+        ? { readFirst: readAt(target.path) }
+        : { beforeSha256: sha256(target.before.bytes) }),
     afterSha256: sha256(target.final),
     byteLength: Buffer.byteLength(target.final, 'utf8'),
   }));
@@ -479,25 +520,11 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       ...left,
       ...removed,
     });
-  // 4. the bytes a prior read saw are still there, and the workspace is the one that was checked
-  for (const [path, expected] of Object.entries(args.expectedBaseSha256 ?? {})) {
-    const target = targets.find((item) => item.path === path)!;
-    const current = await locate(workspace.root, path);
-    if (
-      'cause' in current ||
-      !current.before ||
-      sha256(current.before.bytes) !== expected ||
-      !target.before ||
-      !current.before.bytes.equals(target.before.bytes)
-    )
-      return answer(
-        refusal(
-          'MCP_WORKSPACE_CHANGED',
-          `${path} is not the file you read.`,
-          `Its sha256 is not ${expected}.`,
-          'Read the file again and redo the change.',
-        ),
-      );
+  await __workspaceWriteTestHooks.checked?.();
+  // 4. every target is still what it was before the check, and the workspace is the one that was checked
+  for (const target of targets) {
+    const current = await locate(workspace.root, target.path);
+    if ('cause' in current || !sameBytes(current.before?.bytes, target.before?.bytes)) return answer(stale(target.path));
   }
   if (!sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root)))
     return answer(

@@ -21,6 +21,7 @@ import { __workspaceWriteTestHooks } from './workspaceWrite';
 const temporary: string[] = [];
 afterEach(async () => {
   __workspaceWriteTestHooks.rename = undefined;
+  __workspaceWriteTestHooks.checked = undefined;
   await Promise.all(temporary.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
@@ -140,8 +141,13 @@ describe('workspace_check_write: the same check, nothing written (AIX-011)', () 
       ['scene.json', 'create'],
     ]);
     expect(files.map((file) => file.language)).toEqual(['ST', 'IL', 'LD', 'FBD', 'SFC', undefined, undefined, undefined]);
-    // the replaced files name the digest of what is on disk now
-    expect(files[2]!.beforeSha256).toBe(sha256(await readFile(join(root, 'src/Belt.ld.json'))));
+    // a replaced file whose version was named answers its digest
+    const belt = sha256(await readFile(join(root, 'src/Belt.ld.json')));
+    const known = await call('workspace_check_write', {
+      files: [{ path: 'src/Belt.ld.json', content: compact(example('ld')) }],
+      expectedBaseSha256: { 'src/Belt.ld.json': belt },
+    });
+    expect(known).toMatchObject({ ok: true, files: [{ beforeSha256: belt }] });
     expect(body.audit).toMatchObject({ permission: 'project:read' });
     expect(await tree(root)).toEqual(before);
   });
@@ -325,6 +331,73 @@ describe('workspace_write writes what validates, in the stable form of the edito
       expectedBaseSha256: { 'src/Main.st': before['src/Main.st']! },
     });
     expect(fresh.isError, JSON.stringify(fresh)).toBe(false);
+  });
+
+  test('a replacement that does not say which version was read is refused by default, with the resource that gives it (R4-32)', async () => {
+    const { root, workspace } = await project(async (root) => {
+      await writeFile(join(root, 'scene.json'), pretty(example('scene')));
+      await writeFile(join(root, 'plant-map.json'), pretty(example('plant-map')));
+    });
+    const call = caller(workspace);
+    // the person adds a line after the agent read the program
+    const kept = `${await readFile(join(root, 'src/Main.st'), 'utf8')}(* a line of the person *)\n`;
+    await writeFile(join(root, 'src/Main.st'), kept);
+    const before = await tree(root);
+    for (const [path, content, uri] of [
+      ['src/Main.st', ST, 'zplc://project/source/Main.st'],
+      ['zplc.json', compact(MANIFEST), 'zplc://project/manifest'],
+      ['scene.json', compact(example('scene')), 'zplc://project/scene'],
+      ['plant-map.json', compact(example('plant-map')), 'zplc://project/plant-map'],
+      ['tests/belt.scenario.json', compact(example('scenario')), 'zplc://project/scenario/'],
+    ] as const) {
+      const body = await call('workspace_write', { files: [{ path, content }], expectedBaseSha256: {} });
+      expect(body, path).toMatchObject({ ok: false, error: 'MCP_BASE_REQUIRED', isError: true });
+      expect(String(body.nextStep), path).toContain(uri);
+      expect(String(body.nextStep), path).toContain('expectedBaseSha256');
+      // the digest is not handed out here: it comes with the text, so the text gets read
+      expect(JSON.stringify(body), path).not.toContain(before[path]!);
+    }
+    expect(await tree(root)).toEqual(before);
+    // a new file has no version to name
+    expect(await call('workspace_write', { files: [{ path: 'src/Fresh.st', content: ST }], expectedBaseSha256: {} })).toMatchObject({
+      ok: true,
+    });
+    // the digest that comes with the text lets the write go on, and the answer gives the one of the next write
+    const read = await sourceResource(workspace, 'Main.st');
+    const first = await call('workspace_write', {
+      files: [{ path: 'src/Main.st', content: ST }],
+      expectedBaseSha256: { 'src/Main.st': read.sha256 },
+    });
+    expect(first).toMatchObject({ ok: true });
+    const next = await call('workspace_write', {
+      files: [{ path: 'src/Main.st', content: `${ST}\n` }],
+      expectedBaseSha256: { 'src/Main.st': (first.written as Array<{ afterSha256: string }>)[0]!.afterSha256 },
+    });
+    expect(next).toMatchObject({ ok: true });
+  });
+
+  test('the check says so too, and does not give the digest of a file that was not named as read (R4-32)', async () => {
+    const { root, workspace } = await project();
+    const call = caller(workspace);
+    const files = [{ path: 'src/Main.st', content: ST }];
+    const unread = await call('workspace_check_write', { files });
+    expect(unread).toMatchObject({ ok: true, files: [{ action: 'replace', readFirst: 'zplc://project/source/Main.st' }] });
+    expect(JSON.stringify(unread)).not.toContain(sha256(await readFile(join(root, 'src/Main.st'))));
+    expect(await call('workspace_check_write', { files, expectedBaseSha256: { 'src/Main.st': 'a'.repeat(64) } })).toMatchObject({
+      ok: false,
+      error: 'MCP_WORKSPACE_CHANGED',
+    });
+  });
+
+  test('a file the person saves while the write is being checked keeps what the person saved (R4-32)', async () => {
+    const { root, workspace } = await project();
+    const call = caller(workspace);
+    const late = 'PROGRAM Main\nVAR x : BOOL; END_VAR\nx := TRUE;\nEND_PROGRAM\n';
+    const pending = call('workspace_write', { files: [{ path: 'src/Main.st', content: ST }] });
+    // the check of the project works on a copy in the temporary folder; the save lands after the write read the file
+    __workspaceWriteTestHooks.checked = () => writeFile(join(root, 'src/Main.st'), late);
+    expect(await pending).toMatchObject({ ok: false, error: 'MCP_WORKSPACE_CHANGED' });
+    expect(await readFile(join(root, 'src/Main.st'), 'utf8')).toBe(late);
   });
 });
 
