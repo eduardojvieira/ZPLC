@@ -36,7 +36,7 @@ The server serves the 2025 handshake (`initialize`) as well as revision 2026-07-
 
 | Tool | Title | Input | Read only | Description |
 | --- | --- | --- | --- | --- |
-| `project_inspect` | Inspect project |   | yes | Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first. |
+| `project_inspect` | Inspect project |   | yes | Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json. |
 | `project_validate` | Validate project |   | yes | Check that zplc.json, the tasks and each LD, FBD and SFC file load; a failure names the place and the accepted values. |
 | `compiler_check` | Check compiler |   | yes | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out. |
 | `compiler_compile` | Compile workspace |   | yes | Compile the project to .zplc bytecode and answer its digest, size and diagnostics; the bytes stay on the server. |

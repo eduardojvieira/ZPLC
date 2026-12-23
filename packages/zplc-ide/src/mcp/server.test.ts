@@ -1197,7 +1197,14 @@ describe('read-only program source resources (IDE-030)', () => {
             : name.endsWith('.sfc.json')
               ? 'SFC'
               : 'ST';
-      expect(await sourceResource(bound, name)).toEqual({ ok: true, name, path: `src/${name}`, language, source });
+      expect(await sourceResource(bound, name)).toEqual({
+        ok: true,
+        name,
+        path: `src/${name}`,
+        language,
+        source,
+        sha256: createHash('sha256').update(source).digest('hex'),
+      });
     }
   });
 

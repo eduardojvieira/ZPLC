@@ -36,7 +36,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 
 | Herramienta | Título | Entrada | Solo lectura | Descripción |
 | --- | --- | --- | --- | --- |
-| `project_inspect` | Inspect project |   | sí | Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first. |
+| `project_inspect` | Inspect project |   | sí | Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json. |
 | `project_validate` | Validate project |   | sí | Check that zplc.json, the tasks and each LD, FBD and SFC file load; a failure names the place and the accepted values. |
 | `compiler_check` | Check compiler |   | sí | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out. |
 | `compiler_compile` | Compile workspace |   | sí | Compile the project to .zplc bytecode and answer its digest, size and diagnostics; the bytes stay on the server. |

@@ -6,6 +6,7 @@
  *
  * Read-only: nothing here writes a file, and nothing here starts a process.
  */
+import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { lstat, readFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
+import { manifestForAssistant, manifestSensitivePaths } from '../ai/manifestPrivacy';
 import { buildProjectContext, lessonIdOfWorkspace } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
@@ -258,6 +260,7 @@ function errorBody(error: string, fields: Body): Body {
 }
 
 const sameIdentity = sameDirectoryIdentity;
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 async function unchanged(workspace: McpWorkspace): Promise<boolean> {
   return sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root));
@@ -266,9 +269,12 @@ async function unchanged(workspace: McpWorkspace): Promise<boolean> {
 type Diagnostic = { code: string; message: string; path?: string };
 
 /** One project file: its text, `missing` when it is not there, or the diagnostics of a refusal. */
-async function projectFile(root: string, path: string): Promise<{ text: string } | 'missing' | { diagnostics: Diagnostic[] }> {
+async function projectFile(
+  root: string,
+  path: string,
+): Promise<{ text: string; bytes: Uint8Array } | 'missing' | { diagnostics: Diagnostic[] }> {
   const read = await readWorkspaceProjectFile(root, path, SCENE_FILE_MAX_BYTES);
-  if (read.ok) return { text: Buffer.from(read.bytes).toString('utf8') };
+  if (read.ok) return { text: Buffer.from(read.bytes).toString('utf8'), bytes: read.bytes };
   const absent = await lstat(join(root, path)).then(
     () => false,
     (error: NodeJS.ErrnoException) => error.code === 'ENOENT' || error.code === 'ENOTDIR',
@@ -364,35 +370,54 @@ export async function plantInspect(
   });
 }
 
+/**
+ * The whole text of scene.json or plant-map.json with the sha256 a write over it has to name (R4-32), also when the file does not
+ * validate: an agent reads what it may replace. The summaries beside it are cut to the caps, so a file is not rewritten from them.
+ * ponytail: a file over 256 KiB answers its digest alone, so the answer stays under MAX_OUTPUT_BYTES; serve it in parts if one exists.
+ */
+async function savedFile(workspace: McpWorkspace, name: 'scene.json' | 'plant-map.json'): Promise<Body> {
+  const read = await projectFile(workspace.root, name);
+  if (typeof read !== 'object' || !('text' in read)) return {};
+  return { sha256: sha256(read.bytes), ...(read.bytes.byteLength <= 256 * 1024 ? { content: read.text } : { contentTooLarge: true }) };
+}
+
 /** The scene alone, as zplc://project/scene serves it; MCP_NOT_FOUND when the project has none. */
 export async function sceneResource(workspace: McpWorkspace): Promise<Body> {
+  const saved = await savedFile(workspace, 'scene.json');
   const read = await plantInspect(workspace, {}, async () => undefined);
   const summary = read.summary as Body | undefined;
-  if (!summary) return read;
+  if (!summary) return { ...read, ...saved };
   if (summary.hasScene !== true) return { ok: false, error: 'MCP_NOT_FOUND', cause: 'The project has no scene.json.' };
   const { sceneFile, scene, offeredSignals, factNames } = summary;
   return {
     ok: true,
     scene: { file: sceneFile, ...(scene as object), offeredSignals, factNames },
+    ...saved,
     ...(read.truncated ? { truncated: true } : {}),
   };
 }
 
 /** The plant map and its binding problems, as zplc://project/plant-map serves it; MCP_NOT_FOUND when the project has none. */
 export async function plantMapResource(workspace: McpWorkspace, symbols: Parameters<typeof plantInspect>[2]): Promise<Body> {
+  const saved = await savedFile(workspace, 'plant-map.json');
   const read = await plantInspect(workspace, {}, symbols);
   const summary = read.summary as Body | undefined;
-  if (!summary) return read;
+  if (!summary) return { ...read, ...saved };
   if (summary.hasPlantMap !== true) return { ok: false, error: 'MCP_NOT_FOUND', cause: 'The project has no plant-map.json.' };
-  return { ok: true, plantMap: { file: summary.mapFile, ...(summary.plantMap as object) }, ...(read.truncated ? { truncated: true } : {}) };
+  return {
+    ok: true,
+    plantMap: { file: summary.mapFile, ...(summary.plantMap as object) },
+    ...saved,
+    ...(read.truncated ? { truncated: true } : {}),
+  };
 }
 
 /** The scenarios of `tests/`: none when the folder is absent; a refusal of the reader answers its diagnostics. */
-async function scenarioFiles(workspace: McpWorkspace): Promise<Array<{ path: string; input: unknown }> | Body> {
+async function scenarioFiles(workspace: McpWorkspace): Promise<Array<{ path: string; input: unknown; sha256: string }> | Body> {
   if (!(await unchanged(workspace))) return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
   const read = await readWorkspaceScenarios(workspace.root);
   if (!(await unchanged(workspace))) return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
-  if (read.ok) return read.scenarios.map(({ path, input }) => ({ path, input }));
+  if (read.ok) return read.scenarios.map(({ path, input, bytes }) => ({ path, input, sha256: sha256(bytes) }));
   const diagnostics = read.diagnostics as Diagnostic[];
   // no tests folder, or one with no scenario file, is a project with no scenarios
   if (
@@ -425,7 +450,7 @@ export async function scenarioResource(workspace: McpWorkspace, scenarioId: stri
   const idOf = (input: unknown) => (input && typeof input === 'object' ? (input as { id?: unknown }).id : undefined);
   const found = files.find((file) => idOf(file.input) === scenarioId);
   // A scenario file is at most 128 KiB (cli/workspace.ts), so the definition is served whole: an agent edits it.
-  if (found) return { ok: true, path: found.path, scenario: found.input };
+  if (found) return { ok: true, path: found.path, scenario: found.input, sha256: found.sha256 };
   const ids = files.map((file) => idOf(file.input)).filter((id): id is string => typeof id === 'string');
   return errorBody('MCP_NOT_FOUND', { validValues: ids });
 }
@@ -467,6 +492,22 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
   const { solutionsHidden } = lessonOf;
   const { lesson } = buildProjectContext({ lesson: { manifest: entry, text: entry.text.en } }, { solutionsHidden });
   return lesson ? okBody({ lesson }) : { ok: false, error: 'MCP_NOT_FOUND', cause: 'The lesson has no text in this ZPLC.' };
+}
+
+/**
+ * zplc.json as saved, every section, with the sha256 a write over it has to name; a field that holds a credential is left out and
+ * named in `omitted`, never its value (R4-26).
+ */
+export async function manifestFile(workspace: McpWorkspace): Promise<Body> {
+  const read = await readWorkspaceProjectFile(workspace.root, 'zplc.json', 128 * 1024);
+  if (!read.ok) return {};
+  try {
+    const value = JSON.parse(Buffer.from(read.bytes).toString('utf8')) as unknown;
+    const omitted = manifestSensitivePaths(value);
+    return { file: manifestForAssistant(value), sha256: sha256(read.bytes), ...(omitted.length > 0 ? { omitted } : {}) };
+  } catch {
+    return {};
+  }
 }
 
 /** One format module as it is: id, title, summary, file pattern, JSON Schema, accepted values and worked examples. */
@@ -546,6 +587,13 @@ export async function sourceResource(workspace: McpWorkspace, name: string): Pro
   if ('error' in read) return { ok: false, error: read.error };
   const source = read.sources.find((candidate) => candidate.name === name);
   return source
-    ? { ok: true, name: source.name, path: source.path, language: source.language, source: source.content }
+    ? {
+        ok: true,
+        name: source.name,
+        path: source.path,
+        language: source.language,
+        source: source.content,
+        sha256: sha256(source.bytes),
+      }
     : { ok: false, error: 'MCP_NOT_FOUND' };
 }

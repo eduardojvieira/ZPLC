@@ -15,6 +15,9 @@ export const AI_SENSITIVE_MANIFEST_PATHS = [
 // anywhere in the key, and "pass" at its end (wifiPass, and bypass with it). A false positive only hides a field from the assistant.
 const CREDENTIAL_KEY = /(?:password|passwd|pwd|secret|token|credential|apikey|accesskey|privatekey|saskey|clientkey|bearer|psk)|pass$/;
 
+/** An address that carries a user and a password, whatever the name of its field: mqtt://user:password@host. */
+const URL_CREDENTIAL = /\/\/[^/\s:@]+:[^/\s@]+@/;
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -25,9 +28,10 @@ function filled(value: unknown): boolean {
   return value !== undefined && value !== null && (typeof value !== 'string' || value.trim().length > 0);
 }
 
-/** A copy of the manifest without any field that holds a credential, whatever its value. */
+/** A copy of the manifest without any field that holds a credential, whatever its value; an address with a password is empty. */
 export function manifestForAssistant(value: unknown, path = ''): unknown {
   if (Array.isArray(value)) return value.map((item, index) => manifestForAssistant(item, `${path}[${index}]`));
+  if (typeof value === 'string' && URL_CREDENTIAL.test(value)) return '';
   if (!isObject(value)) return value;
   const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
@@ -41,6 +45,7 @@ export function manifestForAssistant(value: unknown, path = ''): unknown {
 /** The paths of the manifest that hold a value in a sensitive field: a proposal that has one is refused. */
 export function manifestSensitivePaths(value: unknown, path = ''): string[] {
   if (Array.isArray(value)) return value.flatMap((item, index) => manifestSensitivePaths(item, `${path}[${index}]`));
+  if (typeof value === 'string' && URL_CREDENTIAL.test(value)) return [path];
   if (!isObject(value)) return [];
   return Object.entries(value).flatMap(([key, child]) => {
     const childPath = path ? `${path}.${key}` : key;

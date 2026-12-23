@@ -16,6 +16,7 @@ import {
   type McpSelfCheck,
   formatResource,
   lessonCurrentResource,
+  manifestFile,
   nativeSimulatorReady,
   plantInspect,
   plantMapResource,
@@ -117,10 +118,16 @@ const WRITE_FILE = z
     content: z.string().min(1).max(524_288).describe('The whole new text of the file.'),
   })
   .strict();
+const REMOVE_FROM_MANIFEST = z
+  .array(z.string().min(1).max(256))
+  .max(64)
+  .optional()
+  .describe('Sections of the saved zplc.json that the person asked to remove, such as libraries; any other one left out is refused.');
 const WORKSPACE_CHECK_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check together against the project.'),
     compileCheck: z.boolean().optional().describe('Also compile the project as it would be; true when omitted.'),
+    removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();
 const WORKSPACE_WRITE_INPUT = z
@@ -135,6 +142,7 @@ const WORKSPACE_WRITE_INPUT = z
       .refine((record) => Object.keys(record).length <= 8)
       .optional()
       .describe('The sha256 of each replaced file as you read it; a file changed since is refused.'),
+    removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();
 /** The private simulation debugger (AIX-014): a session is named by the unguessable id debug_session_start answered. */
@@ -927,7 +935,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project_inspect',
     {
       title: 'Inspect project',
-      description: 'Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first.',
+      description: 'Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },
@@ -1205,7 +1213,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   resource(
     'zplc://project/manifest',
     'Project manifest',
-    'The zplc.json summary: name, version, tasks and target, credentials left out.',
+    'The whole zplc.json in file, with its sha256, and a summary; a field that holds a credential is left out and named in omitted.',
     async () => resourceProject(workspace, 'manifest'),
   );
   resource(
@@ -1290,13 +1298,13 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   resource(
     'zplc://project/scene',
     'Plant scene',
-    'The plant scene of scene.json: its parts, the signals it offers and the fact names.',
+    'The plant scene: its parts, the signals it offers, the fact names, and the whole text of scene.json with its sha256.',
     () => sceneResource(workspace),
   );
   resource(
     'zplc://project/plant-map',
     'Plant map',
-    'The bindings of plant-map.json and the points the compiled program does not have.',
+    'The bindings, the points the compiled program does not have, and the whole text of plant-map.json with its sha256.',
     () => plantMapResource(workspace, compiledSymbols(workspace.root, toolApi)),
   );
   resource(
@@ -1383,7 +1391,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project-source',
     'zplc://project/source/{name}',
     'Program source',
-    'The saved text and language of one program of src, named by its URL-encoded file name.',
+    'The saved text, language and sha256 of one program of src, named by its URL-encoded file name.',
     async (variables) => {
       // the template hands over the name as the URI wrote it, so a name with a space arrives as %20
       let name: string | undefined;
@@ -1399,7 +1407,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project-scenario',
     'zplc://project/scenario/{scenarioId}',
     'Scenario definition',
-    'The whole saved JSON of one scenario of tests, named by its id; an unknown id answers the valid ids.',
+    'The whole saved JSON of one scenario of tests and its sha256, named by its id; an unknown id answers the valid ids.',
     async (variables) => {
       const scenarioId = variables.scenarioId;
       return SCENARIO_INPUT.safeParse({ scenarioId }).success
@@ -1433,7 +1441,8 @@ async function resourceProject(
   if (kind === 'manifest') {
     const result = await toolApi.projectInspect(workspace.root);
     if (!sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
-    return projectResource('project_inspect', result, 'manifest');
+    const summary = projectResource('project_inspect', result, 'manifest');
+    return summary.ok === true ? { ...summary, ...(await manifestFile(workspace)) } : summary;
   }
   if (kind === 'symbols' || kind === 'io-map') {
     const result = await toolApi.symbolsList(workspace.root);

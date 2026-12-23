@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
 import { canonicalManifest } from '../ai/changeSetPrepare';
+import { isNamedDrop, manifestDrops } from '../ai/manifestDrops';
 import { manifestSensitivePaths } from '../ai/manifestPrivacy';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
@@ -44,6 +45,7 @@ export interface WorkspaceWriteArgs {
   compileCheck?: boolean;
   requireCompile?: boolean;
   expectedBaseSha256?: Record<string, string>;
+  removeFromManifest?: string[];
 }
 
 /** @internal Test seam: runs before each rename of a commit; a throw is a failed rename. */
@@ -438,6 +440,22 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     else target.final = checked.final;
   }
   if (alone.length > 0) return answer(invalid(alone));
+  // what the saved zplc.json has and the new one does not goes only when the call names it, never in silence (R4-26)
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const drops = manifest?.before ? manifestDrops(manifest.before.bytes.toString('utf8'), manifest.final) : [];
+  const dropped = drops.filter((place) => !isNamedDrop(place, args.removeFromManifest ?? []));
+  if (dropped.length > 0)
+    return answer(
+      refusal(
+        'MCP_MANIFEST_DROPS',
+        'The new zplc.json leaves out what the saved one has; nothing was written.',
+        `Missing: ${dropped.join(', ')}.`.slice(0, 512),
+        'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
+          'removeFromManifest. Only the person can keep a field listed in omitted, by editing zplc.json in Studio.',
+        { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },
+      ),
+    );
+  const removed = drops.length > 0 ? { removedFromManifest: drops.slice(0, MAX_DIAGNOSTICS) } : {};
   const together = await checkTogether(workspace, targets, write || args.compileCheck !== false, write && args.requireCompile === true);
   if ('ok' in together) return answer(together);
   const files = targets.map((target) => ({
@@ -459,6 +477,7 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       files,
       diagnostics: together.compileDiagnostics,
       ...left,
+      ...removed,
     });
   // 4. the bytes a prior read saw are still there, and the workspace is the one that was checked
   for (const [path, expected] of Object.entries(args.expectedBaseSha256 ?? {})) {
@@ -492,5 +511,6 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     compiled: together.compiled ?? false,
     compileDiagnostics: together.compileDiagnostics,
     ...left,
+    ...removed,
   });
 }

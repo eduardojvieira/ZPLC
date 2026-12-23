@@ -15,6 +15,7 @@ import { formatById, type FormatId } from '../formats';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { serializeVisualDocument } from '../models/visualFileFormat';
 import { buildMcpServer, createMcpDispatcher, openMcpUserData, openMcpWorkspace, type McpToolName, type McpWorkspace } from './server';
+import { scenarioResource, sourceResource } from './resources';
 import { __workspaceWriteTestHooks } from './workspaceWrite';
 
 const temporary: string[] = [];
@@ -55,13 +56,33 @@ async function project(prepare?: (root: string) => Promise<void>): Promise<{ roo
 
 type Call = (tool: McpToolName, args?: Record<string, unknown>) => Promise<Body>;
 type Body = Record<string, unknown> & { isError: boolean };
+/** An agent that reads before it writes: a write names the digest of each file it replaces unless the test gives its own. */
 function caller(workspace: McpWorkspace): Call {
   const dispatch = createMcpDispatcher(workspace);
-  return async (tool, args = {}) => {
+  return async (tool, given = {}) => {
+    let args = given;
+    if (tool === 'workspace_write' && !given.expectedBaseSha256) {
+      const expectedBaseSha256: Record<string, string> = {};
+      for (const { path } of given.files as Array<{ path: string }>)
+        if (/^(?:src|tests)\/[^/]+$|^[^/]+\.json$/.test(path))
+          await readFile(join(workspace.root, path)).then(
+            (bytes) => (expectedBaseSha256[path] = sha256(bytes)),
+            () => undefined,
+          );
+      args = { ...given, expectedBaseSha256 };
+    }
     const result = await dispatch(tool, args, new AbortController().signal);
     expect(JSON.parse(result.content[0]!.text)).toEqual(result.structuredContent);
     return { ...result.structuredContent, isError: result.isError === true };
   };
+}
+
+/** A fixed resource as a client reads it from the server. */
+async function readResource(workspace: McpWorkspace, uri: string): Promise<Record<string, unknown>> {
+  const server = buildMcpServer(workspace) as unknown as {
+    _registeredResources: Record<string, { readCallback: (uri: URL, ctx: unknown) => Promise<{ contents: Array<{ text: string }> }> }>;
+  };
+  return JSON.parse((await server._registeredResources[uri]!.readCallback(new URL(uri), {})).contents[0]!.text);
 }
 
 /** Every file under the root with the digest of its bytes: what "nothing changed" means. */
@@ -304,6 +325,111 @@ describe('workspace_write writes what validates, in the stable form of the edito
       expectedBaseSha256: { 'src/Main.st': before['src/Main.st']! },
     });
     expect(fresh.isError, JSON.stringify(fresh)).toBe(false);
+  });
+});
+
+describe('an agent reads what it may replace, and drops nothing in silence (R4-26)', () => {
+  const SAFE = {
+    ...MANIFEST,
+    safety: { incompatibleOutputs: [['Belt.Up', 'Belt.Down']] },
+    communication: { mqtt: { enabled: false, broker: 'b.example' } },
+    libraries: ['lib'],
+  };
+  const safeProject = () =>
+    project(async (root) => {
+      await mkdir(join(root, 'lib'));
+      await writeFile(join(root, 'lib', 'kinds.st'), 'TYPE Kind : (Red, Green); END_TYPE\n');
+      await writeFile(join(root, 'zplc.json'), pretty(SAFE));
+    });
+
+  test('zplc://project/manifest answers the whole zplc.json with its sha256', async () => {
+    const { root, workspace } = await safeProject();
+    const body = await readResource(workspace, 'zplc://project/manifest');
+    expect(body).toMatchObject({ ok: true, manifest: { name: 'MCP write', taskCount: 1 } });
+    expect(body.file).toEqual(SAFE);
+    expect(body.sha256).toBe(sha256(await readFile(join(root, 'zplc.json'))));
+    expect(body.omitted).toBeUndefined();
+  });
+
+  test('a field that may hold a credential is named, and its value is not answered', async () => {
+    const { root, workspace } = await safeProject();
+    const address = 'mqtt://plant:hunter2-secret@b.example';
+    await writeFile(
+      join(root, 'zplc.json'),
+      pretty({ ...SAFE, communication: { mqtt: { enabled: false, broker: address } }, custom: { wifiPass: 'hunter2-secret' } }),
+    );
+    const body = await readResource(workspace, 'zplc://project/manifest');
+    expect(body.omitted).toEqual(['communication.mqtt.broker', 'custom.wifiPass']);
+    expect(JSON.stringify(body)).not.toContain('hunter2-secret');
+    // written back as it was read, the two would be lost: the write says so
+    const back = await caller(workspace)('workspace_write', { files: [{ path: 'zplc.json', content: compact(body.file) }] });
+    expect(back).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: ['communication.mqtt.broker', 'custom.wifiPass'] });
+    expect(JSON.stringify(back)).not.toContain('hunter2-secret');
+  });
+
+  test('scene.json, plant-map.json, a scenario and a program answer their whole text or JSON with its sha256', async () => {
+    const { root, workspace } = await project(async (root) => {
+      await writeFile(join(root, 'scene.json'), pretty(example('scene')));
+      await writeFile(join(root, 'plant-map.json'), pretty(example('plant-map')));
+    });
+    for (const [uri, path] of [
+      ['zplc://project/scene', 'scene.json'],
+      ['zplc://project/plant-map', 'plant-map.json'],
+    ] as const) {
+      const saved = await readFile(join(root, path), 'utf8');
+      expect(await readResource(workspace, uri), uri).toMatchObject({ ok: true, content: saved, sha256: sha256(saved) });
+      // a file that does not validate can still be read, to be repaired
+      await writeFile(join(root, path), '{ "schemaVersion": ');
+      expect(await readResource(workspace, uri), uri).toMatchObject({ ok: false, content: '{ "schemaVersion": ' });
+      await writeFile(join(root, path), saved);
+    }
+    const digest = async (path: string) => sha256(await readFile(join(root, path)));
+    expect((await sourceResource(workspace, 'Main.st')).sha256).toBe(await digest('src/Main.st'));
+    const { id } = example('scenario') as { id: string };
+    expect((await scenarioResource(workspace, id)).sha256).toBe(await digest('tests/belt.scenario.json'));
+  });
+
+  test('a replacement that drops the interlocks or another section is refused with their names, by the check and by the write', async () => {
+    const { root, workspace } = await safeProject();
+    const call = caller(workspace);
+    const before = await tree(root);
+    const files = [{ path: 'zplc.json', content: compact(MANIFEST) }];
+    for (const tool of ['workspace_check_write', 'workspace_write'] as const) {
+      const body = await call(tool, { files });
+      expect(body, tool).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', isError: true });
+      expect(body.dropped).toEqual(['communication', 'libraries', 'safety']);
+      expect(String(body.nextStep)).toContain('zplc://project/manifest');
+      // naming some of them does not let the rest go
+      const some = await call(tool, { files, removeFromManifest: ['communication', 'libraries'] });
+      expect(some, tool).toMatchObject({ error: 'MCP_MANIFEST_DROPS', dropped: ['safety'] });
+    }
+    expect(await tree(root)).toEqual(before);
+    const named = await call('workspace_write', { files, removeFromManifest: ['communication', 'libraries', 'safety'] });
+    expect(named).toMatchObject({ ok: true, removedFromManifest: ['communication', 'libraries', 'safety'] });
+  });
+
+  test('one interlock pair, one nested field or one task is a drop too; a change and an addition are not', async () => {
+    const { workspace } = await safeProject();
+    const call = caller(workspace);
+    const check = async (manifest: unknown) =>
+      (await call('workspace_check_write', { files: [{ path: 'zplc.json', content: compact(manifest) }] })) as Body & {
+        dropped?: string[];
+      };
+    const pair = ['Belt.Left', 'Belt.Right'];
+    expect((await check({ ...SAFE, safety: { incompatibleOutputs: [pair] } })).dropped).toEqual(['safety.incompatibleOutputs[0]']);
+    expect((await check({ ...SAFE, communication: { mqtt: { enabled: false } } })).dropped).toEqual(['communication.mqtt.broker']);
+    const renamed = { ...SAFE, tasks: [{ ...MANIFEST.tasks[0]!, name: 'Other' }] };
+    expect((await check(renamed)).dropped).toEqual(['tasks[Main]']);
+    const kept = {
+      ...SAFE,
+      version: '1.2.0',
+      safety: { incompatibleOutputs: [pair, ['Belt.Down', 'Belt.Up']] },
+      tasks: [
+        { ...MANIFEST.tasks[0]!, interval_ms: 20 },
+        { ...MANIFEST.tasks[0]!, name: 'Second', programs: ['Main.st'] },
+      ],
+    };
+    expect(await check(kept)).toMatchObject({ ok: true });
   });
 });
 
