@@ -628,10 +628,11 @@ function floating(pieces: readonly Placed[]): string[] {
   return [...left].map((p) => p.name).sort();
 }
 
-/** What may slide inside what: a rod in its cylinder or its bushing, the bend of a chain over its links. Everything else that moves against something keeps clear of it. */
+/** What may slide inside what: a rod in its cylinder or its bushing, a fan about its hub, the bend of a chain over its links. Everything else that moves against something keeps clear of it. */
 const SLIDES = [
   [/-rod$/, /-(barrel|cap-front|cap-rear|gland)$/],
   [/guide-rod/, /bushing/],
+  [/-fan$/, /-hub$/],
   [/chain-.-bend$/, /chain-.-(run|still)-/],
 ] as const;
 const slides = (a: string, b: string) => SLIDES.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
@@ -799,5 +800,127 @@ describe('PL-10 the layer palletizer is a machine', () => {
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(30000);
     expect(got.draws).toBeLessThanOrEqual(130);
+  });
+});
+
+describe('PL-10 the stacker crane is a machine', () => {
+  const C = (commands: Record<string, boolean | number>) =>
+    Object.fromEntries(Object.entries(commands).map(([k, v]) => [`Crane1.${k}`, v]));
+  /** At rest; at the last bay and the top level, raised; the fork right, in the rack; centred; home and down; the fork left. */
+  const strokes = [
+    [C({ bay: 3, level: 2, raise: true }), 8000],
+    [C({ forkRight: true }), 5000],
+    [C({ forkRight: false }), 5000],
+    [C({ bay: 1, level: 1, raise: false }), 6000],
+    [C({ bay: 0, level: 0 }), 6000],
+    [C({ forkLeft: true }), 5000],
+  ] as const;
+  const mine = (v: PartView) => v.id.startsWith('crane');
+  const poses = async () => (await run(alone(scenePart(0)), strokes)).map((s) => standing(s, mine));
+  const named = (pieces: readonly Placed[], name: string) => pieces.find((p) => p.name === name)!;
+
+  it('the strokes are what they say', async () => {
+    const at = (await run(alone(scenePart(0)), strokes)).map((s) => s.parts.find((p) => p.part === 'stacker-crane')!.state.text);
+    expect(at).toEqual([
+      'bay 0, level 0, fork centre',
+      'bay 3, level 2, fork centre',
+      'bay 3, level 2, fork right',
+      'bay 3, level 2, fork centre',
+      'bay 1, level 1, fork centre',
+      'bay 0, level 0, fork centre',
+      'bay 0, level 0, fork left',
+    ]);
+  });
+
+  it('PL-11 nothing floats, at rest and at the ends of each stroke', async () => {
+    for (const pieces of await poses()) expect([...floating(pieces), ...doubled(pieces)]).toEqual([]);
+  });
+
+  it('PL-11 nothing passes through anything else, and no piece changes its shape on the way', async () => {
+    const all = await poses();
+    expect(crossing(all)).toEqual([]);
+    expect(reshaped(all)).toEqual([]);
+  });
+
+  it('PL-11 the fork travels the aisle at any bay and height without meeting a post', async () => {
+    // The bays lie between the posts: what counts is the way from one to the next, at every height the carriage can have.
+    const found = new Set<string>();
+    const { views } = await crane();
+    const rack = { parts: Object.values(views) };
+    const posts = standing(rack, (v) => v.part === 'stacker-rack');
+    for (let dx = 0; dx <= config.columns; dx += 0.1) {
+      const parts = Object.values(views).map((v) => (v.part === 'stacker-rack' ? v : mastAt(v, dx)));
+      const moving = standing({ parts }, (v) => v.part !== 'stacker-rack').map((p) =>
+        p.name.startsWith('crane/') ? { ...p, min: [p.min[0], 0.2, p.min[2]] as Vec3, max: [p.max[0], 1.6, p.max[2]] as Vec3 } : p,
+      );
+      for (const p of moving)
+        for (const post of posts)
+          if (p.piece.shape.kind !== 'text' && [0, 1, 2].every((i) => p.min[i]! < post.max[i]! - 1e-3 && post.min[i]! < p.max[i]! - 1e-3))
+            if (!p.name.startsWith('crane-mast') || meet(p, post, -0.001)) found.add(`${p.name} x ${post.name}`);
+    }
+    expect([...found]).toEqual([]);
+  });
+
+  it('PL-11 in its scene it keeps clear of the belts and every device, and a box on the fork keeps clear of the crane', async () => {
+    const scene = warehouse as unknown as PlantSceneFile;
+    const found = new Set<string>();
+    for (const s of await run(scene, strokes)) {
+      const own = standing(s, mine);
+      clashes(
+        own,
+        standing(s, (v) => !mine(v)),
+      ).forEach((c) => found.add(c));
+      const { p, size } = s.parts.find((v) => v.part === 'stacker-crane')!.pose;
+      const at: Vec3 = [p[0], p[1] + size[1] / 2 + 0.152, p[2]];
+      const load: Placed = {
+        ...{ name: 'load', at, q: [0, 0, 0, 1] },
+        piece: { slot: 'load', shape: { kind: 'box', size: [0.3, 0.3, 0.4], bevel: 0 }, at, yaw: 0, role: 'painted', visible: true },
+        min: [at[0] - 0.15, at[1] - 0.15, at[2] - 0.2],
+        max: [at[0] + 0.15, at[1] + 0.15, at[2] + 0.2],
+      };
+      clashes(own, [load]).forEach((c) => found.add(c));
+    }
+    expect([...found]).toEqual([]);
+  });
+
+  it('PL-10 it has a motor for each axis, a hoist chain, a cable chain, a rail that stays on the floor, and its name', async () => {
+    const all = await poses();
+    const slots = all[0]!.map((p) => p.name);
+    for (const want of [
+      'mast/drive-x-body',
+      'mast/hoist-body',
+      '/drive-fork-body',
+      'mast/hoist-chain-a',
+      'mast/chain-y-bend',
+      'rack/power-rail',
+    ])
+      expect(slots).toContain(want.startsWith('/') ? `crane${want}` : `crane-${want}`);
+    // The rail lies along the whole aisle, and does not go with the mast.
+    const rail = all.map((pieces) => named(pieces, 'crane-rack/rail-floor'));
+    for (const r of rail) expect([r.min, r.max]).toEqual([rail[0]!.min, rail[0]!.max]);
+    expect(rail[0]!.max[0] - rail[0]!.min[0]).toBeGreaterThan(config.columns * config.bayPitchM);
+    expect(slots).not.toContain('crane-mast/rail-floor');
+    const names = all[0]!.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
+    expect(new Set(names)).toEqual(new Set(['Crane1']));
+  });
+
+  it('PL-23 each axis is seen in the machine: the slide goes half as far as the fork, and the lamp of the load tells a box', async () => {
+    const all = await poses();
+    const z = (i: number, name: string) => named(all[i]!, `crane/${name}`).at[2];
+    expect(z(2, 'fork-a') - z(1, 'fork-a')).toBeCloseTo(0.8, 6);
+    expect(z(2, 'slide') - z(1, 'slide')).toBeCloseTo(0.4, 6);
+    const { views } = await crane();
+    const lamp = (loaded: boolean) => {
+      const parts = Object.values(views).map((v) => (v.part === 'stacker-crane' ? { ...v, signals: { ...v.signals, loaded } } : v));
+      return named(standing({ parts }, mine), 'crane/load-eye-lamp').piece.role;
+    };
+    expect([lamp(false), lamp(true)]).toEqual(['lampOff', 'lamp']);
+  });
+
+  it('PL-07 its triangles and draws stay within what they were measured at', async () => {
+    // It was 40 348 triangles, 40 pieces that move and 3 still materials; the braces and ties of the rack have lost their round edges.
+    const got = cost(await poses());
+    expect(got.triangles).toBeLessThanOrEqual(20000);
+    expect(got.draws).toBeLessThanOrEqual(115);
   });
 });

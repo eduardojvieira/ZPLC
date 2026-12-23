@@ -29,6 +29,95 @@ import {
   type Section,
 } from './shared';
 
+const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What several stations share (PL-10): where the views of one part lie from each other, and a cable chain.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
+const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
+const tidyPoint = ([x, y, z]: Vec3): Vec3 => [tidy(x), tidy(y), tidy(z)];
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/** Where `other` stands in the frame of `view`. */
+const fromView = (view: PartView, other: PartView): Vec3 => {
+  const [p, o] = [view.pose.p, other.pose.p];
+  return tidyPoint(rotate(conjugate(view.pose.q), [o[0] - p[0], o[1] - p[1], o[2] - p[2]]));
+};
+/** The view of kind `part` that the scene part of `view` publishes too: `crane-mast` belongs to `crane`. */
+const sibling = (view: PartView, context: ModelContext, part: string): PartView | undefined =>
+  context.parts?.find((p) => p.part === part && (view.id === p.id || view.id.startsWith(`${p.id}-`)));
+const shifted = (pieces: readonly Piece[], at: Vec3): Piece[] => placed(pieces, at, AIM['+z']);
+/** A cable or a hose whose points are free of noise, so its shape stays the same while its machine moves. */
+const steadyCable = (slot: string, points: readonly Vec3[], radius: number, role: Role = 'cable'): Piece => {
+  const p = cable(slot, points.map(tidyPoint), radius, role);
+  return p.shape.kind === 'tube' ? { ...p, shape: { ...p.shape, points: p.shape.points.map(tidyPoint) } } : p;
+};
+
+/** A cable chain: a link, the thickness and width of a run, the radius of its bend, and the least that lies flat beside the bend. */
+export const CHAIN_GUIDE = { link: 0.03, thick: 0.02, width: 0.036, bend: 0.045, spare: 0.03 } as const;
+
+/** The outline of `n` links in a row, with a notch between every two. */
+const linksSection = (n: number): Section => {
+  const { link, thick } = CHAIN_GUIDE;
+  const [h, notch] = [thick / 2, 0.004];
+  const edge = Array.from({ length: n }, (_, i) => (i - n / 2) * link).flatMap((x) => [
+    [x, h - notch] as const,
+    [x + 0.005, h - notch] as const,
+    [x + 0.005, h] as const,
+    [x + link, h] as const,
+  ]);
+  return [...edge.map(([x, y]) => [x, -y] as const), ...edge.reverse()];
+};
+/** The runs a chain is made of: any number of links up to 63 is a sum of these, so a stroke shows and hides and makes nothing new. */
+const RUNS = [32, 16, 8, 4, 2, 1] as const;
+const RUN_SHAPES = RUNS.map((n) => extrusion(linksSection(n), CHAIN_GUIDE.width, 'z'));
+/** The bend: half a turn between two runs with a link of each on it, a little thinner than the links it slides over. */
+const BEND_SHAPE = (() => {
+  const { link, thick, width, bend: r } = CHAIN_GUIDE;
+  const h = thick / 2 - 0.002;
+  const arc = (radius: number) =>
+    Array.from({ length: 11 }, (_, i) => (i / 10 - 0.5) * Math.PI).map((a) => [radius * Math.cos(a), radius * Math.sin(a)] as const);
+  const outline: Section = [[-link, -r - h], ...arc(r + h), [-link, r + h], [-link, r - h], ...arc(r - h).reverse(), [-link, -r + h]];
+  return extrusion(outline, width - 0.004, 'z');
+})();
+
+/**
+ * A cable chain in a frame of its own: two runs along x, the moving one above the one that lies still, and the bend at +x, which goes
+ * half as far as the moving end. `ends` are the least and the most that the moving end reaches, and `still` is where the other end is.
+ */
+function cableChain(id: string, moving: number, ends: readonly [number, number], still: number): Piece[] {
+  const { link, bend, spare } = CHAIN_GUIDE;
+  const flat = Math.max(ends[1] - still, still - ends[0]) + 2 * spare; // both runs together: all the chain but its bend
+  const turn = (flat + moving + still) / 2;
+  const most = Math.floor((flat - spare) / link + 1e-6);
+  const run = (name: string, from: number, y: number): Piece[] => {
+    const links = Math.floor((turn - from) / link + 1e-6);
+    let at = from;
+    return RUNS.flatMap((n, i) => {
+      if (n > most) return [];
+      const shown = (links & n) !== 0;
+      const p = piece(`${id}-${name}-${n}`, RUN_SHAPES[i]!, [at + (n * link) / 2, y, 0], 'collar', shown);
+      if (shown) at += n * link;
+      return [p];
+    });
+  };
+  return [...run('run', moving, bend), ...run('still', still, -bend), piece(`${id}-bend`, BEND_SHAPE, [turn, 0, 0], 'collar')];
+}
+
+/** The switch at an end of an axis: its housing and, `lampAt` from it, the lamp that says the axis is there (PL-23). */
+const endSwitch = (id: string, at: Vec3, lampAt: Vec3, on: boolean): Piece[] => [
+  piece(`${id}-switch`, box([0.03, 0.022, 0.022], 0), at, 'housing'),
+  piece(`${id}-lamp`, box([0.012, 0.01, 0.01], 0), [at[0] + lampAt[0], at[1] + lampAt[1], at[2] + lampAt[2]], on ? 'lamp' : 'lampOff'),
+];
+/** What the core's switch at an end of an axis says or, in a variant that publishes no such switch, whether the axis is there. */
+const atEnd = (view: PartView, signal: string, there: boolean): boolean => {
+  const said = view.signals[signal];
+  return typeof said === 'boolean' ? said : there;
+};
+const NEAR = 0.001; // as near as the core's own switches take for the end
+
 /** The sizes of the stacker crane's frame, in metres; the cell rail sizes are the core's (they hold the stored items). */
 export const STACKER = {
   upright: 0.05,
@@ -46,17 +135,29 @@ export const STACKER = {
   shelf: 0.02, // C10: the plate of a cell that carries a load, under the cell rails
   aisleBed: { width: 0.2, height: 0.012 },
   // C10: the frames that hold the aisle: a line of posts this far across the aisle from the mast's line (past the carriage and
-  // the mast head), and an end frame this far beyond each end of the crane's rail (past the aisle drive and the hoist drive).
-  aisleFrame: { across: 0.2, beyond: 0.15 }, // C10: the rack's floor bed under the crane's rail, tied to the rack's front uprights
+  // the mast head) and past the end of the fork at the centre of its stroke (PL-11), and an end frame this far beyond each end of the
+  // crane's rail (past the aisle drive and the hoist drive).
+  aisleFrame: { across: 0.38, beyond: 0.15 }, // C10: the rack's floor bed under the crane's rail, tied to the rack's front uprights
   mastColumnX: 0.19,
   carriage: { width: 0.38, bedHeight: 0.026, sideWidth: 0.08, sideHeight: 0.28, depth: 0.22 },
   fork: { width: 0.05, thickness: 0.04, length: 0.6, offset: 0.055 }, // the fork plate of the core: 0.16 wide, 0.6 long, 0.04 thick
   slide: { width: 0.1, thickness: 0.024 },
+  /**
+   * The crane in its scene (PL-10). At level 0 the fork passes 0.03 m over the floor, so everything of the crane that lies in its way is
+   * flat: the rail on its bed, the two ties that join the bogies beside it, and the members of the carriage beside those.
+   */
+  track: { height: 0.014, width: 0.05, end: 0.4, stop: [0.04, 0.074, 0.08] },
+  bogie: { from: 0.16, length: 0.09, half: 0.05, wheel: 0.028, wheelX: 0.205, tie: { z: 0.0435, width: 0.017, y: 0.0215, height: 0.013 } },
+  power: { height: 0.015, depth: 0.012, below: 0.04 }, // the conductor rail along the aisle, under its top beam
+  hoist: { x: 0.285, sprocket: 0.03, motor: 0.038, low: 0.065 },
+  /** The cable chain of the carriage: how far out from the mast, and the post that carries its still end. */
+  supply: { x: 0.26, post: 0.02 },
+  lift: { cheek: [0.06, 0.28], hanger: 0.154, member: { y: -0.028, height: 0.016, z: 0.085, width: 0.05 }, anchor: 0.271 },
+  forkDrive: { x: 0.27, y: 0.11, z: 0.065, motor: 0.028, shaftY: 0.006, shaftZ: 0.115 },
 } as const;
 const FORK_DEFAULT_STROKE = 0.8;
 const DEFAULTS = { columns: 4, bayPitchM: 1, forkStrokeM: FORK_DEFAULT_STROKE };
 
-const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 /** A number of the crane's scene part config, else the default. */
 const setting = (context: ModelContext, key: keyof typeof DEFAULTS): number => num(context.scenePart?.config[key], DEFAULTS[key]);
 
@@ -69,6 +170,12 @@ function diagBrace(slotName: string, p0: Vec3, p1: Vec3, thickness: number, role
   const q: Quat = plane === 'xy' ? [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)] : [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
   const size: Vec3 = plane === 'xy' ? [len, thickness, thickness] : [thickness, thickness, len];
   return { ...piece(slotName, box(size, 0.002), mid, role), q };
+}
+
+/** Another view of the same crane: its mast, its rack, or itself. */
+function craneView(view: PartView, context: ModelContext, which: 'mast' | 'rack' | ''): PartView | undefined {
+  const own = sibling(view, context, 'stacker-crane')?.id;
+  return own === undefined ? undefined : context.parts!.find((p) => p.id === (which ? `${own}-${which}` : own));
 }
 
 /** The rack: `columns` bays of `levels` levels, load beams, a shelf per cell, depth ties, side/back bracing, and the aisle bed. */
@@ -104,7 +211,9 @@ const rack: ModelBuilder = (view, context) => {
   const out: Piece[] = [];
   // Where the aisle lies comes from the core's layout: bay 0 at the foot of the mast, the rack's back face `forkStrokeM` + 0.325 m
   // across from it, and the bays at `bayPitchM` from bay 0. The crane's rail runs `aisleMargin` beyond bay 0 and the last bay.
-  const aisleZ = -(setting(context, 'forkStrokeM') + rail.length / 2 + 0.025);
+  // In its scene, the mast says where: the renderer knows the scene part of the crane only.
+  const mastView = craneView(view, context, 'mast');
+  const aisleZ = mastView ? fromView(view, mastView)[2] : -(setting(context, 'forkStrokeM') + rail.length / 2 + 0.025);
   const centreX = (bay * (cols + 1)) / 2;
   const [x0, x1] = [-aisleMargin - centreX, cols * bay + aisleMargin - centreX];
   const sideZ = aisleZ - aisleFrame.across;
@@ -199,8 +308,44 @@ const rack: ModelBuilder = (view, context) => {
       out.push(diagBrace(`brace-back-${i}-${s}`, [xa, ya, back], [xb, yb, back], 0.024, 'frame', 'xy'));
     }
   }
-  return out;
+  if (!mastView) return out;
+  const aisle = aisleTrack(view.name, { floor, top: yTop, aisleZ, sideZ, ends, bays: [-centreX, cols * bay - centreX] });
+  return [...out.map(plain), ...aisle];
 };
+
+/** A piece with sharp edges: a rack is a hundred of them, and a rounded edge costs twenty-five times the triangles. */
+const plain = (p: Piece): Piece => (p.shape.kind === 'box' && !p.slot.startsWith('upright') ? { ...p, shape: box(p.shape.size, 0) } : p);
+
+/** What of the aisle belongs to the crane and stands still: its rail with a stop at each end, its conductor rail, guards and names. */
+function aisleTrack(
+  name: string,
+  at: { floor: number; top: number; aisleZ: number; sideZ: number; ends: readonly [number, number]; bays: readonly [number, number] },
+): Piece[] {
+  const { track, aisleBed, power, upright: u } = STACKER;
+  const { floor, top, aisleZ, sideZ, ends, bays } = at;
+  const [from, to] = [bays[0] - track.end, bays[1] + track.end];
+  const railY = floor + aisleBed.height;
+  const inner = sideZ + u / 2;
+  return [
+    piece('rail-floor', box([tidy(to - from), track.height, track.width], 0), [(from + to) / 2, railY + track.height / 2, aisleZ], 'steel'),
+    ...[from + track.stop[0] / 2, to - track.stop[0] / 2].map((x, i) =>
+      piece(`stop-${'ab'[i]}`, box([...track.stop], 0.004), [x, railY + track.height + track.stop[1] / 2, aisleZ], 'safety'),
+    ),
+    piece(
+      'power-rail',
+      box([tidy(ends[1] - ends[0] - u), power.height, power.depth], 0),
+      [(ends[0] + ends[1]) / 2, top - power.below, inner + power.depth / 2],
+      'collar',
+    ),
+    // Guards round the posts that a truck may hit, at both ends of the aisle.
+    ...ends.flatMap((x, i) => [
+      piece(`guard-${'ab'[i]}`, box([0.075, 0.3, 0.075], 0.004), [x, floor + STACKER.basePlateHeight + 0.15, sideZ], 'safety'),
+    ]),
+    ...tagPlate('left', name, [ends[0] - 0.02, top - 0.03, (aisleZ + sideZ) / 2 + 0.1], FACING.left),
+    ...tagPlate('right', name, [ends[1] + 0.02, top - 0.03, (aisleZ + sideZ) / 2 + 0.1], FACING.right),
+    ...tagPlate('back', name, [(ends[0] + ends[1]) / 2, top - 0.03, sideZ - 0.02], FACING.back),
+  ];
+}
 
 /** Where the part's own origin (bay 0, the foot of the mast) lies in the view's frame; the view's own place without a scene. */
 function aisleOrigin(view: PartView, part: ScenePart | null | undefined): Vec3 {
@@ -215,6 +360,8 @@ function aisleOrigin(view: PartView, part: ScenePart | null | undefined): Vec3 {
  * mast view id is `<id>-mast`, or catalogue renders), `rail-floor` stays compact under the truck instead of projecting into empty space.
  */
 const mast: ModelBuilder = (view, context) => {
+  const carriageView = craneView(view, context, '');
+  if (carriageView) return standingMast(view, carriageView, craneView(view, context, 'rack'));
   const { rail, truck, mastHead, aisleMargin, mastColumnX } = STACKER;
   const [, h] = view.pose.size;
   const floor = -view.pose.p[1];
@@ -276,9 +423,267 @@ const mast: ModelBuilder = (view, context) => {
   return out;
 };
 
+/** The bogie under one column: a channel over its wheel, which runs on the rail, a buffer at its outer end, and the foot of the column. */
+function bogie(id: string, side: 1 | -1, floor: number): Piece[] {
+  const { aisleBed, track, bogie: b, truck, rail, mastColumnX } = STACKER;
+  const top = rail.height + truck.height;
+  const x = side * (b.from + b.length / 2);
+  const channel: Section = [
+    [-b.half, b.tie.y + b.tie.height / 2],
+    [-b.half + 0.015, b.tie.y + b.tie.height / 2],
+    [-b.half + 0.015, top - 0.01],
+    [b.half - 0.015, top - 0.01],
+    [b.half - 0.015, b.tie.y + b.tie.height / 2],
+    [b.half, b.tie.y + b.tie.height / 2],
+    [b.half, top],
+    [-b.half, top],
+  ];
+  return [
+    piece(`truck-${id}`, extrusion(channel, b.length, 'x'), [x, floor, 0], 'painted'),
+    piece(`wheel-${id}`, rod(b.wheel, 0.05, 'z'), [side * b.wheelX, floor + aisleBed.height + track.height + b.wheel, 0], 'steel'),
+    piece(`axle-${id}`, rod(0.008, 0.104, 'z'), [side * b.wheelX, floor + aisleBed.height + track.height + b.wheel, 0], 'steel'),
+    piece(`buffer-${id}`, rod(0.018, 0.02, 'x'), [side * (b.from + b.length + 0.01), floor + 0.07, 0], 'rubber'),
+    piece(`mast-foot-${id}`, box([0.09, 0.012, 0.18], 0), [side * (mastColumnX + 0.01), floor + top + 0.006, 0], 'steel'),
+  ];
+}
+
+/**
+ * The hoist: a motor on the head of the mast that turns the upper sprocket of an endless chain, whose inner run lifts the carriage. The
+ * whole loop is drawn, so it does not change while the carriage travels: the motor and the carriage tell that it moves.
+ */
+function hoist(floor: number, top: number, height: number): Piece[] {
+  const { hoist: h, bogie: b } = STACKER;
+  const [upper, lower] = [top - 0.045, floor + h.low];
+  const gearZ = 0.02 + h.motor;
+  const motor = gearMotor('hoist', [h.x, upper, gearZ], {
+    ...{ aim: '-z', radius: h.motor, body: 0.12, shaft: 0.014, boxSide: -1 },
+    turned: height / h.sprocket,
+  });
+  const [gx, gy, gz] = motor.gland;
+  return [
+    ...motor.pieces,
+    piece('hoist-bracket', box([0.012, 0.05, 0.07], 0), [0.243, upper + 0.012, gearZ], 'steel'),
+    ...[lower, upper].map((y, i) => piece(`sprocket-${'ab'[i]}`, rod(h.sprocket - 0.002, 0.012, 'z'), [h.x, y, 0], 'steel')),
+    piece('sprocket-bracket', box([0.05, 0.02, 0.008], 0), [b.from + b.length + 0.023, lower, -0.011], 'steel'),
+    ...[-1, 1].map((side, i) =>
+      piece(
+        `hoist-chain-${'ab'[i]}`,
+        box([0.008, tidy(upper - lower), 0.012], 0),
+        [h.x + side * h.sprocket, (upper + lower) / 2, 0],
+        'collar',
+      ),
+    ),
+    steadyCable(
+      'hoist-cable',
+      [
+        [gx, gy, gz],
+        [gx, gy - 0.03, gz],
+        [0.21, upper - 0.06, gz - 0.06],
+        [0.2, upper - 0.025, 0.09],
+      ],
+      0.004,
+    ),
+  ];
+}
+
+/** The travel motor on the first bogie, the shaft into its wheel, and the cable along the bogie to the post of the cable chain. */
+function travelDrive(floor: number, along: number): Piece[] {
+  const { aisleBed, track, bogie: b, supply } = STACKER;
+  const [r, y] = [0.034, floor + aisleBed.height + track.height + b.wheel];
+  const gearZ = b.half + 0.002 + r;
+  const motor = gearMotor('drive-x', [-b.wheelX, y, gearZ], {
+    ...{ aim: '-z', radius: r, body: 0.11, shaft: 0.02, boxSide: 1 },
+    turned: along / b.wheel,
+  });
+  const [gx, gy, gz] = motor.gland;
+  return [
+    ...motor.pieces,
+    steadyCable(
+      'drive-x-cable',
+      [
+        [gx, gy, gz],
+        [gx, gy - 0.008, gz - 0.01],
+        [-supply.x - 0.03, floor + 0.05, 0.13],
+        [-supply.x, floor + 0.11, 0.122],
+      ],
+      0.0035,
+    ),
+  ];
+}
+
+/** The post outside the first column and the cable chain between it and the carriage, whose anchor is at `anchor` over the floor. */
+function supplyChain(floor: number, top: number, anchor: number, reach: readonly [number, number]): Piece[] {
+  const { supply, rail, truck, mastHead } = STACKER;
+  const { bend, thick } = CHAIN_GUIDE;
+  const middle = (reach[0] + reach[1]) / 2;
+  const postZ = 2 * bend + thick / 2 + supply.post / 2;
+  const [low, high] = [floor + rail.height + truck.height, top];
+  const chain = cableChain('chain-y', -anchor, [-reach[1], -reach[0]], -middle);
+  return [
+    ...placed(placed(chain, [0, 0, 0], aboutZ(-Math.PI / 2)), [-supply.x, floor, bend], AIM['+x']),
+    piece('chain-post', box([supply.post, tidy(high - low), supply.post], 0), [-supply.x, (high + low) / 2, postZ], 'frame'),
+    piece('chain-post-foot', box([0.05, 0.012, 0.05], 0), [-supply.x + 0.015, low + 0.006, postZ - 0.02], 'steel'),
+    piece('chain-post-head', box([0.05, 0.02, 0.04], 0), [-supply.x + 0.015, top - mastHead / 2, postZ - 0.01], 'steel'),
+    piece('chain-clip', box([0.036, 0.03, 0.008], 0), [-supply.x, floor + middle + 0.015, postZ - supply.post / 2 - 0.004], 'steel'),
+  ];
+}
+
+/** The mast in its scene (PL-10): two columns on bogies and their head, the travel motor, the hoist and the chain of the carriage. */
+function standingMast(view: PartView, carriageView: PartView, rackView: PartView | undefined): Piece[] {
+  const { rail, truck, mastHead, mastColumnX, bogie: b, lift, power, aisleFrame, upright } = STACKER;
+  const floor = tidy(-view.pose.p[1]);
+  const top = tidy(view.pose.size[1] / 2);
+  const height = fromView(view, carriageView)[1] - floor; // of the fork over the floor
+  const [low, high] = [floor + rail.height + truck.height + 0.012, top - mastHead];
+  const columnY = (low + high) / 2;
+  // The fork is lowest at level 0, and the core's mast ends 0.5 m over the shelf of the top level.
+  const reach = [0.05 + lift.anchor, view.pose.size[1] - 0.5 + 0.05 + 0.06 + lift.anchor] as const;
+  const arm = aisleFrame.across - upright / 2 - power.depth - 0.1; // from the head to the conductor rail
+  const along = rackView ? -fromView(view, rackView)[0] : 0;
+  return [
+    ...bogie('a', -1, floor),
+    ...bogie('b', 1, floor),
+    ...[-1, 1].map((side, i) =>
+      piece(
+        `truck-tie-${'ab'[i]}`,
+        box([2 * (b.from + b.length), b.tie.height, b.tie.width], 0),
+        [0, floor + b.tie.y, side * b.tie.z],
+        'steel',
+      ),
+    ),
+    ...[-1, 1].map((side, i) =>
+      piece(i === 0 ? 'mast' : 'mast-b', box([0.06, tidy(high - low), 0.16]), [side * mastColumnX, columnY, 0], 'painted'),
+    ),
+    piece('mast-head', box([0.48, mastHead, 0.2], 0.004), [0, top - mastHead / 2, 0], 'housing'),
+    piece('collector', box([0.03, 0.008, arm], 0), [0.1, top - power.below, -0.1 - arm / 2], 'collar'),
+    ...travelDrive(floor, along),
+    ...hoist(floor, top, height),
+    ...supplyChain(floor, top, height + lift.anchor, reach),
+  ];
+}
+
+/** What lifts and guides the carriage, about the middle of the mast at the height of the fork: hangers, cheeks, rollers and members. */
+function carriageFrame(): Piece[] {
+  const { lift, mastColumnX, hoist: h } = STACKER;
+  const [y0, y1] = lift.cheek;
+  const { member } = lift;
+  const low = member.y - member.height / 2;
+  // Open at the bottom, where the rail and the ties of the bogies pass between its feet at level 0.
+  const hanger: Section = [
+    [-0.1, low],
+    [-0.058, low],
+    [-0.058, y0],
+    [0.058, y0],
+    [0.058, low],
+    [0.1, low],
+    [0.1, y1],
+    [-0.1, y1],
+  ];
+  const inner = lift.hanger + 0.003;
+  const cheek: Section = [
+    [inner, -0.1],
+    [0.229, -0.1],
+    [0.229, 0.1],
+    [inner, 0.1],
+    [inner, 0.084],
+    [0.223, 0.084],
+    [0.223, -0.084],
+    [inner, -0.084],
+  ];
+  return [
+    ...[-1, 1].map((side, i) =>
+      piece(
+        `carriage-member-${'ab'[i]}`,
+        box([2 * lift.hanger, member.height, member.width], 0),
+        [0, member.y, side * member.z],
+        'housing',
+      ),
+    ),
+    ...[-1, 1].flatMap((side, i) => [
+      piece(`hanger-${'ab'[i]}`, extrusion(hanger, 0.006, 'x'), [side * lift.hanger, 0, 0], 'housing'),
+      piece(
+        `carriage-side-${'ab'[i]}`,
+        extrusion(side > 0 ? cheek : cheek.map(([x, z]) => [-x, -z] as const), y1 - y0, 'y'),
+        [0, (y0 + y1) / 2, 0],
+        'housing',
+      ),
+      ...[-1, 1].map((face, j) =>
+        piece(`roller-${'ab'[i]}${'ab'[j]}`, rod(0.014, 0.05, 'x'), [side * mastColumnX, y1 + 0.014, face * 0.094], 'steel'),
+      ),
+    ]),
+    piece(
+      'hoist-lug',
+      box([h.x - h.sprocket - 0.0045 - 0.229, 0.05, 0.03], 0),
+      [(h.x - h.sprocket - 0.0045 + 0.229) / 2, 0.17, 0],
+      'steel',
+    ),
+  ];
+}
+
+/** What drives the fork: a motor on the cheek, its shaft down to a bevel box, and a shaft across to the pinion beside the fork. */
+function forkDrive(reach: number): Piece[] {
+  const { forkDrive: f, lift, supply } = STACKER;
+  const motor = gearMotor('drive-fork', [-f.x, f.y, -f.z], {
+    ...{ aim: '-y', radius: f.motor, body: 0.09, shaft: f.y - f.motor - f.shaftY - 0.018, boxSide: -1 },
+    turned: reach / 0.02,
+  });
+  const [gx, gy, gz] = motor.gland;
+  const bevelZ = -f.shaftZ + 0.012;
+  return [
+    ...motor.pieces,
+    piece('drive-fork-bracket', box([f.x - f.motor - 0.227, 0.05, 0.04], 0), [-(f.x - f.motor + 0.227) / 2, f.y, -f.z], 'steel'),
+    piece('drive-fork-bevel', box([0.04, 0.04, 0.09], 0), [-f.x, f.shaftY, bevelZ + 0.015], 'motor'),
+    piece('drive-fork-shaft-b', rod(0.006, 0.12, 'x'), [-f.x + 0.07, f.shaftY, -f.shaftZ], 'steel'),
+    piece('drive-fork-pinion', box([0.066, 0.038, 0.03], 0), [-0.12, -0.003, -f.shaftZ - 0.009], 'motor'),
+    // The arm over the cable chain, and the cable from it to the motor.
+    piece('chain-arm', box([supply.x + 0.018 - 0.223, 0.018, 0.03], 0), [-(supply.x + 0.018 + 0.223) / 2, lift.anchor + 0.009, 0], 'steel'),
+    steadyCable(
+      'drive-fork-cable',
+      [
+        [gx, gy, gz],
+        [gx, gy, gz - 0.012],
+        [gx + 0.01, lift.anchor + 0.02, gz + 0.02],
+        [-supply.x, lift.anchor + 0.019, -0.01],
+      ],
+      0.0035,
+    ),
+  ];
+}
+
+/** The fork in three stages (PL-23): the members of the carriage, a slide that goes half as far as the fork, and the two tines on it. */
+function telescope(reach: number, stroke: number): Piece[] {
+  const { fork } = STACKER;
+  const length = tidy(Math.max(0.62, stroke * 0.8)); // on the members at one end and under the fork at the other, at full stroke
+  return [
+    ...[-1, 1].map((side, i) =>
+      piece(`fork-${'ab'[i]}`, box([fork.width, fork.thickness, fork.length]), [side * fork.offset, 0, 0], 'fork'),
+    ),
+    ...[-1, 1].map((end, i) =>
+      piece(`fork-tie-${'ab'[i]}`, box([2 * (fork.offset - fork.width / 2), 0.011, 0.03], 0), [0, 0.0135, end * 0.28], 'fork'),
+    ),
+    piece('slide', box([0.05, 0.026, length], 0), [0, -0.006, -reach / 2], 'steel'),
+  ];
+}
+
+/** The sensor that sees a box on the fork, on the cheek: its lamp is what `loaded` says (PL-23). */
+function loadEye(loaded: boolean): Piece[] {
+  const x = STACKER.mastColumnX;
+  return [
+    piece('load-eye', box([0.03, 0.03, 0.022], 0), [x, 0.2, -0.111], 'lens'),
+    piece('load-eye-lamp', box([0.014, 0.012, 0.004], 0), [x, 0.205, -0.124], loaded ? 'lamp' : 'lampOff'),
+  ];
+}
+
 /** The lifting carriage wrapping the twin mast columns, its guide rollers, fork drive, and telescopic forks. */
 const carriage: ModelBuilder = (view, context) => {
   const { carriage: car, fork, slide, mastColumnX } = STACKER;
+  const mastView = craneView(view, context, 'mast');
+  if (mastView) {
+    const stroke = setting(context, 'forkStrokeM');
+    const reach = -fromView(view, mastView)[2]; // how far the fork stands from the mast
+    const carried = [...carriageFrame(), ...forkDrive(reach), ...loadEye(view.signals.loaded === true)];
+    return [...telescope(reach, stroke), ...shifted(carried, [0, 0, -reach])];
+  }
   const reach = Math.max(-1, Math.min(1, num(view.state.fraction))) * setting(context, 'forkStrokeM');
   // The fork bed stays above the floor even at level 0 (pose.p[1] = 0.05), while side cheeks rise around the twin mast columns.
   const out: Piece[] = [
@@ -317,93 +722,6 @@ const carriage: ModelBuilder = (view, context) => {
   );
   return out;
 };
-
-// ---------------------------------------------------------------------------------------------------------------------
-// What several stations share (PL-10): where the views of one part lie from each other, and a cable chain.
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
-const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
-const tidyPoint = ([x, y, z]: Vec3): Vec3 => [tidy(x), tidy(y), tidy(z)];
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-
-/** Where `other` stands in the frame of `view`. */
-const fromView = (view: PartView, other: PartView): Vec3 => {
-  const [p, o] = [view.pose.p, other.pose.p];
-  return tidyPoint(rotate(conjugate(view.pose.q), [o[0] - p[0], o[1] - p[1], o[2] - p[2]]));
-};
-/** The view of kind `part` that the scene part of `view` publishes too: `crane-mast` belongs to `crane`. */
-const sibling = (view: PartView, context: ModelContext, part: string): PartView | undefined =>
-  context.parts?.find((p) => p.part === part && (view.id === p.id || view.id.startsWith(`${p.id}-`)));
-const shifted = (pieces: readonly Piece[], at: Vec3): Piece[] => placed(pieces, at, AIM['+z']);
-/** A cable or a hose whose points are free of noise, so its shape stays the same while its machine moves. */
-const steadyCable = (slot: string, points: readonly Vec3[], radius: number, role: Role = 'cable'): Piece => {
-  const p = cable(slot, points.map(tidyPoint), radius, role);
-  return p.shape.kind === 'tube' ? { ...p, shape: { ...p.shape, points: p.shape.points.map(tidyPoint) } } : p;
-};
-
-/** A cable chain: a link, the thickness and width of a run, the radius of its bend, and the least that lies flat beside the bend. */
-export const CHAIN_GUIDE = { link: 0.03, thick: 0.02, width: 0.036, bend: 0.045, spare: 0.03 } as const;
-
-/** The outline of `n` links in a row, with a notch between every two. */
-const linksSection = (n: number): Section => {
-  const { link, thick } = CHAIN_GUIDE;
-  const [h, notch] = [thick / 2, 0.004];
-  const edge = Array.from({ length: n }, (_, i) => (i - n / 2) * link).flatMap((x) => [
-    [x, h - notch] as const,
-    [x + 0.005, h - notch] as const,
-    [x + 0.005, h] as const,
-    [x + link, h] as const,
-  ]);
-  return [...edge.map(([x, y]) => [x, -y] as const), ...edge.reverse()];
-};
-/** The runs a chain is made of: any number of links up to 63 is a sum of these, so a stroke shows and hides and makes nothing new. */
-const RUNS = [32, 16, 8, 4, 2, 1] as const;
-const RUN_SHAPES = RUNS.map((n) => extrusion(linksSection(n), CHAIN_GUIDE.width, 'z'));
-/** The bend: half a turn between two runs with a link of each on it, a little thinner than the links it slides over. */
-const BEND_SHAPE = (() => {
-  const { link, thick, width, bend: r } = CHAIN_GUIDE;
-  const h = thick / 2 - 0.002;
-  const arc = (radius: number) =>
-    Array.from({ length: 11 }, (_, i) => (i / 10 - 0.5) * Math.PI).map((a) => [radius * Math.cos(a), radius * Math.sin(a)] as const);
-  const outline: Section = [[-link, -r - h], ...arc(r + h), [-link, r + h], [-link, r - h], ...arc(r - h).reverse(), [-link, -r + h]];
-  return extrusion(outline, width - 0.004, 'z');
-})();
-
-/**
- * A cable chain in a frame of its own: two runs along x, the moving one above the one that lies still, and the bend at +x, which goes
- * half as far as the moving end. `ends` are the least and the most that the moving end reaches, and `still` is where the other end is.
- */
-function cableChain(id: string, moving: number, ends: readonly [number, number], still: number): Piece[] {
-  const { link, bend, spare } = CHAIN_GUIDE;
-  const flat = Math.max(ends[1] - still, still - ends[0]) + 2 * spare; // both runs together: all the chain but its bend
-  const turn = (flat + moving + still) / 2;
-  const most = Math.floor((flat - spare) / link + 1e-6);
-  const run = (name: string, from: number, y: number): Piece[] => {
-    const links = Math.floor((turn - from) / link + 1e-6);
-    let at = from;
-    return RUNS.flatMap((n, i) => {
-      if (n > most) return [];
-      const shown = (links & n) !== 0;
-      const p = piece(`${id}-${name}-${n}`, RUN_SHAPES[i]!, [at + (n * link) / 2, y, 0], 'collar', shown);
-      if (shown) at += n * link;
-      return [p];
-    });
-  };
-  return [...run('run', moving, bend), ...run('still', still, -bend), piece(`${id}-bend`, BEND_SHAPE, [turn, 0, 0], 'collar')];
-}
-
-/** The switch at an end of an axis: its housing and, `lampAt` from it, the lamp that says the axis is there (PL-23). */
-const endSwitch = (id: string, at: Vec3, lampAt: Vec3, on: boolean): Piece[] => [
-  piece(`${id}-switch`, box([0.03, 0.022, 0.022], 0), at, 'housing'),
-  piece(`${id}-lamp`, box([0.012, 0.01, 0.01], 0), [at[0] + lampAt[0], at[1] + lampAt[1], at[2] + lampAt[2]], on ? 'lamp' : 'lampOff'),
-];
-/** What the core's switch at an end of an axis says or, in a variant that publishes no such switch, whether the axis is there. */
-const atEnd = (view: PartView, signal: string, there: boolean): boolean => {
-  const said = view.signals[signal];
-  return typeof said === 'boolean' ? said : there;
-};
-const NEAR = 0.001; // as near as the core's own switches take for the end
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Layer palletizer: a portal over the belt and the pallet, a carriage with a mast that rises through it, a clamp whose jaws are combs, a
