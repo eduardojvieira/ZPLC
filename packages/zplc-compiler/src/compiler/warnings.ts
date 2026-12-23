@@ -369,8 +369,8 @@ export function analyzeUnit(unit: CompilationUnit): CodegenWarning[] {
                 warnings.push({
                     code: 'FUNCTION_OUTPUT_NOT_READABLE',
                     message:
-                        `The ${section} '${variable.name}' of FUNCTION ${declaration.name} is never connected to the caller: no call of a ` +
-                        `function can bind or read it yet. Return the value as the result of the function, or use a FUNCTION_BLOCK`,
+                        `The ${section} '${variable.name}' of FUNCTION ${declaration.name} is never connected to the caller: no call of ` +
+                        `a function can bind or read it yet. Return the value as the result of the function, or use a FUNCTION_BLOCK`,
                     line: variable.line,
                     column: variable.column,
                     ...(variable.endLine === undefined ? {} : { endLine: variable.endLine, endColumn: variable.endColumn }),

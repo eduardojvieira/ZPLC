@@ -4467,8 +4467,10 @@ function checkConvertible(
                 (text
                     ? `A STRING or WSTRING is text, and IEC 61131-3 converts a text to a number, a BOOL or a time, and back, only ` +
                       `through a function`
-                    : `IEC 61131-3 converts implicitly only to a wider type of the same kind; convert it explicitly, for example ` +
-                      `with ${named}_TO_${to}`),
+                    : `IEC 61131-3 converts implicitly only to a wider type of the same kind; ` +
+                      (conversionResultType(`${named}_TO_${to}`)
+                          ? `convert it explicitly, for example with ${named}_TO_${to}`
+                          : `no function converts ${named} to ${to}: declare both with the same type`)),
         );
     }
     const range = constant === undefined ? undefined : integerRange(to);

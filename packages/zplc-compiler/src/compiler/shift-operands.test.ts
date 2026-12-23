@@ -15,7 +15,8 @@ interface Found {
 /** The errors of `statement`, which is on line 5 of a program that has a variable of each type. */
 function body(statement: string): Found[] {
     const source =
-        'PROGRAM P\nVAR\n  r : REAL; l : LREAL; b : BOOL; i : INT; w : WORD; u : USINT; li : LINT; lw : LWORD; t : TIME; s : STRING; d : DATE;\n' +
+        'PROGRAM P\nVAR\n  r : REAL; l : LREAL; b : BOOL; i : INT; w : WORD; u : USINT; li : LINT; lw : LWORD; ' +
+        't : TIME; s : STRING; d : DATE;\n' +
         `END_VAR\n  ${statement}\nEND_PROGRAM\n`;
     try {
         compileToBinary(source);

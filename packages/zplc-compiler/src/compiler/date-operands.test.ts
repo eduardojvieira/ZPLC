@@ -51,6 +51,18 @@ describe('the arithmetic of a DATE is refused (CMP-017)', () => {
     });
 });
 
+describe('a DATE where another time type is expected (CMP-017)', () => {
+    test('the message names no conversion function that does not exist', () => {
+        for (const statement of ['dt := d;', 'd := dt;', 't := d;', 'tod := t;']) {
+            const found = body(statement);
+            expect(found).toHaveLength(1);
+            expect(found[0]!.detail).not.toMatch(/_TO_/);
+            expect(found[0]!.detail).toContain('declare both with the same type');
+        }
+        expect(body('n := t;')[0]!.detail).toContain('TIME_TO_DINT');
+    });
+});
+
 describe('a DATE does not mix with another time type (CMP-017)', () => {
     test.each([
         ['q := d > dt;', 'DT'],
