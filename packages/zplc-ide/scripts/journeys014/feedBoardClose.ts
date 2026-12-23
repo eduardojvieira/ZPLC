@@ -6,7 +6,7 @@
  */
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
-import { button, css, notPossible, type App } from '../journeyApp';
+import { button, css, type App } from '../journeyApp';
 import { openFolder, type Journey } from '../journeys';
 
 const DIALOG = '[role=alertdialog]';
@@ -92,7 +92,6 @@ export const journeysFeedBoardClose: Journey[] = [
     partly: ['LNK-008', 'LNK-011'],
     environment: { NODE_OPTIONS: `--require ${join(import.meta.dir, 'windowControl.cjs')}` },
     run: async (app, { project }) => {
-      if (process.env.ZPLC_JOURNEY_EXECUTABLE) notPossible('only the development host loads the script that minimises its window');
       const exits = await startFeeding(app, project);
       const page = <T>(expression: string) => app.eval<T>(expression);
       await page(`console.log('journey: minimise the window')`);

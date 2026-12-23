@@ -48,7 +48,6 @@ const { parseScene } = await import('../plant/core/scene');
 const { createSceneEditor } = await import('../plant/editor/model');
 const { catalogue } = await import('../plant/core/catalogue');
 const { useLearnUi } = await import('../learn/learnUi');
-const { WORKSPACE_MEMORY_KEY } = await import('../learn/lessonWorkspace');
 const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
 const PROJECT_CONFIG = readFileSync(join(import.meta.dir, '../../projects/plant_colour_separation/zplc.json'), 'utf8');
@@ -411,15 +410,15 @@ describe('a board fed from the plant: the question is the last one (LNK-008)', (
 
   it('LNK-008 a new project asks after its folder was chosen, and writes nothing before the answer', async () => {
     openProject();
-    let folder: FileSystemDirectoryHandle | undefined;
+    const folders: FileSystemDirectoryHandle[] = [];
     window.showDirectoryPicker = (async () => {
-      if (!folder) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
-      return folder;
+      if (folders.length === 0) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      return folders[0];
     }) as never;
     dom.act(() => guard(false));
     expect(await useIDEStore.getState().createNewProjectInFolder()).toBe(false);
     expect([asked.length, written.length]).toEqual([0, 0]);
-    folder = handle('B');
+    folders.push(handle('B'));
     expect(await useIDEStore.getState().createNewProjectInFolder()).toBe(false);
     expect([asked, written, useIDEStore.getState().projectName]).toEqual([['project'], [], 'A']);
   });
@@ -447,22 +446,17 @@ describe('a board fed from the plant: the question is the last one (LNK-008)', (
     expect([asked, useIDEStore.getState().projectName]).toEqual([['project'], 'A']);
   });
 
-  it('LNK-008 the starter of a lesson is not put back, and its reading page does not open, before the answer', async () => {
+  it('LNK-008 the reading page of a lesson does not open before the answer', async () => {
     const lesson = LESSON_INDEX.lessons.find((entry) => entry.reading)!;
     openProject();
-    localStorage.setItem(WORKSPACE_MEMORY_KEY, JSON.stringify({ [lesson.id]: 'recent' }));
-    const { projectSession } = useIDEStore.getState();
-    dom.patchStore(useLearnUi, { workspace: { lessonId: lesson.id, session: projectSession }, reading: null } as never);
-    dom.act(() => guard(false, false, true));
-    expect(await useLearnUi.getState().restoreLesson(lesson.id)).toBe(false);
-    expect([asked, written]).toEqual([['project'], []]);
+    dom.patchStore(useLearnUi, { reading: null } as never);
+    dom.act(() => guard(false, true));
     useLearnUi.getState().openReading(lesson.id);
     await dom.settle();
-    expect([asked, useLearnUi.getState().reading]).toEqual([['project', 'plant'], null]);
+    expect([asked, useLearnUi.getState().reading]).toEqual([['plant'], null]);
     useLearnUi.getState().openReading(lesson.id);
     await dom.settle();
     expect(useLearnUi.getState().reading).toBe(lesson.id);
-    localStorage.removeItem(WORKSPACE_MEMORY_KEY);
   });
 });
 

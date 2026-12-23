@@ -238,6 +238,31 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     expect(await app.eval(`!!document.querySelector('[data-learn-reading]')`)).toBe(false);
     expect(await app.eval(`!!${TAB}`)).toBe(true);
 
+    // the starter of the lesson in this workspace: nothing of the folder is written before the answer
+    const restoring = await outcome(app, async () => {
+      await app.eval(`(async () => {
+        const { useIDEStore } = await import('/src/store/useIDEStore.ts');
+        const { useLearnUi } = await import('/src/learn/learnUi.ts');
+        const { WORKSPACE_MEMORY_KEY } = await import('/src/learn/lessonWorkspace.ts');
+        const root = await navigator.storage.getDirectory();
+        const folder = await root.getDirectoryHandle('lesson', { create: true });
+        window.__written = async () => { const names = []; for await (const name of folder.keys()) names.push(name); return names.length; };
+        useIDEStore.setState({ directoryHandle: folder });
+        localStorage.setItem(WORKSPACE_MEMORY_KEY, JSON.stringify({ 'ld-compare-math': 'recent' }));
+        useLearnUi.setState({ workspace: { lessonId: 'ld-compare-math', session: useIDEStore.getState().projectSession } });
+        window.__restored = 'not answered';
+        void useLearnUi.getState().restoreLesson('ld-compare-math').then((done) => (window.__restored = done));
+      })()`);
+      await app.until('the question of the lesson', `!!document.querySelector('${DIALOG}')`, 30_000);
+      await app.press('Escape');
+      await app.until('the answer', `window.__restored !== 'not answered'`, 30_000);
+    });
+    expect([restoring, await app.eval('window.__restored'), await app.eval('window.__written()')]).toEqual([
+      { fed: true, exits: 0 },
+      false,
+      0,
+    ]);
+
     // the other answer, by keyboard: the board leaves once, and the tab closes after it
     await closeTab(app);
     await app.until('the question', `!!document.querySelector('${DIALOG}')`, 30_000);

@@ -8,19 +8,36 @@ import { useSyncExternalStore } from 'react';
 import { t } from '../i18n';
 import type { PlantExitReasonName } from '../plant/board/portTypes';
 import type { PulseWarning } from '../plant/board/latency';
+import { useNotifications } from './notifications';
 
 export type IoModeState = 'off' | 'starting' | 'running' | 'failed';
 
 /**
  * What a failure left on the board: it refused the mode and goes on as it was; the mode ran, so the board stops its program with the
- * outputs safe (LNK-011); or the entry got no answer, and nobody can say.
+ * outputs safe (LNK-011); the program was paused, stopped or reset, which is what ended the mode; or the entry got no answer, and nobody
+ * can say.
  */
-export type BoardAfter = 'untouched' | 'stopped' | 'unknown';
+export type BoardAfter = 'untouched' | 'stopped' | 'paused' | 'unknown';
 
 /** How the last start of the mode ended; kept until a person asks for the mode again. */
 export interface IoModeEnding {
   /** Why a mode that ran ended: what the board or the link said, or what ZPLC ended it for. Absent when it never ran. */
-  exit: PlantExitReasonName | 'unconfirmed' | 'disconnected' | 'project' | 'plant' | 'scene' | 'map' | 'program' | 'tab' | undefined;
+  exit:
+    | PlantExitReasonName
+    | 'unconfirmed'
+    | 'disconnected'
+    | 'project'
+    | 'plant'
+    | 'scene'
+    | 'map'
+    | 'program'
+    | 'tab'
+    | 'window'
+    | 'hidden'
+    | 'reading'
+    | 'covered'
+    | 'crash'
+    | undefined;
   /** Why the start failed, as located text; read only without `exit`. */
   failure: string | null;
   boardAfter: BoardAfter;
@@ -31,6 +48,7 @@ export interface IoModeEnding {
 const BOARD_AFTER = {
   untouched: 'plant.ioMode.failedStaysBoard',
   stopped: 'plant.ioMode.failedStoppedBoard',
+  paused: 'plant.ioMode.pausedBoard',
   unknown: 'plant.ioMode.failedUnknownBoard',
 } as const satisfies Record<BoardAfter, string>;
 
@@ -170,8 +188,18 @@ export async function stopIoMode(): Promise<void> {
   refresh();
 }
 
+/** A refusal is told; the switch goes on showing what the board does (LNK-010). */
 export async function setIoModeMirroring(on: boolean): Promise<void> {
-  await link?.setMirroring(on);
+  try {
+    await link?.setMirroring(on);
+  } catch (error) {
+    // a mode that ended meanwhile tells its own reason
+    if (link?.state === 'running') {
+      const { errorName, message } = error as { errorName?: string; message?: string };
+      const title = t('plant.ioMode.mirrorRefused', { reason: errorName ?? message ?? String(error) });
+      useNotifications.getState().report({ kind: 'feed', status: 'warning', title, details: 'output' });
+    }
+  }
   refresh();
 }
 

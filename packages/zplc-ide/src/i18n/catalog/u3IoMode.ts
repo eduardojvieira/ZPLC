@@ -25,6 +25,9 @@ export const u3IoModeEn = {
   'plant.ioMode.failedStaysBoard': 'The board stays as it was.',
   'plant.ioMode.failedStoppedBoard':
     'The board stops its program and puts its outputs at the safe level. To go on, run the program again: it then reads the terminals of the board.',
+  'plant.ioMode.pausedBoard':
+    'The program stays paused or stopped on the board, with its outputs at the safe level. When it runs again, it reads the terminals of the board.',
+  'plant.ioMode.mirrorRefused': 'The board did not change the mirroring of its outputs ({reason}).',
   'plant.ioMode.failedUnknownBoard':
     'It is not known whether the board started the mode. If it did, it stops its program by itself: check the program on the board.',
 } as const;
@@ -54,6 +57,9 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'plant.ioMode.failedStaysBoard': 'La placa queda como estaba.',
   'plant.ioMode.failedStoppedBoard':
     'La placa detiene su programa y lleva sus salidas al nivel seguro. Para seguir, ejecute el programa de nuevo: entonces lee los terminales de la placa.',
+  'plant.ioMode.pausedBoard':
+    'El programa queda en pausa o detenido en la placa, con sus salidas en el nivel seguro. Cuando vuelva a ejecutarse, lee los terminales de la placa.',
+  'plant.ioMode.mirrorRefused': 'La placa no cambió la réplica de sus salidas ({reason}).',
   'plant.ioMode.failedUnknownBoard':
     'No se sabe si la placa inició el modo. Si lo inició, detiene su programa por sí sola: compruebe el programa en la placa.',
 };

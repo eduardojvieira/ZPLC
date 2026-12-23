@@ -36,7 +36,9 @@ export function CloseGuard() {
     void guard?.setDirty(held).catch(() => undefined);
   }, [guard, dirty, held]);
 
+  /** The last question is the one that stops a board (LNK-008); what comes before it changes nothing on the board. */
   const leave = useCallback(async () => {
+    if (!(await mayLeavePlant('window'))) return;
     // The main process destroys the window without unloading the page, so nothing else would send the session (IDE-008).
     await Promise.race([flushSession(), new Promise((resolve) => setTimeout(resolve, SESSION_FLUSH_WAIT_MS))]);
     await guard?.closeNow();
@@ -45,12 +47,9 @@ export function CloseGuard() {
   useEffect(
     () =>
       guard?.onCloseRequested((next) => {
-        void mayLeavePlant().then((yes) => {
-          if (!yes) return;
-          setProblem(null); // the question is asked again: what an earlier save said is not about it
-          if (unsaved.current) setAction(next);
-          else void leave();
-        });
+        setProblem(null); // the question is asked again: what an earlier save said is not about it
+        if (unsaved.current) setAction(next);
+        else void leave();
       }),
     [guard, leave],
   );
@@ -70,10 +69,8 @@ export function CloseGuard() {
       const proceed = unsavedOutcome(choice, useIDEStore.getState().hasUnsavedChanges()) === 'proceed';
       if (choice === 'save' && !proceed) return; // what could not be saved is still there: the question stays open
       setProblem(null);
-      if (proceed) {
-        await leave();
-      }
       setAction(null);
+      if (proceed) await leave();
     },
     [leave, t],
   );

@@ -118,7 +118,7 @@ export function createPlantIoAdapter(
     } else if (snap?.phase === 'left') {
       exit = stopping && snap.reason === 'FAULT' ? 'unconfirmed' : (snap.reason ?? 'FAULT');
       if (exit !== 'CLOSED') failure = t(`plantIo.exit.${exit}`);
-      boardAfter = 'stopped';
+      boardAfter = exit === 'RUN_CONTROL' ? 'paused' : 'stopped';
     }
     emit();
     if (snap?.phase === 'left') ended(true);
@@ -200,7 +200,7 @@ export function createPlantIoAdapter(
       if (disposed || stopAsked) {
         await stopQuietly(started);
         exit ??= started.snapshot().reason === 'CLOSED' ? 'CLOSED' : 'unconfirmed';
-        boardAfter = 'stopped';
+        if ((boardAfter as BoardAfter) !== 'paused') boardAfter = 'stopped';
         ended(true);
       }
       emit();

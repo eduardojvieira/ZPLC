@@ -91,12 +91,8 @@ export function liveCreateContext(): CreateContext {
   };
 }
 
-/** Closes the project, asking first when something is unsaved (IDE-005); the forced values keep their own refusal. */
+/** Closes the project, asking first when something is unsaved (IDE-005) and last when a board is fed (LNK-008); the forced values keep their own refusal. */
 export function closeProjectCommand(): void {
-  whenPlantMayGo(closeProjectNow);
-}
-
-function closeProjectNow(): void {
   const state = useIDEStore.getState();
   const { forcedValues, forcesUnconfirmed } = state.debug;
   if (forcedValues.size > 0 || forcesUnconfirmed) {
@@ -106,5 +102,5 @@ function closeProjectNow(): void {
     // The dialog is mounted with the project navigator, so it is shown from there whatever activity is on screen.
     useShellLayout.getState().showActivity('project');
     useNavigatorRequests.setState({ closing: true });
-  } else state.closeProject();
+  } else whenPlantMayGo('project', () => void useIDEStore.getState().closeProject());
 }

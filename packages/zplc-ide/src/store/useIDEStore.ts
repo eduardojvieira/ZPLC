@@ -170,7 +170,6 @@ async function openExistingProject(
     return false;
   }
 
-  if (feedGuarded() && (!(await mayLeavePlant()) || !isCurrent())) return false;
   try {
     // The folder of the window is about to be replaced: the session of the project it holds goes out first.
     void flushSession();
@@ -209,6 +208,8 @@ async function openExistingProject(
     });
     if (!isCurrent()) return false;
     if (blockUnsafeOpen()) return false;
+    // the last question, when nothing else can keep the project open (LNK-008)
+    if (feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen())) return false;
 
     resetViewStates(restored?.viewStates);
     set({
@@ -408,7 +409,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
       return true;
     };
-    if (refuseUnsaved() || (feedGuarded() && !(await mayLeavePlant()))) return false;
+    if (refuseUnsaved()) return false;
 
     try {
       void flushSession();
@@ -416,6 +417,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       if (!dirHandle || refuseUnsaved()) {
         return false;
       }
+      // the last question, before anything is written (LNK-008)
+      if (feedGuarded() && (!(await mayLeavePlant('project')) || refuseUnsaved())) return false;
 
       get().addConsoleEntry({ type: 'info', message: t('store.creatingProject', { name: dirHandle.name }), step: true, source: 'system' });
 
@@ -489,11 +492,14 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('error', `Failed to load example project: ${projectId}`);
       return false;
     }
-    if (feedGuarded() && (!(await mayLeavePlant()) || !isCurrent())) return false;
+    /** The last question, before anything is written (LNK-008): after the folder dialog, or before a lesson's own folder is made. */
+    const plantStays = async () => feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen());
+    if (folder && (await plantStays())) return false;
     try {
       void flushSession();
       const chosen = folder ? await folder() : await openDirectoryPicker().then((handle) => handle && { handle, seed: true });
-      if (!isCurrent() || !chosen) return false;
+      if (!isCurrent() || !chosen || blockUnsafeOpen()) return false;
+      if (await plantStays()) return false;
       const dirHandle = chosen.handle;
       get().addConsoleEntry({
         type: 'info',

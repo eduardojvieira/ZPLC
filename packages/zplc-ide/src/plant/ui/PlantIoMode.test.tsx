@@ -26,7 +26,8 @@ const { menuCommands } = await import('../../commands/menuEntry');
 
 let unbind: (() => void) | undefined;
 // the command state is the bus's, shared by every test file of the run: leave it as it was found
-afterEach(() => {
+afterEach(async () => {
+  if (isFeeding()) await dom.act(() => stopIoMode());
   unbind?.();
   setIoModeEnding(null);
   resetCommandsForTest();
@@ -538,7 +539,7 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       await r.view.user.click(box);
       await settle();
       expect([lost, box.checked, isFeeding(), r.board.state.mirror]).toEqual([[], false, true, false]);
-      expect(useNotifications.getState().notifications.map((entry) => entry.title)).toEqual([
+      expect(useNotifications.getState().items.map((entry) => entry.title)).toEqual([
         dom.t('plant.ioMode.mirrorRefused', { reason: 'STATE' }),
       ]);
     } finally {

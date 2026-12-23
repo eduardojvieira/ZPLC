@@ -147,6 +147,8 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
         : (views.at(-1) ?? null);
   const firstActive = activeOf(firstViews, activeFirst);
   const secondActive = activeOf(secondViews, groups.activeSecond);
+  const plantShown = firstActive === PLANT_VIEW_ID || secondActive === PLANT_VIEW_ID;
+  useEffect(() => usePlantDocument.setState({ shown: plantShown }), [plantShown]);
 
   // The groups follow what is open and which view is active (SHL-006): a closed view leaves the second group, and the group of the
   // active view has the focus.
@@ -443,9 +445,12 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       await saveEditedScenes();
       setSavingTab(false);
     }
-    if (choice === 'discard') discardEditedScenes();
-    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) === 'proceed') closePlant();
     setClosingPlant(false);
+    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) !== 'proceed') return;
+    whenPlantMayGo('tab', () => {
+      if (choice === 'discard') discardEditedScenes();
+      closePlant();
+    });
   };
 
   const closeView = (viewId: ViewId) => {
@@ -455,11 +460,9 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       focusTab(selectedFileId);
     } else if (viewId === PLANT_VIEW_ID) {
       // a scene edited and not saved is asked about, as a modified program is (FLW-005)
-      // and a plant that feeds a board is asked about before that: the board is never fed by a plant nobody can see (LNK-008)
-      whenPlantMayGo(() => {
-        if (unsavedSceneNames().length > 0) setClosingPlant(true);
-        else closePlant();
-      });
+      // and after that a plant that feeds a board: the board is never fed by a plant nobody can see (LNK-008)
+      if (unsavedSceneNames().length > 0) setClosingPlant(true);
+      else whenPlantMayGo('tab', closePlant);
     } else if (viewId === REVIEW_VIEW_ID) {
       useReviewDocument.getState().close();
       focusTab(selectedFileId);

@@ -5,13 +5,17 @@
  */
 import { useSyncExternalStore } from 'react';
 
-type Ask = () => Promise<boolean>;
+/** What the safe answer keeps: the plant's tab, the window, the project, or the plant in view (a page that would cover it). */
+export type Stay = 'tab' | 'window' | 'project' | 'plant';
+type Ask = (stay: Stay) => Promise<boolean>;
 let ask: Ask | undefined;
+let crashed: ((region: string) => void) | undefined;
 const listeners = new Set<() => void>();
 
-/** Installs the question, or takes it away. */
-export function guardFeed(next: Ask | undefined): void {
+/** Installs the question and what to do when a region of the window fails, or takes both away. */
+export function guardFeed(next: Ask | undefined, onCrash?: (region: string) => void): void {
   ask = next;
+  crashed = onCrash;
   listeners.forEach((listener) => listener());
 }
 
@@ -19,12 +23,15 @@ export function guardFeed(next: Ask | undefined): void {
 export const feedGuarded = (): boolean => ask !== undefined;
 
 /** Whether the plant may go: true at once when it feeds no board. */
-export const mayLeavePlant = (): Promise<boolean> => ask?.() ?? Promise.resolve(true);
+export const mayLeavePlant = (stay: Stay): Promise<boolean> => ask?.(stay) ?? Promise.resolve(true);
+
+/** An error took a region of the window away (`ErrorBoundary`). */
+export const feedCrashed = (region: string): void => crashed?.(region);
 
 /** Runs `go` now when no board is fed, else only after the person agreed to stop. */
-export function whenPlantMayGo(go: () => void): void {
+export function whenPlantMayGo(stay: Stay, go: () => void): void {
   if (!ask) return go();
-  void ask().then((yes) => {
+  void ask(stay).then((yes) => {
     if (yes) go();
   });
 }

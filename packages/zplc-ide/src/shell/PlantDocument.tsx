@@ -50,10 +50,12 @@ function PlantDocumentView({ controller, visible, deps }: PlantDocumentProps) {
   const [view, setView] = useState<'live' | 'replay'>('live');
   // "Replay" on a result asks for the recording: the request switches the view once, and the toggle stays free after it (TST-007)
   const replayRequests = usePlantDocument((state) => state.replayRequests);
-  const [seenReplay, setSeenReplay] = useState(replayRequests);
-  if (seenReplay !== replayRequests) {
-    setSeenReplay(replayRequests);
-    setView('replay');
+  // and "Show the plant" asks for the plant itself, which may be feeding a board (LNK-008)
+  const requests = usePlantDocument((state) => state.requests);
+  const [seen, setSeen] = useState({ requests, replayRequests });
+  if (seen.requests !== requests || seen.replayRequests !== replayRequests) {
+    setSeen({ requests, replayRequests });
+    setView(seen.replayRequests !== replayRequests ? 'replay' : 'live');
   }
 
   // The live plant of 2.0 exists when a lesson mapping binds to every I/O point of the loaded program, as `PlantLivePanel` decides.
