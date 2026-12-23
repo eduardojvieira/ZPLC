@@ -70,6 +70,15 @@ describe('PL-05 the opening view', () => {
     expect(behind).toEqual([]);
   });
 
+  it('shows where the crane of the warehouse hands goods over: no view behind the operator box is chosen', async () => {
+    const { scene, snapshot } = await load('stacker-crane-warehouse');
+    const bounds = snapshotBounds(snapshot)!;
+    const behindTheBox = openingCandidates(bounds, ASPECT).find((c) => c.azimuthDeg === -60 && c.polarDeg === 70)!;
+    const hidden = hiddenDevices(behindTheBox, snapshot);
+    expect(hidden).toBeGreaterThan(0.2);
+    expect(hiddenDevices(openingView(snapshot, bounds, ASPECT, scene.cameras[0]), snapshot)).toBeLessThan(hidden - 0.1);
+  });
+
   it('is a three-quarter view from standing height or above, that looks a little down', async () => {
     for (const id of ['belt-to-sensor', 'merge-lines', 'balanced-production-line', 'tank-level-control']) {
       const { scene, snapshot } = await load(id);

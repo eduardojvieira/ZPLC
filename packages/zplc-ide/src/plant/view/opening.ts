@@ -90,6 +90,14 @@ function survey(snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): { occluders: 
       const [length, thickness, width] = view.pose.size;
       solid(view.id, view, [0, thickness / 2 + PASSING_HEIGHT_M / 2, 0], [length / 2, PASSING_HEIGHT_M / 2, width * 0.35], PASSING);
     }
+    if (view.part === 'stacker-crane') {
+      // Its fork out to each side: where it takes goods and hands them over is what a person watches. The pose follows the fork.
+      const out = partModel({ ...view, state: { ...view.state, fraction: 1 } }, contextOf(view, snapshot.parts))!;
+      const [stroke, half] = [pieceExtent(out.find((p) => p.slot === 'slide')!)[2] * 2, view.pose.size[2] / 2];
+      const now = typeof view.state.fraction === 'number' ? view.state.fraction * stroke : 0;
+      const along = [-1, 1].flatMap((side) => [stroke - half, stroke, stroke + half].map((z) => side * z - now));
+      targets.push({ id: view.id, points: along.map((z) => place(view, [0, 0, z])), facing: null, face: null });
+    }
     const isControl = Object.hasOwn(OPERATOR, view.part);
     if (!isControl && !Object.hasOwn(SENSORS, view.part)) continue;
     const shown = (p: Piece) =>
