@@ -85,7 +85,7 @@ interface LDRungGridProps {
   /** Full debug values map for rich value display on elements */
   debugValues?: DebugValuesMap;
   projectBlocks?: readonly ProjectBlock[];
-  /** An item of the toolbox, or an element of a rung, was dropped on a cell: the editor places it, as it does for the keyboard (LNG-012). */
+  /** An item of the toolbox, or an element of a rung, was dropped on a cell: the editor places it, as the keyboard does (LNG-012). */
   onInsert?: (item: LDDropData, row: number, col: number) => void;
   /** The right edge of a branch was dragged to a column. */
   onBranchResize?: (branchId: string, endCol: number) => void;

@@ -137,6 +137,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
     const remembered = selectionOfIds(getVisualSelection(fileKey));
     selectionRef.current = remembered;
     setSelection(remembered);
+    // a refusal was about the document of before
+    setRefusal(null);
   }, [fileKey, model]);
 
   // Online values and power flow come from the debug map of the build of this file (LNG-006)

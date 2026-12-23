@@ -310,7 +310,8 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
       const seen = await app.eval<{ element: boolean; diagram: number }>(
         `(() => { const el = document.querySelector('[data-ld-element-id="off_done"]'); const r = el.getBoundingClientRect(); ` +
           `const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); let box = el.parentElement; ` +
-          `while (!/auto|scroll/.test(getComputedStyle(box).overflowY) || !box.querySelector('[data-ld-rung-id="rung_1"]')) box = box.parentElement; ` +
+          `while (!/auto|scroll/.test(getComputedStyle(box).overflowY) || !box.querySelector('[data-ld-rung-id="rung_1"]')) ` +
+          `box = box.parentElement; ` +
           `return { element: el.contains(hit), diagram: Math.round(box.getBoundingClientRect().height) }; })()`,
       );
       expect({ width, element: seen.element, roomForARung: seen.diagram >= 120 }).toEqual({ width, element: true, roomForARung: true });
@@ -325,7 +326,8 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
     const label = t('ld.fbInputPin', { pin: 'PT', type: 'TIME' });
     await app.axNode('combobox', label);
     await app.eval(
-      `(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); el.focus(); el.select(); return true; })()`,
+      `(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); el.focus(); ` +
+        `el.select(); return true; })()`,
     );
     await app.type('T#700ms');
     expect(await app.fileContent()).toContain('"T#700ms"');
