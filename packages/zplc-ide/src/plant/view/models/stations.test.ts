@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { PartView, PlantCore, PlantSceneFile, PlantSnapshot, Quat, ScenePart, Vec3 } from '../../contracts';
+import line from '../../../../plant-scenes/balanced-production-line/scene.json';
 import palletizing from '../../../../plant-scenes/layer-palletizer/scene.json';
 import warehouse from '../../../../plant-scenes/stacker-crane-warehouse/scene.json';
 import { TOKENS } from '../../../theme/tokens';
@@ -964,5 +965,132 @@ describe('PL-10 the stacker crane is a machine', () => {
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(20000);
     expect(got.draws).toBeLessThanOrEqual(115);
+  });
+});
+
+describe('PL-10 the machining centre is a machine', () => {
+  const M = (commands: Record<string, boolean>) => Object.fromEntries(Object.entries(commands).map(([k, v]) => [`Mc1.${k}`, v]));
+  const blank: ScenePart = {
+    ...{ id: 'w1', part: 'workpiece', name: 'W1', position: [-0.4, 0.5, 0], rotationYDeg: 0 },
+    config: { colour: 'red' },
+  };
+  const cell: PlantSceneFile = {
+    schemaVersion: 1,
+    name: 'mc',
+    parts: [{ ...machiningPart, config: { cycleMs: 2000 } }, blank],
+    cameras: [],
+  };
+  /** At rest with the blank at the door; on its way in; in its place; the doors half up; at work; done; and the lid on its way out. */
+  const strokes = [
+    [M({ feed: true }), 300],
+    [M({}), 500],
+    [M({ feed: false }), 500],
+    [M({ start: true }), 200],
+    [M({}), 1000],
+    [M({ start: false }), 2000],
+    [M({ feed: true }), 400],
+  ] as const;
+  const mine = (v: PartView) => v.part.startsWith('machining');
+  const poses = async () => (await run(cell, strokes)).map((s) => standing(s, mine));
+  const named = (pieces: readonly Placed[], name: string) => pieces.find((p) => p.name === `mc/${name}`)!;
+
+  it('the strokes are what they say', async () => {
+    const states = (await run(cell, strokes)).map((s) => {
+      const [centre, door] = [s.parts.find((v) => v.part === 'machining-centre')!, s.parts.find((v) => v.part === 'machining-door')!];
+      return [String(centre.state.text).split(' ')[0], door.state.fraction];
+    });
+    expect(states).toEqual([
+      ['idle', 0],
+      ['idle', 0],
+      ['idle', 0],
+      ['idle', 0],
+      ['busy', 0.5],
+      ['busy', 1],
+      ['done', 0],
+      ['done', 0],
+    ]);
+  });
+
+  it('PL-11 nothing floats, with the doors open and closed', async () => {
+    for (const pieces of await poses()) expect([...floating(pieces), ...doubled(pieces)]).toEqual([]);
+  });
+
+  it('PL-11 nothing passes through anything else, and no piece changes its shape on the way', async () => {
+    const all = await poses();
+    expect(crossing(all)).toEqual([]);
+    // A lamp of the stack light grows as it lights, when a cycle begins or ends and not on the way.
+    expect(reshaped(all).filter((n) => !n.startsWith('mc/light-'))).toEqual([]);
+  });
+
+  it('PL-11 the blank goes in, is worked and leaves without passing through the machine', async () => {
+    const found = new Set<string>();
+    for (const s of await run(cell, strokes))
+      for (const { p, q, size, id } of s.items) {
+        const item: Placed = {
+          ...{ name: id, at: p, q },
+          piece: { slot: id, shape: { kind: 'box', size, bevel: 0 }, at: p, yaw: 0, role: 'painted', visible: true },
+          min: p.map((v, i) => v - size[i]! / 2) as unknown as Vec3,
+          max: p.map((v, i) => v + size[i]! / 2) as unknown as Vec3,
+        };
+        clashes(standing(s, mine), [item]).forEach((c) => found.add(c));
+      }
+    expect([...found]).toEqual([]);
+  });
+
+  it('PL-11 in its scene each machine keeps clear of its neighbour, the belts and every device; a lowered door lies where the core puts it', async () => {
+    const scene = line as unknown as PlantSceneFile;
+    const found = new Set<string>();
+    for (const start of [false, true]) {
+      const [, s] = await run(scene, [[{ 'MachineA.start': start }, 500]]);
+      for (const id of ['machine-a', 'machine-b']) {
+        const own = standing(s!, (v) => v.id.startsWith(id));
+        clashes(
+          own,
+          standing(s!, (v) => !v.id.startsWith(id)),
+        ).forEach((c) => found.add(c));
+      }
+    }
+    // The core lowers a door by its own height into the end of the belt that meets it: a finding, and not one of the drawing's making.
+    expect([...found].filter((c) => !/-door-(in|out)\/(panel|window|stem) x (infeed|branch-b|out-a|out-b)\//.test(c))).toEqual([]);
+  });
+
+  it('PL-10 it has motors for its spindle and its belt, a cylinder for each door, cables, a hose and its name', async () => {
+    const [rest] = await poses();
+    const slots = rest!.map((p) => p.name);
+    for (const want of [
+      'mc/drive-spindle-body',
+      'mc/drive-feed-body',
+      'mc/lift-in-barrel',
+      'mc/lift-out-barrel',
+      'mc/supply',
+      'mc/lift-in-air',
+      'mc/band',
+    ])
+      expect(slots).toContain(want);
+    const names = rest!.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
+    expect(new Set(names)).toEqual(new Set(['Mc1']));
+  });
+
+  it('PL-23 at work the tool is on the blank and the vise holds it, and the switches say where the doors are', async () => {
+    const all = await poses();
+    const top = 0.5 + 0.1; // of the blank on the belt
+    expect(named(all[5]!, 'tool').min[1]).toBeCloseTo(top, 3);
+    expect(named(all[3]!, 'tool').min[1]).toBeCloseTo(top + 0.1, 3);
+    expect(named(all[5]!, 'vise-b').min[2]).toBeCloseTo(0.1, 3);
+    expect(named(all[3]!, 'vise-b').min[2]).toBeGreaterThan(0.15); // the widest product passes
+    const lit = (i: number) => all[i]!.filter((p) => p.piece.role === 'lamp').map((p) => p.name.split('/')[1]!);
+    expect(lit(0).sort()).toEqual(['lift-in-low-lamp', 'lift-out-low-lamp']);
+    expect(lit(4)).toEqual([]);
+    expect(lit(5).sort()).toEqual(['lift-in-high-lamp', 'lift-out-high-lamp']);
+    const shots = await run(cell, strokes);
+    const eye = { position: [1.4, 1.5, 1.6], target: [0, 0.7, 0] } satisfies { position: Vec3; target: Vec3 };
+    expect(changed(shots[3]!, shots[5]!, mine, eye)).toBeGreaterThan(5);
+  });
+
+  it('PL-07 its triangles and draws stay within what they were measured at', async () => {
+    // It was 13 688 triangles, 10 pieces that move and 14 still materials.
+    const got = cost(await poses());
+    expect(got.triangles).toBeLessThanOrEqual(22000);
+    expect(got.draws).toBeLessThanOrEqual(40);
   });
 });
