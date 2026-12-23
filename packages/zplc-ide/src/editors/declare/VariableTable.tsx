@@ -26,10 +26,17 @@ import { CommitField } from './CommitField';
 import { declarationRefusal, initialValueText, parseInitialValue, sampleOf, typesOf, type DeclarationField } from './rules';
 
 type Row = DeclarationPlace & { variable: Declaration };
-/** The cells hold fields: less air at their sides, and the header stays while the rows scroll. */
+/**
+ * The cells hold fields: they are drawn as text until the pointer or the focus is on them, so a row is as low as a row of text and
+ * the pane shows more of them. The header stays while the rows scroll, and the comment takes the width that is left.
+ */
 const GRID_CLASS =
-  '[&_td]:!px-1 [&_td]:!py-0.5 [&_th]:!px-1 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-[var(--color-surface-800)] ' +
-  '[&_th]:text-xs [&_td:last-child]:w-8 [&_.ui-input]:min-w-0';
+  '[&_td]:!px-0.5 [&_td]:!py-0 [&_th]:!px-1.5 [&_th]:whitespace-nowrap [&_th]:sticky [&_th]:top-0 [&_th]:z-10 ' +
+  '[&_th]:bg-[var(--color-surface-800)] [&_th]:text-xs [&_td:last-child]:w-8 [&_td:first-child]:w-44 [&_td:nth-child(2)]:w-28 ' +
+  '[&_td:nth-child(3)]:w-36 [&_td:nth-child(4)]:w-28 [&_td:nth-child(5)]:w-28 [&_.ui-input]:w-full [&_.ui-input]:min-w-0 ' +
+  '[&_.ui-input]:!min-h-7 [&_.ui-input]:!h-7 [&_.ui-input]:!px-1 [&_.ui-input]:!bg-transparent [&_.ui-input]:!border-transparent ' +
+  '[&_.ui-input:hover]:!border-[var(--border-color)] [&_.ui-input:focus]:!border-[var(--color-accent-blue)] ' +
+  '[&_.ui-input[aria-invalid=true]]:!border-[var(--color-accent-red)]';
 const keyOf = ({ section, index }: DeclarationPlace) => `${section}:${index}`;
 
 interface VariableTableProps {
@@ -120,7 +127,7 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
     // a section that takes no address, or no initial value, says so instead of taking one that the build would refuse or drop
     if (sample === undefined && value === '')
       return (
-        <span className="text-[var(--text-tertiary)]" aria-label={`${nameOf(row, column)}: ${t('declare.noPlace')}`} role="note">
+        <span className="px-1.5 text-[var(--text-tertiary)]" aria-label={`${nameOf(row, column)}: ${t('declare.noPlace')}`} role="note">
           —
         </span>
       );
@@ -232,17 +239,20 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
       ) : (
         <DataGrid label={t('declare.table')} className={GRID_CLASS} columns={columns} rows={rows} rowId={keyOf} />
       )}
-      {refusal && (
-        <p role="alert" className="px-1 py-1 text-xs text-[var(--color-accent-red)]">
-          {refusal.text}
-        </p>
-      )}
-      {!readOnly && (
-        <Button size="sm" className="mt-1" data-declare-add onClick={add}>
-          <Plus size={14} aria-hidden="true" />
-          {t('declare.add')}
-        </Button>
-      )}
+      {/* always in view, however many rows there are: what was refused, and the way to add a variable */}
+      <div className="sticky bottom-0 bg-[var(--color-surface-800)] pt-1">
+        {refusal && (
+          <p role="alert" className="px-1.5 pb-1 text-xs text-[var(--color-accent-red)]">
+            {refusal.text}
+          </p>
+        )}
+        {!readOnly && (
+          <Button size="sm" data-declare-add onClick={add}>
+            <Plus size={14} aria-hidden="true" />
+            {t('declare.add')}
+          </Button>
+        )}
+      </div>
       <AlertDialog
         open={asked !== null}
         title={t('declare.deleteUsed.title', { name: asked?.row.variable.name ?? '' })}
