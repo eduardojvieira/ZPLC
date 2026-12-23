@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
 
 // AIX-003, AIX-004, AI-18, AI-20: one Assistant, with its name and its modes in the language of the interface, four ways in with the
@@ -8,7 +10,8 @@ await stubProjectLoader();
 await stubMonaco();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { AssistantView } = await import('./AssistantView');
-const { diagnosticIntent, lessonIntent, openAssistantWith, useAssistantEntry } = await import('../store/useAssistantEntry');
+const { diagnosticIntent, failureIntent, lessonIntent, openAssistantWith, selectionIntent, useAssistantEntry } =
+  await import('../store/useAssistantEntry');
 const { useAssistantProvider } = await import('../shell/useSelection');
 
 type Sent = Record<string, unknown>;
@@ -156,6 +159,52 @@ describe('an explanation that came with a change outside Edit (R4-30)', () => {
       await view.user.click(view.send());
       expect(await view.findByText(dom.tFor(locale)('assistant.withheld.solutionsHidden'))).toBeTruthy();
       view.unmount();
+    }
+  });
+});
+
+describe('the privacy page says what the Assistant sends (R4-31)', () => {
+  it('R4-31 no way in sends plant facts, a stage or a program signal, and the page says so in both languages', async () => {
+    const view = await render();
+    project({ debug: { ...useIDEStore.getState().debug, nativeTrace: [{ uptimeMs: 10, cycles: 1 }] } });
+    const intents = [
+      diagnosticIntent({ message: 'Undeclared', file: 'src/Main.st', line: 1 }),
+      failureIntent({
+        id: 'Belt',
+        kind: 'at',
+        atMs: 10,
+        index: 0,
+        checks: [{ signal: 'fact:count:EyeFar', expected: true, observed: false }],
+      }),
+      lessonIntent('ld-no-nc-contacts', 'Stop'),
+      selectionIntent('src/Main.st', { startLine: 1, endLine: 1, text: 'PROGRAM Main' }),
+    ];
+    for (const [index, intent] of intents.entries()) {
+      dom.act(() => openAssistantWith(intent));
+      await dom.waitFor(() => expect((view.send() as HTMLButtonElement).disabled).toBe(false));
+      await view.user.click(view.send());
+      await dom.waitFor(() => expect(sent).toHaveLength(index + 1));
+    }
+    for (const request of sent) {
+      expect(Object.keys(request)).not.toContain('facts');
+      expect(JSON.stringify(request)).not.toContain('"stage"');
+      for (const sample of (request.trace ?? []) as Array<{ signal: string }>) expect(sample.signal).toBe('runtime.cycles');
+    }
+    const docs = join(import.meta.dir, '../../../../docs');
+    for (const [file, facts, stage, trace] of [
+      ['docs/ide/ai-privacy.md', 'no screen of ZPLC sends any', 'ZPLC sends none', 'the count of scans as the only signal'],
+      [
+        'i18n/es/docusaurus-plugin-content-docs/current/ide/ai-privacy.md',
+        'ninguna pantalla de ZPLC envía alguno',
+        'ZPLC no envía ninguna',
+        'la cantidad de ciclos como única señal',
+      ],
+    ] as const) {
+      const lines = readFileSync(join(docs, file), 'utf8').split('\n');
+      const row = (field: string) => lines.find((line) => line.startsWith(`| \`${field}\``));
+      expect(row('facts'), file).toContain(facts);
+      expect(row('lessonContext'), file).toContain(stage);
+      expect(row('trace'), file).toContain(trace);
     }
   });
 });
