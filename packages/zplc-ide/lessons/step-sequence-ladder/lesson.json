@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "step-sequence-ladder",
-  "version": 2,
+  "version": 3,
   "order": 3,
   "module": 5,
   "level": "intermediate",
-  "prerequisites": ["ld-sequence-step-bits"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "ld-sequence-step-bits"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
