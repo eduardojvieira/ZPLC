@@ -50,12 +50,12 @@ export default {
       { title: 'Descargar ZPLC', text: 'Un instalador trae los editores, el simulador y el curso.', then: 'instalado' },
       {
         title: 'Abra la primera lección',
-        text: 'Elija Aprender en la aplicación. El programa se abre junto a la guía, sin nada que configurar.',
+        text: 'Elija Aprender en la aplicación, lea una página y pulse Practicar. El programa se abre junto a la guía.',
         then: 'programa abierto',
       },
       {
         title: 'Cambie un número y ejecute',
-        text: 'Una lámpara simulada parpadea, y cada línea del programa muestra sus valores.',
+        text: 'Una lámpara simulada parpadea, y cada línea muestra los valores de sus variables.',
         then: 'la lámpara parpadea',
       },
       {
@@ -64,8 +64,8 @@ export default {
       },
     ],
     pictureAlt:
-      'ZPLC después de aprobar la primera lección con Comprobar: el programa a la izquierda y la guía, con una prueba aprobada de una, ' +
-      'a la derecha.',
+      'ZPLC después de aprobar la primera lección con Comprobar: el programa a la izquierda y, a la derecha, la guía, que ' +
+      'la da por aprobada.',
     picture: 'El paso 3, en la aplicación.',
     condition: 'Condición:',
     choose: 'Después, tome una de dos ramas',
@@ -171,7 +171,7 @@ export default {
     notes: {
       windows:
         'El instalador no está firmado con un certificado de pago, así que SmartScreen pregunta antes de ejecutarlo: elija More info y ' +
-        'luego Run anyway.',
+        'luego Run anyway. Donde Smart App Control está activado, Windows lo bloquea.',
       macos:
         'La aplicación está firmada solo ad hoc, así que macOS pregunta la primera vez que la abre: elija Done y luego Open Anyway en ' +
         'System Settings, Privacy & Security.',
@@ -195,7 +195,7 @@ export default {
       zip: 'Archivo zip',
       deb: 'Debian, Ubuntu',
       rpm: 'Fedora',
-      appimage: 'AppImage, cualquier distribución',
+      appimage: 'AppImage, otras distribuciones',
     },
     after: {
       title: 'Cuando esté instalado',

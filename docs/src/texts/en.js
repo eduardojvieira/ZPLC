@@ -52,12 +52,12 @@ export default {
       { title: 'Download ZPLC', text: 'One installer brings the editors, the simulator and the course.', then: 'installed' },
       {
         title: 'Open the first lesson',
-        text: 'Choose Learn in the application. The program opens beside the guide, with nothing to set up.',
+        text: 'Choose Learn in the application, read one page and press Practice. The program opens beside the guide.',
         then: 'program open',
       },
       {
         title: 'Change one number and run',
-        text: 'A simulated lamp blinks, and every line of the program shows its live values.',
+        text: 'A simulated lamp blinks, and each line shows the values of its variables.',
         then: 'lamp blinks',
       },
       {
@@ -66,7 +66,7 @@ export default {
       },
     ],
     pictureAlt:
-      'ZPLC after Check passed the first lesson: the program on the left, and the guide with one test of one passed on the right.',
+      'ZPLC after Check passed the first lesson: the program on the left, and on the right the guide, which says that it is passed.',
     picture: 'Step 3, in the application.',
     // said before each transition to a person who does not see its bar
     condition: 'Condition:',
@@ -163,7 +163,8 @@ export default {
     otherSystems: 'Other systems',
     notes: {
       windows:
-        'The installer is not signed with a paid certificate, so SmartScreen asks before it runs: select More info, then Run anyway.',
+        'The installer is not signed with a paid certificate, so SmartScreen asks before it runs: select More info, then Run anyway. ' +
+        'Where Smart App Control is on, Windows blocks it.',
       macos:
         'The app is signed only ad hoc, so macOS asks the first time you open it: choose Done, then Open Anyway in System Settings, ' +
         'Privacy & Security.',
@@ -187,7 +188,7 @@ export default {
       zip: 'Zip archive',
       deb: 'Debian, Ubuntu',
       rpm: 'Fedora',
-      appimage: 'AppImage, any distribution',
+      appimage: 'AppImage, other distributions',
     },
     after: {
       title: 'Once it is installed',

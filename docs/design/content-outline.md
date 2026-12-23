@@ -46,8 +46,8 @@ for each language (SR-23 of `specs/014-zplc-2-1-release-quality/site-redesign.md
 | Step or transition                                              | Evidence                                                                                           |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | 0, one installer with the editors, the simulator and the course | `docs/docs/getting-started/install.md`                                                             |
-| 1, the lesson opens beside its guide                            | `docs/docs/learn/lessons/first-blink-simulation.md`; `docs/docs/ide/features.md` (Learn)           |
-| 2, one number, a simulated lamp, live values on each line       | the same lesson, "Change one value in Structured Text"; `docs/docs/ide/run-and-watch.md`           |
+| 1, a page to read, Practice, the program beside its guide       | `docs/docs/learn/guide.md`; `packages/zplc-ide/lessons/first-blink-simulation/`                    |
+| 2, one number, a simulated lamp, the values after each line     | the same lesson, "Change one value in Structured Text"; `docs/docs/ide/editors.md` (ST)            |
 | 3, Check says which moment failed and what it expected          | `docs/docs/ide/features.md` (Learn); `packages/zplc-ide/src/learn/lessonCheck.ts`                  |
 | 4, belts, lifts, a tank and a warehouse, 21 scenes              | `packages/zplc-ide/plant-scenes/`; `docs/docs/plant/scenes.md`                                     |
 | 5, the runtime on a board, the program loaded, a report         | `docs/docs/tutorials/first-board.md`; `.github/ISSUE_TEMPLATE/board_report.yml`                    |
