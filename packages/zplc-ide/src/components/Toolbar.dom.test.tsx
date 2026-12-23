@@ -474,7 +474,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     await dom.waitFor(() => {
       const shown = entriesForLevel(useIDEStore.getState().consoleEntries, 'normal').map((entry) => entry.message);
       expect(shown).toContain(dom.t('toolbarMsg.buildingSavedWorkspaceLocally'));
-      expect(shown.some((message) => message.startsWith('Built the project:'))).toBe(true);
+      expect(shown.find((message) => message.startsWith('Built the project:'))).toMatch(/, 1 task, contract/);
     });
   });
 

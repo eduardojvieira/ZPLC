@@ -569,7 +569,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           message: t('toolbarMsg.builtSavedWorkspaceLocally', {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
-            taskCount: canonical.summary.taskCount,
+            tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
             DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
           }),
           source: 'compiler',
