@@ -22,6 +22,7 @@ import { button, css, NotPossible, notPossible, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey, JourneyContext } from '../journeys';
 import { holdPushButton, plantFacts } from '../journeys/plantSupport';
+import { pressCheckOnce } from '../journeys/pressCheck';
 import { persona, type Persona, type Ui } from './persona';
 import { stepShot } from './stepCapture';
 import { editorText, text } from './support';
@@ -123,32 +124,15 @@ async function save(app: App): Promise<void> {
 /** Presses Check in the Guide and waits for its grade: what the Guide shows, and its list of failed assertions. */
 async function pressCheck(app: App): Promise<{ kind: string; text: string; failures: string }> {
   const label = say('learn.check');
-  const before = await app.eval<number>('Date.now()');
   await app.until(
-    `${label} to be enabled`,
-    async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined,
+    `the button ${label} of the Guide, which checks the lesson`,
+    () => app.eval<boolean>(`Boolean(${named('button', label, inGuide)}?.matches('[data-learn-check]'))`),
     45_000,
   );
-  await app.click(named('button', label, inGuide), `${label} in the Guide`);
-  const grade = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade') ?? 'none'`);
-  await app
-    .until(
-      `the grade of ${label}`,
-      async () => {
-        const kind = await grade();
-        const busy = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-        return !busy && (await app.eval<number>('Date.now()')) - before > 1500 && (kind === 'passed' || kind === 'failed')
-          ? kind
-          : undefined;
-      },
-      120_000,
-    )
-    .catch(async (error: Error) => {
-      const status = await app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
-      throw new Error(`${error.message}: the Guide says ${JSON.stringify(status)}`);
-    });
+  const { grade: kind, status } = await pressCheckOnce(app);
+  assert(kind === 'passed' || kind === 'failed', `${label} gave no grade: the Guide says ${JSON.stringify(status)}`);
   return {
-    kind: await grade(),
+    kind,
     text: await app.eval<string>(`${inGuide}?.querySelector('[data-learn-grade]')?.innerText ?? ''`),
     failures: await app.eval<string>(`${inGuide}?.querySelector('[data-learn-failures]')?.innerText ?? ''`),
   };
@@ -283,10 +267,8 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     check(10, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
     check(10, graded.failures.trim() === '', `Check lists failed assertions: ${graded.failures}`);
     await shot(app, '10-check', 'the Guide grades the first lesson: passed');
-    const [, scenario, count] = /scenario is named (\w+) and contains (\d+)/.exec(
-      first.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint,
-    )!;
-    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
+    const [, count] = /contains (\d+)/.exec(first.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint)!;
+    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count));
     check(10, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);
@@ -385,10 +367,8 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     const graded = await pressCheck(app);
     check(17, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
     await shot(app, '17-check', 'the Guide grades the first plant lesson: passed, its plant running');
-    const [, scenario, count] = /scenario is named ([\w-]+) and contains (\d+)/.exec(
-      plant.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint,
-    )!;
-    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count), { scenario: scenario! });
+    const [, count] = /contains (\d+)/.exec(plant.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint)!;
+    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count));
     check(17, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);

@@ -14,6 +14,7 @@ import { openLessonWorkspaceFolder } from './managedWorkspace';
 import { createWorkspaceMemory, openLessonWorkspace, type WorkspaceDeps } from './lessonWorkspace';
 import { restoreStarterFiles } from './restoreStarter';
 import { useLearnProgress } from './progressState';
+import type { LessonCheckState } from './useLessonCheck';
 
 export interface LearnUiState {
   homeOpen: boolean;
@@ -39,6 +40,8 @@ export interface LearnUiState {
   startLesson(id: string): Promise<boolean>;
   /** The lesson whose workspace the window has open, and the project session it was opened in; a new session means it is no longer open. */
   workspace: { lessonId: string; session: number } | null;
+  /** The check that runs, or the last one that ended (useLessonCheck.ts): it goes on when the Guide that started it is closed. */
+  check: LessonCheckState | null;
   /** Puts the starter files of the open workspace back and reloads the project. False when it could not. */
   restoreLesson(id: string): Promise<boolean>;
 }
@@ -79,6 +82,7 @@ const workspaceDeps = (): WorkspaceDeps => ({
 export const useLearnUi = create<LearnUiState>()((set, get) => ({
   homeOpen: false,
   selected: null,
+  check: null,
   showHome: () => set({ homeOpen: true, reading: null }),
   hideHome: () => set({ homeOpen: false }),
   reading: null,

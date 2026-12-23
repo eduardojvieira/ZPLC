@@ -25,6 +25,8 @@ Elija **Pruebas** en la barra de actividades. La barra lateral principal lista l
 
 Nada pregunta qué `zplc.json` usar: la ejecución toma el proyecto abierto. Un documento modificado no impide la ejecución. La preferencia **Antes de ejecutar y compilar** decide qué ocurre con él: **Guardar el proyecto primero** lo guarda, y **Preguntar antes de guardar** pregunta. Ejecutar pruebas requiere la aplicación de escritorio.
 
+ZPLC hace una sola compilación, ejecución de pruebas o **Comprobar** de una lección a la vez. Si inicia otra, espera, lo indica y empieza cuando la primera termina; **Cancelar** la saca de la espera y deja la primera en marcha. Después de dos minutos de espera, desiste e indica el motivo.
+
 El teclado alcanza todas las acciones: Tab recorre los botones, y Enter o la barra espaciadora pulsa el que tiene el foco.
 
 ### Enclavamientos

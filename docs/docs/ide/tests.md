@@ -25,6 +25,8 @@ Choose **Tests** in the activity rail. The primary sidebar lists the tests of th
 
 Nothing asks which `zplc.json` to use: the run takes the open project. A modified document does not block a run. The preference **Before running and building** decides what happens to it: **Save the project first** saves it, and **Ask before saving** asks. Running tests needs the desktop application.
 
+ZPLC does one build, test run or lesson **Check** at a time. Start a second one and it waits, says so, and begins when the first ends; **Cancel** takes it out of the wait and leaves the first running. After two minutes of waiting it gives up and says why.
+
 The keyboard reaches every action: Tab moves through the buttons, and Enter or Space presses the one that has the focus.
 
 ### Interlocks
