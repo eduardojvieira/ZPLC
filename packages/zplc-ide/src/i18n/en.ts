@@ -532,6 +532,7 @@ export const baseEn = {
   'panel.watch.format.real': 'Real',
   'panel.watch.format.time': 'Time',
   'panel.watch.sort': 'Sort by {column}',
+  'panel.watch.members': 'Watch one of its members, such as {path}',
   'panel.watch.prepared.count': '{count} prepared values not written yet',
   'panel.watch.prepared.write': 'Write prepared values',
   'panel.watch.prepared.discard': 'Discard prepared',

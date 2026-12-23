@@ -1,33 +1,19 @@
 import { findVariable, type DebugMap } from '../compiler';
-import { parseMonitorKey, resolveVariable } from '../monitoring/debugVariables';
+import { parseMonitorKey, readTypeOf, resolveVariable, type ReadType } from '../monitoring/debugVariables';
 
 export interface PolledDebugVariableDescriptor {
   name: string;
   address: number;
-  type: 'BOOL' | 'INT' | 'DINT' | 'REAL' | 'BYTE' | 'WORD' | 'DWORD' | 'TIME' | 'STRING' | 'LINT' | 'ULINT' | 'LWORD' | 'LREAL';
+  type: ReadType;
   forceable: boolean;
   bitOffset?: number;
   maxLength?: number;
 }
 
-function mapDebugType(type: string): PolledDebugVariableDescriptor['type'] {
-  const normalized = type.toUpperCase();
+/** A path that the map lists is a variable, which has its members beside it when it has any; any other path is a member. */
+const isMember = (debugMap: DebugMap, path: string): boolean => !Object.values(debugMap.pou).some((pou) => Object.hasOwn(pou.vars, path));
 
-  if (normalized === 'BOOL') return 'BOOL';
-  if (normalized === 'INT' || normalized === 'SINT' || normalized === 'USINT' || normalized === 'UINT') return 'INT';
-  if (normalized === 'DINT' || normalized === 'UDINT') return 'DINT';
-  // the 64-bit types are read as their 8 bytes (CMP-015): reading the low 4 bytes showed half of the value
-  if (normalized === 'LINT' || normalized === 'ULINT' || normalized === 'LWORD' || normalized === 'LREAL') return normalized;
-  if (normalized === 'REAL') return 'REAL';
-  if (normalized === 'BYTE') return 'BYTE';
-  if (normalized === 'WORD') return 'WORD';
-  if (normalized === 'DWORD') return 'DWORD';
-  if (normalized === 'TIME') return 'TIME';
-  if (normalized === 'STRING') return 'STRING';
-
-  return 'DWORD';
-}
-
+/** What the poll reads for a path; null when the map does not have it, and when it has no value of its own (see readTypeOf). */
 export function describePolledDebugVariable(debugMap: DebugMap | null, varPath: string): PolledDebugVariableDescriptor | null {
   if (!debugMap) {
     return null;
@@ -37,12 +23,12 @@ export function describePolledDebugVariable(debugMap: DebugMap | null, varPath: 
   const monitored = parseMonitorKey(varPath);
   if (monitored) {
     const variable = resolveVariable(debugMap, monitored.sourceRef, monitored.variable);
-    return variable === undefined
+    return !variable?.readAs
       ? null
       : {
           name: varPath,
           address: variable.address,
-          type: mapDebugType(variable.type),
+          type: variable.readAs,
           forceable: false,
           bitOffset: variable.bitOffset,
           maxLength: variable.type === 'STRING' && variable.size ? Math.max(0, variable.size - 3) : undefined,
@@ -50,14 +36,15 @@ export function describePolledDebugVariable(debugMap: DebugMap | null, varPath: 
   }
 
   const found = findVariable(debugMap, varPath);
-  if (!found) {
+  const type = found && readTypeOf(found.varInfo, isMember(debugMap, varPath));
+  if (!type) {
     return null;
   }
 
   return {
     name: varPath,
     address: found.absoluteAddr,
-    type: mapDebugType(found.varInfo.type),
+    type,
     forceable: found.varInfo.region === 'IPI',
     bitOffset: found.varInfo.bitOffset,
     maxLength: found.varInfo.type === 'STRING' && found.varInfo.size ? Math.max(0, found.varInfo.size - 3) : undefined,

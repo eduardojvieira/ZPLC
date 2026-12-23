@@ -719,6 +719,8 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
     expect(resultsView.container.textContent).toContain(lesson.requiredScenario);
     expect(resultsView.container.textContent).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
     expect(resultsView.container.textContent).toContain('FirstBlink.Lamp');
+    // the Guide announced it: the results panel is not a second live region for the same result
+    expect(resultsView.container.querySelector('[data-test-verdict-sentence]')!.hasAttribute('role')).toBe(false);
     resultsView.unmount();
 
     // 2. Passed Check replaces the previous failed run
