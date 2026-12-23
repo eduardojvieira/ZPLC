@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/ManualAuto.ld.json the automatic cycle is already written, but the machine has no mode. In the Ladder editor, add one: it powers up in manual, and each press of the mode button, ModeBtn, switches between manual and automatic. In manual the jog buttons JogXPlus, JogXMinus, JogYPlus and JogYMinus move the pad and Start does nothing. In automatic the cycle runs and the jog buttons do nothing.",
+      "body": "In src/ManualAuto.ld.json the automatic cycle is already written, but the machine has no mode. In the Ladder editor, add one: it powers up in manual, and each press of the mode button, ModeBtn, switches between manual and automatic. In manual the jog buttons JogXPlus, JogXMinus, JogYPlus and JogYMinus move the pad, two opposite buttons pressed together move nothing, and Start does nothing. A return to manual ends the cycle: automatic starts it again only with a new press of Start. In automatic the cycle runs and the jog buttons do nothing.",
       "checkpoint": "The machine powers up in manual; every pad output follows the cycle in automatic and the jog buttons in manual, never both."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, three assemblies finished in automatic without a dropped part, and the lights and the grip off at the end. The lamp that says the job is finished must stay off while an item is still missing."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, two opposite jog buttons that move nothing, a return to manual that turns every output off also in the middle of a cycle, no cycle that goes on by itself when automatic comes back, three assemblies finished in automatic without a dropped part, and the lights and the grip off at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",

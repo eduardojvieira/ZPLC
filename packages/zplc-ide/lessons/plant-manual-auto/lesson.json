@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-manual-auto",
-  "version": 10,
+  "version": 11,
   "order": 182,
   "module": 18,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "plant-manual-auto",
     "path": "tests/plant-manual-auto.scenario.json",
-    "sha256": "82cb8ca631aa1292f0f8d79f1ee6e7f300237c0c8d5fab78edd41c03183759ae"
+    "sha256": "4f1e3defc42275d7e8a42f84f8b186c3ba81e7cad67cbc3b7c7297c19e0c1839"
   },
   "regressionScenarios": []
 }
