@@ -82,7 +82,8 @@ and version when the release is cut (see `RELEASING.md`).
   fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
 - **A failed Check says what your program did not do.** The Guide brings the result into view and names, in words, what was
   expected and when. In 2.0.1 it could write "expected FirstBlink.Lamp = false; observed FirstBlink.Lamp = false", with the
-  address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result.
+  address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result, and the Guide
+  shows it when you open it again.
 - Pressing **Check** while the tests or a build run, or the tests while a check runs, no longer fails: the second one waits,
   says so and can be cancelled. In 2.0.1 it ended with "The check did not finish; try again." or without a result. When
   there is no result, ZPLC says why and what to do, and a check may now take 60 seconds on a slow computer, where 2.0.1 stopped
