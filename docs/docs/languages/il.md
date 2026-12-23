@@ -65,7 +65,7 @@ An IL file holds one `PROGRAM`, and the build refuses these with a message:
 
 - a function called by name (`SQRT`, `MAX`, `SHL` or one of the project): put it in a function block or in Structured Text, and call the block with `CAL`;
 - a `FUNCTION` or a `FUNCTION_BLOCK` in the file: declare it in a Structured Text file, from where a program in IL can call a function block;
-- `RETAIN` variables, arrays and an initial value for a `STRING`; the accumulator does not hold a `STRING` either. A `VAR_GLOBAL RETAIN` of a Structured Text file can be read and written by its name;
+- `RETAIN` variables, arrays and an initial value for a `STRING`. A `VAR_GLOBAL RETAIN` of a Structured Text file can be read and written by its name;
 - a declaration with no space before the colon, `count: INT;`, which is read as a label: write `count : INT;`;
 - a variable with the name of an operator, such as `S`, `R` or `LD`.
 
