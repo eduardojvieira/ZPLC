@@ -49,7 +49,7 @@ A person can also start the workflow by hand, for a fix of the pages alone, with
 1. Make your change in a feature branch, in English and Spanish together.
 2. Run `bun run check:docs`.
 3. Open a pull request, and wait for the `docs-and-truth` job of CI and the build job of Deploy Documentation to pass.
-4. Merge it. The page reaches the site with the next release. When it cannot wait, a person makes the same change on a branch cut from the tag of the latest release, with nothing outside `docs/`, and starts Deploy Documentation by hand with that branch.
+4. Merge it. The page reaches the site with the next release. When it cannot wait, a person makes the same change on a branch that changes nothing outside `docs/` and starts Deploy Documentation by hand with that branch. Start the branch from the last one that was published by hand since the latest release, or from the tag of that release when there is none: a deployment replaces the whole site, so a branch cut from the tag again takes the earlier fixes off it, and nothing warns you.
 
 ## Retire or rename a page
 
@@ -66,8 +66,8 @@ The site publishes a single version, with no version selector, until the first s
 
 ## Roll back a bad deployment
 
-The site is built from the tag of the latest release, so a revert on `master` alone does not change it.
+The site is built from the tag of the latest release, or from the last branch published by hand since then, so a revert on `master` alone does not change it.
 
-1. Create a branch from the tag of the latest release and correct the page there, or run `git revert <bad-commit-hash>` when the bad change is a commit of a manual deployment. Change nothing outside `docs/`.
+1. Create a branch from the last branch published by hand, or from the tag of the latest release when there is none, so that the other fixes stay. Correct the page there, or run `git revert <bad-commit-hash>` when the bad change is a commit of a manual deployment. Change nothing outside `docs/`.
 2. Push the branch and start **Deploy Documentation** by hand (**Actions**, **Run workflow**) with that branch as its `ref`.
 3. Make the same correction on `master` with a pull request, so that the next release keeps it.

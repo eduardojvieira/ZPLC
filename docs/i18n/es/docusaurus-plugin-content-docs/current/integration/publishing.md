@@ -49,7 +49,7 @@ Una persona también puede iniciar el flujo de trabajo a mano, para corregir sol
 1. Haga su cambio en una rama de funcionalidad, en inglés y en español a la vez.
 2. Ejecute `bun run check:docs`.
 3. Abra un pull request y espere a que pasen el trabajo `docs-and-truth` de CI y el trabajo de compilación de Deploy Documentation.
-4. Fusiónelo. La página llega al sitio con la próxima versión. Cuando no puede esperar, una persona hace el mismo cambio en una rama creada desde la etiqueta de la última versión, sin nada fuera de `docs/`, e inicia Deploy Documentation a mano con esa rama.
+4. Fusiónelo. La página llega al sitio con la próxima versión. Cuando no puede esperar, una persona hace el mismo cambio en una rama que no cambia nada fuera de `docs/` e inicia Deploy Documentation a mano con esa rama. Cree la rama desde la última que se publicó a mano después de la última versión, o desde la etiqueta de esa versión cuando no hay ninguna: una publicación reemplaza el sitio entero, así que una rama creada otra vez desde la etiqueta quita del sitio las correcciones anteriores, y nada lo advierte.
 
 ## Retirar o renombrar una página
 
@@ -66,8 +66,8 @@ El sitio publica una sola versión, sin selector de versión, hasta que exista l
 
 ## Deshacer una publicación defectuosa
 
-El sitio se construye desde la etiqueta de la última versión, así que una reversión solo en `master` no lo cambia.
+El sitio se construye desde la etiqueta de la última versión, o desde la última rama publicada a mano después de ella, así que una reversión solo en `master` no lo cambia.
 
-1. Cree una rama desde la etiqueta de la última versión y corrija ahí la página, o ejecute `git revert <hash-del-commit-defectuoso>` cuando el cambio defectuoso es un commit de una publicación manual. No cambie nada fuera de `docs/`.
+1. Cree una rama desde la última rama publicada a mano, o desde la etiqueta de la última versión cuando no hay ninguna, para que las demás correcciones se conserven. Corrija ahí la página, o ejecute `git revert <hash-del-commit-defectuoso>` cuando el cambio defectuoso es un commit de una publicación manual. No cambie nada fuera de `docs/`.
 2. Suba la rama e inicie **Deploy Documentation** a mano (**Actions**, **Run workflow**) con esa rama como su `ref`.
 3. Haga la misma corrección en `master` con un pull request, para que la próxima versión la conserve.
