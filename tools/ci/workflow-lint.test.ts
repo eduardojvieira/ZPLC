@@ -154,6 +154,14 @@ describe('the workflow lint', () => {
       ['the build of the whole repository', '        run: bun run build\n'],
       ['the macOS packaging script', `${ide}        run: bun run scripts/package-mac-release.mjs arm64\n`],
       ['a shell in the package', '        run: cd packages/zplc-ide && bun run build\n'],
+      ['a chain of scripts', `${ide}        run: bun run build:assets && bun run build && bun run electron:compile\n`],
+      ['the folder it gives to bun', '        run: bun run --cwd packages/zplc-ide build\n'],
+      ['the same with an equals sign', '        run: bun --cwd=packages/zplc-ide run build\n'],
+      [
+        'a subshell',
+        '        run: |\n          (cd packages/zplc-compiler && bun run build)\n' +
+          '          (\n            cd packages/zplc-ide\n            bun run build\n          )\n',
+      ],
     ])('names a step that builds the IDE by %s without the heap it needs, and passes it with the option', (_, lines) => {
       expect(build(lines)).toEqual(missing);
       expect(build(`${lines}        env:\n          NODE_OPTIONS: --max-old-space-size=2048\n`)).toEqual(missing);
@@ -165,16 +173,46 @@ describe('the workflow lint', () => {
       expect(lintWith('release.yml', '    timeout-minutes: 90\n    steps:\n      - run: make\n', job)).toEqual([]);
       expect(build('        run: cd packages/zplc-compiler && bun run build\n')).toEqual([]);
       expect(build('        working-directory: docs\n        run: bun run build\n')).toEqual([]);
+      expect(build('        run: (cd packages/zplc-compiler && bun run build)\n')).toEqual([]);
+      expect(build('        run: bun run --cwd packages/zplc-compiler build\n')).toEqual([]);
+      expect(build(`${ide}        run: bun run build:assets && bun run electron:compile\n`)).toEqual([]);
+    });
+  });
+
+  describe('the LLVM of a macOS or Windows job that builds the IDE', () => {
+    const jobOn = (runner: string, steps: string) =>
+      lintWith(
+        'release.yml',
+        '    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n      - run: make\n',
+        `    runs-on: ${runner}\n    timeout-minutes: 90\n    env:\n      NODE_OPTIONS: ${IDE_BUILD_NODE_OPTIONS}\n    steps:\n${steps}`,
+      );
+    const onPath = '      - run: echo "$llvm" >> "$GITHUB_PATH"\n';
+    const build = '      - name: Build\n        run: bun run build:ide\n';
+    const missing = [
+      'release.yml job build step "Build": builds the IDE on macOS or Windows, and no step before it puts LLVM on $GITHUB_PATH',
+    ];
+
+    it.each(['macos-15', 'macos-15-intel', 'windows-2025'])(
+      'names a build on %s with no LLVM on the path, or with it too late',
+      (runner) => {
+        expect(jobOn(runner, build)).toEqual(missing);
+        expect(jobOn(runner, build + onPath)).toEqual(missing);
+        expect(jobOn(runner, onPath + build)).toEqual([]);
+      },
+    );
+
+    it('asks nothing on Linux, whose packages put it there', () => {
+      expect(jobOn('ubuntu-24.04', build)).toEqual([]);
     });
   });
 
   describe('Homebrew on the Intel macOS runner', () => {
-    const jobOn = (runner: string, include: string) =>
+    const jobOn = (runner: string, include: string, command = 'brew install llvm lld') =>
       lintWith(
         'release.yml',
         '    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n      - run: make\n',
         `    runs-on: ${runner}\n    timeout-minutes: 90\n${include}` +
-          `    steps:\n      - name: LLVM\n        run: |\n          brew install llvm lld\n`,
+          `    steps:\n      - name: LLVM\n        run: |\n          ${command}\n`,
       );
     const compiles = ['release.yml job build step "LLVM": installs with Homebrew on an Intel macOS runner, where it compiles from source'];
 
@@ -184,8 +222,16 @@ describe('the workflow lint', () => {
       expect(jobOn('${{ matrix.runner }}', matrix)).toEqual(compiles);
     });
 
-    it('allows it on Apple silicon, which has prebuilt bottles', () => {
+    it.each(['brew reinstall llvm', 'brew upgrade', 'brew bundle --file=Brewfile', 'brew --quiet install llvm'])(
+      'names %s too',
+      (command) => {
+        expect(jobOn('macos-15-intel', '', command)).toEqual(compiles);
+      },
+    );
+
+    it('allows it on Apple silicon, which has prebuilt bottles, and allows to ask where a formula is', () => {
       expect(jobOn('macos-15', '')).toEqual([]);
+      expect(jobOn('macos-15-intel', '', 'brew --prefix llvm@18')).toEqual([]);
     });
   });
 
