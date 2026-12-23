@@ -173,7 +173,8 @@ describe('the workflow lint', () => {
       lintWith(
         'release.yml',
         '    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n      - run: make\n',
-        `    runs-on: ${runner}\n    timeout-minutes: 90\n${include}    steps:\n      - name: LLVM\n        run: |\n          brew install llvm lld\n`,
+        `    runs-on: ${runner}\n    timeout-minutes: 90\n${include}` +
+          `    steps:\n      - name: LLVM\n        run: |\n          brew install llvm lld\n`,
       );
     const compiles = ['release.yml job build step "LLVM": installs with Homebrew on an Intel macOS runner, where it compiles from source'];
 
