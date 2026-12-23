@@ -9,6 +9,7 @@
   "data-types.lreal": "LREAL",
   "data-types.time": "TIME",
   "data-types.date-tod-dt": "DATE, TOD, DT",
+  "data-types.date-minus-date": "DATE menos DATE",
   "data-types.ltime-ldate-ltod-ldt": "LTIME, LDATE, LTOD, LDT",
   "data-types.char-wchar": "CHAR, WCHAR",
   "data-types.string-string-n": "STRING, STRING[n]",

@@ -1,0 +1,50 @@
+{
+  "name": "DaysLd",
+  "variables": {
+    "local": [
+      { "name": "Dates", "type": "TwoDates" },
+      { "name": "Count", "type": "DaysBetween" },
+      { "name": "First", "type": "DATE" },
+      { "name": "Second", "type": "DATE" },
+      { "name": "Go", "type": "BOOL", "initialValue": true }
+    ],
+    "inputs": [],
+    "outputs": [{ "name": "Result", "type": "DINT", "address": "%QD0" }]
+  },
+  "rungs": [
+    {
+      "id": "rung1",
+      "number": 1,
+      "elements": [
+        { "id": "c1", "type": "contact_no", "position": { "x": 50, "y": 0 }, "variable": "Go" },
+        {
+          "id": "fb1",
+          "type": "function_block",
+          "position": { "x": 150, "y": 0 },
+          "fbType": "TwoDates",
+          "instance": "Dates",
+          "parameters": {},
+          "outputs": { "First": "First", "Second": "Second" }
+        }
+      ],
+      "connections": []
+    },
+    {
+      "id": "rung2",
+      "number": 2,
+      "elements": [
+        { "id": "c2", "type": "contact_no", "position": { "x": 50, "y": 0 }, "variable": "Go" },
+        {
+          "id": "fb2",
+          "type": "function_block",
+          "position": { "x": 150, "y": 0 },
+          "fbType": "DaysBetween",
+          "instance": "Count",
+          "parameters": { "Later": "Second", "Earlier": "First" },
+          "outputs": { "Days": "Result" }
+        }
+      ],
+      "connections": []
+    }
+  ]
+}

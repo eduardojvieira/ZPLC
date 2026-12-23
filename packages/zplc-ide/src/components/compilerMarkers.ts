@@ -1,3 +1,5 @@
+import type { Locale } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import type { CompilerMessage } from '../types';
 
 export interface CompilerMarker {
@@ -13,6 +15,7 @@ export function compilerMarkersForFile(
   file: string,
   lineCount: number,
   lineMaxColumn: (line: number) => number,
+  locale: Locale = 'en',
 ): CompilerMarker[] {
   if (!file || lineCount < 1) return [];
   return messages.flatMap((message) => {
@@ -20,6 +23,14 @@ export function compilerMarkersForFile(
     const line = Math.min(message.line, lineCount);
     const column = Math.min(Math.max(1, message.column ?? 1), lineMaxColumn(line));
     const maxColumn = lineMaxColumn(line);
-    return [{ message: message.message, type: message.type, line, column, endColumn: Math.min(column + 1, maxColumn) }];
+    return [
+      {
+        message: compilerMessageText(message.message, locale),
+        type: message.type,
+        line,
+        column,
+        endColumn: Math.min(column + 1, maxColumn),
+      },
+    ];
   });
 }

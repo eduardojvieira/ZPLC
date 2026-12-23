@@ -1,0 +1,14 @@
+{
+  "requirement": "CMP-025",
+  "title": "Instruction List variables take a text and a negative number as initial values",
+  "matrix": ["declarations.initial-values"],
+  "note": "the declarations have no space before the colon, which is a valid form too; -3 minus -10 is 7",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    { "at": "%QX0.0", "type": "BOOL", "value": true },
+    { "at": "%QW1", "type": "INT", "value": -3 },
+    { "at": "%QW2", "type": "INT", "value": 7 },
+    { "at": "%QD2", "type": "REAL", "value": -1.5 }
+  ]
+}
