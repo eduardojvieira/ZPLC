@@ -15,7 +15,7 @@ Un `crate` es una caja abierta de 0,8 por 0,6 m y 0,25 m de alto, de 4 kg: un pi
 
 - **Apilado.** Un segundo cajón se apoya en los bordes del primero y se queda ahí.
 - **Captura.** Los elementos que caen dentro de un cajón se quedan dentro. Un cajón viaja en una cinta como cualquier elemento.
-- **Qué cuenta como cargado.** El hecho `loaded:crate:N` cuenta los objetos que no son cajones, en reposo y con su centro dentro del interior del cajón número N (dentro de las paredes, sobre el piso y bajo el borde). N cuenta los cajones en el orden de la escena, desde 0. El interior se lee como una caja alineada con los ejes, así que el hecho es exacto para un cajón alineado con ellos.
+- **Qué cuenta como cargado.** El hecho `loaded:crate:N` cuenta los elementos que no son cajones, en reposo y con su centro dentro del interior del cajón número N (dentro de las paredes, sobre el piso y bajo el borde). N cuenta los cajones en el orden de la escena, desde 0. El interior se lee como una caja alineada con los ejes, así que el hecho es exacto para un cajón alineado con ellos.
 
 ## El elevador
 

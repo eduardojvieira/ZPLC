@@ -69,11 +69,11 @@ Una entrada `BOOL` forzada conserva su valor forzado: la escritura de la planta 
 
 Tres sensores de las escenas de clasificación publican un número, con los rangos de abajo. Siguen el mismo escalado y el mismo tramo de intercambio de 64 bytes que cualquier otra señal numérica. La [página de clasificación](./sorting.md) da la regla de cada lectura.
 
-| Señal    | Pieza            | Tipo   | Unidad | Rango                    | Lee                                                       |
-| -------- | ---------------- | ------ | ------ | ------------------------ | --------------------------------------------------------- |
-| `height` | cortina de luz   | `REAL` | m      | 0 a `beams` por `pitchM` | El borde superior de la pieza más alta, en pasos del paso |
-| `weight` | báscula          | `REAL` | kg     | 0 a `rangeKg`            | La masa en reposo, 0 mientras la carga se mueve           |
-| `code`   | sensor de visión | `INT`  | code   | 0 a 9                    | El código de la pieza más cercana al centro del campo     |
+| Señal    | Pieza            | Tipo   | Unidad | Rango                    | Lee                                                        |
+| -------- | ---------------- | ------ | ------ | ------------------------ | ---------------------------------------------------------- |
+| `height` | cortina de luz   | `REAL` | m      | 0 a `beams` por `pitchM` | El borde superior del elemento más alto, en pasos del paso |
+| `weight` | báscula          | `REAL` | kg     | 0 a `rangeKg`            | La masa en reposo, 0 mientras la carga se mueve            |
+| `code`   | sensor de visión | `INT`  | code   | 0 a 9                    | El código del elemento más cercano al centro del campo     |
 
 Una báscula vacía que no es estable y tiene la falla `readingOffset` lee 2 kg, no 0.
 
