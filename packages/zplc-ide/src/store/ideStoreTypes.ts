@@ -174,6 +174,8 @@ export interface IDEState {
   /** True when an outside reload invalidated markers from the last build and no build has run since. */
   compilerResultsFromEarlierBuild: boolean;
   compilerRunId: number;
+  /** The runs `from` to `to` found the same sources: a build, or cleared messages, starts a run and changes no source. */
+  sameSourceRuns?: { from: number; to: number };
   compilerNavigationTarget: CompilerNavigationTarget | null;
   /** Current editor-only ST syntax result. It is not compiler/build evidence. */
   stBufferDiagnostics: STBufferDiagnostics | null;

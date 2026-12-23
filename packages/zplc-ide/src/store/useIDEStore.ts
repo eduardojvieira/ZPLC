@@ -21,6 +21,7 @@ import {
 } from '../utils/fileSystem';
 import { getAvailableProjects, loadProject, loadProjectAssets } from '../utils/projectLoader';
 import { appendConsoleEntries, SHOW_OUTPUT } from './consoleEntries';
+import { sourcesRunId } from '../components/debugSessionState';
 import { createDebugActions } from './debugActions';
 import { folderErrorReason } from '../utils/errorMessages';
 import {
@@ -790,6 +791,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       compilerResultsFromEarlierBuild: false,
       compilerNavigationTarget: null,
       compilerRunId: state.compilerRunId + 1,
+      sameSourceRuns: { from: sourcesRunId(state), to: state.compilerRunId + 1 },
     })),
 
   setSTBufferDiagnostics: (result, expectedContent) => {

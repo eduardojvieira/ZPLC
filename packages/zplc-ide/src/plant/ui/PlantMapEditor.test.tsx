@@ -122,6 +122,8 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
       built(compilerRunId - 1);
       expect(messages()).toEqual({ text: undefined, count: 0 });
       built(compilerRunId);
+      // a build with no change starts another run of the same sources: what is known stays known
+      useIDEStore.getState().clearCompilerMessages();
       const { text, count } = messages();
       expect(count).toBe(1);
       expect(text).toContain(`${first.name}: el programa no tiene la ${first.direction === 'command' ? 'salida' : 'entrada'} Main.Missing`);

@@ -32,6 +32,7 @@ export function TestsView() {
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectSession = useIDEStore((state) => state.projectSession);
   const compilerRunId = useIDEStore((state) => state.compilerRunId);
+  const sameSourceRuns = useIDEStore((state) => state.sameSourceRuns);
   const directoryHandle = useIDEStore((state) => state.directoryHandle);
   const tests = useProjectTests((state) => state.tests);
   const records = useProjectTests((state) => state.records);
@@ -64,7 +65,7 @@ export function TestsView() {
       </p>
     );
   }
-  const current = { projectSession, compilerRunId };
+  const current = { projectSession, compilerRunId, sameSourceRuns };
   const stop = tests.find((test) => test.path === selected) ? selected : (tests[0]?.path ?? null);
   const move = (from: number, step: number): void => {
     const next = Math.min(tests.length - 1, Math.max(0, from + step));

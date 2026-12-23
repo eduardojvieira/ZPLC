@@ -6,7 +6,7 @@ import type { KeyboardEvent } from 'react';
 import { lookUp } from '../commands/bind/find';
 import { useT } from '../i18n';
 import { describeElementInUi } from '../models/sourceElements';
-import { isCompileResultCurrent } from '../components/debugSessionState';
+import { sourcesRunId } from '../components/debugSessionState';
 import { inputAddressLabel } from '../runtime/declaredInputs';
 import { listIoMap, outputAddressLabel } from '../runtime/ioMap';
 import { useIDEStore } from '../store/useIDEStore';
@@ -22,7 +22,7 @@ export function ReferencesPanel() {
   const setMode = useReferences((state) => state.setMode);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const mapRunId = useIDEStore((state) => state.debug.debugMapRunId ?? null);
-  const current = useIDEStore((state) => isCompileResultCurrent(mapRunId, state.compilerRunId));
+  const current = useIDEStore((state) => mapRunId !== null && mapRunId >= sourcesRunId(state));
   // the variable that the last build bound to this address, with a note when that build is older than the sources
   const built =
     target?.kind === 'address'
