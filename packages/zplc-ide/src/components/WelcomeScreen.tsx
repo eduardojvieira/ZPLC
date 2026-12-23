@@ -25,8 +25,8 @@ const PreferencesDocument = lazy(() =>
 );
 
 /** A title and its description, on the type scale: the title is the larger one. */
-const titleClass = 'text-[length:var(--font-size-title)] font-medium';
-const descriptionClass = 'text-[length:var(--font-size-body)] leading-5 text-[var(--text-secondary)]';
+const titleClass = 'text-[length:var(--font-size-title)] font-medium text-[var(--text-primary)]';
+const descriptionClass = 'text-[length:var(--font-size-body)] leading-5 font-normal text-[var(--text-secondary)]';
 
 const badgeClass = 'border border-[var(--border-color)] px-1.5 py-0.5 text-[11px] leading-4 text-[var(--text-secondary)]';
 

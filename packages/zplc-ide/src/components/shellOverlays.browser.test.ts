@@ -43,7 +43,7 @@ async function showNotices(app: BrowserApp, notices: Notice[], view?: string, ou
   );
   await app.until(
     'the notices',
-    `document.querySelectorAll('[data-notification]').length === ${notices.length} && document.querySelector('[data-plant-document]')` +
+    `document.querySelectorAll('[data-notification]').length === ${notices.length} && document.querySelector('[data-plant-document]') !== null` +
       (view ? ` && (document.querySelector('[data-sidebar-kind="secondary"]')?.getBoundingClientRect().width ?? 0) > 100` : ''),
   );
   // The panel library reports a new size from a ResizeObserver, a frame after the layout that the condition above reads.
