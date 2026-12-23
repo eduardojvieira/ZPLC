@@ -3,18 +3,22 @@
  * publishes them. A part view is posed at the head, so the frame is checked in the world, where it must not move.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import type { PartView, PlantCore, PlantSceneFile, Vec3 } from '../../contracts';
+import sceneTransfer from '../../../../plant-scenes/belt-to-belt-transfer/scene.json';
 import scene3Axis from '../../../../plant-scenes/three-axis-palletizing/scene.json';
+import sceneAssembly from '../../../../plant-scenes/two-axis-assembly/scene.json';
+import { BOX_BASE } from '../../core/parts/items';
 import { createPlantCore } from '../../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera } from '../camera';
 import { paletteFor } from '../displayModes';
 import { snapshotBounds } from '../geometry';
 import { roleLook } from '../look';
-import { partModel, pieceExtent } from './index';
+import { contextOf, partModel, pieceExtent } from './index';
 import { MANIPULATORS } from './manipulators';
-import { bottom, slot } from './models.fixtures';
+import { bottom, slot, top } from './models.fixtures';
 import { rasterize, worldBoxes } from './raster.fixtures';
-import type { Piece } from './shared';
+import { rotate, type Piece } from './shared';
 
 const cores: PlantCore[] = [];
 afterEach(() => cores.splice(0).forEach((core) => core.dispose()));
@@ -93,18 +97,33 @@ describe('manipulator models (VIS-014)', () => {
     for (const s of ['beam', 'leg-a', 'leg-b', 'foot-a', 'foot-b']) same(wb(s), wa(s));
   });
 
-  it('VIS-014 the y axis lifts the head, and the slide always reaches from the carriage to the head', async () => {
+  it('VIS-014 the y axis lifts the head', async () => {
     const view = await rest('pick-place');
-    const low = moved(view, [0, 0, 0]);
     const up = moved(view, [0, 0.4, 0]);
-    expect(world(up, slot(model(up), 'head'))[1] - world(low, slot(model(low), 'head'))[1]).toBeCloseTo(0.4, 9);
-    for (const v of [low, up]) {
-      const pieces = model(v);
-      const slide = slot(pieces, 'slide');
-      const carriage = slot(pieces, 'carriage');
-      const head = slot(pieces, 'head');
-      expect(slide.at[1] + pieceExtent(slide)[1]).toBeCloseTo(carriage.at[1] - pieceExtent(carriage)[1], 9); // hangs from it
-      expect(slide.at[1] - pieceExtent(slide)[1]).toBeCloseTo(head.at[1] + pieceExtent(head)[1], 9); // and ends on the head
+    expect(world(up, slot(model(up), 'head'))[1] - world(view, slot(model(view), 'head'))[1]).toBeCloseTo(0.4, 9);
+  });
+
+  // It was one slide, made anew at each step as long as it had to be. An axis of a machine has a fixed length: it is a telescope now.
+  it('PL-10 the y axis is a telescope: its stages keep their length, slide inside one another and end on the head', async () => {
+    for (const part of ['pick-place', 'gantry'] as const) {
+      const view = await rest(part);
+      const stroke = view.state.strokeY as number;
+      const shapes = new Set<string>();
+      for (const y of [0, stroke / 3, stroke]) {
+        const pieces = model(moved(view, [0, y, 0]));
+        const nest = [slot(pieces, 'mast'), ...pieces.filter((p) => p.slot.startsWith('stage-')), slot(pieces, 'slide')];
+        expect(nest.length).toBeGreaterThanOrEqual(3);
+        shapes.add(JSON.stringify(nest.map((p) => p.shape)));
+        for (let i = 1; i < nest.length; i++) {
+          const [outer, inner] = [nest[i - 1]!, nest[i]!];
+          expect(top(inner) - bottom(outer)).toBeGreaterThanOrEqual(0.05); // always held
+          expect(top(inner)).toBeLessThanOrEqual(top(nest[0]!)); // and never out of the top of the housing
+          expect(bottom(inner)).toBeLessThan(bottom(outer));
+          expect(pieceExtent(inner)[0]).toBeLessThan(pieceExtent(outer)[0]);
+        }
+        expect(bottom(nest.at(-1)!)).toBeCloseTo(top(slot(pieces, 'head')), 9);
+      }
+      expect(shapes.size).toBe(1);
     }
   });
 
@@ -197,7 +216,8 @@ describe('manipulator models (VIS-014)', () => {
     expect(slot(open, 'jaw-pad-a').role).toBe('rubber');
     expect(slot(open, 'jaw-pad-b').role).toBe('rubber');
 
-    const gap = (pieces: readonly Piece[]) => Math.abs(slot(pieces, 'jaw-b').at[0] - slot(pieces, 'jaw-a').at[0]);
+    // Across the item (z), as wide apart as a box is; they closed along x, inside the box they held (PL-11).
+    const gap = (pieces: readonly Piece[]) => Math.abs(slot(pieces, 'jaw-b').at[2] - slot(pieces, 'jaw-a').at[2]);
     expect(gap(open) - gap(grip)).toBeGreaterThanOrEqual(0.12);
     expect(slot(open, 'jaw-a').at[1]).toBeLessThan(slot(open, 'head').at[1]);
   });
@@ -221,25 +241,26 @@ describe('manipulator models (VIS-014)', () => {
   it('VIS-014 (S3-07) pick-place and gantry have steel linear rails, drive motor housings, gussets, and Y guide hardware', async () => {
     const pick = model(await rest('pick-place'));
     expect(slot(pick, 'guide-x').role).toBe('steel');
-    expect(slot(pick, 'motor-x').role).toBe('painted');
+    // A drive has the colour of a drive on every part, as the motor of a belt does (PL-10); it had the blue of the carriage.
+    expect(slot(pick, 'motor-x').role).toBe('motor');
     expect(slot(pick, 'gusset-a').role).toBe('steel');
     expect(slot(pick, 'gusset-b').role).toBe('steel');
-    expect(slot(pick, 'motor-y').role).toBe('painted');
+    expect(slot(pick, 'motor-y').role).toBe('motor');
     expect(slot(pick, 'guide-y').role).toBe('steel');
 
     const gan = model(await rest('gantry'));
     expect(slot(gan, 'guide-xa').role).toBe('steel');
     expect(slot(gan, 'guide-xb').role).toBe('steel');
     expect(slot(gan, 'guide-z').role).toBe('steel');
-    expect(slot(gan, 'motor-x').role).toBe('painted');
-    expect(slot(gan, 'motor-z').role).toBe('painted');
-    expect(slot(gan, 'motor-y').role).toBe('painted');
+    expect(slot(gan, 'motor-x').role).toBe('motor');
+    expect(slot(gan, 'motor-z').role).toBe('motor');
+    expect(slot(gan, 'motor-y').role).toBe('motor');
     expect(slot(gan, 'truck-a').role).toBe('housing');
     expect(slot(gan, 'truck-b').role).toBe('housing');
     for (const s of ['gusset-a', 'gusset-b', 'gusset-c', 'gusset-d']) expect(slot(gan, s).role).toBe('steel');
   });
 
-  it('VIS-016 (C10) a gantry that grips shows the striped mark across its head and up its slide; open, the mark is dark', async () => {
+  it('VIS-016 (C10) a gantry that grips shows the striped mark across its head and along its bridge; open, the mark is dark', async () => {
     const base = moved(await rest('gantry'), [0.9, 0.6, 0.6]);
     const at = (holding: boolean) => model({ ...base, state: { ...base.state, holding, closeFraction: holding ? 1 : 0 } });
     const marks = (pieces: readonly Piece[]) => pieces.filter((p) => p.slot.startsWith('grip-'));
@@ -250,10 +271,10 @@ describe('manipulator models (VIS-014)', () => {
     // Gripping: lit and rubber bands in turn, the pick-place's striped pad, as wide as the head.
     const roles = grip.map((p) => p.role);
     expect(new Set(roles)).toEqual(new Set(['lamp', 'rubber']));
-    const top = grip.filter((p) => p.slot.startsWith('grip-mark'));
-    const span = Math.max(...top.map((p) => p.at[0] + pieceExtent(p)[0])) - Math.min(...top.map((p) => p.at[0] - pieceExtent(p)[0]));
+    const across = grip.filter((p) => p.slot.startsWith('grip-mark'));
+    const span = Math.max(...across.map((p) => p.at[0] + pieceExtent(p)[0])) - Math.min(...across.map((p) => p.at[0] - pieceExtent(p)[0]));
     expect(span).toBeCloseTo(base.pose.size[0], 9);
-    expect(top.map((p) => p.role)).toEqual(top.map((_, i) => (i % 2 === 0 ? 'lamp' : 'rubber')));
+    expect(across.map((p) => p.role)).toEqual(across.map((_, i) => (i % 2 === 0 ? 'lamp' : 'rubber')));
   });
 
   it('VIS-014 (C10) the fixed rails and the moving bridge of a gantry are told apart by colour and by section', async () => {
@@ -298,5 +319,176 @@ describe('manipulator models (VIS-014)', () => {
     }
     expect(bridgePixels).toBeGreaterThan(500);
     expect(over / bridgePixels).toBeLessThanOrEqual(0.02);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The three scenes that have a manipulator (PL-10, PL-11), measured on the pieces at both ends of every stroke.
+// ---------------------------------------------------------------------------------------------------------------------
+
+const SCENES = {
+  'two-axis-assembly': { scene: sceneAssembly, id: 'pick' },
+  'belt-to-belt-transfer': { scene: sceneTransfer, id: 'pick' },
+  'three-axis-palletizing': { scene: scene3Axis, id: 'gantry' },
+} as const;
+type SceneId = keyof typeof SCENES;
+const SCENE_IDS = Object.keys(SCENES) as SceneId[];
+
+type Box = { min: Vec3; max: Vec3 };
+/** A piece and the boxes that hold it in the world: one, or a row of small ones along a cable. */
+interface Solid {
+  piece: Piece;
+  boxes: Box[];
+}
+const NOT_SOLID: ReadonlySet<string> = new Set(['beam', 'zone', 'spot', 'emit', 'mark', 'ink']);
+/** Every solid piece of a part in the world. The parts of these scenes are turned by right angles, so a box stays a box. */
+function solids(view: PartView, parts: readonly PartView[], scene: PlantSceneFile): Solid[] {
+  const put = (at: Vec3, half: Vec3): Box => {
+    const c = rotate(view.pose.q, at).map((v, i) => v + view.pose.p[i]!);
+    const e = rotate(view.pose.q, half).map(Math.abs);
+    return { min: c.map((v, i) => v - e[i]!) as unknown as Vec3, max: c.map((v, i) => v + e[i]!) as unknown as Vec3 };
+  };
+  const pieces = partModel(view, { ...contextOf(view, parts), scenePart: scene.parts.find((p) => p.id === view.id) }) ?? [];
+  return pieces
+    .filter((p) => p.visible && !NOT_SOLID.has(p.role))
+    .map((p) => {
+      if (p.shape.kind !== 'tube') return { piece: p, boxes: [put(p.at, pieceExtent(p))] };
+      const { radius, points } = p.shape;
+      const own = points.map((q) => new Vector3(...(p.q ? rotate(p.q, q) : q)).add(new Vector3(...p.at)));
+      // The same curve the renderer draws a cable along.
+      const along = new CatmullRomCurve3(own, false, 'catmullrom', 0.35).getPoints(points.length * 20);
+      return { piece: p, boxes: along.map((q) => put([q.x, q.y, q.z], [radius, radius, radius])) };
+    });
+}
+/** How deep two boxes lie in each other, in metres; negative: how far apart they are. */
+const depth = (a: Box, b: Box) => Math.min(...[0, 1, 2].map((i) => Math.min(a.max[i]!, b.max[i]!) - Math.max(a.min[i]!, b.min[i]!)));
+const deepest = (a: Solid, b: Solid) => Math.max(...a.boxes.flatMap((p) => b.boxes.map((q) => depth(p, q))));
+
+async function inScene(id: SceneId) {
+  const scene = SCENES[id].scene as unknown as PlantSceneFile;
+  const core = await createPlantCore(scene);
+  cores.push(core);
+  const parts = core.snapshot().parts;
+  const view = parts.find((p) => p.id === SCENES[id].id)!;
+  const [sx, sy, sz] = [view.state.strokeX, view.state.strokeY, view.state.strokeZ] as [number, number, number];
+  const ends = [0, sx].flatMap((x) => [0, sy].flatMap((y) => (sz ? [0, sz] : [0]).map((z): Vec3 => [x, y, z])));
+  return {
+    others: () => parts.filter((p) => p.id !== view.id).flatMap((p) => solids(p, parts, scene).map((s) => ({ ...s, of: p.id }))),
+    /** Both ends of every stroke, and a place on the way. */
+    stops: [...ends, [sx * 0.37, sy * 0.41, sz * 0.53] as Vec3],
+    at: (stop: Vec3, state: PartView['state'] = {}): PartView => {
+      const v = moved(view, stop);
+      return { ...v, state: { ...v.state, ...state } };
+    },
+    drawn: (v: PartView) =>
+      solids(
+        v,
+        parts.map((p) => (p.id === v.id ? v : p)),
+        scene,
+      ),
+  };
+}
+
+/**
+ * What slides inside something else on purpose: a stage in the housing or in the stage before it, the arm of
+ * a jaw in the body of the clamp, and a cup that folds up into its plate.
+ */
+const FITS = [/^(mast|guide-y|stage-\d|slide)$/, /^(jaw-arm-[ab]|gripper-body)$/, /^(cup-\d|head)$/];
+const fits = (a: string, b: string) => FITS.some((f) => f.test(a) && f.test(b));
+/** What hangs from the housing of the telescope: at x, y, z = 0 of three-axis-palletizing the core puts the pad on the floor under the
+ * belt, so there, and only there, these are inside the belt whatever is drawn. */
+const HANGS = /^(stage|slide|head|gripper|grip-mark|cup|hose)/;
+
+describe('PL-11 a manipulator in its scene', () => {
+  for (const id of SCENE_IDS) {
+    it(`${id}: it stands beside the belts and passes through nothing of the scene`, async () => {
+      const { others, stops, at, drawn } = await inScene(id);
+      const around = others();
+      expect(around.length).toBeGreaterThan(50);
+      const bad = new Set<string>();
+      for (const stop of stops) {
+        const underTheBelt = id === 'three-axis-palletizing' && stop.every((v) => v === 0);
+        for (const mine of drawn(at(stop))) {
+          if (underTheBelt && HANGS.test(mine.piece.slot)) continue;
+          for (const o of around) if (deepest(mine, o) > 0.001) bad.add(`${mine.piece.slot} in ${o.of}/${o.piece.slot}`);
+        }
+      }
+      expect([...bad]).toEqual([]);
+    }, 60000);
+
+    it(`${id}: what moves passes through nothing of the machine itself`, async () => {
+      const { stops, at, drawn } = await inScene(id);
+      const all = stops.map((stop) => new Map(drawn(at(stop)).map((s) => [s.piece.slot, s])));
+      const slots = [...new Set(all.flatMap((m) => [...m.keys()]))];
+      const bad = new Set<string>();
+      for (const [i, a] of slots.entries())
+        for (const b of slots.slice(i + 1)) {
+          if (fits(a, b)) continue;
+          const pairs = all.flatMap((m) => (m.has(a) && m.has(b) ? [[m.get(a)!, m.get(b)!] as const] : []));
+          // Two pieces that never move against each other are bolted together, and may well lie in each other.
+          const gaps = pairs.map(([p, q]) => p.boxes[0]!.min.map((v, k) => v - q.boxes[0]!.min[k]!));
+          if (gaps.every((g) => g.every((v, k) => Math.abs(v - gaps[0]![k]!) < 0.002))) continue;
+          for (const [p, q] of pairs) if (deepest(p, q) > 0.0035) bad.add(`${a} in ${b}`);
+        }
+      expect([...bad]).toEqual([]);
+    }, 60000);
+
+    it(`${id}: nothing floats: every piece holds on to another, down to the floor`, async () => {
+      const { stops, at, drawn } = await inScene(id);
+      for (const stop of stops) {
+        const all = drawn(at(stop));
+        const held = new Set(all.filter((s) => s.boxes.some((b) => b.min[1] < 0.001)));
+        for (let before = -1; before < held.size;) {
+          before = held.size;
+          for (const s of all) if (!held.has(s) && [...held].some((h) => deepest(s, h) > -0.0035)) held.add(s);
+        }
+        expect(all.filter((s) => !held.has(s)).map((s) => s.piece.slot)).toEqual([]);
+      }
+    }, 60000);
+
+    it(`${id}: the gripper takes the item from outside, and its rubber is on it`, async () => {
+      const { stops, at, drawn } = await inScene(id);
+      for (const stop of stops) {
+        const v = at(stop, { holding: true, closeFraction: 1 });
+        const [x, y, z] = v.pose.p;
+        const under = y - v.pose.size[1] / 2; // what is held touches the bottom of the core's pad
+        const item: Box = {
+          min: [x - BOX_BASE[0] / 2, under - 0.2, z - BOX_BASE[1] / 2],
+          max: [x + BOX_BASE[0] / 2, under, z + BOX_BASE[1] / 2],
+        };
+        const all = drawn(v).map((s) => ({ slot: s.piece.slot, role: s.piece.role, in: Math.max(...s.boxes.map((b) => depth(b, item))) }));
+        expect(all.filter((s) => s.in > 0.0005).map((s) => s.slot)).toEqual([]);
+        expect(all.filter((s) => s.role === 'rubber' && s.in > -0.0005).length).toBeGreaterThanOrEqual(2);
+      }
+    });
+  }
+
+  it('no move makes new geometry: every slot keeps its shape through all the strokes', async () => {
+    for (const id of SCENE_IDS) {
+      const { stops, at, drawn } = await inScene(id);
+      const shapes = new Map<string, Set<string>>();
+      // Places between the ends too, off the millimetre as the core's are.
+      const between = Array.from(
+        { length: 40 },
+        (_, i) => stops[0]!.map((_v, k) => (stops.at(-2)![k]! * ((i * (k + 3)) % 41)) / 40.7) as unknown as Vec3,
+      );
+      for (const stop of [...stops, ...between])
+        for (const { piece: p } of drawn(at(stop))) shapes.set(p.slot, (shapes.get(p.slot) ?? new Set()).add(JSON.stringify(p.shape)));
+      expect([...shapes].filter(([, s]) => s.size > 1).map(([s]) => s)).toEqual([]);
+    }
+  });
+
+  it('the frame stands still while the head moves, to the last digit, where the scene says where the part is', async () => {
+    for (const id of SCENE_IDS) {
+      const { stops, at, drawn } = await inScene(id);
+      const frames = stops.map((stop, i) => {
+        // The core rounds the axes it publishes to the millimetre, and the pose of the head is exact.
+        const v = at([stop[0] + i * 0.0001, stop[1] - i * 0.0001, stop[2]], { x: stop[0], y: stop[1] });
+        return drawn(v).filter((s) => /^(leg|foot|rail|beam|gusset)/.test(s.piece.slot));
+      });
+      expect(frames[0]!.length).toBeGreaterThan(5);
+      for (const frame of frames)
+        frame.forEach((s, i) => s.boxes[0]!.min.forEach((v, k) => expect(v).toBeCloseTo(frames[0]![i]!.boxes[0]!.min[k]!, 9)));
+    }
   });
 });
