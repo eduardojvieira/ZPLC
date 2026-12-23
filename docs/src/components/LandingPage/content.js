@@ -260,7 +260,7 @@ const landingPageContent = {
           title: 'One scan at a time',
           text: 'Pause between scans, step a single cycle, then resume from the point where the program stopped.',
           link: 'Pause, step and resume',
-          to: '/docs/ide/features#pause-resume-step-and-stop',
+          to: '/docs/ide/run-and-watch#pause-resume-step-and-stop',
           timing: true,
         },
         {
@@ -275,7 +275,7 @@ const landingPageContent = {
             'Each input of the program gets a switch, a push button or a slider under its own name. What you change reaches the ' +
             'program on the next scan.',
           link: 'Live I/O',
-          to: '/docs/ide/features#live-io',
+          to: '/docs/ide/run-and-watch#live-io',
         },
         {
           title: 'Tests that replay a scenario',
@@ -706,7 +706,7 @@ const landingPageContent = {
           title: 'Un ciclo a la vez',
           text: 'Pause entre ciclos, avance un solo ciclo y reanude desde el punto donde se detuvo el programa.',
           link: 'Pausar, avanzar y reanudar',
-          to: '/docs/ide/features#pausa-reanudación-paso-y-stop',
+          to: '/docs/ide/run-and-watch#pausa-reanudación-paso-y-stop',
           timing: true,
         },
         {
@@ -723,7 +723,7 @@ const landingPageContent = {
             'Cada entrada del programa recibe un interruptor, un pulsador o un deslizador con su propio nombre. Lo que usted ' +
             'cambia llega al programa en el ciclo siguiente.',
           link: 'E/S en vivo',
-          to: '/docs/ide/features#es-en-vivo',
+          to: '/docs/ide/run-and-watch#es-en-vivo',
         },
         {
           title: 'Pruebas que repiten un escenario',

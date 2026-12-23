@@ -72,4 +72,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una bomba de lubricación tiene un pulsador y un interruptor de la protección. El proyecto inicial copia el pulsador a la bomba. Usted hará que cada pulsación dé un pulso de {{t:500}} ms y decidirá qué puede y qué no puede hacer la protección, y después pulsará {{ui:learn.check}}. El escenario mantiene el pulsador {{t:900}} ms y abre y cierra la protección en {{t:3400}} ms.
+Una bomba de lubricación tiene un pulsador y un interruptor de la protección. Con el proyecto inicial la bomba funciona mientras se mantiene el pulsador. Usted hará que cada pulsación dé un pulso de {{t:500}} ms y decidirá qué puede y qué no puede hacer la protección, y después pulsará {{ui:learn.check}}. El escenario mantiene el pulsador {{t:900}} ms y abre y cierra la protección en {{t:3400}} ms.

@@ -35,12 +35,13 @@ beforeEach(() => {
   });
 });
 
+const { saveAllFiles } = useIDEStore.getState();
 afterEach(() => {
   unmount?.();
   useNotifications.getState().clear();
   unmount = null;
   useAppSettings.setState({ settings: { ...useAppSettings.getState().settings, saveBeforeRun: 'always' } });
-  useIDEStore.setState({ isProjectOpen: false, workspaceScenarioLink: null, loadedFiles: new Map() });
+  useIDEStore.setState({ isProjectOpen: false, workspaceScenarioLink: null, loadedFiles: new Map(), saveAllFiles });
   if (original) Object.defineProperty(globalThis, 'window', original);
   else delete (globalThis as { window?: unknown }).window;
 });

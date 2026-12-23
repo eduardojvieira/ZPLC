@@ -464,6 +464,17 @@ function factHolds(fact: number, expect: FactExpect): boolean {
   return (expect.min === undefined || fact >= expect.min) && (expect.max === undefined || fact <= expect.max);
 }
 
+/**
+ * The signals of a failed expectation that are not known to have held what it required, for a message that sets the required value against
+ * the observed one. None: the condition held at that instant, and what failed is something else (NEVER, an edge that did not come, an
+ * UNTIL that did not end).
+ */
+export function unmetSignals<T extends { expected: boolean | FactExpect; observed?: boolean | number | null }>(checks: readonly T[]): T[] {
+  return checks.filter(({ expected, observed }) =>
+    typeof expected === 'boolean' ? observed !== expected : typeof observed !== 'number' || !factHolds(observed, expected),
+  );
+}
+
 function location(signal: Pick<ResolvedSignal, 'address' | 'bitOffset'>): string {
   return `${signal.address}:${signal.bitOffset}`;
 }
@@ -1020,15 +1031,22 @@ export async function runScenario(
   const assertions = outcomes.map((outcome, index): ScenarioAssertionResult => {
     if (outcome.passed) return outcome;
     const observedAt = trace.find((sample) => sample.atMs === outcome.atMs)?.outputs;
-    const checks = scenario.expectations[index]!.reads.slice(0, MAX_FAILURE_CHECKS).map(({ signal, value, fact, expect }) => {
-      if (expect !== undefined) {
-        const observed = rawFacts.get(outcome.atMs!)?.[signal];
-        return { signal: `fact:${fact}`, expected: expect, ...(observed === undefined ? {} : { observed }) };
-      }
-      const observed = observedAt?.[signal];
-      return { signal, expected: value, ...(typeof observed === 'boolean' ? { observed } : {}) };
-    });
-    return { ...outcome, index, checks };
+    const checks = scenario.expectations[index]!.reads.map(
+      ({ signal, value, fact, expect }): NonNullable<ScenarioAssertionResult['checks']>[number] => {
+        if (expect !== undefined) {
+          const observed = rawFacts.get(outcome.atMs!)?.[signal];
+          return { signal: `fact:${fact}`, expected: expect, ...(observed === undefined ? {} : { observed }) };
+        }
+        const observed = observedAt?.[signal];
+        return { signal, expected: value, ...(typeof observed === 'boolean' ? { observed } : {}) };
+      },
+    );
+    // a signal that explains the failure is among the reported ones, however many the condition has
+    if (checks.length > MAX_FAILURE_CHECKS) {
+      const unmet = new Set(unmetSignals(checks));
+      checks.sort((left, right) => Number(unmet.has(right)) - Number(unmet.has(left)));
+    }
+    return { ...outcome, index, checks: checks.slice(0, MAX_FAILURE_CHECKS) };
   });
   return { passed: assertions.every((assertion) => assertion.passed), trace, assertions, ...(observed ? { observed } : {}) };
 }

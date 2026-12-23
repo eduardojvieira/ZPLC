@@ -14,6 +14,8 @@ Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPL
 
 Conéctese al broker de la simulación, suscríbase a un tema, publique un mensaje en él y conserve constancia del mensaje, que llega de vuelta durante un solo ciclo.
 
+En Windows puede leer esta lección y escribir su programa, pero no comprobarlo: el simulador de ese sistema no tiene los bloques Modbus ni MQTT ([límite conocido](../../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)).
+
 ## Datos
 
 - Módulo: [10](../modules/module-10.md)

@@ -1,41 +1,57 @@
 PROGRAM ManualAuto
 VAR_INPUT
     Start     AT %I0.0 : BOOL;  (* StartButton.pressed: start the assembly *)
-    LidReady  AT %I0.1 : BOOL;  (* LidEye.detect: a lid waits at the lid blade *)
-    BaseReady AT %I0.2 : BOOL;  (* BaseEye.detect: a base waits at the base blade *)
+    (* LidEye.detect: a lid waits at the lid blade *)
+    LidReady  AT %I0.1 : BOOL;
+    (* BaseEye.detect: a base waits at the base blade *)
+    BaseReady AT %I0.2 : BOOL;
     XAtMin    AT %I0.3 : BOOL;  (* Pick1.xAtMin: the pad is over the lid belt *)
-    XAtMax    AT %I0.4 : BOOL;  (* Pick1.xAtMax: the pad is over the base belt *)
+    (* Pick1.xAtMax: the pad is over the base belt *)
+    XAtMax    AT %I0.4 : BOOL;
     YAtMin    AT %I0.5 : BOOL;  (* Pick1.yAtMin: the pad is down *)
     YAtMax    AT %I0.6 : BOOL;  (* Pick1.yAtMax: the pad is up *)
     Gripped   AT %I0.7 : BOOL;  (* Pick1.gripped: the pad holds a part *)
-    ModeBtn   AT %I1.0 : BOOL;  (* ModeButton.pressed: each press switches between manual and automatic *)
-    JogXPlus  AT %I1.1 : BOOL;  (* JogXPlus.pressed: jog the pad toward the base belt *)
-    JogXMinus AT %I1.2 : BOOL;  (* JogXMinus.pressed: jog the pad toward the lid belt *)
+    (* ModeButton.pressed: each press switches between manual and automatic *)
+    ModeBtn   AT %I1.0 : BOOL;
+    (* JogXPlus.pressed: jog the pad toward the base belt *)
+    JogXPlus  AT %I1.1 : BOOL;
+    (* JogXMinus.pressed: jog the pad toward the lid belt *)
+    JogXMinus AT %I1.2 : BOOL;
     JogYPlus  AT %I1.3 : BOOL;  (* JogYPlus.pressed: jog the pad up *)
     JogYMinus AT %I1.4 : BOOL;  (* JogYMinus.pressed: jog the pad down *)
 END_VAR
 VAR_OUTPUT
-    XPlus    AT %Q0.0 : BOOL;  (* Pick1.xPlus: move the pad toward the base belt while true *)
-    XMinus   AT %Q0.1 : BOOL;  (* Pick1.xMinus: move the pad toward the lid belt while true *)
+    (* Pick1.xPlus: move the pad toward the base belt while true *)
+    XPlus    AT %Q0.0 : BOOL;
+    (* Pick1.xMinus: move the pad toward the lid belt while true *)
+    XMinus   AT %Q0.1 : BOOL;
     YPlus    AT %Q0.2 : BOOL;  (* Pick1.yPlus: raise the pad while true *)
     YMinus   AT %Q0.3 : BOOL;  (* Pick1.yMinus: lower the pad while true *)
     Grip     AT %Q0.4 : BOOL;  (* Pick1.grip: vacuum on *)
     RunLid   AT %Q0.5 : BOOL;  (* LidBelt.run: run the lid belt *)
     RunBase  AT %Q0.6 : BOOL;  (* BaseBelt.run: run the base belt *)
     RunExit  AT %Q0.7 : BOOL;  (* ExitBelt.run: run the exit belt *)
-    HoldLid  AT %Q1.0 : BOOL;  (* LidBlade.extend: the blade holds the lid while true *)
-    HoldBase AT %Q1.1 : BOOL;  (* BaseBlade.extend: the blade holds the base while true *)
-    EmitLid  AT %Q1.2 : BOOL;  (* LidEmitter.emit: put one lid on the lid belt *)
-    EmitBase AT %Q1.3 : BOOL;  (* BaseEmitter.emit: put one base on the base belt *)
-    Green    AT %Q1.4 : BOOL;  (* StackLight1.green: three assemblies are done *)
+    (* LidBlade.extend: the blade holds the lid while true *)
+    HoldLid  AT %Q1.0 : BOOL;
+    (* BaseBlade.extend: the blade holds the base while true *)
+    HoldBase AT %Q1.1 : BOOL;
+    (* LidEmitter.emit: put one lid on the lid belt *)
+    EmitLid  AT %Q1.2 : BOOL;
+    (* BaseEmitter.emit: put one base on the base belt *)
+    EmitBase AT %Q1.3 : BOOL;
+    (* StackLight1.green: three assemblies are done *)
+    Green    AT %Q1.4 : BOOL;
     Amber    AT %Q1.5 : BOOL;  (* StackLight1.amber: the assembly is running *)
 END_VAR
 
 VAR
     Active    : BOOL;
-    Step      : INT;   (* 0 idle, 1 home, 2 wait, 3 settle, 4 lower, 5 grip, 6 lift, 7 carry, 8 lower, 9 release, 10 raise, 11 return, 12 done *)
+    (* 0 idle, 1 home, 2 wait, 3 settle, 4 lower, 5 grip, 6 lift, 7 carry,
+       8 lower, 9 release, 10 raise, 11 return, 12 done *)
+    Step      : INT;
     Cycles    : INT;
-    FreeBase  : BOOL;  (* the base blade is open and the assembled base is leaving *)
+    (* the base blade is open and the assembled base is leaving *)
+    FreeBase  : BOOL;
     SettleT   : TON;
     GripT     : TON;
     LetGoT    : TON;
@@ -45,13 +61,15 @@ VAR
     LidsFed   : INT;
     BasesFed  : INT;
 END_VAR
-(* Goal: add the mode. In manual (the power-up mode) a press of Start does nothing and the jog buttons move the pad; in automatic the cycle runs and the jog buttons do nothing. *)
+(* Goal: add the mode. In manual (the power-up mode) a press of Start does
+   nothing and the jog buttons move the pad; in automatic the cycle runs and the
+   jog buttons do nothing. *)
 IF Start THEN
     Active := TRUE;
 END_IF;
 
-(* one lid and one base at a time: the next lid once the pad has taken the previous one, the next base once the
-   assembled one has left the blade *)
+(* one lid and one base at a time: the next lid once the pad has taken the
+   previous one, the next base once the assembled one has left the blade *)
 LidGone(CLK := LidReady);
 BaseLeft(IN := FreeBase AND NOT BaseReady, PT := T#600ms);
 Go(CLK := Start);
@@ -67,7 +85,8 @@ IF BaseLeft.Q THEN
     FreeBase := FALSE;
 END_IF;
 
-(* the pad: lower, grip the lid, raise, carry, lower, release, raise, return; every move waits for its limit switch *)
+(* the pad: lower, grip the lid, raise, carry, lower, release, raise, return;
+   every move waits for its limit switch *)
 SettleT(IN := Step = 3, PT := T#800ms);
 GripT(IN := Step = 5, PT := T#400ms);
 LetGoT(IN := Step = 9, PT := T#400ms);

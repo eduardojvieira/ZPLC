@@ -27,8 +27,8 @@ Arranque una cinta con un pulsador y deténgala cuando una caja llegue al sensor
 
 ## Objetivos
 
-- Arrancar un actuador con la pulsación de un pulsador y recordar que está en marcha.
-- Detener el actuador cuando un sensor ve la caja.
+- Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha.
+- Detenga el actuador cuando un sensor ve la caja.
 
 ## Etapas
 

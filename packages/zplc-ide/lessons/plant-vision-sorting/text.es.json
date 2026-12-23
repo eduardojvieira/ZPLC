@@ -4,8 +4,8 @@
   "summary": "Lea el código de cada pieza que ve el sensor de visión y accione un brazo desviador para que las piezas de código 2 salgan por la cinta lateral.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Encaminar piezas por un código entero y no por un interruptor.",
-    "Sincronizar un actuador con el recorrido de una pieza ya leída."
+    "Encamine piezas por un código entero y no por un interruptor.",
+    "Sincronice un actuador con el recorrido de una pieza ya leída."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama vision-sorting y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una pieza en cada uno de los dos contenedores, ninguna en el equivocado ni caída, y al final la lámpara verde encendida con el brazo retirado."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Memorice Start en Active y accione RunIn y RunSide mientras Active esté en TRUE. Cuente ciclos de escaneo de 0,01 s con tres variables INT, Lock, Wait y ArmHold, cada una descontada en uno por ciclo mientras sea mayor que 0. Cuando Active esté en TRUE, Lock = 0 y Code <> 0, sume uno a Handled, fije Lock en 450 para que la pieza se cuente una sola vez y, si Code = 2, fije Wait en 70. Cuando Wait llegue a 0, active Divert y cargue ArmHold con 530, de modo que una pieza de código 2 leída mientras el brazo sigue cruzado renueve la retención; cuando ArmHold llegue a 0, desactive Divert. Done := Handled >= 12; Busy := Active AND NOT Done."
+      "text": "Cuente ciclos de escaneo en tres variables INT que bajan hasta 0; un ciclo dura 0,01 s. La primera empieza con cada código leído y evita que la misma pieza se lea dos veces, durante 4,5 s. La segunda empieza con una pieza de código 2 y espera 0,7 s, hasta que la pieza anterior haya pasado el brazo. La tercera mantiene el brazo cruzado 5,3 s. ¿Qué debe pasar si llega otra de código 2 mientras tanto?"
     }
   ],
   "faultCases": ["El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna pieza."]

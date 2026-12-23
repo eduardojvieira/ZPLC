@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama PedestrianCrossing y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas en cada fase del cruce, y lo que nunca debe ocurrir: WALK con los vehículos en verde, o dos lámparas que se contradicen."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Use una variable State y un contador de ciclos de escaneo. Al comienzo de cada ciclo de escaneo ponga todas las lámparas en FALSE menos PedStop, y deje que cada estado encienda solo lo que necesita: verde, VehicleGreen; amarillo, VehicleYellow; despeje en rojo, VehicleRed; WALK, VehicleRed y PedWalk, con PedStop en FALSE; rojo de recuperación, VehicleRed. La secuencia es verde, amarillo, despeje en rojo, WALK, rojo de recuperación y de nuevo verde. Salga de verde solo con PedRequest. En los demás estados sume 1 al contador en cada ciclo de escaneo y, cuando llegue a 2 (a 3 en WALK), pase al estado siguiente; ponga el contador en 0 en cada cambio de estado."
+      "text": "Dé a cada fase un número en una variable, State, y cuente los ciclos de escaneo que pasa en ella. Al principio de cada ciclo ponga las lámparas en la combinación segura, y deje que cada fase encienda solo lo que necesita. El verde espera PedRequest; las demás fases terminan al completar su cuenta: dos ciclos, o tres para WALK. ¿Qué debe pasar con la cuenta en cada cambio de fase, y adónde va la última?"
     }
   ],
   "faultCases": [

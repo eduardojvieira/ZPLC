@@ -22,7 +22,7 @@ The commands are read from the firmware command table, which the reference page 
 ## Check what the board is
 
 - `zplc version` prints the version, the commit the image was built from (and whether the tree had uncommitted changes), the board, the bytecode ABI, the contract draft and the build options with their hash. It prints no build date, so two builds of one commit are the same image. `zplc sys build` prints the same text, and with `--json` it prints it as one object.
-- `zplc status` shows the runtime state. While MQTT runs over TLS with certificate verification off, it also shows `WARNING: MQTT tls-verify: OFF` (`"warnings":["mqtt_tls_verify_off"]` with `--json`).
+- `zplc status` shows the runtime state. While MQTT runs over TLS with certificate verification off, it also shows `WARNING: MQTT tls-verify: OFF` (`"warnings":["mqtt_tls_verify_off"]` with `--json`). A program that uses I/O the board does not have gets a warning too, with the number of inputs and outputs that are skipped.
 - `zplc sys info` shows the system, build and hardware details. With `--json` it also reports the draft counter and the largest program the board accepts (`CONFIG_ZPLC_CODE_SIZE_MAX`). A program built for another draft is refused ([Contributing](../contributing/index.md#draft-contract-counter)).
 - `zplc sys io` shows the identity of the board I/O description the image was built from. The ZPLC application compares its hash with the description it holds and refuses a program that uses I/O the board does not have ([Boards](../reference/boards.md)).
 - `zplc sys reset` tells why the processor was last reset and which fault it left.
@@ -30,13 +30,13 @@ The commands are read from the firmware command table, which the reference page 
 ## Control the runtime
 
 - `zplc start` and `zplc stop` start and stop the scheduler. Stop is not a pause: it also zeroes the output image, clears the force table and returns every task to its entry point ([Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop)).
-- `zplc reset` reloads the program from the program store and leaves the scheduler stopped. The store holds the only resident copy, so an upload in progress is cancelled. With no program loaded it only stops the scheduler and clears its tasks.
+- `zplc reset` reloads the program from the program store and leaves the scheduler stopped. The store holds the only resident copy, so an upload in progress is cancelled. The retained variables keep their values: the reset stores them and restores them, and after a fault it restores the last stored ones. A reset in simulation returns them to their initial values instead. With no program loaded it only stops the scheduler and clears its tasks.
 - `zplc sys reboot` reboots the board with a software reset.
 - `zplc sched status` and `zplc sched tasks` show the scheduler state and the configured tasks, with their priority and cycle-time measurements, when the firmware is built with `CONFIG_ZPLC_SCHEDULER`.
 
 ## Load a program by hand
 
-The application normally does this for you. By hand, `zplc load <size>` prepares the runtime to receive a `.zplc` file of that many bytes, and `zplc data <hex>` sends the next chunk in hexadecimal. It refuses to start while the runtime is faulted: run `zplc reset` first. `zplc sched load` and `zplc sched data` are the same pair under the scheduler.
+The application normally does this for you. By hand, `zplc load <size>` prepares the runtime to receive a `.zplc` file of that many bytes, and `zplc data <hex>` sends the next chunk in hexadecimal. `zplc load` stops the program that is running, and the outputs go to their safe state before the first byte is sent. A runtime in fault accepts the upload, and the fault clears when the new program is loaded; `zplc reset`, which loads the stored program again, clears it too. When the last chunk arrives, the runtime verifies the program, stores it and leaves it stopped: `zplc start` runs it. `zplc sched load` and `zplc sched data` are the same pair.
 
 ## Debug a program
 

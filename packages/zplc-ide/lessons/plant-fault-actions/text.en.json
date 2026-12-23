@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named fault-actions and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check a box in the medium bin and one in the tall bin, none in the wrong bin or dropped, also after the beam sticks, and at the end the infeed stopped, Busy off and the blade holding."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare Stuck : TON and Fault : BOOL in VAR. Before the Stand call, write Stuck(IN := High, PT := T#3000ms) and IF Stuck.Q THEN Fault := TRUE; END_IF; and never clear Fault, since a box breaks BeamHigh for 0.8 s and a beam that stays on for 3 s is stuck. Stop what brings new boxes: RunIn := Active AND NOT Fault, RunChain := Active AND NOT Fault AND (State = 1 OR State = 2), Stand(IN := AtBlade AND State = 1 AND NOT Fault, PT := T#1000ms) so that no box is routed on a reading you do not trust, and Busy := Active AND Handled < 9 AND NOT Fault. Leave RunStraight, RunRight and RunLeft as they are, so that a box already on its way arrives."
+      "text": "A healthy box breaks BeamHigh for less than a second, so time it: a TON of three seconds on High tells a stuck beam from a tall box. Latch the fault and do not clear it. Then go through the outputs one by one: which of them bring a new box or route one, and must stop with the fault? And which belts have to go on, so that a box already on its way arrives?"
     }
   ],
   "faultCases": [

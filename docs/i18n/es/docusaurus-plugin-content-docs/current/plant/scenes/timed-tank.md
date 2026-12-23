@@ -35,11 +35,11 @@ Secuenciar un proceso con temporizadores con retardo a la conexión y un paro de
 | `EStop1.ok` | sensor | BOOL | `TimedTank.EStopOk` |
 | `Tank1.levelLow` | sensor | BOOL | `TimedTank.LevelLow` |
 | `Tank1.levelHigh` | sensor | BOOL | `TimedTank.LevelHigh` |
-| `Tank1.fill` | command | BOOL | `TimedTank.Fill` |
-| `Tank1.drain` | command | BOOL | `TimedTank.Drain` |
-| `StackLight1.green` | command | BOOL | `TimedTank.Green` |
-| `StackLight1.amber` | command | BOOL | `TimedTank.Amber` |
-| `StackLight1.red` | command | BOOL | `TimedTank.Red` |
+| `Tank1.fill` | orden | BOOL | `TimedTank.Fill` |
+| `Tank1.drain` | orden | BOOL | `TimedTank.Drain` |
+| `StackLight1.green` | orden | BOOL | `TimedTank.Green` |
+| `StackLight1.amber` | orden | BOOL | `TimedTank.Amber` |
+| `StackLight1.red` | orden | BOOL | `TimedTank.Red` |
 
 ## El escenario
 

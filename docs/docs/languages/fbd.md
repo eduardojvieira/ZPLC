@@ -11,7 +11,7 @@ An FBD file is a model of blocks and wires, not text. The build checks it and tr
 
 ## Build a diagram
 
-1. Open an FBD file of the project, or create one with **New File**. A new project can also start with a Function Block Diagram program.
+1. Open an FBD file of the project, or create one with **New file**. A new project can also start with a Function Block Diagram program.
 2. Press a block in the palette to insert it beside the selected block, or drag it onto the canvas. Search the palette by typing in its search box.
 3. Add a **variable** block for each input and output the diagram reads or writes, and bind it to a declared variable. Add a **constant** block for a fixed value (`T#2s` is a `TIME`, `0.5` a `REAL`).
 4. Connect an output pin to an input pin. Drag from either end, or press `C` on a block, choose the wire from the list and press Enter. `Shift+C` lists the wires of the block and removes the one you choose.
@@ -50,14 +50,16 @@ To feed a `REAL` to an integer input, convert it first with a conversion functio
 
 ## Common mistakes
 
-| Mistake                                                   | What happens                                              | What to do                                                                                  |
-| --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| An input pin with no wire                                 | The build refuses it with a message that names the block. | Wire it, or add a constant or variable block.                                               |
-| A feedback loop, an output wired back to an earlier block | The build refuses it and names a block of the loop.       | Restructure the logic so that data flows one way, or write the feedback in Structured Text. |
-| A `BOOL` output into a numeric input                      | The wire is refused.                                      | Convert it, or compare the value instead.                                                   |
-| Two wires into one input                                  | The second is refused.                                    | Combine the sources with a block such as `OR` or `SEL`.                                     |
-| EN and ENO on a block                                     | Not supported. The build refuses it with a message.       | Use a Ladder function box when you need EN and ENO ([Write a Ladder Diagram](./ld.md)).     |
-| A block that no file declares                             | The build refuses it by name.                             | Declare it in a Structured Text file of `src` or of a library folder.                       |
+| Mistake                                                                     | What happens                                                                             | What to do                                                                                  |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| An input pin with no wire, on a gate, a comparison, a function or an output | The build refuses it with a message that names the block.                                | Wire it, or add a constant or variable block.                                               |
+| An input pin with no wire, on a function block                              | It builds, and the input keeps its default: a timer with an open `PT` runs with `T#0s`.  | Wire every input that the block needs.                                                      |
+| `INT` and `REAL` inputs in one numeric block, such as `ADD`                 | The wires are accepted and the build refuses the block: its inputs have different types. | Convert one of them, with `INT_TO_REAL` for example.                                        |
+| A feedback loop, an output wired back to an earlier block                   | The build refuses it and names a block of the loop.                                      | Restructure the logic so that data flows one way, or write the feedback in Structured Text. |
+| A `BOOL` output into a numeric input                                        | The wire is refused.                                                                     | Convert it, or compare the value instead.                                                   |
+| Two wires into one input                                                    | The second is refused.                                                                   | Combine the sources with a block such as `OR` or `SEL`.                                     |
+| EN and ENO on a block                                                       | Not supported. The build refuses it with a message.                                      | Use a Ladder function box when you need EN and ENO ([Write a Ladder Diagram](./ld.md)).     |
+| A block that no file declares                                               | The build refuses it by name.                                                            | Declare it in a Structured Text file of `src` or of a library folder.                       |
 
 ## Arrange and read the diagram
 

@@ -17,7 +17,7 @@ The firmware of every board builds in continuous integration and fits its budget
 
 ## 1. Get the image and check it
 
-A release carries one image per board of the manifest, named `zplc-runtime-<version>-<board>.<ext>`. `SHA256SUMS` holds the checksums. The manifest `zplc-runtime-<version>.manifest.json` names, for each image, the flash runner, the address it is written to and the evidence level of the board. The ZPLC installers carry the images of the two learner boards: **Project settings**, **Target** shows the file, its SHA-256 and these steps. Until the first release that has them, build the image yourself with [Your first board](../tutorials/first-board.md#1-get-the-firmware).
+A release carries one image per board of the manifest, named `zplc-runtime-<version>-<board>.<ext>`. `SHA256SUMS` holds the checksums. The manifest `zplc-runtime-<version>.manifest.json` names, for each image, the flash runner, the address it is written to and the evidence level of the board. Every release since 2.0.0 has them. The ZPLC installers carry the images of the two learner boards, the Raspberry Pi Pico and the ESP32-S3: with a project for the board open, **Target** (under **Device** in the Project view) shows the file, its SHA-256 and these steps. To use an image of your own, [build the firmware](./build-firmware.md) first: it is `zephyr.uf2` or `zephyr.bin` in the folder that page names.
 
 Check the file before you write it:
 
@@ -41,7 +41,7 @@ In boot mode the RP2040 boot ROM shows the board as a USB drive and takes a UF2 
 
 1. Unplug the board. Hold its BOOT button (BOOTSEL on the Pico), plug in the USB cable with the button held, then release it.
 2. A drive named `RPI-RP2` appears. If it does not, unplug the board and start again. A board that did not start in boot mode shows no drive, and neither does a cable that only charges.
-3. Copy the `.uf2` of your board to the drive: the release image (`zplc-runtime-<version>-rpi-pico-rp2040.uf2` for the Pico) or `build/zephyr/zephyr.uf2` for an image you built. The board writes it and restarts by itself, and the drive disappears.
+3. Copy the `.uf2` of your board to the drive: the release image (`zplc-runtime-<version>-rpi-pico-rp2040.uf2` for the Pico) or `zephyr.uf2` for an image you built. The board writes it and restarts by itself, and the drive disappears.
 
 The Pico image is for the Raspberry Pi Pico (RP2040). On a Pico W the on-board LED is not on GP25, and a Pico 2 (RP2350) does not take this image.
 
@@ -57,7 +57,7 @@ The ROM boot loader of the ESP32-S3 takes an image over USB when the board start
 esptool --chip esp32s3 --port <serial port> write-flash 0x0 zplc-runtime-<version>-esp32-s3-devkitc.bin
 ```
 
-For an image you built, the file is `build/zephyr/zephyr.bin`. Version 4 of esptool spells the command `esptool.py ... write_flash`.
+For an image you built, the file is `zephyr.bin`. Version 4 of esptool spells the command `esptool.py ... write_flash`.
 
 4. Press RST to leave download mode and start the firmware you wrote. If the console stays silent, the board is still in download mode: press RST again.
 
@@ -80,7 +80,7 @@ Nobody has recorded a flash of the ESP32-S3 with this flasher on a board. The pa
 
 ## 4. The command line for every board
 
-`west flash` writes the image with the runner of the board, from the build directory or from the workspace root with `--build-dir`. The table lists the runners each board names in its Zephyr definition. Choose one with `--runner <name>`.
+`west flash` writes an image that you built, not one you downloaded, with the runner of the board. Load the environment of the workspace (`. tools/firmware-test/env.sh`) and name the build directory: `west flash --build-dir "$ZPLC_FW_WS/out/size/<board>"` for a board that `run.sh size` built. The table lists the runners each board names in its Zephyr definition. Choose one with `--runner <name>`.
 
 | Board                  | Runners                                               | A command                                                           |
 | ---------------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |

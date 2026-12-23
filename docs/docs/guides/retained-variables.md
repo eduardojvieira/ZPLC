@@ -43,13 +43,15 @@ ZPLC keeps the store in the `native-simulation` folder of its user-data folder: 
 
 ## 3. What discards the values
 
-| Event                                                   | Retained values                                           |
-| ------------------------------------------------------- | --------------------------------------------------------- |
-| Stop and run again, or a restart, of the same program   | Restored                                                  |
-| A rebuild of the program, even one that only moves code | Discarded: the program has another identity               |
-| A reset command                                         | Discarded: it is a cold restart                           |
-| Another program loaded                                  | Discarded: the stored record belongs to the other program |
-| A fault                                                 | A stop of a faulted runtime stores nothing                |
+| Event                                                                             | Retained values                                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Stop** (Shift+F5) and **Run** again, with the same program                      | Restored                                                                  |
+| ZPLC or the board starts again, with the same program                             | Restored, as they were the last time the region was stored                |
+| A rebuild of the program, even one that only moves code                           | Discarded: the program has another identity                               |
+| **Reset** (F8) in the simulation                                                  | Discarded: it is a cold restart, and they go back to their initial values |
+| **Reset** (F8) on a board, or `zplc reset` in [its shell](../operations/shell.md) | Kept: the runtime stores them when it stops the program and restores them |
+| Another program loaded                                                            | Discarded: the stored record belongs to the other program                 |
+| A fault                                                                           | A stop of a faulted runtime stores nothing                                |
 
 The status of the runtime says which of these happened, with a `reason` such as `restored`, `none`, `identity_mismatch` or `layout_mismatch`. Read it in the field `retain` of the session status, or with `zplc sched status` on a board.
 
@@ -62,18 +64,20 @@ The profile of every shipped board sets `CONFIG_ZPLC_RETAIN_PERSIST=y`, so the r
 CONFIG_ZPLC_RETAIN_PERSIST=y
 ```
 
-The write path has been tested on `native_sim`, and no board has been measured. A flash write can stall instruction fetch on a part that runs code from the same flash, and the erases per day are bounded by the flash budget of the board. A running program stores the region at most once per `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s by default unless the board file sets its own; 0 stores only on stop), and the build fails if the interval would wear the flash out. [Persistence and retained memory](../runtime/persistence.md#flash-wear-budget-per-board) has the wear budget of each board.
+The write path has been tested on `native_sim`, and no board has been measured. A flash write can stall instruction fetch on a part that runs code from the same flash, and the erases per day are bounded by the flash budget of the board. A running program stores the region at most once per `CONFIG_ZPLC_RETAIN_SAVE_INTERVAL_S` (3600 s by default; every shipped board sets its own, from 60 to 600 s; 0 stores only on stop), and the build fails if the interval would wear the flash out. [Persistence and retained memory](../runtime/persistence.md#flash-wear-budget-per-board) has the wear budget of each board.
 
 The Nucleo-H743ZI keeps its records in ZMS, which only `native_sim` has run. If the backend fails on a board, the region is initialised at every start and the status says `io_error`.
 
 ## What is verified, and what is not
 
-| Part                                                          | Verified                                   | Level                 |
-| ------------------------------------------------------------- | ------------------------------------------ | --------------------- |
-| The record format, the alternating slots, restore and reasons | Tests with failures injected at every step | Host and `native_sim` |
-| Values survive a stop and a start of the native runtime       | Test of the native session                 | Host                  |
-| A power cut on a board                                        | Not tested                                 | None                  |
-| How long a flash write delays a cycle                         | Not measured                               | None                  |
+| Part                                                          | Verified                                     | Level                 |
+| ------------------------------------------------------------- | -------------------------------------------- | --------------------- |
+| The record format, the alternating slots, restore and reasons | Tests with failures injected at every step   | Host and `native_sim` |
+| Values survive a stop and a start of the native runtime       | Test of the native session                   | Host                  |
+| **Reset** discards the values in the simulation               | One run of the native runtime, by hand       | Host                  |
+| **Reset** keeps the values on a board                         | Read in the code of the firmware, not tested | None                  |
+| A power cut on a board                                        | Not tested                                   | None                  |
+| How long a flash write delays a cycle                         | Not measured                                 | None                  |
 
 ## See also
 

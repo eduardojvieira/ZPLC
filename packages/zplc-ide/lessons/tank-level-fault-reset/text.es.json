@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama TankLevel y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, y que nunca estén las dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Como LevelLow cae a FALSE en cuanto sube el nivel, la bomba necesita su propia memoria, PumpLatched, que LevelLow activa (mientras AutoEnable está en ON) y LevelHigh borra. Agregue FaultLatched, que PumpFault o EStop activan y que se conserva cuando la entrada desaparece, y ResetArmed, que se borra mientras haya una entrada de falla y se activa solo cuando Reset se ve suelto con la falla retenida y sin entradas de falla; borre FaultLatched, y con ella ResetArmed, con un Reset pulsado mientras está armado y sin entradas de falla. Luego escriba Alarm := FaultLatched; y Pump := PumpLatched AND AutoEnable AND NOT FaultLatched;"
+      "text": "Tres memorias hacen el trabajo. PumpLatched es para la bomba: LevelLow la activa y LevelHigh la borra. FaultLatched es para la alarma: PumpFault o EStop la activan, y sigue cuando ellas se van. ResetArmed dice que Reset se vio suelto sin ninguna falla presente, para que no cuente un Reset mantenido desde antes. Alarm sigue a FaultLatched. ¿Qué memorias, y qué entrada, necesita Pump?"
     }
   ],
   "faultCases": [

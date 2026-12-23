@@ -27,8 +27,8 @@ Ordene a un ensamblador de dos ejes con consignas numéricas en centímetros y u
 
 ## Objetivos
 
-- Enviar un eje a una posición con nombre mediante una consigna y leer su posición de vuelta.
-- Decidir que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella.
+- Envíe un eje a una posición con nombre mediante una consigna y lea su posición de vuelta.
+- Decida que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella.
 
 ## Etapas
 

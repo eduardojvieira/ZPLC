@@ -27,8 +27,8 @@ Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que 
 
 ## Objetivos
 
-- Decidir una ruta a partir de una combinación de dos sensores.
-- Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura.
+- Decida una ruta a partir de una combinación de dos sensores.
+- Recuerde una decisión mientras la caja siguiente ya pasa por los sensores de altura.
 
 ## Etapas
 

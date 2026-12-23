@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:toolbar.run.label}} (F5) en la barra de herramientas. Una sola pulsación guarda el proyecto, lo compila si la compilación es antigua, inicia el simulador, carga el programa y lo ejecuta, y un aviso nombra el paso en curso; si la compilación falla, los problemas aparecen en la lista y no se ejecuta nada. Abra la pestaña {{ui:panel.watch}} y vea cómo Lamp se enciende y se apaga. Después pulse {{ui:learn.check}}: ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama FirstBlink y contiene {{assertions}} aserciones; ZPLC enumera cada una de las que fallaron."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara en cada medio segundo: OFF, ON, OFF y ON, sin ningún cambio en el medio. ZPLC enumera cada aserción que falló."
     },
     {
       "key": "observe",

@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no interlock, so pressing RevPB at {{t:30}} ms while Forward runs closes Reverse as well and both contactors are ON. Each direction must stay OFF while the other one runs, and the stop, the permissive and the seal-in of each rung must keep working as they do. Make the change in the Ladder editor.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: Pressing RevPB at {{t:30}} ms while Forward runs closes Reverse as well, and both contactors are ON. Each direction must stay OFF while the other one runs, and the stop, the permissive and the seal-in of each rung must keep working as they do. Make the change in the Ladder editor.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named Reversing and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check which direction runs after each button, that losing the permissive stops it, and that both are never ON together."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "In the Forward rung add a normally closed contact on Reverse between LubeOk and the coil; in the Reverse rung add a normally closed contact on Forward in the same place. Leave StopPB, LubeOk and the seal-in contacts where they are."
+      "text": "Each rung needs one more condition in series. What must the Forward rung know about the other direction, which variable tells it, and which kind of contact conducts while it is safe to run? Put it where the pushbutton path and the seal-in path have already joined, so that neither goes around it."
     }
   ],
-  "faultCases": [
-    "The starter has no interlock, so pressing RevPB at {{t:30}} ms while Forward runs closes Reverse as well and both contactors are ON."
-  ]
+  "faultCases": ["Pressing RevPB at {{t:30}} ms while Forward runs closes Reverse as well, and both contactors are ON."]
 }

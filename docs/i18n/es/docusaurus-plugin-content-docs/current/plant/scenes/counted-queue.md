@@ -36,9 +36,9 @@ Contar eventos con un contador y liberar la pieza siguiente solo cuando la anter
 | `StartButton.pressed` | sensor | BOOL | `CountedQueue.Start` |
 | `EyeIn.detect` | sensor | BOOL | `CountedQueue.EyeIn` |
 | `EyeOut.detect` | sensor | BOOL | `CountedQueue.EyeOut` |
-| `Belt1.run` | command | BOOL | `CountedQueue.Run` |
-| `Emitter1.emit` | command | BOOL | `CountedQueue.Emit` |
-| `DoneLight.lit` | command | BOOL | `CountedQueue.Done` |
+| `Belt1.run` | orden | BOOL | `CountedQueue.Run` |
+| `Emitter1.emit` | orden | BOOL | `CountedQueue.Emit` |
+| `DoneLight.lit` | orden | BOOL | `CountedQueue.Done` |
 
 ## El escenario
 

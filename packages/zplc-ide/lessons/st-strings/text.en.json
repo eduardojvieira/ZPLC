@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:50}} ms. The scenario reads only the two lamps, Fits and LineOk: the panel check of the bench, Panel, compares the line with the text of the alarm.",
-      "checkpoint": "The scenario is named AlarmText and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two lamps for each alarm: Fits says whether the whole text fits in the line, and LineOk whether the line holds the right text."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Add Full : STRING; to the VAR block that holds Line, before END_VAR, and write these statements before END_PROGRAM: Bench(Case1 := Case1, Case2 := Case2, Case3 := Case3, Case4 := Case4, Case5 := Case5, Case6 := Case6, Standby := Standby); Full := CONCAT(CONCAT(Bench.Name, '-'), CONCAT(MID('0123456789', Bench.Number / 10 + 1, 1), MID('0123456789', Bench.Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; Panel(Line := Line, Case1 := Case1, Case2 := Case2, Case3 := Case3, Case4 := Case4, Case5 := Case5, Case6 := Case6, Standby := Standby); LineOk := Panel.Ok; That is the whole change. The call of Bench comes first, because it gives the name and the number. The call of Panel comes after Line, because Panel reads Line when it is called, and LineOk comes after that call. Full has no size, so it holds 80 characters and keeps the whole text. Bench.Number / 10 is the tens digit and Bench.Number MOD 10 is the units digit. MID('0123456789', P, 1) is the character at position P of the ten digits, and positions start at 1, so a digit D is at position D + 1. Assigning Full to Line cuts the text to the 8 characters that Line holds. LEN(Full) is the length of the whole text, and a text of 8 characters fits."
+      "text": "Work in this order: call Bench, build the whole text, copy it to Line, call Panel, read its output. Line cuts the text at 8 characters, so keep the whole text in a second variable, a STRING without a size: only that one can tell LEN whether the text fits. For the number, / 10 gives the tens and MOD 10 the units. MID takes one character out of '0123456789'; at which position is the digit 0?"
     }
   ],
   "faultCases": ["With the starting program Fits is OFF at {{t:50}} ms, although the text PUMP-05 has 7 characters and fits in the line."]

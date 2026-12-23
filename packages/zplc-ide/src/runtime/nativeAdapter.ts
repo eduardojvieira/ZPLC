@@ -264,6 +264,11 @@ export class NativeAdapter implements IDebugAdapter {
   private haltStands = false;
   private parityEvidence: NativeParityEvidenceRecord[] = [];
   private sessionGeneration = 0;
+  /**
+   * The tick of the first scan of this run, on the clock the runtime reports, which is the one of the computer: the time in motion counts
+   * from it. Null between the start of a run and its first scan. Under the virtual clock of a scenario it is 0, where that clock begins.
+   */
+  private runStartMs: number | null = 0;
   private programGeneration: number | null = null;
 
   constructor(api?: NativeSimulationApi) {
@@ -340,7 +345,11 @@ export class NativeAdapter implements IDebugAdapter {
       this.clearProgramGeneration();
       throw new Error('Invalid native runtime snapshot');
     }
-    const normalizedSnapshot = normalizeNativeRuntimeSnapshot(snapshot);
+    const normalizedSnapshot = {
+      ...normalizeNativeRuntimeSnapshot(snapshot),
+      // the runtime reports 0 after a load and a reset, and its clock is a uint32
+      uptimeMs: this.runStartMs === null || snapshot.uptime_ms === 0 ? 0 : (snapshot.uptime_ms - this.runStartMs) >>> 0,
+    };
     this.syncProgramGeneration(snapshot);
     this.setState(normalizedSnapshot.state);
     this.events.onInfoUpdate?.({
@@ -375,6 +384,8 @@ export class NativeAdapter implements IDebugAdapter {
         // the pause or stop reply was emitted before it and only arrived late (events and replies take two channels).
         if (this.haltStands && snapshot.state === 'running') return;
         this.statusEventCount += 1;
+        // only a scan sends this event; the reply to a question before it still holds the tick of the run before
+        this.runStartMs ??= snapshot.uptime_ms;
         const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
         // The runtime sends status.changed with `paused` once per stop (the tick that hit the breakpoint;
         // a paused runtime ticks no more) and answers pause/step through the reply, so every such event
@@ -436,6 +447,7 @@ export class NativeAdapter implements IDebugAdapter {
       }
       throw new Error('Invalid native simulator capability profile');
     }
+    this.runStartMs = 0;
     this.capabilityProfile = capabilityProfile;
     this.runtimeKind = hello.runtime_kind;
     this.runtimeDraftCounter = typeof hello.draft_counter === 'number' ? hello.draft_counter : null;
@@ -523,6 +535,7 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async start(): Promise<void> {
+    this.runStartMs = null;
     await this.requestThenRun('execution.start');
   }
 
@@ -543,6 +556,7 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async step(): Promise<void> {
+    if (this._state === 'idle') this.runStartMs = null;
     const generation = this.sessionGeneration;
     const snapshot = await this.request<NativeRuntimeSnapshot>('execution.step');
     const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
@@ -575,6 +589,7 @@ export class NativeAdapter implements IDebugAdapter {
     ) {
       throw new Error('Invalid native clock reply');
     }
+    this.runStartMs = 0;
     this.publishSnapshot(result as unknown as NativeRuntimeSnapshot, generation);
     return { scanIntervalMs: interval };
   }

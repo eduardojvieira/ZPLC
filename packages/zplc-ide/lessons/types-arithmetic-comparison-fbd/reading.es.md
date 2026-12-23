@@ -63,4 +63,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama inicial lee el INT Total, lo borra con un bloque SEL mientras Reset está en TRUE y ya lo compara para Low, Exact y High, pero nada le suma a Total. Usted hará que cada pulsación de Step sume 5 a Total una sola vez, dure lo que dure la pulsación. El escenario pulsa Step tres veces, la primera pulsación dura dos ciclos, y pulsa Reset a los {{t:80}} ms. Después pulse {{ui:learn.check}}.
+El diagrama inicial lee el INT Total, lo borra con un bloque SEL mientras Reset está en TRUE y ya lo compara para Low, Exact y High, pero Low queda en ON por más que se pulse Step. Usted hará que cada pulsación de Step sume 5 a Total una sola vez, dure lo que dure la pulsación. El escenario pulsa Step tres veces, la primera pulsación dura dos ciclos, y pulsa Reset a los {{t:80}} ms. Después pulse {{ui:learn.check}}.

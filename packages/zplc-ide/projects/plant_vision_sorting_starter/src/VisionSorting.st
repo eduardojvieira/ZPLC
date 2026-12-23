@@ -1,15 +1,20 @@
 PROGRAM VisionSorting
 VAR_INPUT
     Start AT %IX0.0 : BOOL;  (* StartButton.pressed: start the line *)
-    Seen  AT %IX0.1 : BOOL;  (* Vision1.detect: an item is in the field of the vision sensor *)
-    Code  AT %IW1   : INT;   (* Vision1.code: the code of that item, 1 or 2, and 0 when none *)
+    (* Vision1.detect: an item is in the field of the vision sensor *)
+    Seen  AT %IX0.1 : BOOL;
+    (* Vision1.code: the code of that item, 1 or 2, and 0 when none *)
+    Code  AT %IW1   : INT;
 END_VAR
 VAR_OUTPUT
     RunIn   AT %QX0.0 : BOOL;  (* Infeed.run: run the infeed belt *)
-    RunSide AT %QX0.1 : BOOL;  (* SideBelt.run: run the belt that ends in Product2 *)
-    Divert  AT %QX0.2 : BOOL;  (* Arm1.divert: the arm swings across the belt while true *)
+    (* SideBelt.run: run the belt that ends in Product2 *)
+    RunSide AT %QX0.1 : BOOL;
+    (* Arm1.divert: the arm swings across the belt while true *)
+    Divert  AT %QX0.2 : BOOL;
     Busy    AT %QX0.3 : BOOL;  (* Beacon.amber: the line is running *)
-    Done    AT %QX0.4 : BOOL;  (* Beacon.green: lit when twelve items are sorted *)
+    (* Beacon.green: lit when twelve items are sorted *)
+    Done    AT %QX0.4 : BOOL;
 END_VAR
 
 (* Goal: a press of the start button runs both belts. Twelve items arrive one

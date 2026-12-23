@@ -105,4 +105,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program has one rung with the Lamp coil and nothing that reads the button, so the lamp is lit before anyone presses anything. You will make the lamp light only while StartButton is pressed, then press {{ui:learn.check}} to run your program against the plan of the lesson. Your first rung will take only a few minutes.
+The starting program has one rung with the Lamp coil, and the lamp is lit before anyone presses anything. You will make the lamp light only while StartButton is pressed, then press {{ui:learn.check}} to run your program against the plan of the lesson. Your first rung will take only a few minutes.

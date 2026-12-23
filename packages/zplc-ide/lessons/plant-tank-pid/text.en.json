@@ -29,8 +29,8 @@
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.st against the tank of scene tank-level-control, raises the set point, opens the drain and lowers the set point, and tests {{assertions}} assertions: the level in the band in two windows, out of it at the end, and no spill.",
-      "checkpoint": "The scenario is named tank-pid and contains {{assertions}} assertions and passes them all."
+      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.st against the simulated tank, raises the set point, opens the drain and lowers the set point.",
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the level inside its band before and after the drain opens, the level outside that band once the set point goes down, and a tank that never spills."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Pid(SP := SetM, PV := LevelM, KP := 800.0, KI := 10.0, KD := 150.0, DT := 0.01, OUT_MIN := 0.0, OUT_MAX := 100.0); FillCmd := Pid.OUT; is the reference tuning. With KP at 100.0 the drain leaves the level under the band, and 400.0 already holds it: a large KP holds the level under the drain, KI slowly removes the offset and KD stops the integral term from making the level overshoot. Then DrainCmd := INT_TO_REAL(DrainRaw) / 10.0; LevelShown := LevelM; Green := ABS(SetM - LevelM) <= 0.05 * SetM;"
+      "text": "Call Pid on every scan with the set point, the level and the limits of the inlet, 0 and 100, and copy its output to FillCmd. Then tune one gain at a time. KP at 100.0 leaves the level under the band once the drain opens, and 400.0 already holds it. A small KI removes what is left, and KD keeps the level from overshooting. DT is the time of one scan, in seconds."
     }
   ],
   "faultCases": ["The starter never calls the loop: FillCmd stays at 0 percent and the tank stays empty."]

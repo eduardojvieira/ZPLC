@@ -82,6 +82,6 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial retiene `Command` con una autorretención: `Start` o el propio `Command`, y no `Stop`. Después `Running` es `Command` junto con el `AtSpeed` de la planta. El programa nunca lee `GuardClosed`. Cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando, y se detiene solo con `Stop` a los {{t:120}} ms.
+El proyecto inicial retiene `Command` con una autorretención: `Start` o el propio `Command`, y no `Stop`. Después `Running` es `Command` junto con el `AtSpeed` de la planta. Cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando, y se detiene solo con `Stop` a los {{t:120}} ms.
 
 Usted hará que una protección abierta detenga el motor y que `Start` no haga nada mientras la protección esté abierta. La protección está cerrada al comienzo. `Start` a los {{t:10}} ms pasa `Command` a ON a los {{t:10}} ms y `Running` a ON a los {{t:30}} ms, cuando la planta informa `AtSpeed`. La protección se abre a los {{t:50}} ms: `Command` y `Running` pasan a OFF en ese ciclo de escaneo. `Start` a los {{t:60}} ms, con la protección abierta, no debe cambiar nada. La protección se cierra a los {{t:80}} ms y `Command` sigue en OFF, porque nadie está pulsando `Start`. Un nuevo `Start` a los {{t:90}} ms pasa `Command` a ON, y `Running` lo sigue a los {{t:110}} ms. `Stop` a los {{t:120}} ms pasa ambos a OFF. Después pulse {{ui:learn.check}}.

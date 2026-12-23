@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, predict Lamp. The scenario presses the button at {{t:10}} ms and releases it at {{t:30}} ms. With the rungs in the right order, when does the lamp light, and when does it go out?",
+      "body": "Before running, predict Lamp. The scenario presses the button at {{t:10}} ms and releases it at {{t:30}} ms. In a program that works as the objective says, when does the lamp light, and when does it go out?",
       "checkpoint": "{{v:ScanOrder.Lamp=true@10|Lamp ON}} at {{t:10}} ms, in the same scan as the press; {{v:ScanOrder.Lamp=false@30|lamp OFF}} at {{t:30}} ms, in the same scan as the release."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named ScanOrder and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check in which scan the lamp lights after the press, and in which scan it goes out after the release."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Select the rung that copies StartButton into ButtonSeen and press {{ui:ld.moveRungUp}} once, so that it becomes rung 1. Do not change any contact or coil."
+      "text": "A rung sees what the rungs above it wrote in this scan. What a rung below writes, it sees only in the next scan. Which of the two rungs must run first? {{ui:ld.moveRungUp}} changes the place of the selected rung."
     }
   ],
   "faultCases": ["The starting program lights the lamp one scan late, at {{t:20}} ms instead of {{t:10}} ms."]

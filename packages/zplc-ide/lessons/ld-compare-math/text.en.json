@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has no rung for Percent, so Percent stays 0 and HighAlarm never turns ON at {{t:80}} ms. Add the rung that makes Percent the level as a percentage of Capacity, so that the alarm rung turns HighAlarm ON when the tank reaches 75 percent, and make sure no division ever runs while Capacity is still 0. Leave the alarm rung and the other rungs as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. HighAlarm never turns ON, although the tank reaches 75 percent at {{t:80}} ms. Add the rung that makes Percent the level as a percentage of Capacity, so that the alarm rung turns HighAlarm ON when the tank reaches 75 percent, and make sure no division ever runs while Capacity is still 0. Leave the alarm rung and the other rungs as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named TankMonitor and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the setup stays done, and when the high alarm rises and falls with the level of the tank."
     },
     {
       "key": "observe",
@@ -52,8 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Insert NE with Capacity and 0, then MUL with Level and 100 into Scaled, then DIV with Scaled and Capacity into Percent. Leave the alarm rung and the other rungs as they are."
+      "text": "The rung needs one condition and two calculations. With whole numbers, multiply by 100 before you divide, and keep the product in the variable declared for it. A box runs only while the rung gives it power: which comparison, placed first, keeps the division from running while Capacity is 0?"
     }
   ],
-  "faultCases": ["The starting program has no rung for Percent, so Percent stays 0 and HighAlarm never turns ON at {{t:80}} ms."]
+  "faultCases": ["HighAlarm never turns ON, although the tank reaches 75 percent at {{t:80}} ms."]
 }

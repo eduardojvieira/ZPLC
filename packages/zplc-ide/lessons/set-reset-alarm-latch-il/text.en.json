@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named AlarmLatch and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two memories after a fault, after an acknowledge, and when both arrive together: there SetFirst must be ON and ResetFirst must be OFF."
     },
     {
       "key": "observe",

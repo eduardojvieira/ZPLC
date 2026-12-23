@@ -113,4 +113,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una cámara frigorífica tiene tres sondas de temperatura que envían décimas de grado. El proyecto inicial divide la suma de las tres lecturas entre tres en `INT` y no hace caso de una sonda averiada. Usted hará que `Mean` sea el promedio de las sondas que funcionan, redondeado a la décima más cercana, y después pulsará {{ui:learn.check}}. El escenario recorre seis conjuntos de lecturas en {{t:800}} ms, algunos con lecturas negativas y algunos con una sonda averiada.
+Una cámara frigorífica tiene tres sondas de temperatura que envían décimas de grado. Con el proyecto inicial las lámparas se equivocan con algunas de las lecturas. Usted hará que `Mean` sea el promedio de las sondas que funcionan, redondeado a la décima más cercana, y después pulsará {{ui:learn.check}}. El escenario recorre seis conjuntos de lecturas en {{t:800}} ms, algunos con lecturas negativas y algunos con una sonda averiada.

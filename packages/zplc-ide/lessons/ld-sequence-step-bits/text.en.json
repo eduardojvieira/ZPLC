@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named TankSequence and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check which of the three outputs is ON at each moment, and that two of them are never ON together."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "A transition turns the next step on and the current step off in the same scan. Copy the two transition rungs above. Use StepMix and MixTimer.Q as the contacts, with a set coil on StepDrain in one rung and a reset coil on StepMix in the other."
+      "text": "A transition does two things in one scan: it turns the next step on and the current step off. The rungs from fill to mix show both. For the missing transition, say which step ends, which timer ends it and which step begins; then keep the same order of rungs."
     }
   ],
   "faultCases": ["The starter never leaves the mix step: Mixer stays ON at {{t:100}} ms and DrainValve stays OFF."]

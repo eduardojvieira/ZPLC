@@ -4,8 +4,8 @@
   "summary": "Secuencie un carro con pinza usando finales de carrera y la señal de agarre para pasar cuatro cajas de una cinta de entrada a una cinta de salida.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
-    "Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla."
+    "Ordene en secuencia los movimientos de tomar y colocar, de modo que cada movimiento empiece solo cuando el anterior haya terminado.",
+    "Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla."
   ],
   "stages": [
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que nada se mueve; escriba el traslado: alimente una caja cada vez, agarre, lleve y suelte cada una sobre la cinta de salida, y encienda Done tras la cuarta.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que nada se mueve. Escriba el traslado: alimente una caja cada vez, agarre, lleve y suelte cada una sobre la cinta de salida, y encienda Done tras la cuarta.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama belt-to-belt-transfer y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, una caja tomada y dejada, la lámpara encendida al final y ninguna caja caída."
     },
     {
       "key": "observe",
@@ -55,7 +55,5 @@
       "text": "La pinza tarda en cerrar y una caja que aún se mueve no se toma: espere a que EyePick se mantenga un momento antes de bajar y espere Gripped antes de elevar. Detenga la cinta de salida mientras se deja la caja."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene peldaños, así que nada se mueve; escriba el traslado: alimente una caja cada vez, agarre, lleve y suelte cada una sobre la cinta de salida, y encienda Done tras la cuarta."
-  ]
+  "faultCases": ["El proyecto inicial no tiene peldaños, así que nada se mueve."]
 }

@@ -50,6 +50,24 @@ caption: The loading and unloading counts overlap, and the belt stops with the t
 
 Because `Emit` releases one item on each rising edge, releasing three boxes means creating three separate rising edges, spaced far enough apart that each box has moved clear before the next one is placed on the belt.
 
+## The moment a signal ends
+
+You know `R_TRIG`: its output `Q` is TRUE for one scan when a signal goes from FALSE to TRUE. The block `F_TRIG` does the same at the other end. Its `Q` is TRUE for one scan when `CLK` goes from TRUE to FALSE, the **falling edge**. Use it when what matters is that something has left, not that it has arrived.
+
+A cold room counts how many times its door has been open. The visit ends when the door closes, so the program waits for the falling edge of `DoorOpen`:
+
+```st
+PROGRAM ColdRoom
+VAR_INPUT DoorOpen : BOOL; END_VAR
+VAR_OUTPUT Visits : INT; END_VAR
+VAR DoorShut : F_TRIG; END_VAR
+DoorShut(CLK := DoorOpen);
+IF DoorShut.Q THEN Visits := Visits + 1; END_IF;
+END_PROGRAM
+```
+
+While the door stays open, `DoorShut.Q` is FALSE. On the first scan with the door closed it is TRUE, and on the next one it is FALSE again, so each visit counts once. Like a counter, the block must be called on every scan: it compares `CLK` with the value of the scan before.
+
 ## Worked example
 
 A bottle-packing chute fills cartons of six bottles. A single optical sensor `BottleEye` sees each bottle drop into the carton. While fewer than six bottles have entered, `FeedGate` stays open (`TRUE`). As soon as the sixth bottle passes `BottleEye`, `FeedGate` closes (`FALSE`) and `CartonFull` lights up until the operator presses `NewCarton` to reset the counter for the next empty carton:

@@ -27,8 +27,8 @@ Arbitre con peldaños de enclavamiento dos alimentadores que comparten una salid
 
 ## Objetivos
 
-- Arbitrar dos peticiones con una prioridad: la línea A gana cuando ambas esperan.
-- Enclavar dos salidas para que nunca estén activas juntas y liberar la concesión solo cuando la caja haya despejado la fusión.
+- Arbitre dos peticiones con una prioridad: la línea A gana cuando ambas esperan.
+- Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
 
 ## Etapas
 

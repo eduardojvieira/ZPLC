@@ -88,7 +88,7 @@ export interface WatchVariable {
    * Data type. LINT, ULINT and LWORD are 8 bytes and LREAL is an IEEE 754 double: a 64-bit integer is a
    * number while it is exact as one (within 2^53) and its decimal text beyond (see bytesToValue).
    */
-  type: 'BOOL' | 'INT' | 'DINT' | 'REAL' | 'BYTE' | 'WORD' | 'DWORD' | 'TIME' | 'STRING' | 'LINT' | 'ULINT' | 'LWORD' | 'LREAL';
+  type: 'BOOL' | 'SINT' | 'INT' | 'DINT' | 'REAL' | 'BYTE' | 'WORD' | 'DWORD' | 'TIME' | 'STRING' | 'LINT' | 'ULINT' | 'LWORD' | 'LREAL';
   /** Current value (updated by polling) */
   value?: number | boolean | string;
   /** Whether value can be forced */
@@ -448,6 +448,7 @@ export function getTypeSize(type: WatchVariable['type'], maxLength?: number): nu
   switch (type) {
     case 'BOOL':
     case 'BYTE':
+    case 'SINT':
       return 1;
     case 'INT':
     case 'WORD':
@@ -488,6 +489,8 @@ export function bytesToValue(bytes: Uint8Array, type: WatchVariable['type'], bit
       return bytes[0] !== 0;
     case 'BYTE':
       return bytes[0];
+    case 'SINT':
+      return view.getInt8(0);
     case 'INT':
       return view.getInt16(0, true); // Little-endian
     case 'WORD':
@@ -550,6 +553,7 @@ export function valueToBytes(value: number | boolean | string, type: WatchVariab
   switch (type) {
     case 'BOOL':
     case 'BYTE':
+    case 'SINT':
       bytes[0] = numValue & 0xff;
       break;
     case 'INT':

@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
   BLOCKED_LOADS,
+  cleanUp,
   drawWindow,
   journeyExecutable,
   launchApp,
@@ -71,7 +72,20 @@ describe('what a packaged app cannot run is reported, never skipped', () => {
 });
 
 describe('the editor text of journey 5 is read from the page, so it runs on a packaged app', () => {
-  const line = (top: number, text: string) => ({ style: { top: `${top}px`, height: '19px' }, textContent: text });
+  // while a program runs a line ends with a live value, another text at every reading, drawn in a span of its own
+  let reading = 0;
+  const line = (top: number, text: string) => ({
+    style: { top: `${top}px`, height: '19px' },
+    cloneNode: () => {
+      const values = [`Clock.ET=T#${(reading += 10)}ms`];
+      return {
+        querySelectorAll: () => [{ remove: () => values.pop() }],
+        get textContent() {
+          return text + values.join('');
+        },
+      };
+    },
+  });
   // an editor that scrolls fills its view to the bottom with lines; one that fits leaves room under its last line
   // a folded region leaves Monaco's collapsed-fold marker in the margin of its editor
   const page = (scrolls: boolean, folded = false) => ({
@@ -88,7 +102,7 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
     expect(packagedRefusal({ expression: EDITOR_TEXT })).toBeUndefined();
   });
 
-  test('gives the rendered lines in their order, with plain spaces', async () => {
+  test('gives the rendered lines in their order, with plain spaces and without the live values', async () => {
     expect(await read(page(false))).toBe('PROGRAM Main\nEND_PROGRAM');
   });
 
@@ -98,10 +112,8 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
 
   test('reads a text whose last line is only partly in view: it is rendered, so nothing is hidden', async () => {
     // macOS, where Monaco draws lines of 21 px (19 px elsewhere): 25 lines under a padding of 8 px end at 533 px in a view of 524 px
-    const lines = Array.from({ length: 25 }, (_, index) => ({
-      style: { top: `${8 + 21 * index}px`, height: '21px' },
-      textContent: `line ${index + 1}`,
-    }));
+    const text = Array.from({ length: 25 }, (_, index) => `line ${index + 1}`);
+    const lines = text.map((content, index) => ({ ...line(0, content), style: { top: `${8 + 21 * index}px`, height: '21px' } }));
     const macPage = (contentHeight: number) => ({
       querySelector: () => ({
         querySelectorAll: () => lines,
@@ -110,7 +122,7 @@ describe('the editor text of journey 5 is read from the page, so it runs on a pa
         closest: () => ({ querySelector: () => null }),
       }),
     });
-    expect(await read(macPage(533))).toBe(lines.map((line) => line.textContent).join('\n'));
+    expect(await read(macPage(533))).toBe(text.join('\n'));
     // the room of a horizontal scrollbar (10 px) is not a line; one line more is a line the editor did not render
     expect(await read(macPage(543))).toContain('line 25');
     await expect(read(macPage(554))).rejects.toThrow('scrolls');
@@ -356,5 +368,46 @@ describe('the reason a wait gives up', () => {
       100,
     ).catch((error: Error) => error.message);
     expect(failure).toBe('Timed out waiting for a thing: the renderer is gone');
+  });
+});
+
+describe('the clean-up after a journey', () => {
+  const busy = () => Object.assign(new Error('EBUSY: resource busy or locked, rm'), { code: 'EBUSY' });
+  const warnings = async (work: () => Promise<void>) => {
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await work();
+      return warn.mock.calls.map(([line]) => String(line));
+    } finally {
+      warn.mockRestore();
+    }
+  };
+
+  test('waits for a folder that Windows keeps locked for a moment, and says nothing', async () => {
+    let tries = 0;
+    const remove = () => {
+      if (++tries < 3) throw busy();
+    };
+    expect(await warnings(() => cleanUp(async () => undefined, '/tmp/journey-x', { remove, delayMs: 1 }))).toEqual([]);
+    expect(tries).toBe(3);
+  });
+
+  test('a folder that cannot be removed is told with its path and does not fail the run', async () => {
+    const remove = () => {
+      throw busy();
+    };
+    const said = await warnings(() => cleanUp(async () => undefined, '/tmp/journey-x', { remove, delayMs: 1 }));
+    expect(said).toEqual([expect.stringContaining('/tmp/journey-x was not removed: EBUSY')]);
+  });
+
+  test('an application that did not close still fails, whatever becomes of its folder', async () => {
+    const removed: string[] = [];
+    const stop = async () => {
+      throw new Error('process 7 is still running 5 s after SIGKILL');
+    };
+    await expect(cleanUp(stop, '/tmp/journey-x', { remove: (path) => void removed.push(path), delayMs: 1 })).rejects.toThrow(
+      'still running',
+    );
+    expect(removed).toEqual([]);
   });
 });

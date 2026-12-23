@@ -14,7 +14,8 @@ VAR_OUTPUT
     Grip    AT %Q6.0 : BOOL;  (* Gantry1.grip: vacuum on *)
     RunBelt AT %Q6.1 : BOOL;  (* Belt1.run *)
     Emit    AT %Q6.2 : BOOL;  (* Emitter1.emit: one box per rising edge *)
-    Hold    AT %Q6.3 : BOOL;  (* Blade1.extend: stops the box at the pick spot *)
+    (* Blade1.extend: stops the box at the pick spot *)
+    Hold    AT %Q6.3 : BOOL;
     Green   AT %Q6.4 : BOOL;  (* StackLight1.green: the pallet is full *)
     Amber   AT %Q6.5 : BOOL;  (* StackLight1.amber: palletizing *)
 END_VAR

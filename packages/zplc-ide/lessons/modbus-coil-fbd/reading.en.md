@@ -59,6 +59,6 @@ options:
 
 ## What you will do in the practice
 
-A test bench writes the state ON into coil 4 when `Send` is ON. The starting diagram already writes it and shows the write in `Written`, and it already has a block that reads coil 4, wired to the same constants. That block never runs. You will make it read the coil as soon as the write has finished, with no button to press. `Echo` must be ON when the coil that comes back is ON, and `Failed` must be ON when either block reports an error. The scenario runs for {{t:20000}} ms and gives `Written` and `Echo` a window to turn ON, not one exact scan. Then press {{ui:learn.check}}.
+A test bench writes the state ON into coil 4 when `Send` is ON. The starting diagram already writes it and shows the write in `Written`, and it already has a block that reads coil 4, wired to the same constants. `Echo` stays OFF all the same. You will make it read the coil as soon as the write has finished, with no button to press. `Echo` must be ON when the coil that comes back is ON, and `Failed` must be ON when either block reports an error. The scenario runs for {{t:20000}} ms and gives `Written` and `Echo` a window to turn ON, not one exact scan. Then press {{ui:learn.check}}.
 
 On Windows the simulator has no Modbus or MQTT blocks, so {{ui:learn.check}} cannot run this lesson there. You can read it and write the diagram. To run it, open the lesson on Linux or macOS.

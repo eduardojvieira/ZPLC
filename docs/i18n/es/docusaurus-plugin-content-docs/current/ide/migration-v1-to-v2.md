@@ -9,12 +9,12 @@ tags: [ide, migration]
 
 # Migrar un proyecto v1 a v2
 
-ZPLC 2.0 le muestra en qué se convierte un proyecto de la versión 1 como proyecto de la versión 2 antes de cambiar nada. La carpeta se queda como está hasta que usted guarda; el guardado reescribe solo el `zplc.json` de esa carpeta al esquema versión 2, y sus programas no se tocan.
+ZPLC le muestra en qué se convierte un proyecto de la versión 1 como proyecto de la versión 2 antes de cambiar nada. La carpeta se queda como está hasta que usted guarda; el guardado reescribe solo el `zplc.json` de esa carpeta al esquema versión 2, y sus programas no se tocan.
 
 ## Migrar en la aplicación
 
 1. Abra la carpeta del proyecto de la versión 1 en ZPLC, o importe su archivo desde la pantalla de bienvenida. El diálogo de importación muestra la misma diferencia antes de escribir nada.
-2. En el aviso de migración del explorador, elija **Revisar la diferencia**. El diálogo lista las líneas de `zplc.json` que la migración quita y agrega.
+2. Elija **Archivos** en la parte superior del navegador del proyecto: el aviso **Vista previa de la migración** está sobre el árbol de archivos, y el modo **Objetos** no lo muestra. En el aviso, elija **Revisar la diferencia**. El diálogo lista las líneas de `zplc.json` que la migración quita y agrega.
 3. Elija **Aplicar migración** (equivale a **Guardar**) para escribir en la carpeta la configuración de la versión 2 revisada, o **Cerrar** para dejarla como está.
 4. Compile el proyecto y ejecute otra vez su escenario.
 

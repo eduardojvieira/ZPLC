@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:150}} ms.",
-      "checkpoint": "The scenario is named TankLevels and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three lamps for each set of levels that the bench gives, also when every level is below zero, and on the scan where the set changes."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Write these lines before the line AnyHigh := Largest > 80; Largest := Levels[1]; Sum := 0; FOR I := 1 TO 5 DO IF Levels[I] > Largest THEN Largest := Levels[I]; END_IF; Sum := Sum + Levels[I]; END_FOR; Largest starts at the first level and not at 0, because every level can be below zero, and Sum is set to 0 on every scan, because a statement that does not write a variable leaves the value of the scan before. The loop reads the levels from index 1 to index 5, keeps the larger one in Largest and adds each level to Sum."
+      "text": "Give both variables a first value on every scan, before the loop: a variable that no statement writes keeps the value of the scan before. Sum starts at 0. Can Largest start at 0 too, when every level is below zero? Start it at one of the levels. Then one FOR loop over the indexes 1 to 5 does two things with each level: it compares it with Largest and adds it to Sum."
     }
   ],
   "faultCases": ["The starting program leaves Largest and Sum at 0, so AnyHigh stays OFF at {{t:150}} ms, while one level is 95."]

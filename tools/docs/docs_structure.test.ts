@@ -64,10 +64,47 @@ function pagesOf(base: string): Array<ReturnType<typeof pageId> & { path: string
 }
 
 describe('docs structure: the sidebar is organised by reader intent (DOC-002)', () => {
-  it("has the seven intents of the requirement, in the order of a reader's journey", async () => {
+  it("has the seven intents of the requirement and the plant (SR-20), in the order of a reader's journey", async () => {
     const top = (await sidebar()).filter(isCategory).map((category) => category.label);
-    expect(top).toEqual(['Start here', 'Learn', 'Program', 'Connect and deploy', 'Concepts', 'Reference', 'Project']);
+    expect(top).toEqual(['Start here', 'Learn', 'Program', 'Plant', 'Connect and deploy', 'Concepts', 'Reference', 'Project']);
     expect((await sidebar()).every(isCategory)).toBe(true);
+  });
+
+  it('keeps every page of the plant in the place of the plant, and only there (SR-20)', async () => {
+    const plant = (await sidebar()).filter(isCategory).find((category) => category.label === 'Plant');
+    const own = ids(plant?.items ?? []);
+    expect(own[0]).toBe('plant/index');
+    expect(own.filter((id) => !id.startsWith('plant/'))).toEqual([]);
+    expect(ids(await sidebar()).filter((id) => id.startsWith('plant/') && !own.includes(id))).toEqual([]);
+  });
+
+  it('gives no two pages of the plant the same label, so that the guide to a part is told from its reference', async () => {
+    const plant = (await sidebar()).filter(isCategory).find((category) => category.label === 'Plant');
+    for (const base of [EN_DIR, ES_DIR]) {
+      const labels = ids(plant!.items).map((id) => /^sidebar_label: ['"]?(.*?)['"]?$/m.exec(text(`${base}/${id}.md`))?.[1]);
+      expect({ base, repeated: labels.filter((label, index) => labels.indexOf(label) !== index) }).toEqual({ base, repeated: [] });
+    }
+  });
+
+  it('answers /docs/ with a page that is the first of the sidebar and leads each kind of reader to a page (SR-20)', async () => {
+    expect(ids(await sidebar())[0]).toBe('index');
+    for (const base of [EN_DIR, ES_DIR]) {
+      const page = text(`${base}/index.md`);
+      expect(page).toMatch(/^slug: \/$/m);
+      for (const start of [
+        'getting-started/index.md',
+        'learn/index.md',
+        'tutorials/blink-without-hardware.md',
+        'plant/index.md',
+        'tutorials/first-board.md',
+        'release-notes/index.md',
+        'learn/educators.md',
+        'reference/index.md',
+        'contributing/index.md',
+        'safety-and-limitations.md',
+      ])
+        expect({ base, start, linked: page.includes(`](./${start})`) }).toEqual({ base, start, linked: true });
+    }
   });
 
   // SR-07 (spec 014): the course, scene and wiring pages, some two hundred, are not items of the sidebar. They show it, no page hides
@@ -124,6 +161,90 @@ describe('docs structure: the sidebar is organised by reader intent (DOC-002)', 
       const translated = JSON.parse(text(`docs/i18n/es/docusaurus-theme-classic/${file}`)) as Record<string, { message: string }>;
       expect(Object.keys(translated).length).toBeGreaterThan(0);
     }
+  });
+});
+
+// SR-20: the workbench page answered everything at once and was split by question. Its address stays, and a link to a section that
+// moved lands on the row that names it, whose link leads to the section. The build fails if the section is not there (`onBrokenAnchors`).
+describe('docs structure: a link to a section of the workbench page still finds it after the split (SR-20)', () => {
+  // [the page that has the section, the anchor in English, the anchor in Spanish]; `whole` is a page that is that one section
+  const MOVED: [page: string, en: string, es: string, whole?: 'whole'][] = [
+    ['ide/projects', 'create-and-open-projects', 'crear-y-abrir-proyectos'],
+    ['ide/projects', 'recent-projects-and-session-restore', 'proyectos-recientes-y-restauración-de-sesión'],
+    ['ide/projects', 'files-and-folders-in-the-project-tree', 'archivos-y-carpetas-en-el-árbol-del-proyecto'],
+    ['ide/projects', 'declarations-and-library-folders', 'declaraciones-y-carpetas-de-biblioteca'],
+    ['ide/projects', 'project-archives', 'archivos-de-proyecto'],
+    ['ide/unsaved-work', 'closing-with-unsaved-changes', 'cerrar-con-cambios-sin-guardar'],
+    ['ide/unsaved-work', 'recovering-unsaved-work', 'recuperar-trabajo-sin-guardar'],
+    ['ide/unsaved-work', 'where-zplc-keeps-sessions-and-recovery-copies', 'dónde-guarda-zplc-las-sesiones-y-las-copias-de-recuperación'],
+    ['ide/preferences', 'preferences', 'preferencias'],
+    ['ide/preferences', 'interface-language', 'idioma-de-la-interfaz'],
+    ['ide/commands', 'application-menu-command-palette-and-shortcuts', 'menú-de-la-aplicación-paleta-de-comandos-y-atajos', 'whole'],
+    ['ide/run-and-watch', 'simulation-and-hardware', 'simulación-y-hardware'],
+    ['ide/run-and-watch', 'pause-resume-step-and-stop', 'pausa-reanudación-paso-y-stop'],
+    ['ide/run-and-watch', 'the-watch-table', 'la-tabla-de-observación'],
+    ['ide/run-and-watch', 'live-io', 'es-en-vivo'],
+    ['ide/run-and-watch', 'debugging-boundary', 'límite-de-la-depuración'],
+    ['plant/live-plants', 'live-plants', 'plantas-en-vivo', 'whole'],
+    ['ide/tests', 'declared-interlock-coverage', 'cobertura-de-enclavamientos-declarados'],
+    [
+      'ide/tests',
+      'one-result-from-the-application-the-cli-and-the-mcp-tools',
+      'un-resultado-desde-la-aplicación-la-cli-y-las-herramientas-mcp',
+    ],
+    ['ide/messages', 'notifications-messages-and-failures', 'notificaciones-mensajes-y-fallas'],
+    ['ide/messages', 'the-words-of-the-interface', 'las-palabras-de-la-interfaz'],
+    ['ide/accessibility', 'accessibility', 'accesibilidad', 'whole'],
+  ];
+  for (const [page, en, es, whole] of MOVED) {
+    it(`${en}: ${page}`, () => {
+      for (const [base, anchor] of [
+        [EN_DIR, en],
+        [ES_DIR, es],
+      ] as const) {
+        expect(text(`${base}/ide/features.md`)).toContain('scrollMarginTop'); // or the row hides under the top bar
+        const target = whole ? `/docs/${page}` : `/docs/${page}#${anchor}`;
+        expect(text(`${base}/ide/features.md`)).toContain(`<Section id="${anchor}" to="${target}">`);
+      }
+    });
+  }
+
+  const FEATURES = /\/docs\/ide\/features\/?#([^'"\s)]+)|features\.md#([^)\s"]+)/g;
+
+  it('has no page of the site, landing page included, that goes through the old address of a section that moved', () => {
+    const moved = new Set(MOVED.flatMap(([, en, es]) => [en, es]));
+    const site = readdirSync(join(ROOT, 'docs/src'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(?:jsx?|tsx?|json|mdx?)$/.test(file) && !/\.test\./.test(file))
+      .map((file) => `docs/src/${file}`);
+    const found = [...site, ...markdownFiles(ROOT, EN_DIR), ...markdownFiles(ROOT, ES_DIR)].flatMap((file) =>
+      [...text(file).matchAll(FEATURES)].filter((link) => moved.has((link[1] ?? link[2])!)).map((link) => `${file}: ${link[0]}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('calls a page the workbench only when the link opens the workbench', () => {
+    const found = [...markdownFiles(ROOT, EN_DIR), ...markdownFiles(ROOT, ES_DIR)].flatMap((file) =>
+      [...text(file).matchAll(/\[(?:The |El )?(?:ZPLC workbench|entorno de trabajo de ZPLC)\]\(([^)#]*)[^)]*\)/gi)]
+        .filter((link) => !link[1]!.endsWith('features.md'))
+        .map((link) => `${file}: ${link[0]}`),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
+describe('docs structure: a generated page says how to write it again', () => {
+  it('names a command that runs its generator', () => {
+    const command = JSON.stringify((JSON.parse(text('docs/package.json')) as { scripts: Record<string, string> }).scripts);
+    const generators = new Set(
+      markdownFiles(ROOT, EN_DIR)
+        .flatMap((file) => {
+          const page = text(file);
+          return page.includes('run `bun run docs:generate`') ? [...page.matchAll(/>>> GENERATED \((tools\/docs\/[\w.-]+)\)/g)] : [];
+        })
+        .map((marker) => marker[1]!),
+    );
+    expect(generators.size).toBeGreaterThan(5);
+    expect([...generators].filter((generator) => !command.includes(generator))).toEqual([]);
   });
 });
 

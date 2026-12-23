@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program drives Motor only while StartPB is pressed, so it drops out as soon as Start is released at {{t:20}} ms. Change it so that Motor stays ON after Start is released, turns OFF when Stop is pressed at {{t:40}} ms, stays OFF when Stop is released, and stays OFF at {{t:70}} ms when Start and Stop are pressed together.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. Motor goes OFF as soon as Start is released at {{t:20}} ms. Change it so that Motor stays ON after Start is released, turns OFF when Stop is pressed at {{t:40}} ms, stays OFF when Stop is released, and stays OFF at {{t:70}} ms when Start and Stop are pressed together.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named SealIn and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the motor stays on after Start is released, stops with Stop, and stays off when both buttons are pressed."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a normally open contact on Motor in the second row, under the StartPB contact, and join it to the first row so the two are in parallel. Leave the StopPB contact where it is."
+      "text": "While the motor runs, Motor itself is TRUE, so a contact that reads it can give the power a second way to the coil. Which button must that second way go around, and which button must still be able to cut it? The two ends of the branch answer both questions."
     }
   ],
-  "faultCases": [
-    "The starting program drives Motor only while StartPB is pressed, so it drops out as soon as Start is released at {{t:20}} ms."
-  ]
+  "faultCases": ["Motor goes OFF as soon as Start is released at {{t:20}} ms."]
 }

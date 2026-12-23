@@ -15,7 +15,7 @@
     "generate:keyboard-reference": "bun ../tools/docs/generate_keyboard_reference.ts",
     "generate:diagnostic-codes": "bun ../tools/docs/generate_diagnostic_codes.ts",
     "generate:port-interface": "bun ../tools/docs/generate_port_interface.ts",
-    "generate:docs": "bun run generate:runtime-reference && bun run generate:board-reference && bun run generate:known-limits && bun run generate:function-reference && bun run generate:source-references && bun run generate:language-reference && bun run generate:keyboard-reference && bun run generate:diagnostic-codes && bun run generate:port-interface",
+    "generate:docs": "bun run generate:runtime-reference && bun run generate:board-reference && bun run generate:known-limits && bun run generate:function-reference && bun run generate:source-references && bun run generate:language-reference && bun run generate:keyboard-reference && bun run generate:diagnostic-codes && bun run generate:port-interface && bun ../tools/docs/plant-parts-reference.ts && bun ../tools/docs/generate_scene_pages.ts && bun ../tools/docs/generate_course_pages.ts && bun ../tools/docs/generate_hardware_pages.ts",
     "validate:docs": "python3 ../tools/hil/validate_docs_parity.py",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

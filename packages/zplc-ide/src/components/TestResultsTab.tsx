@@ -170,6 +170,7 @@ export function TestResultsTab({ runDisabled = false, workspaceScenarioLink, can
       <TestVerdict
         sentence={verdict.sentence}
         ok={verdict.ok}
+        live={!(latest?.announced && latest.presentation === presentation)}
         failures={verdict.failures}
         passedIds={verdict.passedIds}
         boundary={presentation.hasEvidence ? 'simulation' : null}

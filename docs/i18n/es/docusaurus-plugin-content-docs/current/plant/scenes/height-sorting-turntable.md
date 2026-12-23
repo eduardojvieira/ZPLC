@@ -44,16 +44,16 @@ Clasificar un número en tres clases con umbrales y encaminar cada clase a su pr
 | `Table1.atLeft` | sensor | BOOL | `HeightSort.AtLeft` |
 | `Table1.atRight` | sensor | BOOL | `HeightSort.AtRight` |
 | `LightArray1.height` | sensor | REAL | `HeightSort.HeightCm` |
-| `Infeed.run` | command | BOOL | `HeightSort.RunIn` |
-| `Table1.run` | command | BOOL | `HeightSort.RunTable` |
-| `OutCentre.run` | command | BOOL | `HeightSort.RunCentre` |
-| `OutRight.run` | command | BOOL | `HeightSort.RunRight` |
-| `OutLeft.run` | command | BOOL | `HeightSort.RunLeft` |
-| `Stop1.extend` | command | BOOL | `HeightSort.Hold` |
-| `Table1.toLeft` | command | BOOL | `HeightSort.ToLeft` |
-| `Table1.toRight` | command | BOOL | `HeightSort.ToRight` |
-| `Beacon.amber` | command | BOOL | `HeightSort.Busy` |
-| `Beacon.green` | command | BOOL | `HeightSort.Done` |
+| `Infeed.run` | orden | BOOL | `HeightSort.RunIn` |
+| `Table1.run` | orden | BOOL | `HeightSort.RunTable` |
+| `OutCentre.run` | orden | BOOL | `HeightSort.RunCentre` |
+| `OutRight.run` | orden | BOOL | `HeightSort.RunRight` |
+| `OutLeft.run` | orden | BOOL | `HeightSort.RunLeft` |
+| `Stop1.extend` | orden | BOOL | `HeightSort.Hold` |
+| `Table1.toLeft` | orden | BOOL | `HeightSort.ToLeft` |
+| `Table1.toRight` | orden | BOOL | `HeightSort.ToRight` |
+| `Beacon.amber` | orden | BOOL | `HeightSort.Busy` |
+| `Beacon.green` | orden | BOOL | `HeightSort.Done` |
 
 ## El escenario
 

@@ -45,7 +45,7 @@ The grade runs the simulated tank in the simulator on this computer. It says not
 
 ## On a board
 
-The tank, its valves and the emergency stop of this timed cycle are simulated, and the hardware track of the plant lessons opens in a later release, once plant I/O mode has been measured on a learner board. Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.
+The tank, its valves and the emergency stop of this timed cycle are simulated, and a learner board has none of them. Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-timed-tank <<< */}
 

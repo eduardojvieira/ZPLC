@@ -76,9 +76,9 @@ Keep the bit addresses and the word addresses of one area in different bytes. Th
 
 ## 4. Map them in the project
 
-The same placement is recorded in `zplc.json` under `io`. In ZPLC, open **Project Settings**. The **I/O Mapping** section lists the channels of the selected board with the pin names printed on it, and each row offers only the channels of that board, so a row cannot land where the board has nothing.
+The same placement is recorded in `zplc.json` under `io`. In ZPLC, choose **I/O mapping** in the Project view (**Inputs** or **Outputs**), or run **Open I/O mapping** from the command palette. It opens as a tab of the editor. It lists the channels of the board of the project with the pin names printed on it, and each row offers only the channels of that board, so a row cannot land where the board has nothing. Press **Save configuration** to write the rows to `zplc.json`.
 
-![The I/O Mapping section of Project Settings](/img/screens/guide-io-mapping.png)
+![The I/O mapping tab, with the channels of the Raspberry Pi Pico and the rows of the project](/img/screens/guide-io-mapping.png)
 
 ```json zplc-fragment board=rpi_pico
 {

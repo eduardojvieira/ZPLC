@@ -88,4 +88,4 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram connects Button straight to Light and Sensor straight to Confirmed. You will make Light stay on after Button is released, and make Confirmed ignore the short Sensor blip that starts at {{t:100}} ms but believe Sensor when it stays on from {{t:500}} ms. Then press {{ui:learn.check}}.
+In the starting diagram Light goes out with the button, and Confirmed believes every signal of the sensor. You will make Light stay on after Button is released, and make Confirmed ignore the short Sensor blip that starts at {{t:100}} ms but believe Sensor when it stays on from {{t:500}} ms. Then press {{ui:learn.check}}.

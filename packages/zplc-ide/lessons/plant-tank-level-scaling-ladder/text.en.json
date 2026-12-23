@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "The starter has no rungs: the inlet never opens, so the tank stays empty and never reaches its band. It declares the inputs and outputs. Declare local REAL variables for the converted values and the metres. Copy each raw value into a REAL variable with a MOVE box, then divide with a DIV box by 27648.0 or 1000.0: an integer division would give 0 for every level below 1 m. Then write FillCmd from the error with a MUL box and limit it with a LIMIT box.",
+      "body": "The starter has no rungs: the inlet never opens, so the tank stays empty and never reaches its band. It declares the inputs and outputs. It also declares REAL variables for the converted values, the metres and the error. First turn each raw value into metres without losing the fraction. Then work out FillCmd from the error and keep it between 0 and 100.",
       "checkpoint": "The program has the converted REAL variables, the limited FillCmd and one rung for each of the other three outputs."
     },
     {
       "key": "run",
       "title": "Run",
-      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.ld.json against the tank of scene tank-level-control, raises the set point and opens the drain, and tests {{assertions}} assertions on the tank: it stays in its band in two windows and it never spills.",
-      "checkpoint": "The scenario is named tank-level-scaling and contains {{assertions}} assertions and passes them all."
+      "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests {{assertions}} assertions on the tank: it stays in its band in two windows and it never spills.",
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, and that the tank never spills."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "A MOVE box on LevelRaw into LevelF, then a DIV box of LevelF and 27648.0 into LevelM; do the same with SetPointRaw and 1000.0 for SetM; the error is a SUB box of SetM and LevelM, in metres."
+      "text": "The level arrives as a whole number, and a division of whole numbers drops the fraction: what does 13824 divided by 27648 give then? Which type keeps the fraction, and where must the value change to that type? Then say in one sentence what the error is, in metres."
     },
     {
       "level": 2,
-      "text": "A MUL box of 800.0 and the error into FillCmd, then a LIMIT box of 0.0, FillCmd and 100.0 back into FillCmd; DrainCmd is the drain raw value converted to REAL and divided by 10.0; LevelShown is a MOVE of LevelM; for Green, a GE box of LevelM and a lower edge and an LE box of LevelM and an upper edge, 5 percent of the set point below and above it."
+      "text": "Take one box for each operation: MOVE brings a raw value into a REAL variable, DIV turns it into metres, SUB gives the error and MUL the opening. What must LIMIT do before the valve takes that opening? For the green light, two comparisons in series say that the level is not below the band and not above it."
     }
   ],
   "faultCases": ["The starter has no rungs: the inlet never opens, so the tank stays empty and never reaches its band."]

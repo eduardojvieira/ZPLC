@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama Conveyor01 y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta después de Start, el desviador cuando llega la pieza metálica, y el atasco: la cinta debe detenerse de inmediato y la lámpara de falla debe seguir en ON."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Un atasco debe tener prioridad sobre todo lo demás. Agregue Faulted : BOOL := FALSE; a la sección VAR. Cuando JamDetected sea TRUE, ponga Faulted en TRUE y borre Requested, de modo que la cinta quede detenida aunque la entrada de atasco desaparezca. Borre Faulted con Reset solo cuando JamDetected sea FALSE. Después calcule BeltCommand como Requested AND NOT Faulted y FaultLamp como Faulted OR JamDetected, en lugar de las instrucciones BeltCommand := Requested; y FaultLamp := JamDetected; del proyecto inicial. Ponga las instrucciones sobre Faulted antes de ellas."
+      "text": "El atasco necesita una memoria propia, Faulted, como la que ya tiene la petición de marcha. Un atasco activa Faulted y borra la petición; Reset la borra solo cuando el atasco ya no está. Luego pregunte por cada salida: ¿puede funcionar la cinta con la memoria activa, y puede apagarse la lámpara antes del reset? Escriba las instrucciones de la memoria antes de las dos salidas, para que usen el valor de este ciclo."
     }
   ],
   "faultCases": [

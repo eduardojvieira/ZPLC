@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-tank-pid-fbd",
-  "version": 4,
+  "version": 5,
   "order": 134,
   "module": 13,
   "level": "advanced",
@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The diagram of this lesson drives the same simulated tank as the Structured Text loop, and the hardware track of the plant lessons opens in a later release, once its loop timing has been measured through plant I/O mode on a learner board.",
-        "es": "El diagrama de esta lección maneja el mismo tanque simulado que el lazo en texto estructurado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando su temporización de lazo se haya medido con el modo de E/S de planta en una placa del estudiante."
+        "en": "The diagram of this lesson drives the same simulated tank as the Structured Text loop, and a learner board has no tank, valve or level sensor for the loop to control.",
+        "es": "El diagrama de esta lección maneja el mismo tanque simulado que el lazo en texto estructurado, y una placa del estudiante no tiene tanque, válvula ni sensor de nivel que el lazo pueda controlar."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.",

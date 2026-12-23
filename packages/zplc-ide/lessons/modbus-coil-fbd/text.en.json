@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
-      "checkpoint": "The scenario is named CoilEcho and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the coil written and the coil read back: both must be ON in time, with no failure, and must go OFF when the request ends."
     },
     {
       "key": "observe",

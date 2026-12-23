@@ -37,11 +37,11 @@ Encaminar por un código entero y devolver el brazo a su posición inicial despu
 | `StartButton.pressed` | sensor | BOOL | `VisionSorting.Start` |
 | `Vision1.detect` | sensor | BOOL | `VisionSorting.Seen` |
 | `Vision1.code` | sensor | INT | `VisionSorting.Code` |
-| `Infeed.run` | command | BOOL | `VisionSorting.RunIn` |
-| `SideBelt.run` | command | BOOL | `VisionSorting.RunSide` |
-| `Arm1.divert` | command | BOOL | `VisionSorting.Divert` |
-| `Beacon.amber` | command | BOOL | `VisionSorting.Busy` |
-| `Beacon.green` | command | BOOL | `VisionSorting.Done` |
+| `Infeed.run` | orden | BOOL | `VisionSorting.RunIn` |
+| `SideBelt.run` | orden | BOOL | `VisionSorting.RunSide` |
+| `Arm1.divert` | orden | BOOL | `VisionSorting.Divert` |
+| `Beacon.amber` | orden | BOOL | `VisionSorting.Busy` |
+| `Beacon.green` | orden | BOOL | `VisionSorting.Done` |
 
 ## El escenario
 

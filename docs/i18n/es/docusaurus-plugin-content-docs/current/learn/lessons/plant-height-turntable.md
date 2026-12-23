@@ -27,8 +27,8 @@ Mida la altura de las cajas con una cortina de luz y gire una mesa para que cada
 
 ## Objetivos
 
-- Distinguir cajas de tres alturas con una cortina de luz que informa una altura solo mientras hay una caja en ella.
-- Hacer que una mesa giratoria trabaje con la caja que gira, de modo que cada caja salga por la cinta de su clase.
+- Distinga cajas de tres alturas con una cortina de luz que informa una altura solo mientras hay una caja en ella.
+- Haga que una mesa giratoria trabaje con la caja que gira, de modo que cada caja salga por la cinta de su clase.
 
 ## Etapas
 

@@ -34,10 +34,10 @@ Cerrar un lazo de control sobre señales numéricas, escalar cuentas crudas y ma
 | `Tank1.level` | sensor | INT | `TankLevel.LevelRaw` |
 | `SetPoint.value` | sensor | INT | `TankLevel.SetPointRaw` |
 | `DrainPot.value` | sensor | INT | `TankLevel.DrainRaw` |
-| `Tank1.fill` | command | REAL | `TankLevel.FillCmd` |
-| `Tank1.drain` | command | REAL | `TankLevel.DrainCmd` |
-| `LevelDisplay.value` | command | REAL | `TankLevel.LevelShown` |
-| `StackLight1.green` | command | BOOL | `TankLevel.Green` |
+| `Tank1.fill` | orden | REAL | `TankLevel.FillCmd` |
+| `Tank1.drain` | orden | REAL | `TankLevel.DrainCmd` |
+| `LevelDisplay.value` | orden | REAL | `TankLevel.LevelShown` |
+| `StackLight1.green` | orden | BOOL | `TankLevel.Green` |
 
 ## El escenario
 

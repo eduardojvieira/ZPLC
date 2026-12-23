@@ -38,14 +38,14 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 | `EyeA.detect` | sensor | BOOL | `MergeLines.WaitA` |
 | `EyeB.detect` | sensor | BOOL | `MergeLines.WaitB` |
 | `EyeZone.detect` | sensor | BOOL | `MergeLines.Zone` |
-| `FeedA.run` | command | BOOL | `MergeLines.RunA` |
-| `FeedB.run` | command | BOOL | `MergeLines.RunB` |
-| `Outfeed.run` | command | BOOL | `MergeLines.RunOut` |
-| `EmitterA.emit` | command | BOOL | `MergeLines.EmitA` |
-| `EmitterB.emit` | command | BOOL | `MergeLines.EmitB` |
-| `BladeA.extend` | command | BOOL | `MergeLines.HoldA` |
-| `BladeB.extend` | command | BOOL | `MergeLines.HoldB` |
-| `DoneLight.lit` | command | BOOL | `MergeLines.Done` |
+| `FeedA.run` | orden | BOOL | `MergeLines.RunA` |
+| `FeedB.run` | orden | BOOL | `MergeLines.RunB` |
+| `Outfeed.run` | orden | BOOL | `MergeLines.RunOut` |
+| `EmitterA.emit` | orden | BOOL | `MergeLines.EmitA` |
+| `EmitterB.emit` | orden | BOOL | `MergeLines.EmitB` |
+| `BladeA.extend` | orden | BOOL | `MergeLines.HoldA` |
+| `BladeB.extend` | orden | BOOL | `MergeLines.HoldB` |
+| `DoneLight.lit` | orden | BOOL | `MergeLines.Done` |
 
 ## El escenario
 

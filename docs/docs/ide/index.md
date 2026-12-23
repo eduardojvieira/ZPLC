@@ -9,7 +9,7 @@ tags: [ide, tooling]
 
 # The ZPLC application
 
-ZPLC is the desktop application for writing, building, testing, simulating and reviewing PLC projects. A project is a folder you choose, and the application reads and writes the files in it. This page gives the overview and explains how the application is built; the other pages of this section cover the [workbench](./features.md), the [editors](./editors.md), the [compiler](./compiler.md) and [migration from version 1](./migration-v1-to-v2.md).
+ZPLC is the desktop application for writing, building, testing, simulating and reviewing PLC projects. A project is a folder you choose, and the application reads and writes the files in it. This page gives the overview and explains how the application is built; the other pages of this section cover the [workbench](./features.md), [projects and files](./projects.md), [unsaved work and recovery](./unsaved-work.md), [preferences and language](./preferences.md), the [menu, the palette and the shortcuts](./commands.md), the [messages and words](./messages.md) of the interface, [accessibility](./accessibility.md) and [migration from version 1](./migration-v1-to-v2.md). The [editors](./editors.md) and the [compiler](./compiler.md) are under **Write and build**, and how to [run and watch](./run-and-watch.md) a program is under **Simulate, test and debug**.
 
 ## Quick path
 
@@ -58,7 +58,7 @@ Evidence level: host. `packages/zplc-ide/electron/ipcRegistry.test.ts` runs the 
 
 ### Work that does not block the window
 
-Compile, safety check, scenario tests and the candidate review each run in a process of their own, started for the request from a fixed list and stopped when the request ends, so a long compile or run cannot freeze the window. **Cancel scenarios** in the Tests panel asks the worker to stop; a worker that is busy and does not answer is killed after a short grace period, and a deadline kills a worker that never finishes. Killing the worker also ends the native runtime that it started. A cancelled run is shown and recorded as cancelled, and nothing of it is kept as a build.
+Compile, safety check, scenario tests and the candidate review each run in a process of their own, started for the request from a fixed list and stopped when the request ends, so a long compile or run cannot freeze the window. **Cancel** in the Tests activity, or **Cancel scenarios** in the Test results tab, asks the worker to stop; a worker that is busy and does not answer is killed after a short grace period, and a deadline kills a worker that never finishes. Killing the worker also ends the native runtime that it started. A cancelled run is shown and recorded as cancelled, and nothing of it is kept as a build.
 
 Evidence level: host. `packages/zplc-ide/electron/toolWorkerHost.test.ts` runs real child processes: a worker stuck in a busy loop is killed while the caller keeps running, and the real worker compiles a project and cancels a run of scenarios on the native runtime. Journey 35 of `bun run test:journeys` cancels a long run in the real application.
 

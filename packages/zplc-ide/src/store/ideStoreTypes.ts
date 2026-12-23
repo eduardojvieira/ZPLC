@@ -73,6 +73,9 @@ export interface DebugState {
   /** The compiler run that made `debugMap` (compare with `compilerRunId`: a lower one is older than the sources). */
   debugMapRunId?: number | null;
 
+  /** The text each open Ladder file had when `debugMap` was attached, by path: the sources of the program that is loaded. */
+  builtLadder?: ReadonlyMap<string, string>;
+
   /**
    * Active breakpoints indexed by file ID.
    * Value is a Set of line numbers with breakpoints.

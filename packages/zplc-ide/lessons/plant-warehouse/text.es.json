@@ -4,8 +4,8 @@
   "summary": "Maneje un transelevador desde un diagrama: almacene cada caja en la primera celda libre y traiga una caja de vuelta cuando se pulse su pulsador de petición.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Escribir las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.",
-    "Llevar una tabla de celdas ocupadas y las peticiones que esperan, y elegir el trabajo siguiente a partir de ellas."
+    "Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.",
+    "Lleve una tabla de celdas ocupadas y las peticiones que esperan, y elija el trabajo siguiente a partir de ellas."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama stacker-crane-warehouse y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cajas guardadas en las celdas, una caja devuelta al contenedor de salida, un transelevador que nunca se bloquea, ninguna caja caída, y la luz verde encendida al final."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Elija la celda en una acción P1, que corre una vez al entrar al paso: la primera celda con Want y Held en TRUE; Bay y Level pueden fijarse en la misma acción y conservan su valor. Añada la cadena de recuperar e iníciela desde IDLE con una transición de prioridad 2, después de la de almacenar, cuando (Want1 AND Held1) OR (Want2 AND Held2) OR (Want3 AND Held3). Espere el tiempo de paso de 0,3 s y InPos antes de extender la horquilla, y cambie Bay o Level solo en un paso donde la horquilla esté retraída. Dé a cada paso su propia acción que escriba todas las salidas del transelevador, y A_COMMON: ForkLeft y RunIn están en FALSE en todos los pasos de la cadena; Raise está en TRUE de R_RAISE a R_BACK; ForkRight está en TRUE en R_FORK_OUT, R_RAISE, R_LIFTED, R_DOCK_OUT, R_UNLOAD y R_CLEAR; BeltRight está en TRUE en R_UNLOAD y R_CLEAR; todas las demás salidas BOOL del transelevador están en FALSE. La cadena es: R_PICK va a la celda (0,3 s e InPos); R_FORK_OUT extiende la horquilla a la derecha hasta AtRight; R_RAISE la eleva hasta Raised; R_LIFTED espera 0,3 s; R_RETRACT retrae la horquilla hasta Centre; R_TO_DOCK va a Bay 0 y Level 0 (0,3 s e InPos); R_DOCK_OUT extiende la horquilla a la derecha hasta AtRight; R_UNLOAD hace correr BeltRight hasta NOT Loaded; R_CLEAR espera 0,8 s; R_BACK retrae la horquilla hasta Centre; R_FINISH espera 0,5 s y, en una acción P1, borra Held y Want de la celda y suma 1 a Served."
+      "text": "Inicie desde IDLE una cadena de recuperar, después de la transición que almacena, cuando alguna celda está pedida (Want) y ocupada (Held). Elija esa celda una vez, en una acción P1 del primer paso. La cadena es la de almacenar al revés: ir a la celda, sacar la horquilla, subir, retraerla, ir al muelle, sacarla, descargar, retraerla. Cada movimiento termina con un sensor o un tiempo corto. ¿Qué debe borrar el último paso?"
     }
   ],
   "faultCases": [

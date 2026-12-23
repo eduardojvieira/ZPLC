@@ -8,13 +8,29 @@ END_FUNCTION_BLOCK
 
 PROGRAM Motor
 VAR_INPUT
-    Running AT %I0.0 : BOOL; Case1 AT %I0.1 : BOOL; Case2 AT %I0.2 : BOOL; Case3 AT %I0.3 : BOOL; Case4 AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL;
+    Running AT %I0.0 : BOOL;
+    Case1 AT %I0.1 : BOOL;
+    Case2 AT %I0.2 : BOOL;
+    Case3 AT %I0.3 : BOOL;
+    Case4 AT %I0.4 : BOOL;
+    Reset AT %I0.5 : BOOL;
 END_VAR
 VAR_OUTPUT
-    Tripped AT %QX0.0 : BOOL; RecHigh AT %QX0.1 : BOOL; RecOver40 AT %QX0.2 : BOOL; RecRun AT %QX0.3 : BOOL; LiveLow AT %QX0.4 : BOOL;
+    Tripped AT %QX0.0 : BOOL;
+    RecHigh AT %QX0.1 : BOOL;
+    RecOver40 AT %QX0.2 : BOOL;
+    RecRun AT %QX0.3 : BOOL;
+    LiveLow AT %QX0.4 : BOOL;
 END_VAR
-VAR Live : Reading; AtTrip : Reading; Guard : Overload; TripEdge : R_TRIG; END_VAR
-(* Test bench: Running is the run feedback of the motor, and each switch Case1 to Case4 stands for one current reading, in amperes: 12, 35, 8 and 41. With no switch on, the reading is 0. *)
+VAR
+    Live : Reading;
+    AtTrip : Reading;
+    Guard : Overload;
+    TripEdge : R_TRIG;
+END_VAR
+(* Test bench: Running is the run feedback of the motor, and each switch Case1
+   to Case4 stands for one current reading, in amperes: 12, 35, 8 and 41. With
+   no switch on, the reading is 0. *)
 Live.Run := Running;
 Live.Amps := 0;
 IF Case1 THEN Live.Amps := 12;

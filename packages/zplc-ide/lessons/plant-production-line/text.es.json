@@ -4,8 +4,8 @@
   "summary": "Divida una línea en un bloque de función por máquina y envíe piezas alternas a cada una para que ambas máquinas hagan cuatro productos.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Mover el control de una máquina a un bloque de función y usar una instancia para cada máquina.",
-    "Dar a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos."
+    "Mueva el control de una máquina a un bloque de función y use una instancia para cada máquina.",
+    "Dé a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama balanced-production-line y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan un producto hecho por cada máquina y entregado en su contenedor, ningún ciclo iniciado sin una pieza en su lugar, nada caído, y la luz verde encendida al final."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Escriba un bloque de función, por ejemplo Cell, que guarde su propio Step, sus temporizadores Travel y Eject y su cuenta Cycles, para que dos instancias nunca los compartan. Pase a él las instrucciones de la máquina A, desde StartA := FALSE; hasta la línea de FeedA, cambiando StepA, TravelA, EjectA y CyclesA por Step, Travel, Eject y Cycles, y EyeA, ReadyA, DoneA, FeedA y StartA por Seen, Ready, Done, Feed y Start, y bórrelas del programa junto con esas variables. Pase Active, Seen, Ready y Done como entradas y tome Feed, Start y Cycles como salidas. Ponga Start en FALSE al principio para que dure un solo ciclo de escaneo, y llame a cada instancia una vez por ciclo de escaneo. En el programa, declare MachA : Cell y MachB : Cell, llámelas con Active := Active, Seen := EyeA y EyeB, Ready := ReadyA y ReadyB, Done := DoneA y DoneB, copie Feed y Start a FeedA, StartA, FeedB y StartB, y encienda Green cuando ambos Cycles sean al menos 4."
+      "text": "Pase las instrucciones de la máquina A a un bloque de función, con las variables que solo ellas usan: el paso, los dos temporizadores y la cuenta de ciclos. Lo que el bloque lee de la máquina se convierte en una entrada, y lo que ordena, en una salida. Declare una instancia por máquina y llame a las dos en cada ciclo de escaneo, cada una con sus propias señales. ¿Qué necesita saber Green de cada bloque?"
     }
   ],
   "faultCases": [

@@ -64,7 +64,7 @@ Every record also states its evidence level:
 | 2      | No device could be used: no port was chosen, the port would not open, or a program would not compile. |
 | 77     | Skipped: the firmware image has no HIL trace. This is not a pass.                                     |
 
-A tool started without an interactive terminal exits with status 2 and says why, before it opens a port. Scripts that only look at a board and judge nothing (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) are listed with their reason in `tools/hil/non-gating.json`.
+A tool started without an interactive terminal exits with status 2 and says why, before it opens a port. Scripts that only look at a board and judge nothing (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) are listed with their reason in `tools/hil/non-gating.json`, and so is `plant_io_bench.py`, whose record another script judges.
 
 ## The chain
 

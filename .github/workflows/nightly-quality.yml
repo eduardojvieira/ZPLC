@@ -230,7 +230,7 @@ jobs:
   desktop-ide-tests:
     name: IDE tests (${{ matrix.platform.name }}, shard ${{ matrix.shard }})
     runs-on: ${{ matrix.platform.runner }}
-    timeout-minutes: 120 # Linux shards measure up to 27.4 min on 4 cores; not measured on macOS and Windows, hence the margin
+    timeout-minutes: 120 # in run 51137780560 the longest job took 37 min on macOS and 32 min on Windows
     strategy:
       fail-fast: false
       matrix:

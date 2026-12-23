@@ -51,7 +51,7 @@ An AI assistant or an MCP client may inspect, plan, edit, compile, test and debu
 
 ## Spanish pages
 
-The Spanish pages are written from the English text, in neutral Spanish with impersonal or "usted" forms (decision D-10). The Spanish pages were reviewed against the English text. The generated reference pages quote English source text by design: the C headers, the Kconfig help and the notes of a board are not translated.
+The Spanish pages are written from the English text, in neutral Spanish with impersonal or "usted" forms (decision D-10). The Spanish pages were reviewed against the English text. The generated reference pages quote English source text by design: the C headers and the Kconfig help are not translated, and neither are the texts of a board, except those of the two learner boards.
 
 ## Using the rules
 

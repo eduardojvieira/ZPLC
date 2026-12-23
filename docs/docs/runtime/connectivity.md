@@ -22,15 +22,21 @@ Every protocol was exercised on the host and on `native_sim`, against servers an
 
 ## What a board needs
 
-Protocol use depends on the interfaces of the board, and the manifest sorts boards into classes:
+Two things decide which protocols you can use on a board: its interfaces, and what its firmware image includes. The table is read from the configuration and the devicetree of each build in `firmware/app/boards/`. It says what is compiled in, and no exchange was run on any of them.
 
-| Class          | Interface                          | Protocols the firmware is built for | Boards of the manifest                                         |
-| -------------- | ---------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
-| Serial-focused | A UART, optionally an RS-485 stage | Modbus RTU                          | Raspberry Pi Pico, Waveshare RP2040-Zero, Arduino GIGA R1 (M7) |
-| Network, Wi-Fi | A wireless interface               | Modbus TCP, MQTT                    | ESP32-S3-DevKitC-1, Arduino Opta WiFi (M7)                     |
-| Network, wired | An Ethernet interface              | Modbus TCP, MQTT                    | STM32 Nucleo-H743ZI, STM32F746G Discovery                      |
+| Board                  | Modbus RTU               | Modbus TCP   | MQTT and cloud        | Network interface of the image |
+| ---------------------- | ------------------------ | ------------ | --------------------- | ------------------------------ |
+| Raspberry Pi Pico      | Included, on GP4 and GP5 | Not included | Not included          | None                           |
+| STM32F746G Discovery   | Included                 | Included     | Not included          | Ethernet                       |
+| ESP32-S3-DevKitC-1     | Not included             | Included     | Included              | Wi-Fi                          |
+| STM32 Nucleo-H743ZI    | Not included             | Included     | Included, with no TLS | Ethernet                       |
+| Arduino Opta WiFi (M7) | Not included             | Not included | Included, with no TLS | Ethernet                       |
+| Waveshare RP2040-Zero  | Not included             | Not included | Not included          | None                           |
+| Arduino GIGA R1 (M7)   | Not included             | Not included | Not included          | None                           |
 
-ZPLC shows the Wi-Fi or Ethernet settings only for a board that has the hardware. The class of each board is in [Boards](../reference/boards.md).
+ZPLC shows the Modbus and MQTT settings for every board, also for one whose image does not include them, so check the table before you set them.
+
+Modbus RTU needs a port that the devicetree of the board marks as `zephyr,modbus-serial`; to add one to another board, build the firmware with your own overlay ([Port ZPLC to a new board](../guides/port-to-a-board.md)). The image of the Arduino Opta has no Wi-Fi driver, although [Boards](../reference/boards.md) lists the board as Wi-Fi and ZPLC shows it the Wi-Fi settings: use its Ethernet port. A block of a protocol that the image does not include answers an error in its `STATUS` ([Status codes](./communication-function-blocks.md#status-codes)).
 
 ## Configure it
 
@@ -38,9 +44,9 @@ Connectivity lives in the `communication` section of the project's `zplc.json`. 
 
 1. Configure Modbus RTU and TCP (baud rate, parity, port, unit identifier).
 2. Set the MQTT broker, profile, security level and certificates.
-3. Bind PLC variables to Modbus registers and coils or to MQTT metrics with **Communication Tags**.
+3. Bind PLC variables to Modbus registers and coils or to MQTT metrics with **Communication tags**.
 
-The runtime moves the data while your logic runs. Provisioning a board with these settings is a human action: ZPLC sends them over the serial link, and you can do the same with `zplc config` ([Use the device shell](../operations/shell.md)).
+The runtime moves the data while your logic runs. You put the settings on the board yourself: a deploy carries the program and the addresses of its variables, and not the settings of `communication` or `network` in `zplc.json`. Connect the board and type the `zplc config set` commands in [its shell](../operations/shell.md), from a serial terminal or from the **Terminal** tab of ZPLC. The [Modbus](../guides/modbus.md) and [MQTT](../guides/mqtt-sparkplug.md) guides list them.
 
 ### Modbus areas and addresses
 
@@ -76,7 +82,7 @@ The security setting only means something on a TLS transport. With plain TCP or 
 
 ### TLS and the random number generator
 
-TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). The Nucleo-H743ZI and Arduino Opta images used to set that option. They now use the STM32 hardware random generator for the network stack, and **TLS is off in them** until the generator has a record on the board. MQTT on those two boards runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
+TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). The STM32F746G Discovery image sets that option, and has neither TLS nor MQTT. The Nucleo-H743ZI and Arduino Opta images used to set it. They now use the STM32 hardware random generator for the network stack, and **TLS is off in them** until the generator has a record on the board. MQTT on those two boards runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
 
 ## Credentials
 
@@ -103,7 +109,7 @@ Two checks hold this. The object files of the handlers of every board image are 
 
 `zplc config save` writes every setting that `zplc config get` reports, and the Modbus mapping overrides, into the same non-volatile store as the program, one entry per setting. It reports an error when an entry could not be written, and a reboot reads the entries back over the defaults. A firmware test sets each setting through the shell, saves, restarts the configuration the way a reboot does, and compares each one. Two limits remain:
 
-- A board whose store cannot be mounted cannot save settings. The Nucleo-H743ZI keeps its storage in one 128 KB sector that the store cannot use, so `config save` there reports an error and no longer says `OK`.
+- A board whose store cannot be mounted cannot save settings, and `config save` there reports an error. Every shipped board has a partition for the store: NVS on six of them, and ZMS on three 128 KB sectors of the Nucleo-H743ZI. No board has been measured ([Which store takes which partition](./persistence.md#which-store-takes-which-partition)).
 - The save writes the entries one after the other. A power loss in the middle leaves some settings new and some old, each valid by itself.
 
 ## What has been exercised

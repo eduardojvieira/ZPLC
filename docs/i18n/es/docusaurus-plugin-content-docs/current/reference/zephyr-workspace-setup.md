@@ -46,11 +46,16 @@ flowchart TD
 
 ## Compile una placa
 
-La página de placas lista el comando exacto de cada perfil. Para la Raspberry Pi Pico es:
+La página de placas lista el destino de cada perfil. Cargue el entorno desde la raíz de su copia del repositorio y compile desde la raíz del espacio de trabajo, donde esa copia es la carpeta `zplc`. Para la Raspberry Pi Pico:
 
 ```bash
-west build -b rpi_pico/rp2040 firmware/app --pristine
+. tools/firmware-test/env.sh
+cd "$ZPLC_FW_WS"
+west blobs fetch hal_espressif   # una vez, para el ESP32-S3
+west build -b rpi_pico/rp2040 zplc/firmware/app --pristine
 ```
+
+La imagen queda entonces en `build/zephyr/` del espacio de trabajo.
 
 [Compile el firmware desde el código fuente](../guides/build-firmware.md) muestra el script del repositorio que compila una placa y comprueba su presupuesto en un solo paso.
 

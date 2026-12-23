@@ -48,7 +48,7 @@ Cuando dos líneas piden el mismo recurso al mismo tiempo, accionar cada actuado
 - **Una regla de prioridad clara.** Cuando no hay concesión activa y la zona compartida está libre, un `IF ... ELSIF` decide quién pasa primero. Como `IF` se evalúa antes que `ELSIF`, la primera rama gana siempre que ambas peticiones sean TRUE en el mismo ciclo de escaneo.
 - **Un enclavamiento en las salidas.** Las salidas se escriben de modo que las dos acciones opuestas nunca puedan habilitarse a la vez. Incluso si un error intentara activar ambas concesiones, la expresión de salida impide abrir ambos lados juntos.
 
-Por último, una concesión debe terminar solo cuando la pieza autorizada haya terminado de usar la zona compartida — nunca en el instante en que se despeja el sensor de espera, porque en ese momento la pieza todavía está cruzando la unión.
+Por último, una concesión debe terminar solo cuando la pieza autorizada haya terminado de usar la zona compartida — nunca en el instante en que se despeja el sensor de espera, porque en ese momento la pieza todavía está cruzando la unión. `F_TRIG`, que usted vio en la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina una señal, así que le dice cuándo algo se ha ido.
 
 ## Ejemplo resuelto
 

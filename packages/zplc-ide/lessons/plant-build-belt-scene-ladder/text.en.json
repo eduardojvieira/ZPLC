@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save the scene, the plant map and the program, then press {{ui:learn.check}}: The starter scene is an empty floor, so there is nothing to run; place Belt1, Emitter1, EyeFar and StartButton, bind their four signals in the plant map, and write the program that starts the belt and stops it when EyeFar sees the box.",
+      "body": "Correct this starter omission, save the scene, the plant map and the program, then press {{ui:learn.check}}: The starter scene is an empty floor, so there is nothing to run. Place Belt1, Emitter1, EyeFar and StartButton, bind their four signals in the plant map, and write the program that starts the belt and stops it when EyeFar sees the box.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named build-belt-scene and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt stopped at the end, and no box dropped."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a belt, an emitter, a diffuse optical sensor and a push button, and name them Belt1, Emitter1, EyeFar and StartButton. Put Belt1 at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 with rotation 270 and StartButton beside the belt, at X -1, Z -0.75. The settings of the parts may stay at their defaults (the finished scene of the lesson uses a belt length of 2.4 m, a belt speed of 0.5 m/s and a sensor range of 1 m). Bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit, then press {{ui:plantEditor.done}} and {{ui:plant.panel.saveToProject}}. In the program, keep the rung from Start to the coil Emit and draw a new rung for the belt: a normally closed contact on EyeFar, then a contact on Start with a contact on Run in parallel with it so the belt holds itself on, ending in the coil Run; the EyeFar contact breaks the rung when the box arrives."
+      "text": "Put Belt1 at X 0, Z 0, and the emitter over its near end, at X -1. The sensor stands beside the belt, at X 0.75, Z -0.5: which rotation turns its beam toward the belt? The default settings are enough. Bind the four signals as the objective lists them, then save the scene and the map. In the program, which contact keeps the belt running after the button is released, and which one must break the rung?"
     }
   ],
-  "faultCases": [
-    "The starter scene is an empty floor, so there is nothing to run; place Belt1, Emitter1, EyeFar and StartButton, bind their four signals in the plant map, and write the program that starts the belt and stops it when EyeFar sees the box."
-  ]
+  "faultCases": ["The starter scene is an empty floor, so there is nothing to run."]
 }

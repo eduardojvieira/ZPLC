@@ -17,7 +17,7 @@ Al pie del inicio de Aprender, la franja **Ruta de hardware** tiene un grupo **S
 
 ## Qué muestra una lección para su placa
 
-En el panel de la lección, **En su placa** muestra, para la placa que eligió:
+En la guía de la lección, **En su placa** muestra, para la placa que eligió:
 
 - el cableado de la lección como diagrama, y el mismo cableado como lista numerada;
 - el mapa de pines de la lección: cada pieza, su canal, el pin y dónde está el pin;
@@ -71,8 +71,8 @@ En simulación, el escenario cambia las entradas en tiempos exactos. En una plac
 
 ### Lo que una comprobación en la placa no puede distinguir
 
-- Una comprobación registrada por sondeo tiene 130 ms de margen hacia cada lado, y todas las lecciones de hardware comprueban sus salidas en tiempos separados por uno o dos ciclos, 10 o 20 ms. Esa comprobación no puede distinguir esas aserciones, así que es más débil que la comprobación en simulación. Con la traza del dispositivo el margen es de 20 ms y la comprobación ve cada ciclo.
-- Después de que usted pulsa o suelta un botón, el escenario traslada sus tiempos a su acción. Una aserción posterior que depende del propio temporizador del programa, y no de su acción, se cumple solo si usted actuó cerca del tiempo que nombra el escenario. `verify-my-board` comprueba el parpadeo 100 ms y 230 ms después de que usted suelta su botón, así que su comprobación solo aprueba cuando usted suelta el botón unos 1,35 s después de **Ejecutar**, con la tolerancia hacia uno u otro lado.
+- Una comprobación registrada por sondeo tiene 130 ms de margen hacia cada lado, y todas las lecciones de hardware menos una comprueban sus salidas en tiempos separados por uno o dos ciclos, 10 o 20 ms. Esa comprobación no puede distinguir esas aserciones, así que es más débil que la comprobación en simulación. Con la traza del dispositivo el margen es de 20 ms y la comprobación ve cada ciclo.
+- Después de que usted pulsa o suelta un botón, el escenario traslada sus tiempos a su acción. Una aserción posterior que depende del propio temporizador del programa, y no de su acción, se cumple solo si usted actuó cerca del tiempo que nombra el escenario. `verify-my-board` lo evita: pide que el LED siga encendido durante un segundo desde que usted pulsa su botón, y que se apague y vuelva a parpadear más o menos en el segundo siguiente a que lo suelte, así que usted elige los dos momentos. Mantenga pulsado el botón mientras cuenta hasta dos.
 - Las aserciones no se aflojan para la placa, y la comprobación en simulación sigue siendo la aprobación del curso.
 
 ## Una ejecución en la placa se identifica aparte

@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/TwoHandLd.ld.json three rungs are drawn: PressEnable, GuardLamp and OneHandWarning. The PressEnable rung checks the two hands but not the guard, so the press is enabled with the guard open. Make the press enabled only with both hands on the buttons and the guard closed.",
+      "body": "In src/TwoHandLd.ld.json three rungs are drawn: PressEnable, GuardLamp and OneHandWarning. Today the press can be enabled when it must not be. Make the press enabled only with both hands on the buttons and the guard closed.",
       "checkpoint": "You can name the three conditions that must all be TRUE for PressEnable, and say whether they combine as AND or as OR."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program enables the press without looking at the guard: PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE. Change it so that PressEnable is ON only while LeftHand, RightHand and GuardClosed are all TRUE: ON at {{t:20}} ms, OFF at {{t:30}} ms. Leave the GuardLamp and OneHandWarning rungs as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE. Change it so that PressEnable is ON only while LeftHand, RightHand and GuardClosed are all TRUE: ON at {{t:20}} ms, OFF at {{t:30}} ms. Leave the GuardLamp and OneHandWarning rungs as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named TwoHandLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the press, the guard lamp and the one-hand warning for six combinations of the hands and the guard."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a normally open contact in the first rung, to the right of RightHand, and name it GuardClosed. Leave the GuardLamp and OneHandWarning rungs as they are."
+      "text": "Each contact in series is one more condition that must hold. The GuardLamp rung also reads the guard, with a contact that conducts while the guard is open. Which kind of contact does the press need, and where must it stand so that both hands and the guard are all required?"
     }
   ],
-  "faultCases": [
-    "The starting program enables the press without looking at the guard: PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE."
-  ]
+  "faultCases": ["PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE."]
 }

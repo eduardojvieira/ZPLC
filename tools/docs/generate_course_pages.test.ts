@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex';
+import { lessonNeedsComm } from '../../packages/zplc-ide/src/learn/commLimit';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course';
+import { alternativePairs } from '../../packages/zplc-ide/src/learn/lessonSiblings';
 import { faceplateEn, faceplateEs } from '../../packages/zplc-ide/src/i18n/catalog/faceplate';
 import { PAGES, outputs } from './generate_course_pages';
 import { LANGS, LANG_DIR, ROOT } from './reference-lib';
@@ -51,6 +53,35 @@ describe('LRN-035 course pages: a page for every module and lesson, generated fr
       expect([lesson.id, page(lesson.id).body('en')]).toEqual([lesson.id, expect.stringContaining(en)]);
       expect([lesson.id, page(lesson.id).body('es')]).toEqual([lesson.id, expect.stringContaining(es)]);
     }
+  });
+
+  it('says why a lesson is not in the simulation and what to do instead, as it says it for a board', () => {
+    const only = LESSON_INDEX.lessons.filter((lesson) => lesson.unsupported.simulation);
+    expect(only.map((lesson) => lesson.id)).toContain('verify-my-board');
+    for (const lesson of only)
+      for (const lang of LANGS) {
+        const body = PAGES.find((entry) => entry.path === `learn/lessons/${lesson.id}.md`)!.body(lang);
+        expect(body).toContain(lesson.unsupported.simulation!.reason[lang]);
+        expect(body).toContain(lesson.unsupported.simulation!.instead[lang]);
+      }
+  });
+
+  it('says on the page of a Modbus or MQTT lesson, and on no other, that Windows cannot check it', () => {
+    const limit = { en: 'install.md#known-limit-on-windows', es: 'install.md#límite-conocido-en-windows' };
+    for (const lesson of LESSON_INDEX.lessons) {
+      const page = PAGES.find((entry) => entry.path === `learn/lessons/${lesson.id}.md`)!;
+      const said = LANGS.map((lang) => page.body(lang).includes(limit[lang]));
+      expect([lesson.id, ...said]).toEqual([lesson.id, lessonNeedsComm(lesson.id), lessonNeedsComm(lesson.id)]);
+    }
+    expect(LESSON_INDEX.lessons.some((lesson) => lessonNeedsComm(lesson.id))).toBe(true);
+  });
+
+  it('says on the module index how many lessons the course has, because a lesson in two languages is listed twice', () => {
+    const pairs = alternativePairs(LESSON_INDEX).length;
+    const lessons = LESSON_INDEX.lessons.length - pairs;
+    const page = PAGES.find((entry) => entry.path === 'learn/modules/index.md')!;
+    expect(page.body('en')).toContain(`The course has ${lessons} lessons, and ${pairs} of them come in two languages`);
+    expect(page.body('es')).toContain(`El curso tiene ${lessons} lecciones, y ${pairs} de ellas vienen en dos lenguajes`);
   });
 
   it('writes the Spanish page from the Spanish text of the package, not the English one', () => {
@@ -110,6 +141,7 @@ describe('LRN-035 course pages: a page for every module and lesson, generated fr
 
   it('CRS-011 the plants page lists scenes and their lessons', () => {
     const body = PAGES.find((entry) => entry.path === 'learn/plants.md')!.body('en');
+    expect(body).toContain('This page says which lesson uses each simulated machine');
     expect(body).toContain('## Scenes');
     for (const lesson of LESSON_INDEX.lessons.filter((entry) => entry.scene)) expect(body).toContain(`(./lessons/${lesson.id}.md)`);
     expect(body).toContain('[Belt to sensor](../plant/scenes/belt-to-sensor.md)');

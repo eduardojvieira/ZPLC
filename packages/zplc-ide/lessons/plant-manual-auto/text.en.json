@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named plant-manual-auto and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, the cycle finished in automatic without a dropped part, and the lights and the grip off at the end."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare Auto : BOOL, ModeEdge : R_TRIG and Begin : BOOL in VAR. Before the statements of the cycle, call ModeEdge(CLK := ModeBtn) and, when ModeEdge.Q is TRUE, write Auto := NOT Auto, so that holding the button flips the mode once and the machine powers up in manual. Whenever Auto is FALSE, clear the cycle: Active := FALSE, Step := 0, Cycles := 0, FreeBase := FALSE, LidsFed := 0 and BasesFed := 0. Write Begin := Start AND Auto and use Begin everywhere the starter uses Start (the IF that sets Active, Go(CLK := Begin) and IF Step = 0 AND Begin). Add the jog to each pad output with OR, keeping the cycle's own term: XPlus gets OR (NOT Auto AND JogXPlus AND NOT JogXMinus AND NOT XAtMax), XMinus gets OR (NOT Auto AND JogXMinus AND NOT JogXPlus AND NOT XAtMin), YPlus gets OR (NOT Auto AND JogYPlus AND NOT JogYMinus AND NOT YAtMax) and YMinus gets OR (NOT Auto AND JogYMinus AND NOT JogYPlus AND NOT YAtMin)."
+      "text": "An R_TRIG on ModeBtn gives one TRUE per press: use it to turn Auto into its opposite. Start counts only in automatic; put that condition in one variable and use it wherever the starting program uses Start. In manual, put the cycle back to its beginning on every scan. Each output of the pad then has two reasons to be ON: the cycle in automatic, or its button in manual. What must stop a jog?"
     }
   ],
   "faultCases": [

@@ -49,7 +49,8 @@ y `tests/blinky-st.scenario.json`, la prueba de escenario.
 
 ## 3. Lea el programa
 
-Abra `src/main.st` desde la lista **Archivos** de la vista **Proyecto**. Se abre en el editor.
+El programa ya está abierto en el editor. Si lo cerró, ábralo desde la vista **Proyecto**: elija **Archivos**, luego `src`
+y `main.st`.
 
 ![El programa Blinky abierto en el editor de ZPLC](/img/tutorials/blink-2-program-es.png)
 
@@ -85,8 +86,8 @@ virtual del simulador: después de 75 ciclos de 10 ms, 750 ms, `LED_Output` es T
 ## 4. Compílelo
 
 1. Abra el menú **Compilación** de la barra de herramientas y elija **Compilar** (Ctrl+B, o Cmd+B en macOS).
-2. Mire la pestaña **Salida** del panel inferior. Dice `Espacio de trabajo guardado compilado de forma local`, con el tamaño
-   del programa, y una notificación dice **Compilación correcta**. La pestaña **Problemas** no enumera nada.
+2. Mire la pestaña **Salida** del panel inferior. Dice `Proyecto compilado: 302 bytes`, con el tamaño del código y la
+   cantidad de tareas, y una notificación dice **Compilación correcta**. La pestaña **Problemas** no enumera nada.
 
 ![La pestaña Salida después de la compilación, con el tamaño del programa y la notificación Compilación correcta](/img/tutorials/blink-3-built-es.png)
 
@@ -98,21 +99,22 @@ Si la compilación falla, **Problemas** enumera cada error con su línea y su co
 2. Pulse **Ejecutar** (F5). ZPLC guarda el proyecto, lo compila si la compilación está desactualizada, inicia el simulador
    que viene con la aplicación y ejecuta el programa. Una simulación no necesita **Conectar**.
 
-La línea de estado muestra **En ejecución** y el contador de ciclos sube. El simulador es el runtime de ZPLC construido para su
+La línea de estado muestra **En ejecución** y el intervalo del ciclo, 10 ms; su botón **Detalles** muestra la cantidad de ciclos. El simulador es el runtime de ZPLC construido para su
 computadora. Ejecuta su programa con un temporizador, y no modela el lado eléctrico de una placa ni sus tiempos reales.
 
-![La barra de herramientas y la línea de estado con el simulador conectado y el programa en marcha](/img/tutorials/blink-running-es.png)
+![La barra de herramientas y la línea de estado con el programa en marcha en el simulador](/img/tutorials/blink-running-es.png)
 
 ## 6. Observe cómo cambia la salida
 
-1. Abra la pestaña **Observación**. Si la tabla no tiene ninguna fila, pulse **+** y escriba `LED_Output`.
+1. Abra la pestaña **Observación**. Empieza con **E/S en vivo**, las entradas y salidas del programa en ejecución, y la
+   tabla de observación está debajo. Pulse **+** en la tabla, escriba `LED_Output` y pulse **Agregar**.
 2. Mire la columna **Valor**. Cambia entre `TRUE` y `FALSE` aproximadamente cada medio segundo.
 
 ![La pestaña Observación con LED_Output en TRUE mientras el programa se ejecuta](/img/tutorials/blink-4-output-true-es.png)
 
 ![La misma tabla medio segundo después, con LED_Output en FALSE](/img/tutorials/blink-5-output-false-es.png)
 
-Si la tabla queda cortada, arrastre hacia arriba el divisor que está sobre el panel inferior. Pulse **Detener** (Shift+F5)
+Si la tabla queda cortada, arrastre hacia arriba el divisor que está sobre el panel inferior. Pulse **Detener** (Mayús+F5)
 cuando la haya visto cambiar.
 
 ## 7. Ejecute la prueba de escenario
@@ -122,7 +124,7 @@ Este no fija ninguna entrada: comprueba que la salida esté apagada durante los 
 apagada otra vez, y así durante 2,1 segundos de tiempo simulado. El [formato del archivo de escenario](../reference/scenario-file.md)
 enumera cada campo.
 
-1. Abra la pestaña **Resultados de las pruebas**. ZPLC vincula por sí mismo el `zplc.json` del proyecto abierto.
+1. Abra la pestaña **Resultados de las pruebas**. La ejecución toma el proyecto abierto: no hay que elegir ningún archivo.
 2. Pulse **Ejecutar pruebas**.
 
 La pestaña dice **1 de 1 pruebas pasaron**, con la insignia **Resultado en simulación** al lado. Si una prueba falla, la
@@ -168,8 +170,9 @@ LED_Output := LedState;
 END_PROGRAM
 ```
 
-Ejecute el escenario de nuevo. Ahora falla, con **Fallaron una o más aserciones de escenarios.**, porque el escenario todavía
-espera que la salida esté apagada a los 250 ms. Para eso sirve un escenario: dice qué debe hacer el programa y avisa cuando
+Ejecute el escenario de nuevo. La pestaña dice ahora **0 de 1 pruebas pasaron**, y **Pruebas que fallaron** empieza con la
+comprobación a los 250 ms: `Blinky.LED_Output: se esperaba falso, se observó verdadero`. El escenario todavía espera que la
+salida esté apagada en ese instante. Para eso sirve un escenario: dice qué debe hacer el programa y avisa cuando
 un cambio lo rompe. Devuelva los tiempos a `T#500ms`, o edite el escenario, y vuelve a pasar.
 
 ## Qué demuestra esto y qué no
@@ -185,8 +188,8 @@ Un resultado aprobado aquí es un resultado de host con el reloj virtual del sim
 
 ## Siguientes pasos
 
-- [Su primera placa](./first-board.md): el mismo programa en una Raspberry Pi Pico o una ESP32-S3.
+- [Su primera placa](./first-board.md): un programa que hace parpadear un LED en una Raspberry Pi Pico o una ESP32-S3.
 - [Escribir y ejecutar pruebas de escenario](../guides/scenario-tests.md): escriba un escenario propio.
-- [La aplicación ZPLC](../ide/index.md): los editores, la tabla Observación, los forzados y los puntos de parada.
+- [La aplicación ZPLC](../ide/index.md): los editores, la tabla Observación, los forzados y los puntos de interrupción.
 - [Aprender](../learn/index.md): lecciones que califican su programa contra un escenario.
 - [Seguridad y limitaciones](../safety-and-limitations.md): antes de confiar en ZPLC para algo real.

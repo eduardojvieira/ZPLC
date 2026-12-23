@@ -46,11 +46,16 @@ flowchart TD
 
 ## Build a board
 
-The board page lists the exact build command of every profile. For the Raspberry Pi Pico it is:
+The board page lists the target of every profile. Load the environment from the root of your checkout, then build from the root of the workspace, where the checkout is the folder `zplc`. For the Raspberry Pi Pico:
 
 ```bash
-west build -b rpi_pico/rp2040 firmware/app --pristine
+. tools/firmware-test/env.sh
+cd "$ZPLC_FW_WS"
+west blobs fetch hal_espressif   # once, for the ESP32-S3
+west build -b rpi_pico/rp2040 zplc/firmware/app --pristine
 ```
+
+The image is then in `build/zephyr/` of the workspace.
 
 [Build the firmware from source](../guides/build-firmware.md) shows the repository script that builds a board and checks its budget in one step.
 

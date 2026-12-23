@@ -139,8 +139,10 @@ describe('linking the open project to its workspace without choosing a file (IDE
     const first = linkProjectWorkspace();
     useIDEStore.setState({ projectSession: 4 });
     const second = linkProjectWorkspace();
-    answers.forEach((answer, index) => answer({ workspaceId: `workspace-${index + 1}` }));
+    // the main process registers one folder at a time: the second is asked for when the first is answered
+    answers[0]!({ workspaceId: 'workspace-1' });
     expect(await first).toBeNull();
+    answers[1]!({ workspaceId: 'workspace-2' });
     expect(await second).toEqual({ workspaceId: 'workspace-2', projectSession: 4 });
     expect(requests).toHaveLength(2);
   });

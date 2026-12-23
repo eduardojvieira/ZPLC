@@ -35,21 +35,21 @@ Calcular posiciones de destino a partir de un número de lugar y un número de c
 
 | Señal | Dirección | Tipo | Punto |
 | --- | --- | --- | --- |
-| `Gantry1.xSet` | command | INT | `Palletizing.XCmd` |
-| `Gantry1.ySet` | command | INT | `Palletizing.YCmd` |
-| `Gantry1.zSet` | command | INT | `Palletizing.ZCmd` |
+| `Gantry1.xSet` | orden | INT | `Palletizing.XCmd` |
+| `Gantry1.ySet` | orden | INT | `Palletizing.YCmd` |
+| `Gantry1.zSet` | orden | INT | `Palletizing.ZCmd` |
 | `Gantry1.xPos` | sensor | INT | `Palletizing.XPos` |
 | `Gantry1.yPos` | sensor | INT | `Palletizing.YPos` |
 | `Gantry1.zPos` | sensor | INT | `Palletizing.ZPos` |
-| `Gantry1.grip` | command | BOOL | `Palletizing.Grip` |
+| `Gantry1.grip` | orden | BOOL | `Palletizing.Grip` |
 | `Gantry1.gripped` | sensor | BOOL | `Palletizing.Gripped` |
 | `StartButton.pressed` | sensor | BOOL | `Palletizing.Start` |
 | `EyePick.detect` | sensor | BOOL | `Palletizing.EyePick` |
-| `Belt1.run` | command | BOOL | `Palletizing.RunBelt` |
-| `Emitter1.emit` | command | BOOL | `Palletizing.Emit` |
-| `Blade1.extend` | command | BOOL | `Palletizing.Hold` |
-| `StackLight1.green` | command | BOOL | `Palletizing.Green` |
-| `StackLight1.amber` | command | BOOL | `Palletizing.Amber` |
+| `Belt1.run` | orden | BOOL | `Palletizing.RunBelt` |
+| `Emitter1.emit` | orden | BOOL | `Palletizing.Emit` |
+| `Blade1.extend` | orden | BOOL | `Palletizing.Hold` |
+| `StackLight1.green` | orden | BOOL | `Palletizing.Green` |
+| `StackLight1.amber` | orden | BOOL | `Palletizing.Amber` |
 
 ## El escenario
 

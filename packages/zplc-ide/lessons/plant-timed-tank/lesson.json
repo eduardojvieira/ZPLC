@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-timed-tank",
-  "version": 9,
+  "version": 10,
   "order": 131,
   "module": 13,
   "level": "advanced",
@@ -11,8 +11,8 @@
   "unsupported": {
     "hardware": {
       "reason": {
-        "en": "The tank, its valves and the emergency stop of this timed cycle are simulated, and the hardware track of the plant lessons opens in a later release, once plant I/O mode has been measured on a learner board.",
-        "es": "El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el modo de E/S de planta se haya medido en una placa del estudiante."
+        "en": "The tank, its valves and the emergency stop of this timed cycle are simulated, and a learner board has none of them.",
+        "es": "El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank, its valves and the emergency stop are part of the scenario.",

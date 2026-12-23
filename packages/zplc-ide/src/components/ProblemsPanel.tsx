@@ -1,7 +1,7 @@
 /**
  * @file ProblemsPanel.tsx
- * @brief The Problems tab of the results panel (IDE-020): the live diagnostics of the open file, then the latest build's,
- * errors first. Activating one opens its exact location through `onActivate`.
+ * @brief The Problems tab of the results panel (IDE-020): the latest build's diagnostics, errors first, then the plant's and the
+ * live ones of the open file. Activating one of the build opens its exact location through `onActivate`.
  */
 
 import { XCircle, AlertCircle, Info } from 'lucide-react';
@@ -51,62 +51,6 @@ export function ProblemsPanel({
   return (
     <div className="p-2 space-y-1">
       <div className="pb-1 text-xs tabular-nums text-[var(--color-surface-300)] border-b border-[var(--color-surface-700)]">{summary}</div>
-      {live.length > 0 && (
-        <section
-          aria-label={t('console.liveStructuredTextDiagnostics')}
-          className="space-y-1 pb-2 border-b border-[var(--color-surface-700)]"
-        >
-          <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('console.liveStDiagnosticsNot')}</div>
-          {live.map((msg, idx) => (
-            <div key={`${msg.code}-${idx}`} className="flex items-start gap-2 rounded px-2 py-1">
-              {msg.type === 'error' ? (
-                <XCircle size={14} className="text-[var(--color-accent-red)] mt-0.5 flex-shrink-0" />
-              ) : (
-                <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
-              )}
-              <div className="flex-1">
-                <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
-                <span className="text-[var(--color-surface-100)]">{msg.message}</span>
-                {(msg.file ?? activeFilePath) && (
-                  <span className="ml-2 text-[var(--color-surface-400)] text-xs">
-                    {msg.file ?? activeFilePath}
-                    {msg.line !== undefined && `:${msg.line}`}
-                    {msg.column !== undefined && `:${msg.column}`}
-                  </span>
-                )}
-                {msg.errorCode && (
-                  <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
-                    {msg.errorCode}
-                  </span>
-                )}
-                <AskAssistantButton
-                  className="ml-2 underline underline-offset-2"
-                  label={t('assistant.explainProblem')}
-                  intent={() => diagnosticIntent({ ...msg, file: msg.file ?? activeFilePath })}
-                />
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-      {plant.length > 0 && (
-        <section aria-label={t('panel.problems.plant')} className="space-y-1 pb-2 border-b border-[var(--color-surface-700)]">
-          <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('panel.problems.plant')}</div>
-          {plant.map((entry, idx) => (
-            <Button
-              key={idx}
-              variant="ghost"
-              size="sm"
-              onClick={() => activatePlantProblem(entry)}
-              className="h-auto w-full min-w-0 items-start justify-start whitespace-normal py-1 text-left"
-            >
-              <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
-              <span className="text-[var(--color-surface-100)]">{entry.message}</span>
-              <span className="ml-2 text-[var(--color-surface-400)] text-xs">{t('panel.problems.plant')}</span>
-            </Button>
-          ))}
-        </section>
-      )}
       <section aria-label={t('console.latestBuildDiagnostics')} className="space-y-1">
         <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('console.latestBuildDiagnostics')}</div>
         {earlierBuild && (
@@ -175,6 +119,64 @@ export function ProblemsPanel({
               );
             })}
       </section>
+      {/* The plant and the live check report on their own, at any moment: they come after the build's rows, so that a row a person is
+          about to click does not move away under the pointer. */}
+      {plant.length > 0 && (
+        <section aria-label={t('panel.problems.plant')} className="space-y-1 pt-2 border-t border-[var(--color-surface-700)]">
+          <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('panel.problems.plant')}</div>
+          {plant.map((entry, idx) => (
+            <Button
+              key={idx}
+              variant="ghost"
+              size="sm"
+              onClick={() => activatePlantProblem(entry)}
+              className="h-auto w-full min-w-0 items-start justify-start whitespace-normal py-1 text-left"
+            >
+              <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
+              <span className="text-[var(--color-surface-100)]">{entry.message}</span>
+              <span className="ml-2 text-[var(--color-surface-400)] text-xs">{t('panel.problems.plant')}</span>
+            </Button>
+          ))}
+        </section>
+      )}
+      {live.length > 0 && (
+        <section
+          aria-label={t('console.liveStructuredTextDiagnostics')}
+          className="space-y-1 pt-2 border-t border-[var(--color-surface-700)]"
+        >
+          <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('console.liveStDiagnosticsNot')}</div>
+          {live.map((msg, idx) => (
+            <div key={`${msg.code}-${idx}`} className="flex items-start gap-2 rounded px-2 py-1">
+              {msg.type === 'error' ? (
+                <XCircle size={14} className="text-[var(--color-accent-red)] mt-0.5 flex-shrink-0" />
+              ) : (
+                <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
+              )}
+              <div className="flex-1">
+                <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
+                <span className="text-[var(--color-surface-100)]">{msg.message}</span>
+                {(msg.file ?? activeFilePath) && (
+                  <span className="ml-2 text-[var(--color-surface-400)] text-xs">
+                    {msg.file ?? activeFilePath}
+                    {msg.line !== undefined && `:${msg.line}`}
+                    {msg.column !== undefined && `:${msg.column}`}
+                  </span>
+                )}
+                {msg.errorCode && (
+                  <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
+                    {msg.errorCode}
+                  </span>
+                )}
+                <AskAssistantButton
+                  className="ml-2 underline underline-offset-2"
+                  label={t('assistant.explainProblem')}
+                  intent={() => diagnosticIntent({ ...msg, file: msg.file ?? activeFilePath })}
+                />
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && (
         <CommandEmptyState
           title={t('panel.problems.empty.title')}
