@@ -5,8 +5,11 @@
  * The request carries a lesson id and nothing else of the learner's; the id of the shown folder is added by the shown
  * project bridge, so the check can only reach the project on screen. The answer is validated here again, and a result that
  * arrives after the project changed is dropped. The record is handed to `onRecord`, which persists it.
+ *
+ * The check is in the store of Learn and not in the component: the Guide is closed and opened while it runs (the Inspector takes its
+ * place, the sidebar is hidden), and the one that is open shows it. There is one check at a time, of one lesson in one project.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
 import type { GradeRecord } from '../../shared/learnProgressModel';
@@ -21,6 +24,7 @@ import { t, tn } from '../i18n';
 import { useSceneUnsaved } from '../plant/editSession';
 import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
+import { useLearnUi } from './learnUi';
 
 type Outcome =
   | 'running'
@@ -30,7 +34,7 @@ type Outcome =
   /** No answer; `code` is the cause the main process gave, when it gave one. */
   | { status: 'error'; code?: WorkspaceRefusal };
 
-interface Check {
+export interface LessonCheckState {
   lessonId: string;
   projectSession: number;
   outcome: Outcome;
@@ -68,6 +72,9 @@ function sayWithoutGuide(outcome: Outcome): void {
     sayTests('error', t('learn.noResult'), t('learn.refusal', { reason: outcome.codes.join(', ') || outcome.reason }));
 }
 
+/** How many Guides are open: with none, nobody shows how a check ended. */
+let guides = 0;
+
 export function useLessonCheck(onRecord: (record: GradeRecord) => void, options: LessonCheckOptions = {}) {
   const perPreference = options.save === 'per-preference';
   const bridge = shownProjectBridge(window.electronAPI?.workspaceTests);
@@ -76,27 +83,30 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const sceneUnsaved = useSceneUnsaved();
   const unsaved = useIDEStore((state) => state.hasUnsavedChanges()) || sceneUnsaved;
-  const [check, setCheck] = useState<Check | null>(null);
+  const check = useLearnUi((state) => state.check);
   const waiting = useWaitingOperations((state) => state.waiting.includes('lessonCheck'));
-  const busy = useRef(false);
-  const shown = useRef(false);
   useEffect(() => {
-    shown.current = true;
+    if (!perPreference) return;
+    guides += 1;
     return () => {
-      shown.current = false;
+      guides -= 1;
     };
-  }, []);
+  }, [perPreference]);
 
   const current = (lessonId: string): Outcome | undefined =>
     check && check.lessonId === lessonId && check.projectSession === projectSession ? check.outcome : undefined;
 
   const run = async (lessonId: string): Promise<void> => {
     const store = useIDEStore.getState();
-    if (!bridge || busy.current || !store.isProjectOpen || (!perPreference && store.hasUnsavedChanges())) return;
-    busy.current = true;
+    const last = useLearnUi.getState().check;
+    if (last?.outcome === 'running' && last.projectSession === store.projectSession) return;
+    if (!bridge || !store.isProjectOpen || (!perPreference && store.hasUnsavedChanges())) return;
     const session = store.projectSession;
     let runCompilerRunId = store.compilerRunId;
-    setCheck({ lessonId, projectSession: session, outcome: 'running' });
+    const mine: LessonCheckState = { lessonId, projectSession: session, outcome: 'running' };
+    /** False once it was cancelled, or another check took its place: what comes later is of nobody. */
+    const stands = () => useLearnUi.getState().check === mine;
+    useLearnUi.setState({ check: mine });
     let outcome: Outcome = { status: 'error' };
     try {
       let link = store.workspaceScenarioLink?.projectSession === session ? store.workspaceScenarioLink : await linkProjectWorkspace();
@@ -113,7 +123,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
           outcome = { status: 'declined', why: prepared.refusal };
         }
       }
-      if (link) {
+      if (link && stands()) {
         runCompilerRunId = useIDEStore.getState().compilerRunId;
         const answer = parseLessonCheckAnswer(await bridge.lessonCheck({ workspaceId: link.workspaceId, lessonId }));
         if (answer?.ok)
@@ -130,13 +140,14 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     } catch (error) {
       outcome = { status: 'error', code: recordRefusal('lessonCheck', error) };
     }
-    busy.current = false;
+    if (!stands()) return;
     if (useIDEStore.getState().projectSession !== session) {
-      setCheck(null);
+      useLearnUi.setState({ check: null });
       return;
     }
-    setCheck({ lessonId, projectSession: session, outcome });
-    if (perPreference && !shown.current) sayWithoutGuide(outcome);
+    useLearnUi.setState({ check: { ...mine, outcome } });
+    const { selected } = useLearnUi.getState();
+    if (perPreference && (guides === 0 || (selected !== null && selected !== lessonId))) sayWithoutGuide(outcome);
     if (typeof outcome === 'object' && outcome.status === 'done') {
       onRecord(outcome.record);
       if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
@@ -152,7 +163,16 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   };
 
   const cancel = (): void => {
-    void bridge?.cancel('lessonCheck').catch(() => undefined);
+    const mine = useLearnUi.getState().check;
+    if (mine?.outcome !== 'running') return;
+    void bridge
+      ?.cancel('lessonCheck')
+      .then((answer) => {
+        // nothing to stop yet: the project is being saved or linked, and the check goes no further
+        if (answer?.requested === false && useLearnUi.getState().check === mine)
+          useLearnUi.setState({ check: { ...mine, outcome: stoppedCheck('cancelled') } });
+      })
+      .catch(() => undefined);
   };
 
   /** The grade of the last check of this lesson in this project, in the shape the panel already shows. */
@@ -169,6 +189,8 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   return {
     available,
     running: (lessonId: string) => current(lessonId) === 'running',
+    /** The check of another lesson runs in this project: this one cannot start until it ends. */
+    otherRuns: (lessonId: string) => check?.outcome === 'running' && check.projectSession === projectSession && check.lessonId !== lessonId,
     /** Why the last check of this lesson gave no grade, when it gave none. */
     refusal: (lessonId: string) => {
       const outcome = current(lessonId);

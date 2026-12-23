@@ -397,7 +397,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
                 onClick={() => {
                   if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
                 }}
-                disabled={!lessonCheck.canRun}
+                disabled={!lessonCheck.canRun || lessonCheck.otherRuns(lesson.id)}
                 aria-disabled={lessonCheck.running(lesson.id) || undefined}
               >
                 <FlaskConical size={14} aria-hidden="true" />
