@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, follow the stop: at 15.5 s the emergency stop is pressed while a lift may be moving; the line must stop, stay stopped when Start is pressed at 16.2 s with the button still pushed in, stay stopped when the button is released at 17 s, and run again only after the Start press at 17.5 s.",
+      "body": "Before running, follow the stop: at 15.5 s the emergency stop is pressed while a lift may be moving; the line must stop, stay stopped when Start is pressed at 16.2 s with the button still pushed in, stay stopped when the button is released at 17 s, and run again only after the Start press at 17.5 s. At 28.1 s, with both lifts moving, the stop is pressed again, and Start follows at 29.5 s.",
       "checkpoint": "Red on and every output off at 16 s, and still so while Start is pressed at 16.2 s; still stopped at 17.3 s; Red off and the line running again after Start."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the red light and the movements during the stop, also while Start is pressed, and after its release, the line running again after Start, a box delivered at the end, and no box dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the red light and the movements from each of the two stops until the Start that follows, also while Start is pressed during the first one, the line running again after Start, a box delivered at the end, and no box dropped."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The AT assertions pin the stop at 16 s, the held stop at 17.3 s and Red off at 18 s, and a FOR assertion holds the stop while Start is pressed at 16.2 s; the interlocks that were already in the program are the same idea as in the 2.0 lesson interlock-guard-permissive.",
+      "body": "The AT assertions pin the stop at 16 s, the held stop at 17.3 s and Red off at 18 s, and two FOR assertions look at every output and at Red from each stop until just before the next Start; the interlocks that were already in the program are the same idea as in the 2.0 lesson interlock-guard-permissive.",
       "checkpoint": "This stop is only what the program does with the EStopOk signal: it is not an emergency-stop circuit and it gives no stopping time. The grade cannot see a lift that keeps rising a little after the stop."
     }
   ],

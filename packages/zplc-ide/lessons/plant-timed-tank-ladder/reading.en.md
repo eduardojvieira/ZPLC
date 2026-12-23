@@ -73,6 +73,7 @@ This washer has two active steps and no lamp that stays on after a finished cycl
 - Using a normally open `EStopOk` contact in the stop rung. `EStopOk` is TRUE while released, so the cycle would be sent back to idle while the machine is allowed to run.
 - Putting the time limit in series with the sensor. The step would end only when both are on, and a failed sensor would hold it for ever.
 - Leaving the finished-cycle lamp on after an emergency stop or after a new cycle starts. An aborted or new cycle is not finished.
+- Closing the valves with `EStopOk` and leaving the step as it was, or remembering a `Start` that was pressed during the stop. In both cases a valve opens by itself when the stop is released.
 
 > [!NOTE]
 > A timed step measures time, not volume. If the supply pressure drops or a valve opens more slowly, the same 3.5 seconds puts less liquid in the tank. That is why real tanks use a level sensor whenever they can, and keep a timer as a limit.
@@ -97,4 +98,4 @@ options:
 
 ## What you will do in the practice
 
-The starter `src/TimedTank.ld.json` declares the four inputs and the five outputs and has no rungs. You will build the cycle of the tank in rungs: each press of Start while the emergency stop is released and the tank is idle fills for 3.5 seconds, holds for 2 seconds, drains until `LevelLow` or 20 seconds, and lights `Green` when finished; `Amber` stays on while the cycle runs, and the emergency stop ends the cycle and lights `Red`. The scenario presses Start at {{t:200}} ms, operates the emergency stop at {{t:1000}} ms, presses Start at {{t:2000}} ms with the stop still pushed in, releases the stop at {{t:3000}} ms and presses Start again at {{t:4000}} ms. Save your program and press {{ui:learn.check}}.
+The starter `src/TimedTank.ld.json` declares the four inputs and the five outputs and has no rungs. You will build the cycle of the tank in rungs: each press of Start while the emergency stop is released and the tank is idle fills for 3.5 seconds, holds for 2 seconds, drains until `LevelLow` or 20 seconds, and lights `Green` when finished; `Amber` stays on while the cycle runs, and the emergency stop ends the cycle and lights `Red`. The scenario presses Start at {{t:200}} ms, operates the emergency stop at {{t:1000}} ms, presses Start at {{t:2000}} ms with the stop still pushed in, releases the stop at {{t:3000}} ms and presses Start again at {{t:4000}} ms. It pushes the stop a second time at {{t:16000}} ms, while the tank drains, releases it at {{t:17000}} ms and presses Start for the last cycle at {{t:18000}} ms. After each release the valves must stay closed until that press. Save your program and press {{ui:learn.check}}.

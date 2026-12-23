@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-timed-tank",
-  "version": 11,
+  "version": 12,
   "order": 131,
   "module": 13,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "timed-tank",
     "path": "tests/timed-tank.scenario.json",
-    "sha256": "39a3b27c876c4693ca9e19c30d808b0dd04558db77e38afdc487985c15b6bf3b"
+    "sha256": "da0e51b25b7f5c2a88cdf3f02fc5b24d9138887d5e0064502ab263233f39e4a6"
   },
   "regressionScenarios": []
 }

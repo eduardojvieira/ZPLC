@@ -93,9 +93,9 @@ Este compresor puede arrancar de nuevo solo: el final de su pausa lo marca un se
 ## Errores comunes
 
 - Leer `EStopOk` como "pulsado". Está en TRUE mientras el pulsador está liberado, así que un programa que detiene la línea cuando `EStopOk` está en TRUE la detiene mientras nadie pulsa nada.
-- Dejar que la línea funcione otra vez al soltar. El escenario comprueba a los 17,3 s, 0,3 s después de soltar, que Red sigue encendida y la cinta de salida apagada.
+- Dejar que la línea funcione otra vez al soltar. Desde que se pulsa el paro hasta justo antes del `Start` siguiente, el escenario comprueba que Red está encendida y que las nueve salidas están apagadas. Apagar las salidas solo mientras el pulsador está pulsado no basta: los elevadores se moverían otra vez al soltarlo.
 - Dejar que `Start` gane al paro. El escenario pulsa `Start` a los 16,2 s, con el paro de emergencia todavía pulsado, y comprueba que Red sigue encendida y que ninguna salida se enciende.
-- Detener solo algunas salidas. A los 16 s el escenario comprueba nueve salidas: las tres cintas, y las señales de subir, bajar y funcionar de los dos elevadores.
+- Detener solo algunas salidas. El escenario comprueba nueve salidas: las tres cintas, y las señales de subir, bajar y funcionar de los dos elevadores.
 - Encender Red desde el pulsador. A los 17,3 s el pulsador está liberado, y aun así Red debe seguir encendida.
 - Olvidar declarar la memoria. Toda variable que usa el programa se declara, y una memoria del programa va en `VAR`.
 
@@ -109,7 +109,7 @@ question: 'A los 17,3 s el paro de emergencia lleva 0,3 s liberado y Start no se
 options:
   - { text: 'Seguir detenida, con Red encendida', correct: true, feedback: 'Sí. Soltar el pulsador solo dice que la causa ya no está; una nueva pulsación de Start pide el reinicio.' }
   - { text: 'Funcionar otra vez, porque EStopOk está en TRUE', feedback: 'Un EStopOk en TRUE dice que el pulsador está liberado, no que alguien haya pedido que la línea funcione.' }
-  - { text: 'Hacer funcionar solo la cinta de salida, con Red encendida', feedback: 'El escenario comprueba a los 17,3 s que la cinta de salida está apagada; una línea detenida está detenida en todas partes.' }
+  - { text: 'Hacer funcionar solo la cinta de salida, con Red encendida', feedback: 'El escenario comprueba hasta el Start siguiente que todas las cintas y los elevadores están apagados; una línea detenida está detenida en todas partes.' }
 ```
 
 ```quiz
@@ -130,4 +130,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas y salidas de la línea, ejecuta las secuencias de los dos elevadores, y no tiene paro. Usted lo cambiará para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se pulsa `Start` durante el paro a los {{t:16200}} ms y cuando se suelta el paro a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas y salidas de la línea, ejecuta las secuencias de los dos elevadores, y no tiene paro. Usted lo cambiará para que la línea se detenga cuando se pulse el paro de emergencia, lo que el escenario hace a los {{t:15500}} ms, siga detenida cuando se pulsa `Start` durante el paro a los {{t:16200}} ms y cuando se suelta el paro a los {{t:17000}} ms, y vuelva a funcionar solo tras la pulsación de Start a los {{t:17500}} ms. A los {{t:28100}} ms, con los dos elevadores en movimiento, el escenario pulsa el paro una vez más, lo suelta a los {{t:29000}} ms y pulsa `Start` a los {{t:29500}} ms. Después pulse {{ui:learn.check}}.

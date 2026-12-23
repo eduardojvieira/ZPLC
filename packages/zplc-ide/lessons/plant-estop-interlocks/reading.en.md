@@ -93,9 +93,9 @@ This compressor may start again by itself: the end of its pause is a sensor, not
 ## Common mistakes
 
 - Reading `EStopOk` as "pressed". It is TRUE while the button is released, so a program that stops the line when `EStopOk` is TRUE stops it while nobody pushes anything.
-- Letting the line run again at the release. The scenario checks at 17.3 s, 0.3 s after the release, that Red is still lit and the outfeed belt is off.
+- Letting the line run again at the release. From the push of the stop until just before the next `Start`, the scenario checks that Red is lit and that all nine outputs are off. Switching the outputs off only while the button is pushed is not enough: the lifts would move again at the release.
 - Letting `Start` win over the stop. The scenario presses `Start` at 16.2 s, with the emergency stop still pushed in, and checks that Red stays lit and that no output turns on.
-- Stopping only some outputs. At 16 s the scenario checks nine outputs: the three belts, and the up, down and run signals of both lifts.
+- Stopping only some outputs. The scenario checks nine outputs: the three belts, and the up, down and run signals of both lifts.
 - Lighting Red from the button. At 17.3 s the button is released, yet Red must still be lit.
 - Forgetting to declare the memory. Every variable the program uses is declared, and a memory of the program goes in `VAR`.
 
@@ -109,7 +109,7 @@ question: At 17.3 s the emergency stop has been released for 0.3 s and Start has
 options:
   - { text: 'Stay stopped, with Red lit', correct: true, feedback: 'Yes. Releasing the button only says that the cause is gone; a new press of Start asks for the restart.' }
   - { text: 'Run again, because EStopOk is TRUE', feedback: 'A TRUE EStopOk says that the button is released, not that anybody asked for the line to run.' }
-  - { text: 'Run the outfeed belt only, with Red lit', feedback: 'The scenario checks at 17.3 s that the outfeed belt is off; a stopped line is stopped everywhere.' }
+  - { text: 'Run the outfeed belt only, with Red lit', feedback: 'The scenario checks until the next Start that every belt and lift is off; a stopped line is stopped everywhere.' }
 ```
 
 ```quiz
@@ -130,4 +130,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs and outputs of the line, runs the sequences of both lifts, and has no stop. You will change it so that the line stops when the emergency stop is pushed, which the scenario does at {{t:15500}} ms, stays stopped when `Start` is pressed during the stop at {{t:16200}} ms and when the button is released at {{t:17000}} ms, and runs again only after the press of Start at {{t:17500}} ms. Then press {{ui:learn.check}}.
+The starting program declares the inputs and outputs of the line, runs the sequences of both lifts, and has no stop. You will change it so that the line stops when the emergency stop is pushed, which the scenario does at {{t:15500}} ms, stays stopped when `Start` is pressed during the stop at {{t:16200}} ms and when the button is released at {{t:17000}} ms, and runs again only after the press of Start at {{t:17500}} ms. At {{t:28100}} ms, with both lifts moving, the scenario pushes the stop once more, releases it at {{t:29000}} ms and presses `Start` at {{t:29500}} ms. Then press {{ui:learn.check}}.
