@@ -30,12 +30,12 @@
     "solution": "il_interlock_guard"
   },
   "motor-plant-feedback": {
-    "sha256": "8e545033f57a6ec3df9019b295286a575bffd0010d174ffd6683f10a74631468",
+    "sha256": "aaa64204ee129f8ce100601102e263b80eb4a654cb726ef5103e3a83359bb22c",
     "starter": "motor_plant_starter",
-    "solution": "motor_plant"
+    "solution": "motor_plant_feedback"
   },
   "tank-level-fault-reset": {
-    "sha256": "a65830ba6879d2c3497732eec2fd59965c53c591676073e0d4ca6a94ec860a16",
+    "sha256": "6f1e04df8a0ed33b60d95b2ed7c0229ff5eb9113225850e5d8a7ae1888bf3596",
     "starter": "tank_level_starter",
     "solution": "tank_level"
   },
@@ -47,6 +47,6 @@
   "conveyor-classification-jam": {
     "sha256": "e77da7a6e13e4c5e8b1d3ec2ffdfc050ff4d4d54f9f7b4aadad77dc6263be58d",
     "starter": "conveyor_01_starter",
-    "solution": "conveyor_01"
+    "solution": "conveyor_jam"
   }
 }
