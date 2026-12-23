@@ -13,8 +13,12 @@ VAR_OUTPUT
 END_VAR
 VAR
     Active  : BOOL;
-    Lock    : INT := 0;   (* scans until the next decision: the next item is not read while the last one is still in the field *)
-    Wait    : INT := 0;   (* scans until the arm swings: the item ahead must have passed the arm's free end *)
+    (* scans until the next decision: the next item is not read while the last
+       one is still in the field *)
+    Lock    : INT := 0;
+    (* scans until the arm swings: the item ahead must have passed the arm's
+       free end *)
+    Wait    : INT := 0;
     ArmHold : INT := 0;   (* scans the arm stays across the belt *)
     Handled : INT := 0;
 END_VAR
@@ -29,11 +33,13 @@ IF Lock > 0 THEN
     Lock := Lock - 1;
 END_IF;
 
-(* The code is read while the item is in the field, about 2 s before the item reaches the arm. A code 2
-   item gets the arm across 0.7 s after the reading: earlier, the swing would hit the previous item,
-   which is still passing the free end of the arm, and later the arm would be late. The arm then stays
-   across for 5.3 s, until the item has passed its free end (about 3 s after it reaches the arm), and
-   is back before the next item arrives. The times hold with the belts 10% fast or slow. *)
+(* The code is read while the item is in the field, about 2 s before the item
+   reaches the arm. A code 2 item gets the arm across 0.7 s after the reading:
+   earlier, the swing would hit the previous item, which is still passing the
+   free end of the arm, and later the arm would be late. The arm then stays
+   across for 5.3 s, until the item has passed its free end (about 3 s after it
+   reaches the arm), and is back before the next item arrives. The times hold
+   with the belts 10% fast or slow. *)
 IF Active AND Lock = 0 AND Code <> 0 THEN
     Handled := Handled + 1;
     Lock := 450;

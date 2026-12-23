@@ -24,7 +24,8 @@ Loaded(CU := EyeIn, R := FALSE, PV := 3);
 Unloaded(CU := EyeOut, R := FALSE, PV := 3);
 InGone(CLK := EyeIn);
 
-(* the first box on Start, each next box once the previous one has left the emitter *)
+(* the first box on Start, each next box once the previous one has left the
+   emitter *)
 Emit := (Start OR InGone.Q) AND Active AND NOT Loaded.Q;
 Done := Unloaded.Q;
 Run := Active AND NOT Unloaded.Q;
