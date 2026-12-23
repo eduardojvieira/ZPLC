@@ -316,6 +316,26 @@ describe('workspace_write writes what validates, in the stable form of the edito
     expect(compact(run.diagnostics)).toContain('nope');
   });
 
+  test('a project with an empty library folder can be written, and one that starts to list a folder it has', async () => {
+    const { root, workspace } = await project(async (root) => {
+      await mkdir(join(root, 'lib', 'motors'), { recursive: true });
+      await mkdir(join(root, 'more'));
+      await writeFile(join(root, 'more', 'kinds.st'), 'TYPE Kind : (Red, Green); END_TYPE\n');
+      await writeFile(join(root, 'zplc.json'), pretty({ ...MANIFEST, libraries: ['lib/motors'] }));
+    });
+    const call = caller(workspace);
+    expect(await call('workspace_write', { files: [{ path: 'src/Extra.st', content: ST }] })).toMatchObject({ ok: true });
+    const list = (libraries: string[]) => ({ files: [{ path: 'zplc.json', content: compact({ ...MANIFEST, libraries }) }] });
+    expect(await call('workspace_write', list(['lib/motors', 'more']))).toMatchObject({ ok: true });
+    // a folder that is not there, or a link out of the project, is still refused
+    await symlink(tmpdir(), join(root, 'out'));
+    for (const missing of ['nothing', 'out'])
+      expect(await call('workspace_write', list(['lib/motors', 'more', missing])), missing).toMatchObject({
+        ok: false,
+        error: 'MCP_VALIDATION_FAILED',
+      });
+  });
+
   test('a stale expectedBaseSha256 is MCP_WORKSPACE_CHANGED and nothing is written', async () => {
     const { root, workspace } = await project();
     const call = caller(workspace);

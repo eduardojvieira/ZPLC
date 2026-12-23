@@ -218,6 +218,33 @@ function canonicalVisual(target: Target, blocks: ReturnType<typeof collectProjec
   return loaded.ok ? serializeVisualDocument(loaded.model) : target.content;
 }
 
+/**
+ * The library folders the project would list, with the sources of the ones it does not list yet: an empty one has no file that would make
+ * its folder in the copy. A folder that is missing or is a link stays out, and the check of the copy says so.
+ */
+async function libraryFolders(
+  root: string,
+  listed: readonly string[],
+  next: readonly string[],
+): Promise<{ folders: string[]; files: Map<string, Uint8Array> } | { diagnostics: ToolDiagnostic[] }> {
+  const folders: string[] = [];
+  const files = new Map<string, Uint8Array>();
+  for (const library of new Set([...listed, ...next])) {
+    const folder = join(root, ...library.split('/'));
+    if ((await realpath(folder).catch(() => undefined)) !== folder || !(await lstat(folder)).isDirectory()) continue;
+    folders.push(library);
+    if (listed.includes(library)) continue;
+    for (const { name } of await readdir(folder, { withFileTypes: true })) {
+      const path = `${library}/${name}`;
+      if (!/\.(?:st|il|ld|fbd|sfc|json)$/i.test(name)) continue;
+      const read = await readWorkspaceProjectFile(root, path, 256 * KIB);
+      if (!read.ok) return { diagnostics: read.diagnostics };
+      files.set(path, read.bytes);
+    }
+  }
+  return { folders, files };
+}
+
 /** The project as it would be after the batch, in a fresh folder of the temporary directory. */
 async function materialize(root: string, targets: readonly Target[]): Promise<{ copy: string } | { body: Body }> {
   const loaded = await readWorkspace(root);
@@ -241,10 +268,17 @@ async function materialize(root: string, targets: readonly Target[]): Promise<{ 
     const read = await readWorkspaceProjectFile(root, name, 512 * KIB);
     if (read.ok) files.set(name, read.bytes);
   }
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const listed = loaded.workspace.project.libraries ?? [];
+  const next = manifest ? ((JSON.parse(manifest.final) as { libraries?: string[] }).libraries ?? []) : [];
+  const libraries = await libraryFolders(root, listed, next);
+  if ('diagnostics' in libraries) return { body: invalid(libraries.diagnostics) };
+  for (const [path, bytes] of libraries.files) files.set(path, bytes);
   for (const target of targets) files.set(target.path, target.final);
   const copy = await mkdtemp(join(tmpdir(), 'zplc-mcp-write-check-'));
   await mkdir(join(copy, 'src'), { mode: 0o700 });
   await mkdir(join(copy, 'tests'), { mode: 0o700 });
+  for (const library of libraries.folders) await mkdir(join(copy, library), { recursive: true, mode: 0o700 });
   for (const [path, bytes] of files) {
     await mkdir(dirname(join(copy, path)), { recursive: true, mode: 0o700 });
     await writeFile(join(copy, path), bytes, { mode: 0o600 });
