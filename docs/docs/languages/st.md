@@ -171,8 +171,8 @@ END_PROGRAM
 
 ### DATE, TOD and DT
 
-- `TOD` and `DT` hold milliseconds, the unit of `TIME`. `TOD#12:30:00 + T#1h` is 13:30:00, and the difference of two `DT` values is a `TIME`. All three types assign and compare.
-- `DATE` counts seconds, not milliseconds. It assigns and compares (`D#2024-01-01 < D#2025-06-30`), but adding a `TIME` to a `DATE` adds milliseconds to a count of seconds: do not do it. No conformance case covers arithmetic on `DATE`.
+- `TOD` and `DT` hold milliseconds, the unit of `TIME`. `TOD#12:30:00 + T#1h` is 13:30:00, and the difference of two `DT` values is a `TIME`, right up to the 49 days that a `TIME` holds. A `TOD` does not return to zero at midnight: `TOD#23:30:00 + T#1h` holds 24 h 30 min. All three types assign and compare.
+- `DATE` counts seconds, not milliseconds. It assigns to a `DATE` and compares with a `DATE` (`D#2024-01-01 < D#2025-06-30`). The build refuses a sum or a difference with a `DATE` (with a `TIME`, a number or another `DATE`: `cmp-017-date-arithmetic-is-rejected`), and a comparison, `MAX`, `MIN`, `LIMIT`, `SEL` or `MUX` that mixes a `DATE` with a `TIME`, a `TOD` or a `DT` (`cmp-017-date-mixed-with-dt-is-rejected`). Use `DT` for date arithmetic.
 - A `DT#` literal is read in the time zone of the machine that compiles, while `D#` and `TOD#` are read as UTC. The same source built in two time zones gives two different `DT` constants. This is a defect, not a design, and no conformance case pins it yet.
 
 ### Types that are not supported

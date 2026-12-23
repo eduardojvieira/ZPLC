@@ -140,7 +140,7 @@ The full table, with an example for each source type, is in the [function refere
 
 ### 64-bit integers
 
-`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC`, `ROUND`, `SHL`, `SHR`, `ROL` and `ROR` take the 64-bit integers and `LREAL`. The other functions refuse them with a message.
+`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC` and `ROUND` take the 64-bit integers and `LREAL`. `SHL`, `SHR`, `ROL` and `ROR` take integers and bit strings of any width, 64 bits included, and the build refuses a `REAL`, an `LREAL` or a `BOOL` there, and a count that is not an integer. The trigonometric, exponential and logarithmic functions take both and compute in single precision ([REAL functions and their accuracy](#real-functions-and-their-accuracy)). `NORM_X`, `SCALE_X`, `AND_WORD` and its relatives, and the string functions refuse them with a message.
 
 ## System functions
 

@@ -171,8 +171,8 @@ END_PROGRAM
 
 ### DATE, TOD y DT
 
-- `TOD` y `DT` guardan milisegundos, la unidad de `TIME`. `TOD#12:30:00 + T#1h` es 13:30:00, y la diferencia de dos valores `DT` es un `TIME`. Los tres tipos se asignan y se comparan.
-- `DATE` cuenta segundos, no milisegundos. Se asigna y se compara (`D#2024-01-01 < D#2025-06-30`), pero sumar un `TIME` a un `DATE` suma milisegundos a una cuenta de segundos: no lo haga. Ningún caso de conformidad cubre la aritmética de `DATE`.
+- `TOD` y `DT` guardan milisegundos, la unidad de `TIME`. `TOD#12:30:00 + T#1h` es 13:30:00, y la diferencia de dos valores `DT` es un `TIME`, correcta hasta los 49 días que guarda un `TIME`. Un `TOD` no vuelve a cero a medianoche: `TOD#23:30:00 + T#1h` vale 24 h 30 min. Los tres tipos se asignan y se comparan.
+- `DATE` cuenta segundos, no milisegundos. Se asigna a un `DATE` y se compara con un `DATE` (`D#2024-01-01 < D#2025-06-30`). La compilación rechaza una suma o una resta con un `DATE` (con un `TIME`, un número u otro `DATE`: `cmp-017-date-arithmetic-is-rejected`), y una comparación, `MAX`, `MIN`, `LIMIT`, `SEL` o `MUX` que mezcle un `DATE` con un `TIME`, un `TOD` o un `DT` (`cmp-017-date-mixed-with-dt-is-rejected`). Use `DT` para la aritmética de fechas.
 - Un literal `DT#` se lee en la zona horaria de la máquina que compila, mientras que `D#` y `TOD#` se leen como UTC. El mismo código fuente compilado en dos zonas horarias da dos constantes `DT` distintas. Es un defecto, no un diseño, y todavía ningún caso de conformidad lo fija.
 
 ### Tipos no admitidos
