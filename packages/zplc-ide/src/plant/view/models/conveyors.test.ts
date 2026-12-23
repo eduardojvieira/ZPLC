@@ -168,7 +168,7 @@ describe('conveyor models (VIS-014)', () => {
     expect(partModel(low, contextOf(low, []))!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
   });
 
-  it('PL-07 a belt that runs is built once: the pieces that stand still are the same ones while its joint and its fan go round', async () => {
+  it('PL-07 a belt that runs is built once: its still pieces are the same ones while its joint and its fan go round', async () => {
     const v = await plant.views();
     const context = contextOf(v.belt!, Object.values(v));
     const kept = {};

@@ -48,7 +48,7 @@ describe('PL-07 the pieces that stand still are drawn together', () => {
   });
 
   it('pieces of one material and shadow become one mesh, each in its place, and their own meshes stay for picking', () => {
-    const { batches, material, pieces, build, drawn, world } = rig();
+    const { batches, material, pieces, build, drawn } = rig();
     for (const piece of pieces) batches.hold(piece, material, true);
     build();
     expect(drawn()).toHaveLength(1);
