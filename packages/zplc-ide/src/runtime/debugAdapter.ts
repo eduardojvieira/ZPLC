@@ -177,6 +177,8 @@ export interface DebugAdapterEvents {
   onGpioChange?: (channel: number, value: number) => void;
   /** Called when an error occurs */
   onError?: (message: string) => void;
+  /** Called when the simulator ended by itself, and nobody asked for it */
+  onSessionLost?: () => void;
   /** Called when VM info is updated */
   onInfoUpdate?: (info: VMInfo) => void;
   /** Called when execution hits a breakpoint */

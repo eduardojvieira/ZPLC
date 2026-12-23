@@ -79,6 +79,9 @@ export const moduleTextEn = {
   'debugger.disconnected': 'Debug session disconnected',
   'debugger.releaseUnconfirmed': 'Disconnected, but force release could not be confirmed. Reconnect and verify before operating.',
   'debugger.connectionLost': 'Hardware connection lost. Force state is unconfirmed; reconnect and verify before operating.',
+  'debugger.simulatorLost': 'The simulator closed',
+  'debugger.simulatorLostDetail':
+    'It stopped answering or ended by itself, so the program is not running. Your project was not touched. Press Run to start it again.',
   'debugger.error': 'Debug error: {message}',
   'debugger.atLine': ', line {line}',
   'debugger.breakpointHit': 'Breakpoint hit at PC=0x{pc}{line}',
@@ -86,6 +89,11 @@ export const moduleTextEn = {
   'store.createdFile': 'Created: {name}',
   'store.noSpace': 'the disk is full. Free some space on it, then try again.',
   'store.createFailed': 'Could not create {name}: {reason}',
+  'store.pageGone.title': 'The ZPLC window stopped working',
+  'store.pageGone.detail':
+    'Reload the window and open your project again. ZPLC offers what it kept of your unsaved changes. A simulation that was running stopped with the window.',
+  'store.pageGone.reload': 'Reload',
+  'store.pageGone.later': 'Not now',
   'store.otherEncoding':
     '{name} is not in UTF-8. ZPLC read it as {encoding} and will write it in UTF-8 when you save it. If its letters look wrong, close it without saving.',
   'store.recoveryNotKept':
@@ -418,6 +426,9 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
     'Se desconectó, pero no se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
   'debugger.connectionLost':
     'Se perdió la conexión con el hardware. No se confirmó el estado de los forzados; vuelva a conectar y verifique antes de operar.',
+  'debugger.simulatorLost': 'El simulador se cerró',
+  'debugger.simulatorLostDetail':
+    'Dejó de responder o terminó por sí solo, así que el programa no está en marcha. Su proyecto no cambió. Pulse Ejecutar para iniciarlo de nuevo.',
   'debugger.error': 'Error de depuración: {message}',
   'debugger.atLine': ', línea {line}',
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',
@@ -425,6 +436,11 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'store.createdFile': 'Creado: {name}',
   'store.noSpace': 'el disco está lleno. Libere espacio e inténtelo de nuevo.',
   'store.createFailed': 'No se pudo crear {name}: {reason}',
+  'store.pageGone.title': 'La ventana de ZPLC dejó de funcionar',
+  'store.pageGone.detail':
+    'Recargue la ventana y vuelva a abrir su proyecto. ZPLC le ofrece lo que conservó de sus cambios sin guardar. Una simulación que estuviera en marcha se detuvo con la ventana.',
+  'store.pageGone.reload': 'Recargar',
+  'store.pageGone.later': 'Ahora no',
   'store.otherEncoding':
     '{name} no está en UTF-8. ZPLC lo leyó como {encoding} y lo escribirá en UTF-8 cuando usted lo guarde. Si sus letras se ven mal, ciérrelo sin guardar.',
   'store.recoveryNotKept':

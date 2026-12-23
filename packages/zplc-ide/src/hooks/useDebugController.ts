@@ -15,6 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
+import { useNotifications } from '../store/notifications';
 import { publishVmInfo } from '../store/vmInfo';
 import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
@@ -185,6 +186,16 @@ export function useDebugController(): DebugController {
             type: 'error',
             message: t('debugger.error', { message }),
             source: 'debugger',
+          });
+        },
+        onSessionLost: () => {
+          if (!isCurrentOwner()) return;
+          useNotifications.getState().report({
+            kind: 'run',
+            status: 'error',
+            title: t('debugger.simulatorLost'),
+            detail: t('debugger.simulatorLostDetail'),
+            details: 'output',
           });
         },
         onBreakpointHit: (pc: number, line?: number) => {

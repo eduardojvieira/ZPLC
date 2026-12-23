@@ -45,6 +45,7 @@ import { migrateUserData } from './userDataMigration.js';
 import { createCloseGuard } from './closeGuard.js';
 import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose } from './windowGuards.js';
 import { createProjectFiles } from './projectFiles.js';
+import { offerReloadAfterCrash } from './rendererCrash.js';
 import { createIpcHandlers, type RendererOwner, type ToolApiModule } from './ipcHandlers.js';
 import { resolveMcpCommand } from '../shared/mcpCommand.js';
 import { spawnAllowed, spawnVector } from '../shared/spawnAllowList.js';
@@ -372,6 +373,14 @@ function createWindow(): void {
 
   webContents.on('render-process-gone', () => revokeRendererOwner(ownerWebContentsId));
   webContents.on('render-process-gone', () => closeGuard.release());
+  webContents.on('render-process-gone', (_event, { reason }) => {
+    void offerReloadAfterCrash(reason, {
+      t: (key) => commandMenu?.menuTranslator(shellPreferences.get().language)(key) ?? key,
+      ask: async (options) => (await dialog.showMessageBox(win, options)).response,
+      reload: () => webContents.reload(),
+      alive: () => !win.isDestroyed(),
+    });
+  });
   mainWindow.on('unresponsive', () => closeGuard.release());
   mainWindow.on('responsive', () => closeGuard.resume());
   webContents.on('destroyed', () => revokeRendererOwner(ownerWebContentsId));
