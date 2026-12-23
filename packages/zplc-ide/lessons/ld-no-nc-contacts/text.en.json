@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. In the starting program Motor never runs, and StopLamp is lit at {{t:0}} ms with the stop circuit intact. Change it so that, with Start held, Motor runs while StopButton is TRUE and stops at {{t:50}} ms when it goes FALSE, and StopLamp is ON exactly while StopButton is FALSE. Leave StartButton, Motor and StopLamp as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. In the starting program Motor stays OFF at {{t:10}} ms although Start is pressed, and StopLamp is lit at {{t:0}} ms with the stop circuit intact. Change it so that, with Start held, Motor runs while StopButton is TRUE and stops at {{t:50}} ms when it goes FALSE, and StopLamp is ON exactly while StopButton is FALSE. Leave StartButton, Motor and StopLamp as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -55,5 +55,7 @@
       "text": "Write a small table with the value of StopButton at rest, pressed and with its wire cut. A normally open contact conducts while its variable is TRUE, and a normally closed one while it is FALSE. Choose for each rung the contact that conducts when its output must be ON."
     }
   ],
-  "faultCases": ["In the starting program Motor never runs, and StopLamp is lit at {{t:0}} ms with the stop circuit intact."]
+  "faultCases": [
+    "In the starting program Motor stays OFF at {{t:10}} ms although Start is pressed, and StopLamp is lit at {{t:0}} ms with the stop circuit intact."
+  ]
 }

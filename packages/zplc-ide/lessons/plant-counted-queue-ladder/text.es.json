@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Cada contador necesita su sensor, el tamaño del lote como valor preestablecido y una variable BOOL para su Q. Para la caja siguiente, espere a que la última salga de EyeIn: un contacto de flanco descendente conduce solo en el ciclo en que su variable pasa de TRUE a FALSE. ¿Qué otras dos condiciones deben cumplirse para soltar una caja? ¿Y cuál de las dos cuentas detiene la cinta?"
+      "text": "Cada contador necesita su sensor, el tamaño del lote como valor preestablecido y una variable BOOL para su Q. Para la caja siguiente, espere a que la última salga de EyeIn: un contacto de transición negativa (flanco descendente) conduce solo en el ciclo en que su variable pasa de TRUE a FALSE. ¿Qué otras dos condiciones deben cumplirse para soltar una caja? ¿Y cuál de las dos cuentas detiene la cinta?"
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que no se carga ninguna caja y la cinta nunca se mueve."]

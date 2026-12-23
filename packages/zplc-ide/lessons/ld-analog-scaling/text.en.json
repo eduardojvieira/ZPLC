@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Raw goes from 0 to 4095 and the result from 0 to 100, so one box multiplies and another divides. With whole numbers, a division made first gives 0 for almost every value. Look in the variable table for a type that can hold the largest product."
+      "text": "Raw goes from 0 to 4095 and the result from 0 to 100, so one box multiplies and another divides. With whole numbers, a division made first gives 0 for almost every value. Look in the variable table for the variable declared for the product."
     }
   ],
   "faultCases": ["Warn and HighLevel never turn ON, although the input passes 50 percent at {{t:50}} ms and 75 percent at {{t:80}} ms."]

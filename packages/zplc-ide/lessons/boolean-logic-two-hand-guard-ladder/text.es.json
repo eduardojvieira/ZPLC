@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la prensa, la lámpara de la protección y el aviso de una sola mano en cada posición de las manos y de la protección."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la prensa, la lámpara de la protección y el aviso de una sola mano en seis combinaciones de las manos y la protección."
     },
     {
       "key": "observe",

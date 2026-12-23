@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Una caja se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
+      "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Un bloque se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
     }
   ],
   "faultCases": ["HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms."]

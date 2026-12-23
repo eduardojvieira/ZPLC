@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado. Si desea ver el interior, ejecute el programa en Simulación y use la tabla de observación, como en la lección anterior.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, la lámpara del lote y la falla en cada uno de los cinco requisitos, y que la cinta nunca funcione con una falla."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, la lámpara del lote y la falla después de los arranques, las paradas, el lote lleno, el sensor bloqueado y los resets del escenario, y que la cinta nunca funcione con una falla."
     },
     {
       "key": "observe",

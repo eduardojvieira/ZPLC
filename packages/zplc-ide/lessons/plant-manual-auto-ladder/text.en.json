@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad at each limit switch, Start ignored in manual, the cycle finished in automatic without a dropped part, and the outputs off at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pad stopped at both ends of its travel and at the top, Start ignored in manual, the cycle finished in automatic without a dropped part, and the lights and the grip off at the end."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Work in three parts. The mode is one BOOL memory: a rising edge of ModeBtn turns it on if it was off, and off if it was on. The cycle: Start counts only in automatic, and manual must send the step and the counts back to their start. The outputs: each pad output gets a second path for its jog button in manual, and both paths must pass through the limit switch."
+      "text": "The mode is one BOOL memory that each rising edge of ModeBtn changes. If one rung turns it on, can the next rung, in the same scan, turn it off again? The cycle: Start counts only in automatic, and manual must send the step and the counts back to their start. The outputs: each pad output gets a second path for its jog button in manual, and both paths must pass through the limit switch."
     }
   ],
   "faultCases": ["The starter has no mode: a press of Start in manual starts the cycle and the jog buttons do nothing."]

@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Each counter needs its own sensor, the size of the batch as its preset, and a BOOL variable for its Q. For the next box, wait until the last one has left EyeIn: a falling-edge contact conducts only in the scan in which its variable goes from TRUE to FALSE. Which two conditions must also hold before you release a box? And which of the two counts stops the belt?"
+      "text": "Each counter needs its own sensor, the size of the batch as its preset, and a BOOL variable for its Q. For the next box, wait until the last one has left EyeIn: a negative transition contact (falling edge) conducts only in the scan in which its variable goes from TRUE to FALSE. Which two conditions must also hold before you release a box? And which of the two counts stops the belt?"
     }
   ],
   "faultCases": ["The starting program has no rungs, so no box is loaded and the belt never moves."]

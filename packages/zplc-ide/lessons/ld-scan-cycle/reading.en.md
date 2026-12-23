@@ -89,4 +89,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program has two rungs that each do the right thing, but in the wrong order: one copies StartButton into the memory bit ButtonSeen, the other shows ButtonSeen on Lamp, and the lamp lights one scan late. You will make the lamp change in the same scan as the button, without changing any contact or coil, then press {{ui:learn.check}}.
+The starting program has two rungs: one copies StartButton into the memory bit ButtonSeen, and the other shows ButtonSeen on Lamp. The lamp lights one scan late. You will make the lamp change in the same scan as the button, without changing any contact or coil, then press {{ui:learn.check}}.

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the press, the guard lamp and the one-hand warning for each position of the hands and the guard."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the press, the guard lamp and the one-hand warning for six combinations of the hands and the guard."
     },
     {
       "key": "observe",
