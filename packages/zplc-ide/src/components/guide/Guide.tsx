@@ -243,6 +243,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           key={lesson.id}
           stages={lesson.stages.map((stage, index) => ({ ...stage, key: lesson.stageKeys[index] }))}
           reflectOpen={alreadyPassed || solutionShown}
+          fault={lesson.faultCases.join(' ')}
         />
 
         <section aria-label={t('learn.hints')} className="border-b border-[var(--color-surface-700)] pb-3">
