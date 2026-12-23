@@ -17,6 +17,7 @@ import { courseOrder } from '../../src/learn/course';
 import { translate, translatePlural } from '../../src/i18n/translate';
 import { practiceFromReading } from './learnReading';
 import { holdPushButton, plantFacts } from './plantSupport';
+import { pressCheckOnce } from './pressCheck';
 
 const GUIDE = '[data-sidebar-kind="secondary"]';
 type Entry = (typeof LESSON_INDEX.lessons)[number];
@@ -190,26 +191,14 @@ const gradeText = (app: App) => app.eval<string>(`${inGuide}?.querySelector('[da
 
 /** Presses Check (the button the text names) in the Guide and waits for its verdict. */
 async function pressCheck(app: App, label: string): Promise<{ kind: string; text: string; failures: string }> {
-  const refusal = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
-  const before = await app.eval<number>(`Date.now()`);
   await app.until(
-    `${label} to be enabled`,
-    async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined,
+    `the button ${label} of the Guide, which checks the lesson`,
+    () => app.eval<boolean>(`Boolean(${named('button', label, inGuide)}?.matches('[data-learn-check]'))`),
     45_000,
   );
-  await app.click(named('button', label, inGuide), `${label} in the Guide`);
-  await app.until(
-    `the verdict of ${label}`,
-    async () => {
-      const kind = await grade(app);
-      const running = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      const waited = (await app.eval<number>(`Date.now()`)) - before > 1500;
-      // a program that does not build is refused with a sentence in the status line, and no grade follows
-      return !running && waited && (kind === 'passed' || kind === 'failed' || (await refusal()) !== '') ? kind : undefined;
-    },
-    120_000,
-  );
-  return { kind: await grade(app), text: `${await gradeText(app)} ${await refusal()}`.trim(), failures: await gradeFailures(app) };
+  // a program that does not build is refused with a sentence in the status line, and no grade follows
+  const { grade: kind, status } = await pressCheckOnce(app);
+  return { kind: kind ?? 'none', text: `${await gradeText(app)} ${status}`.trim(), failures: await gradeFailures(app) };
 }
 
 /** The sentence of a passed Check, with the number of assertions the text gives. */

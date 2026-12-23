@@ -36,7 +36,11 @@ export async function pressCheckOnce(
   app: Pick<App, 'eval' | 'until' | 'click'>,
   startMs = 10_000,
 ): Promise<{ grade: string | null; status: string }> {
-  await app.until('the Check button to be enabled', async () => (await app.eval<boolean>(`${BUTTON}?.disabled === false`)) || undefined);
+  await app.until(
+    'the Check button to be enabled',
+    async () => (await app.eval<boolean>(`${BUTTON}?.disabled === false`)) || undefined,
+    45_000,
+  );
   await app.eval(WATCH);
   await app.click(css('[data-learn-check]'), 'the Check button');
   const look = () => app.eval<Seen>(SEEN);
