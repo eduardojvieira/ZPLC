@@ -111,6 +111,7 @@ const modelOf = (path: string, text: string) => {
     getLineMaxColumn: (line: number) => (rows[line - 1]?.length ?? 0) + 1,
     getWordUntilPosition: (position: { column: number }) => ({ startColumn: position.column, endColumn: position.column, word: '' }),
     getWordAtPosition: () => null,
+    onDidChangeContent: () => ({ dispose() {} }),
   };
 };
 const live = { isCancellationRequested: false };
@@ -297,6 +298,35 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
     expect(written.get('src/main.st')).toContain('Run := M.IsRunning;');
     expect(written.get('src/main.st')).not.toContain('M.Running');
   });
+
+  it(
+    'undo in the text of a rename takes back the other files, and redo renames them again; a file changed since stays ' + '(SU-35)',
+    async () => {
+      const { providers, written } = setup({ readFile: async (path) => written.get(path) ?? files[path] });
+      const files: Record<string, string> = { 'src/main.st': MAIN, 'src/lib/blocks.st': LIB };
+      let text = LIB;
+      let changed: (event: { isUndoing: boolean; isRedoing: boolean }) => void = () => undefined;
+      const model = {
+        ...modelOf('src/lib/blocks.st', LIB),
+        getValue: () => text,
+        onDidChangeContent: (listener: typeof changed) => ((changed = listener), { dispose() {} }),
+      };
+      await call(providers.rename!, 'provideRenameEdits', model, at(LIB, 'Running :'), 'IsRunning', live);
+      const renamed = written.get('src/main.st')!;
+      const change = async (next: string, isUndoing: boolean) => {
+        text = next;
+        changed({ isUndoing, isRedoing: !isUndoing });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      };
+      await change(LIB, true);
+      expect(written.get('src/main.st')).toBe(MAIN);
+      await change(LIB.replaceAll('Running', 'IsRunning'), false);
+      expect(written.get('src/main.st')).toBe(renamed);
+      written.set('src/main.st', `${renamed}(* mine *)`);
+      await change(LIB, true);
+      expect(written.get('src/main.st')).toContain('(* mine *)');
+    },
+  );
 
   it('refuses a rename that could change what a name means, with the reason', async () => {
     const { providers, written } = setup();

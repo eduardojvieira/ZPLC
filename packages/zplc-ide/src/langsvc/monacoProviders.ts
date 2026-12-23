@@ -329,6 +329,28 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
     },
   });
 
+  /**
+   * Undo in the text where a rename was made takes back the other files too, and redo makes it again there: a file that changed since
+   * is left as it is. The undo of the editor knows only its own text.
+   */
+  const followUndo = (
+    model: MonacoEditor.editor.ITextModel,
+    renamed: string,
+    others: ReadonlyMap<string, { before: string; after: string }>,
+  ): void => {
+    if (others.size === 0) return;
+    const original = model.getValue();
+    model.onDidChangeContent((event) => {
+      const text = model.getValue();
+      const undone = event.isUndoing && text === original;
+      if (!undone && !(event.isRedoing && text === renamed)) return;
+      for (const [file, { before, after }] of others)
+        void bridge.readFile(file).then((now) => {
+          if (now === (undone ? after : before)) return bridge.writeFile(file, undone ? before : after);
+        });
+    });
+  };
+
   monaco.languages.registerRenameProvider(language, {
     resolveRenameLocation(model, position, token) {
       const nowhere = {
@@ -372,22 +394,30 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       // The files other than this one are changed through the editor's store, so that they are modified files with the
       // edit in them; this file's edits go back to Monaco, which applies them to the model.
       const others = result.files.filter((file) => file !== here);
-      const planned = new Map<string, string>();
+      const planned = new Map<string, { before: string; after: string }>();
       for (const file of others) {
         const original = index.files.get(file)?.content ?? (await bridge.readFile(file));
         if (original === undefined) return reject(`${file} could not be read, so nothing was renamed.`);
-        planned.set(
-          file,
-          applyRenameEdits(
+        planned.set(file, {
+          before: original,
+          after: applyRenameEdits(
             original,
             result.edits.filter((edit) => edit.file === file),
           ),
-        );
+        });
       }
-      for (const [file, content] of planned) {
-        if (!(await bridge.writeFile(file, content)))
+      for (const [file, { after }] of planned) {
+        if (!(await bridge.writeFile(file, after)))
           return reject(`${file} could not be changed, so the rename is incomplete: undo it in the files that changed.`);
       }
+      followUndo(
+        model,
+        applyRenameEdits(
+          model.getValue(),
+          result.edits.filter((edit) => edit.file === here),
+        ),
+        planned,
+      );
       return {
         edits: result.edits
           .filter((edit) => edit.file === here)
