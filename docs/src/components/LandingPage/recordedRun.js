@@ -4,6 +4,7 @@
 //   signals   for Start, EyeFar and Run, the stretches [from, to] in which the signal is TRUE
 //   size      [width, height] of a picture of the plant and of one of the program
 // The chart, the texts and the pictures are all drawn from it: nothing of the run is written by hand.
+// capture-pending: landing/run/run.json (SR-17)
 
 /** The signals of the chart, from top to bottom. */
 export const SIGNALS = ['Start', 'EyeFar', 'Run'];

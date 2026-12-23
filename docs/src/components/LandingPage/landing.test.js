@@ -142,6 +142,14 @@ describe('the captures the site has', () => {
     expect(siteCaptures(root)).toEqual({ files: ['landing/run/plant-light-00.webp'], run: recorded });
   });
 
+  test('are without a run whose record a marker still waits for', () => {
+    const waits = `// ${'capture'}-pending: landing/run/run.json (SR-17)\n`;
+    const run = JSON.stringify({ frames: [0, 1], signals: {} });
+    const root = tree({ 'src/any/File.js': waits, 'static/img/landing/run/run.json': run, 'preview/img/landing/run/run.json': run });
+    expect(siteCaptures(root).run).toBeUndefined();
+    expect(siteCaptures(root, join(root, 'preview')).run).toEqual(JSON.parse(run));
+  });
+
   test('are those of the preview folder too, which stand for the pending ones', () => {
     const root = tree({ ...waiting, 'preview/img/learn/lesson-checked-en.png': 'provisional' });
     expect(siteCaptures(root, join(root, 'preview'))).toEqual({ files: ['learn/lesson-checked-en.png'], run: undefined });

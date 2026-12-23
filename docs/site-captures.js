@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 /** The folders below static/img whose captures the page looks for. */
 const FOLDERS = ['landing', 'landing/run', 'learn', 'plant/scenes'];
+const RUN = 'landing/run/run.json';
 
 const picturesIn = (img) =>
   FOLDERS.flatMap((folder) => {
@@ -32,9 +33,9 @@ export function siteCaptures(root, preview) {
   const pending = pendingIn(join(root, 'src'));
   const taken = picturesIn(join(root, 'static/img')).filter((file) => !pending.has(file));
   const files = [...new Set([...taken, ...(preview ? picturesIn(join(preview, 'img')) : [])])].sort();
-  const record = [preview, join(root, 'static')]
+  const record = [preview, !pending.has(RUN) && join(root, 'static')]
     .filter(Boolean)
-    .map((dir) => join(dir, 'img/landing/run/run.json'))
+    .map((dir) => join(dir, 'img', RUN))
     .find((file) => existsSync(file));
   return { files, run: record && JSON.parse(readFileSync(record, 'utf8')) };
 }
