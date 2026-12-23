@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { FOV_DEG, fitCamera, type Bounds, type CameraState } from '../../src/plant/view/camera';
+import { boxCorners, FOV_DEG, fitCamera, viewAxes, type Bounds, type CameraState } from '../../src/plant/view/camera';
 import { detectors } from './detectors';
 import { captureRecord } from './manifest';
 import { SCENE_BOUNDS, projectedScene } from './sceneBounds';
@@ -15,7 +15,7 @@ const framing = (camera: CameraState) => {
     locale: 'en',
     elements: [],
     textOutOfBox: [],
-    scene: { canvas, bounds: projectedScene(camera, bounds, canvas, FOV_DEG) },
+    scene: { canvas, bounds: projectedScene(viewAxes(camera), boxCorners(bounds), canvas, FOV_DEG) },
   };
   return detectors.sceneFraming!(measurement, { en: {}, es: {} });
 };
@@ -23,7 +23,7 @@ const framing = (camera: CameraState) => {
 describe('the opening camera of a 3D view, measured where the scene is drawn (UXV-004)', () => {
   test('UXV-004 a scene its camera holds whole is no defect; a camera that cuts it is a scene-framing defect', () => {
     const fitted = fitCamera(from, bounds, canvas.width / canvas.height);
-    const box = projectedScene(fitted, bounds, canvas, FOV_DEG);
+    const box = projectedScene(viewAxes(fitted), boxCorners(bounds), canvas, FOV_DEG);
     // the fitted camera draws the scene inside the canvas, around its centre
     expect(box.x).toBeGreaterThan(canvas.x);
     expect(box.x + box.width).toBeLessThan(canvas.x + canvas.width);

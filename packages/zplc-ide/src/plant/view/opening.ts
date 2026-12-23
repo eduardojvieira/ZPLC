@@ -4,13 +4,14 @@
  */
 import type { CameraPreset, PartView, PlantSnapshot, Vec3 } from '../contracts';
 import { cameraFromPreset, cameraPosition, fitCamera, type Bounds, type CameraState } from './camera';
+import { drawnPoints } from './geometry';
 import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
 import { SENSORS } from './models/sensors';
 
 /** How far off the front of the scene the camera stands, and how far down it looks from (degrees from the vertical). */
 const TURNS = [30, 40, 50] as const;
-const POLARS = [70, 65, 60] as const;
+const POLARS = [75, 70, 65, 60] as const;
 /** The height a standing person looks from, in metres. */
 export const STANDING_M = 1.7;
 /** Two sides hide as much when their counts differ by less than this many devices: then the nicer picture is chosen. */
@@ -160,14 +161,15 @@ export const hiddenDevices = (camera: CameraState, snapshot: Pick<PlantSnapshot,
   hiddenFrom(cameraPosition(camera), survey(snapshot));
 
 /** Every view the opening one is chosen from: three quarters on both ends of the two long sides of the scene, fitted. */
-export function openingCandidates(bounds: Bounds, aspect: number): CameraState[] {
+export function openingCandidates(snapshot: Pick<PlantSnapshot, 'parts' | 'items'>, bounds: Bounds, aspect: number): CameraState[] {
+  const points = drawnPoints(snapshot);
   const [w, d] = [bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]];
   const fronts = w >= d * 0.8 ? [0, 180] : [];
   if (d >= w * 0.8) fronts.push(90, -90);
   return fronts.flatMap((front) =>
     TURNS.flatMap((turn) =>
       [turn, -turn].flatMap((off) =>
-        POLARS.map((polarDeg) => fitCamera({ target: [0, 0, 0], azimuthDeg: front + off, polarDeg, distance: 1 }, bounds, aspect)),
+        POLARS.map((polarDeg) => fitCamera({ target: [0, 0, 0], azimuthDeg: front + off, polarDeg, distance: 1 }, points, aspect)),
       ),
     ),
   );
@@ -181,7 +183,10 @@ export function openingView(
   authored: CameraPreset | undefined,
 ): CameraState {
   const seen = survey(snapshot);
-  const candidates = openingCandidates(bounds, aspect).map((camera) => ({ camera, hidden: hiddenFrom(cameraPosition(camera), seen) }));
+  const candidates = openingCandidates(snapshot, bounds, aspect).map((camera) => ({
+    camera,
+    hidden: hiddenFrom(cameraPosition(camera), seen),
+  }));
   const fewest = Math.min(...candidates.map((c) => c.hidden));
   const nearest = Math.min(...candidates.map((c) => c.camera.distance));
   const from = authored ? cameraFromPreset(authored).azimuthDeg : 0;
@@ -200,7 +205,7 @@ export function openingView(
     const away = controls.reduce((sum, { facing }) => sum + (1 - (facing![0] * dx + facing![2] * dz) / flat) / 2, 0);
     return (
       (camera.distance / nearest - 1) * 2 +
-      Math.max((STANDING_M - eye[1]) * 0.6, (eye[1] - STANDING_M) * 0.12) +
+      Math.max((STANDING_M - eye[1]) * 1.2, (eye[1] - STANDING_M) * 0.3) +
       (heads.length > 0 ? (near / heads.length) * 2 : 0) +
       (controls.length > 0 ? (away / controls.length) * 0.3 : 0) +
       (turn / 180) * 0.2

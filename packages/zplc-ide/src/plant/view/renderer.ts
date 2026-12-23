@@ -1,8 +1,8 @@
 import type * as THREE_NS from 'three';
-import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot } from '../contracts';
+import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot, Vec3 } from '../contracts';
 import {
   cameraFromPreset,
-  cameraPosition,
+  aimCamera,
   firstViewCamera,
   fitCamera,
   FOV_DEG,
@@ -24,6 +24,7 @@ import {
   partDecor,
   partShape,
   snapshotBounds,
+  drawnPoints,
   type Decor,
   type ShapeSpec,
 } from './geometry';
@@ -32,8 +33,18 @@ import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
 import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
 import type { Footprint } from './floor';
-import { beamSpot, contextOf, partModel, pieceExtent, type ModelContext, type Piece, type PieceShape, type Section } from './models';
-import { MOVES } from './models/layout';
+import {
+  beamSpot,
+  contextOf,
+  partModel,
+  planScene,
+  pieceExtent,
+  type ModelContext,
+  type Piece,
+  type PieceShape,
+  type Section,
+} from './models';
+import { rehearse } from './rehearsal';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { createSurroundings } from './surroundings';
 import { MAP_NAMES, textureUrl, TILE_M, type MapName } from './textures';
@@ -688,6 +699,10 @@ export function createRenderer(
   let goal: CameraState | null = null; // a preset the camera is still easing toward
   // The first view and a resize show the whole scene (VIS-002) until a person moves the camera or chooses another named preset.
   let sceneBounds: Bounds | null = null;
+  /** The parts at rest: what a part draws because of its neighbours is worked out from them, once, and never from the moment. */
+  let atRest: readonly PartView[] = [];
+  /** The corners of what the scene drew when it opened: the view is fitted to them. */
+  let scenePoints: Vec3[] = [];
   let autoFit = options.viewpoint?.fitted ?? true;
   let animate = true;
   // Outlines (VIS-009): built lazily, only while the palette has an outline colour.
@@ -750,7 +765,7 @@ export function createRenderer(
 
   let width = canvas.width || 1280;
   let height = canvas.height || 720;
-  const fitted = (from: CameraState): CameraState => (sceneBounds ? fitCamera(from, sceneBounds, width / height) : from);
+  const fitted = (from: CameraState): CameraState => (sceneBounds ? fitCamera(from, scenePoints, width / height) : from);
   /** The view the scene opens with (PL-05), once what it draws is known. */
   let opening: CameraState | null = null;
   const placeSurroundings = (): void => {
@@ -786,8 +801,10 @@ export function createRenderer(
     sun.shadow.radius = Math.max(1.5, SHADOW.edge / ((2 * r) / size));
   };
 
-  /** Raised by whatever changes how every part is drawn: the look, the marks, a part that comes, goes or is moved by hand. */
+  /** Raised by whatever changes how every part is drawn: the look, and the marks on what runs. */
   let lookNow = 0;
+  /** The parts of the last snapshot that are drawn as parts, and the look they were drawn with. */
+  let latest: { views: readonly PartView[]; snapshot: PlantSnapshot; look: number } | undefined;
   /** Lights, tone mapping, colour space, shadows, environment and maps for the quality level and display mode (VIS-015). */
   const applyLook = (): void => {
     lookNow++;
@@ -857,11 +874,7 @@ export function createRenderer(
   );
 
   const placeCamera = (): void => {
-    const [cx, cy, cz] = cameraPosition(camState);
-    camera.position.set(cx, cy, cz);
-    camera.lookAt(...camState.target);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    aimCamera(camera, camState, width, height);
   };
   const draw = (): void => {
     dirty = false;
@@ -869,6 +882,12 @@ export function createRenderer(
       camState = animate && !near(camState, goal) ? easeToward(camState, goal) : goal;
       if (camState === goal) goal = null;
       else dirty = true;
+    }
+    // A look that changed while the plant stands still shows at once: no snapshot comes to draw the parts again.
+    if (latest && latest.look !== lookNow) {
+      latest.look = lookNow;
+      for (const view of latest.views) drawPart(view, latest.snapshot);
+      applyOutlines();
     }
     placeCamera();
     batches?.build();
@@ -1177,7 +1196,7 @@ export function createRenderer(
     const context = as
       ? { ...last.context, travel: travelled }
       : {
-          ...contextOf(view, snapshot.parts, travelled),
+          ...contextOf(view, atRest, travelled),
           scenePart: scene.parts.find((p) => p.id === view.id) ?? null,
           stillMarks: !animate || palette.outline !== null,
           spot,
@@ -1270,8 +1289,12 @@ export function createRenderer(
 
       const first = !sceneBounds;
       if (!sceneBounds) {
-        sceneBounds = snapshotBounds(snapshot);
-        if (sceneBounds) opening = openingView(snapshot, sceneBounds, width / height, scene.cameras[0]);
+        const rest = rehearse(scene) ?? { ...snapshot, strokes: [] };
+        atRest = rest.parts;
+        planScene(atRest, rest.strokes);
+        sceneBounds = snapshotBounds(rest);
+        scenePoints = drawnPoints(rest);
+        if (sceneBounds) opening = openingView(rest, sceneBounds, width / height, scene.cameras[0]);
         if (autoFit) {
           camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));
           goal = null;
@@ -1285,14 +1308,13 @@ export function createRenderer(
       const itemIds = new Set(snapshot.items.map((item) => item.id));
       const seen = new Set<string>();
       const known = snapshot.parts.filter((view) => !itemIds.has(view.id));
-      const moved = (view: PartView) => !drawn.has(view.id) || (!MOVES.test(view.part) && !samePose(drawn.get(view.id)!.view, view));
-      if (known.length !== drawn.size || known.some(moved)) lookNow++;
       for (const view of known) {
         seen.add(view.id);
         const speed = typeof view.state.speedMps === 'number' ? view.state.speedMps : 0;
         if (animate && speed !== 0 && dt > 0) travel.set(view.id, (travel.get(view.id) ?? 0) + speed * dt);
         drawPart(view, snapshot);
       }
+      latest = { views: known, snapshot, look: lookNow };
       for (const id of [...partEntries.keys()]) if (!seen.has(id)) removeEntry(id);
       evictGeometries();
       if (sceneBounds && surroundings && (first || ids !== [...partEntries.keys()].join())) surroundings.shade(footprints(), sceneBounds);

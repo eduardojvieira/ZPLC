@@ -197,8 +197,8 @@ describe('conveyor models (VIS-014)', () => {
       pose: { ...belt.pose, id, p, size },
     });
     const gearbox = (parts: PartView[]) => partModel(belt, contextOf(belt, parts))!.find((p) => p.slot === 'motor-gearbox')?.at[0];
-    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeLessThan(0);
-    const both = [block('k', [1, 0.3, 0], [0.1, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.1, 0.3, 0.4])];
+    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.2, 0.3, 0.4])])).toBeLessThan(0);
+    const both = [block('k', [1, 0.3, 0], [0.2, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.2, 0.3, 0.4])];
     expect(gearbox([...others, ...both])).toBeCloseTo(0.525, 3); // between two pairs of legs
     expect(gearbox([...others, block('k', [0, 0.3, 0], [2, 0.3, 0.6])])).toBeUndefined(); // no room at all
   });
@@ -207,7 +207,7 @@ describe('conveyor models (VIS-014)', () => {
     const v = await plant.views();
     const belt = v.belt!;
     const others = Object.values(v);
-    const guides = shown(partModel(belt, { travel: 0, parts: others })!, 'guide-').map((p) => p.slot);
+    const guides = shown(partModel(belt, contextOf(belt, others))!, 'guide-').map((p) => p.slot);
     expect(guides.length).toBeGreaterThan(3);
     expect(guides.every((s) => !s.includes('--1'))).toBe(true); // the sensor looks across from the other side
   });
@@ -289,7 +289,7 @@ describe('roller conveyor model (VIS-014, VIS-016)', () => {
     const view = await viewOf(lineScene, 'roller');
     const marks = shown(partModel(running(view))!, 'mark-');
     expect(marks.length).toBeGreaterThanOrEqual(5);
-    for (const m of marks) expect(m.shape).toMatchObject({ radius: ROLLER.mark.radius });
+    for (const m of marks) expect(pieceExtent(m)[0]).toBeGreaterThanOrEqual(ROLLER.mark.radius);
     expect(ROLLER.mark.radius).toBeGreaterThanOrEqual(1.5 * BELT.markRadius);
   });
 });
@@ -440,6 +440,19 @@ describe('turntable model (VIS-014, VIS-016)', () => {
     // The rollers turned a quarter turn with the platform (they lie across the scene's x now, not along z).
     const turned = world(right, slot(b, 'roller-0'))[2]! - world(centre, slot(a, 'roller-0'))[2]!;
     expect(Math.abs(turned)).toBeCloseTo(Math.PI / 2, 2);
+  });
+
+  it('PL-24 an arrow head is longer than it is wide, and has one tip, so it reads one way from every side of the view', async () => {
+    const v = await plant.views();
+    const mark = partModel(running(v.belt!), { travel: 0, stillMarks: true })!.find((p) => p.slot.startsWith('mark-'))!;
+    if (mark.shape.kind !== 'extrusion') throw new Error('an arrow is an outline');
+    const [across, along] = [0, 1].map((i) => mark.shape.kind === 'extrusion' && mark.shape.section.map((p) => p[i]!)) as [
+      number[],
+      number[],
+    ];
+    const size = (values: number[]) => Math.max(...values) - Math.min(...values);
+    expect(size(along) / size(across)).toBeGreaterThan(1.2);
+    expect(along.filter((v2) => v2 === Math.max(...along))).toHaveLength(1);
   });
 
   it('VIS-016 a turntable carries one arrow along its rollers, so the turned platform shows its quarter turn', async () => {

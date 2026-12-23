@@ -1,7 +1,7 @@
 /**
  * The first view of a scene shows all of it, in a panel of any size (VIS-002), and a part is drawn once (VIS-003). The renderer
  * is the real one with a fake three, fed the real snapshots of the 21 shipped scenes; the projection below is the test's own
- * oracle (the vertical field of view is three's 45 degrees), not the code under test.
+ * oracle, not the code under test.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -9,9 +9,10 @@ import { join } from 'node:path';
 import type * as THREE from 'three';
 import type { PlantSceneFile, PlantSnapshot, Quat } from '../contracts';
 import '../core/plantCore'; // registers the shipped parts before the catalogue is read
-import { cameraFromPreset, cameraPosition, type CameraState } from './camera';
+import { cameraFromPreset, FOV_DEG, viewAxes, type CameraState } from './camera';
 import { partShape, snapshotBounds } from './geometry';
-import { openingView } from './opening';
+import { contextOf, partModel, pieceExtent } from './models';
+import { LIGHT, openingView } from './opening';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -27,11 +28,6 @@ const loadScene = (id: string): PlantSceneFile => JSON.parse(readFileSync(join(S
 type V = [number, number, number];
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: V): V => {
-  const l = Math.hypot(...a);
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 const rot = ([x, y, z, w]: Quat, [vx, vy, vz]: V): V => {
   const tx = 2 * (y * vz - z * vy);
   const ty = 2 * (z * vx - x * vz);
@@ -68,20 +64,39 @@ function corners(snapshot: PlantSnapshot): Array<{ name: string; corners: V[] }>
 
 /** The names of the boxes with a corner outside the frame of the camera `state` on a panel of `aspect`. */
 function outside(state: CameraState, aspect: number, snapshot: PlantSnapshot): string[] {
-  const eye = cameraPosition(state) as V;
-  const f = norm(sub(state.target as V, eye));
-  const r = norm(cross(f, [0, 1, 0]));
-  const u = cross(r, f);
-  const t = Math.tan((45 * Math.PI) / 360);
+  const { eye, r, u, f, shift } = viewAxes(state);
+  const t = Math.tan((FOV_DEG * Math.PI) / 360);
   return corners(snapshot)
     .filter(({ corners: cs }) =>
       cs.some((c) => {
-        const d = sub(c, eye);
+        const d = sub(c, eye as V);
         const z = dot(d, f);
-        return z <= 0.1 || Math.abs(dot(d, r) / (z * t * aspect)) > 1 || Math.abs(dot(d, u) / (z * t)) > 1;
+        return z <= 0.1 || Math.abs(dot(d, r) / (z * t * aspect)) > 1 || Math.abs((dot(d, u) / z + shift) / t) > 1;
       }),
     )
     .map((b) => b.name);
+}
+
+/** The share of the width and of the height of the picture that the machine takes: its bodies as drawn, without light and paint. */
+function share(state: CameraState, aspect: number, snapshot: PlantSnapshot): { width: number; height: number; middle: [number, number] } {
+  const { eye, r, u, f, shift } = viewAxes(state);
+  const t = Math.tan((FOV_DEG * Math.PI) / 360);
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const view of snapshot.parts)
+    for (const piece of partModel(view, contextOf(view, snapshot.parts)) ?? []) {
+      if (!piece.visible || LIGHT.test(piece.slot)) continue;
+      const e = pieceExtent(piece);
+      for (const sx of [-1, 1])
+        for (const sy of [-1, 1])
+          for (const sz of [-1, 1]) {
+            const c = rot(view.pose.q, [piece.at[0] + sx * e[0], piece.at[1] + sy * e[1], piece.at[2] + sz * e[2]]);
+            const d = sub([view.pose.p[0] + c[0], view.pose.p[1] + c[1], view.pose.p[2] + c[2]], eye);
+            const z = dot(d, f);
+            const [x, y] = [dot(d, r) / (z * t * aspect), (dot(d, u) / z + shift) / t];
+            [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+          }
+    }
+  return { width: (x1 - x0) / 2, height: (y1 - y0) / 2, middle: [(x0 + x1) / 2, (y0 + y1) / 2] };
 }
 
 type DrawnNode = { userData?: { part?: string }; position: { x: number; y: number; z: number } };
@@ -168,8 +183,7 @@ function fakeThree() {
       }
     },
     PerspectiveCamera: class extends Obj {
-      aspect = 1;
-      updateProjectionMatrix() {}
+      setViewOffset() {}
     },
     HemisphereLight: class extends Obj {
       color = new Color();
@@ -272,6 +286,25 @@ describe('the first view fits the whole scene (VIS-002)', () => {
       r.dispose();
     }
     expect(cut).toEqual([]);
+  }, 120_000);
+
+  it('PL-05 the machine takes 75 % of the width or of the height of the first view or more, in its middle, in the 21 scenes', async () => {
+    const small: string[] = [];
+    for (const id of IDS) {
+      const scene = loadScene(id);
+      const snapshot = await snapshotOf(scene);
+      const { r } = build(scene);
+      r.setSnapshot(snapshot);
+      for (const [w, h] of SIZES) {
+        r.resize(w, h);
+        const { width, height, middle } = share(r.cameraState(), w / h, snapshot);
+        if (Math.max(width, height) >= 0.75 && Math.hypot(...middle) <= 0.15) continue;
+        const [across, down, x, y] = [width, height, ...middle].map((v) => (v * 100).toFixed(0));
+        small.push(`${id} ${w}x${h}: ${across} % x ${down} %, off the middle by ${x} and ${y} %`);
+      }
+      r.dispose();
+    }
+    expect(small).toEqual([]);
   }, 120_000);
 
   // It kept the direction of the scene's first preset, raised so that no empty horizon showed: from the front and from above, where

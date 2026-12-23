@@ -1,6 +1,7 @@
 import type { BodyPose, PartView, Quat, Vec3 } from '../contracts';
 import type { Palette } from './displayModes';
-import { modelBounds, rotate } from './models';
+import { boxCorners } from './camera';
+import { contextOf, modelBounds, partModel, pieceExtent, rotate } from './models';
 
 /** Shape descriptions generated in code (PRT-009): no asset is loaded. The renderer turns them into three geometry. */
 export type ShapeSpec =
@@ -419,6 +420,25 @@ export function snapshotBounds(snapshot: { parts: readonly PartView[]; items: re
   }
   for (const item of snapshot.items) centred(item.p, item.q, item.size);
   return Number.isFinite(min[0]) ? { min: min as unknown as Vec3, max: max as unknown as Vec3 } : null;
+}
+
+/** The corners of every piece a snapshot draws, and of every part and item: what the view is fitted to (PL-05). */
+export function drawnPoints(snapshot: { parts: readonly PartView[]; items: readonly BodyPose[] }): Vec3[] {
+  const points: Vec3[] = [];
+  const add = ({ p, q }: BodyPose, at: Vec3, half: Vec3) => {
+    for (const corner of boxCorners({ min: [-half[0], -half[1], -half[2]], max: half })) {
+      const c = rotate(q, [at[0] + corner[0], at[1] + corner[1], at[2] + corner[2]]);
+      points.push([p[0] + c[0], p[1] + c[1], p[2] + c[2]]);
+    }
+  };
+  const halves = (size: Vec3): Vec3 => [size[0] / 2, size[1] / 2, size[2] / 2];
+  for (const view of snapshot.parts) {
+    const pieces = partModel(view, contextOf(view, snapshot.parts));
+    for (const piece of pieces ?? []) if (piece.visible) add(view.pose, piece.at, pieceExtent(piece));
+    add(view.pose, [0, 0, 0], halves(shapeExtent(partShape(view)))); // what the part is in the plant: a tank to its brim
+  }
+  for (const item of snapshot.items) add(item, [0, 0, 0], halves(item.size));
+  return points;
 }
 
 /** Column-major 4x4 matrix for translation `p`, rotation `q` and scale `s` (same layout as three's Matrix4). */

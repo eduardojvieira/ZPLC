@@ -9,7 +9,9 @@ import type { PlantSceneFile } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
 import { LIGHT } from '../opening';
 import { depthOf, grown, solidsOf, type Solid } from './clearance';
-import { contextOf, partModel } from './index';
+import { randomDrive } from '../randomDrive.fixtures';
+import { rehearse } from '../rehearsal';
+import { contextOf, partModel, planScene } from './index';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What the second look added, and to which parts so far. */
@@ -25,10 +27,12 @@ describe('PL-11 nothing passes through anything else', () => {
       const core = await createPlantCore(scene);
       const found = new Map<string, number>();
       const driven = new Set<string>();
-      const look = (): void => {
+      const rest = rehearse(scene)!; // as the view does when it opens
+      planScene(rest.parts, rest.strokes);
+      const look = (withGoods = true): void => {
         const { parts, items } = core.snapshot();
         const solids = parts.flatMap((view) => {
-          const all = solidsOf(view, partModel(view, contextOf(view, parts)) ?? []);
+          const all = solidsOf(view, partModel(view, contextOf(view, rest.parts)) ?? []);
           if (all.some((solid) => solid.slot === 'motor-gearbox')) driven.add(view.id);
           // Light and paint are not bodies; a name plate is one.
           return (
@@ -40,7 +44,8 @@ describe('PL-11 nothing passes through anything else', () => {
           );
         });
         // An item may be turned on its way: only the middle of it, which no turn takes away, is counted.
-        const goods = items.map(({ id: item, p, size }): Solid => {
+        // A program at random drops goods where they fall, which no layout can know.
+        const goods = (withGoods ? items : []).map(({ id: item, p, size }): Solid => {
           const reach = Math.min(size[0], size[2]) / 2;
           return {
             part: item,
@@ -64,6 +69,14 @@ describe('PL-11 nothing passes through anything else', () => {
         for (let second = 0; second < 8; second++) {
           core.advance(1000);
           look();
+        }
+        const drive = randomDrive(core, 0xc1ea);
+        for (let second = 0; second < 20; second++) {
+          drive();
+          for (let half = 0; half < 2; half++) {
+            core.advance(500);
+            look(false);
+          }
         }
       } finally {
         core.dispose();

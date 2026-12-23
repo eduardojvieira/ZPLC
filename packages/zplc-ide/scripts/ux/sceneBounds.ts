@@ -1,39 +1,30 @@
 /**
- * Where the 3D view's camera draws the whole scene (UXV-004 "a 3D scene not held whole by its opening camera"): the corners of the
- * box that holds every part and item of the plant's snapshot (geometry.ts snapshotBounds, the box the view fits its camera to),
- * projected through the orbit camera (camera.ts: its target, angles and distance, the vertical field of view, the canvas's aspect)
+ * Where the 3D view's camera draws the whole scene (UXV-004 "a 3D scene not held whole by its opening camera"): the points of
+ * everything the plant's snapshot draws (geometry.ts drawnPoints, what the view fits its camera to),
+ * projected through the view's camera (camera.ts: its eye, axes and shift, the vertical field of view, the canvas's aspect)
  * onto the canvas. The capture takes it after the picture, with the camera of the picture, and the framing detector judges it.
  */
-import type { Bounds, CameraState } from '../../src/plant/view/camera';
+import type { Vec3 } from '../../src/plant/contracts';
+import type { ViewAxes } from '../../src/plant/view/camera';
 import type { Rect } from './measurement';
 
-/** The box on the page, in CSS pixels, that the scene's corners project to; self-contained, it also runs in the page as source. */
-export function projectedScene(camera: CameraState, bounds: Bounds, canvas: Rect, fovDeg: number): Rect {
-  const rad = Math.PI / 180;
-  const az = camera.azimuthDeg * rad;
-  const po = camera.polarDeg * rad;
-  // the view axes of camera.ts fitCamera: `f` from the camera to the target, `r` to the right of the picture, `u` up
-  const f = [-Math.sin(po) * Math.sin(az), -Math.cos(po), -Math.sin(po) * Math.cos(az)];
-  const rl = Math.hypot(f[0]!, f[2]!) || 1;
-  const r = [-f[2]! / rl, 0, f[0]! / rl];
-  const u = [r[1]! * f[2]! - r[2]! * f[1]!, r[2]! * f[0]! - r[0]! * f[2]!, r[0]! * f[1]! - r[1]! * f[0]!];
-  const eye = camera.target.map((value, i) => value - f[i]! * camera.distance);
-  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const tanV = Math.tan((fovDeg * rad) / 2);
+/** The box on the page, in CSS pixels, that the scene's points project to; self-contained, it also runs in the page as source. */
+export function projectedScene(axes: ViewAxes, points: readonly Vec3[], canvas: Rect, fovDeg: number): Rect {
+  const { eye, r, u, f, shift } = axes;
+  const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const tanV = Math.tan((fovDeg * Math.PI) / 360);
   const tanH = tanV * (canvas.width / canvas.height);
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const x of [bounds.min[0], bounds.max[0]])
-    for (const y of [bounds.min[1], bounds.max[1]])
-      for (const z of [bounds.min[2], bounds.max[2]]) {
-        const v = [x - eye[0]!, y - eye[1]!, z - eye[2]!];
-        const depth = dot(v, f);
-        // a corner at or behind the camera's near plane (0.1 m, renderer.ts) is not drawn: the scene is not held whole
-        if (depth <= 0.1)
-          return { x: canvas.x - canvas.width, y: canvas.y - canvas.height, width: canvas.width * 3, height: canvas.height * 3 };
-        const px = canvas.x + ((dot(v, r) / (depth * tanH) + 1) / 2) * canvas.width;
-        const py = canvas.y + ((1 - dot(v, u) / (depth * tanV)) / 2) * canvas.height;
-        [left, top, right, bottom] = [Math.min(left, px), Math.min(top, py), Math.max(right, px), Math.max(bottom, py)];
-      }
+  for (const point of points) {
+    const v = [point[0] - eye[0]!, point[1] - eye[1]!, point[2] - eye[2]!];
+    const depth = dot(v, f);
+    // a point at or behind the camera's near plane (0.1 m, renderer.ts) is not drawn: the scene is not held whole
+    if (depth <= 0.1)
+      return { x: canvas.x - canvas.width, y: canvas.y - canvas.height, width: canvas.width * 3, height: canvas.height * 3 };
+    const px = canvas.x + ((dot(v, r) / (depth * tanH) + 1) / 2) * canvas.width;
+    const py = canvas.y + ((1 - (dot(v, u) / depth + shift) / tanV) / 2) * canvas.height;
+    [left, top, right, bottom] = [Math.min(left, px), Math.min(top, py), Math.max(right, px), Math.max(bottom, py)];
+  }
   const round = (value: number) => Math.round(value * 100) / 100;
   return { x: round(left), y: round(top), width: round(right - left), height: round(bottom - top) };
 }
@@ -45,7 +36,7 @@ export function projectedScene(camera: CameraState, bounds: Bounds, canvas: Rect
  * measurement.ts reads. It answers why a canvas could not be measured, one line each; empty when every one was.
  */
 export const SCENE_BOUNDS = `(async () => {
-  const [{ FOV_DEG }, { snapshotBounds }] = await Promise.all([
+  const [{ FOV_DEG, viewAxes }, { drawnPoints }] = await Promise.all([
     import('/src/plant/view/camera.ts'),
     import('/src/plant/view/geometry.ts'),
   ]);
@@ -83,10 +74,10 @@ export const SCENE_BOUNDS = `(async () => {
       why.push('no snapshot of the plant');
       continue;
     }
-    // an empty floor (a lesson that builds its scene) has no box: written as null, nothing to hold
-    const bounds = snapshotBounds(snapshot);
+    // an empty floor (a lesson that builds its scene) draws nothing: written as null, nothing to hold
+    const points = drawnPoints(snapshot);
     const rect = { x: box.x, y: box.y, width: box.width, height: box.height };
-    const drawn = bounds && project(renderer.cameraState(), bounds, rect, FOV_DEG);
+    const drawn = points.length > 0 ? project(viewAxes(renderer.cameraState()), points, rect, FOV_DEG) : null;
     canvas.setAttribute('data-plant-scene-bounds', JSON.stringify(drawn));
   }
   return why;

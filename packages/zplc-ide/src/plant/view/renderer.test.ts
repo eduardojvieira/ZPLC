@@ -291,8 +291,7 @@ function fakeThree() {
       }
     },
     PerspectiveCamera: class extends Obj {
-      aspect = 1;
-      updateProjectionMatrix() {}
+      setViewOffset() {}
     },
     HemisphereLight: class extends Obj {
       color = new Color(0);

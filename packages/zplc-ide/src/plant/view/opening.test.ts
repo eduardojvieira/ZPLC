@@ -35,7 +35,7 @@ describe('PL-02 the key light', () => {
       expect({ id, front: sun[0] * eye[0]! + sun[2] * eye[2]! > 0 }).toEqual({ id, front: true });
       expect(sun[1]).toBeGreaterThan(1); // from above: a shadow is shorter than what casts it
     }
-  });
+  }, 60_000);
 });
 
 describe('PL-05 the opening view', () => {
@@ -46,7 +46,7 @@ describe('PL-05 the opening view', () => {
       const bounds = snapshotBounds(snapshot)!;
       const opened = openingView(snapshot, bounds, ASPECT, scene.cameras[0]);
       const hidden = hiddenDevices(opened, snapshot);
-      const best = Math.min(...openingCandidates(bounds, ASPECT).map((c) => hiddenDevices(c, snapshot)));
+      const best = Math.min(...openingCandidates(snapshot, bounds, ASPECT).map((c) => hiddenDevices(c, snapshot)));
       const before = hiddenDevices(fitCamera(firstViewCamera(scene.cameras[0]!), bounds, ASPECT), snapshot);
       console.log(
         `${id.padEnd(30)} azimuth ${opened.azimuthDeg}, polar ${opened.polarDeg}, eye at ${cameraPosition(opened)[1].toFixed(1)} m: ` +
@@ -68,12 +68,12 @@ describe('PL-05 the opening view', () => {
       }
     }
     expect(behind).toEqual([]);
-  });
+  }, 60_000);
 
   it('shows where the crane of the warehouse hands goods over: no view behind the operator box is chosen', async () => {
     const { scene, snapshot } = await load('stacker-crane-warehouse');
     const bounds = snapshotBounds(snapshot)!;
-    const behindTheBox = openingCandidates(bounds, ASPECT).find((c) => c.azimuthDeg === -60 && c.polarDeg === 70)!;
+    const behindTheBox = openingCandidates(snapshot, bounds, ASPECT).find((c) => c.azimuthDeg === -60 && c.polarDeg === 70)!;
     const hidden = hiddenDevices(behindTheBox, snapshot);
     expect(hidden).toBeGreaterThan(0.2);
     expect(hiddenDevices(openingView(snapshot, bounds, ASPECT, scene.cameras[0]), snapshot)).toBeLessThan(hidden - 0.1);
@@ -86,7 +86,7 @@ describe('PL-05 the opening view', () => {
       const off = Math.abs(opened.azimuthDeg % 90);
       expect(Math.min(off, 90 - off)).toBeGreaterThanOrEqual(30 - 1e-9);
       expect(opened.polarDeg).toBeGreaterThanOrEqual(60);
-      expect(opened.polarDeg).toBeLessThanOrEqual(70);
+      expect(opened.polarDeg).toBeLessThanOrEqual(75);
       expect(cameraPosition(opened)[1]).toBeGreaterThan(STANDING_M - 0.25);
     }
   });

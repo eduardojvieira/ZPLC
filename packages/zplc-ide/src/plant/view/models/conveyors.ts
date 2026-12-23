@@ -13,7 +13,6 @@ import {
   extrusion,
   FACING,
   gearMotor,
-  isClear,
   levellingLeg,
   MIN_STAND,
   piece,
@@ -35,10 +34,23 @@ const speedOf = (view: PartView): number => num(view.state.speedMps, 0);
 const isRunning = (view: PartView): boolean => Math.abs(speedOf(view)) > 1e-6;
 
 /** The direction mark of the new conveyors: larger than the belt's, so the change is seen from the first view of a scene (VIS-016). */
-const MARK = { radius: 0.09, pitch: 0.3 } as const;
+const MARK = { radius: 0.1, pitch: 0.3 } as const;
 
-/** A flat arrow head of radius `r` whose tip points along +z at yaw 0 (a three-sided cylinder). */
-const arrow = (r: number): PieceShape => ({ kind: 'cylinder', radius: r, length: 0.003, axis: 'y', sides: 3 });
+/**
+ * A flat arrow head about `r` from its middle to its tip, which points along +z at yaw 0. It is longer than it is wide, and notched
+ * behind: a triangle of equal sides, seen in three quarters, points three ways at once.
+ */
+const arrow = (r: number): PieceShape =>
+  extrusion(
+    [
+      [0, 1.3 * r],
+      [0.95 * r, -r],
+      [0, -0.45 * r],
+      [-0.95 * r, -r],
+    ],
+    0.003,
+    'y',
+  );
 
 interface MarkOptions {
   axis?: 'x' | 'z';
@@ -383,6 +395,16 @@ export function beltPlate(view: PartView, side: 1 | -1, x: number): Piece[] {
   return tagPlate(side === 1 ? 'front' : 'back', view.name, at, side === 1 ? FACING.front : FACING.back, length * 0.4);
 }
 
+/** The room that a guide on one side of a belt needs, as a box in the belt's frame: what rides on it passes there too. */
+export function guideRoom(view: PartView, side: 1 | -1): [lo: Vec3, hi: Vec3] {
+  const [length, thickness, width] = view.pose.size;
+  const [near, far] = [side * (width / 2), side * (width / 2 + 0.45)];
+  return [
+    [-length / 2 - 0.1, thickness / 2 - 0.1, Math.min(near, far)],
+    [length / 2 + 0.1, thickness / 2 + 0.6, Math.max(near, far)],
+  ];
+}
+
 function beltModel(view: PartView, context: ModelContext): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const top = thickness / 2;
@@ -413,11 +435,8 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
   if (!context.parts) return finish();
   pieces.push(...beltHardware(length, width, top, floor, drive));
   if (drive) pieces.push(...drivePieces(view, drive));
-  const parts = context.parts;
   for (const side of [-1, 1] as const) {
-    const z = [side * (width / 2), side * (width / 2 + 0.45)].sort((a, b) => a - b) as [number, number];
-    const alone = isClear(view, parts, [-length / 2 - 0.1, top - 0.1, z[0]], [length / 2 + 0.1, top + 0.6, z[1]]);
-    if (alone) pieces.push(...sideGuide(length, width, top, side));
+    if (context.layout?.guides[side === 1 ? 1 : 0]) pieces.push(...sideGuide(length, width, top, side));
     pieces.push(...beltPlate(view, side, context.layout?.plates[side === 1 ? 1 : 0] ?? platesOf(view)[0]!));
   }
   return finish();
@@ -433,7 +452,7 @@ export const ROLLER = {
   rail: { width: 0.03, height: 0.1 },
   proud: 0.01,
   /** Direction marks bigger than a belt's: they lie across the gaps between rollers and still read from the first view (VIS-016). */
-  mark: { radius: 0.15, pitch: 0.3 },
+  mark: { radius: 0.16, pitch: 0.38 },
 } as const;
 
 function rollerModel(view: PartView, context: ModelContext): Piece[] {

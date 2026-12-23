@@ -21,6 +21,7 @@ import {
   rotate,
   slotted,
   tagPlate,
+  type Gate,
   type ModelContext,
   type ModelFamily,
   type Piece,
@@ -43,7 +44,7 @@ const GATE = { back: 0.245, height: 0.56, section: 0.03 } as const;
  * Where a part that lies on a belt has the belt's rails: the width of the band and the height of the rails over the part, in the part's
  * frame; null when it lies on no belt, or across one, or the frame would stand past the belt's end or in the way of something.
  */
-function gateRails(view: PartView, parts: readonly PartView[]): { width: number; rail: number } | null {
+export function gateRails(view: PartView, parts: readonly PartView[]): Gate | null {
   for (const belt of parts) {
     if (belt.part !== 'belt') continue;
     const [length, thickness, width] = belt.pose.size;
@@ -65,7 +66,7 @@ function gateRails(view: PartView, parts: readonly PartView[]): { width: number;
 }
 
 /** The gate: two posts on the rails, a bar between them, and a lamp that throws the corner marks on the band; the name on the bar. */
-function emitterGate(view: PartView, { width, rail }: { width: number; rail: number }): Piece[] {
+function emitterGate(view: PartView, { width, rail }: Gate): Piece[] {
   const { back, height, section } = GATE;
   const z = width / 2 + BELT.rail.width / 2;
   const pieces: Piece[] = [];
@@ -127,8 +128,7 @@ function emitterModel(view: PartView, context: ModelContext): Piece[] {
     );
   }
   // A pallet is wider than the gate and is set down from above.
-  const rails = context.parts && context.scenePart?.config.kind !== 'pallet' ? gateRails(view, context.parts) : null;
-  if (rails) pieces.push(...emitterGate(view, rails));
+  if (context.gate && context.scenePart?.config.kind !== 'pallet') pieces.push(...emitterGate(view, context.gate));
   return pieces;
 }
 

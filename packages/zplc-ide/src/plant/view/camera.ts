@@ -13,10 +13,13 @@ export const POLAR_MAX_DEG = 85;
 export const DISTANCE_MIN = 0.5;
 export const DISTANCE_MAX = 200;
 
-/** The vertical field of view of the plant camera, in degrees. */
-export const FOV_DEG = 45;
+/**
+ * The vertical field of view of the plant camera, in degrees. At 45 the near corner of a machine that fills the picture grows out of
+ * proportion; narrower than 30, the floor behind it is all there is to see of the hall.
+ */
+export const FOV_DEG = 32;
 /** The share of each half-frame that stays empty around the scene after a fit. */
-const FIT_MARGIN = 0.06;
+const FIT_MARGIN = 0.1;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const RAD = Math.PI / 180;
@@ -65,37 +68,93 @@ export function cameraPosition(s: CameraState): Vec3 {
   return [s.target[0] + flat * Math.sin(az), s.target[1] + s.distance * Math.cos(po), s.target[2] + flat * Math.cos(az)];
 }
 
+/**
+ * How far down a view may look (degrees) with its lens level, and from where on the lens simply points at the target. A lens that is
+ * tilted makes every column of the hall lean towards the middle of the picture; one that stays level and is shifted down instead, as
+ * for a photograph of a building, keeps what is upright upright. Seen from high above there is nothing upright to keep.
+ */
+const LEVEL_TO_DEG = 32;
+const TILTED_FROM_DEG = 55;
+
+/** The eye, the axes of its lens (`r` to the right of the picture, `u` up, `f` into it) and how far below them the picture is centred. */
+export interface ViewAxes {
+  eye: Vec3;
+  r: Vec3;
+  u: Vec3;
+  f: Vec3;
+  /** The tangent of the angle from the axis down to the target, which is in the middle of the picture. */
+  shift: number;
+}
+
+export function viewAxes(s: CameraState): ViewAxes {
+  const az = s.azimuthDeg * RAD;
+  const downDeg = 90 - s.polarDeg;
+  const k = clamp((downDeg - LEVEL_TO_DEG) / (TILTED_FROM_DEG - LEVEL_TO_DEG), 0, 1);
+  const tilt = downDeg * k * k * (3 - 2 * k) * RAD;
+  return {
+    eye: cameraPosition(s),
+    r: [Math.cos(az), 0, -Math.sin(az)],
+    u: [-Math.sin(tilt) * Math.sin(az), Math.cos(tilt), -Math.sin(tilt) * Math.cos(az)],
+    f: [-Math.cos(tilt) * Math.sin(az), -Math.sin(tilt), -Math.cos(tilt) * Math.cos(az)],
+    shift: Math.tan(downDeg * RAD - tilt),
+  };
+}
+
+/** What `aimCamera` needs of a three.js perspective camera. */
+interface Aimed {
+  position: { set(x: number, y: number, z: number): unknown };
+  lookAt(x: number, y: number, z: number): void;
+  setViewOffset(fullWidth: number, fullHeight: number, x: number, y: number, width: number, height: number): void;
+}
+
+/** Puts a three.js camera with the field of view of the plant where `state` says, for a picture of `width` by `height`. */
+export function aimCamera(camera: Aimed, state: CameraState, width: number, height: number): void {
+  const { eye, f, shift } = viewAxes(state);
+  camera.position.set(...eye);
+  camera.lookAt(eye[0] + f[0], eye[1] + f[1], eye[2] + f[2]);
+  camera.setViewOffset(width, height, 0, (shift / (2 * Math.tan((FOV_DEG * RAD) / 2))) * height, width, height);
+}
+
 export interface Bounds {
   min: Vec3;
   max: Vec3;
 }
 
+export const boxCorners = ({ min, max }: Bounds): Vec3[] =>
+  [min[0], max[0]].flatMap((x) => [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z): Vec3 => [x, y, z])));
+
 /**
- * The camera that shows all of `bounds` on a panel of `aspect` (width over height), seen from the direction of `from`: it aims at
- * the centre of the bounds and backs off until every corner is inside both the vertical and the horizontal field of view, with
- * a small margin. Distance is limited like any other camera, so a very large scene is cut rather than lost to the far plane.
+ * The camera that shows all of `what` (the points of what is drawn, or a box) on a panel of `aspect` (width over height), seen from the
+ * direction of `from`: as near as it can stand with every point inside the picture and a small margin, and the picture of the points in
+ * the middle of the panel. It turns about the point of its axis that is as deep as the middle of the points. Distance is limited like
+ * any other camera, so a very large scene is cut rather than lost to the far plane.
  */
-export function fitCamera(from: CameraState, bounds: Bounds, aspect: number): CameraState {
-  const target: Vec3 = [0, 1, 2].map((i) => (bounds.min[i]! + bounds.max[i]!) / 2) as unknown as Vec3;
-  const az = from.azimuthDeg * RAD;
-  const po = clamp(from.polarDeg, POLAR_MIN_DEG, POLAR_MAX_DEG) * RAD;
-  // The view axes: `f` from the camera to the target, `r` to the right of the picture, `u` up.
-  const f: Vec3 = [-Math.sin(po) * Math.sin(az), -Math.cos(po), -Math.sin(po) * Math.cos(az)];
-  const rl = Math.hypot(f[0], f[2]) || 1;
-  const r: Vec3 = [-f[2] / rl, 0, f[0] / rl];
-  const u: Vec3 = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-  const tanV = Math.tan((FOV_DEG * RAD) / 2) * (1 - FIT_MARGIN);
+export function fitCamera(from: CameraState, what: Bounds | readonly Vec3[], aspect: number, margin = FIT_MARGIN): CameraState {
+  const points = 'min' in what ? boxCorners(what) : what;
+  if (points.length === 0) return bounded(from);
+  const { r, u, f, shift } = viewAxes(bounded(from));
+  const tanV = Math.tan((FOV_DEG * RAD) / 2) * (1 - margin);
   const tanH = tanV * (aspect > 0 ? aspect : 1);
-  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  let distance = DISTANCE_MIN;
-  for (const x of [bounds.min[0], bounds.max[0]])
-    for (const y of [bounds.min[1], bounds.max[1]])
-      for (const z of [bounds.min[2], bounds.max[2]]) {
-        const v: Vec3 = [x - target[0], y - target[1], z - target[2]];
-        const depth = dot(v, f); // how much farther than the target this corner is
-        distance = Math.max(distance, Math.abs(dot(v, r)) / tanH - depth, Math.abs(dot(v, u)) / tanV - depth, 0.5 - depth);
-      }
-  return bounded({ ...from, target, distance });
+  // Each side of the picture is a plane through the eye: how far the outermost point pushes each of the four outwards.
+  let [right, left, top, bottom, near, far] = [-Infinity, -Infinity, -Infinity, -Infinity, Infinity, -Infinity];
+  for (const p of points) {
+    const x = p[0] * r[0] + p[1] * r[1] + p[2] * r[2];
+    const y = p[0] * u[0] + p[1] * u[1] + p[2] * u[2];
+    const z = p[0] * f[0] + p[1] * f[1] + p[2] * f[2];
+    right = Math.max(right, x - tanH * z);
+    left = Math.max(left, -x - tanH * z);
+    top = Math.max(top, y - (tanV - shift) * z);
+    bottom = Math.max(bottom, -y - (tanV + shift) * z);
+    near = Math.min(near, z);
+    far = Math.max(far, z);
+  }
+  const depth = Math.min(-(right + left) / (2 * tanH), -(top + bottom) / (2 * tanV), near - DISTANCE_MIN);
+  const [x, y] = [(right - left) / 2, (top - bottom) / 2 - shift * depth];
+  const eye = [0, 1, 2].map((i) => x * r[i]! + y * u[i]! + depth * f[i]!);
+  // From the eye to the target the way is `f` and, for each metre of it, `shift` down the picture.
+  const ahead = clamp((near + far) / 2 - depth, DISTANCE_MIN, DISTANCE_MAX);
+  const target = [0, 1, 2].map((i) => eye[i]! + ahead * (f[i]! - shift * u[i]!)) as unknown as Vec3;
+  return bounded({ ...from, target, distance: ahead * Math.hypot(1, shift) });
 }
 
 export function orbitCamera(s: CameraState, dxDeg: number, dyDeg: number): CameraState {

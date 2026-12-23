@@ -357,9 +357,12 @@ export function unionBounds(boundsList: readonly Bounds[]): Bounds {
   return { min: min as Vec3, max: max as Vec3 };
 }
 
+/** A cell of the sheet is small: what it shows reaches nearly to its edge. */
+const CELL_MARGIN = 0.02;
+
 /** One camera framing `bounds` at `aspect` from the shared catalogue viewing angle. */
 export function catalogueCamera(bounds: Bounds, aspect: number): { position: Vec3; target: Vec3 } {
-  const fit = fitCamera({ target: [0, 0, 0], azimuthDeg: 35, polarDeg: 62, distance: 1 }, bounds, aspect);
+  const fit = fitCamera({ target: [0, 0, 0], azimuthDeg: 35, polarDeg: 62, distance: 1 }, bounds, aspect, CELL_MARGIN);
   return { position: cameraPosition(fit), target: fit.target };
 }
 

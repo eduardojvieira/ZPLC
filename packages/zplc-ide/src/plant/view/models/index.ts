@@ -9,7 +9,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { CONVEYORS } from './conveyors';
 import { FLOW } from './flow';
-import { beltLayouts } from './layout';
+import { planOf } from './layout';
 import { MANIPULATORS } from './manipulators';
 import { OPERATOR } from './operator';
 import { PROCESS } from './process';
@@ -32,16 +32,17 @@ export const MODELS: ModelFamily = Object.assign({}, ...FAMILIES);
 
 const STILL: ModelContext = { travel: 0 };
 
-/** What the other parts of a scene mean to the model of `view`: where it is mounted, the station it stands in, what is in its way. */
-export const contextOf = (view: PartView, parts: readonly PartView[], travel = 0): ModelContext => ({
-  ...placeOf(view, parts),
-  travel,
-  ...layoutOf(view, parts),
-});
-const layoutOf = (view: PartView, parts: readonly PartView[]): Pick<ModelContext, 'layout'> => {
-  const layout = view.part === 'belt' ? beltLayouts(parts, (v) => partModel(v, placeOf(v, parts))).get(view.id) : undefined;
-  return layout ? { layout } : {};
-};
+/**
+ * What the other parts of a scene mean to the model of `view`: where it is mounted, the station it stands in, what is in its way. `parts`
+ * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
+ */
+export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
+  const { belts, gates } = planScene(parts);
+  const [layout, gate] = [belts.get(view.id), gates.get(view.id)];
+  return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}) };
+}
+export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
+  planOf(parts, (view) => partModel(view, placeOf(view, parts)), strokes);
 const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
   travel: 0,
   mount: sensorMount(view, parts),

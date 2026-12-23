@@ -59,10 +59,15 @@ export interface ModelContext {
   station?: ControlStation | null;
   /** The scene part this view is drawn for, where the renderer has the scene: its config holds what a view does not publish. */
   scenePart?: ScenePart | null;
-  /** Every part view of the scene: a model leaves out what another part would stand in the way of. */
+  /**
+   * The part views of the scene at rest. A model never works out here what depends on its neighbours: that is done once, with the
+   * strokes of what moves, in `layout.ts`, and comes in `layout` and `gate`.
+   */
   parts?: readonly PartView[];
-  /** What drives a belt and where its name is, chosen clear of the rest of the scene (`layout.ts`); without it a belt shows no motor. */
+  /** What a belt has because of what stands round it (`layout.ts`); without it a belt shows no motor. */
   layout?: BeltLayout;
+  /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
+  gate?: Gate;
   /** Where the model of this one part leaves the pieces that only `travel` does not change, for the next time it is asked. */
   kept?: { key?: string; pieces?: Piece[]; fan?: Piece };
   /** The direction of a running conveyor is told by still marks on it: reduced motion and high contrast (PL-24). */
@@ -85,6 +90,14 @@ export interface BeltLayout {
   drive: Drive | null;
   /** How far along the belt, from its middle, the name plate is on the rail at -z and on the one at +z. */
   plates: readonly [back: number, front: number];
+  /** Whether there is room for a guide along the rail at -z and along the one at +z. */
+  guides: readonly [back: boolean, front: boolean];
+}
+
+/** The width of the band under an emitter, and the height of its rails over the emitter. */
+export interface Gate {
+  width: number;
+  rail: number;
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];
