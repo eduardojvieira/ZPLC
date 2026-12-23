@@ -199,7 +199,9 @@ export const moduleTextEn = {
   'testDiag.SCENARIO_TICK_MISMATCH': 'Scenario timing does not match the task.',
   'testDiag.TEST_DUPLICATE_SCENARIO': 'Scenario identifiers must be unique.',
   'testDiag.TEST_SCENARIOS_MISSING': 'Workspace has no scenarios.',
-  'testDiag.TEST_SCENARIO_INVALID': 'Scenario is invalid.',
+  'testDiag.doesNotBuild': 'Tests could not run because the project does not build. Correct the errors, then run them again.',
+  'testDiag.fileError': 'Tests could not run because a test file has an error. Correct it, then run them again.',
+  'testDiag.TEST_SCENARIO_INVALID': 'The test file has an error.',
   'testDiag.COMPILER_MESSAGE_UNAVAILABLE': `The build failed and the compiler gave no readable message. Build again and look at the problems list.`,
   'testDiag.PROGRAM_NOT_FOUND':
     'A task runs a program that is not in the src folder. Choose another program for the task, or add the file.',
@@ -544,7 +546,9 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'testDiag.SCENARIO_TICK_MISMATCH': 'El tiempo del escenario no coincide con el de la tarea.',
   'testDiag.TEST_DUPLICATE_SCENARIO': 'Los identificadores de los escenarios deben ser únicos.',
   'testDiag.TEST_SCENARIOS_MISSING': 'El espacio de trabajo no tiene escenarios.',
-  'testDiag.TEST_SCENARIO_INVALID': 'El escenario no es válido.',
+  'testDiag.doesNotBuild': 'No se pudieron ejecutar las pruebas porque el proyecto no compila. Corrija los errores y vuelva a ejecutarlas.',
+  'testDiag.fileError': 'No se pudieron ejecutar las pruebas porque un archivo de prueba tiene un error. Corríjalo y vuelva a ejecutarlas.',
+  'testDiag.TEST_SCENARIO_INVALID': 'El archivo de prueba tiene un error.',
   'testDiag.COMPILER_MESSAGE_UNAVAILABLE': `Falló la compilación y el compilador no dio un mensaje legible. Compile de nuevo y revise la lista de problemas.`,
   'testDiag.PROGRAM_NOT_FOUND':
     'Una tarea ejecuta un programa que no está en la carpeta src. Elija otro programa para la tarea o agregue el archivo.',

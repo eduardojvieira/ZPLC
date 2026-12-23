@@ -78,7 +78,12 @@ export function WorkspaceTestResult({
                   {' '}
                   · {compilerMessageText(diagnostic.message, locale, diagnostic.code)}
                 </span>
-                {diagnostic.path && <span className="block break-all text-[var(--text-tertiary)]">{diagnostic.path}</span>}
+                {diagnostic.detail && <span className="block">{compilerMessageText(diagnostic.detail, locale)}</span>}
+                {diagnostic.path && (
+                  <span className="block break-all text-[var(--text-tertiary)]">
+                    {[diagnostic.path, diagnostic.line, diagnostic.column].filter(Boolean).join(':')}
+                  </span>
+                )}
               </p>
             </div>
           ))}

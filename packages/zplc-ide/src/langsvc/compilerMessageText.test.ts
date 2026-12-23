@@ -8,6 +8,7 @@ import { checkProject } from '@zplc/compiler';
 
 import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
+import { compileScenario } from '../test-engine';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
 
 // The messages of the reference page, one for each code: the tests of the compiler hold each to what a build says. The package
@@ -74,6 +75,24 @@ function sfc({ step = {}, transition = {}, action = {} }: { step?: Json; transit
   const variables = { local: [], outputs: DECLARED.outputs };
   return transpileToST(JSON.stringify({ name: 'C', variables, steps, transitions, actions }), 'SFC').errors;
 }
+
+/** What the test engine says of a test file with this change, for a program with the output Main.Lamp and the input Main.Go. */
+function scenario(change: Json, condition: Json = { 'Main.Lamp': false }): string {
+  const map = compileSingleFileWithTask(
+    'PROGRAM Main\nVAR Go AT %IX0.0 : BOOL; Lamp AT %QX0.0 : BOOL; END_VAR\n  Lamp := Go;\nEND_PROGRAM\n',
+    'ST',
+    { programName: 'Main' },
+  ).debugMap;
+  const good = { schemaVersion: 1, id: 'a', tickMs: 10, durationMs: 100, events: [], expectations: [{ kind: 'AT', atMs: 0, condition }] };
+  try {
+    compileScenario({ ...good, ...change }, map);
+  } catch (error) {
+    return (error as Error).message.replace(/^Invalid test scenario: /, '');
+  }
+  return '';
+}
+const expects = (expectation: Json) =>
+  scenario({ expectations: [{ kind: 'AT', atMs: 0, condition: { 'Main.Lamp': false }, ...expectation }] });
 
 const withOutput = (section: string) =>
   `FUNCTION F : INT\nVAR_INPUT x : INT; END_VAR\n${section} rest : INT; END_VAR\n  F := x; rest := x;\nEND_FUNCTION\n`;
@@ -263,6 +282,19 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
+  // test files
+  'compiler.test.signal': [() => scenario({}, { 'Main.Lmap': true }), ['el programa no tiene la señal Main.Lmap']],
+  'compiler.test.align': [() => expects({ atMs: 5 }), ['expectations[0].atMs debe ser múltiplo de tickMs']],
+  'compiler.test.integer': [() => expects({ atMs: -1 }), ['expectations[0].atMs debe ser un entero']],
+  'compiler.test.boolean': [() => scenario({}, { 'Main.Lamp': 'on' }), ['Main.Lamp debe ser true o false']],
+  'compiler.test.bool': [() => scenario({}, { 'Main.Go': true }), ['Main.Go debe ser una señal BOOL de OPI']],
+  'compiler.test.keys': [() => expects({ kindd: 'AT' }), ['expectations[0] tiene nombres que una prueba no usa']],
+  'compiler.test.signalName': [() => scenario({}, { 'Main Lamp': true }), ['Programa.Variable']],
+  'compiler.test.duration': [() => scenario({ durationMs: 95 }), ['durationMs debe ser mayor que cero y múltiplo de tickMs']],
+  'compiler.test.window': [
+    () => scenario({ expectations: [{ kind: 'FOR', fromMs: 50, forMs: 100, condition: { 'Main.Lamp': false } }] }),
+    ['expectations[0] termina después de durationMs'],
+  ],
 };
 
 describe('the messages of the compiler in the language of the interface', () => {
