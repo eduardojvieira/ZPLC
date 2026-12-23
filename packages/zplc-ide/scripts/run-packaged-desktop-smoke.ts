@@ -172,7 +172,7 @@ export function assertAsarHasNoDevOnlyCode(asar: Uint8Array): void {
 }
 
 /**
- * The packaged page and the DevTools port that the application chose, which it writes in its profile folder (the portable Windows executable
+ * The packaged page and the DevTools port that the application chose, which it writes in its profile folder (the portable Windows program
  * hands its arguments on, the folder included); undefined until both are there.
  */
 export async function packagedRenderer(profile: string): Promise<{ port: number; url: string } | undefined> {
