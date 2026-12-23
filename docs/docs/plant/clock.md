@@ -7,7 +7,7 @@ tags: [plant, simulation]
 
 # The plant clock
 
-In simulation the plant and the program share one virtual clock. When the program has completed N milliseconds of scans, the plant has simulated N milliseconds. The plant never follows the wall clock or a timestamp: it follows the scans the runtime has completed.
+In simulation a [scene](./scenes.md) and the program share one virtual clock. When the program has completed N milliseconds of scans, the plant has simulated N milliseconds. The plant never follows the wall clock or a timestamp: it follows the scans the runtime has completed. The [live plants](./live-plants.md) of the lessons work in another way: they exchange signals with the program every 100 ms.
 
 ## One scan
 
@@ -29,7 +29,7 @@ An input bit that is not driven by the plant map keeps its value across the exch
 - Variables behave as on a board across **Stop** and **Run**: the program goes on from the values it had, `RETAIN` variables and the others alike, and its clock goes on, so a running timer measures time from where it stood, because the declared initial values are applied only when a program is loaded or reset. **Stop** also stores the `RETAIN` variables. **Reset** (a cold restart) returns the program to its initial values, discards the `RETAIN` values and returns the plant to its initial state. **Reset plant** returns only the scene to its initial state. See [Retained variables](../guides/retained-variables.md).
 - **Run** after a fault starts with a **Reset** of the program, because only a reset or a new program clears a fault: the `RETAIN` variables return to their declared values. On a board, the reset that clears a fault loads the stored program again and restores the `RETAIN` values of the last record stored before the fault.
 - **Step one cycle** advances the program by one scan and the plant by one scan interval.
-- The command bar drives all of these. The plant has no controls of its own.
+- The command bar drives all of these except **Reset plant**, which is in the plant document.
 
 ## The debug caveat: a breakpoint freezes the plant
 

@@ -56,7 +56,9 @@ Four commands of the **Edit** menu, also in the command palette, act on the plan
 
 ## Inputs that the plant sets
 
-While a plant runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+While a [scene](./scenes.md) runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+
+The inputs of a [live plant](./live-plants.md) are neither marked nor locked. A value that you set there stays until that sensor of the plant changes.
 
 ## Feed a board from the plant
 

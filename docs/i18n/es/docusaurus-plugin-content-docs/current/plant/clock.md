@@ -7,7 +7,7 @@ tags: [plant, simulation]
 
 # El reloj de la planta
 
-En simulación, la planta y el programa comparten un reloj virtual. Cuando el programa ha completado N milisegundos de ciclos, la planta ha simulado N milisegundos. La planta nunca sigue el reloj de pared ni una marca de tiempo: sigue los ciclos que el entorno de ejecución ha completado.
+En simulación, una [escena](./scenes.md) y el programa comparten un reloj virtual. Cuando el programa ha completado N milisegundos de ciclos, la planta ha simulado N milisegundos. La planta nunca sigue el reloj de pared ni una marca de tiempo: sigue los ciclos que el entorno de ejecución ha completado. Las [plantas en vivo](./live-plants.md) de las lecciones funcionan de otra forma: intercambian señales con el programa cada 100 ms.
 
 ## Un ciclo
 
@@ -29,7 +29,7 @@ Un bit de entrada que el mapa de la planta no maneja conserva su valor durante e
 - Las variables se comportan como en una placa al pasar por **Detener** y **Ejecutar**: el programa continúa con los valores que tenía, tanto las variables `RETAIN` como las demás, y su reloj continúa, así que un temporizador en marcha mide el tiempo desde donde quedó, porque los valores iniciales declarados se aplican solo cuando se carga o se reinicia un programa. **Detener** además guarda las variables `RETAIN`. **Reiniciar** (un reinicio en frío) devuelve el programa a sus valores iniciales, descarta los valores `RETAIN` y devuelve la planta a su estado inicial. **Reiniciar planta** devuelve solo la escena a su estado inicial. Consulte [Variables retenidas](../guides/retained-variables.md).
 - **Ejecutar** después de una falla comienza con un **Reiniciar** del programa, porque solo un reinicio o un programa nuevo borran una falla: las variables `RETAIN` vuelven a sus valores declarados. En una placa, el reinicio que borra una falla vuelve a cargar el programa guardado y restaura los valores `RETAIN` del último registro guardado antes de la falla.
 - **Avanzar un ciclo** avanza el programa un ciclo y la planta un intervalo de ciclo.
-- La barra de comandos maneja todo esto. La planta no tiene controles propios.
+- La barra de comandos maneja todo esto, excepto **Reiniciar planta**, que está en el documento de la planta.
 
 ## La salvedad de la depuración: un punto de interrupción congela la planta
 

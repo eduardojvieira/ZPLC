@@ -21,17 +21,22 @@ Hardware actions are separate: build the runtime firmware, flash it, deploy a co
 
 ## Pause, resume, step and Stop
 
-Pause, resume and step keep the logical state of the program where it is, and Stop discards it. The table holds for the native simulation and for the Zephyr scheduler of a connected board.
+Pause, resume and step keep the program where it is. **Stop** ends the scan in progress and puts the outputs to zero, but the variables keep their values, and the next **Run** goes on from them. **Reset** makes the program start again from its declared values. The table holds for the native simulation and for the Zephyr scheduler of a connected board.
 
-| Action                 | Output image                     | Forces  | The scan                                                                                      |
-| ---------------------- | -------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| Pause (`F6`)           | Kept                             | Kept    | Pauses between scans.                                                                         |
-| Step one cycle (`F10`) | Kept, and shows the stepped scan | Kept    | Runs one whole scan, or finishes the scan stopped at a breakpoint.                            |
-| Resume (`F5`)          | Kept                             | Kept    | A scan stopped at a breakpoint continues from there.                                          |
-| Stop (`Shift+F5`)      | Zeroed                           | Cleared | Every task is back at its entry point, and a scan that a breakpoint interrupted is discarded. |
-| Reset (`F8`)           | Back to the initial values       | Cleared | The program is back at its first scan, with its declared values, and waits for **Run**.       |
+| Action                 | Output image                     | Forces  | The scan                                                                                                                       |
+| ---------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Pause (`F6`)           | Kept                             | Kept    | Pauses between scans.                                                                                                          |
+| Step one cycle (`F10`) | Kept, and shows the stepped scan | Kept    | Runs one whole scan, or finishes the scan stopped at a breakpoint.                                                             |
+| Resume (`F5`)          | Kept                             | Kept    | A scan stopped at a breakpoint continues from there.                                                                           |
+| Stop (`Shift+F5`)      | Zeroed                           | Cleared | Every task is back at its entry point, and a scan that a breakpoint interrupted is discarded. The variables keep their values. |
+| Reset (`F8`)           | Zeroed                           | Cleared | The program waits for **Run**. Its first scan after that sets the declared values.                                             |
 
-A fault clears the image and the forces as Stop does. On a board, Pause, Step and Stop also drive the physical outputs to their safe state, off. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) has the full table and the Zephyr tests behind it, run on `native_sim` and QEMU with no board measured. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
+**Reset** treats the [retained variables](../guides/retained-variables.md) differently in each place:
+
+- **In the simulation it erases them.** You cannot get the old values back. **Stop** keeps them.
+- **On a board it keeps them.** The board stores them, loads its stored program again and restores them. After a fault, it restores the last ones stored before the fault.
+
+A fault clears the image and the forces as Stop does. On a board, Pause, Step, Stop and Reset also drive the physical outputs to their safe state: off, unless the project declares another safe value. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) shows the physical outputs for each of those operations, without Reset, and names the Zephyr tests behind them, run on `native_sim` and QEMU with no board measured. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
 
 ## The Watch table
 
@@ -50,7 +55,7 @@ An input is operated with the control that fits its type:
 - Every other numeric type has a number box with **Set**.
 - A value that does not fit the type is refused with a message before anything is written.
 
-A change reaches the program at a scan boundary, never inside a scan: the runtime queues the write and applies it when the next scan starts. The row says **Pending until next scan** from the moment you act until the runtime holds the value, then **Applied** for a moment. When the runtime cannot apply a change (the simulation is stopped, paused or faulted, or the simulator does not report the capability) the controls are disabled and the panel says why. A paused program is edited from the Watch table, whose write is taken at once. **Force** holds an input at its present value, and **Set** then changes the forced value, for types up to 32 bits; releasing the force hands the input back. While a plant runs with the program, an input that the plant sets says **From the plant** and stays locked until you force it ([The plant in the workbench](../plant/workspace.md#inputs-that-the-plant-sets)).
+A change reaches the program at a scan boundary, never inside a scan: the runtime queues the write and applies it when the next scan starts. The row says **Pending until next scan** from the moment you act until the runtime holds the value, then **Applied** for a moment. When the runtime cannot apply a change (the simulation is stopped, paused or faulted, or the simulator does not report the capability) the controls are disabled and the panel says why. A paused program is edited from the Watch table, whose write is taken at once. **Force** holds an input at its present value, and **Set** then changes the forced value, for types up to 32 bits; releasing the force hands the input back. While a [scene](../plant/scenes.md) runs with the program, an input that the scene sets says **From the plant** and stays locked until you force it. The inputs of a [live plant](../plant/live-plants.md) are neither marked nor locked ([The plant in the workbench](../plant/workspace.md#inputs-that-the-plant-sets)).
 
 Neither the agent nor the MCP server can operate the faceplate. On hardware, inputs are forced from the Watch table.
 

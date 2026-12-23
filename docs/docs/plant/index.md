@@ -12,14 +12,14 @@ A plant is a model of a small machine: belts, boxes, sensors, buttons and lights
 ## What the plant is
 
 - **A document of the editor area, and an activity of the rail.** **Show the plant** opens the plant document beside the program, so you can see both at once, and the **Plant** activity of the rail lists its scene and its signals. The interface calls it "Plant". Where each control is: [The plant in the workbench](./workspace.md).
-- **A model with one truth.** The plant core is a headless model. The live run, the graded run and the scenario tests all use that same core and the same signal map. Nothing is graded from pixels.
-- **A model with a shared clock.** The plant and the program advance together. See [The plant clock](./clock.md).
+- **A model with one truth.** The plant core is a headless model. The live run, the graded run and the scenario tests of a [scene](./scenes.md) all use that same core and the same signal map. Nothing is graded from pixels.
+- **A model with a shared clock.** A scene and the program advance together, scan by scan. See [The plant clock](./clock.md). The four [live plants](./live-plants.md) of the lessons are simpler models that exchange signals with the program every 100 ms.
 - **Made of parts.** A scene lists parts from a fixed catalogue. See the [parts reference](./parts.md), the [scene file format](./scene-format.md) and the [shipped scenes](./scenes.md).
 
 ## What the plant is not
 
 - **The 3D view is a view.** It draws what the plant core computed. It decides nothing, and a lesson can be completed and graded without it.
-- **Not a controller.** The plant has no Run, Pause, Step or Reset of its own. The command bar is the only transport, and it drives the plant and the program together.
+- **Not a controller.** The plant has no Run, Pause or Step of its own. The command bar is the only transport, and it drives the plant and the program together. **Reset plant**, in the plant document, returns only the plant to its initial state.
 - **Not hardware evidence.** The plant is a model. A result in the plant does not say how a real machine, board or link behaves.
 
 ## The 3D view and its camera

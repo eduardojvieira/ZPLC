@@ -111,7 +111,7 @@ Evidence level: host. `packages/zplc-ide/src/editors/diagnosticElement.test.ts` 
 
 ## Breakpoints on a diagram
 
-A breakpoint can be set on the element of the diagram or the IL line you edited. The debug map relates each instruction range to that element, and the runtime stops at the first instruction of it. Like the dot on a line of a text file, it can be set before the program is loaded and is armed when Run or Deploy loads it. The runtime accepts breakpoints only in a program with one task ([Simulate and debug](../guides/simulate-and-debug.md)).
+A breakpoint can be set on the element of the diagram or the IL line you edited. The debug map relates each instruction range to that element, and the runtime stops at the first instruction of it. Like the dot on a line of a text file, it can be set before the program is loaded and is armed when Run or Deploy loads it. The native simulation accepts breakpoints only in a program with one task; a board sets the breakpoint in every task ([Simulate and debug](../guides/simulate-and-debug.md)).
 
 | Language | Where                                                                                                                                | How                                                            |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -172,7 +172,7 @@ Evidence level: host. `packages/zplc-ide/src/editors/signalVocabulary.test.tsx` 
 
 The three visual editors and the code editor follow the light, dark and high-contrast themes, the forced-colours mode of the system and the reduced-motion setting. They are drawn only from the tokens of the theme, and a node, an edge, a toolbox button and the field that edits a name show the same focus ring as every other control: two pixels in the light and dark themes, three in high contrast, and the system highlight colour in forced-colours mode. Under reduced motion every transition shortens, the camera of a diagram does not animate, and a wire is never animated.
 
-The minimap of the code editor is off until you turn it on in **Preferences**, with **Show the minimap in the code editor**, and the choice is kept for your user. While you debug, the state is in the status line under the command bar, as **Debug**, "Paused at line N" or "Attached, not paused", and nothing is drawn over the code. The breakpoints stay in the margin.
+The minimap of the code editor is off until you turn it on in **Preferences**, with **Show the minimap in the code editor**, and the choice is kept for your user. While you debug, the state is in the status line under the command bar: "Paused" after **Pause**, and the place when a breakpoint stops the program, for example "Paused at Keep, line 17". Nothing is drawn over the code. The breakpoints stay in the margin.
 
 Evidence level: host, in the real application. Journey 46 opens a Ladder, an FBD, an SFC and a Structured Text file, switches the theme, and reads the computed colours against the tokens of that theme. It emulates forced colours and reduced motion, and focuses a node by keyboard to read the computed outline. No screenshot is compared.
 

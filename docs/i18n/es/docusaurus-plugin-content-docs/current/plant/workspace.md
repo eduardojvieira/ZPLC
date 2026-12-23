@@ -56,7 +56,9 @@ Cuatro comandos del menú **Edición**, también en la paleta de comandos, actú
 
 ## Entradas que establece la planta
 
-Mientras una planta corre con su programa, las entradas que mueven sus sensores pertenecen a la planta. En el [panel de E/S en vivo](../learn/faceplate.md) y en la tabla de observación, una entrada así dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." En el panel, sus controles quedan bloqueados hasta que usted la fuerza.
+Mientras una [escena](./scenes.md) corre con su programa, las entradas que mueven sus sensores pertenecen a la planta. En el [panel de E/S en vivo](../learn/faceplate.md) y en la tabla de observación, una entrada así dice **Desde la planta**, con la indicación "La planta establece esta entrada. Fuércela para establecerla usted." En el panel, sus controles quedan bloqueados hasta que usted la fuerza.
+
+Las entradas de una [planta en vivo](./live-plants.md) no se marcan ni se bloquean. Un valor que usted pone allí se mantiene hasta que cambia ese sensor de la planta.
 
 ## Alimentar una placa desde la planta
 

@@ -63,7 +63,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/project/libraries.test.ts` y `p
 
 ## Archivos de proyecto
 
-**Exportar archivo del proyecto** (en el menú de opciones de compilación y en el menú Archivo) escribe el proyecto abierto en un único archivo zip que usted elige en el diálogo de guardado del sistema. **Importar un archivo de proyecto** (en la pantalla de bienvenida) lo lee de vuelta en un proyecto equivalente:
+**Exportar archivo del proyecto** (en el menú de opciones de compilación; en el menú Archivo se llama **Exportar el archivo del proyecto**) escribe el proyecto abierto en un único archivo zip que usted elige en el diálogo de guardado del sistema. **Importar un archivo de proyecto** (en la pantalla de bienvenida) lo lee de vuelta en un proyecto equivalente:
 
 1. Al elegir el archivo, se lee y no se escribe nada. Un diálogo dice qué contiene (archivos, carpetas y tamaño), de quién es el proyecto y, en un proyecto de la versión 1, las líneas de `zplc.json` que cambia su migración.
 2. **Elegir una carpeta e importar** pide una carpeta vacía, escribe allí los archivos byte a byte y abre el proyecto. Una carpeta que no está vacía se rechaza, y una importación que falla deja la carpeta vacía otra vez.

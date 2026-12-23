@@ -21,17 +21,22 @@ Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo,
 
 ## Pausa, reanudación, paso y Detener {#pausa-reanudación-paso-y-stop}
 
-La pausa, la reanudación y el paso mantienen el estado lógico del programa donde está, y Detener lo descarta. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
+La pausa, la reanudación y el paso mantienen el programa donde está. **Detener** termina el ciclo en curso y pone las salidas a cero, pero las variables conservan sus valores, y el siguiente **Ejecutar** continúa desde ellos. **Reiniciar** hace que el programa empiece de nuevo desde sus valores declarados. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
 
-| Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                              |
-| ------------------------ | ----------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| Pausar (`F6`)            | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                   |
-| Avanzar un ciclo (`F10`) | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                   |
-| Reanudar (`F5`)          | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                    |
-| Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. |
-| Reiniciar (`F8`)         | Vuelve a los valores iniciales            | Se borran    | El programa vuelve a su primer ciclo, con sus valores declarados, y espera **Ejecutar**.              |
+| Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                                                                   |
+| ------------------------ | ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pausar (`F6`)            | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                                                        |
+| Avanzar un ciclo (`F10`) | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                                                        |
+| Reanudar (`F5`)          | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                                                         |
+| Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. Las variables conservan sus valores. |
+| Reiniciar (`F8`)         | A cero                                    | Se borran    | El programa espera **Ejecutar**. Su primer ciclo después de eso pone los valores declarados.                                               |
 
-Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso y Detener además llevan las salidas físicas a su estado seguro, apagadas. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y las pruebas de Zephyr que la respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
+**Reiniciar** trata las [variables retenidas](../guides/retained-variables.md) de forma distinta en cada lugar:
+
+- **En la simulación las borra.** Usted no puede recuperar los valores anteriores. **Detener** las conserva.
+- **En una placa las conserva.** La placa las guarda, vuelve a cargar su programa guardado y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.
+
+Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso, Detener y Reiniciar además llevan las salidas físicas a su estado seguro: apagadas, salvo que el proyecto declare otro valor seguro. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) muestra las salidas físicas en cada una de esas operaciones, sin Reiniciar, y nombra las pruebas de Zephyr que las respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
 
 ## La tabla de observación
 
@@ -50,7 +55,7 @@ Una entrada se opera con el control que corresponde a su tipo:
 - Cada otro tipo numérico tiene una casilla numérica con **Aplicar**.
 - Un valor que no cabe en el tipo se rechaza con un mensaje antes de escribir nada.
 
-Un cambio llega al programa en un límite de ciclo, nunca dentro de uno: el runtime pone la escritura en cola y la aplica cuando empieza el ciclo siguiente. La fila dice **Pendiente hasta el próximo ciclo** desde que usted actúa hasta que el runtime tiene el valor, y luego **Aplicado** un momento. Cuando el runtime no puede aplicar un cambio (la simulación está detenida, en pausa o en falla, o el simulador no informa la capacidad), los controles se deshabilitan y el panel dice por qué. Un programa en pausa se edita desde la tabla de observación, cuya escritura se toma al instante. **Forzar** mantiene una entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado, en los tipos de hasta 32 bits; liberar el forzado devuelve la entrada. Mientras una planta corre con el programa, una entrada que establece la planta dice **Desde la planta** y queda bloqueada hasta que usted la fuerza ([La planta en el entorno de trabajo](../plant/workspace.md#entradas-que-establece-la-planta)).
+Un cambio llega al programa en un límite de ciclo, nunca dentro de uno: el runtime pone la escritura en cola y la aplica cuando empieza el ciclo siguiente. La fila dice **Pendiente hasta el próximo ciclo** desde que usted actúa hasta que el runtime tiene el valor, y luego **Aplicado** un momento. Cuando el runtime no puede aplicar un cambio (la simulación está detenida, en pausa o en falla, o el simulador no informa la capacidad), los controles se deshabilitan y el panel dice por qué. Un programa en pausa se edita desde la tabla de observación, cuya escritura se toma al instante. **Forzar** mantiene una entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado, en los tipos de hasta 32 bits; liberar el forzado devuelve la entrada. Mientras una [escena](../plant/scenes.md) corre con el programa, una entrada que establece la escena dice **Desde la planta** y queda bloqueada hasta que usted la fuerza. Las entradas de una [planta en vivo](../plant/live-plants.md) no se marcan ni se bloquean ([La planta en el entorno de trabajo](../plant/workspace.md#entradas-que-establece-la-planta)).
 
 Ni el agente ni el servidor MCP pueden operar el panel de E/S en vivo. En hardware, las entradas se fuerzan desde la tabla de observación.
 
