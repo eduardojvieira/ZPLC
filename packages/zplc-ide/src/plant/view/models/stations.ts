@@ -1,6 +1,10 @@
 /**
  * Stations (plan-vis C6, upgraded for C9 S3-05, S3-06 & S3-07): the stacker crane with its mast and high-bay rack, the layer
  * palletizer (skipping duplicate portals emitted by pick-place/gantry), and the CNC machining centre with its doors.
+ *
+ * With the rest of the scene (`context.parts`) each of them is a machine: what moves it, what holds it and what connects it (PL-10), and
+ * nothing of it floats or passes through anything (PL-11, measured in stations.test.ts). Asked for alone, a model is its body only. The
+ * hoist of the lift and the base of the scale are made here for conveyors.ts and sensors.ts, which draw those parts.
  */
 import type { PartView, Quat, ScenePart, Vec3 } from '../../contracts';
 import type { Role } from '../look';
@@ -299,6 +303,8 @@ const rack: ModelBuilder = (view, context) => {
   });
 
   // Side end-frame Warren-truss bracing and back-face truss bracing keep all cell fronts open for stored loads.
+  // The fork reaches as far as the back posts: in its scene the braces lie behind them, out of its way (PL-11).
+  const braceZ = mastView ? back + u / 2 + 0.012 : back;
   const yBounds = [floor + bh, ...Array.from({ length: levels }, (_, l) => floor + (l + 1) * level), yTop - 0.025];
   for (let s = 0; s < yBounds.length - 1; s++) {
     const [y0, y1] = [yBounds[s]!, yBounds[s + 1]!];
@@ -312,7 +318,7 @@ const rack: ModelBuilder = (view, context) => {
     for (let i = 0; i < xs.length - 1; i++) {
       const [xa, xb] = [xs[i]!, xs[i + 1]!];
       const [ya, yb] = i % 2 === 0 ? [y0, y1] : [y1, y0];
-      out.push(diagBrace(`brace-back-${i}-${s}`, [xa, ya, back], [xb, yb, back], 0.024, 'frame', 'xy'));
+      out.push(diagBrace(`brace-back-${i}-${s}`, [xa, ya, braceZ], [xb, yb, braceZ], 0.024, 'frame', 'xy'));
     }
   }
   if (!mastView) return out;
@@ -684,7 +690,8 @@ const carriage: ModelBuilder = (view, context) => {
   const { carriage: car, fork, slide, mastColumnX } = STACKER;
   const mastView = craneView(view, context, 'mast');
   if (mastView) {
-    const stroke = setting(context, 'forkStrokeM');
+    const rackView = craneView(view, context, 'rack');
+    const stroke = rackView ? strokeFrom(fromView(mastView, rackView)[2]) : setting(context, 'forkStrokeM');
     const reach = -fromView(view, mastView)[2]; // how far the fork stands from the mast
     const carried = [...carriageFrame(), ...forkDrive(reach), ...loadEye(view.signals.loaded === true)];
     return [...telescope(reach, stroke), ...shifted(carried, [0, 0, -reach])];
@@ -970,9 +977,10 @@ function pusherStand({ depth, width, floor }: PalletizerCell, pusher: PartView, 
     steadyCable(
       'push-supply',
       [
-        [valve[0] + 0.035, valve[1], valve[2]],
-        [valve[0] + 0.07, valve[1], valve[2] + 0.02],
-        [legX, y - 0.09, outer],
+        [valve[0], shelfTop + 0.008, valve[2] + 0.025],
+        [valve[0], shelfTop + 0.006, middle + 0.095],
+        [valve[0] + 0.02, shelfTop - 0.03, middle + 0.107],
+        [legX, y - 0.12, outer],
         [legX, floor + 0.09, outer],
         [legX, floor + 0.0055, outer + 0.055],
       ],
@@ -1244,7 +1252,7 @@ function clampSide(id: string, side: 1 | -1, [w, , d]: Vec3, close: number): Pie
       ]),
   ];
   const out = (z: number): number => side * z;
-  const x = -side * Math.min(0.13, w / 4);
+  const x = -side * xs.at(-1)!; // over a finger: where it reaches past a small layer, it lies in the slots of the plates
   const bar = d / 2 - reach + open;
   const y = top + arm.thick + 0.008 + radius;
   const front = d / 2 - reach - gap;
@@ -1337,7 +1345,8 @@ export const MACHINING = {
   pendant: { size: [0.14, 0.21, 0.045] as const },
   /** The machine in its scene (PL-10): its belt, the swing clamps, the motors, and the electrical panel on its back. */
   bed: { band: 0.012, half: 0.19, rail: 0.012, pulley: 0.02 },
-  clamp: { x: 0.062, z: 0.187, arm: 0.095, back: 0.008, y: 0.083 },
+  clamp: { x: 0.062, half: 0.008, y: 0.083, blank: 0.1 }, // blank: half the width of what they hold
+  product: 0.152, // half the width of the widest product, which leaves between the plinths
   column: { width: 0.09, depth: 0.04 },
   tool: 0.093, // at the bottom of its stroke it is on a blank 0.1 m high
   feed: { motor: 0.03, inset: 0.045, drop: 0.095 },
@@ -1482,12 +1491,16 @@ function machineHead(lo: number, hi: number, front: number, grip: number, turned
   const back = -front + wall / 2;
   const y = hi - roof.thickness - 0.03 - spindle.length / 2 - grip * spindle.drop;
   const nose = y - spindle.length / 2;
-  const depth = tidy(0.05 - back - column.depth);
+  const columnDepth = tidy(Math.min(column.depth, -back - MACHINING.product)); // behind the widest product
+  const depth = tidy(0.05 - back - columnDepth);
+  const clampZ = -back - clamp.half - 0.001; // beside the wall
+  const arm = tidy(clampZ - clamp.blank + clamp.half);
+  const reach = arm / 2 - clamp.half;
   return [
     piece(
       'column',
-      box([column.width, bodyH - 0.06, column.depth], 0.004),
-      [0, lo + (bodyH - 0.06) / 2, back + column.depth / 2],
+      box([column.width, bodyH - 0.06, columnDepth], 0.004),
+      [0, lo + (bodyH - 0.06) / 2, back + columnDepth / 2],
       'housing',
     ),
     piece('spindle-head', box([0.15, 0.06, depth], 0.004), [0, y + 0.055, 0.05 - depth / 2], 'housing'),
@@ -1497,16 +1510,15 @@ function machineHead(lo: number, hi: number, front: number, grip: number, turned
     piece('tool', rod(0.009, tool, 'y'), [0, nose - 0.032 - tool / 2, 0], 'steel'),
     ...[-1, 1].flatMap((side, i) => {
       const swing = side * grip * (Math.PI / 2); // from along the belt to across it
-      const reach = clamp.arm / 2 - clamp.back;
-      const at: Vec3 = [clamp.x + reach * Math.cos(swing), lo + clamp.y, side * clamp.z - reach * Math.sin(swing)];
+      const at: Vec3 = [clamp.x + reach * Math.cos(swing), lo + clamp.y, side * clampZ - reach * Math.sin(swing)];
       return [
         piece(
           `clamp-post-${'ab'[i]}`,
-          rod(0.013, clamp.y - 0.008 - plinth.height, 'y'),
-          [clamp.x, lo + (clamp.y - 0.008 + plinth.height) / 2, side * clamp.z],
+          rod(clamp.half, clamp.y - 0.008 - plinth.height, 'y'),
+          [clamp.x, lo + (clamp.y - 0.008 + plinth.height) / 2, side * clampZ],
           'steel',
         ),
-        piece(`vise-${'ab'[i]}`, box([clamp.arm, 0.016, 0.016], 0.002), at, 'collar', true, swing),
+        piece(`vise-${'ab'[i]}`, box([arm, 2 * clamp.half, 2 * clamp.half], 0.002), at, 'collar', true, swing),
       ];
     }),
   ];
@@ -1635,6 +1647,7 @@ const machiningCentre: ModelBuilder = (view, context) => {
   const spindleZ = -front + wall + 0.085;
   const headY = hi - roof.thickness - 0.03 - spindle.length / 2 - (busy ? spindle.drop : 0);
   const tableTop = lo + plinth.height + 0.03 + table.height;
+  const plinthDepth = Math.min(plinth.depth, front - wall / 2 - MACHINING.product);
 
   const out: Piece[] = [
     // Enclosure back, front pillars/apron/header, upper end bulkheads above doors, and stepped crown.
@@ -1673,8 +1686,8 @@ const machiningCentre: ModelBuilder = (view, context) => {
     ),
 
     // Coolant-tray base plinth.
-    piece('plinth-front', box([length, plinth.height, plinth.depth]), [0, lo + plinth.height / 2, front - plinth.depth / 2], 'housing'),
-    piece('plinth-back', box([length, plinth.height, plinth.depth]), [0, lo + plinth.height / 2, -front + plinth.depth / 2], 'housing'),
+    piece('plinth-front', box([length, plinth.height, plinthDepth]), [0, lo + plinth.height / 2, front - plinthDepth / 2], 'housing'),
+    piece('plinth-back', box([length, plinth.height, plinthDepth]), [0, lo + plinth.height / 2, -front + plinthDepth / 2], 'housing'),
 
     // Interior headstock column, ribbed work table with clamping vise, and spindle/chuck/tool.
     piece('column', box([0.16, bodyH - 0.06, 0.08], 0.004), [0, lo + (bodyH - 0.06) / 2, -front + wall / 2 + 0.04], 'housing'),

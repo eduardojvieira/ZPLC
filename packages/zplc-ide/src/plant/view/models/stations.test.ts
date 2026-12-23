@@ -11,6 +11,7 @@ import palletizing from '../../../../plant-scenes/layer-palletizer/scene.json';
 import lifts from '../../../../plant-scenes/three-level-lifts/scene.json';
 import stacking from '../../../../plant-scenes/lift-stacking/scene.json';
 import warehouse from '../../../../plant-scenes/stacker-crane-warehouse/scene.json';
+import { scaleTime } from '../../../test/platformTime';
 import { TOKENS } from '../../../theme/tokens';
 import { createPlantCore } from '../../core/plantCore';
 import { paletteFor } from '../displayModes';
@@ -1031,7 +1032,8 @@ describe('PL-10 the machining centre is a machine', () => {
 
   it('PL-11 the blank goes in, is worked and leaves without passing through the machine', async () => {
     const found = new Set<string>();
-    for (const s of await run(cell, strokes))
+    const small = { ...cell, parts: cell.parts.map((p) => (p.id === 'mc' ? { ...p, config: { ...p.config, widthM: 0.5 } } : p)) };
+    for (const s of [...(await run(cell, strokes)), ...(await run(small, strokes))])
       for (const { p, q, size, id } of s.items) {
         const item: Placed = {
           ...{ name: id, at: p, q },
@@ -1189,4 +1191,61 @@ describe('PL-10 the lift with its hoist, and the scale on its base', () => {
     const low = { ...view, pose: { ...view.pose, p: [0, 0.1, 0] as Vec3 } };
     expect(floating(standing({ parts: [low] }, undefined, based)).filter((n) => !n.includes('post'))).toEqual([]);
   });
+});
+
+describe('PL-11 at the ends of their settings, and turned', () => {
+  const height = 0.5;
+  const at = (part: string, config: ScenePart['config'], rotationYDeg = 0): PlantSceneFile =>
+    alone({ id: 'm', part, name: 'M1', position: [0.3, part === 'stacker-crane' ? 0 : height, 0.2], rotationYDeg, config });
+  const cmd = (commands: Record<string, boolean | number>) => Object.fromEntries(Object.entries(commands).map(([k, v]) => [`M1.${k}`, v]));
+  const numeric = { variant: 'numeric', strokeXM: 1.2 };
+  const pal = (config: ScenePart['config'], turn = 0) => {
+    const [x, y] = [(config.strokeXM as number) ?? 1.6, (config.strokeYM as number) ?? 0.8];
+    // The jaws close at the height of a layer 0.3 m high; the pusher comes in and goes back before the head comes down.
+    return [
+      at('layer-palletizer', { ...numeric, ...config }, turn),
+      [
+        [cmd({ ySet: y, square: true }), 6000],
+        [cmd({ ySet: Math.min(y, 0.35), square: false }), 5000],
+        [cmd({ grip: true }), 1000],
+        [cmd({ ySet: y }), 5000],
+        [cmd({ xSet: x }), 8000],
+      ],
+    ] as const;
+  };
+  const crane = (config: Record<string, number>, turn = 0) =>
+    [
+      at('stacker-crane', config, turn),
+      [
+        [cmd({ bay: config.columns ?? 4, level: config.levels ?? 3, raise: true }), 20000],
+        [cmd({ forkRight: true }), 9000],
+        [cmd({ forkRight: false }), 9000],
+        [cmd({ bay: 0, level: 0, raise: false }), 20000],
+        [cmd({ forkLeft: true }), 9000],
+      ],
+    ] as const;
+  const centre = (config: ScenePart['config'], turn = 0) => [at('machining-centre', config, turn), []] as const;
+  const cases = {
+    'palletizer, turned': pal({}, 90),
+    'palletizer, one column and one row': pal({ columns: 1, rows: 1 }),
+    'palletizer, three by three, long strokes': pal({ columns: 3, rows: 3, strokeXM: 3, strokeYM: 1.5 }),
+    'palletizer, short strokes': pal({ strokeXM: 0.8, strokeYM: 0.8 }),
+    'crane, turned': crane({}, 90),
+    'crane, one bay and one low level': crane({ columns: 1, levels: 1, bayPitchM: 0.7, levelPitchM: 0.4, forkStrokeM: 0.6 }),
+    'crane, eight bays and four high levels': crane({ columns: 8, levels: 4, bayPitchM: 1.5, levelPitchM: 1, forkStrokeM: 1 }),
+    'machining centre, turned': centre({}, 90),
+    'machining centre, small': centre({ lengthM: 0.8, widthM: 0.5 }),
+    'machining centre, large': centre({ lengthM: 1.4, widthM: 0.8 }),
+  };
+  for (const [name, [scene, steps]] of Object.entries(cases))
+    it(
+      name,
+      async () => {
+        const all = (await run(scene, steps)).map((s) => standing(s));
+        expect(all.flatMap((pieces) => [...floating(pieces), ...doubled(pieces)])).toEqual([]);
+        expect(crossing(all)).toEqual([]);
+        expect(reshaped(all)).toEqual([]);
+      },
+      scaleTime(20_000),
+    );
 });
