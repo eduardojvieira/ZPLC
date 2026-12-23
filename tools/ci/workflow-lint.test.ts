@@ -168,6 +168,26 @@ describe('the workflow lint', () => {
     });
   });
 
+  describe('Homebrew on the Intel macOS runner', () => {
+    const jobOn = (runner: string, include: string) =>
+      lintWith(
+        'release.yml',
+        '    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n      - run: make\n',
+        `    runs-on: ${runner}\n    timeout-minutes: 90\n${include}    steps:\n      - name: LLVM\n        run: |\n          brew install llvm lld\n`,
+      );
+    const compiles = ['release.yml job build step "LLVM": installs with Homebrew on an Intel macOS runner, where it compiles from source'];
+
+    it('names a step that installs with it, on a runner named by the job or by its matrix', () => {
+      expect(jobOn('macos-15-intel', '')).toEqual(compiles);
+      const matrix = '    strategy:\n      matrix:\n        include:\n          - runner: macos-15\n          - runner: macos-15-intel\n';
+      expect(jobOn('${{ matrix.runner }}', matrix)).toEqual(compiles);
+    });
+
+    it('allows it on Apple silicon, which has prebuilt bottles', () => {
+      expect(jobOn('macos-15', '')).toEqual([]);
+    });
+  });
+
   describe('the journey shards of nightly-quality.yml', () => {
     const at = 'nightly-quality.yml job desktop-platforms';
     const include = `${at}: matrix.include must list the shards 1 to n of each system, with shards: n on every entry`;

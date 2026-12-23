@@ -11,6 +11,7 @@
 //     `bun tools/ci/test-shards.ts env` into $GITHUB_ENV or run the files it selects, or whose time limit is not above
 //     the longest shard of the plan;
 //   - a step that builds the IDE without the heap that its Vite build needs (IDE_BUILD_NODE_OPTIONS);
+//   - a step that installs with Homebrew on an Intel macOS runner, which has no bottles any more and compiles from source;
 //   - an env of a workflow, a job or a step that sets a variable that only `bun tools/ci/test-shards.ts env` may set.
 //
 // VF-006: a test does not match the text of a workflow, so these rules are a CI tool and not a test. The hosted run
@@ -22,6 +23,7 @@ import { SHARDS, SPLIT, measuredSeconds, plan, testFiles } from './test-shards';
 type Env = Record<string, unknown> | undefined;
 interface Job {
   uses?: string;
+  'runs-on'?: unknown;
   env?: Env;
   'timeout-minutes'?: unknown;
   strategy?: { 'fail-fast'?: unknown; matrix?: { shard?: unknown; include?: unknown[] } };
@@ -68,12 +70,16 @@ export function lintWorkflows(workflows: Record<string, string>, longestShardMin
       if (job.uses === undefined && !(Number.isInteger(limit) && (limit as number) > 0))
         problems.push(`${file} job ${id}: timeout-minutes must be a whole number of minutes above 0`);
       envSets(job.env, `${file} job ${id}: env`);
+      const onIntelMac = /"macos-[\w.]+-(intel|large)"/.test(JSON.stringify([job['runs-on'], job.strategy?.matrix]));
       (job.steps ?? []).forEach((step, index) => {
         const at = `${file} job ${id} step "${step.name ?? index + 1}"`;
         envSets(step.env, `${at}: env`);
         const options = { ...workflow.env, ...job.env, ...step.env }.NODE_OPTIONS;
         if (buildsIde(step.run ?? '', step['working-directory']) && options !== IDE_BUILD_NODE_OPTIONS)
           problems.push(`${at}: builds the IDE and must run with NODE_OPTIONS: ${IDE_BUILD_NODE_OPTIONS}`);
+        // Homebrew has no bottles for Intel since September 2026: rehearsal 51379154641 compiled llvm until the 90 minutes of the job
+        if (onIntelMac && /\bbrew (install|upgrade)\b/.test(step.run ?? ''))
+          problems.push(`${at}: installs with Homebrew on an Intel macOS runner, where it compiles from source`);
       });
     }
   }

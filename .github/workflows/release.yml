@@ -389,7 +389,7 @@ jobs:
       # IDE-025: the IDE build embeds the WebAssembly runtime, which tools/wasm-core builds with clang and wasm-ld, and the
       # build fails where CI is set and they are missing. Apple's clang has no WebAssembly target: Homebrew's LLVM goes first.
       # It is the llvm@18 that both macOS images carry, with wasm-ld in it, and the version of the Linux runners. Nothing is installed:
-      # Homebrew has no Intel build of llvm any more and would compile it (over 33 minutes in rehearsal 51379154641).
+      # Homebrew has no Intel build of llvm any more: rehearsal 51379154641 compiled it until the time limit of the job.
       - name: Use the WebAssembly toolchain of the runner image
         shell: bash
         run: |
