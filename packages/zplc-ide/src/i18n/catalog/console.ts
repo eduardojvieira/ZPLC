@@ -46,7 +46,7 @@ export const consoleEn = {
   'console.contextPreview': 'Context preview',
   'console.modePromptLength': 'Mode: {agentMode}; request length: {length}.',
   'console.workspaceLinkedSavedWorkspace': 'Workspace: linked saved workspace.',
-  'console.workspaceChooseZplcJson': 'Workspace: choose zplc.json in Tests before sending.',
+  'console.workspaceChooseZplcJson': 'Workspace: close the project and open it again before sending.',
   'console.hostWillRereadSaved': 'Host will reread saved {path}; editor changes are excluded.',
   'console.editRequiresTheActive': 'Edit requires the active program under src/ (any language) saved and unmodified.',
   'console.boundedDiagnosticsHostTrace': 'Bounded diagnostics: {length}; host trace samples: {length2}.',
@@ -282,7 +282,7 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.contextPreview': 'Vista previa del contexto',
   'console.modePromptLength': 'Modo: {agentMode}; longitud de la solicitud: {length}.',
   'console.workspaceLinkedSavedWorkspace': 'Espacio de trabajo: guardado y vinculado.',
-  'console.workspaceChooseZplcJson': 'Espacio de trabajo: elija zplc.json en “Pruebas” antes de enviar.',
+  'console.workspaceChooseZplcJson': 'Espacio de trabajo: cierre el proyecto y ábralo de nuevo antes de enviar.',
   'console.hostWillRereadSaved': 'El host volverá a leer {path} guardado; los cambios del editor se excluyen.',
   'console.editRequiresTheActive':
     'La edición requiere el programa activo dentro de src/ (en cualquier lenguaje), guardado y sin modificar.',

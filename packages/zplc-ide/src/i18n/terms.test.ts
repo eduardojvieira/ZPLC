@@ -24,4 +24,9 @@ describe('one word for one thing', () => {
     expect(docs.length).toBeGreaterThan(20);
     expect(saying(/palet[ae]s?\b|palés?\b|VERDADERO|FALSO/i, docs)).toEqual([]);
   });
+
+  it('no message asks to choose zplc.json: the project is linked when it opens', () => {
+    expect(saying(/choose zplc\.json/i, Object.entries(en))).toEqual([]);
+    expect(saying(/elija zplc\.json/i)).toEqual([]);
+  });
 });
