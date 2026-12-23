@@ -42,7 +42,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `O` | Inserta una bobina en el cursor y pregunta qué variable escribe |
 | `S` | Inserta una bobina de activación (set) en el cursor |
 | `R` | Inserta una bobina de desactivación (reset) en el cursor |
-| `B` | Inicia una rama paralela en el cursor |
+| `B` | Agrega una rama paralela alrededor del elemento bajo el cursor, o la inicia en una celda vacía |
 | `Insert` o `I` | Abre la paleta de elementos: se escribe para buscar, Arriba y Abajo para elegir, Enter para insertar |
 | `Enter` | En una celda vacía abre la paleta de elementos; en un elemento lo selecciona y muestra sus propiedades |
 
@@ -67,7 +67,6 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Ctrl+ArrowUp` | Mueve el elemento bajo el cursor una fila arriba |
 | `Ctrl+ArrowDown` | Mueve el elemento bajo el cursor una fila abajo |
 | `Ctrl+Enter` | Agrega un peldaño después del peldaño del cursor |
-| `Ctrl+Shift+Enter` | Agrega una fila vacía al peldaño del cursor |
 | `Alt+ArrowUp` | Mueve el peldaño del cursor hacia arriba |
 | `Alt+ArrowDown` | Mueve el peldaño del cursor hacia abajo |
 | `Alt+ArrowRight` | Ensancha la rama más interna en el cursor una columna |
@@ -88,7 +87,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Ctrl+C` | Copia el peldaño seleccionado |
 | `Ctrl+V` | Pega el peldaño copiado después del peldaño seleccionado |
 | `F9` | Pone o quita el punto de parada del peldaño seleccionado |
-| `Ctrl+Alt+0` | Muestra cada peldaño desde su borde izquierdo |
+| `Ctrl+Alt+0` | Muestra cada peldaño entero, o de nuevo a su tamaño |
 | `F1` | Lista todos los comandos del editor con sus teclas, con búsqueda |
 | `Escape` | Quita la selección y cierra las propiedades |
 

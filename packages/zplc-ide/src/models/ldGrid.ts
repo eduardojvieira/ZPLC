@@ -445,32 +445,38 @@ export function createNestedBranch(rung: LDRung, parentBranchId: string, startCo
 }
 
 /**
- * Remove a branch and its associated row (if empty).
+ * Remove a branch with the parallel paths it added: a row that no branch joins to the rung is on no path, and does not build.
+ * The path the branch started from stays, with the branches inside it.
  */
 export function removeBranch(rung: LDRung, branchId: string): LDRung {
-  if (!rung.branches) {
-    return rung;
-  }
-
-  const branch = rung.branches.find((b) => b.id === branchId);
+  const branch = rung.branches?.find((b) => b.id === branchId);
   if (!branch) {
     return rung;
   }
 
-  // Remove nested branches first
-  const nestedBranches = rung.branches.filter((b) => b.parentBranchId === branchId);
-  let result = rung;
-  for (const nested of nestedBranches) {
-    result = removeBranch(result, nested.id);
-  }
+  const source = branch.rows[0];
+  const nested = rung.branches!.find((b) => b.parentBranchId === branchId && b.rows[0] !== source);
+  if (nested) return removeBranch(removeBranch(rung, nested.id), branchId);
 
-  // Remove the branch from the list
-  const updatedBranches = (result.branches || []).filter((b) => b.id !== branchId);
+  const kept = rung
+    .branches!.filter((b) => b.id !== branchId)
+    .map((b) => (b.parentBranchId === branchId ? { ...b, parentBranchId: branch.parentBranchId } : b));
+  // a row that another branch uses too stays; the parent lists the rows of the branches inside it, which does not count as a use
+  const users = (row: number) => kept.filter((b) => (b.id === branch.parentBranchId ? b.rows[0] === row : b.rows.includes(row)));
+  const paths = branch.rows.slice(1);
+  const own = paths.filter((row) => users(row).length === 0);
+  const moved = (row: number) => row - own.filter((gone) => gone < row).length;
+  const joined = (row: number, col: number) => users(row).some((b) => col >= b.startCol && col <= b.endCol);
 
-  return {
-    ...result,
-    branches: updatedBranches,
-  };
+  return normalizeGridRung({
+    ...rung,
+    grid: rung.grid
+      ?.map((cells, row) =>
+        paths.includes(row) ? cells.map((cell, col) => (joined(row, col) ? cell : { element: null, hasWire: false })) : cells,
+      )
+      .filter((_, row) => !own.includes(row)),
+    branches: kept.map((b) => ({ ...b, rows: b.rows.filter((row) => !own.includes(row)).map(moved) })),
+  });
 }
 
 /**

@@ -233,7 +233,6 @@ describe('LNG-012 what the keyboard does not do without a cursor to show it', ()
       'widenBranch',
       'narrowBranch',
       'removeBranch',
-      'addRow',
     ]) {
       const session = withElement();
       const before = session.model;
@@ -383,7 +382,7 @@ describe('LNG-012 ladder structure from the keyboard', () => {
     expect(session.model.rungs[0]!.branches).toHaveLength(0);
   });
 
-  it('narrows a branch no further than two columns, and not over an element of its parallel path', () => {
+  it('narrows a branch, and not over an element of its parallel path', () => {
     const session = start();
     press(session, ['B']);
     const [branch] = session.model.rungs[0]!.branches!;
@@ -401,11 +400,9 @@ describe('LNG-012 ladder structure from the keyboard', () => {
     expect(session.said.at(-1)).toBe('The cursor is not inside a parallel branch.');
   });
 
-  it('adds a row, and asks for the comment of the rung with Shift+F2', () => {
+  it('asks for the comment of the rung with Shift+F2', () => {
     const session = start();
-    press(session, ['Home', 'Ctrl+Shift+Enter']);
-    expect(session.model.rungs[0]!.grid).toHaveLength(2);
-    press(session, ['Shift+F2']);
+    press(session, ['Home', 'Shift+F2']);
     expect(session.last?.prompt).toEqual({ kind: 'comment', rungId: 'rung_1' });
   });
 
@@ -414,5 +411,71 @@ describe('LNG-012 ladder structure from the keyboard', () => {
     const inner = addBranchAt({ ...outer, grid: outer.grid }, 0, 1);
     expect(inner.branches).toHaveLength(2);
     expect(inner.branches![1]!.parentBranchId).toBe(inner.branches![0]!.id);
+  });
+});
+
+describe('R4-03 a parallel branch around an element', () => {
+  /** Start, Stop and the lamp in series, as a person draws them. */
+  const series = () => press(start(), ['C', 'ArrowRight', 'C', 'ArrowRight', 'O'], ['Start', 'Stop', 'Lamp']);
+  const source = (session: Session) => {
+    const built = transpileLDToST(session.model);
+    expect(built.errors).toEqual([]);
+    return built.source!;
+  };
+
+  it('goes around the contact under the cursor, joined on both sides, and the next contact is on its new path: a seal-in', () => {
+    const session = press(series(), ['Home', 'B']);
+    expect(session.last?.refused).toBeUndefined();
+    expect(session.model.rungs[0]!.branches).toMatchObject([{ startCol: 0, endCol: 0, rows: [0, 1] }]);
+    expect(where(session.cursor)).toEqual(['rung_1', 1, 0]);
+    press(session, ['C'], ['Motor']);
+    expect(source(session)).toContain('(Start OR Motor) AND Stop');
+  });
+
+  it('gives a branch that already goes around the element one more path, and goes around a coil too', () => {
+    const session = press(series(), ['Home', 'B', 'C', 'ArrowUp', 'B', 'C'], ['Motor']);
+    expect(session.model.rungs[0]!.branches).toMatchObject([{ startCol: 0, endCol: 0, rows: [0, 1, 2] }]);
+    const coils = press(series(), ['ArrowLeft', 'ArrowRight', 'B', 'O'], ['Motor']);
+    expect(source(coils)).toMatch(/Lamp := _rung1_result;[^]*Motor := _rung1_result_2;/);
+  });
+
+  it('widens around the next contact, and a branch it now goes around is inside it', () => {
+    const session = press(series(), ['Home', 'ArrowRight', 'B', 'C', 'Home', 'ArrowUp', 'B', 'C', 'Alt+ArrowRight'], ['Lamp', 'Motor']);
+    expect(session.last?.refused).toBeUndefined();
+    expect(source(session)).toContain('(Start AND (Stop OR Lamp)) OR Motor');
+  });
+
+  it('refuses a cell that no power reaches, and says so', () => {
+    const session = press(series(), ['Home', 'B', 'ArrowRight']);
+    const before = session.model;
+    press(session, ['C']);
+    expect(session.model).toBe(before);
+    expect(session.said.at(-1)).toContain('No power reaches this cell');
+  });
+
+  it('removes a branch with its paths, so what is left builds', () => {
+    const session = press(series(), ['Home', 'B', 'C', 'Shift+B'], ['Motor']);
+    expect(session.model.rungs[0]!.grid).toHaveLength(1);
+    expect(source(session)).toContain('Start AND Stop');
+  });
+
+  it('never leaves a rung that the build refuses, whatever the order of the keys', () => {
+    const keys = [
+      ...['B', 'B', 'B', 'C', 'C', 'O', 'Shift+B', 'Delete', 'Alt+ArrowRight', 'Alt+ArrowRight', 'Alt+ArrowLeft'],
+      ...['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'],
+    ];
+    let seed = 1;
+    const next = (count: number) => (seed = (seed * 48271) % 2147483647) % count;
+    for (let run = 0; run < 150; run++) {
+      const session = series();
+      const pressed: string[] = [];
+      for (let step = 0; step < 25; step++) {
+        pressed.push(keys[next(keys.length)]!);
+        press(session, [pressed.at(-1)!], ['Motor']);
+      }
+      // a path still to be filled, and the same coil twice, are for the person to finish
+      const wrong = transpileLDToST(session.model).errors.filter((error) => !/must contain an element|Multiple writers/.test(error));
+      expect({ pressed: wrong.length > 0 ? pressed : [], wrong }).toEqual({ pressed: [], wrong: [] });
+    }
   });
 });

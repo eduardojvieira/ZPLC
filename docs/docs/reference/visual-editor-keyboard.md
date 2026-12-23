@@ -42,7 +42,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `O` | Insert a coil at the cursor and ask which variable it writes |
 | `S` | Insert a set coil at the cursor |
 | `R` | Insert a reset coil at the cursor |
-| `B` | Start a parallel branch at the cursor |
+| `B` | Add a parallel branch around the element under the cursor, or start one on an empty cell |
 | `Insert` or `I` | Open the element palette: type to search, Up and Down to choose, Enter to insert |
 | `Enter` | On an empty cell open the element palette; on an element select it and show its properties |
 
@@ -67,7 +67,6 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `Ctrl+ArrowUp` | Move the element under the cursor one row up |
 | `Ctrl+ArrowDown` | Move the element under the cursor one row down |
 | `Ctrl+Enter` | Add a rung after the rung of the cursor |
-| `Ctrl+Shift+Enter` | Add an empty row to the rung of the cursor |
 | `Alt+ArrowUp` | Move the rung of the cursor up |
 | `Alt+ArrowDown` | Move the rung of the cursor down |
 | `Alt+ArrowRight` | Widen the innermost branch at the cursor by one column |
@@ -88,7 +87,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `Ctrl+C` | Copy the selected rung |
 | `Ctrl+V` | Paste the copied rung after the selected rung |
 | `F9` | Set or clear the breakpoint of the selected rung |
-| `Ctrl+Alt+0` | Show every rung from its left edge |
+| `Ctrl+Alt+0` | Show every rung whole, or at its own size again |
 | `F1` | List every command of the editor with its keys, searchable |
 | `Escape` | Clear the selection and close the properties |
 

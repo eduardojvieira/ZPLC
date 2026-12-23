@@ -24,6 +24,7 @@ import {
   placeElement,
   removeBranch,
   removeElementAt,
+  type LDBranch,
   type LDElement,
   type LDModel,
   type LDRung,
@@ -118,7 +119,6 @@ export const LD_MODEL_COMMANDS: readonly string[] = [
   'moveElementUp',
   'moveElementDown',
   'addRung',
-  'addRow',
   'moveRungUp',
   'moveRungDown',
   'widenBranch',
@@ -289,13 +289,44 @@ export function moveCursor(model: LDModel, cursor: LDCursor | null, motion: Moti
 // Structure shared with the mouse
 // ---------------------------------------------------------------------------
 
+/** The branches a cell is on, from the narrowest: the first is the innermost one. */
+const branchesAround = (rung: LDRung, row: number, col: number): LDBranch[] =>
+  getBranchesAtCell(rung, row, col).sort((first, second) => first.endCol - first.startCol - (second.endCol - second.startCol));
+
+/** Whether power can reach a cell: the main row is wired whole, the others only inside a branch. */
+const onWire = (rung: LDRung, row: number, col: number): boolean => row === 0 || getBranchesAtCell(rung, row, col).length > 0;
+
+/** Whether two branches share columns and neither is inside the other: a rung like that has no meaning and does not build. */
+function branchesOverlap(rung: LDRung): boolean {
+  const branches = rung.branches ?? [];
+  const inside = (branch: LDBranch, outer: LDBranch): boolean => {
+    const parent = branches.find((other) => other.id === branch.parentBranchId);
+    return parent !== undefined && (parent === outer || inside(parent, outer));
+  };
+  return branches.some((a, index) =>
+    branches.slice(index + 1).some((b) => a.startCol <= b.endCol && b.startCol <= a.endCol && !inside(a, b) && !inside(b, a)),
+  );
+}
+
 /**
- * The rung with a parallel branch that starts at a cell. It ends before the next element of the row (or two columns
- * on), and a branch started inside another is nested in it. The drop of the Branch item of the toolbox does the same.
+ * The rung with a parallel branch at a cell, on a new row. On an element the branch goes around it, joined on both sides; one that
+ * already goes around it gets one more path. On an empty cell it starts there and ends before the last element of the row (or two
+ * columns on). A branch inside another is nested in it. The mouse and the toolbox do the same.
  */
 export function addBranchAt(rung: LDRung, row: number, col: number): LDRung {
   const grid = rung.grid ?? [];
   const cols = rung.gridConfig?.cols ?? DEFAULT_GRID_CONFIG.cols;
+  const outer = branchesAround(rung, row, col)[0];
+  if (grid[row]?.[col]?.element) {
+    if (!outer) return createBranch(rung, col, col, row);
+    if (outer.startCol < outer.endCol) return createNestedBranch(rung, outer.id, col, col, row);
+    const wired = addRow(rung);
+    const joined = (branch: LDBranch) => branch.id === outer.id || branch.id === outer.parentBranchId;
+    return normalizeGridRung({
+      ...wired,
+      branches: (wired.branches ?? []).map((branch) => (joined(branch) ? { ...branch, rows: [...branch.rows, grid.length] } : branch)),
+    });
+  }
   let endCol = cols - 2;
   for (let c = cols - 1; c > col; c--) {
     if (grid[row]?.[c]?.element) {
@@ -304,13 +335,7 @@ export function addBranchAt(rung: LDRung, row: number, col: number): LDRung {
     }
   }
   if (endCol <= col) endCol = Math.min(col + 2, cols - 1);
-  const around = getBranchesAtCell(rung, row, col);
-  const parent = around[around.length - 1];
-  if (parent) {
-    const start = Math.max(col, parent.startCol);
-    const end = Math.min(endCol, parent.endCol);
-    if (end > start) return createNestedBranch(rung, parent.id, start, end, row);
-  }
+  if (outer) return createNestedBranch(rung, outer.id, col, Math.min(endCol, outer.endCol), row);
   return createBranch(rung, col, endCol, row);
 }
 
@@ -412,7 +437,6 @@ const NEEDS_CURSOR: ReadonlySet<string> = new Set([
   'widenBranch',
   'narrowBranch',
   'removeBranch',
-  'addRow',
   'addOperand',
   'removeOperand',
 ]);
@@ -422,7 +446,7 @@ export function runLDCommand(model: LDModel, given: LDCursor | null, command: st
   // a cursor on a rung that is gone (deleted, or the file changed) is no cursor: it would act on a cell nobody sees
   const cursor = given !== null && model.rungs.some((rung) => rung.id === given.rungId) ? given : null;
   if (cursor === null && NEEDS_CURSOR.has(command)) {
-    return refuse(model, cursor, 'The cursor is not on a cell yet: press an arrow key, or click a cell, and then repeat the key.');
+    return refuse(model, cursor, t('ld.refuse.noCursor'));
   }
   switch (command) {
     case 'cursorLeft':
@@ -445,7 +469,7 @@ export function runLDCommand(model: LDModel, given: LDCursor | null, command: st
     case 'insertBranch':
       return insertAt(model, cursor, QUICK_INSERT[command]!);
     case 'insertElement':
-      return argument.insert ? insertAt(model, cursor, argument.insert) : refuse(model, cursor, 'Choose the element to insert.');
+      return argument.insert ? insertAt(model, cursor, argument.insert) : refuse(model, cursor, t('ld.refuse.chooseElement'));
     case 'openPalette':
       return placeOf(model, cursor)
         ? {
@@ -495,8 +519,6 @@ export function runLDCommand(model: LDModel, given: LDCursor | null, command: st
       return moveElement(model, cursor, 1, 0);
     case 'addRung':
       return addRung(model, cursor);
-    case 'addRow':
-      return addEmptyRow(model, cursor);
     case 'moveRungUp':
       return moveRung(model, cursor, -1);
     case 'moveRungDown':
@@ -549,18 +571,21 @@ function insertAt(model: LDModel, cursor: LDCursor | null, item: LDInsert): LDOu
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const here = elementAt(place);
-  if (here) return refuse(model, cursor, `The cell is taken by ${elementName(here)}: move the cursor to an empty cell.`);
+  if (!onWire(place.rung, place.row, place.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
   const at = t('ld.at', { rung: place.rung.number, row: place.row + 1, col: place.col + 1 });
   if (item.category === 'structure') {
     const rung = addBranchAt(place.rung, place.row, place.col);
+    if (branchesOverlap(rung)) return refuse(model, cursor, t('ld.refuse.overlap'));
     return {
       model: withRung(model, rung),
-      cursor: cursorAt(place),
+      // around an element, what comes next goes on the new row: the cursor is already there
+      cursor: here ? { ...cursorAt(place), row: place.rows } : cursorAt(place),
       changed: true,
       selection: { rungId: rung.id, elementId: null },
-      say: t('ld.branchStarted', { at }),
+      say: here ? t('ld.branchAround', { name: elementName(here), row: place.rows + 1 }) : t('ld.branchStarted', { at }),
     };
   }
+  if (here) return refuse(model, cursor, t('ld.refuse.taken', { name: elementName(here) }));
   const { element, declare } = newElement(model, item, place.row, place.col);
   const rung = placeElement(place.rung, element, place.row, place.col);
   const next: LDModel = declare
@@ -590,9 +615,9 @@ function askBinding(model: LDModel, cursor: LDCursor | null): LDOutcome {
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const element = elementAt(place);
-  if (!element) return refuse(model, cursor, 'There is no element in this cell: insert a contact, a coil or a function block first.');
+  if (!element) return refuse(model, cursor, t('ld.refuse.nothingToBind'));
   if (isFunctionBlock(element.type) && element.fbType && LD_MODBUS_HELPERS.has(element.fbType)) {
-    return refuse(model, cursor, `${element.fbType} has no instance to bind.`);
+    return refuse(model, cursor, t('ld.refuse.noInstance', { type: element.fbType }));
   }
   // a function box is asked from its first empty slot, or from the first when it is full
   const first = element.type === 'function' ? functionSlots(element).findIndex((_, index) => slotValue(element, index) === '') : -1;
@@ -609,25 +634,25 @@ function bindAt(model: LDModel, cursor: LDCursor | null, name: string, slot = 0)
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const element = elementAt(place);
-  if (!element) return refuse(model, cursor, 'There is no element in this cell to bind.');
+  if (!element) return refuse(model, cursor, t('ld.refuse.nothingToBind'));
   const text = name.trim();
-  if (text === '') return refuse(model, cursor, 'A variable name is needed.');
+  if (text === '') return refuse(model, cursor, t('ld.refuse.noName'));
   let bound: LDElement;
   let next: LDPrompt | undefined;
   if (element.type === 'function') {
-    if (slot >= functionSlots(element).length) return refuse(model, cursor, 'This slot does not exist in the function.');
+    if (slot >= functionSlots(element).length) return refuse(model, cursor, t('ld.refuse.noSlot'));
     bound = withSlot(element, slot, text);
     // the next slot is asked at once, so that a box is filled by keys alone
     if (slot + 1 < functionSlots(element).length) next = { kind: 'bind', elementId: bound.id, slot: slot + 1 };
   } else if (isFunctionBlock(element.type)) {
     const declared = model.variables.local.find((variable) => variable.name === text);
     if (!declared || !sameType(declared.type, element.fbType))
-      return refuse(model, cursor, `${text} is not a declared variable of type ${element.fbType ?? 'the function block'}.`);
+      return refuse(model, cursor, t('ld.refuse.notOfType', { name: text, type: element.fbType ?? t('ld.fallbackBlock') }));
     bound = { ...element, instance: text };
   } else if (isContact(element.type) || isCoil(element.type)) {
     bound = { ...element, variable: text };
   } else {
-    return refuse(model, cursor, 'This element has nothing to bind.');
+    return refuse(model, cursor, t('ld.refuse.nothingToBind'));
   }
   const rung = placeElement(place.rung, bound, place.row, place.col);
   return {
@@ -644,19 +669,33 @@ function moveElement(model: LDModel, cursor: LDCursor | null, dRow: number, dCol
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const element = elementAt(place);
-  if (!element) return refuse(model, cursor, 'There is no element under the cursor to move.');
+  if (!element) return refuse(model, cursor, t('ld.refuse.nothingToMove'));
   const row = place.row + dRow;
   const col = place.col + dCol;
-  if (row < 0 || col < 0 || row >= place.rows || col >= place.cols) return refuse(model, cursor, 'The element is at the edge of the rung.');
-  const there = place.rung.grid?.[row]?.[col]?.element;
-  if (there) return refuse(model, cursor, `The cell is taken by ${elementName(there)}.`);
-  const rung = placeElement(removeElementAt(place.rung, place.row, place.col), element, row, col);
+  if (row < 0 || col < 0 || row >= place.rows || col >= place.cols) return refuse(model, cursor, t('ld.refuse.edge'));
+  return moveElementTo(model, cursor, element.id, { rungId: place.rung.id, row, col });
+}
+
+/** Moves an element to a cell, of its rung or of another one: what a key and a drag both do. */
+export function moveElementTo(model: LDModel, cursor: LDCursor | null, elementId: string, to: LDCursor): LDOutcome {
+  const rungs = model.rungs.map(asGrid);
+  const cellIn = (rung: LDRung) => rung.grid?.flat().find((cell) => cell.element?.id === elementId)?.element;
+  const from = rungs.find(cellIn);
+  const element = from && cellIn(from);
+  const target = rungs.find((rung) => rung.id === to.rungId);
+  if (!element || !target) return refuse(model, cursor, t('ld.refuse.nothingToMove'));
+  const there = target.grid?.[to.row]?.[to.col]?.element;
+  if (there?.id === elementId) return moved(model, to);
+  if (there) return refuse(model, cursor, t('ld.refuse.taken', { name: elementName(there) }));
+  if (!onWire(target, to.row, to.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
+  const without = withRung(model, removeElementAt(from, element.row!, element.col!));
+  const rung = placeElement(asGrid(without.rungs.find((candidate) => candidate.id === to.rungId)!), element, to.row, to.col);
   return {
-    model: withRung(model, rung),
-    cursor: { rungId: rung.id, row, col },
+    model: withRung(without, rung),
+    cursor: to,
     changed: true,
-    selection: { rungId: rung.id, elementId: element.id },
-    say: t('ld.moved', { name: elementName(element), row: row + 1, col: col + 1 }),
+    selection: { rungId: rung.id, elementId },
+    say: t('ld.moved', { name: elementName(element), row: to.row + 1, col: to.col + 1 }),
   };
 }
 
@@ -689,25 +728,11 @@ function addRung(model: LDModel, cursor: LDCursor | null): LDOutcome {
   };
 }
 
-function addEmptyRow(model: LDModel, cursor: LDCursor | null): LDOutcome {
-  const place = placeOf(model, cursor);
-  if (!place) return refuse(model, cursor, describeCursor(model, cursor));
-  const rung = addRow(place.rung);
-  return {
-    model: withRung(model, rung),
-    cursor: cursorAt(place),
-    changed: true,
-    selection: { rungId: rung.id, elementId: null },
-    say: t('ld.rowAdded', { row: place.rows + 1, rung: place.rung.number }),
-  };
-}
-
 function moveRung(model: LDModel, cursor: LDCursor | null, delta: -1 | 1): LDOutcome {
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const target = place.index + delta;
-  if (target < 0 || target >= model.rungs.length)
-    return refuse(model, cursor, delta < 0 ? 'This is the first rung.' : 'This is the last rung.');
+  if (target < 0 || target >= model.rungs.length) return refuse(model, cursor, t(delta < 0 ? 'ld.refuse.firstRung' : 'ld.refuse.lastRung'));
   const rungs = [...model.rungs];
   [rungs[place.index], rungs[target]] = [rungs[target]!, rungs[place.index]!];
   const next = { ...model, rungs: renumber(rungs) };
@@ -720,33 +745,50 @@ function moveRung(model: LDModel, cursor: LDCursor | null, delta: -1 | 1): LDOut
   };
 }
 
-function innermostBranch(place: Place) {
-  const around = getBranchesAtCell(place.rung, place.row, place.col);
-  return [...around].sort((first, second) => first.endCol - first.startCol - (second.endCol - second.startCol))[0];
-}
+const innermostBranch = (place: Place) => branchesAround(place.rung, place.row, place.col)[0];
 
 function resizeBranch(model: LDModel, cursor: LDCursor | null, delta: -1 | 1): LDOutcome {
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const branch = innermostBranch(place);
-  if (!branch) return refuse(model, cursor, 'The cursor is not inside a parallel branch.');
-  const end = branch.endCol + delta;
-  if (end > place.cols - 1) return refuse(model, cursor, 'The branch already reaches the last column.');
-  if (end <= branch.startCol) return refuse(model, cursor, 'The branch cannot be narrower than two columns.');
-  if (delta < 0) {
+  if (!branch) return refuse(model, cursor, t('ld.refuse.noBranch'));
+  return endBranchAt(model, cursor, place, branch, branch.endCol + delta);
+}
+
+/** The branch dragged by its right edge to a column, under the rules of the keys. */
+export function dragBranchEnd(model: LDModel, cursor: LDCursor | null, rungId: string, branchId: string, end: number): LDOutcome {
+  const place = placeOf(model, { rungId, row: 0, col: 0 });
+  const branch = place?.rung.branches?.find((candidate) => candidate.id === branchId);
+  return place && branch ? endBranchAt(model, cursor, place, branch, end) : refuse(model, cursor, t('ld.refuse.noBranch'));
+}
+
+function endBranchAt(model: LDModel, cursor: LDCursor | null, place: Place, branch: LDBranch, end: number): LDOutcome {
+  if (end > place.cols - 1) return refuse(model, cursor, t('ld.refuse.widest'));
+  if (end < branch.startCol) return refuse(model, cursor, t('ld.refuse.narrowest'));
+  const parent = place.rung.branches?.find((other) => other.id === branch.parentBranchId);
+  if (parent && end > parent.endCol) return refuse(model, cursor, t('ld.refuse.outerBranch'));
+  if (end < branch.endCol) {
     const [source, ...rest] = branch.rows;
     const taken = rest
       .filter((row) => row !== source)
       .some((row) => (place.rung.grid?.[row] ?? []).some((cell, col) => col > end && col <= branch.endCol && cell.element));
-    if (taken) return refuse(model, cursor, 'An element of the branch is in the column that would be given up: move it first.');
+    if (taken) return refuse(model, cursor, t('ld.refuse.columnTaken'));
     if ((place.rung.branches ?? []).some((other) => other.parentBranchId === branch.id && other.endCol > end))
-      return refuse(model, cursor, 'A branch inside this one reaches that column: narrow it first.');
+      return refuse(model, cursor, t('ld.refuse.innerBranch'));
   }
-  const rung = {
+  // a branch that this one now goes around becomes one inside it
+  const goesAround = (other: LDBranch) =>
+    other.parentBranchId === branch.parentBranchId &&
+    other.startCol >= branch.startCol &&
+    other.endCol <= end &&
+    branch.rows.includes(other.rows[0]!);
+  const normal = normalizeGridRung({
     ...place.rung,
-    branches: (place.rung.branches ?? []).map((other) => (other.id === branch.id ? { ...other, endCol: end } : other)),
-  };
-  const normal = normalizeGridRung(rung);
+    branches: (place.rung.branches ?? []).map((other) =>
+      other.id === branch.id ? { ...other, endCol: end } : goesAround(other) ? { ...other, parentBranchId: branch.id } : other,
+    ),
+  });
+  if (branchesOverlap(normal)) return refuse(model, cursor, t('ld.refuse.overlap'));
   return {
     model: withRung(model, normal),
     cursor: cursorAt(place),
@@ -760,11 +802,12 @@ function dropBranch(model: LDModel, cursor: LDCursor | null): LDOutcome {
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const branch = innermostBranch(place);
-  if (!branch) return refuse(model, cursor, 'The cursor is not inside a parallel branch.');
+  if (!branch) return refuse(model, cursor, t('ld.refuse.noBranch'));
   const rung = removeBranch(place.rung, branch.id);
   return {
     model: withRung(model, rung),
-    cursor: cursorAt(place),
+    // its own rows are gone: the cursor goes to the path the branch started from
+    cursor: { ...cursorAt(place), row: Math.min(place.row, branch.rows[0]!) },
     changed: true,
     selection: { rungId: rung.id, elementId: null },
     say: t('ld.branchRemoved', { from: branch.startCol + 1, to: branch.endCol + 1 }),
@@ -775,7 +818,7 @@ function deleteElement(model: LDModel, cursor: LDCursor | null): LDOutcome {
   const place = placeOf(model, cursor);
   if (!place) return refuse(model, cursor, describeCursor(model, cursor));
   const element = elementAt(place);
-  if (!element) return refuse(model, cursor, 'There is no element under the cursor to delete.');
+  if (!element) return refuse(model, cursor, t('ld.refuse.nothingToDelete'));
   const rung = removeElementAt(place.rung, place.row, place.col);
   return {
     model: withRung(model, rung),
