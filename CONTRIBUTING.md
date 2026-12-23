@@ -26,7 +26,7 @@ takes, and how to send the result.
 | Python                                  | 3.10 or newer                                                                             | The generators, validators and the firmware method                                                                             |
 | Node.js                                 | 20                                                                                        | The documentation site build and `bun run release:rehearsal`                                                                   |
 | Zephyr SDK                              | 1.0.1                                                                                     | The firmware layer only; `tools/firmware-test/setup.sh` creates the workspace and `west` and tells you when the SDK is missing |
-| A display                               | X11 or Wayland                                                                            | The Studio journeys only                                                                                                       |
+| A display                               | X11 or Wayland                                                                            | The end-to-end journeys only                                                                                                   |
 
 The commands below are written for Linux and macOS shells. Windows contributors
 should use WSL 2 for the firmware layer.
@@ -56,11 +56,11 @@ them.
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `setup`                                       | Install dependencies, build the compiler, build the native runtime                                                                                                                    |
 | `build:runtime`                               | Build the native runtime into `firmware/lib/zplc_core/build/zplc_runtime`                                                                                                             |
-| `build:compiler`, `build:ide`                 | Build the compiler package, or typecheck and bundle Studio                                                                                                                            |
+| `build:compiler`, `build:ide`                 | Build the compiler package, or typecheck and bundle ZPLC                                                                                                                              |
 | `lint`, `typecheck`                           | ESLint with the type-aware promise rules, and the strict type-check of every TypeScript program (needs `build:compiler` first)                                                        |
 | `test:core`                                   | C suites under the address and undefined-behaviour sanitizers                                                                                                                         |
 | `test:compiler:ci`, `test:ide:ci`, `test:ci`  | TypeScript suites, judged against the list of expected failures                                                                                                                       |
-| `test:journeys`                               | Studio end-to-end journeys on the real application                                                                                                                                    |
+| `test:journeys`                               | End-to-end journeys on the real application                                                                                                                                           |
 | `setup:firmware`, `test:firmware`             | Firmware suites on Linux (Zephyr)                                                                                                                                                     |
 | `contract:check`                              | The generated binary contract is in step with its source                                                                                                                              |
 | `format`, `format:check`                      | Prettier (TypeScript, JavaScript, CSS, JSON, Markdown) and clang-format (C): write the layout, or check it and the line limit (needs `clang-format` 23.1.3)                           |
@@ -68,7 +68,7 @@ them.
 | `lint:c`                                      | `clang-tidy` over the core, the POSIX HAL and the host application, every finding an error (needs `clang-tidy` 23.1.3 exactly)                                                        |
 | `check:test-sources`                          | No test reads the text of product source or matches generated assembly, except the files listed for replacement                                                                       |
 | `simulate <project>`                          | Run a project's scenario tests on the native runtime                                                                                                                                  |
-| `dev`                                         | Run Studio in development mode against the native runtime                                                                                                                             |
+| `dev`                                         | Run ZPLC in development mode against the native runtime                                                                                                                               |
 | `docs:start`, `check:docs`                    | Serve the site, or generate, check and build it                                                                                                                                       |
 | `check:docs-samples`                          | Compile every documentation sample marked runnable, and run those that state a result (needs the compiler and the native runtime built)                                               |
 | `check:docs-config`                           | Build every configuration fragment of a page (`json zplc-fragment`), run every scenario of a page (`json zplc-scenario`) and validate every board entry of a page (`json zplc-board`) |
@@ -81,7 +81,7 @@ them.
 ```bash
 bun run build:runtime      # native runtime, about 5 s
 bun run build:compiler     # compiler package, about 1 s
-bun run build:ide          # typecheck and bundle Studio, about 15 s; needs Bun 1.3.14 but not clang
+bun run build:ide          # typecheck and bundle ZPLC, about 15 s; needs Bun 1.3.14 but not clang
 ```
 
 `build:runtime` is these two commands, in case you do not have Bun yet:
@@ -91,7 +91,7 @@ cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build -DCMAKE_BUILD_TY
 cmake --build firmware/lib/zplc_core/build --target zplc_runtime --parallel
 ```
 
-Studio finds the runtime at `firmware/lib/zplc_core/build/zplc_runtime`, or at
+ZPLC finds the runtime at `firmware/lib/zplc_core/build/zplc_runtime`, or at
 the path in `ZPLC_NATIVE_SIM_BIN`. The runtime is the simulator: it runs the same
 core as the board, on your computer.
 
@@ -101,15 +101,15 @@ Run the command of every layer you touched before you open a pull request. The
 times were measured on 2026-10-10 on a Linux x86-64 desktop with warm caches while
 other jobs were running, so read them as an order of magnitude.
 
-| Layer                          | Command                                                     | Typical time                             | What a pass shows                                                                                                                                                                 | What it does not show                          |
-| ------------------------------ | ----------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| C core, loader, host runtime   | `bun run test:core`                                         | about 1 min, the first run included      | The C suites pass with the address and undefined-behaviour sanitizers on a 64-bit host                                                                                            | Behaviour on a 32-bit target or a board        |
-| Compiler and assembler         | `bun run test:compiler:ci`                                  | about 6 s                                | The compiler tests pass and every failure is a listed one                                                                                                                         | Behaviour of the generated code in the VM      |
-| Studio, CLI, MCP, conformance  | `bun run test:ide:ci`                                       | about 3 h 37 min on 4 cores (2026-11-23) | Compiled programs run in the real VM and give the expected memory; Studio logic and the Tool API behave                                                                           | A rendered screen in the real application      |
-| Lint and types                 | `bun run lint`, `bun run typecheck` and `bun run build:ide` | about 35 s, 20 to 40 s and 15 s          | ESLint is clean, including the rules that reject an unhandled promise; every TypeScript program, tests and scripts included, type-checks with the strict flags; and Studio builds | Behaviour                                      |
-| Binary contract                | `bun run contract:check`                                    | about 1 s                                | Generated C, TypeScript, Python and docs files match `contract.json`, and the golden numbers hold                                                                                 | Anything outside the contract                  |
-| Studio on the real application | `bun run test:journeys`                                     | about 44 min on 4 cores                  | The end-to-end journeys pass in Electron: open, edit, build, simulate, watch, break, force, save                                                                                  | A physical board                               |
-| Firmware on Linux              | `bun run test:firmware` (after `bun run setup:firmware`)    | about 4 min; set-up about 6 min once     | The Zephyr suites pass on `native_sim` (64 and 32 bit) and QEMU Cortex-M3 and M0, and every image is inside its flash and RAM budget                                              | Timing, interrupts and drivers of a real board |
+| Layer                              | Command                                                     | Typical time                                           | What a pass shows                                                                                                                                                               | What it does not show                          |
+| ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| C core, loader, host runtime       | `bun run test:core`                                         | about 1 min, the first run included                    | The C suites pass with the address and undefined-behaviour sanitizers on a 64-bit host                                                                                          | Behaviour on a 32-bit target or a board        |
+| Compiler and assembler             | `bun run test:compiler:ci`                                  | about 6 s                                              | The compiler tests pass and every failure is a listed one                                                                                                                       | Behaviour of the generated code in the VM      |
+| Application, CLI, MCP, conformance | `bun run test:ide:ci`                                       | about 1 h, or 8 shards of about 8 min (CI, 2026-12-22) | Compiled programs run in the real VM and give the expected memory; the logic of the application and the Tool API behave                                                         | A rendered screen in the real application      |
+| Lint and types                     | `bun run lint`, `bun run typecheck` and `bun run build:ide` | about 35 s, 20 to 40 s and 15 s                        | ESLint is clean, including the rules that reject an unhandled promise; every TypeScript program, tests and scripts included, type-checks with the strict flags; and ZPLC builds | Behaviour                                      |
+| Binary contract                    | `bun run contract:check`                                    | about 1 s                                              | Generated C, TypeScript, Python and docs files match `contract.json`, and the golden numbers hold                                                                               | Anything outside the contract                  |
+| The real application               | `bun run test:journeys`                                     | about 44 min on 4 cores                                | The end-to-end journeys pass in Electron: open, edit, build, simulate, watch, break, force, save                                                                                | A physical board                               |
+| Firmware on Linux                  | `bun run test:firmware` (after `bun run setup:firmware`)    | about 4 min; set-up about 6 min once                   | The Zephyr suites pass on `native_sim` (64 and 32 bit) and QEMU Cortex-M3 and M0, and every image is inside its flash and RAM budget                                            | Timing, interrupts and drivers of a real board |
 
 Notes that save time:
 
@@ -146,8 +146,8 @@ bun run simulate packages/zplc-ide/projects/motor_plant
 
 This runs the project's scenario tests on the native runtime, headless, in under a
 second, and prints `test passed` or the failing assertion. To work in the
-application instead, `bun run dev` builds the runtime and starts Studio in
-development mode (it needs a display). Studio's **Simulation** target uses the
+application instead, `bun run dev` builds the runtime and starts ZPLC in
+development mode (it needs a display). The **Simulation** target uses the
 same runtime.
 
 ## Documentation
@@ -179,7 +179,7 @@ It runs, without building any installer, what the release workflow checks first:
 that every package carries the same version, the release helpers and the
 integrity bundle, the workflow action pins, the release evidence and board
 manifest validators, the repository hygiene audit and the contract check.
-Installers are built by the release workflow; to package Studio on your own
+Installers are built by the release workflow; to package ZPLC on your own
 machine use `bun run --cwd packages/zplc-ide electron:build:linux` (or `:mac`,
 `:win`).
 
@@ -262,9 +262,9 @@ and a human review against the [engineering principles](docs/docs/contributing/p
 1. **Automated CI checks.** GitHub Actions runs:
    - `typescript`: CI, documentation, AI-eval (dry mode) and history tooling tests,
      requirement index and coverage checks, version and release-helper checks,
-     compiler build and tests, `lint`, `typecheck`, `build:ide` and Studio
+     compiler build and tests, `lint`, `typecheck`, `build:ide` and the
      journeys.
-   - `ide-tests`: the Studio, CLI, MCP and conformance suites across eight shards.
+   - `ide-tests`: the application, CLI, MCP and conformance suites across eight shards.
    - `format`: `bun run format:check` (Prettier, `clang-format` 23.1.3 and the
      140-column line-length guard).
    - `host-core` and `host-core-sanitized`: C99 core, loader and host runtime
@@ -344,7 +344,7 @@ No dates: a gate closes when its checks pass. The full page is
 
 | You are looking for                         | It is in                                                     |
 | ------------------------------------------- | ------------------------------------------------------------ |
-| PLC example projects to open in Studio      | [`packages/zplc-ide/projects/`](packages/zplc-ide/projects/) |
+| PLC example projects to open in ZPLC        | [`packages/zplc-ide/projects/`](packages/zplc-ide/projects/) |
 | VM assembly fixtures used by the C tests    | [`examples/`](examples/README.md)                            |
 | Language conformance programs               | [`conformance/`](conformance/)                               |
 | The documentation site, English and Spanish | `docs/docs/` and `docs/i18n/es/`                             |
