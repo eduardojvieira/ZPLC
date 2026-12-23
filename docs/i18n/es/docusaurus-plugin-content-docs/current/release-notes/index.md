@@ -118,6 +118,10 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### Aprender
 
+- Las comprobaciones de algunas lecciones son más estrictas: ahora rechazan el error del que trata la lección y un programa
+  que arranca una máquina por sí solo cuando se suelta una parada o se cierra una protección. Una lección que usted aprobó
+  sigue aprobada; si vuelve a pulsar **Comprobar**, es posible que su programa anterior no pase. **Continuar** se mantiene en
+  su ruta de aprendizaje.
 - El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas. La ruta de escalera tiene 26
   lecciones en lugar de 21.
 - Una lección abierta ya no está en la barra lateral izquierda: la Guía la tiene a la derecha, y la barra lateral izquierda

@@ -28,7 +28,9 @@ La primera forma divide dos veces y descarta dos restos; la segunda suma primero
 
 **El redondeo.** Una división corta, no redondea: `(7 + 8) / 2` da 7, no 7,5. Para valores que nunca son negativos, sume la mitad del divisor antes de dividir para redondear al más cercano: `(7 + 8 + 1) / 2` da 8.
 
-**El rango de un valor intermedio.** El número más grande de un cálculo puede ser un valor que forma en el camino, no la cuenta en bruto ni el resultado. Una cuenta de 4000 por un ancho de 250 es 1000000, muy por encima de 32767, el mayor INT. Elija el tipo para el valor más grande que forma el cálculo: declare las variables DINT y cabe.
+**El rango de un valor guardado.** ZPLC calcula con 32 bits, también cuando los operandos son INT, y corta un resultado a 16 bits solo cuando se guarda en un INT. ZPLC ejecutó las dos formas con `A` y `B` como INT y 30000 en cada una. `(A + B) / 2`, en una sola expresión, dio 30000. Con `Total := A + B;` y `Total` como INT, `Total` guardó -5536, porque 60000 está por encima de 32767, el mayor INT. Con `Total` como DINT guardó 60000. Dé a cada variable un tipo con rango suficiente para el valor más grande que se guarda en ella, que puede ser un valor del camino y no el resultado.
+
+Otro controlador puede calcular los INT en 16 bits y cortar el valor dentro de la expresión. Con variables DINT el programa es correcto en los dos.
 
 ## Ejemplo resuelto
 
@@ -73,7 +75,7 @@ La práctica escala una cuenta en bruto, no un promedio. Cómo conserva su líne
 
 - Dividir cada parte antes de sumar las partes. `7 / 2 + 9 / 2` es 7, no 8: cada división descarta su propio resto.
 - Esperar que la división redondee. `/` corta el resto; sume antes la mitad del divisor cuando necesite el valor más cercano.
-- Elegir el tipo según la cuenta en bruto. Un INT guarda 4000, pero un producto de 4000 por 250 llega a 1000000, que no cabe en 16 bits.
+- Elegir el tipo según la cuenta en bruto. Un INT guarda 4000, pero el producto de 4000 por 250 es 1000000: guárdelo en una variable INT y se corta a un número equivocado.
 - Comparar cuentas en bruto con un límite en unidades. 200 cuentas no son 200 revoluciones por minuto; primero escale, después compare.
 - Confiar en un valor fuera del rango. Un cable cortado o un cortocircuito dan cuentas por debajo de 0 o por encima del tope; mantenga el resultado dentro de su rango con LIMIT, o señale una falla.
 - Dividir por un ancho que puede valer cero. Cuando el rango de las cuentas viene de un ajuste, pruébelo antes: una división por cero detiene el programa.
@@ -89,11 +91,11 @@ options:
 ```
 
 ```quiz
-question: Un totalizador suma las cuentas de dos líneas, cada una de hasta 30000, antes de promediarlas. ¿Qué tipo necesitan las variables del cálculo?
+question: A y B son INT, cada una de hasta 30000. Un totalizador guarda Total := A + B; y después la promedia. ¿Qué tipo necesita Total?
 options:
   - { text: 'DINT', correct: true, feedback: 'Correcto. La suma llega a 60000, por encima de 32767, y un DINT la guarda.' }
-  - { text: 'INT, porque el promedio es como máximo 30000', feedback: 'El promedio cabe, pero la suma se forma en el camino y no cabe en un INT.' }
-  - { text: 'INT, porque cada cuenta es como máximo 30000', feedback: 'Cada cuenta cabe, pero la suma de dos de ellas no.' }
+  - { text: 'INT, porque ZPLC calcula la suma en 32 bits', feedback: 'Así es, pero guardar la suma en un INT la corta: 60000 pasa a ser -5536.' }
+  - { text: 'INT, porque cada cuenta es como máximo 30000', feedback: 'Cada cuenta cabe, pero la suma guardada de dos de ellas no.' }
 ```
 
 ## Qué hará en la práctica

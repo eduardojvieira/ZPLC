@@ -64,6 +64,9 @@ and version when the release is cut (see `RELEASING.md`).
   the **Lesson layout** command place the program, the plant and the Guide side by side. The primary sidebar is hidden
   while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
   saved as your choice.
+- The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
+  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  it again, your old program may fail. **Continue** stays in your learning path.
 - The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
   that hides solutions on, the last hint, which goes closest to the answer, is hidden too.
 - **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under

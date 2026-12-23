@@ -25,7 +25,7 @@ export function compilerMarkersForFile(
     const maxColumn = lineMaxColumn(line);
     return [
       {
-        message: compilerMessageText(message.message, locale),
+        message: compilerMessageText(message.message, locale, message.code),
         type: message.type,
         line,
         column,
