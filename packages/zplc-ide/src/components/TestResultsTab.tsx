@@ -14,6 +14,7 @@ import { failureIntent, openAssistantWith } from '../store/useAssistantEntry';
 import { useWorkspaceTestResult } from '../shell/workspaceTestResult';
 import { useIDEStore } from '../store/useIDEStore';
 import { findFileInTree } from '../utils/fileSystem';
+import { sourcesRunId } from './debugSessionState';
 import { SafetyCoverageReport } from './InterlockCoverage';
 import { recordedLabScenes } from './labPlayback';
 import { TestVerdict, type VerdictFailure } from './TestVerdict';
@@ -86,10 +87,14 @@ export interface TestResultsTabProps {
   canonicalWorkspaceBuildEvidence: ConsoleState['canonicalWorkspaceBuildEvidence'];
 }
 
+/** One function, so that React calls it when the element appears and not at each render. */
+const showTop = (top: HTMLElement | null): void => top?.scrollIntoView?.({ block: 'nearest' });
+
 export function TestResultsTab({ runDisabled = false, workspaceScenarioLink, canonicalWorkspaceBuildEvidence }: TestResultsTabProps) {
   const { t } = useT();
   const projectSession = useIDEStore((state) => state.projectSession);
   const compilerRunId = useIDEStore((state) => state.compilerRunId);
+  const sourcesFrom = useIDEStore(sourcesRunId);
   const published = useWorkspaceTestResult((state) => state.presentation);
   const records = useProjectTests((state) => state.records);
   const running = useProjectTests((state) => state.running);
@@ -118,7 +123,7 @@ export function TestResultsTab({ runDisabled = false, workspaceScenarioLink, can
       </section>
     ) : null;
   if (!presentation) return interlock;
-  const older = !published && latest !== undefined && latest.compilerRunId !== compilerRunId;
+  const older = !published && latest !== undefined && latest.compilerRunId < sourcesFrom;
   const busy = running !== null || runDisabled;
   const verdict = verdictOf(presentation, t);
 
@@ -167,6 +172,8 @@ export function TestResultsTab({ runDisabled = false, workspaceScenarioLink, can
           </Button>
         </p>
       )}
+      {/* a new run is read from its verdict, also when the panel was scrolled to the values of the one before */}
+      <div key={latest?.at} ref={showTop} />
       <TestVerdict
         sentence={verdict.sentence}
         ok={verdict.ok}

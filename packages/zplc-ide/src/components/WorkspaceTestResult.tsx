@@ -303,7 +303,7 @@ function ScenarioPreview({
             {scenario.samples.map((sample) => (
               <tr
                 key={sample.atMs}
-                ref={sample.atMs === highlightAtMs ? (row) => row?.scrollIntoView?.({ block: 'nearest' }) : undefined}
+                ref={sample.atMs === highlightAtMs ? (row) => row?.scrollIntoView?.({ block: 'center' }) : undefined}
                 data-trace-highlight={sample.atMs === highlightAtMs ? '' : undefined}
                 aria-current={sample.atMs === highlightAtMs ? 'true' : undefined}
                 className={
