@@ -11,7 +11,8 @@
  *   - a success, and an information (a normal event that offers something), go by themselves after `SUCCESS_VISIBLE_MS`; a
  *     failure, a warning and a cancellation stay until dismissed;
  *   - a finished result replaces the earlier finished result of its kind, so repeated saves do not pile up; a success also
- *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure;
+ *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure, except that a build
+ *     that succeeds takes away the failed build, and a run that succeeds the failed build and the failed run;
  *   - the list is bounded, oldest finished result first.
  */
 import { create } from 'zustand';
@@ -95,6 +96,12 @@ export function beginNotification(list: AppNotification[], start: NotificationSt
   return bounded([...list, entry]);
 }
 
+/** Whether the success of `kind` shows that the failure in `entry` is over: the project builds now, or it runs. */
+const settles = (kind: NotificationKind, entry: AppNotification): boolean =>
+  kind === 'run'
+    ? entry.kind === 'run' || entry.kind === 'build'
+    : kind === 'build' && (entry.kind === 'build' || (entry.kind === 'run' && entry.details === 'problems'));
+
 /** Ends an operation in place; an operation that was dismissed meanwhile still reports its result. */
 export function finishNotification(list: AppNotification[], id: string, result: NotificationResult, now: number): AppNotification[] {
   const existing = list.find((entry) => entry.id === id);
@@ -109,10 +116,12 @@ export function finishNotification(list: AppNotification[], id: string, result: 
     ...(result.detail ? { detail: result.detail } : {}),
     ...(result.recover && result.status !== 'success' && result.status !== 'cancelled' ? { recover: result.recover } : {}),
   };
-  // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure; and a
+  // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure that is not
+  // over; and a
   // success replaces the success that is showing, whatever its kind.
   const replaced = (entry: AppNotification) =>
-    isFinished(entry) && (result.status === 'success' ? entry.status === 'success' : entry.kind === result.kind);
+    isFinished(entry) &&
+    (result.status === 'success' ? entry.status === 'success' || settles(result.kind, entry) : entry.kind === result.kind);
   const kept = list.filter((entry) => entry.id !== id && !replaced(entry));
   const position = existing ? list.findIndex((entry) => entry.id === id) : -1;
   if (position < 0) return bounded([...kept, finished]);
