@@ -258,7 +258,7 @@
     {
       "id": "motor-v1",
       "kind": "plant",
-      "shortest_pulse_ms": 20,
+      "shortest_pulse_ms": 10,
       "scan_ms": 10,
       "qualifies": false,
       "reason": {
@@ -280,7 +280,7 @@
     {
       "id": "tank-v1",
       "kind": "plant",
-      "shortest_pulse_ms": 20,
+      "shortest_pulse_ms": 10,
       "scan_ms": 10,
       "qualifies": false,
       "reason": {
