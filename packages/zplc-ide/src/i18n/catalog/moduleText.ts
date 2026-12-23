@@ -84,6 +84,8 @@ export const moduleTextEn = {
   'store.createdFile': 'Created: {name}',
   'store.noSpace': 'the disk is full. Free some space on it, then try again.',
   'store.createFailed': 'Could not create {name}: {reason}',
+  'store.otherEncoding':
+    '{name} is not in UTF-8. ZPLC read it as {encoding} and will write it in UTF-8 when you save it. If its letters look wrong, close it without saving.',
   'store.recoveryNotKept':
     'ZPLC cannot keep recovery copies of your unsaved changes now, so a crash would lose them. The disk may be full: free some space, and save your work.',
   'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
@@ -419,6 +421,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'store.createdFile': 'Creado: {name}',
   'store.noSpace': 'el disco está lleno. Libere espacio e inténtelo de nuevo.',
   'store.createFailed': 'No se pudo crear {name}: {reason}',
+  'store.otherEncoding':
+    '{name} no está en UTF-8. ZPLC lo leyó como {encoding} y lo escribirá en UTF-8 cuando usted lo guarde. Si sus letras se ven mal, ciérrelo sin guardar.',
   'store.recoveryNotKept':
     'ZPLC no puede conservar ahora copias de recuperación de sus cambios sin guardar, así que un cierre inesperado los perdería. Puede que el disco esté lleno: libere espacio y guarde su trabajo.',
   'store.lessonCopyFailed':

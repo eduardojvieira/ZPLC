@@ -250,12 +250,28 @@ function detectPOUType(filename: string): POUType | undefined {
 // =============================================================================
 
 /**
+ * The text of a file and, when it is not UTF-8, the encoding it was read as. A UTF-8 reading puts U+FFFD where it cannot read, and a
+ * save would write that over the letters of the person (RB-15): UTF-16 is known by its mark, and the rest is read as Windows-1252, the
+ * encoding of the older tools, which gives every byte a character.
+ */
+async function readDecoded(handle: FileSystemFileHandle): Promise<{ text: string; encoding?: string }> {
+  const file = await handle.getFile();
+  const text = await file.text();
+  if (!text.includes('\uFFFD')) return { text };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }; // the character itself is in the file
+  } catch {
+    const label =
+      bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'windows-1252';
+    return { text: new TextDecoder(label).decode(bytes), encoding: label === 'windows-1252' ? 'Windows-1252' : 'UTF-16' };
+  }
+}
+
+/**
  * Read file content from a file handle
  */
-export async function readFileContent(handle: FileSystemFileHandle): Promise<string> {
-  const file = await handle.getFile();
-  return await file.text();
-}
+export const readFileContent = async (handle: FileSystemFileHandle): Promise<string> => (await readDecoded(handle)).text;
 
 /**
  * Write content to a file handle
@@ -274,7 +290,7 @@ export async function loadFileFromTree(node: FileTreeNode): Promise<ProjectFileW
     return null;
   }
 
-  const content = await readFileContent(node.handle);
+  const { text: content, encoding } = await readDecoded(node.handle);
 
   return {
     id: node.id,
@@ -285,6 +301,7 @@ export async function loadFileFromTree(node: FileTreeNode): Promise<ProjectFileW
     diskContent: content,
     path: node.path,
     handle: node.handle,
+    ...(encoding ? { encoding } : {}),
     parentPath: node.path.substring(0, node.path.lastIndexOf('/')),
   };
 }

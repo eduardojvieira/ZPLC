@@ -13,6 +13,8 @@ const { useConfigEditors } = await import('./useConfigEditors');
 const { offerPlantMap } = await import('../plant/mapOffer');
 const { readProjectConfig } = await import('../utils/fileSystem');
 const { startRecoveryPersistence, flushRecovery } = await import('./recoveryPersistence');
+const { startEncodingNotice } = await import('./encodingNotice');
+const { useNotifications } = await import('./notifications');
 const { startAutosave } = await import('./autosave');
 const { autosaveDocuments, restoreUnsaved, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
 const { readFileSync } = await import('node:fs');
@@ -496,5 +498,54 @@ describe('a save of a scene or of a plant map that fails (RB-11)', () => {
     expect(await saveActiveConfiguration()).toMatchObject({ saved: false });
     expect(output().filter((line) => line.includes('plant-map.json') && line.includes('the disk is full'))).toHaveLength(1);
     useConfigEditors.setState({ active: null });
+  });
+});
+
+describe('a file that is not UTF-8 (RB-15)', () => {
+  const bytes = (text: string, encoding: 'latin1' | 'utf16le') => Buffer.from(encoding === 'utf16le' ? `\uFEFF${text}` : text, encoding);
+  const openBytes = async (content: Uint8Array) => {
+    const written: string[] = [];
+    const handle = {
+      kind: 'file',
+      name: 'valve.st',
+      // As a browser reads it: Bun's own `text()` follows a UTF-16 mark.
+      getFile: async () => ({ text: async () => new TextDecoder().decode(content), arrayBuffer: async () => new Uint8Array(content).buffer }),
+      createWritable: async () => ({ write: async (text: string) => void written.push(text), close: async () => undefined }),
+    } as unknown as FileSystemFileHandle;
+    const node = { id: 'file:src/valve.st', name: 'valve.st', type: 'file', path: 'src/valve.st', language: 'ST', handle };
+    const fileTree = { id: 'root', name: 'project', type: 'directory', path: '', children: [node] };
+    useIDEStore.setState({ fileTree, loadedFiles: new Map(), openTabs: [], activeFileId: null } as never);
+    useNotifications.setState({ items: [] });
+    await useIDEStore.getState().openFile(node.id);
+    return { id: node.id, written, content: () => useIDEStore.getState().loadedFiles.get(node.id)!.content };
+  };
+  const notices = () => useNotifications.getState().items.map((item) => item.title);
+
+  it('opens with its letters, says once that a save writes UTF-8, and is saved whole', async () => {
+    for (const [encoding, name] of [
+      ['latin1', 'Windows-1252'],
+      ['utf16le', 'UTF-16'],
+    ] as const) {
+      const stop = startEncodingNotice();
+      const file = await openBytes(bytes('(* válvula *)', encoding));
+      expect(file.content()).toBe('(* válvula *)');
+      expect(notices()).toHaveLength(1);
+      expect(notices()[0]).toContain(name);
+      useIDEStore.getState().updateFileContent(file.id, '(* válvula 2 *)');
+      expect(await useIDEStore.getState().saveFile(file.id)).toBe(true);
+      expect(file.written).toEqual(['(* válvula 2 *)']);
+      expect(notices()).toHaveLength(1);
+      stop();
+      useIDEStore.setState({ loadedFiles: new Map(), activeFileId: null });
+    }
+  });
+
+  it('UTF-8 is opened with no notice, with U+FFFD in it too', async () => {
+    const stop = startEncodingNotice();
+    for (const text of ['(* válvula *)', '(* \uFFFD *)']) {
+      expect((await openBytes(Buffer.from(text, 'utf8'))).content()).toBe(text);
+      expect(notices()).toEqual([]);
+    }
+    stop();
   });
 });

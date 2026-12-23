@@ -34,6 +34,7 @@ import { WorkbenchShell } from './shell/WorkbenchShell';
 import { startSessionPersistence } from './store/sessionPersistence';
 import { startRecoveryPersistence } from './store/recoveryPersistence';
 import { startAutosave } from './store/autosave';
+import { startEncodingNotice } from './store/encodingNotice';
 import { autosaveDocuments, tellRecoveryNotKept, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
 import { trackProjectSources } from './store/projectSources';
 import { startExternalChangeWatch } from './store/externalChangeWatch';
@@ -146,6 +147,9 @@ function App() {
       }),
     [],
   );
+
+  // A file that is not UTF-8 is said when it is opened: a save changes its encoding (RB-15).
+  useEffect(startEncodingNotice, []);
 
   // The workbench code is fetched when a project opens; a failure to fetch it is shown with a way to try again.
   useEffect(() => {
