@@ -320,6 +320,9 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
         .filter((n) => n.status === 'success')
         .map((n) => n.title),
     ).toEqual([dom.t('studio.flow.done.run')]);
+    // ST-08 the save is a normal event, said with its way to the preference and with no warning
+    const said = notices().find((n) => n.title === dom.t('studio.flow.savedFirst'));
+    expect(said).toMatchObject({ status: 'info', recover: { label: dom.t('studio.flow.savedFirst.action') } });
   });
 
   it('FLW-001 Run by the keyboard leaves the focus on Pause once the sequence ends, not on a disabled button', async () => {

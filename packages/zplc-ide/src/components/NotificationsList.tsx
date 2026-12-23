@@ -3,7 +3,7 @@
  * store), so it renders in a test without a window.
  */
 import type { CSSProperties } from 'react';
-import { AlertCircle, CheckCircle, CircleSlash, LoaderCircle, TriangleAlert, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, CircleSlash, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 
 import type { AppNotification, NotificationStatus } from '../store/notifications';
 import type { ConsoleTab } from '../types';
@@ -23,6 +23,7 @@ const PANEL_NAMES: Partial<Record<ConsoleTab, MessageKey>> = {
 const TONE: Record<NotificationStatus, string> = {
   running: 'border-[var(--color-accent-blue)]',
   success: 'border-[var(--color-accent-green)]',
+  info: 'border-[var(--color-accent-blue)]',
   warning: 'border-[var(--color-accent-yellow)]',
   error: 'border-[var(--color-accent-red)]',
   cancelled: 'border-[var(--color-surface-500)]',
@@ -33,6 +34,7 @@ function Icon({ status }: { status: NotificationStatus }) {
   if (status === 'running')
     return <LoaderCircle {...common} className="mt-0.5 shrink-0 animate-spin motion-reduce:animate-none text-[var(--color-accent-blue)]" />;
   if (status === 'success') return <CheckCircle {...common} className="mt-0.5 shrink-0 text-[var(--color-accent-green)]" />;
+  if (status === 'info') return <Info {...common} className="mt-0.5 shrink-0 text-[var(--color-accent-blue)]" />;
   if (status === 'warning') return <TriangleAlert {...common} className="mt-0.5 shrink-0 text-[var(--color-accent-yellow)]" />;
   if (status === 'error') return <AlertCircle {...common} className="mt-0.5 shrink-0 text-[var(--color-accent-red)]" />;
   return <CircleSlash {...common} className="mt-0.5 shrink-0 text-[var(--color-surface-300)]" />;

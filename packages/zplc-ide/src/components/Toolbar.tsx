@@ -339,7 +339,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       savedFirstNoticeShown = true;
       useNotifications.getState().report({
         kind: 'save',
-        status: 'warning',
+        status: 'info',
         title: t('studio.flow.savedFirst'),
         details: 'output',
         recover: {
