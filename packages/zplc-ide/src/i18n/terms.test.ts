@@ -18,4 +18,10 @@ describe('one word for one thing', () => {
     expect(saying(/puntos? de parada/i)).toEqual([]);
     expect(readFileSync(join(import.meta.dir, '../editors/keymap.ts'), 'utf8')).not.toMatch(/puntos? de parada/i);
   });
+
+  it('a pallet is a "tarima" and a BOOL is TRUE or FALSE in the descriptions of the parts, as in their names and signals', () => {
+    const docs = catalogue.list().map((part) => [part.id, part.doc?.es ?? ''] as const);
+    expect(docs.length).toBeGreaterThan(20);
+    expect(saying(/palet[ae]s?\b|palés?\b|VERDADERO|FALSO/i, docs)).toEqual([]);
+  });
 });
