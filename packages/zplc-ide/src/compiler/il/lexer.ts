@@ -146,6 +146,9 @@ export interface ILToken {
 // Keywords Lookup
 // =============================================================================
 
+/** Whether `name` is a word of the language (a mnemonic, a type, a block), which cannot name a variable. */
+export const isILKeyword = (name: string): boolean => Object.hasOwn(KEYWORDS, name.toUpperCase());
+
 const KEYWORDS: Record<string, ILTokenTypeValue> = {
   // Program structure
   PROGRAM: ILTokenType.PROGRAM,

@@ -14,6 +14,28 @@ import { compileProject, compileMultiTaskProject } from '../index';
 import { compileToBinary } from '@zplc/compiler';
 import { ILParseError } from './parser';
 
+/** The declarations of the Structured Text written for an IL program with these variables and this body. */
+const declared = (vars: string, body = '    LD 1'): string => {
+  const result = transpileILToST(parseIL(`PROGRAM T\nVAR\n${vars}\nEND_VAR\n${body}\nEND_PROGRAM`));
+  expect(result.errors).toEqual([]);
+  expect(() => compileToBinary(result.source)).not.toThrow();
+  return result.source;
+};
+
+describe('IL declarations with no space before the colon', () => {
+  it('declares the variable, as with the space', () => {
+    const tight = declared('    a: INT := 4;\n    b:BOOL;\n    t1: TON;\n    out AT %QW0: INT;', '    LD a\n    GT 3\n    ST b');
+    const spaced = declared('    a : INT := 4;\n    b : BOOL;\n    t1 : TON;\n    out AT %QW0 : INT;', '    LD a\n    GT 3\n    ST b');
+    expect(tight).toBe(spaced);
+  });
+
+  it('still refuses a mnemonic as a name, and still reads a label in the body', () => {
+    expect(() => parseIL('PROGRAM T\nVAR\n    LD: INT;\nEND_VAR\n    LD 1\nEND_PROGRAM')).toThrow('Expected variable name');
+    const program = parseIL('PROGRAM T\nVAR\n    a: INT;\nEND_VAR\nagain:\n    LD a\n    JMP again\nEND_PROGRAM');
+    expect(program.instructions[0]!.label).toBe('again');
+  });
+});
+
 describe('IL Lexer', () => {
   it('should tokenize basic IL program', () => {
     const source = `
