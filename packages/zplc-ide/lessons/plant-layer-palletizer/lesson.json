@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "plant-layer-palletizer",
-  "version": 11,
+  "version": 12,
   "order": 154,
   "module": 15,
   "level": "advanced",
-  "prerequisites": ["structures-arrays-call-panel", "plant-assembler-numeric"],
-  "languages": ["ST"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "structures-arrays-call-panel",
+    "plant-assembler-numeric"
+  ],
+  "languages": [
+    "ST"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -35,7 +42,7 @@
     "file": "scenario.json",
     "id": "layer-palletizer",
     "path": "tests/layer-palletizer.scenario.json",
-    "sha256": "2d5098c36f5ecabdc770b278e4afac313d8f3d1facb42de36f50fb477d6fc95f"
+    "sha256": "24211826c51b4ea15b46f8c9b248135624be7896875ffe87b9193d6f8c3eeb39"
   },
   "regressionScenarios": []
 }

@@ -43,9 +43,7 @@
         "LayerPalletizer.YPlus": false,
         "LayerPalletizer.YMinus": false,
         "LayerPalletizer.Square": false,
-        "fact:placed:Palletizer1": 12,
-        "fact:stacked:pallet:0": 12,
-        "fact:layers:pallet:0": 3
+        "fact:placed:Palletizer1": 12
       }
     },
     { "kind": "NEVER", "condition": { "LayerPalletizer.Green": true, "fact:placed:Palletizer1": 8 } }
