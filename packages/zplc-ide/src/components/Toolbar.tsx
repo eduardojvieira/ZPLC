@@ -1437,8 +1437,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      <Notifications />
-      {!reading && (
+      {reading ? (
+        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">
+          <Notifications />
+        </div>
+      ) : (
         <OperationalStatusBar
           mode={executionMode}
           adapterType={adapter?.type ?? null}
@@ -1446,6 +1449,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           status={status}
           connecting={isConnecting}
           faulted={vmState === 'error'}
+          notices={<Notifications />}
         />
       )}
     </>
