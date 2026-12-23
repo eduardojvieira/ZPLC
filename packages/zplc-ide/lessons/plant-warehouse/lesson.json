@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "plant-warehouse",
-  "version": 9,
+  "version": 10,
   "order": 173,
   "module": 17,
   "level": "advanced",
-  "prerequisites": ["plant-three-level-lifts"],
-  "languages": ["SFC"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-three-level-lifts"
+  ],
+  "languages": [
+    "SFC"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

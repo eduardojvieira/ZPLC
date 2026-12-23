@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch both machines in the {{ui:plant.panel.view3d}} and read produced: and misfires: in the facts text.",
-      "checkpoint": "Machine A makes a lid and machine B a base on each cycle, and misfires stays at zero."
+      "body": "Watch both machines in the {{ui:plant.panel.view3d}} and read the facts: \"MachineA finished 4 parts.\" and \"MachineB finished 4 parts.\" at the end. A line such as \"MachineA refused 1 start.\" appears only after a mistake.",
+      "checkpoint": "Machine A makes a lid and machine B a base on each cycle, and neither machine refuses a start."
     },
     {
       "key": "reflect",

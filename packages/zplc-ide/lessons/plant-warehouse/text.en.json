@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Watch the fork in the {{ui:plant.panel.view3d}} and read stored: and blocked: in the facts text; blocked stays at zero.",
-      "checkpoint": "stored counts the boxes at rest in the rack, and blocked stays at zero because the crane never moves with the fork out."
+      "body": "Watch the fork in the {{ui:plant.panel.view3d}} and read the facts: \"Crane1 holds 2 boxes in the rack.\" A line such as \"Crane1 refused 1 move request.\" appears only after a mistake.",
+      "checkpoint": "The first sentence counts the boxes at rest in the rack, and the crane refuses no request because the crane never moves with the fork out."
     },
     {
       "key": "reflect",

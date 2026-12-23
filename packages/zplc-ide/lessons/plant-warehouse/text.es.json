@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe la horquilla en la {{ui:plant.panel.view3d}} y lea stored: y blocked: en el texto de hechos; blocked se mantiene en cero.",
-      "checkpoint": "stored cuenta las cajas en reposo en la estantería, y blocked se mantiene en cero porque el transelevador nunca se mueve con la horquilla extendida."
+      "body": "Observe la horquilla en la {{ui:plant.panel.view3d}} y lea los hechos: \"Crane1 guarda 2 cajas en el estante.\" Una frase como \"Crane1 rechazó 1 petición de movimiento.\" aparece solo después de un error.",
+      "checkpoint": "La primera frase cuenta las cajas en reposo en la estantería, y el transelevador no rechaza ninguna petición porque el transelevador nunca se mueve con la horquilla extendida."
     },
     {
       "key": "reflect",

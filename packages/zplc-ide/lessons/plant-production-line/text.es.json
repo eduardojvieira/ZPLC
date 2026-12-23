@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe ambas máquinas en la {{ui:plant.panel.view3d}} y lea produced: y misfires: en el texto de hechos.",
-      "checkpoint": "La máquina A hace una tapa y la máquina B una base en cada ciclo, y misfires se mantiene en cero."
+      "body": "Observe ambas máquinas en la {{ui:plant.panel.view3d}} y lea los hechos: \"MachineA terminó 4 piezas.\" y \"MachineB terminó 4 piezas.\" al final. Una frase como \"MachineA rechazó 1 arranque.\" aparece solo después de un error.",
+      "checkpoint": "La máquina A hace una tapa y la máquina B una base en cada ciclo, y ninguna máquina rechaza un arranque."
     },
     {
       "key": "reflect",
