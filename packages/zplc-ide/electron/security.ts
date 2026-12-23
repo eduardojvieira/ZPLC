@@ -4,6 +4,7 @@ import { parseSessionState } from './sessionStoreProtocol.js';
 import { CANDIDATE_CHANGE_CAP, isCandidateChangePath, isCandidateSourcePath } from '../src/ai/candidatePaths.js';
 import { manifestSensitivePaths } from '../src/ai/manifestPrivacy.js';
 import { canonicalAiEndpoint } from '../src/ai/providerEndpoint.js';
+import { safeMessage } from './workspaceCompileFailure.js';
 
 const NATIVE_SIMULATION_METHODS = new Set([
   'program.load',
@@ -857,7 +858,9 @@ function safeCandidateDiagnostic(value: unknown): { code: string } | null {
   return typeof code === 'string' && DIAGNOSTIC_CODE.test(code) ? { code } : null;
 }
 
-function safeEvidenceDiagnostic(value: unknown): { code: string; path?: string; line?: number; column?: number } | null {
+type SafeEvidenceDiagnostic = { code: string; message?: string; path?: string; line?: number; column?: number };
+/** The words of a diagnostic pass only for an error of the compiler, whose message is about the proposed program (R4-33). */
+function safeEvidenceDiagnostic(value: unknown): SafeEvidenceDiagnostic | null {
   const diagnostic = safeRecord(value);
   if (!diagnostic) return null;
   const code = ownValue(diagnostic, 'code');
@@ -865,8 +868,10 @@ function safeEvidenceDiagnostic(value: unknown): { code: string; path?: string; 
   const path = ownValue(diagnostic, 'path');
   const line = ownValue(diagnostic, 'line');
   const column = ownValue(diagnostic, 'column');
+  const message = ERROR_CODE_MIRROR.includes(code) ? safeMessage(ownValue(diagnostic, 'message')) : undefined;
   return {
     code,
+    ...(message ? { message } : {}),
     ...(safeEvidencePath(path) ? { path: safeEvidencePath(path) } : {}),
     ...(safeEvidenceLocation(line) ? { line: safeEvidenceLocation(line) } : {}),
     ...(safeEvidenceLocation(column) ? { column: safeEvidenceLocation(column) } : {}),
@@ -877,7 +882,7 @@ function safeEvidence(value: unknown): {
   schemaVersion: 1;
   operation: 'test';
   outcome: 'passed' | 'failed';
-  diagnostics: Array<{ code: string; path?: string; line?: number; column?: number }>;
+  diagnostics: SafeEvidenceDiagnostic[];
   artifacts: Array<{ kind: 'zplc' | 'trace'; sha256: string; byteLength: number }>;
 } | null {
   const evidence = safeRecord(value);
@@ -885,7 +890,9 @@ function safeEvidence(value: unknown): {
   const outcome = ownValue(evidence, 'outcome');
   const diagnostics = safeDenseArray(ownValue(evidence, 'diagnostics'), 128);
   const artifacts = safeDenseArray(ownValue(evidence, 'artifacts'), 2);
-  if ((outcome !== 'passed' && outcome !== 'failed') || !diagnostics || !artifacts || artifacts.length !== 2) return null;
+  if ((outcome !== 'passed' && outcome !== 'failed') || !diagnostics || !artifacts) return null;
+  // a program that does not compile leaves no artifact, and one that stops before its trace leaves one; a pass has both
+  if (outcome === 'passed' && artifacts.length !== 2) return null;
   const projectedDiagnostics = diagnostics.map(safeEvidenceDiagnostic);
   if (projectedDiagnostics.some((diagnostic) => diagnostic === null)) return null;
   const projectedArtifacts = artifacts.map((item) => {
@@ -895,15 +902,61 @@ function safeEvidence(value: unknown): {
     const byteLength = artifact && safeArtifactByteLength(ownValue(artifact, 'byteLength'));
     return (kind === 'zplc' || kind === 'trace') && sha256 && byteLength !== undefined ? { kind, sha256, byteLength } : null;
   });
-  if (projectedArtifacts.some((artifact) => artifact === null) || new Set(projectedArtifacts.map((artifact) => artifact!.kind)).size !== 2)
+  if (
+    projectedArtifacts.some((artifact) => artifact === null) ||
+    new Set(projectedArtifacts.map((artifact) => artifact!.kind)).size !== artifacts.length
+  )
     return null;
   return {
     schemaVersion: 1,
     operation: 'test',
     outcome,
-    diagnostics: projectedDiagnostics as Array<{ code: string; path?: string; line?: number; column?: number }>,
+    diagnostics: projectedDiagnostics as SafeEvidenceDiagnostic[],
     artifacts: projectedArtifacts as Array<{ kind: 'zplc' | 'trace'; sha256: string; byteLength: number }>,
   };
+}
+
+/** A value a scenario expects or observed: a boolean, a number, or a range with one bound or two. */
+function safeCheckValue(value: unknown): boolean | number | { min?: number; max?: number } | undefined {
+  if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return value;
+  const range = safeKeyedRecord(value, [], ['min', 'max']);
+  if (!range) return undefined;
+  const bounds = Object.getOwnPropertyNames(range).map((name) => [name, ownValue(range, name)] as const);
+  return bounds.length > 0 && bounds.every(([, bound]) => typeof bound === 'number' && Number.isFinite(bound))
+    ? (Object.fromEntries(bounds) as { min?: number; max?: number })
+    : undefined;
+}
+
+/** What failed in the scenarios of a review: at most 8 expectations, each with what was expected and observed. No sample of the run (R4-33). */
+function safeReviewFailures(preview: unknown): unknown[] {
+  const scenarios = safeDenseArray(ownValue(safeRecord(preview) ?? {}, 'scenarios'), 64) ?? [];
+  return scenarios
+    .flatMap((value) => {
+      const scenario = safeRecord(value);
+      const id = scenario && ownValue(scenario, 'id');
+      const path = scenario && safeEvidencePath(ownValue(scenario, 'path'));
+      if (!scenario || typeof id !== 'string' || !SCENARIO_ID.test(id) || !path) return [];
+      return (safeDenseArray(ownValue(scenario, 'assertions'), 4096) ?? []).flatMap((item) => {
+        const assertion = safeRecord(item);
+        const kind = assertion && ownValue(assertion, 'kind');
+        const index = assertion && ownValue(assertion, 'index');
+        const atMs = assertion && ownValue(assertion, 'atMs');
+        if (!assertion || ownValue(assertion, 'passed') !== false || typeof kind !== 'string' || !/^[A-Z]{1,32}$/.test(kind)) return [];
+        if (!Number.isSafeInteger(index) || (index as number) < 0) return [];
+        const checks = (safeDenseArray(ownValue(assertion, 'checks'), 8) ?? []).flatMap((entry) => {
+          const check = safeRecord(entry);
+          const signal = check && ownValue(check, 'signal');
+          const expected = check ? safeCheckValue(ownValue(check, 'expected')) : undefined;
+          const observed = check ? safeCheckValue(ownValue(check, 'observed')) : undefined;
+          return typeof signal === 'string' && /^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$/.test(signal) && expected !== undefined
+            ? [{ signal, expected, ...(observed === undefined || typeof observed === 'object' ? {} : { observed }) }]
+            : [];
+        });
+        const time = Number.isSafeInteger(atMs) && (atMs as number) >= 0 && (atMs as number) <= 3_600_000 ? { atMs } : {};
+        return checks.length > 0 ? [{ id, path, kind, index, ...time, checks }] : [];
+      });
+    })
+    .slice(0, 8);
 }
 
 type SafeCandidateChange = {
@@ -998,6 +1051,7 @@ export function sanitizeCandidateChangeSetReview(value: unknown, requested: stri
       candidate !== undefined &&
       savedTestInputIdentity !== undefined;
     if (ownValue(result, 'accepted') === true && !accepted) return null;
+    const failures = evidence?.outcome === 'failed' ? safeReviewFailures(ownValue(result, 'preview')) : [];
     return {
       schemaVersion: 1,
       accepted,
@@ -1005,6 +1059,7 @@ export function sanitizeCandidateChangeSetReview(value: unknown, requested: stri
       ...(candidate ? { changeSet: candidate } : {}),
       ...(diagnostics ? { diagnostics } : {}),
       ...(evidence ? { evidence } : {}),
+      ...(failures.length > 0 ? { failures } : {}),
       ...(savedTestInputIdentity ? { savedTestInputIdentity } : {}),
     };
   } catch {

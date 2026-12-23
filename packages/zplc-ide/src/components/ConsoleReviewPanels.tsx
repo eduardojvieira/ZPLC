@@ -3,6 +3,7 @@
  * Console.tsx; the review document and the Assistant view show them since U2-H6).
  */
 
+import { isErrorCode } from '@zplc/compiler';
 import { DiffEditor } from './monacoRuntime';
 import { type CandidateChangeSetReviewPresentation } from './workspaceTestPresentation';
 import { type AiProviderStatusPresentation } from './aiProviderPresentation';
@@ -11,6 +12,7 @@ import { type ChangeSetSnapshot } from './agent/changeSetReview';
 import { MONACO_THEME_ID } from '../utils/monaco-themes';
 import { Badge, Button, Tooltip } from '../ui';
 import { BoundaryBadge } from './BoundaryBadge';
+import { TestVerdict } from './TestVerdict';
 import { useT } from '../i18n';
 
 /** The review of the person's own modified buffer: one program, saved by the same click. */
@@ -52,6 +54,12 @@ export type AgentState =
   | 'error'
   | { kind: 'response'; presentation: AgentResponsePresentation; expectedEdit?: AgentEditIdentity };
 
+/** Why a change was rejected, in one sentence; the problems and the failed expectations are listed under it (R4-33). */
+function rejection({ diagnostics, failures }: CandidateChangeSetReviewPresentation) {
+  if (diagnostics.some(({ code }) => isErrorCode(code))) return 'console.rejectedNotCompiled';
+  return failures ? 'console.rejectedScenario' : 'console.rejectedTheChangeWas';
+}
+
 export function CandidateReviewResult({
   state,
   effectiveTheme,
@@ -79,21 +87,25 @@ export function CandidateReviewResult({
       <h2 className="font-medium text-[var(--color-surface-100)]">
         {'files' in snapshot ? tn('console.reviewChangeSet', files.length) : t('console.review', { path: snapshot.path })}
       </h2>
-      <p
-        className={
-          accepted
-            ? 'text-[var(--color-accent-green)]'
+      {presentation.failures ? (
+        <TestVerdict sentence={t(rejection(presentation))} ok={false} failures={presentation.failures} boundary={null} live={false} />
+      ) : (
+        <p
+          className={
+            accepted
+              ? 'text-[var(--color-accent-green)]'
+              : presentation.kind === 'rejected'
+                ? 'text-[var(--color-accent-yellow)]'
+                : 'text-[var(--color-accent-red)]'
+          }
+        >
+          {accepted
+            ? t('console.acceptedTheChangePassed')
             : presentation.kind === 'rejected'
-              ? 'text-[var(--color-accent-yellow)]'
-              : 'text-[var(--color-accent-red)]'
-        }
-      >
-        {accepted
-          ? t('console.acceptedTheChangePassed')
-          : presentation.kind === 'rejected'
-            ? t('console.rejectedTheChangeWas')
-            : t('console.invalidTheReviewResult')}
-      </p>
+              ? t(rejection(presentation))
+              : t('console.invalidTheReviewResult')}
+        </p>
+      )}
       <dl className="grid gap-x-4 gap-y-1 border-y border-[var(--color-surface-600)] py-2 text-xs sm:grid-cols-2">
         {presentation.artifacts.map((artifact) => (
           <div key={artifact.kind} className="flex justify-between gap-2">
@@ -128,10 +140,15 @@ export function CandidateReviewResult({
             </Tooltip>
           </div>
         )}
-        {presentation.diagnostics.map((diagnostic) => (
-          <div key={diagnostic.code} className="sm:col-span-2">
+        {presentation.diagnostics.map((diagnostic, index) => (
+          <div key={index} className="sm:col-span-2">
             <dt className="inline">{t('console.diagnostic')} </dt>
-            <dd className="inline">{diagnostic.code}</dd>
+            <dd className="inline break-words">
+              {diagnostic.path && (
+                <span className="font-mono">{[diagnostic.path, diagnostic.line, diagnostic.column].filter(Boolean).join(':')} </span>
+              )}
+              {diagnostic.message ? `${diagnostic.message} [${diagnostic.code}]` : diagnostic.code}
+            </dd>
           </div>
         ))}
       </dl>

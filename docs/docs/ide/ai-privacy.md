@@ -124,7 +124,7 @@ In Edit mode a proposal is one change set of at most four files. Each file repla
 - `zplc.json` is rewritten the way ZPLC writes it. A change that sets a value in a sensitive field is refused, and so is a new file whose name the build reads as an existing program.
 - The whole set is compiled and run against the project's scenarios on a copy of the saved project, on the host simulation. The project on disk is not touched by this run.
 
-The review document of the editor area then shows one difference per file, marked as changed or new. A Ladder, FBD or SFC file is shown as the difference of its JSON text, in the editors' stable form; after **Save reviewed change**, open it to see the diagram drawn. The **Save reviewed change** button appears only when the isolated run passed. A new program needs a task of its own in the `zplc.json` change of the same set, because a task runs exactly one program. The assistant is told so, but a program without a task is still allowed.
+The review document of the editor area then shows one difference per file, marked as changed or new. A Ladder, FBD or SFC file is shown as the difference of its JSON text, in the editors' stable form; after **Save reviewed change**, open it to see the diagram drawn. The **Save reviewed change** button appears only when the isolated run passed. When it did not, the review says why: the file, the line and the message of the compiler, or the scenario that failed with what was expected and observed. A new program needs a task of its own in the `zplc.json` change of the same set, because a task runs exactly one program. The assistant is told so, but a program without a task is still allowed.
 
 ### Nothing is written before you save
 
