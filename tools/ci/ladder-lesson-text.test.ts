@@ -1,12 +1,11 @@
 /**
- * What the Guide shows of a lesson of the Ladder paths (review 2026-12-22): a hint is short enough to be a hint, not the program in
+ * What the Guide shows of every lesson of the course (review 2026-12-22): a hint is short enough to be a hint, not the program in
  * prose (CR-06), and the Run stage says what the check looks at, not the internal name of its scenario or scene (CR-05, GDE-005).
- * To cover the whole course, make `inScope` return every package.
  */
 import { describe, expect, test } from 'bun:test';
 
 import { expandText, type LessonTextExpanded } from '../../packages/zplc-ide/src/learn/lessonPackage';
-import { loadCourse, loadLessonPackages } from '../../packages/zplc-ide/src/learn/lessonPackageFiles';
+import { loadLessonPackages } from '../../packages/zplc-ide/src/learn/lessonPackageFiles';
 import { hasWord } from './lesson-didactics';
 
 const HINT_WORDS = 80;
@@ -21,16 +20,14 @@ function guideProblems(text: GuideText, names: readonly string[]): string[] {
       const words = hint.text.trim().split(/\s+/).length;
       return words > HINT_WORDS ? [`hint ${hint.level} has ${words} words, over ${HINT_WORDS}`] : [];
     }),
-    ...names.filter((name) => run.some((shown) => hasWord(shown, name))).map((name) => `the Run stage shows the name "${name}"`),
+    // with its case: "Rack" is a scenario, "the rack" is what the learner sees
+    ...names.filter((name) => run.some((shown) => hasWord(shown, name, true))).map((name) => `the Run stage shows the name "${name}"`),
   ];
 }
 
-const inScope = (() => {
-  const ids = new Set((loadCourse().course?.paths ?? []).filter((path) => path.language === 'LD').flatMap((path) => path.lessons));
-  return loadLessonPackages().packages.filter((pkg) => ids.has(pkg.id));
-})();
+const inScope = loadLessonPackages().packages;
 
-describe('the text the Guide shows of a Ladder lesson', () => {
+describe('the text the Guide shows of a lesson', () => {
   const text = (hint: string, checkpoint: string): GuideText => ({
     hints: [{ level: 1, text: hint }],
     stages: [{ key: 'run', title: 'Run', body: 'Press Check.', checkpoint }],
@@ -42,7 +39,10 @@ describe('the text the Guide shows of a Ladder lesson', () => {
   test('the name of the scenario in the Run stage fails', () =>
     expect(guideProblems(text('Look.', 'The scenario is named SealIn.'), ['SealIn'])).toEqual(['the Run stage shows the name "SealIn"']));
 
-  test('the Ladder paths have lessons', () => expect(inScope.length).toBeGreaterThan(0));
+  test('a word of the plant that is also the name of a scenario, in lower case, passes', () =>
+    expect(guideProblems(text('Look.', 'They check the rack.'), ['Rack'])).toEqual([]));
+
+  test('the course has lessons', () => expect(inScope.length).toBeGreaterThan(0));
   for (const pkg of inScope) {
     for (const lang of ['en', 'es'] as const) {
       test(`${pkg.id} ${lang}`, () => {

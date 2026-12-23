@@ -571,9 +571,9 @@ describe('Reflect is found by its stage key (CRS-017)', () => {
 
 describe('The fault of the lesson is shown from the Edit stage on (CR-02)', () => {
   const stage = (n: number) => dom.screen.getByRole('button', { name: dom.t('u3Guide.jump', { n }) });
-  const shown = () => document.body.textContent!.includes(dom.t('learn.faultToCorrect'));
+  const times = () => document.body.textContent!.split(lesson.faultCases.join(' ')).length - 1;
 
-  it('CR-02 Objective and Predict do not say what the learner has to find; Edit and the stages after it do', async () => {
+  it('CR-02 Objective and Predict do not say what the learner has to find; Edit and the stages after it say it once', async () => {
     open();
     const { user } = dom.render(<Guide />);
     const edit = lesson.stageKeys.indexOf('edit');
@@ -581,9 +581,8 @@ describe('The fault of the lesson is shown from the Edit stage on (CR-02)', () =
     for (const [index, key] of lesson.stageKeys.entries()) {
       if (key === 'reflect') continue; // locked until a pass
       await user.click(stage(index + 1));
-      expect({ key, shown: shown() }).toEqual({ key, shown: index >= edit });
+      expect({ key, times: times() }).toEqual({ key, times: index >= edit ? 1 : 0 });
     }
-    expect(document.body.textContent).toContain(lesson.faultCases.join(' '));
   });
 });
 
