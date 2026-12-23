@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../hooks/useDebugController';
 import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
 import { useT } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
 import { inputWrite, type DeclaredInput } from '../runtime/declaredInputs';
 import type { WatchVariable } from '../runtime/debugAdapter';
 import { faceplateUnavailable, latestWins, settleInputs } from '../runtime/faceplateState';
@@ -135,7 +136,7 @@ export function FaceplatePanel({
     try {
       await action();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t('faceplate.failed'));
+      setMessage(error instanceof Error ? refusalText(error, t) : t('faceplate.failed'));
     }
   };
 

@@ -14,7 +14,7 @@ describe('the refusal of breakpoints in the language of the interface (UXV F-091
   it('F-091 says in Spanish that breakpoints need a program with one task', () => {
     useAppSettings.getState().update({ language: 'es' });
     expect(describeBreakpointSyncFailure(SEVERAL)).toBe(
-      'el runtime acepta puntos de interrupción solo en un programa con una tarea, y este programa tiene varias',
+      'la simulación se detiene en los puntos de interrupción solo en un programa con una tarea, y este tiene varias',
     );
     expect(describeBreakpointSyncFailure(new Error('timeout'))).toBe('el runtime los rechazó (timeout)');
   });
@@ -27,7 +27,7 @@ describe('the refusal of breakpoints in the language of the interface (UXV F-091
 
   it('F-091 keeps the English wording', () => {
     expect(describeBreakpointSyncFailure(SEVERAL)).toBe(
-      'the runtime accepts breakpoints only in a program with one task, and this program has several',
+      'the simulation stops at breakpoints only in a program with one task, and this one has several',
     );
     expect(breakpointHoverMessage(7, 'why')).toBe('Breakpoint at line 7 is not active: why');
   });

@@ -21,6 +21,7 @@ const { useConfigEditors } = await import('../store/useConfigEditors');
 const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
+const { LinkError } = await import('../runtime/link/deviceLink');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -626,6 +627,63 @@ describe('Leaving a board (R4-10, R4-11) in a DOM', () => {
     dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, forcedValues: new Map() } });
     await held.user.click(disconnectButton());
     await dom.waitFor(() => expect(held.calls).toEqual(['disconnect']));
+  });
+});
+
+describe('A command that the board or the simulation refuses (WE-06, WE-07) in a DOM', () => {
+  it('WE-07 a Stop that the board refused leaves a notice, in words, and not only a line of Output', async () => {
+    const { controller } = liveController();
+    Object.assign(controller, { adapter: { connected: true, type: 'serial' } });
+    withBoard();
+    const { user } = dom.render(
+      <>
+        <Toolbar debugController={controller} />
+        <ActionConfirmHost />
+      </>,
+    );
+    await chooseBoard(user);
+    await user.click(await dom.screen.findByRole('button', { name: dom.t('studio.flow.target.change.action') }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('button', { name: /rpi_pico/ })).toBeTruthy());
+    Object.assign(controller, {
+      stop: async () => {
+        throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+      },
+    });
+    await user.click(button('toolbar.stop.label'));
+    await user.click(await dom.screen.findByRole('button', { name: dom.t('confirm.stop.action') }));
+    await dom.waitFor(() =>
+      expect(notices().at(-1)).toMatchObject({
+        kind: 'run',
+        status: 'error',
+        title: dom.t('refusal.title.stop'),
+        detail: dom.t('refusal.board.busy'),
+      }),
+    );
+    expect(useIDEStore.getState().consoleEntries.at(-1)?.message).toBe(
+      dom.t('toolbarMsg.stopFailed', { value: dom.t('refusal.board.busy') }),
+    );
+  });
+
+  it('WE-06 Run that the simulation refuses says why, with no name of a channel', async () => {
+    openProject(BUILD_OK);
+    const { controller } = simulatorController();
+    Object.assign(controller, {
+      loadProgram: async () => {
+        throw new Error(
+          "Error invoking remote method 'native-simulation:request': Error: The native runtime could not load or store the program " +
+            '(PROGRAM_LOAD_FAILED).',
+        );
+      },
+    });
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(runButton());
+    await dom.waitFor(() => expect(notices().at(-1)?.detail).toBe(dom.t('refusal.simulation.PROGRAM_LOAD_FAILED')));
+    expect(
+      useIDEStore
+        .getState()
+        .consoleEntries.map(({ message }) => message)
+        .join('\n'),
+    ).not.toContain('native-simulation:request');
   });
 });
 

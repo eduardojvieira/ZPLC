@@ -14,6 +14,7 @@ import type { DebugController } from '../hooks/useDebugController';
 import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { useT } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
 import { faceplateUnavailable } from '../runtime/faceplateState';
 import { listIoMap } from '../runtime/ioMap';
 import { useIDEStore } from '../store/useIDEStore';
@@ -96,7 +97,7 @@ export function PlantLivePanel({ controller }: { controller: DebugController | u
       try {
         await work();
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : t('faceplate.failed'));
+        setMessage(error instanceof Error ? refusalText(error, t) : t('faceplate.failed'));
       }
       refresh();
     },

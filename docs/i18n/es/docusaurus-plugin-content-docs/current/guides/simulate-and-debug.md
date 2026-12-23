@@ -62,7 +62,7 @@ END_PROGRAM
 
 Un punto de interrupción también puede estar en una línea de lista de instrucciones, un peldaño de escalera, un bloque FBD, y un paso o una transición SFC. El mapa de depuración relaciona las instrucciones de máquina con el elemento que usted editó.
 
-En la simulación, los puntos de interrupción necesitan un programa con una sola tarea. En un proyecto con más de una tarea el simulador los rechaza: los puntos quedan huecos y **Salida** dice que el runtime acepta puntos de interrupción solo en un programa con una tarea.
+En la simulación, los puntos de interrupción necesitan un programa con una sola tarea. En un proyecto con más de una tarea el simulador los rechaza: los puntos quedan huecos, y un aviso y **Salida** dicen por qué, antes de que usted espere una detención que no va a llegar.
 
 ## 3. Qué conserva cada control
 

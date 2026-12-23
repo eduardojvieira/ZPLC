@@ -15,6 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
+import { useNotifications } from '../store/notifications';
 import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
 import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
@@ -73,6 +74,15 @@ import { t } from '../i18n';
 // =============================================================================
 // Hook Implementation
 // =============================================================================
+
+/** One notice while the runtime does not hold the breakpoints; it goes when it does. */
+function notifyBreakpoints(reason: string | null): void {
+  const { items, dismiss, report } = useNotifications.getState();
+  const title = t('refusal.title.breakpoints');
+  if (reason !== null)
+    report({ kind: 'run', status: 'warning', title, detail: `${reason[0]!.toUpperCase()}${reason.slice(1)}.`, details: 'output' });
+  else for (const item of items) if (item.status === 'warning' && item.title === title) dismiss(item.id);
+}
 
 export function useDebugController(): DebugController {
   // Local state
@@ -348,7 +358,7 @@ export function useDebugController(): DebugController {
           () => useIDEStore.getState().getAllBreakpointPCs(),
           () => adapterRef.current === target && target.connected,
         );
-        reportBreakpointSync(outcome, { addConsoleEntry, setBreakpointsInactiveReason });
+        reportBreakpointSync(outcome, { addConsoleEntry, setBreakpointsInactiveReason, notify: notifyBreakpoints });
         return outcome;
       } catch (err) {
         console.error('Failed to sync breakpoints:', err);

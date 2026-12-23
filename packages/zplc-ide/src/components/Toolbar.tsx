@@ -45,6 +45,7 @@ import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/worksp
 import { useNotifications } from '../store/notifications';
 import { vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault } from '../runtime/programFault';
+import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
@@ -764,6 +765,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
     return parts.length === 0 ? null : parts.join(' ');
   };
 
+  /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
+  const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
+    const detail = refusalText(error, t);
+    addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
+    useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
+  };
+
   const handleConnect = async () => {
     if (controlsBusy) return;
     const left = isConnected ? boardLeft() : null;
@@ -859,11 +867,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       }
       setExecutionMode(nextMode);
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.modeChangeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('modeChange', e);
     } finally {
       setIsModeTransitioning(false);
     }
@@ -872,14 +876,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleUpload = async () => {
     if (executionMode !== EXECUTION_MODE.HARDWARE || controlsBusy || uploadInFlightRef.current) return;
     if (!isConnected) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.connectFirst'), source: 'runtime' });
-      return;
+      return offerStep('connect');
     }
     const result = currentCompileResult();
-    if (!result) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.noCurrentCompiledBytecode'), source: 'runtime' });
-      return;
-    }
+    if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
     try {
@@ -1022,7 +1022,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       try {
         await controller.loadProgram(selectRuntimeArtifact({ bytecode: result.bytecode, zplcFile: result.zplcFile }), result.debugMap);
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
+        const message = refusalText(e, t);
         addConsoleEntry({ type: 'error', message: t('toolbarMsg.failedToLoad', { value: message }), source: 'runtime' });
         throw e;
       }
@@ -1085,11 +1085,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.executionStarted'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.runFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('run', e);
     }
   };
 
@@ -1136,11 +1132,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.pauseFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('pause', e);
     }
   };
 
@@ -1151,8 +1143,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleResume = async (keyboardInitiated = false) => {
     if (controlsBusy) return;
     if (!canResumeOrStep()) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild2'), source: 'runtime' });
-      return;
+      return offerStep('deploy');
     }
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
     focusOriginRef.current = document.activeElement;
@@ -1161,11 +1152,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.resumed'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resumeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('resume', e);
     }
   };
 
@@ -1195,11 +1182,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stopFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('stop', e);
     }
   };
   useEffect(() => {
@@ -1210,11 +1193,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     try {
       await transport.step();
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stepFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('step', e);
     }
   };
 
@@ -1226,8 +1205,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || runInFlightRef.current) return;
     if (isPaused) {
       if (!canResumeOrStep()) {
-        addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild3'), source: 'runtime' });
-        return;
+        return offerStep('deploy');
       }
       return stepOnce();
     }
@@ -1245,11 +1223,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await transport.reset();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.reset'), step: true, source: 'runtime' });
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resetFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('reset', e);
     }
   };
 

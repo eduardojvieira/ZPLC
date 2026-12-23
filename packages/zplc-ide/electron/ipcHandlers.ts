@@ -154,8 +154,15 @@ const NATIVE_RUNTIME_REFUSALS = new Map([
   ['RUNTIME_FAILURE', 'The native runtime failed while it handled the request (RUNTIME_FAILURE).'],
 ]);
 
+/** The one refusal whose cause its code does not tell: the runtime has breakpoints only in a program with one task (SU-30). */
+const ONE_TASK = 'breakpoint operation requires an unambiguous task';
+
 const nativeRuntimeRefusal = (error: unknown): string | undefined =>
-  error instanceof NativeSimulationRuntimeError && error.code !== null ? NATIVE_RUNTIME_REFUSALS.get(error.code) : undefined;
+  !(error instanceof NativeSimulationRuntimeError) || error.code === null
+    ? undefined
+    : error.message === ONE_TASK
+      ? ONE_TASK
+      : NATIVE_RUNTIME_REFUSALS.get(error.code);
 
 const noArguments = (args: readonly unknown[]): boolean => args.length === 0;
 const oneArgument =

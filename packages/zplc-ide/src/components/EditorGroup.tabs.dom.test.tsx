@@ -49,7 +49,7 @@ function renderGroup(activeViewId: string) {
       onMaximise={() => undefined}
       maximised={false}
       canMove
-      plantHost={document.createElement("div")}
+      plantHost={document.createElement('div')}
     />,
   );
   return { ...rendered, onSelect, onClose };

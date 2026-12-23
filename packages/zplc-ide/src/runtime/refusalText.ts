@@ -1,0 +1,40 @@
+/**
+ * What a person reads when the simulation or the board does not do what was asked (WE-06, WE-07). A refusal of the simulation arrives as
+ * the exception of an IPC call, one of the board as an error of its link or a line of its shell: neither is a sentence for a person.
+ */
+import type { Translator } from '../i18n';
+import { LinkError, LinkTimeoutError } from './link/deviceLink';
+
+const SIMULATION_CODES = [
+  'PROGRAM_LOAD_FAILED',
+  'INVALID_REQUEST',
+  'INVALID_STATE',
+  'STALE_PROGRAM',
+  'FORCE_ACTIVE',
+  'GENERATION_EXHAUSTED',
+  'COMMIT_UNKNOWN',
+  'RUNTIME_FAILURE',
+  'BREAKPOINTS_ONE_TASK',
+] as const;
+type SimulationCode = (typeof SIMULATION_CODES)[number];
+
+/** The code that the main process and the browser runtime put at the end of the message of a refusal. */
+function simulationCode(message: string): SimulationCode | undefined {
+  if (message.includes('requires an unambiguous task')) return 'BREAKPOINTS_ONE_TASK';
+  const code = /\(([A-Z_]+)\)\.?$/.exec(message)?.[1];
+  return SIMULATION_CODES.find((known) => known === code);
+}
+
+export function refusalText(error: unknown, t: Translator['t']): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof LinkTimeoutError || message === 'Command timeout') return t('refusal.board.timeout');
+  if (error instanceof LinkError) {
+    if (error.errorName === 'STATE') return t('refusal.board.state', { reset: t('toolbar.reset.title') });
+    if (error.errorName === 'BUSY') return t('refusal.board.busy');
+    return t('refusal.board.other', { code: error.errorName });
+  }
+  if (/^ERROR:/.test(message)) return t('refusal.board.answered', { text: message.replace(/^ERROR:\s*/, '') });
+  const code = simulationCode(message);
+  if (code) return t(`refusal.simulation.${code}`);
+  return message.replace(/^Error invoking remote method '[^']*': (Error: )*/, '');
+}
