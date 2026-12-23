@@ -11,12 +11,12 @@
  *   ZPLC_JOURNEY_EXECUTABLE=<exe> bun run ...   run them on an unpacked packaged app (journeyApp.ts); what needs the development
  *                                               server or a dev-only hook ends NOT POSSIBLE: "not runnable on a packaged app"
  */
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
-import { journeyExecutable, NotPossible, NotRunnablePackaged, launchApp, startHarness, type Harness } from './journeyApp';
+import { cleanUp, journeyExecutable, NotPossible, NotRunnablePackaged, launchApp, startHarness, type Harness } from './journeyApp';
 import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
@@ -265,8 +265,7 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
     };
   } finally {
     waiting.deadline = undefined;
-    await launched?.stop();
-    rmSync(root, { recursive: true, force: true });
+    await cleanUp(async () => launched?.stop(), root);
   }
 }
 
@@ -284,7 +283,7 @@ async function runPackaged(distribution: string): Promise<void> {
     for (const line of evidence) console.log(`  - ${line}`);
     console.log('\nThe packaged application on Linux only, native POSIX: no installer, macOS, Windows, HIL, timing or hardware evidence.');
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    await cleanUp(async () => undefined, scratch);
   }
 }
 
@@ -333,7 +332,7 @@ async function probeWebGL2(scratch: string, runtime: string): Promise<WebGlProbe
     console.log(`WebGL 2 probe could not run (${detail}); the journeys run.`);
     return { status: 'error' };
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    await cleanUp(async () => undefined, root);
   }
 }
 
