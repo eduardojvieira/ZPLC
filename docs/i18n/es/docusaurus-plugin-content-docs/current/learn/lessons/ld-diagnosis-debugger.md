@@ -27,8 +27,8 @@ Encuentre por qué un motor no se detiene observando sus variables, deteniendo e
 
 ## Objetivos
 
-- Usar la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.
-- Corregir el peldaño para que el paro y la sobrecarga detengan el motor, y liberar todos los forzados antes de comprobar.
+- Use la tabla de observación, un punto de interrupción en un peldaño, una entrada forzada y la traza para encontrar la causa de un programa en escalera que no se comporta como se describe.
+- Corrija el peldaño para que el paro y la sobrecarga detengan el motor, y libere todos los forzados antes de comprobar.
 
 ## Etapas
 
