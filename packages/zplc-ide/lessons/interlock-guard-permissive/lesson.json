@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "MotorInterlock",
     "path": "tests/motor-interlock.scenario.json",
-    "sha256": "05f489a5bfe6cda5487c78e0f58f4ec89ea847b7bde4f40f578457756f1d627f"
+    "sha256": "3a519ef22ad95bd88383d37c87553bc0afee52a1de5605596440089c7a069e5a"
   },
   "regressionScenarios": []
 }

@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
-  "alsoGreen": [],
+  "alsoGreen": [
+    {
+      "intent": "takes a press of Reset with R_TRIG",
+      "files": {
+        "src/TankLevel.st": "PROGRAM TankLevel\nVAR_INPUT AutoEnable AT %I0.0 : BOOL; LevelLow AT %I0.1 : BOOL; LevelHigh AT %I0.2 : BOOL; PumpFault AT %I0.3 : BOOL; EStop AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL; END_VAR\nVAR F : BOOL; Fill : BOOL; T : R_TRIG; END_VAR\nVAR_OUTPUT Pump AT %Q0.0 : BOOL; Alarm AT %Q0.1 : BOOL; END_VAR\nT(CLK := Reset);\nIF EStop OR PumpFault THEN F := TRUE; ELSIF T.Q THEN F := FALSE; END_IF;\nIF LevelHigh OR NOT AutoEnable OR F THEN Fill := FALSE; ELSIF LevelLow THEN Fill := TRUE; END_IF;\nPump := Fill; Alarm := F;\nEND_PROGRAM\n"
+      }
+    }
+  ],
   "wrong": [
     {
       "intent": "alarm only mirrors PumpFault: nothing is latched",
@@ -30,6 +37,12 @@
       "intent": "a Reset held down since before the fault clears it as soon as the input goes away",
       "files": {
         "src/TankLevel.st": "PROGRAM TankLevel\nVAR_INPUT AutoEnable AT %I0.0 : BOOL; LevelLow AT %I0.1 : BOOL; LevelHigh AT %I0.2 : BOOL; PumpFault AT %I0.3 : BOOL; EStop AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL; END_VAR\nVAR_OUTPUT Pump AT %Q0.0 : BOOL; Alarm AT %Q0.1 : BOOL; END_VAR\nVAR Filling : SR; FaultLatch : SR; END_VAR\nFilling(S1 := AutoEnable AND LevelLow, R := LevelHigh);\nFaultLatch(S1 := PumpFault OR EStop, R := Reset);\nPump := Filling.Q1 AND NOT FaultLatch.Q1;\nAlarm := FaultLatch.Q1;        (* a Reset held since before the fault clears it as soon as the input goes *)\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "does not latch the emergency stop, so Alarm goes OFF as soon as EStop is released",
+      "files": {
+        "src/TankLevel.st": "PROGRAM TankLevel\nVAR_INPUT AutoEnable AT %I0.0 : BOOL; LevelLow AT %I0.1 : BOOL; LevelHigh AT %I0.2 : BOOL; PumpFault AT %I0.3 : BOOL; EStop AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL; END_VAR\nVAR F : BOOL; Fill : BOOL; T : R_TRIG; END_VAR\nVAR_OUTPUT Pump AT %Q0.0 : BOOL; Alarm AT %Q0.1 : BOOL; END_VAR\nT(CLK := Reset);\nIF PumpFault THEN F := TRUE; ELSIF T.Q THEN F := FALSE; END_IF;\nIF LevelHigh OR NOT AutoEnable OR F THEN Fill := FALSE; ELSIF LevelLow THEN Fill := TRUE; END_IF;\nPump := Fill AND NOT EStop; Alarm := F OR EStop;\nEND_PROGRAM\n"
       }
     }
   ]

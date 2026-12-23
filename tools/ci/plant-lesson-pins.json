@@ -15,7 +15,7 @@
     "solution": "pedestrian_crossing"
   },
   "interlock-guard-permissive": {
-    "sha256": "05f489a5bfe6cda5487c78e0f58f4ec89ea847b7bde4f40f578457756f1d627f",
+    "sha256": "3a519ef22ad95bd88383d37c87553bc0afee52a1de5605596440089c7a069e5a",
     "starter": "interlock_guard_starter",
     "solution": "interlock_guard"
   },
@@ -35,7 +35,7 @@
     "solution": "motor_plant"
   },
   "tank-level-fault-reset": {
-    "sha256": "a65830ba6879d2c3497732eec2fd59965c53c591676073e0d4ca6a94ec860a16",
+    "sha256": "c2151bc0235bdd859d77618cec1977d45467f55e8a175a2feb733a1bf8139b6c",
     "starter": "tank_level_starter",
     "solution": "tank_level"
   },

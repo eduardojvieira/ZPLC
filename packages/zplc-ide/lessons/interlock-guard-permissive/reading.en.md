@@ -44,6 +44,7 @@ For a hold-to-run pedal, moving again at {{t:70}} ms is what the operator asked 
 - Reading the signal the wrong way round. `GuardClosed` is TRUE when the guard is closed, so a program that runs the motor while it is FALSE runs the motor with the guard open.
 - Checking the permissive only at the moment of starting. An open guard has to stop a machine that is already running, not only refuse a new start.
 - Reading the level of a start button. If the button is still down when the guard closes, its level starts the machine at once. A new start is a rising edge.
+- Calling `R_TRIG` only while the guard is closed. An instance that is not called does not see the button go down, and takes the old press for a new one when the guard closes. Call it on every scan.
 - Forgetting the confirmation. A closed guard does not mean the motor is turning: `Running` still has to wait for the plant to report `AtSpeed`.
 
 > [!WARNING]
@@ -73,4 +74,4 @@ The starter holds `Command` once `Start` has been pressed and drops it with `Sto
 
 You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody has pressed `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF.
 
-Then the scenario holds `Start` down from {{t:140}} to {{t:220}} ms. `Command` comes ON at {{t:140}} ms, and the guard opens at {{t:170}} ms and closes at {{t:190}} ms with `Start` still down. `Command` must stay OFF: nobody has pressed `Start` again. The new press at {{t:230}} ms brings it ON. Then press {{ui:learn.check}}.
+Then the scenario holds `Start` down from {{t:140}} to {{t:220}} ms. `Command` comes ON at {{t:140}} ms, and the guard opens at {{t:170}} ms and closes at {{t:190}} ms with `Start` still down. `Command` must stay OFF: nobody has pressed `Start` again. The new press at {{t:230}} ms brings it ON. At the end the guard opens at {{t:250}} ms, `Start` is pressed at {{t:260}} ms with the guard open and stays pressed, and the guard closes at {{t:280}} ms. That press came too early, so `Command` must stay OFF. Then press {{ui:learn.check}}.

@@ -6,6 +6,12 @@
       "files": {
         "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR StartArmed : BOOL := FALSE; END_VAR\nIF Stop OR NOT GuardClosed THEN\n  Command := FALSE;\n  StartArmed := FALSE;\nELSIF NOT Start THEN\n  StartArmed := TRUE;\nELSIF StartArmed THEN\n  Command := TRUE;\nEND_IF;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "holds the motor in an RS block",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR T : R_TRIG; Hold : RS; END_VAR\nT(CLK := Start); Hold(S := T.Q, R1 := Stop OR NOT GuardClosed); Command := Hold.Q1;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
     }
   ],
   "wrong": [
@@ -43,6 +49,18 @@
       "intent": "an IF statement that reads the level of Start, so a held Start restarts the motor when the guard closes",
       "files": {
         "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nIF Stop OR NOT GuardClosed THEN Command := FALSE; ELSIF Start THEN Command := TRUE; END_IF;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "calls R_TRIG only while the guard is closed, so a Start pressed with the guard open starts the motor when the guard closes",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR T : R_TRIG; END_VAR\nIF GuardClosed THEN T(CLK := Start); Command := (T.Q OR Command) AND NOT Stop; ELSE Command := FALSE; END_IF;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "takes the edge of Start AND GuardClosed, so closing the guard is an edge",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR T : R_TRIG; END_VAR\nT(CLK := Start AND GuardClosed); Command := (T.Q OR Command) AND NOT Stop AND GuardClosed;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
       }
     }
   ]
