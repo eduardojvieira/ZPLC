@@ -13,12 +13,28 @@ Un archivo FBD es un modelo de bloques y cables, no texto. La compilación lo va
 
 1. Abra un archivo FBD del proyecto, o cree uno con **Nuevo archivo**. Un proyecto nuevo también puede empezar con un programa en diagrama de bloques de función.
 2. Pulse un bloque de la paleta para insertarlo junto al bloque seleccionado, o arrástrelo al lienzo. Busque en la paleta escribiendo en su cuadro de búsqueda.
-3. Agregue un bloque **variable** por cada entrada y salida que el diagrama lee o escribe, y asócielo a una variable declarada. Agregue un bloque **constante** para un valor fijo (`T#2s` es un `TIME`, `0.5` un `REAL`).
+3. Agregue un bloque **variable** por cada entrada y salida que el diagrama lee o escribe, y asócielo a una variable declarada, o a una nueva que la lista declara ([Declarar las variables](#declarar-las-variables)). Agregue un bloque **constante** para un valor fijo (`T#2s` es un `TIME`, `0.5` un `REAL`).
 4. Conecte un pin de salida con un pin de entrada. Arrastre desde cualquiera de los dos extremos, o pulse `C` sobre un bloque, elija el cable de la lista y pulse Enter. `Mayús+C` lista los cables del bloque y quita el que usted elija.
 5. Nombre la instancia de cada bloque de función que coloque. El editor propone un nombre que ningún otro tiene y declara la instancia como variable local de su tipo; `F2` o un doble clic sobre un bloque pregunta qué contiene.
 6. Compile el proyecto (`Ctrl+B`) y lea la pestaña Problemas. Un problema nombra el bloque o el cable al que se refiere, y al activarlo se selecciona ese elemento.
 
 Cada acción también se puede hacer con el teclado; la [referencia de teclado](../reference/visual-editor-keyboard.md) lista las teclas.
+
+## Declarar las variables
+
+Las variables del programa están en un panel encima del diagrama. El botón **Variables** lo abre y lo cierra, y también la tecla `D`; en un programa que no declara nada está abierto.
+
+- **Agregar variable** crea una fila con un nombre para reemplazar. Cada celda se aplica con Enter o al salir de ella, y Escape devuelve el valor anterior. Cada cambio es un paso de deshacer.
+- La **sección** es Entrada, Salida o Local. El **tipo** es uno de los elementales, un bloque de función de la biblioteca o un tipo que el proyecto declara.
+- Una Entrada y una Salida llevan **dirección** (`%IX0.0`, `%QX0.0`) y no llevan valor inicial. Una Local lleva **valor inicial** y no lleva dirección.
+- La instancia de un bloque estándar, como un temporizador, la declara el propio bloque y no está en la tabla.
+- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué.
+- Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
+- Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
+
+También puede declarar mientras dibuja. Cuando un bloque de variable pide su variable, escriba un nombre nuevo y elija **Declarar _Start_ como BOOL**: el nombre se declara como Local, con el tipo del lugar que lo pide, y se asocia en el mismo paso de deshacer. Un nombre declarado que empieza con lo que usted escribió queda primero en la lista.
+
+Las variables globales que declaran los archivos de texto estructurado del proyecto están en la misma lista. El bloque conserva el tipo de la global, y con él se juzgan los cables y los cálculos.
 
 ## Los bloques de la paleta
 

@@ -51,6 +51,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | Keys | What it does |
 | --- | --- |
 | `F2` | Bind the element under the cursor to a variable chosen from the declared symbols |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Editing
 
@@ -124,6 +125,7 @@ The cursor is the selected block. The arrow keys without a modifier nudge the se
 | Keys | What it does |
 | --- | --- |
 | `F2` or `Enter` | Bind the selected variable block, or name the selected function block instance, from the declared symbols; set the value of a constant |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Connecting
 
@@ -200,6 +202,7 @@ The cursor is the selected step or transition. The arrow keys without a modifier
 | Keys | What it does |
 | --- | --- |
 | `F2` or `Enter` | Name the selected step, or set the condition of the selected transition from the declared symbols or by typing an expression |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Connecting
 
@@ -213,6 +216,7 @@ The cursor is the selected step or transition. The arrow keys without a modifier
 | Keys | What it does |
 | --- | --- |
 | `Shift+F2` | Edit the comment of the selected element |
+| `A` | Show or hide the actions of the selected step, or the priority of the selected transition |
 
 ### Structure
 

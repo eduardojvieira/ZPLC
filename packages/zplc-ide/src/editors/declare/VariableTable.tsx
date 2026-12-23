@@ -68,11 +68,14 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
     const refused = declarationRefusal(document, row, section, variable, openProjectFiles());
     let text: string | undefined;
     if (refused) {
-      const value = refused.field === 'initialValue' ? initialValueText(variable.initialValue, variable.type) : (variable[refused.field] ?? '');
+      const value =
+        refused.field === 'initialValue' ? initialValueText(variable.initialValue, variable.type) : (variable[refused.field] ?? '');
       text =
         refused.field === 'name' && variable.name === ''
           ? t('declare.refused.noName')
-          : `${t(`declare.refused.${refused.field}`, { value })} ${t('declare.refused.said', { reason: refused.reason ?? t('declare.noPlace') })}`;
+          : `${t(`declare.refused.${refused.field}`, { value })} ${t('declare.refused.said', {
+              reason: refused.reason ?? t('declare.noPlace'),
+            })}`;
     } else if (renamed && countUses(document, variable.name) > 0) text = t('declare.refused.renameUsed', { name: variable.name });
     if (text !== undefined) {
       setRefusal({ at: keyOf(row), text });
@@ -82,9 +85,7 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
     const uses = variable.name === name ? 0 : countUses(document, name);
     onChange(declare(document, row, section, variable));
     announce(
-      variable.name === name
-        ? t('declare.done.changed', { name })
-        : tn('declare.done.renamed', uses, { from: name, name: variable.name }),
+      variable.name === name ? t('declare.done.changed', { name }) : tn('declare.done.renamed', uses, { from: name, name: variable.name }),
     );
     return true;
   };
@@ -195,7 +196,11 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
       },
     },
     { id: 'address', header: t('declare.column.address'), cell: (row) => field(row, 'address', 'declare.column.address') },
-    { id: 'initialValue', header: t('declare.column.initialValue'), cell: (row) => field(row, 'initialValue', 'declare.column.initialValue') },
+    {
+      id: 'initialValue',
+      header: t('declare.column.initialValue'),
+      cell: (row) => field(row, 'initialValue', 'declare.column.initialValue'),
+    },
     { id: 'comment', header: t('declare.column.comment'), cell: (row) => field(row, 'comment', 'declare.column.comment') },
     ...(readOnly
       ? []

@@ -1,6 +1,6 @@
 /** The pane above the three diagram editors, as a person uses it: every control is found by its name (LNG-031, LNG-033). */
 import { afterEach, describe, expect, it } from 'bun:test';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 import type { VisualDocument, VisualLanguage } from '../../models/declarations';
 import type { ProjectFileWithHandle } from '../../types';
@@ -18,7 +18,9 @@ let commits = 0;
 
 function Harness({ language, initial }: { language: VisualLanguage; initial: Model }) {
   const [model, setModel] = useState(initial);
-  current = model;
+  useEffect(() => {
+    current = model;
+  }, [model]);
   const file = { id: 'f', name: 'main', path: 'src/main', language, content: '' } as unknown as ProjectFileWithHandle;
   return (
     <DeclarePane
@@ -96,7 +98,13 @@ describe('LNG-031 the table of variables', () => {
 
   it('says how many uses a deleted variable leaves, and deletes one with none at once', async () => {
     const { user } = show('SFC', {
-      variables: { local: [{ name: 'Start', type: 'BOOL' }, { name: 'Spare', type: 'BOOL' }], outputs: [] },
+      variables: {
+        local: [
+          { name: 'Start', type: 'BOOL' },
+          { name: 'Spare', type: 'BOOL' },
+        ],
+        outputs: [],
+      },
       transitions: [{ id: 't', fromStep: 'step_init', toStep: 'step_init', condition: 'Start OR NOT Start' }],
     });
     await user.click(dom.screen.getByRole('button', { name: /Variables \(2\)/ }));

@@ -128,7 +128,11 @@ describe('LNG-032 the global variables of the project', () => {
       { ...node('one', 'constant'), data: { type: 'constant', value: 1 } },
       node('sum', 'ADD'),
     ]);
-    const wire = (from: string, port: string, to: string, input: string) => ({ id: `${from}${to}`, from: { block: from, port }, to: { block: to, port: input } });
+    const wire = (from: string, port: string, to: string, input: string) => ({
+      id: `${from}${to}`,
+      from: { block: from, port },
+      to: { block: to, port: input },
+    });
     const connections = [wire('r', 'OUT', 'sum', 'IN1'), wire('one', 'OUT', 'sum', 'IN2'), wire('sum', 'OUT', 'w', 'IN')];
     const { programDetails, debugMap } = build('FBD', { ...model, blocks, connections });
     expect(programDetails).toHaveLength(1);

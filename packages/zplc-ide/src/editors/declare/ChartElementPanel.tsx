@@ -166,9 +166,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
                     className="w-20 font-mono"
                     field={`action:${index}:time`}
                     onRevert={() => setRefusal(null)}
-                    onCommit={(text) =>
-                      change(changeStepAction(model, step.id, index, { time: text.trim() })) ? text.trim() : undefined
-                    }
+                    onCommit={(text) => (change(changeStepAction(model, step.id, index, { time: text.trim() })) ? text.trim() : undefined)}
                   />
                 )}
                 <Select
@@ -275,7 +273,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
             readOnly={readOnly}
             className="w-full font-mono"
             field="action:body"
-            placeholder="Motor := TRUE;"
+            placeholder={t('declare.action.bodyExample')}
             onCommit={(text) => {
               onChange(changeAction(model, action.id, { body: text }));
               return text;

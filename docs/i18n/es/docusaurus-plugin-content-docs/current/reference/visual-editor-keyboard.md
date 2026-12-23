@@ -51,6 +51,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` | Enlaza el elemento bajo el cursor a una variable elegida entre los símbolos declarados |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Editar
 
@@ -124,6 +125,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` o `Enter` | Enlaza el bloque de variable seleccionado, o nombra la instancia del bloque de función seleccionado, entre los símbolos declarados; fija el valor de una constante |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Conectar
 
@@ -200,6 +202,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` o `Enter` | Nombra el paso seleccionado, o fija la condición de la transición seleccionada entre los símbolos declarados o escribiendo una expresión |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Conectar
 
@@ -213,6 +216,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | Teclas | Qué hace |
 | --- | --- |
 | `Shift+F2` | Edita el comentario del elemento seleccionado |
+| `A` | Muestra u oculta las acciones del paso seleccionado, o la prioridad de la transición seleccionada |
 
 ### Estructura
 

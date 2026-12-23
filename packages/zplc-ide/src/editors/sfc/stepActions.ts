@@ -83,7 +83,10 @@ export function changeAction(model: SFCModel, id: string, change: Partial<Pick<S
       : {
           steps: model.steps.map((step) =>
             step.actions?.some((ref) => ref.actionName === before.name)
-              ? { ...step, actions: step.actions.map((ref) => (ref.actionName === before.name ? { ...ref, actionName: change.name! } : ref)) }
+              ? {
+                  ...step,
+                  actions: step.actions.map((ref) => (ref.actionName === before.name ? { ...ref, actionName: change.name! } : ref)),
+                }
               : step,
           ),
         }),
@@ -95,8 +98,9 @@ export function setPriority(model: SFCModel, transitionId: string, priority: num
     ...model,
     transitions: model.transitions.map((transition) => {
       if (transition.id !== transitionId) return transition;
-      const { priority: _, ...rest } = transition;
-      return priority === undefined ? rest : { ...rest, priority };
+      const next = { ...transition, priority };
+      if (priority === undefined) delete next.priority;
+      return next;
     }),
   };
 }

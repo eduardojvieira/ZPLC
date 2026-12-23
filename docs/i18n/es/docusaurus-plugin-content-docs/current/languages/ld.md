@@ -12,14 +12,30 @@ Un archivo de escalera es un modelo de peldaños, no texto. La compilación lo v
 ## Armar un peldaño
 
 1. Abra un archivo de escalera del proyecto, o cree uno con **Nuevo archivo**. Un proyecto nuevo también puede empezar con un programa en escalera.
-2. Declare las variables que usa el peldaño en la tabla de variables del archivo, con su tipo y, para una entrada o salida física, su dirección (`%IX0.0`, `%QX0.0`; vea la [tabla de direcciones](../reference/language-ld.md#direccionamiento-de-es)).
+2. Declare las variables que usa el peldaño en la tabla encima del diagrama, con su tipo y, para una entrada o salida física, su dirección (`%IX0.0`, `%QX0.0`; vea la [tabla de direcciones](../reference/language-ld.md#direccionamiento-de-es)). [Declarar las variables](#declarar-las-variables) dice cómo; también puede declarar cada una cuando un contacto o una bobina la pide.
 3. Elija **Agregar peldaño**. El cursor es un marco azul sobre una celda del peldaño.
 4. Ponga un contacto a la izquierda y una bobina a la derecha. Pulse un elemento de la caja de herramientas para insertarlo en el cursor, arrástrelo a la cuadrícula o use las teclas: `C` inserta un contacto, `N` un contacto invertido y `O` una bobina; `Insert` o `I` abre la paleta como una lista de búsqueda.
-5. Pulse `F2` sobre un elemento para asociarle una variable de los símbolos declarados. Un contacto o una bobina soltados desde la caja de herramientas muestran `???` hasta que se asocian.
+5. Pulse `F2` sobre un elemento para asociarle una variable declarada, o una nueva que la lista declara. Un contacto o una bobina soltados desde la caja de herramientas muestran `???` hasta que se asocian.
 6. Use **Agregar una rama paralela** para dar al peldaño un segundo camino, y **Subir el peldaño**, **Bajar el peldaño** y **Eliminar el peldaño** para ordenar los peldaños.
 7. Compile el proyecto (`Ctrl+B`) y lea la pestaña Problemas. Un problema nombra el peldaño y la celda a los que se refiere, y al activarlo se selecciona ese elemento.
 
 Cada acción también se puede hacer con el teclado; la [referencia de teclado](../reference/visual-editor-keyboard.md) lista las teclas.
+
+## Declarar las variables
+
+Las variables del programa están en un panel encima del diagrama. El botón **Variables** lo abre y lo cierra, y también la tecla `D`; en un programa que no declara nada está abierto.
+
+- **Agregar variable** crea una fila con un nombre para reemplazar. Cada celda se aplica con Enter o al salir de ella, y Escape devuelve el valor anterior. Cada cambio es un paso de deshacer.
+- La **sección** es Entrada, Salida o Local. El **tipo** es uno de los elementales, un bloque de función de la biblioteca o un tipo que el proyecto declara.
+- La **dirección** sigue a la sección: una Entrada lleva una dirección `%I`, una Salida una `%Q` y una Local una `%M`. Para escribir una salida física, cambie la sección a Salida y después escriba la dirección.
+- Solo una Local lleva **valor inicial**; un bloque de función no lleva dirección ni valor inicial.
+- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué.
+- Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
+- Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
+
+También puede declarar mientras dibuja. Cuando un contacto, una bobina o un operando pide su variable, escriba un nombre nuevo y elija **Declarar _Start_ como BOOL**: el nombre se declara como Local, con el tipo del lugar que lo pide, y se asocia en el mismo paso de deshacer. Un nombre declarado que empieza con lo que usted escribió queda primero en la lista.
+
+Las variables globales que declaran los archivos de texto estructurado del proyecto están en la misma lista. Un contacto o un operando lee cualquiera de ellas; una bobina o una salida no escribe una `VAR_GLOBAL CONSTANT`. La instancia de un bloque de función es siempre una variable del programa.
 
 Una variable `BYTE`, `WORD`, `DWORD` o `LWORD` admite un valor inicial comprobado frente a su tipo: un entero decimal no negativo, un literal con base 2, 8 o 16 (con separadores `_` opcionales, como `16#FF`), o un literal con el prefijo del mismo tipo (como `BYTE#16#FF` o `LWORD#16#FFFF_FFFF`), dentro del rango del tipo (0 a 255 para `BYTE`, 65535 para `WORD`, 4294967295 para `DWORD` y 18446744073709551615 para `LWORD`). Se rechazan al compilar los valores negativos, los valores por encima del máximo, los literales con el prefijo de otro tipo, las bases no admitidas y los valores no enteros.
 

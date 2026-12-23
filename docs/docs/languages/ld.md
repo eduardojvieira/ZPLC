@@ -12,14 +12,30 @@ A Ladder file is a model of rungs, not text. The build checks it and translates 
 ## Build a rung
 
 1. Open a Ladder file of the project, or create one with **New file**. A new project can also start with a Ladder program.
-2. Declare the variables the rung uses in the variable table of the file, with their type and, for a physical input or output, their address (`%IX0.0`, `%QX0.0`; see the [address table](../reference/language-ld.md#io-addressing)).
+2. Declare the variables the rung uses in the table above the diagram, with their type and, for a physical input or output, their address (`%IX0.0`, `%QX0.0`; see the [address table](../reference/language-ld.md#io-addressing)). [Declare the variables](#declare-the-variables) says how; you can also declare each one when a contact or a coil asks for it.
 3. Choose **Add rung**. The cursor is a blue frame on a cell of the rung.
 4. Put a contact on the left and a coil on the right. Press an item of the toolbox to insert it at the cursor, drag it onto the grid, or use the keys: `C` inserts a contact, `N` an inverted contact and `O` a coil; `Insert` or `I` opens the palette as a search list.
-5. Press `F2` on an element to bind a variable from the declared symbols. A contact or coil dropped from the toolbox shows `???` until it is bound.
+5. Press `F2` on an element to bind a declared variable, or a new one that the list declares. A contact or coil dropped from the toolbox shows `???` until it is bound.
 6. Use **Add parallel branch** to give the rung a second path, and **Move rung up**, **Move rung down** and **Delete rung** to arrange the rungs.
 7. Build the project (`Ctrl+B`) and read the Problems tab. A problem names the rung and cell it is about, and activating it selects that element.
 
 Every action also works from the keyboard; the [keyboard reference](../reference/visual-editor-keyboard.md) lists the keys.
+
+## Declare the variables
+
+The variables of the program are in a pane above the diagram. The **Variables** button opens and closes it, and so does the key `D`; in a program that declares nothing it is open.
+
+- **Add variable** makes a row with a name to type over. Each cell is applied by Enter or by leaving it, and Escape gives the old value back. Each change is one undo step.
+- The **section** is Input, Output or Local. The **type** is one of the elementary types, a function block of the library, or a type that the project declares.
+- The **address** follows the section: an Input has a `%I` address, an Output a `%Q` address and a Local a `%M` address. To write a physical output, change the section to Output and then type the address.
+- Only a Local has an **initial value**; a function block has neither an address nor an initial value.
+- The build judges each change before the program takes it. A name, a type, an address or a value that it would refuse is not taken, and the pane says which one it is and why.
+- A new name follows into the diagram. Members of other blocks, text in quotes and comments that hold the same word stay as they are. The plant map, the tests and the watch table name a variable by themselves: change it there too.
+- Deleting a variable that the diagram uses says in how many places first. Those places keep the name, and the build refuses them until you declare it again or change them.
+
+You can also declare while you draw. When a contact, a coil or an operand asks for its variable, type a new name and choose **Declare _Start_ as BOOL**: the name is declared as Local, with the type of the place that asks, and it is bound in the same undo step. A declared name that begins with what you typed stays first in the list.
+
+The global variables that the Structured Text files of the project declare are in the same list. A contact or an operand reads any of them; a coil or an output does not write a `VAR_GLOBAL CONSTANT`. The instance of a function block is always a variable of the program.
 
 A `BYTE`, `WORD`, `DWORD` or `LWORD` variable takes an initial value checked against its type: a non-negative decimal integer, a based literal in base 2, 8 or 16 (with optional `_` separators, such as `16#FF`), or a typed literal prefixed with the same type (such as `BYTE#16#FF` or `LWORD#16#FFFF_FFFF`), within the type's range (0 to 255 for `BYTE`, 65535 for `WORD`, 4294967295 for `DWORD`, and 18446744073709551615 for `LWORD`). Negative values, values above the maximum, literals prefixed with another type, unsupported bases and non-integer values are refused at build time.
 

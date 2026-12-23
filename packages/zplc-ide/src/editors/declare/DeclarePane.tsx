@@ -50,11 +50,7 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
   const chart = document.language === 'SFC' ? document.model : undefined;
   const step = parsed?.kind === 'step' ? chart?.steps.find((candidate) => candidate.id === parsed.id) : undefined;
   const transition = parsed?.kind === 'transition' ? chart?.transitions.find((candidate) => candidate.id === parsed.id) : undefined;
-  const elementLabel = step
-    ? t('declare.step', { name: step.name })
-    : transition
-      ? t('declare.transition')
-      : t('declare.selectElement');
+  const elementLabel = step ? t('declare.step', { name: step.name }) : transition ? t('declare.transition') : t('declare.selectElement');
 
   // the selection is not touched: undo gives it back with the content
   const commit = (model: VisualModel) => {
@@ -82,7 +78,14 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      <section aria-label={t('declare.pane')} data-declare-pane className="flex max-h-[45%] shrink-0 flex-col border-b border-[var(--border-color)] bg-[var(--color-surface-800)] text-[var(--text-primary)]">
+      <section
+        aria-label={t('declare.pane')}
+        data-declare-pane
+        className={
+          'flex max-h-[45%] shrink-0 flex-col border-b border-[var(--border-color)] bg-[var(--color-surface-800)] ' +
+          'text-[var(--text-primary)]'
+        }
+      >
         <div className="flex h-8 shrink-0 items-center gap-1 px-2">
           {button('variables', t('declare.variables', { count }), 'D')}
           {document.language === 'SFC' && button('element', elementLabel, 'A')}

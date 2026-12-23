@@ -974,15 +974,9 @@ const textEdit =
     return async () => (await editorText(app)) === edited.replace(/\r\n/g, '\n');
   };
 
-/** Ladder: a rung of three elements typed with the keyboard (journey 28f), on a variable the example is given to write. */
+/** Ladder: a rung of three elements typed with the keyboard (journey 28f), on a variable the coil declares. */
 const ladderEdit: ChainSpec['edit'] = async (app, project) => {
   const path = join(project, 'src', 'main.ld.json');
-  const document = JSON.parse(disk(path)) as { variables: { local: Array<{ name: string; type: string }> } };
-  document.variables.local.push({ name: 'Hold', type: 'BOOL' });
-  writeFileSync(path, JSON.stringify(document, null, 2));
-  // the project is open: the window learns of this write from its watcher a moment later, and an edit made before that is offered as a
-  // conflict ("Changed outside ZPLC") instead of being kept; give the watcher time to report it
-  await pause(4000);
   await openDiagram(app, 'src/main.ld.json', '[data-ld-rung-id]');
   const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
   const before = await rungs();
@@ -1017,7 +1011,8 @@ const ladderEdit: ChainSpec['edit'] = async (app, project) => {
   await answerSearchList(app, 'OffTimer.Q', 'OffTimer.Q');
   await app.press('ArrowRight');
   await app.press('O');
-  await answerSearchList(app, 'Hold', 'Hold');
+  // the build lets one rung write an output: the coil declares a variable of its own from the list (LNG-032)
+  await answerSearchList(app, 'Hold', 'declare:BOOL:Hold');
   await app.until(
     'the three elements on the new rung',
     async () =>
@@ -1101,14 +1096,8 @@ const chartEdit: ChainSpec['edit'] = async (app, project) => {
   return async () => (await nodes()) === before + 2;
 };
 
-/**
- * LNG-001 for one language: a person creates a program in a new project, edits an example, saves it, reopens it, builds it,
- * simulates it, pauses and steps it, watches a value change, then deploys the build by clicking Deploy and confirming, to a
- * device that is the native runtime behind the text shell of a board (emulatedDevice.ts), runs it and watches it there. No
- * serial port, adapter or board is involved.
- */
-async function languageChain(app: App, { root, project, runtime }: JourneyContext, spec: ChainSpec): Promise<void> {
-  // 1. create: the New project dialog makes a program in the chosen language, and it builds
+/** The New project dialog makes a project with one new, empty program in the language; the folder of it. */
+async function createProject(app: App, root: string, spec: Pick<ChainSpec, 'language' | 'created'>): Promise<string> {
   const created = join(root, 'created');
   mkdirSync(created);
   app.answer(created);
@@ -1124,6 +1113,67 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
   await app.click(button('Create project'), 'the Create project button');
   await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
   assert(existsSync(join(created, 'src', spec.created)), `The New project dialog made no ${spec.created} for ${spec.language}.`);
+  return created;
+}
+
+/** A field of a row of the table of variables, by the names a person reads: "Type of Start". */
+const declared = (column: string, name: string) => css(`[data-variable-table] [aria-label="${column} of ${name}"]`);
+
+/** Declares a variable in the table above the diagram, as a person does: Add variable, its name, then the other cells of its row. */
+async function declareInTable(app: App, name: string, section: 'Input' | 'Output', address: string): Promise<void> {
+  if (!(await app.visible(css('[data-variable-table]')))) await app.click(css('[data-declare-view="variables"]'), 'the Variables button');
+  await app.click(css('[data-declare-add]'), 'Add variable');
+  await app.until(
+    'the name of the new variable to have the focus',
+    async () =>
+      (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field')?.endsWith(':name') === true`)) || undefined,
+  );
+  await app.type(name);
+  await app.press('Enter');
+  await app.until(`${name} in the table`, async () => (await app.visible(declared('Name', name))) || undefined);
+  await placeInTable(app, name, section, address);
+}
+
+/** Moves a declared variable to the inputs or the outputs, and writes its address. */
+async function placeInTable(app: App, name: string, section: 'Input' | 'Output', address: string): Promise<void> {
+  await selectOption(app, `[data-variable-table] [aria-label="Section of ${name}"]`, section);
+  await app.click(declared('Address', name), `the address of ${name}`);
+  await app.type(address);
+  await app.press('Enter');
+  await app.until(
+    `${name} at ${address}`,
+    async () => (await app.eval<boolean>(`${declared('Address', name)}?.matches('[data-applied]') === true`)) || undefined,
+  );
+}
+
+/**
+ * LNG-031 and LNG-032: the program drawn in a new project is saved, built and run, and its output follows its input. Nothing here
+ * wrote a file of the project: what is on the disk is what the application saved.
+ */
+async function runDrawnProgram(app: App, created: string, file: string): Promise<void> {
+  await app.click(saveButton, 'the Save button');
+  await app.until('the drawn program on disk', () => disk(join(created, 'src', file)).includes('%QX0.0') || undefined);
+  const built = await compile(app);
+  assert(built.kind === 'built', `The program written from zero does not build: ${built.message}: ${await problemsText(app)}`);
+  await connectAndRun(app);
+  await app.click(tab('Watch', 'prefix'));
+  const reads = async (text: string) =>
+    (await app.eval<string>(`document.querySelector('[data-output$=".Motor"] [data-output-value]')?.textContent ?? ''`)).includes(text) ||
+    undefined;
+  await app.until('Motor to be FALSE', () => reads('FALSE'), 45_000);
+  await app.click(css('[data-input$=".Start"] button[role="switch"]'), 'the Start switch');
+  await app.until('Motor to turn TRUE with Start', () => reads('TRUE'), 45_000);
+}
+
+/**
+ * LNG-001 for one language: a person creates a program in a new project, edits an example, saves it, reopens it, builds it,
+ * simulates it, pauses and steps it, watches a value change, then deploys the build by clicking Deploy and confirming, to a
+ * device that is the native runtime behind the text shell of a board (emulatedDevice.ts), runs it and watches it there. No
+ * serial port, adapter or board is involved.
+ */
+async function languageChain(app: App, { root, project, runtime }: JourneyContext, spec: ChainSpec): Promise<void> {
+  // 1. create: the New project dialog makes a program in the chosen language, and it builds
+  await createProject(app, root, spec);
   const first = await compile(app);
   assert(first.kind === 'built', `The program just created in ${spec.language} does not build: ${first.message}`);
   await showExplorer(app);
@@ -3703,11 +3753,6 @@ export const JOURNEYS: Journey[] = [
     proves: [],
     partly: ['LNG-012'],
     run: async (app, { project }) => {
-      // the program has one output and the build lets one rung write it: the rung typed here writes a variable of its own
-      const file = join(project, 'src', 'main.ld.json');
-      const document = JSON.parse(disk(file)) as { variables: { local: Array<{ name: string; type: string }> } };
-      document.variables.local.push({ name: 'Hold', type: 'BOOL' });
-      writeFileSync(file, JSON.stringify(document, null, 2));
       await openFolder(app, project);
       await openDiagram(app, 'src/main.ld.json', '[data-ld-rung-id]');
       const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
@@ -3745,7 +3790,8 @@ export const JOURNEYS: Journey[] = [
       await answerSearchList(app, 'OffTimer.Q', 'OffTimer.Q');
       await app.press('ArrowRight');
       await app.press('O');
-      await answerSearchList(app, 'Hold', 'Hold');
+      // the build lets one rung write an output: the coil declares a variable of its own from the list (LNG-032)
+      await answerSearchList(app, 'Hold', 'declare:BOOL:Hold');
       await app.until(
         'the three elements on the new rung',
         async () =>
@@ -3799,6 +3845,105 @@ export const JOURNEYS: Journey[] = [
           undefined
         );
       });
+    },
+  },
+  {
+    // The three journeys of S-27: a person starts with a new program and never leaves the application to write a file.
+    name: '28m A Ladder program is written from zero: declare, draw, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      await app.click(button('Add your first rung'), 'the first rung');
+      await app.until('the rung', async () => (await app.visible(css('[data-ld-rung-id]'))) || undefined);
+      await app.click(
+        `[...document.querySelectorAll('[data-ld-rung-id] span')].find((node) => node.textContent === 'Rung 1')`,
+        'the label of rung 1',
+      );
+      await app.press('Ctrl+Home');
+      await app.press('C');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.press('ArrowRight');
+      await app.press('O');
+      // Motor is not declared: the list declares it with the type of a coil, and binds the coil to it
+      await answerSearchList(app, 'Motor', 'declare:BOOL:Motor');
+      await placeInTable(app, 'Motor', 'Output', '%QX0.0');
+      await runDrawnProgram(app, created, 'main.ld.json');
+    },
+  },
+  {
+    name: '28n A Function Block Diagram is written from zero: declare, draw, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.FBD);
+      await openDiagram(app, 'src/main.fbd.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      const nodes = () => app.eval<number>(`document.querySelectorAll('.react-flow__node').length`);
+      await app.click(css('.react-flow__pane'), 'the canvas');
+      await app.press('V');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.until('the block of Start', async () => (await nodes()) === 1 || undefined);
+      await app.press('V');
+      await answerSearchList(app, 'Motor', 'declare:BOOL:Motor');
+      await app.until('the block of Motor', async () => (await nodes()) === 2 || undefined);
+      await app.until(
+        'the focus on the new block',
+        async () => (await app.eval<boolean>(`Boolean(document.activeElement?.matches('.react-flow__node.selected'))`)) || undefined,
+      );
+      await app.press('C');
+      await answerSearchList(app, 'Start.OUT');
+      await app.until(
+        'the wire',
+        async () => (await app.eval<number>(`document.querySelectorAll('.react-flow__edge').length`)) === 1 || undefined,
+      );
+      await placeInTable(app, 'Motor', 'Output', '%QX0.0');
+      await runDrawnProgram(app, created, 'main.fbd.json');
+    },
+  },
+  {
+    name: '28o A Sequential Function Chart is written from zero: declare, draw, give a step its action, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032', 'LNG-033'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.SFC);
+      await openDiagram(app, 'src/main.sfc.json', '[data-variable-table]');
+      await declareInTable(app, 'Motor', 'Output', '%QX0.0');
+      const nodes = () => app.eval<number>(`document.querySelectorAll('.react-flow__node').length`);
+      await app.click(css('.react-flow__node[data-id="step_init"]'), 'the step Init');
+      await app.press('T');
+      await app.until('a transition below the step', async () => (await nodes()) === 2 || undefined);
+      await app.press('F2');
+      await answerSearchList(app, 'Start', 'declare:BOOL:Start');
+      await app.press('S');
+      await app.until('a step after the transition', async () => (await nodes()) === 3 || undefined);
+      await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
+      await app.press('A');
+      await app.until('the actions of the step', async () => (await app.visible(css('[data-step-actions]'))) || undefined);
+      await app.click(button('Add action'), 'Add action');
+      await app.until(
+        'the name of the action to have the focus',
+        async () => (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field') === 'action:name'`)) || undefined,
+      );
+      await app.type('Run_motor');
+      await app.press('Tab');
+      await app.type('Motor := TRUE;');
+      await app.press('Tab');
+      // the transition shows the priority it is given
+      await app.click(css('.react-flow__node-transition [data-sfc-guard]'), 'the transition');
+      await app.until('its priority', async () => (await app.visible(css('[data-declare-field="priority"]'))) || undefined);
+      await app.click(css('[data-declare-field="priority"]'), 'the priority');
+      await app.type('1');
+      await app.press('Enter');
+      await app.until('the priority on the chart', async () => (await app.visible(css('[data-sfc-priority]'))) || undefined);
+      await app.click(css('[data-declare-view="variables"]'), 'the Variables button');
+      await placeInTable(app, 'Start', 'Input', '%IX0.0');
+      await runDrawnProgram(app, created, 'main.sfc.json');
     },
   },
   {
