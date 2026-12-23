@@ -19,6 +19,7 @@ const { useLearnLayout } = await import('../store/useLearnLayout');
 const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useShellLayout } = await import('../store/useShellLayout');
 const { runCommand } = await import('../commands/bus');
+const { guardFeed } = await import('../store/feedGuard');
 const { useGuideCommands } = await import('../commands/bind/guide');
 
 // WITHOUT is named by id, a lesson with no reading page: the second lesson of the course has one since the explaining lessons
@@ -268,6 +269,27 @@ describe('the reading frame and the lesson layout (GDE-006, GDE-007)', () => {
     expect(header.querySelector('[data-reading-position]')?.textContent).toMatch(/\d+/);
     expect(useLearnLayout.getState().reading).toBe(true);
     expect(container).toBeTruthy();
+  });
+
+  it('LNK-008 while a board is fed the page lets the keyboard out to the stop in the status bar, and holds it otherwise', async () => {
+    const { user } = await practiceSetup(NO_PLANT);
+    const page = () => dialog2(NO_PLANT);
+    const stop = document.createElement('button');
+    document.body.prepend(stop);
+    try {
+      page().querySelector<HTMLElement>('[data-learn-reading-back]')!.focus();
+      expect(page().getAttribute('aria-modal')).toBe('true');
+      await user.tab({ shift: true });
+      expect(page().contains(document.activeElement)).toBe(true);
+      dom.act(() => guardFeed(async () => false));
+      page().querySelector<HTMLElement>('[data-learn-reading-back]')!.focus();
+      expect(page().getAttribute('aria-modal')).toBeNull();
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(stop);
+    } finally {
+      dom.act(() => guardFeed(undefined));
+      stop.remove();
+    }
   });
 
   it("GDE-006 the lab's own run controls are present on the page", async () => {

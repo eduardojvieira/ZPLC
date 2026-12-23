@@ -47,8 +47,6 @@ const { usePlantChoice } = await import('../plant/ui/usePlantChoice');
 const { parseScene } = await import('../plant/core/scene');
 const { createSceneEditor } = await import('../plant/editor/model');
 const { catalogue } = await import('../plant/core/catalogue');
-const { useLearnUi } = await import('../learn/learnUi');
-const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
 const PROJECT_CONFIG = readFileSync(join(import.meta.dir, '../../projects/plant_colour_separation/zplc.json'), 'utf8');
 
@@ -444,19 +442,6 @@ describe('a board fed from the plant: the question is the last one (LNK-008)', (
     window.showDirectoryPicker = (async () => folder(PROJECT_CONFIG)) as never;
     expect(await useIDEStore.getState().openProjectFromFolder()).toBe(false);
     expect([asked, useIDEStore.getState().projectName]).toEqual([['project'], 'A']);
-  });
-
-  it('LNK-008 the reading page of a lesson does not open before the answer', async () => {
-    const lesson = LESSON_INDEX.lessons.find((entry) => entry.reading)!;
-    openProject();
-    dom.patchStore(useLearnUi, { reading: null } as never);
-    dom.act(() => guard(false, true));
-    useLearnUi.getState().openReading(lesson.id);
-    await dom.settle();
-    expect([asked, useLearnUi.getState().reading]).toEqual([['plant'], null]);
-    useLearnUi.getState().openReading(lesson.id);
-    await dom.settle();
-    expect(useLearnUi.getState().reading).toBe(lesson.id);
   });
 });
 

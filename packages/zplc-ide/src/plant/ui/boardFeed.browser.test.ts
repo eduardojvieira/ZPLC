@@ -192,6 +192,94 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     await app.until('the reason', `${NOTICES}.includes('the board received no frame in time')`, 30_000);
   });
 
+  for (const language of ['en', 'es'])
+    test(`LNK-008 at 1024x768 the mark, the mirroring and the stop are seen whole over whatever covers the plant (${language})`, async () => {
+      const app = await browserApp();
+      await open(app);
+      await setting(app, { language });
+      await feed(app);
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+      await press(app, '[data-plant-document] input[type=checkbox]');
+      await app.until('the mirroring', 'window.__board.state.mirror', 30_000);
+      /** What of the bar is not seen whole, with the bar as it opens: each part is hit at both ends and in the middle. */
+      const cut = () =>
+        app.eval<string[]>(`(() => {
+          const mark = document.querySelector('[data-io-mode]');
+          const parts = { stop: document.querySelector('[data-io-mode-stop]'), show: document.querySelector('[data-io-mode-show]') };
+          [...(mark?.children ?? [])].forEach((part, i) => (parts[i ? 'mirroring' : 'mark'] = part));
+          const whole = (e) => {
+            if (!e) return false;
+            for (let up = e.parentElement; up; up = up.parentElement) if (up.scrollLeft !== 0) return false;
+            const r = e.getBoundingClientRect();
+            const y = r.top + r.height / 2;
+            return r.width > 0 && r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1 &&
+              [r.left + 3, r.left + r.width / 2, r.right - 3].every((x) => e.contains(document.elementFromPoint(x, y)));
+          };
+          return ['mark', 'mirroring', 'show', 'stop'].filter((name) => !whole(parts[name]));
+        })()`);
+      const learn = (use: string) =>
+        app.eval(`Promise.all([import('/src/learn/learnUi.ts'), import('/src/generated/lessonIndex.ts')]).then(([m, { LESSON_INDEX }]) => {
+          const lesson = LESSON_INDEX.lessons.find((l) => l.reading).id; const ui = m.useLearnUi.getState(); ${use}; })`);
+      const covers: Record<string, () => Promise<unknown>> = {
+        'the plant in view': () => command(app, 'view.plant'),
+        'another tab': () => command(app, 'file.preferences'),
+        'a maximised document': () => command(app, 'view.maximiseDocument'),
+        'the Learn home': async () => {
+          await command(app, 'view.maximiseDocument');
+          await learn('m.openLearnHome()');
+        },
+        'a reading page': () => learn('ui.openReading(lesson)'),
+      };
+      const seen: Record<string, string[]> = {};
+      for (const [name, cover] of Object.entries(covers)) {
+        await cover();
+        await Bun.sleep(500);
+        seen[name] = await cut();
+      }
+      expect(seen).toEqual(each(covers, []));
+      expect(await app.eval(`!!document.querySelector('[data-learn-reading]')`)).toBe(true);
+      expect(await app.eval<[boolean, number]>('[window.__board.state.active, window.__board.state.exits]')).toEqual([true, 0]);
+
+      // from the reading page, "Show the plant" brings the plant back, and the stop works
+      await press(app, '[data-io-mode-show]');
+      await app.until('the plant in view', `!!document.querySelector('[data-plant-document]')?.offsetParent`, 30_000);
+      expect(await app.eval(`!!document.querySelector('[data-learn-reading]')`)).toBe(false);
+      await learn('ui.openReading(lesson)');
+      await app.until('the page', `!!document.querySelector('[data-learn-reading]')`, 30_000);
+      await press(app, '[data-io-mode-stop]');
+      await app.until('the exit', 'window.__board.state.active === false', 30_000);
+      expect(await exits(app)).toBe(1);
+      await setting(app, { language: 'en' });
+    });
+
+  test('LNK-008 another application over the window leaves the board fed at its rate; a minimised window ends the mode', async () => {
+    const app = await browserApp();
+    await open(app);
+    // the window of ZPLC tells the page when it is minimised; here the test does
+    await app.eval(
+      `window.electronAPI = { ...window.electronAPI, windowView: { onMinimised: (tell) => (window.__minimise = tell, () => {}) } }`,
+    );
+    await feed(app);
+    const { targetId } = (await app.cdp.command('Target.createTarget', { url: 'about:blank' })) as { targetId: string };
+    try {
+      await app.cdp.command('Target.activateTarget', { targetId });
+      await app.until('the page to be hidden', 'document.hidden', 30_000);
+      await Bun.sleep(1_500); // Chromium slows the timers of the page from here on
+      const before = await app.eval<number>('window.__board.state.frames');
+      await Bun.sleep(3_000);
+      const frames = (await app.eval<number>('window.__board.state.frames')) - before;
+      // a frame every 20 ms makes 150; at one a second the board would end the mode by its timeout of 500 ms
+      expect(frames).toBeGreaterThan(30);
+      expect(await app.eval<[boolean, number]>('[window.__board.state.active, window.__board.state.exits]')).toEqual([true, 0]);
+      await app.eval('window.__minimise()');
+      await app.until('the exit', 'window.__board.state.active === false', 30_000);
+      const why = await app.eval<string>(`import('/src/store/ioModeStatus.ts').then((m) => m.getIoModeStatus().ending?.exit)`);
+      expect([why, await exits(app)]).toEqual(['hidden', 1]);
+    } finally {
+      await app.cdp.command('Target.closeTarget', { targetId });
+    }
+  });
+
   test('LNK-008 what takes the plant away asks first: the safe answer keeps the tab and tells the board nothing', async () => {
     const app = await browserApp();
     await open(app);
@@ -205,13 +293,10 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       'open a lesson': () =>
         app.eval(`import('/src/learn/learnUi.ts').then((m) => void m.useLearnUi.getState().startLesson('ld-compare-math'))`),
       'open another project': () => store(app, 'void s.openProjectFromFolder()'),
-      'the reading page of a lesson': () =>
-        app.eval(`import('/src/learn/learnUi.ts').then((m) => m.useLearnUi.getState().openReading('ld-compare-math'))`),
     };
     const stays: Record<string, string> = {
       'the button of the tab': 'Keep the tab open',
       'the button of the tab, by keyboard': 'Keep the tab open',
-      'the reading page of a lesson': 'Keep the plant in view',
     };
     // the folder is chosen before the question: another project, whole and readable
     await app.eval(`window.showDirectoryPicker = async () => {
@@ -241,7 +326,6 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     }
     for (const [name, one] of Object.entries(seen))
       expect([name, one]).toEqual([name, { fed: true, exits: 0, focus: stays[name] ?? 'Keep the project open', before: 0 }]);
-    expect(await app.eval(`!!document.querySelector('[data-learn-reading]')`)).toBe(false);
     expect(await app.eval(`!!${TAB}`)).toBe(true);
 
     // the starter of the lesson in this workspace: nothing of the folder is written before the answer

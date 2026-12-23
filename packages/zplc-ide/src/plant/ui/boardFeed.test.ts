@@ -7,7 +7,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
-const { ENDS_OUT_OF_VIEW, feedEnded, isFeeding, takeOverFeed } = await import('./boardFeed');
+const { feedEnded, isFeeding, takeOverFeed } = await import('./boardFeed');
 const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
 const { feedCrashed } = await import('../../store/feedGuard');
 const { useIDEStore } = await import('../../store/useIDEStore');
@@ -92,36 +92,49 @@ describe('what ends plant I/O mode in ZPLC (LNK-008, LNK-011)', () => {
   it('LNK-008 a plant that goes away without the question ends the mode all the same', async () => {
     await feed();
     expect(await after(() => usePlantDocument.getState().close())).toBe('tab');
-    await feed();
-    expect(await after(() => useLearnUi.setState({ reading: 'any-lesson' }))).toBe('reading');
   });
 
-  it('LNK-008 a hidden or minimised window ends the mode, and says that and not a fault of the link', async () => {
-    const state = Object.getOwnPropertyDescriptor(document, 'hidden');
-    await feed();
+  /** The page as the system reports it: covered by another application, or a browser tab behind another one. */
+  const pageHidden = async (run: () => Promise<void>) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     try {
-      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-      expect(await after(() => document.dispatchEvent(new Event('visibilitychange')))).toBe('hidden');
+      await run();
     } finally {
-      if (state) Object.defineProperty(document, 'hidden', state);
-      else delete (document as { hidden?: boolean }).hidden;
+      delete (document as { hidden?: boolean }).hidden;
     }
-  });
+  };
+  const hide = () => document.dispatchEvent(new Event('visibilitychange'));
 
-  it('LNK-008 another tab over the plant does what one line of the rule says', async () => {
-    await feed();
-    expect(await after(() => usePlantDocument.setState({ shown: false }))).toBe('goes on');
-    expect(await after(() => usePlantDocument.setState({ shown: true }))).toBe('goes on');
-    expect(await after(() => useLearnUi.getState().showHome())).toBe('goes on');
-    await feed();
-    ENDS_OUT_OF_VIEW.covered = true;
+  it('LNK-008 a minimised window ends the mode and says that; another application over the window does not end it', async () => {
+    const host = window as unknown as { electronAPI?: Record<string, unknown> };
+    const before = host.electronAPI;
+    const heard = new Set<() => void>();
+    host.electronAPI = { ...before, windowView: { onMinimised: (tell: () => void) => (heard.add(tell), () => void heard.delete(tell)) } };
     try {
-      expect(await after(() => usePlantDocument.setState({ shown: false }))).toBe('covered');
       await feed();
-      expect(await after(() => useLearnUi.getState().showHome())).toBe('covered');
+      await pageHidden(async () => expect(await after(hide)).toBe('goes on'));
+      expect(heard.size).toBe(1);
+      expect(await after(() => heard.forEach((tell) => tell()))).toBe('hidden');
+      expect(heard.size).toBe(0);
     } finally {
-      ENDS_OUT_OF_VIEW.covered = false;
+      host.electronAPI = before;
     }
+  });
+
+  it('LNK-008 in a browser, with no window to ask, a page that is not shown ends the mode', async () => {
+    await feed();
+    await pageHidden(async () => expect(await after(hide)).toBe('hidden'));
+  });
+
+  it('LNK-008 what covers the plant with the mark on screen leaves the mode as it is', async () => {
+    await feed();
+    for (const cover of [
+      () => usePlantDocument.setState({ shown: false }),
+      () => useLearnUi.getState().showHome(),
+      () => useLearnUi.getState().openReading('any-lesson'),
+    ])
+      expect(await after(cover)).toBe('goes on');
+    expect(useLearnUi.getState().reading).toBe('any-lesson');
   });
 
   it('LNK-011 an error of the toolbar or of the plant ends the mode with that reason; one of another region does not', async () => {

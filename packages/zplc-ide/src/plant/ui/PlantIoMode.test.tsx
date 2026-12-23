@@ -44,6 +44,30 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     expect(dom.screen.getByRole('button', { name: feed() })).toBeTruthy();
   });
 
+  for (const [locale, terminals, harm, moves] of [
+    ['en', 'not from its terminals', 'Check that nothing connected to its outputs can cause harm.', 'the real outputs of the board move'],
+    [
+      'es',
+      'no de sus terminales',
+      'Compruebe que nada conectado a sus salidas pueda causar daño.',
+      'las salidas reales de la placa se mueven',
+    ],
+  ] as const)
+    it(`LNK-008 the confirmation says what the board stops reading and what to check, and the mirroring box what moves (${locale})`, async () => {
+      const link = createFakeIoModeLink();
+      unbind = bindIoModeLink(link);
+      const t = dom.tFor(locale);
+      const { user } = dom.render(<PlantIoMode boardConnected />, { locale });
+      await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
+      const dialog = dom.screen.getByRole('alertdialog');
+      for (const words of [terminals, harm]) expect(dialog.textContent).toContain(words);
+      // a screen reader hears it as the description of the question
+      expect(document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toContain(harm);
+      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
+      const box = dom.screen.getByRole('checkbox', { name: t('plant.ioMode.mirror') });
+      expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(moves);
+    });
+
   it('PLS-008 the dialog confirms before the mode starts and Cancel changes nothing', async () => {
     const link = createFakeIoModeLink();
     unbind = bindIoModeLink(link);
@@ -485,7 +509,6 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
       ['tab', 'Keep the tab open'],
       ['window', 'Keep the window open'],
       ['project', 'Keep the project open'],
-      ['plant', 'Keep the plant in view'],
     ] as const) {
       let answer: boolean | undefined;
       dom.act(() => void mayLeavePlant(stay).then((yes) => (answer = yes)));
