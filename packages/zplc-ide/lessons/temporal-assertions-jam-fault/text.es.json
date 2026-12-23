@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama ConveyorJamTiming y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta y la lámpara de falla durante el atasco, cuando desaparece, después del reset y después de un nuevo Start; las dos nunca deben estar en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Agregue Faulted : BOOL := FALSE; y StartArmed : BOOL := TRUE; a la sección VAR. Faulted es la memoria de la falla: póngala en TRUE cuando JamDetected sea TRUE y bórrela con Reset solo en un ciclo de escaneo en que JamDetected sea FALSE, después del manejo de la solicitud. En el manejo de la solicitud, sustituya el IF del proyecto inicial por uno que, cuando JamDetected sea TRUE, ponga Faulted en TRUE y borre Requested y StartArmed; si no, cuando Stop sea TRUE, borre Requested y StartArmed; si no, cuando Start sea FALSE, asigne a StartArmed el valor NOT Faulted; si no, cuando StartArmed sea TRUE y Faulted sea FALSE, ponga Requested en TRUE. Después calcule BeltCommand como Requested AND NOT Faulted y FaultLamp como Faulted OR JamDetected."
+      "text": "Faltan dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo en un ciclo de escaneo sin atasco. StartArmed dice que Start se soltó desde la última parada o el último atasco, para que un Start mantenido no vuelva a poner en marcha la cinta. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la petición, y cuáles son los dos motivos para encender la lámpara?"
     }
   ],
   "faultCases": [

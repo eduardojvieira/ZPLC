@@ -13,7 +13,7 @@ A test of a ZPLC project is a scenario file in the `tests` folder of the project
 
 ## The Tests activity
 
-Choose **Tests** in the activity rail. The primary sidebar lists the tests of the project, one row per scenario file, with the expectations of each and its last result: **Not run**, **Passed**, **Failed** or **Older than the sources**. A result becomes older than the sources as soon as a program changes; it stays in the list, marked, until the test runs again. A file that is not a valid scenario is listed with "This file is not a valid test." Choosing the Tests activity also shows the **Test results** tab of the results panel.
+Choose **Tests** in the activity rail. The primary sidebar lists the tests of the project, one row per scenario file, with its last result; choosing a row shows its expectations. The result is one of **Not run**, **Passed**, **Failed** or **Older than the sources**. A result becomes older than the sources as soon as a program changes; it stays in the list, marked, until the test runs again. A file that is not a valid scenario is listed with "This file is not a valid test." Choosing the Tests activity also shows the **Test results** tab of the results panel.
 
 | Action           | What it does                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------------- |
@@ -25,15 +25,15 @@ Choose **Tests** in the activity rail. The primary sidebar lists the tests of th
 
 Nothing asks which `zplc.json` to use: the run takes the open project. A modified document does not block a run. The preference **Before running and building** decides what happens to it: **Save the project first** saves it, and **Ask before saving** asks. Running tests needs the desktop application.
 
+ZPLC does one build, test run or lesson **Check** at a time. Start a second one and it waits, says so, and begins when the first ends; **Cancel** takes it out of the wait and leaves the first running. After two minutes of waiting it gives up and says why.
+
 The keyboard reaches every action: Tab moves through the buttons, and Enter or Space presses the one that has the focus.
 
-### Interlocks
-
-A second view of the Tests activity, **Interlocks** (**Show interlocks** in the command palette), checks the interlocks the project declares under `safety.incompatibleOutputs` in `zplc.json`. **Check declared interlocks** lists every pair of outputs as **Covered** or **Missing exact NEVER coverage**, and the answer appears in the Test results tab under its own heading, **Interlock coverage**. **Run all** does not start this check. It checks the scenarios, not the machine.
+The list of tests is one stop of Tab. In it, Up and Down move from test to test, Enter runs the test and Space shows its expectations.
 
 ### New test
 
-**New test** writes `tests/<Program>.scenario.json`, named after the program, for the first program of the project: it creates the `tests` folder when it is missing, adds a number when the name is taken and never writes over a file. The test checks that the first `BOOL` output of the program starts off, so it passes until you change it. It refuses a project with no program, a program with no `BOOL` output and a program that does not build, and says what to do in each case.
+**New test** writes `tests/<Program>.scenario.json`, named after the program, for the first program of the project: it creates the `tests` folder when it is missing, adds a number when the name is taken and never writes over a file. The test checks that the first `BOOL` output of the program with an output address (`AT %Q...`) starts off, so it passes until you change it. It refuses a project with no program, a program with no such output and a program that does not build, and says what to do in each case.
 
 ## The Test results tab
 
@@ -46,7 +46,7 @@ The tab opens on the latest run, in this order:
 
 The verdict carries one badge that states the boundary of the result: **Simulation result**. Its tooltip says that a simulation result is not evidence of a physical lamp, hardware timing, HIL or certification. The tab states it there and nowhere else.
 
-A result that is older than the sources keeps its place, under the notice "This result is older than the sources." and a **Run again** button. A result that recorded a plant offers **Replay**, which opens the plant document on the recording. The **Run host scenarios** button of the tab runs every test of the project again, as **Run all** does.
+A result that is older than the sources keeps its place, under the notice "This result is older than the sources." and a **Run again** button. A result that recorded a plant offers **Replay**, which opens the plant document on the recording. The **Run tests** button of the tab runs every test of the project again, as **Run all** does.
 
 When a run cannot start, the tab and the notification say why and what to do, for example "The tests did not run because src/main.st could not be saved". The verdict lists failed tests first and at most eight of them: with eight or more failures it says "At least 8 of N tests failed".
 
@@ -66,19 +66,15 @@ Every action above is a command of the palette, and the ones that are run often 
 
 A scenario runs whole, so **Run the selected test** never runs one expectation alone. With no scenario file open and no test selected it says "No test to run here" and runs nothing.
 
-## The same result everywhere
-
-The Tests activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` call the same Tool API on the same runtime with the same virtual clock, so a test passes or fails the same way from each. A failed expectation also carries the expected and observed values in the result that the command line and the MCP server print. See [One result from the application, the CLI and the MCP tools](#one-result-from-the-application-the-cli-and-the-mcp-tools).
-
 ## Declared interlock coverage
 
-A project can declare pairs of outputs that must never be on together, under `safety.incompatibleOutputs` in `zplc.json`. The **Interlocks** view of the Tests activity (**Show interlocks**) checks that the saved scenarios assert each pair with an exact `NEVER`, and lists every pair as **Covered** or **Missing exact NEVER coverage**. It needs a saved project opened in the desktop application and says what to do when it cannot run. It checks the scenarios, not the machine: it does not establish physical safety, timing or certification. `zplc-cli safety-check` and the MCP tool `safety_check` give the same answer.
+A project can declare pairs of outputs that must never be on together, under `safety.incompatibleOutputs` in `zplc.json`. The second view of the Tests activity, **Interlocks** (**Show interlocks**), checks that the saved scenarios assert each pair with an exact `NEVER`. Press **Check declared interlocks**: the view lists every pair as **Covered** or **Missing exact NEVER coverage**, and the Test results tab shows the same answer under **Interlock coverage**. **Run all** does not start this check. The check needs a saved project opened in the desktop application and says what to do when it cannot run. It checks the scenarios, not the machine: it does not establish physical safety, timing or certification. `zplc-cli safety-check` and the MCP tool `safety_check` give the same answer.
 
 Evidence level: host. `packages/zplc-ide/src/components/InterlockCoverage.test.tsx` renders the view, and journey 33 of `bun run test:journeys` runs the check in the real application.
 
 ## One result from the application, the CLI and the MCP tools
 
-A scenario test gives the same result wherever you run it. The **Tests** activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` all call the same Tool API on the same native runtime with the same virtual clock, so a temporal assertion (`AT`, `WITHIN`, `FOR`, `EVENTUALLY`, `ALWAYS`, `NEVER`, `UNTIL`, `RISING`, `FALLING`) is judged on the same samples. The verdict, the hash of the compiled program and the hash and length of the recorded trace of each scenario are equal, and a failing assertion fails the same way from each, with the CLI exiting with code 1.
+A scenario test gives the same result wherever you run it. The **Tests** activity, `zplc-cli test`, `zplc-cli scenario-run` and the MCP tools `tests_run` and `scenario_run` all call the same Tool API on the same native runtime with the same virtual clock, so a temporal assertion (`AT`, `WITHIN`, `FOR`, `EVENTUALLY`, `ALWAYS`, `NEVER`, `UNTIL`, `RISING`, `FALLING`) is judged on the same samples. The verdict, the hash of the compiled program and the hash and length of the recorded trace of each scenario are equal, and a failing assertion fails the same way from each, with the CLI exiting with code 1. The result that the command line and the MCP server print also carries the expected and observed values of a failed expectation.
 
 A scenario with a `scene` block runs the same way, headless: the plant core reads the project's `scene.json` and `plant-map.json`, as a lesson Check does, and never starts plant I/O mode or touches a board. A scene the scenario cannot run on (a part it names is missing, or a signal is not bound in the map) gives a diagnostic at `scene.json` or `plant-map.json` instead of a verdict.
 

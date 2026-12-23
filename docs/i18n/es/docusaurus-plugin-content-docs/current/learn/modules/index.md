@@ -10,6 +10,8 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/modules/index. Do not edit. >>> */}
 
+El curso tiene 113 lecciones, y 14 de ellas vienen en dos lenguajes, texto estructurado y escalera: usted toma una de las dos. Un módulo enumera ambas, así que la tabla cuenta dos veces esas lecciones.
+
 | Módulo | Nivel | Lecciones |
 | --- | --- | --- |
 | [0: Primeros pasos: un recorrido por ZPLC, la simulación y, para hardware, la verificación de su placa](./module-0.md) | Fundamentos | 2 |

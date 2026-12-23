@@ -73,13 +73,14 @@ Everything below is host, simulator and build-level evidence. No board has been 
 
 ### What is saved, and when
 
-| Moment                             | What happens                                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Program load, and restore at boot  | The region is restored from the stored records before the first scan, or initialised to zero when no record matches. The status says which. |
-| `STOP` (commanded)                 | The region is stored with the values of the last complete scan. A stop of a faulted runtime stores nothing.                                 |
-| While running                      | The region is stored at most once per interval, at a scan boundary, and only when it changed since the last stored record.                  |
-| Clean shutdown of the host runtime | Stored like a `STOP`.                                                                                                                       |
-| Reset (`execution.reset`)          | A cold restart: the region is initialised and that initialised region is stored, so the old values do not come back.                        |
+| Moment                                      | What happens                                                                                                                                                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Program load, and restore at boot           | The region is restored from the stored records before the first scan, or initialised to zero when no record matches. The status says which.                                                                                                |
+| `STOP` (commanded)                          | The region is stored with the values of the last complete scan. A stop of a faulted runtime stores nothing.                                                                                                                                |
+| While running                               | The region is stored at most once per interval, at a scan boundary, and only when it changed since the last stored record.                                                                                                                 |
+| Clean shutdown of the host runtime          | Stored like a `STOP`.                                                                                                                                                                                                                      |
+| Reset in the simulation (`execution.reset`) | A cold restart: the region is initialised and that initialised region is stored, so the old values do not come back.                                                                                                                       |
+| Reset on a board (`zplc reset`)             | The program stops, which stores the region, and the stored program is loaded again, which restores it: the values are kept. After a fault nothing is stored, and the last record comes back. Read in the code of the firmware, not tested. |
 
 On the firmware a periodic save runs on its own work queue, outside the scan, and holds the memory lock only for the copy of the region, never during the write to storage. On the host it runs in the main loop between two scans. A power cut between two saves loses the changes since the last record, which is why the interval exists; the flash budget below bounds it from the other side.
 
@@ -114,7 +115,7 @@ The restore takes the valid record with the highest sequence whose identity and 
 | `layout_mismatch`   | The same program, but another region size, address or runtime layout.                                |
 | `corrupt`           | Records exist and none passes the format and checksum checks.                                        |
 | `io_error`          | The storage backend failed on both slots. Saves are refused until a restore reads the backend again. |
-| `reset`             | A reset command initialised the region.                                                              |
+| `reset`             | A reset in the simulation initialised the region. On a board a reset gives `restored`.               |
 | `not_restored`      | No program is loaded.                                                                                |
 
 The status of the native runtime carries this next to the existing fields:
@@ -147,15 +148,15 @@ Saves the flash takes = erase cycles x wear bytes / bytes per save, and life = s
 
 Every number below is an engineering estimate from the datasheet class of the part and the partition layout of the board file. No board was measured.
 
-| Board                            | Storage partition                                                                    | RETAIN | Rated cycles | Wear bytes | Interval | Estimated worst-case life |
-| -------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------ | ---------- | -------- | ------------------------- |
-| Raspberry Pi Pico (RP2040)       | 128 KB of the on-board QSPI NOR, 32 sectors of 4 KB                                  | 4 KB   | 100,000      | 67,000     | 300 s    | 14.3 years                |
-| Arduino GIGA R1 (STM32H747 M7)   | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
-| Arduino Opta WiFi (STM32H747 M7) | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
-| STM32F746G Discovery             | `zplc_nvs_partition`: 15 MB of the external QSPI NOR, 4 KB sub-sectors assumed       | 4 KB   | 100,000      | 15,700,000 | 60 s     | more than 100 years       |
-| ESP32-S3-DevKitC-1 (N8R8)        | `zplc_nvs_partition`: 192 KB of the module SPI NOR at 4 MB, 48 sectors of 4 KB       | 1 KB   | 100,000      | 184,000    | 60 s     | 29.5 years                |
-| STM32 Nucleo-H743ZI              | `zplc_nvs_partition`: 384 KB of the internal flash, 3 sectors of 128 KB, kept by ZMS | 4 KB   | 10,000       | 253,000    | 600 s    | 10.8 years                |
-| A board with no numbers          | any                                                                                  | any    | 10,000       | 40,000     | 3600 s   | 10.3 years for 4 KB       |
+| Board                                                | Storage partition                                                                    | RETAIN | Rated cycles | Wear bytes | Interval | Estimated worst-case life |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------ | ---------- | -------- | ------------------------- |
+| Raspberry Pi Pico and Waveshare RP2040-Zero (RP2040) | 128 KB of the on-board QSPI NOR, 32 sectors of 4 KB                                  | 4 KB   | 100,000      | 67,000     | 300 s    | 14.3 years                |
+| Arduino GIGA R1 (STM32H747 M7)                       | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
+| Arduino Opta WiFi (STM32H747 M7)                     | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
+| STM32F746G Discovery                                 | `zplc_nvs_partition`: 15 MB of the external QSPI NOR, 4 KB sub-sectors assumed       | 4 KB   | 100,000      | 15,700,000 | 60 s     | more than 100 years       |
+| ESP32-S3-DevKitC-1 (N8R8)                            | `zplc_nvs_partition`: 192 KB of the module SPI NOR at 4 MB, 48 sectors of 4 KB       | 1 KB   | 100,000      | 184,000    | 60 s     | 29.5 years                |
+| STM32 Nucleo-H743ZI                                  | `zplc_nvs_partition`: 384 KB of the internal flash, 3 sectors of 128 KB, kept by ZMS | 4 KB   | 10,000       | 253,000    | 600 s    | 10.8 years                |
+| A board with no numbers                              | any                                                                                  | any    | 10,000       | 40,000     | 3600 s   | 10.3 years for 4 KB       |
 
 Read the Pico row twice: at 30 seconds, the host default, the same board would wear its storage out in about 1.4 years. The interval is a minimum, since a region that does not change is never written, so a program whose retained values change rarely wears the flash far less than this table says.
 

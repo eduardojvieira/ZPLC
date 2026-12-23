@@ -22,9 +22,9 @@ Una caja de 0,4 por 0,3 m con altura y masa a elegir, y un código opcional de 1
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `height` | enum | `0.2`, `0.3`, `0.4` | `0.3` | m |
-| `mass` | enum | `2`, `5` | `2` | kg |
-| `code` | number | 0 a 9 | `0` |   |
+| `height` | lista | `0.2`, `0.3`, `0.4` | `0.3` | m |
+| `mass` | lista | `2`, `5` | `2` | kg |
+| `code` | número | 0 a 9 | `0` |   |
 
 ### Señales
 
@@ -44,10 +44,10 @@ Un bloque de 0,2 por 0,2 m y 0,1 m de alto, rojo o azul, de plástico o metal, c
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `colour` | enum | `red`, `blue` | `red` |   |
-| `material` | enum | `plastic`, `metal` | `plastic` |   |
-| `code` | number | 0 a 9 | `0` |   |
-| `mass` | number | 0.1 a 5 | `0.5` | kg |
+| `colour` | lista | `red`, `blue` | `red` |   |
+| `material` | lista | `plastic`, `metal` | `plastic` |   |
+| `code` | número | 0 a 9 | `0` |   |
+| `mass` | número | 0.1 a 5 | `0.5` | kg |
 
 ### Señales
 
@@ -103,7 +103,7 @@ Una tapa de 0,4 por 0,3 m, de 0,04 m de alto y con masa a elegir. Se apoya sobre
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `mass` | number | 0.1 a 50 | `1` | kg |
+| `mass` | número | 0.1 a 50 | `1` | kg |
 
 ### Señales
 
@@ -123,7 +123,7 @@ Una base de 0,4 por 0,3 m, de 0,15 m de alto y con masa a elegir. Una tapa se ap
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `mass` | number | 0.1 a 50 | `1` | kg |
+| `mass` | número | 0.1 a 50 | `1` | kg |
 
 ### Señales
 

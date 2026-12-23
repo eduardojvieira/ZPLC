@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama CallPanel y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos lámparas con una llamada, con varias, con las tres y después del reconocimiento."
     },
     {
       "key": "observe",

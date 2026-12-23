@@ -27,7 +27,8 @@ and version when the release is cut (see `RELEASING.md`).
 - **A simulated plant.** Your program can run against a model of a small machine, in a 3D view that opens as a document
   beside it: 21 scenes, from one belt and one sensor to a warehouse with a stacker crane, made of belts, sensors, buttons,
   lamps, a tank, manipulators and stations. The plant and the program advance on one clock. The four plants of 2.0 (motor,
-  conveyor, tank and pedestrian crossing) keep their schematic.
+  conveyor, tank and pedestrian crossing) keep their schematic. The quality of the 3D view is a preference: **Automatic**
+  measures your computer and chooses, and **Low** serves one with little graphics power.
 - With a plant, Run after Stop starts a new run of the program with the values its variables had, `RETAIN` and the others
   alike, as on a board, while the plant goes on from where it stood; a notice offers **Reset plant** when the scene is not
   in its initial state. Run after a fault starts with a Reset, which returns the `RETAIN` variables to their declared
@@ -40,8 +41,7 @@ and version when the release is cut (see `RELEASING.md`).
 - **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
   firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
   response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
-  plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a
-  physical board is pending its bench record, and on Windows and macOS it is not measured.
+  plant change and closing ZPLC. No physical board has proven it yet: see the known limits.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
   modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
@@ -65,7 +65,7 @@ and version when the release is cut (see `RELEASING.md`).
   while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
   saved as your choice.
 - The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
-  that hides solutions on, the last hint, which is the full answer, is hidden too.
+  that hides solutions on, the last hint, which goes closest to the answer, is hidden too.
 - **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under
   **Details** → **Scenario evidence (recorded test result)**, without leaving the lesson. When it fails, the Guide names
   that tab and offers a button to open it.
@@ -80,6 +80,20 @@ and version when the release is cut (see `RELEASING.md`).
   project left running, as Stop does.
 - On Windows, the simulation loads a program again after the first time. In 2.0.1 a later load could
   fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **A failed Check says what your program did not do.** The Guide brings the result into view and names, in words, what was
+  expected and when. In 2.0.1 it could write "expected FirstBlink.Lamp = false; observed FirstBlink.Lamp = false", with the
+  address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result, and the Guide
+  shows it when you open it again.
+- Pressing **Check** while the tests or a build run, or the tests while a check runs, no longer fails: the second one waits,
+  says so and can be cancelled. In 2.0.1 it ended with "The check did not finish; try again." or without a result. When
+  there is no result, ZPLC says why and what to do, and a check may now take 60 seconds on a slow computer, where 2.0.1 stopped
+  it at 30.
+- **The Trace tab shows your program.** Each scan has the outputs and inputs of the program, up to eight of them, and the
+  time counts from the start of the run. In 2.0.1 the tab had no signal of the program, the time was the clock of the
+  computer, and a healthy program showed "9 halted" as its error.
+- The editor and **Watch** read a value by its type. In 2.0.1 a timer or a structure could show its first bytes as a number,
+  such as `Clock=131072001`, and a `SINT` or a `USINT` could take in the byte next to it. The editor now shows the outputs
+  of a timer or another block, and **Watch** names a member to watch.
 - **The tabs under the editor are fewer.** Output, Problems, **Test results**, Trace and Watch stay, and Terminal shows for
   a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
   review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
@@ -103,6 +117,10 @@ and version when the release is cut (see `RELEASING.md`).
   which never took rung power, now take it on `S1` and `S`.
 - The element properties of the Ladder editor edit every input and output pin of a function block, and a contact can read
   any `BOOL` output of a block instance, such as `C1.QU`, not only `.Q`.
+- A running Ladder rung shows its power as one continuous green and heavier line, from the left rail to the element that cuts
+  it, each path of a branch with its own. After Stop, and on a rung that you edit while the program runs, the wires are
+  neutral. In 2.0.1 the wires between elements stayed gray, and an open contact with power on its left was drawn as if it
+  conducted.
 - A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
   refused it.
 - Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A
@@ -145,6 +163,12 @@ and version when the release is cut (see `RELEASING.md`).
   values. The 2.0 fields keep their shape and values.
 - The Assistant opens with its context attached from a problem, a failed test, a lesson or a selection, remembers the last
   three exchanges, turns the places its answer names into links, and has a **Test connection** button for its provider.
+- When the AI provider refuses a request, ZPLC says why: the key, a model it does not know, a limit of requests, an error of
+  the provider or a network that does not reach it. A provider on your own computer needs no key.
+- In a lesson, the Assistant is told to give a hint first and a solution only when you ask for it plainly, and never while
+  the classroom setting hides solutions.
+- The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`. 2.0 refused every
+  revision but 2026-07-28, so those clients could not connect.
 - Releasing a forced variable no longer leaves a stale force. Editing in the Watch table a value forced from the Live I/O
   panel added a second record, which stayed after the release and showed the variable as forced; on a board, two names of
   one address could do the same, and releasing the stale row marked every force unconfirmed. The Watch table and the Live
@@ -177,12 +201,11 @@ and version when the release is cut (see `RELEASING.md`).
   close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
 - A button label wider than its place wraps instead of running out of its panel, such as **Check declared interlocks** in
   Tests or **Fit to view** and **Add rung** in a narrow Ladder editor, which moves them under the program name.
-- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the names of the plant
-  schematic no longer cover each other, the **Live I/O** rows stack one cell per line, each led by its column name, the
-  replay of a run shows the whole name of its scenario, and the boundary badge of a test verdict goes below its sentence.
+- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
+  one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
 - A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
-- A sidebar shown again after it was hidden opens at the width it had, not at its minimum. With reduced motion set in the
-  system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
+- A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
+- With reduced motion set in the system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
 - Drop-downs take exactly the control height of the chosen density.
 - The Watch addresses are readable in the light theme, a deploy mismatch in the dark theme, and the port types and the hint
   of a function-block monitor have enough contrast.
@@ -265,13 +288,17 @@ loop) or manual.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
   in the status bar. This is a statement of a limit, not a measurement: no board was measured.
+- **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
+  mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
   Linux and macOS. This is a statement of a limit, not a measurement.
-- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
-  machine has no WebGL 2. Evidence: manual.
+- The 3D view of the plant has not been checked on macOS: the hosted macOS test machine has no WebGL 2, and nobody has looked
+  at it on a Mac yet. Evidence: none yet.
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
   an `IF` in Structured Text. Evidence: host.
+- **Watch** and the editor show no value for an enumeration that is inside a function block or a structure; the row of
+  **Watch** says so. An enumeration declared in a program or as a global shows its number. Evidence: host.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`. Evidence: host.
@@ -310,8 +337,8 @@ loop) or manual.
   host (seen in screen captures, not measured). The program of a lesson also stays in English, its comments included, by
   a decision of the course.
 - Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
-  development, some because they need a board. The list is in section 7 of
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
+  development: for example, an editor with a forced value or a deploy in progress. Some need a board. Evidence: none for how
+  those states look.
 
 ### Details for contributors
 

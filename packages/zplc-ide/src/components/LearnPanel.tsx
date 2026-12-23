@@ -93,16 +93,11 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
   const scenario = lesson.requiredScenario;
   const gradeCopy =
     shownGrade.kind === 'passed'
-      ? { title: t('learn.grade.passed.title'), body: tn('learn.grade.passed.body', shownGrade.assertions, { scenario }) }
+      ? { title: t('learn.grade.passed.title'), body: tn('learn.grade.passed.body', shownGrade.assertions) }
       : shownGrade.kind === 'failed'
         ? {
             title: t('learn.grade.failed.title'),
-            body: tn('learn.grade.failed.body', shownGrade.assertions, {
-              scenario,
-              tab: t('u2Panel.testResults'),
-              details: t('u2Tests.details.title'),
-              evidence: t('console.scenarioEvidenceRecordedTest'),
-            }),
+            body: tn('learn.grade.failed.body', shownGrade.assertions, { failed: shownGrade.failures.length }),
           }
         : shownGrade.kind === 'unrelated'
           ? { title: t('learn.grade.unrelated.title'), body: t('learn.grade.unrelated.body', { scenario }) }
@@ -145,11 +140,14 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
     note({ lessonId: lesson.id, solution: true });
   };
 
+  const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = refusal
     ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
-    : lessonCheck.failed(lesson.id)
-      ? t('learn.checkDidNotFinish')
-      : '';
+    : lessonCheck.otherRuns(lesson.id)
+      ? t('u3Guide.check.otherRuns')
+      : noAnswer
+        ? t(noAnswer)
+        : '';
   // The manifest names the reference solution as `src/<file>`; the example loader keys files by their name under src.
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
   const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
@@ -265,10 +263,6 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
               <h3 className="font-medium text-[var(--color-surface-100)]">{gradeCopy.title}</h3>
               <p className="mt-1 leading-5 text-[var(--color-surface-300)]">{gradeCopy.body}</p>
               <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">{lesson.scope}</p>
-              <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
-                <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span>{' '}
-                {lesson.faultCases.join(' ')}
-              </p>
               {lesson.authorScenarioIds.length > 0 && (
                 <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
                   <span className="font-medium text-[var(--color-surface-200)]">{t('learn.includedRegressions')}</span>{' '}
@@ -405,7 +399,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
                 onClick={() => {
                   if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
                 }}
-                disabled={!lessonCheck.canRun}
+                disabled={!lessonCheck.canRun || lessonCheck.otherRuns(lesson.id)}
                 aria-disabled={lessonCheck.running(lesson.id) || undefined}
               >
                 <FlaskConical size={14} aria-hidden="true" />

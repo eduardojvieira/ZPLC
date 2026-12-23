@@ -6,7 +6,10 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useCommandState } from '../commands/bus';
 import { useIDEStore } from '../store/useIDEStore';
+import { useRegisteredPlantTransport } from '../store/useTransport';
+import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { debugPouOf } from '../compiler/debugElements';
 import type { MonitorEntry } from '../models/sourceElements';
 import { monitorKey, resolveVariable } from './debugVariables';
@@ -24,6 +27,8 @@ export interface MonitoredValue {
   type: string;
   /** The map has the variable. */
   known: boolean;
+  /** The map has it, and it has no value of its own: a block instance, a structure or an array. */
+  aggregate?: boolean;
 }
 
 /**
@@ -59,7 +64,12 @@ export function useMonitoredVariables(
     const byVariable = new Map(known.map((variable, index) => [variable, readings[index]] as const));
     for (const variable of variables) {
       const resolved = byVariable.has(variable) ? resolveVariable(debugMap, sourceRef!, variable) : undefined;
-      values.set(variable, { reading: byVariable.get(variable), type: resolved?.type ?? '', known: resolved !== undefined });
+      values.set(variable, {
+        reading: byVariable.get(variable),
+        type: resolved?.type ?? '',
+        known: resolved !== undefined,
+        aggregate: resolved?.readAs === null,
+      });
     }
     return values;
   }, [debugMap, known, on, readings, sourceRef, variables]);
@@ -68,6 +78,8 @@ export function useMonitoredVariables(
 export interface Monitor {
   /** The program runs under Studio, and the build of this file has monitor entries. */
   active: boolean;
+  /** The program executes, or is paused in a scan it runs: only then does a diagram have power to show. Its last values stay after Stop. */
+  executing: boolean;
   /** The state of each element, by its element id. */
   states: ReadonlyMap<string, ElementState>;
   /** Each variable the entries name: its value, or not known to the map. */
@@ -76,7 +88,18 @@ export interface Monitor {
   flagsOf: FlagsOf;
 }
 
-const NOTHING: Monitor = { active: false, states: new Map(), values: new Map(), flagsOf: () => undefined };
+const NOTHING: Monitor = { active: false, executing: false, states: new Map(), values: new Map(), flagsOf: () => undefined };
+
+/** Before its first scan a program is loaded and has not executed. A runtime that reports no cycles does not say so. */
+const hasScanned = (): boolean => vmInfoNow()?.cycles !== 0;
+
+/** With a plant its session's state decides: it leaves the program paused between steps (PLS-003). */
+function useExecuting(): boolean {
+  const { vmState } = useCommandState();
+  const state = useRegisteredPlantTransport()?.state ?? vmState;
+  const scanned = useSyncExternalStore(subscribeVmInfo, hasScanned);
+  return scanned && (state === 'running' || state === 'paused' || state === 'held');
+}
 
 /** The monitor of the diagram in the active editor. */
 export function useMonitor(): Monitor {
@@ -99,8 +122,16 @@ export function useMonitor(): Monitor {
   }, [mode]);
   const flagsOf = useMemo(() => signalFlagsOf(debugMap, sourceRef, forcedValues, faults), [debugMap, sourceRef, forcedValues, faults]);
 
+  const executing = useExecuting();
+
   return useMemo((): Monitor => {
     if (entries.length === 0) return NOTHING;
-    return { active: true, states: readElementStates(entries, (variable) => values.get(variable)?.reading, flagsOf), values, flagsOf };
-  }, [entries, values, flagsOf]);
+    return {
+      active: true,
+      executing,
+      states: readElementStates(entries, (variable) => values.get(variable)?.reading, flagsOf),
+      values,
+      flagsOf,
+    };
+  }, [entries, executing, values, flagsOf]);
 }

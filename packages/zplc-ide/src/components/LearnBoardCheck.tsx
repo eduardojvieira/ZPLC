@@ -153,19 +153,19 @@ export function LearnBoardCheckView({
         </p>
       )}
       {failures.length > 0 && (
-        <ul data-learn-board-check-failures className="mt-2 space-y-1">
-          {failures.map((failure) => (
-            <li key={failure.index}>
-              {describeFailure(failure, expectations[failure.index], locale)}
-              {failure.trace && (
-                <>
-                  {' '}
-                  · <code className="break-all text-[var(--color-surface-400)]">{failure.trace.uri}</code>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul data-learn-board-check-failures className="mt-2 space-y-1">
+            {failures.map((failure) => (
+              <li key={failure.index}>{describeFailure(failure, expectations[failure.index], locale)}</li>
+            ))}
+          </ul>
+          <details className="mt-1">
+            <summary className="cursor-pointer select-none font-medium">{t('u2Tests.details.title')}</summary>
+            <ul className="mt-1 space-y-1 break-all font-mono text-[var(--color-surface-400)]">
+              {failures.map((failure) => failure.trace && <li key={failure.index}>{failure.trace.uri}</li>)}
+            </ul>
+          </details>
+        </>
       )}
     </section>
   );

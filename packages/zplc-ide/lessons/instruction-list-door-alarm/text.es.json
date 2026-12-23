@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama DoorAlarm y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la sirena: en ON cuando se abre la puerta, todavía en ON después de que se cierra, y en OFF cuando el pulsador la silencia."
     },
     {
       "key": "observe",

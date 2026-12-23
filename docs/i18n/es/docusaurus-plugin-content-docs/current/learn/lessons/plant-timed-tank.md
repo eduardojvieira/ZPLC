@@ -27,8 +27,8 @@ Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de
 
 ## Objetivos
 
-- Temporizar los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo.
-- Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
+- Temporice los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo.
+- Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el modo de E/S de planta se haya medido en una placa del estudiante. Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario.
+El tanque, sus válvulas y la parada de emergencia de este ciclo temporizado son simulados, y una placa del estudiante no tiene ninguno de ellos. Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-timed-tank <<< */}
 

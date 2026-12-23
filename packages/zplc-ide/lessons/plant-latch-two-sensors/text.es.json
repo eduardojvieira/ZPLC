@@ -4,8 +4,8 @@
   "summary": "Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Usar un set y un reset para mantener una salida entre dos eventos.",
-    "Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo."
+    "Use un set y un reset para mantener una salida entre dos eventos.",
+    "Explique por qué un sensor que se apaga no puede mantener la salida por sí solo."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama latch-two-sensors y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que los dos sensores vieron la caja, que la cinta está detenida al final y que ninguna caja se cayó."
     },
     {
       "key": "observe",

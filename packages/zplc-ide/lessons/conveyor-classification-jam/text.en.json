@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named Conveyor01 and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt after Start, the diverter when the metal part arrives, and the jam: the belt must stop at once and the fault lamp must stay ON."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "A jam must win over everything else. Add Faulted : BOOL := FALSE; to the VAR section. When JamDetected is TRUE, set Faulted and clear Requested, so that the belt stays stopped even after the jam input goes away. Clear Faulted with Reset only when JamDetected is FALSE. Then compute BeltCommand as Requested AND NOT Faulted and FaultLamp as Faulted OR JamDetected, replacing the statements BeltCommand := Requested; and FaultLamp := JamDetected; of the starter. Put the statements about Faulted before them."
+      "text": "The jam needs a memory of its own, Faulted, as the request to run already has one. A jam sets Faulted and drops the request; Reset clears it only when the jam is gone. Then ask of each output: may the belt run while the memory is set, and may the lamp go out before the reset? Write the statements of the memory before the two outputs, so that they use the value of this scan."
     }
   ],
   "faultCases": [

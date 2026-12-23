@@ -38,7 +38,9 @@ describe('CRS-011 the pages of the shipped scenes are generated from the scene d
     expect(body).toContain('| `Belt1.run` | command | BOOL | `BeltToSensor.Run` |');
     expect(body).toContain('(`shortestPulseMs`): 800 ms');
     expect(body).toContain('| Belt conveyor | 1 |');
-    expect(page('belt-to-sensor').body('es')).toContain('| Cinta transportadora | 1 |');
+    const es = page('belt-to-sensor').body('es');
+    expect(es).toContain('| Cinta transportadora | 1 |');
+    expect(es).toContain('| `Belt1.run` | orden | BOOL | `BeltToSensor.Run` |');
   });
 
   it('CRS-011 the page names the lessons of the scene and the check lists what the scenario asserts', () => {

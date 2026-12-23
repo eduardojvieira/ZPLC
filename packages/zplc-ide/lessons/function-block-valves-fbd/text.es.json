@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama Valves y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos válvulas: cada una debe abrirse con su propio pulsador y seguir abierta, las dos deben cerrarse con una parada, y la de vaciado debe cerrarse cuando falta el aire."
     },
     {
       "key": "observe",

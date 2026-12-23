@@ -19,7 +19,7 @@ The same scenarios are in `tools/hil/software-review/scenarios.json`. The verdic
 
 - **Given, when, then** state the behaviour precisely and measurably.
 - **Boards** are the learner boards `rpi_pico` and `esp32s3_devkitc`, or the other boards of `firmware/app/boards/boards.json` where the requirement covers them.
-- **Code** lists the entry points as file and line: the firmware function, the HAL and the devicetree node.
+- **Code** lists the entry points as file and line: the firmware function, the HAL and the devicetree node. The line numbers are those of the tree the reviewers read on 2026-10-20 and have moved since: search for the name.
 - **Simulation** names the existing test, emulated bench step, native_sim or QEMU run, or host test, with its command. Commands that need the Zephyr workspace use a private view of it, as [Firmware testing](./firmware-testing.md) says. "none yet" means no simulation covers the scenario today.
 - **Only silicon** is what is outside a software verdict: pin electrics, analog accuracy, oscillator, flash wear, radio.
 

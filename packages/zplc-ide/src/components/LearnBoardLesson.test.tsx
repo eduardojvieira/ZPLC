@@ -141,7 +141,7 @@ describe('the check on the board waits for the learner (LRN-015, LRN-024)', () =
       expectations: [{ kind: 'AT', atMs: 750, condition: { 'P.Led': true } }],
     });
     expect(failed).toContain('Not passed on hardware: 1 of 2 assertions held.');
-    expect(failed).toContain('AT 750 ms: P.Led = true · at 1500 ms expected P.Led = true; observed P.Led = false');
+    expect(failed).toContain('At 1500 ms: expected P.Led = ON; it was OFF.');
     expect(failed).toContain(`zplc://runtime/snapshot/S/12/${'c'.repeat(64)}`);
     expect(
       check({

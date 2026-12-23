@@ -40,12 +40,12 @@ Esperar a que una lectura con ruido se estabilice antes de compararla con un umb
 | `Pusher1.extended` | sensor | BOOL | `WeightSorter.Extended` |
 | `Pusher1.retracted` | sensor | BOOL | `WeightSorter.Retracted` |
 | `Scale1.weight` | sensor | REAL | `WeightSorter.Weight` |
-| `Infeed.run` | command | BOOL | `WeightSorter.RunInfeed` |
-| `Outfeed.run` | command | BOOL | `WeightSorter.RunOutfeed` |
-| `SideBelt.run` | command | BOOL | `WeightSorter.RunSide` |
-| `Blade1.extend` | command | BOOL | `WeightSorter.Hold` |
-| `Pusher1.extend` | command | BOOL | `WeightSorter.Push` |
-| `StackLight1.green` | command | BOOL | `WeightSorter.Green` |
+| `Infeed.run` | orden | BOOL | `WeightSorter.RunInfeed` |
+| `Outfeed.run` | orden | BOOL | `WeightSorter.RunOutfeed` |
+| `SideBelt.run` | orden | BOOL | `WeightSorter.RunSide` |
+| `Blade1.extend` | orden | BOOL | `WeightSorter.Hold` |
+| `Pusher1.extend` | orden | BOOL | `WeightSorter.Push` |
+| `StackLight1.green` | orden | BOOL | `WeightSorter.Green` |
 
 ## El escenario
 

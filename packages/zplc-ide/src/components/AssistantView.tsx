@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCandidateSourcePath } from '../ai/candidatePaths';
-import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { cancelProjectTurn, projectTurn, shownProjectBridge } from '../ipc/shownProjectBridge';
 import { useT } from '../i18n';
 import { useAssistantProvider } from '../shell/useSelection';
 import { useIDEStore } from '../store/useIDEStore';
@@ -156,7 +156,7 @@ export function AssistantView() {
     setAgentState('sending');
     try {
       const sentFile = mode === 'edit' ? file : file && isCandidateSourcePath(file.path) && file.handle ? file : undefined;
-      const response = await aiProvider.request({
+      const request: Parameters<typeof aiProvider.request>[0] = {
         workspaceId: currentLink.workspaceId,
         mode,
         prompt: prompt.trim(),
@@ -166,7 +166,8 @@ export function AssistantView() {
         // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
         ...(chip ? chip.fields : {}),
         ...(turns.length > 0 ? { history: historyOf(turns) } : {}),
-      });
+      };
+      const response = await projectTurn('assistant', () => aiProvider.request(request));
       const latest = useIDEStore.getState();
       const latestFile = latest.activeFileId ? latest.loadedFiles.get(latest.activeFileId) : undefined;
       if (
@@ -235,7 +236,7 @@ export function AssistantView() {
     setAgentState('cancelling');
     staleReview();
     try {
-      await aiProvider.cancel();
+      await cancelProjectTurn('assistant', () => aiProvider.cancel());
     } catch {
       /* the provider request remains authoritative */
     }

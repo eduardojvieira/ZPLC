@@ -44,17 +44,17 @@ Coordinar dos elevadores que se entregan una caja y un paro de emergencia que de
 | `LiftA.atLevel2` | sensor | BOOL | `ThreeLevelLifts.AAtHigh` |
 | `LiftB.atLevel1` | sensor | BOOL | `ThreeLevelLifts.BAtLow` |
 | `LiftB.atLevel2` | sensor | BOOL | `ThreeLevelLifts.BAtHigh` |
-| `Infeed.run` | command | BOOL | `ThreeLevelLifts.RunInfeed` |
-| `Transfer.run` | command | BOOL | `ThreeLevelLifts.RunTransfer` |
-| `Outfeed.run` | command | BOOL | `ThreeLevelLifts.RunOutfeed` |
-| `LiftA.up` | command | BOOL | `ThreeLevelLifts.AUp` |
-| `LiftA.down` | command | BOOL | `ThreeLevelLifts.ADown` |
-| `LiftA.run` | command | BOOL | `ThreeLevelLifts.ARun` |
-| `LiftB.up` | command | BOOL | `ThreeLevelLifts.BUp` |
-| `LiftB.down` | command | BOOL | `ThreeLevelLifts.BDown` |
-| `LiftB.run` | command | BOOL | `ThreeLevelLifts.BRun` |
-| `StackLight1.green` | command | BOOL | `ThreeLevelLifts.Green` |
-| `StackLight1.red` | command | BOOL | `ThreeLevelLifts.Red` |
+| `Infeed.run` | orden | BOOL | `ThreeLevelLifts.RunInfeed` |
+| `Transfer.run` | orden | BOOL | `ThreeLevelLifts.RunTransfer` |
+| `Outfeed.run` | orden | BOOL | `ThreeLevelLifts.RunOutfeed` |
+| `LiftA.up` | orden | BOOL | `ThreeLevelLifts.AUp` |
+| `LiftA.down` | orden | BOOL | `ThreeLevelLifts.ADown` |
+| `LiftA.run` | orden | BOOL | `ThreeLevelLifts.ARun` |
+| `LiftB.up` | orden | BOOL | `ThreeLevelLifts.BUp` |
+| `LiftB.down` | orden | BOOL | `ThreeLevelLifts.BDown` |
+| `LiftB.run` | orden | BOOL | `ThreeLevelLifts.BRun` |
+| `StackLight1.green` | orden | BOOL | `ThreeLevelLifts.Green` |
+| `StackLight1.red` | orden | BOOL | `ThreeLevelLifts.Red` |
 
 ## El escenario
 

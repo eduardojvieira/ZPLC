@@ -1,8 +1,10 @@
 PROGRAM CountedQueue
 VAR_INPUT
     Start  AT %I0.0 : BOOL;  (* StartButton.pressed: start the batch *)
-    EyeIn  AT %I0.1 : BOOL;  (* EyeIn.detect: sees each box that has been loaded *)
-    EyeOut AT %I0.2 : BOOL;  (* EyeOut.detect: sees each box about to be unloaded *)
+    (* EyeIn.detect: sees each box that has been loaded *)
+    EyeIn  AT %I0.1 : BOOL;
+    (* EyeOut.detect: sees each box about to be unloaded *)
+    EyeOut AT %I0.2 : BOOL;
 END_VAR
 VAR_OUTPUT
     Run  AT %Q0.0 : BOOL;    (* Belt1.run: run the belt *)

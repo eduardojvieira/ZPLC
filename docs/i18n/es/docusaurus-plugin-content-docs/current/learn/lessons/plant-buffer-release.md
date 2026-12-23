@@ -27,8 +27,8 @@ Modele una estación de búfer como una máquina de estados: cargue cinco cajas,
 
 ## Objetivos
 
-- Modelar una estación con pasos y transiciones, un paso por cada cosa que hace la estación.
-- Elegir entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
+- Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación.
+- Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
 
 ## Etapas
 

@@ -27,8 +27,8 @@ Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbit
 
 ## Objetivos
 
-- Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita.
-- Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
+- Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita.
+- Cambie una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
 
 ## Etapas
 

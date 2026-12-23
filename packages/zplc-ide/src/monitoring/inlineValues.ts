@@ -5,12 +5,15 @@
  * What is a variable is the language service's reading of the project (`langsvc/projectIndex.ts`), not a pattern of
  * letters: a keyword, a function, a type or a name in a comment is never one. A member of a block instance or of a
  * structure is the path `Instance.Member`, which the map resolves through the declared members. A variable that is the
- * program's and that the map does not have is shown as unavailable; a name is never replaced by another.
+ * program's and that the map does not have is shown as unavailable; a name is never replaced by another. A block instance
+ * is shown by its outputs, and a structure or an array that is named whole is not shown.
  */
 
-import { TokenType } from '@zplc/compiler';
+import { getFB, TokenType } from '@zplc/compiler';
 import { parseIL } from '../compiler/il/parser';
-import type { ProjectIndex } from '../langsvc/projectIndex';
+import type { ProjectIndex, TypeRef } from '../langsvc/projectIndex';
+import { getDefaultPorts } from '../models/fbd';
+import type { MonitoredValue } from './useMonitor';
 
 export interface InlineTarget {
   line: number;
@@ -20,10 +23,30 @@ export interface InlineTarget {
   label: string;
   /** The path of the variable in the program of the file. */
   variable: string;
+  /** The type to write the value in, where the map has a plainer one: it gives the times of a standard timer as DINT. */
+  type?: string;
 }
 
 const VALUE_KINDS: ReadonlySet<string> = new Set(['variable', 'input', 'output', 'inout', 'temp', 'global', 'external']);
 const MAX_PER_LINE = 4;
+
+/** TIME for an output of a standard block that is a time, such as ET of a TON. */
+const timeType = (block: string, output: string): { type?: string } =>
+  getFB(block) && getDefaultPorts(getFB(block)!.name).outputs.some((port) => port.name === output && port.type === 'TIME')
+    ? { type: 'TIME' }
+    : {};
+
+/** The outputs of the block a variable is an instance of; none when it is not one. */
+function outputsOf(index: ProjectIndex, type: TypeRef | undefined): Array<{ name: string; type?: string }> {
+  if (!type || type.array || type.pointer) return [];
+  const standard = getFB(type.name);
+  return index
+    .membersOfType(type)
+    .filter(({ name, symbol }) =>
+      symbol ? symbol.kind === 'output' : standard?.members.some((member) => member.name === name && member.isOutput),
+    )
+    .map(({ name, symbol }) => ({ name, ...(symbol ? {} : timeType(type.name, name)) }));
+}
 
 /**
  * The variables that a Structured Text file names in its programs: what the debug map holds a single value of. A name
@@ -65,7 +88,16 @@ export function stInlineTargets(index: ProjectIndex, file: string): InlineTarget
     // the value of `A.B` is shown at `B`: a name that is the first of a longer chain is shown at the end of the chain; an
     // element of an array is not a variable of the map
     if (tokens[at + 1]?.type === TokenType.DOT || tokens[at + 1]?.type === TokenType.LBRACKET) continue;
-    found.push({ line: reference.line, column: reference.column, label: path.join('.'), variable: path.join('.') });
+    const place = { line: reference.line, column: reference.column };
+    const name = path.join('.');
+    // an instance has no value of its own: what a person reads of it is its outputs
+    const outputs = path.length === 1 ? outputsOf(index, symbol?.type) : [];
+    for (const output of outputs) {
+      const label = [name, output.name].join('.');
+      found.push({ ...place, ...(output.type ? { type: output.type } : {}), label, variable: label });
+    }
+    if (outputs.length === 0)
+      found.push({ ...place, ...timeType(reference.builtin?.owner ?? '', reference.builtin?.name ?? ''), label: name, variable: name });
   }
   return found;
 }
@@ -109,7 +141,7 @@ export interface InlineValue {
 /** The widgets of a file: each line has the values of its variables once each, at most four, the members of blocks first. */
 export function inlineValues(
   targets: readonly InlineTarget[],
-  read: (variable: string) => { reading: number | boolean | string | undefined; type: string; known: boolean } | undefined,
+  read: (variable: string) => MonitoredValue | undefined,
   format: (value: number | boolean | string, type: string) => string,
 ): InlineValue[] {
   const perLine = new Map<number, InlineValue[]>();
@@ -117,15 +149,18 @@ export function inlineValues(
     const list = perLine.get(target.line) ?? [];
     if (list.some((each) => each.label === target.label)) continue;
     const value = read(target.variable);
+    // a structure, an array or an instance with no output: it has bytes and no value, so nothing is shown
+    if (value?.aggregate) continue;
+    const type = target.type ?? value?.type ?? '';
     const available = value?.known === true && value.reading !== undefined;
     const reading = available ? value.reading! : undefined;
     list.push({
       line: target.line,
       column: target.column,
       label: target.label,
-      text: reading === undefined ? '—' : format(reading, value!.type),
-      type: value?.type || null,
-      isBool: value?.type.toUpperCase() === 'BOOL',
+      text: reading === undefined ? '—' : format(reading, type),
+      type: type || null,
+      isBool: type.toUpperCase() === 'BOOL',
       isTrue: reading === true || reading === 1,
       available,
     });

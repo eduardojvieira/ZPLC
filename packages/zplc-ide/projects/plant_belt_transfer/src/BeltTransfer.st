@@ -38,15 +38,16 @@ IF Start THEN
     Active := TRUE;
 END_IF;
 
-(* the box must stand still at the blade before the clamp comes down; after the release
-   it must lie still on the stopped outfeed belt before the belt runs again *)
+(* the box must stand still at the blade before the clamp comes down; after the
+   release it must lie still on the stopped outfeed belt before the belt runs
+   again *)
 Settle(IN := Waiting AND State = 2, PT := T#300ms);
 Rest(IN := State = 8, PT := T#600ms);
 OutRise(CLK := OutEye);
 Delivered(CU := OutRise.Q, R := FALSE, PV := 4);
 
-(* one state per move: 0 idle, 2 wait for a box, 3 lower, 4 close, 5 lift, 6 carry,
-   7 lower, 8 open and settle, 9 lift, 10 return, 11 finished *)
+(* one state per move: 0 idle, 2 wait for a box, 3 lower, 4 close, 5 lift,
+   6 carry, 7 lower, 8 open and settle, 9 lift, 10 return, 11 finished *)
 CASE State OF
     0:
         IF Active THEN
@@ -68,7 +69,8 @@ CASE State OF
         END_IF;
     5:
         IF YMax THEN
-            (* the box has left the blade: bring the next one while this one is carried *)
+            (* the box has left the blade: bring the next one while this one is
+               carried *)
             IF Emitted < 4 THEN
                 Feed := TRUE;
                 Emitted := Emitted + 1;
@@ -104,7 +106,8 @@ END_CASE;
 
 RunIn  := Active;
 Hold   := Active;
-(* the outfeed belt stands still while a box is carried over it, put down and settling *)
+(* the outfeed belt stands still while a box is carried over it, put down and
+   settling *)
 RunOut := Active AND NOT (State = 6 OR State = 7 OR State = 8);
 Emit   := Feed;
 Feed   := FALSE;

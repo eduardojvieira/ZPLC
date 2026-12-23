@@ -5,6 +5,7 @@
 import { CheckCircle, Info, LoaderCircle, Play } from 'lucide-react';
 import { Button } from '../../ui';
 import { useT } from '../../i18n';
+import { useWaitingOperations } from '../../ipc/workspaceTurn';
 import { useProjectTests } from '../../projectTests/useProjectTests';
 import { useWorkspaceTestResult } from '../../shell/workspaceTestResult';
 import { CommandEmptyState } from '../panelStates';
@@ -30,6 +31,7 @@ export function TestsTab({ runner, workspaceScenarioLink, canonicalWorkspaceBuil
   const cancelling = useProjectTests((state) => state.cancelling);
   const run = useProjectTests((state) => state.run);
   const cancel = useProjectTests((state) => state.cancel);
+  const waiting = useWaitingOperations((state) => state.waiting.includes('run'));
   const availability = runner.workspaceTestAvailabilityState;
   const busy = running !== null;
   return (
@@ -82,7 +84,7 @@ export function TestsTab({ runner, workspaceScenarioLink, canonicalWorkspaceBuil
           {busy && (
             <p role="status" aria-live="polite" className="flex items-center gap-2 text-[var(--color-surface-200)]">
               <LoaderCircle size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              {cancelling ? t('console.cancellingHostPosixScenarios') : t('console.runningHostPosixScenarios')}
+              {t(cancelling ? 'console.cancellingHostPosixScenarios' : waiting ? 'u2Tests.waiting' : 'console.runningHostPosixScenarios')}
             </p>
           )}
           <TestResultsTab

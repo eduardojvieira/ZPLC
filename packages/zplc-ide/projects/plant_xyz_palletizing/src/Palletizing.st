@@ -14,13 +14,16 @@ VAR_OUTPUT
     Grip    AT %Q6.0 : BOOL;  (* Gantry1.grip: vacuum on *)
     RunBelt AT %Q6.1 : BOOL;  (* Belt1.run *)
     Emit    AT %Q6.2 : BOOL;  (* Emitter1.emit: one box per rising edge *)
-    Hold    AT %Q6.3 : BOOL;  (* Blade1.extend: stops the box at the pick spot *)
+    (* Blade1.extend: stops the box at the pick spot *)
+    Hold    AT %Q6.3 : BOOL;
     Green   AT %Q6.4 : BOOL;  (* StackLight1.green: the pallet is full *)
     Amber   AT %Q6.5 : BOOL;  (* StackLight1.amber: palletizing *)
 END_VAR
 
 VAR
-    Step     : INT;   (* 0 idle, 1 raise, 2 wait for a box, 3 lower, 4 grip, 5 lift, 6 travel, 7 lower, 8 release, 9 raise, 10 return, 11 done *)
+    (* 0 idle, 1 raise, 2 wait for a box, 3 lower, 4 grip, 5 lift, 6 travel,
+       7 lower, 8 release, 9 raise, 10 return, 11 done *)
+    Step     : INT;
     Cycle    : INT;   (* boxes placed so far, 0 to 8 *)
     Slot     : INT;   (* place in the layer, 0 to 3 *)
     Settled  : TON;
@@ -48,7 +51,8 @@ CASE Step OF
             Step := 1;
         END_IF;
     1:
-        (* the pad starts on the floor: rise before anything moves across the belt *)
+        (* the pad starts on the floor: rise before anything moves across the
+           belt *)
         IF Arrived THEN
             EmitNow := TRUE;
             Step := 2;

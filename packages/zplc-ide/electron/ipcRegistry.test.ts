@@ -15,6 +15,7 @@ import { createIpcHandlers, type IpcDeps, type RendererOwner, type ToolApiModule
 import type { ToolWorkerRequest } from './toolWorkerProtocol';
 import type { NativeSimulationRequest } from '../shared/nativeSimulationIpc';
 import { NativeSimulationRuntimeError } from '../shared/nativeSimulationSupervisor';
+import { WORKSPACE_REFUSALS, workspaceRefusalOf } from '../shared/workspaceRefusal';
 import { finishToolExecution, isToolExecutionEnvelope, startToolExecution } from '../src/cli/toolApi';
 import { IPC_DENIED, ipcTableMismatch, registerIpcHandlers, type IpcMainLike } from './ipcRegistry';
 
@@ -688,6 +689,32 @@ describe('compile, safety check and tests run outside the main process (IDE-012)
       expect(inProcess).toEqual([]);
     },
   );
+
+  it('tells the renderer the code of a refusal of the workspace, and nothing of the error behind it', async () => {
+    const { WorkspaceUnavailableError } = await import('./workspaceTestGateway');
+    for (const code of WORKSPACE_REFUSALS) {
+      const h = await harness({
+        worker: async () => {
+          throw new WorkspaceUnavailableError(code, new Error('ENOENT /home/secret/project'));
+        },
+      });
+      const request = { workspaceId: WORKSPACE_ID, rootId: h.rootId };
+      const calls: Array<[string, object]> = [
+        ['workspace-tests:compile', request],
+        ['workspace-tests:run', request],
+        ['workspace-tests:safety-check', request],
+        ['workspace-tests:lesson-check', { ...request, lessonId: 'first-blink-simulation' }],
+      ];
+      for (const [channel, args] of calls) {
+        const answer = (await settle(h.invoke(channel, TRUSTED, args))) as { ok: boolean; message: string };
+        expect(answer).toEqual({ ok: false, message: `Workspace operation failed (${code})` });
+        // Electron puts its own words before the message of a rejected call
+        expect(workspaceRefusalOf(new Error(`Error invoking remote method '${channel}': Error: ${answer.message}`))).toBe(code);
+      }
+    }
+    expect(workspaceRefusalOf(new Error('Workspace operation failed'))).toBeUndefined();
+    expect(workspaceRefusalOf(new Error('Workspace operation failed (/home/secret)'))).toBeUndefined();
+  });
 
   it('records a cancelled run as cancelled in the audit log, and tells the renderer only that the operation failed', async () => {
     const { ToolWorkerError } = await import('./toolWorkerHost');

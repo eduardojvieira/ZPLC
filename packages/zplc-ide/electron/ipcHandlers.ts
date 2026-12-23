@@ -21,7 +21,7 @@ import { isSerialPortChoice, isSerialPortListRequest, type SerialPortChoice, typ
 import type { SessionStore } from './sessionStore.js';
 import { parseShellPreferences, type ShellPreferences } from './shellPreferences.js';
 import type { createToolExecutionAudit } from './toolExecutionAudit.js';
-import type { createWorkspaceTestGateway } from './workspaceTestGateway.js';
+import { WorkspaceUnavailableError, type createWorkspaceTestGateway } from './workspaceTestGateway.js';
 import {
   AI_PROVIDER_CHANNEL,
   APP_INFO_CHANNEL,
@@ -47,6 +47,7 @@ import { createLearnWorkspaceHandlers } from './learnWorkspaceIpc.js';
 import { createMcpConfigHandlers, type McpSelfCheckRequest } from './mcpConfigIpc.js';
 import type { NativeSimulationRequest } from '../shared/nativeSimulationIpc.js';
 import { NativeSimulationRuntimeError } from '../shared/nativeSimulationSupervisor.js';
+import { WORKSPACE_FAILED, workspaceFailure } from '../shared/workspaceRefusal.js';
 import {
   isAllowedAiProviderConfig,
   isAllowedAiProviderKey,
@@ -131,7 +132,9 @@ export interface IpcDeps {
   reportShellPreferences(preferences: ShellPreferences): void;
 }
 
-const WORKSPACE_FAILED = 'Workspace operation failed';
+/** What the renderer is told when the gateway gives no answer: the fixed sentence, with the code of the refusal when there is one. */
+const workspaceRefused = (error: unknown): string =>
+  error instanceof WorkspaceUnavailableError ? workspaceFailure(error.code) : WORKSPACE_FAILED;
 
 /**
  * What the renderer is told when the native runtime refuses a request: one fixed sentence per protocol error code that
@@ -402,7 +405,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
       oneArgument((manifestPath) => typeof manifestPath === 'string'),
       async (owner, [manifestPath]: [string]) =>
         deps.workspaceGateway.registerProjectManifest(owner.ownerId, manifestPath, deps.projectFiles.currentRoot(owner.ownerId)),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     // The project folder the window chose is the workspace of Build, Tests and Simulate: the renderer sends the id of
     // that folder, never a path, and no zplc.json has to be chosen again (IDE-001).
@@ -412,7 +415,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         const root = folderOf(owner, request.rootId);
         return deps.workspaceGateway.registerProjectManifest(owner.ownerId, path.join(root, 'zplc.json'), root);
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.RUN]: handler(
       oneArgument(isAllowedWorkspaceTestRunRequest),
@@ -436,7 +439,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
           },
           folderOf(owner, request.rootId),
         ),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.CANCEL]: handler(noArguments, (owner) => deps.workspaceGateway.cancel(owner.ownerId)),
     [WORKSPACE_TESTS_CHANNEL.COMPILE]: handler(
@@ -452,7 +455,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
           },
           folderOf(owner, request.rootId),
         ),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.SAFETY_CHECK]: handler(
       oneArgument(isAllowedWorkspaceOperationRequest),
@@ -477,7 +480,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!safe) throw new Error(WORKSPACE_FAILED);
         return safe;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     // The lesson check (LRN-022): the program of the folder the window shows is graded against the scenario of the lesson
@@ -505,7 +508,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!answer) throw new Error(WORKSPACE_FAILED);
         return answer;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     [CANDIDATE_CHANGE_SET_CHANNEL.REVIEW]: handler(
@@ -546,7 +549,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!safe) throw new Error(WORKSPACE_FAILED);
         return safe;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     [AI_PROVIDER_CHANNEL.GET_STATUS]: handler(noArguments, () => provider().getStatus()),

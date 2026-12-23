@@ -24,15 +24,16 @@ VAR
     Clear   : TON;
 END_VAR
 
-(* 0 wait for a workpiece, 1 push it out, 2 pull the plate back, 3 let a blue one go by *)
+(* 0 wait for a workpiece, 1 push it out, 2 pull the plate back, 3 let a blue
+   one go by *)
         LD    Start
         JMPCN started
         LD    TRUE
         ST    Active
 started:
 
-(* the workpiece must lie still against the blade before its colour is read; after the
-   release it must have left the blade before the blade holds again *)
+(* the workpiece must lie still against the blade before its colour is read;
+   after the release it must have left the blade before the blade holds again *)
         LD    State
         EQ    0
         AND   Waiting

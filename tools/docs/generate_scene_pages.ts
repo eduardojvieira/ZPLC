@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { MANIFEST, sceneFile } from './capture-screenshots';
-import { PARTS } from './plant-parts-reference';
+import { DIRECTION, PARTS } from './plant-parts-reference';
 import { ROOT, code, outputsOf, prose, runGenerator, table, type L10n, type Lang, type ReferencePage } from './reference-lib';
 
 export const GENERATOR = 'tools/docs/generate_scene_pages.ts';
@@ -30,7 +30,7 @@ interface Scene {
   text: Record<Lang, SceneText>;
   parts: { part: string }[];
   shortestPulseMs: number;
-  signals: [string, { direction: string; type: string; point: string }][];
+  signals: [string, { direction: keyof typeof DIRECTION; type: string; point: string }][];
   scenario: { tickMs: number; durationMs: number; expectations: Expectation[] };
 }
 interface Expectation {
@@ -184,7 +184,7 @@ function sceneBody(scene: Scene, lang: Lang, captured: ReadonlySet<string>): str
     `## ${T.signals[lang]}`,
     table(
       [...T.signalHead[lang]],
-      scene.signals.map(([name, s]) => [code(name), s.direction, s.type, code(s.point)]),
+      scene.signals.map(([name, s]) => [code(name), DIRECTION[s.direction][lang], s.type, code(s.point)]),
     ),
     `## ${T.scenario[lang]}`,
     [

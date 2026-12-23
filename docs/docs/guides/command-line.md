@@ -17,7 +17,7 @@ tags: [how-to, cli, ci]
 
 ## Get it
 
-- **From a release:** the releases after 2.0.0-rc.3 carry `zplc-cli-<version>-<system>-<architecture>` as a standalone executable for Linux, macOS and Windows on x64 and arm64. It needs no Node.js, Bun or checkout. It is not signed: verify it as the [install page](../getting-started/install.md#verify-the-download) says.
+- **From a release:** every release since 2.0.0 carries `zplc-cli-<version>-<system>-<architecture>` as a standalone executable for Linux, macOS and Windows on x64 and arm64. It needs no Node.js, Bun or checkout. It is not signed: verify it as the [install page](../getting-started/install.md#verify-the-download) says.
 - **From a checkout:** run `bun run setup` once. Then `bun run simulate <project>` runs the tests of a project, and `bun packages/zplc-ide/src/cli/index.ts <command>` runs any command.
 
 `zplc-cli --version` prints the version and `zplc-cli --help` lists every command.
@@ -32,13 +32,13 @@ zplc-cli validate packages/zplc-ide/projects/blinky_st
 zplc-cli check packages/zplc-ide/projects/blinky_st
 ```
 
-Each prints its name and `passed` (`inspect passed`, `validate passed`, `check passed`) and exits with 0.
+Each prints its name and `passed` (`inspect passed`, `validate passed`, `check passed`) and exits with 0. The answer itself, such as the number of tasks of `inspect` or the list of `symbols`, is in the JSON line that `--json` prints.
 
-| Command    | What it does                                                            |
-| ---------- | ----------------------------------------------------------------------- |
-| `inspect`  | Reads the project file and lists its tasks and sources                  |
-| `validate` | Checks the project file and its sources, without compiling              |
-| `check`    | Compiles and discards the program, so only the build diagnostics remain |
+| Command    | What it does                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `inspect`  | Reads the project file: its name, version and board, how many tasks it has, and each source with its language |
+| `validate` | Checks the project file and its sources, without compiling                                                    |
+| `check`    | Compiles and discards the program, so only the build diagnostics remain                                       |
 
 ## Build
 
@@ -58,9 +58,9 @@ zplc-cli test packages/zplc-ide/projects/blinky_st
 zplc-cli scenario-run packages/zplc-ide/projects/blinky_st BlinkyST
 ```
 
-`test` runs every scenario of the project on the native runtime, headless and on a virtual clock. It prints `test passed` or the failing assertion. `scenario-run` runs one scenario by its `id`. Add `--output <trace.json>` to write the trace of the run.
+`test` runs every scenario of the project on the native runtime, headless and on a virtual clock. It prints `test passed`, or `Test execution failed [SCENARIO_ASSERTION_FAILED]` when an expectation does not hold; `--json` names each one, with the value expected and the value observed. `scenario-run` runs one scenario by its `id`. Add `--output <trace.json>` to write the trace of the run.
 
-The runtime must be built (`bun run build:runtime`) or named by `ZPLC_NATIVE_SIM_BIN`. [Scenario tests](./scenario-tests.md) shows how to write a scenario.
+These two need the native runtime. In a checkout, `bun run build:runtime` builds it. With the executable of a release, set `ZPLC_NATIVE_SIM_BIN` to the full path of a `zplc_runtime`, such as the one in `native-runtime`, inside the `resources` folder of an installed ZPLC (`Contents/Resources` on macOS). [Scenario tests](./scenario-tests.md) shows how to write a scenario.
 
 ## Other commands
 

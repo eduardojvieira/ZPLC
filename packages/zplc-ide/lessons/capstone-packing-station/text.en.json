@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value.",
-      "checkpoint": "The scenario is named PackingStation and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station: start, three parts, reset, stop, emergency stop and a blocked sensor."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Build it in this order: the counter and BatchFull first, then the timer and the fault, and last the condition of Belt, which has to hold every reason to stop: Stop, EStop, Fault and BatchFull. Count(CU := Part, R := Reset, PV := 3); BatchFull := Count.Q; Stuck(IN := Part, PT := T#50ms); Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part); Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;"
+      "text": "Build it in this order and press {{ui:learn.check}} after each part. First the counter and BatchFull. Then the fault: Stuck times how long Part stays ON, and Fault holds itself on, as Belt does in the starting program, until Reset arrives with the sensor free. Last the belt: go through its reasons to stop one by one. Does each of them drop the belt, and does the belt stay off until a new Start?"
     }
   ],
   "faultCases": [

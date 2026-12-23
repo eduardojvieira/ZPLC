@@ -1,13 +1,13 @@
 ---
 slug: /platform-overview
 id: index
-title: Platform Overview
-sidebar_label: Platform Overview
+title: Platform overview
+sidebar_label: Platform overview
 description: The parts of ZPLC, what each one does, and how a program travels from the editor to the simulator and to a board.
 tags: [architecture, introduction]
 ---
 
-# Platform Overview
+# Platform overview
 
 This page is the map of ZPLC. It names the four parts, shows the path a program takes, and says what kind of evidence
 each part has, so you know what to trust before you read the detailed pages.
@@ -30,12 +30,12 @@ flowchart LR
   Core --> Board
 ```
 
-| Part                                 | What it is                                                                                                                   | Where it lives                                        |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **ZPLC application**                 | The desktop program in which you write, compile, test and simulate. It also holds the Learn course.                          | `packages/zplc-ide/`                                  |
-| **Compiler**                         | Turns Structured Text, Instruction List, Ladder, Function Block Diagram and Sequential Function Chart into `.zplc` bytecode. | `packages/zplc-ide/src/compiler/` and the transpilers |
-| **Runtime core**                     | A C99 bytecode interpreter with program validation, runtime state and a portable scheduler. The same code runs everywhere.   | `firmware/lib/zplc_core/`                             |
-| **Hardware abstraction layer (HAL)** | The small interface that the core uses for clocks, storage, I/O and transports. A port implements it for a platform.         | `firmware/lib/zplc_core/` and the board ports         |
+| Part                                 | What it is                                                                                                                   | Where it lives                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **ZPLC application**                 | The desktop program in which you write, compile, test and simulate. It also holds the Learn course.                          | `packages/zplc-ide/`                                              |
+| **Compiler**                         | Turns Structured Text, Instruction List, Ladder, Function Block Diagram and Sequential Function Chart into `.zplc` bytecode. | `packages/zplc-compiler/` and `packages/zplc-ide/src/transpiler/` |
+| **Runtime core**                     | A C99 bytecode interpreter with program validation, runtime state and a portable scheduler. The same code runs everywhere.   | `firmware/lib/zplc_core/`                                         |
+| **Hardware abstraction layer (HAL)** | The small interface that the core uses for clocks, storage, I/O and transports. A port implements it for a platform.         | `firmware/lib/zplc_core/` and the board ports                     |
 
 ## How a program travels
 
@@ -72,6 +72,6 @@ for controlling machinery.
 
 ## Continue with
 
-- [Getting Started](../getting-started/index.md): install ZPLC and run a program.
+- [Getting started](../getting-started/index.md): install ZPLC and run a program.
 - [System Architecture](../architecture/index.md): the boundaries in detail.
 - [Runtime](../runtime/index.md) and the [scheduler](../runtime/scheduler.md): how a program runs.

@@ -87,4 +87,4 @@ options:
 
 ## What you will do in the practice
 
-A conveyor has a classifier with a metal sensor and a diverter further along. The starter copies the Start push button to the belt, so the belt stops as soon as Start is released, and it never diverts. The schedule of the practice has two parts: the first is metal and the second is not. Before you run, read the schedule and write what `DiverterCommand` should do at {{t:30}} ms and at {{t:70}} ms. Then correct the program and press {{ui:learn.check}}. The scenario lasts {{t:80}} ms.
+A conveyor has a classifier with a metal sensor and a diverter further along. The belt of the starter stops as soon as Start is released, and the diverter never moves. The schedule of the practice has two parts: the first is metal and the second is not. Before you run, read the schedule and write what `DiverterCommand` should do at {{t:30}} ms and at {{t:70}} ms. Then correct the program and press {{ui:learn.check}}. The scenario lasts {{t:80}} ms.

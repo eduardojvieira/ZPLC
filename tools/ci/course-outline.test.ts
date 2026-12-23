@@ -110,7 +110,9 @@ export function outlineProblems(markdown: string, locale: Locale): string[] {
     }
     if (cells[2] !== lesson.languages.join(', '))
       problems.push(`${lesson.id}: languages "${cells[2]}" differ from ${lesson.languages.join(', ')}`);
-    if (cells[4] !== (lesson.plant ?? '-')) problems.push(`${lesson.id}: plant "${cells[4]}" differs from ${lesson.plant ?? '-'}`);
+    // a lesson runs on a 2.0 plant, on a scene of the plant simulation (CRS-011) or on neither
+    const plant = lesson.scene ? `[\`${lesson.scene}\`](../plant/scenes/${lesson.scene}.md)` : (lesson.plant ?? '-');
+    if (cells[4] !== plant) problems.push(`${lesson.id}: plant "${cells[4]}" differs from ${plant}`);
     if (cells[5] !== String(lesson.estimatedMinutes))
       problems.push(`${lesson.id}: minutes "${cells[5]}" differ from ${lesson.estimatedMinutes}`);
   }
@@ -135,7 +137,7 @@ const HOME = {
   es: {
     file: 'docs/i18n/es/docusaurus-plugin-content-docs/current/learn/index.md',
     lessons: (n: number, m: number, hours: number) => `| ${n}, en ${m} módulos (del 0 al ${m - 1}), unas ${hours} horas en total`,
-    levels: (f: number, i: number, a: number) => `Base ${f}, intermedias ${i} y avanzadas ${a}`,
+    levels: (f: number, i: number, a: number) => `Fundamentos ${f}, intermedio ${i} y avanzado ${a}`,
     tracks: (s: number, h: number) => `Simulación, que ofrecen ${s} de ellas, y Hardware, que ofrecen ${h} de ellas`,
     description: (n: number, m: number) => `El curso de ZPLC: ${n} lecciones en ${m} módulos`,
   },

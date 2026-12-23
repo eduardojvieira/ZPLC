@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { ToolWorkerError } from './toolWorkerHost';
 import { createWorkspaceTestGateway, rootGeneration } from './workspaceTestGateway';
 
 const temporaryRoots: string[] = [];
@@ -212,6 +213,42 @@ describe('Workspace test gateway', () => {
     await expect(gateway.run(7, token, async () => 'recovered')).resolves.toBe('recovered');
   });
 
+  it('says which of its causes refused a request, and keeps what happened for the log of the main process', async () => {
+    const root = await workspace();
+    const other = await workspace();
+    const gateway = createWorkspaceTestGateway();
+    const codeOf = (call: Promise<unknown>) =>
+      call.then(
+        () => 'answered',
+        (error: { code?: string }) => error.code,
+      );
+    const ok = async () => 'ok';
+    expect(await codeOf(gateway.run(7, { workspaceId: crypto.randomUUID() }, ok, root))).toBe('not-linked');
+
+    const stale = await gateway.register(7, other);
+    const token = await gateway.register(7, root);
+    expect(await codeOf(gateway.run(7, stale, ok, root))).toBe('not-linked');
+    expect(await codeOf(gateway.run(7, token, ok, other))).toBe('not-linked');
+
+    const release = Promise.withResolvers<void>();
+    const first = gateway.run(7, token, () => release.promise, root);
+    expect(await codeOf(gateway.run(7, token, ok, root))).toBe('busy');
+    expect(await codeOf(gateway.register(7, root))).toBe('busy');
+    release.resolve();
+    await first;
+
+    const fails = (error: Error) => gateway.run(7, token, () => Promise.reject(error), root);
+    expect(await codeOf(fails(new ToolWorkerError('timeout')))).toBe('timeout');
+    expect(await codeOf(fails(new ToolWorkerError('cancelled')))).toBe('cancelled');
+    const broken = new Error(`ENOENT ${root}`);
+    const seen = await fails(broken).catch((error: Error) => error);
+    expect(seen).toMatchObject({ code: 'run-failed', message: 'Workspace is unavailable', cause: broken });
+
+    await rm(root, { recursive: true });
+    await mkdir(root);
+    expect(await codeOf(gateway.run(7, token, ok, root))).toBe('folder-changed');
+  });
+
   it('cancels only its active owner and releases the slot after the runner settles', async () => {
     const root = await workspace();
     const gateway = shown(root);
@@ -269,9 +306,19 @@ describe('Workspace test gateway', () => {
   it('stales prior tokens and only lets the current owner revoke', async () => {
     const root = await workspace();
     const gateway = shown(root);
-    const first = await gateway.register(7, root);
+    const first = await gateway.register(7, await workspace());
     const second = await gateway.register(7, root);
     expect(second.workspaceId).not.toBe(first.workspaceId);
+    // a build registers the folder again: a check that was asked for just before it is still about the same project
+    expect(await gateway.register(7, root)).toEqual(second);
+    const replaced = `${root}-old`;
+    temporaryRoots.push(replaced);
+    await rename(root, replaced);
+    await mkdir(root);
+    expect((await gateway.register(7, root)).workspaceId).not.toBe(second.workspaceId);
+    await rm(root, { recursive: true });
+    await rename(replaced, root);
+    await gateway.register(7, root);
     await expect(gateway.run(7, first, async () => undefined)).rejects.toThrow('Workspace is unavailable');
     expect(gateway.revokeOwner(8)).toBe(false);
     expect(gateway.revokeOwner(7)).toBe(true);

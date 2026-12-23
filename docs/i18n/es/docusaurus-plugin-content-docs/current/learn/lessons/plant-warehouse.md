@@ -27,8 +27,8 @@ Maneje un transelevador desde un diagrama: almacene cada caja en la primera celd
 
 ## Objetivos
 
-- Escribir las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.
-- Llevar una tabla de celdas ocupadas y las peticiones que esperan, y elegir el trabajo siguiente a partir de ellas.
+- Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos.
+- Lleve una tabla de celdas ocupadas y las peticiones que esperan, y elija el trabajo siguiente a partir de ellas.
 
 ## Etapas
 

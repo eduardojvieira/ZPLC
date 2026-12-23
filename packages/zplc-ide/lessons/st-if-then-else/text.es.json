@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera es la de los {{t:50}} ms.",
-      "checkpoint": "El escenario se llama TankLamp y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las tres lámparas con el nivel bajo, normal y alto: exactamente una debe estar en ON cada vez."
     },
     {
       "key": "observe",

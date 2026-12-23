@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named layer-palletizer and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, boxes set down by the clamp and resting on the pallet, none dropped, and at the end the green light on with the head still."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare JogMs : ARRAY[0..2] OF INT and an INT index i. Slot 0 is not used, because the first layer goes down to YMin. On Start, FOR i := 1 TO 2 DO JogMs[i] := 720 - 140 * i; END_FOR; gives the jogs 580 and 440, so each layer stops about one box height higher than the previous (the jogs are short, so equal heights are not equal times). While Layer is below 3, use INT_TO_TIME(JogMs[Layer]) as the preset of the timer that runs while the head comes down onto the pallet."
+      "text": "Layer 0 goes down to YMin, so only two layers need a time. The head always starts from the top: the higher the layer, the shorter the jog. Work out both times as in the reading, look at how much one box height takes off, and write one formula with the loop index that gives them both. INT_TO_TIME turns the value of the current layer into the preset of the timer that runs while the head comes down."
     }
   ],
   "faultCases": [
