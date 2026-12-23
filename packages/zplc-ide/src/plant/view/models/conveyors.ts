@@ -12,6 +12,7 @@ import {
   cable,
   extrusion,
   FACING,
+  floorBox,
   gearMotor,
   levellingLeg,
   MIN_STAND,
@@ -129,8 +130,12 @@ export const BELT = {
   /** Distance between two still direction marks along the band, and the radius of each arrow head (PL-24). */
   markPitch: 0.5,
   markRadius: 0.048,
-  /** The joint of the band: how long it is, how many strips draw it as it bends round a drum, and where it is on a belt that never ran. */
-  joint: { length: 0.07, strips: 2, from: 0.62 },
+  /**
+   * The joints of the band: how long each is, how many strips draw it as it bends round a drum, where the first is on a belt that never
+   * ran, and how far apart two may be. The band is made of several lengths, so that one joint is on top wherever the band is: with a
+   * single one, half the time an empty belt that runs showed nothing that moves (VIS-003).
+   */
+  joint: { length: 0.07, strips: 2, from: 0.62, apart: 0.9 },
   /** The gear motor under the drive end: its axis below the belt's surface, its radius, and how far in from the drum's axis. */
   motor: { drop: 0.215, radius: 0.055, inset: 0.19 },
   /** Below this height of the surface over the floor there is no room for the motor under the frame. */
@@ -166,18 +171,20 @@ function beltBed(length: number, width: number, top: number, running: boolean): 
 }
 
 /**
- * The vulcanised joint where the ends of the band meet (PL-24): a paler strip that goes round with it, over the top, round the drum and
- * back underneath, so the eye can follow one place of a band that runs. In strips, so it bends round the drum.
+ * The vulcanised joints where the lengths of the band meet (PL-24): paler strips that go round with it, over the top, round the drum and
+ * back underneath, so the eye can follow one place of a band that runs. In strips, so they bend round the drum.
  */
-function beltJoint(length: number, width: number, top: number, travel: number): Piece[] {
+function beltJoints(length: number, width: number, top: number, travel: number): Piece[] {
   const { drum, joint } = BELT;
   const run = length - 2 * drum; // of each flat run
   const turn = Math.PI * drum;
   const loop = 2 * (run + turn);
   const lift = 0.0006; // over the band, and no more
   const strip = joint.length / joint.strips;
-  return Array.from({ length: joint.strips }, (_, k) => {
-    const s = (((run * joint.from + travel + k * strip) % loop) + loop) % loop;
+  const joints = Math.max(1, Math.ceil(loop / Math.max(joint.length, Math.min(joint.apart, run - 2 * joint.length))));
+  return Array.from({ length: joints * joint.strips }, (_, k) => {
+    const along = Math.floor(k / joint.strips) * (loop / joints) + (k % joint.strips) * strip;
+    const s = (((run * joint.from + travel + along) % loop) + loop) % loop;
     // Where the strip is on the loop, and how far it has turned about the axis of the drums.
     let at: Vec3;
     let turned = 0;
@@ -263,10 +270,11 @@ export function drivePieces(view: PartView, drive: Drive): Piece[] {
       [(from[0] + at) / 2, from[1] - 0.075, (from[2] + legZ) / 2],
       [at, from[1] - 0.07, legZ],
       [at, floor + 0.05, legZ],
-      [at + way * 0.03, floor + 0.007, legZ],
+      [at + way * 0.03, floor + 0.008, legZ],
+      [at + way * 0.1, floor + 0.008, legZ],
     );
-  } else path.push([from[0], floor + 0.05, from[2]], [from[0], floor + 0.007, from[2] - 0.03]);
-  pieces.push(cable('cable', path, 0.006));
+  } else path.push([from[0], floor + 0.05, from[2]], [from[0], floor + 0.008, from[2] - 0.03], [from[0], floor + 0.008, from[2] - 0.08]);
+  pieces.push(cable('cable', path, 0.006), ...floorBox('cable', path.at(-1)!, floor));
   return side === 1 ? pieces : turnedRound(pieces);
 }
 
@@ -414,9 +422,9 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
   // What goes round while it runs; the rest is made once and handed out again.
   const kept = context.kept ?? {};
   const moving = () => {
-    const joint = beltJoint(length, width, top, context.travel);
+    const joints = beltJoints(length, width, top, context.travel);
     const { fan } = kept;
-    return fan ? [...joint, { ...fan, q: turned(fan.q!, aboutZ(-fanTurn(drive!, context.travel))) }] : joint;
+    return fan ? [...joints, { ...fan, q: turned(fan.q!, aboutZ(-fanTurn(drive!, context.travel))) }] : joints;
   };
   const key = JSON.stringify([speedOf(view), Boolean(context.stillMarks), Boolean(context.parts)]);
   if (kept.key === key) return [...kept.pieces!, ...moving()];

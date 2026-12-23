@@ -11,14 +11,25 @@ import { LIGHT } from '../opening';
 import { depthOf, grown, solidsOf, type Solid } from './clearance';
 import { randomDrive } from '../randomDrive.fixtures';
 import { rehearse } from '../rehearsal';
-import { contextOf, partModel, planScene } from './index';
+import { contextOf, partModel, planScene, rotate } from './index';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What the second look added, and to which parts so far. */
 const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit)/;
+/** A sensor turns its plate to who opens the scene (PL-20), from one end of its belts or the other: both ways count. */
+const EYES = [
+  [1, 0, -1],
+  [-1, 0, 1],
+] as const;
 const MACHINES: ReadonlySet<string> = new Set(['belt', 'sensor', 'emitter', 'push-button']);
 /** Pieces may touch, and a bracket may bite a little into what it is bolted to. */
 const TOUCH = 0.006;
+
+interface Seen extends Solid {
+  from?: number;
+}
+/** Two sensors as they are for one who looks from here, and for one who looks from there: they are never both so. */
+const apart = (a: Seen, b: Seen): boolean => a.from !== undefined && b.from !== undefined && a.from !== b.from;
 
 describe('PL-11 nothing passes through anything else', () => {
   for (const id of readdirSync(SCENES).sort())
@@ -32,7 +43,12 @@ describe('PL-11 nothing passes through anything else', () => {
       const look = (withGoods = true): void => {
         const { parts, items } = core.snapshot();
         const solids = parts.flatMap((view) => {
-          const all = solidsOf(view, partModel(view, contextOf(view, rest.parts)) ?? []);
+          const all = (view.part === 'sensor' ? EYES : EYES.slice(0, 1)).flatMap((eye, k) =>
+            solidsOf(view, partModel(view, { ...contextOf(view, rest.parts), eye }) ?? []).map((solid) => ({
+              ...solid,
+              from: view.part === 'sensor' ? k : undefined,
+            })),
+          );
           if (all.some((solid) => solid.slot === 'motor-gearbox')) driven.add(view.id);
           // Light and paint are not bodies; a name plate is one.
           return (
@@ -45,7 +61,7 @@ describe('PL-11 nothing passes through anything else', () => {
         });
         // An item may be turned on its way: only the middle of it, which no turn takes away, is counted.
         // A program at random drops goods where they fall, which no layout can know.
-        const goods = (withGoods ? items : []).map(({ id: item, p, size }): Solid => {
+        const goods = (withGoods ? items : []).map(({ id: item, p, size }): Seen => {
           const reach = Math.min(size[0], size[2]) / 2;
           return {
             part: item,
@@ -56,7 +72,7 @@ describe('PL-11 nothing passes through anything else', () => {
         });
         for (const added of solids.filter((solid) => solid.added))
           for (const other of [...solids, ...goods]) {
-            const depth = other.part === added.part ? 0 : depthOf(added, other);
+            const depth = other.part === added.part || apart(added, other) ? 0 : depthOf(added, other);
             if (depth <= TOUCH) continue;
             const key = `${added.part}.${added.slot} in ${other.slot === 'item' ? 'an item' : `${other.part}.${other.slot}`}`;
             found.set(key, Math.max(found.get(key) ?? 0, Math.round(depth * 1000)));
@@ -86,4 +102,31 @@ describe('PL-11 nothing passes through anything else', () => {
       const high = scene.parts.filter((part) => part.part === 'belt' && part.position[1] >= 0.45).map((part) => part.id);
       expect(high.filter((belt) => !driven.has(belt))).toEqual([]);
     });
+});
+
+describe('PL-10 a cable that comes down to the floor', () => {
+  it('ends in a floor box, in every scene: none is cut off on the bare floor', async () => {
+    const wrong: string[] = [];
+    let boxes = 0;
+    for (const id of readdirSync(SCENES).sort()) {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const { parts, strokes } = rehearse(scene)!;
+      planScene(parts, strokes);
+      for (const view of parts.filter(({ part }) => MACHINES.has(part))) {
+        const pieces = partModel(view, contextOf(view, parts))!;
+        for (const { slot, shape, at, q } of pieces) {
+          if (shape.kind !== 'tube') continue;
+          const end = rotate(q ?? [0, 0, 0, 1], shape.points.at(-1)!).map((v, i) => v + at[i]!) as [number, number, number];
+          if (end[1] + view.pose.p[1] > 0.03) continue;
+          const lid = pieces.find((piece) => piece.slot === `${slot}-box`);
+          const half = lid?.shape.kind === 'box' ? lid.shape.size.map((v) => v / 2) : [0, 0, 0];
+          if (lid && end.every((v, i) => Math.abs(v - lid.at[i]!) < half[i]!)) boxes += 1;
+          else wrong.push(`${id}: ${view.name}.${slot}`);
+          if (lid) expect(lid.at[1] - half[1]! + view.pose.p[1]).toBeCloseTo(0, 6);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(boxes).toBeGreaterThan(30);
+  });
 });

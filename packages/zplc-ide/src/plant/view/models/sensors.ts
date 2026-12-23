@@ -14,6 +14,7 @@ import {
   conjugate,
   extrusion,
   FACING,
+  floorBox,
   MIN_STAND,
   piece,
   pluggedCable,
@@ -355,8 +356,11 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   const body = sensorBody(view.state.kind, detecting, length, floor);
   const pieces: Piece[] = [...body.pieces, ...stand(context.mount, body.x, body.x - 0.035, body.under, floor)];
   const diffuse = view.state.kind === 'diffuse' || view.state.kind === undefined;
-  if (diffuse && context.parts) pieces.push(...sensorCable(context.mount, body.x, body.under, floor));
-  if (diffuse && context.parts) pieces.push(...sensorTag(view, context, body.x, body.under, floor));
+  // Who opens the scene looks along the belt from one end or the other: the plate goes on that side of the housing, the cable on the other.
+  const side = context.eye && rotate(conjugate(view.pose.q), context.eye)[2] < 0 ? -1 : 1;
+  if (diffuse && context.parts)
+    pieces.push(...sensorCable(context.mount, body.x, body.under, floor, side, stacked(view, context, -1) ? 0.22 : 0.12));
+  if (diffuse && context.parts) pieces.push(...sensorTag(view, context, body.x, body.under, floor, side));
   // The beam: a solid line while the sensor detects, a dashed one while it is clear (VIS-003, VIS-016); fine, like light. It ends on the
   // item it meets, in a spot: that light, thrown back, is what the sensor sees (PL-22).
   const spot = diffuse ? (context.spot ?? null) : null;
@@ -371,8 +375,11 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   return pieces;
 }
 
-/** The connector at the back of a sensor and its cable: into the slot of the rail that carries it, or down its post to the floor. */
-function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, floor: number): Piece[] {
+/**
+ * The connector at the back of a sensor and its cable: into the slot of the rail that carries it, or round its post and down behind it
+ * to the floor. It goes on the side away from the plate with the name (F10).
+ */
+function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, floor: number, side: 1 | -1, away: number): Piece[] {
   const back = x - 0.035;
   const path: Vec3[] = mount
     ? [
@@ -384,33 +391,48 @@ function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, f
         [mount[0] + 0.004, mount[1] - 0.049, 0.06],
       ]
     : [
-        [back - 0.045, -0.024, 0],
-        [back - 0.02, under - 0.06, 0.004],
-        [x - 0.015, under - 0.12, 0],
-        [x - 0.015, floor + 0.06, 0],
-        [x - 0.05, floor + 0.006, 0.02],
+        [back - 0.045, -0.024, 0.002],
+        [back - 0.012, under - 0.024, 0.01],
+        [x, under - 0.045, 0.013],
+        [x + 0.0115, under - 0.075, 0.002],
+        [x + 0.0115, floor + 0.06, 0],
+        [x + 0.016, floor + 0.007, 0.05],
+        [x + 0.016, floor + 0.007, away],
       ];
-  return pluggedCable('cable', [back, -0.008, 0], '-x', path);
+  const turnedTo = path.map(([px, py, pz]): Vec3 => [px, py, -side * pz]);
+  return [...pluggedCable('cable', [back, -0.008, 0], '-x', turnedTo), ...(mount ? [] : floorBox('cable', turnedTo.at(-1)!, floor))];
 }
 
+/** Whether another sensor stands right over this one (`way` 1) or right under it (-1): the two of a height check. */
+const stacked = ({ pose: { p } }: PartView, { parts = [] }: ModelContext, way: 1 | -1): boolean =>
+  parts.some(({ part, pose: { p: o } }) => {
+    const up = (o[1] - p[1]) * way;
+    return part === 'sensor' && up > 0 && up < 0.3 && Math.hypot(o[0] - p[0], o[2] - p[2]) < 0.1;
+  });
+
+/** The widest a name may be beside a sensor: another one may stand 0.3 m from it. */
+const NAME_WIDEST = 0.23;
+
 /**
- * The name plate of a sensor: under its bracket, on a stay that holds it off the rail and over what the rail carries; or on its post,
- * and on top of the housing of one that stands over another sensor.
+ * The name plate of a sensor (F10): beside its bracket, clear of the housing and its cable for who looks from higher up, on an arm that
+ * holds it over what the rail carries; or, on a post, on top of the housing, and on the post under one that has another over it.
  */
-function sensorTag(view: PartView, { mount, parts = [] }: ModelContext, x: number, under: number, floor: number): Piece[] {
+function sensorTag(view: PartView, context: ModelContext, x: number, under: number, floor: number, side: 1 | -1): Piece[] {
+  const { mount } = context;
+  const { width, height } = tagSize(view.name, NAME_WIDEST);
   if (mount) {
-    const [off, y] = [0.022, mount[1] - 0.096]; // clear of the bearing and the tensioner of an end
+    const y = mount[1] - 0.06;
+    const face = mount[0] - 0.022; // clear of the bearing and the tensioner of an end
+    const z = 0.03 + width / 2;
     return [
-      piece('tag-stay', box([off - 0.002, 0.016, 0.03], 0.001), [mount[0] - (off + 0.002) / 2, y, 0], 'steel'),
-      ...tagPlate('side', view.name, [mount[0] - off, y, 0], FACING.left),
+      piece('tag-stay', box([0.018, 0.016, 0.012], 0.001), [mount[0] - 0.013, y + 0.008, side * 0.014], 'steel'),
+      piece('tag-arm', box([0.004, 0.016, z], 0.001), [face + 0.002, y + 0.008, side * (0.008 + z / 2)], 'steel'),
+      ...tagPlate('side', view.name, [face, y, side * z], FACING.left, NAME_WIDEST),
     ];
   }
-  if (under - floor < 0.2) return [];
-  const [px, py, pz] = view.pose.p;
-  const over = parts.some(
-    ({ part, pose: { p } }) => part === 'sensor' && p[1] < py && p[1] > py - 0.3 && Math.hypot(p[0] - px, p[2] - pz) < 0.1,
-  );
-  return tagPlate('side', view.name, [x - 0.008, over ? 0.028 + tagSize(view.name).height / 2 : under - 0.05, 0], FACING.left);
+  const covered = stacked(view, context, 1);
+  if (covered && under - floor < 0.27) return [];
+  return tagPlate('side', view.name, [x - 0.008, covered ? under - 0.145 : 0.028 + height / 2, 0], FACING.left, NAME_WIDEST);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

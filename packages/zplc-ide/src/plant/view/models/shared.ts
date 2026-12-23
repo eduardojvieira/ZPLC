@@ -74,6 +74,8 @@ export interface ModelContext {
   stillMarks?: boolean;
   /** Where the beam of a sensor meets an item, in metres from its lens; absent when it meets none (PL-22). */
   spot?: number | null;
+  /** The way from the scene to who looks at it when it opens: what is there to be read is on that side. */
+  eye?: Vec3;
 }
 
 /** Where a belt is driven from: which end (0: from its middle), which side the gearbox is on, and the way of its cable. */
@@ -152,6 +154,18 @@ export function cable(slot: string, points: readonly Vec3[], radius: number, rol
   }) as unknown as Vec3;
   const about = points.map((p) => p.map((v, i) => v - at[i]!) as unknown as Vec3);
   return piece(slot, { kind: 'tube', points: about, radius }, at, role);
+}
+
+/**
+ * The box on the floor that the cable `id` ends in (PL-10): its last point is `end`, in the frame of a part whose floor is at `floor`. A
+ * cable that comes down to the floor goes into one, and is not cut off on it. Slots `<id>-box` and `<id>-box-lid`.
+ */
+export function floorBox(id: string, end: Vec3, floor: number): Piece[] {
+  const [size, height] = [0.075, 0.03];
+  return [
+    piece(`${id}-box`, box([size, height, size], 0.005), [end[0], floor + height / 2, end[2]], 'collar'),
+    piece(`${id}-box-lid`, box([size - 0.014, 0.003, size - 0.014], 0.001), [end[0], floor + height + 0.0015, end[2]], 'steel'),
+  ];
 }
 
 /** A quaternion that turns `angle` radians about the z axis of a part. */

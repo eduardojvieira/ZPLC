@@ -768,6 +768,7 @@ export function createRenderer(
   const fitted = (from: CameraState): CameraState => (sceneBounds ? fitCamera(from, scenePoints, width / height) : from);
   /** The view the scene opens with (PL-05), once what it draws is known. */
   let opening: CameraState | null = null;
+  let eye: Vec3 | undefined;
   const placeSurroundings = (): void => {
     if (sceneBounds) surroundings?.fit(sceneBounds, fitted(opening ?? camState).distance);
   };
@@ -1198,6 +1199,7 @@ export function createRenderer(
       : {
           ...contextOf(view, atRest, travelled),
           scenePart: scene.parts.find((p) => p.id === view.id) ?? null,
+          eye,
           stillMarks: !animate || palette.outline !== null,
           spot,
           kept: {},
@@ -1297,6 +1299,10 @@ export function createRenderer(
         sceneBounds = snapshotBounds(rest);
         scenePoints = drawnPoints(rest);
         if (sceneBounds) opening = openingView(rest, sceneBounds, width / height, scene.cameras[0]);
+        if (opening) {
+          const azimuth = (opening.azimuthDeg * Math.PI) / 180;
+          eye = [Math.sin(azimuth), 0, Math.cos(azimuth)];
+        }
         if (autoFit) {
           camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));
           goal = null;

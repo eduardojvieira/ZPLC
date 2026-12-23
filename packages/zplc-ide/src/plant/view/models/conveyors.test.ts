@@ -9,7 +9,7 @@ import beltScene from '../../../../plant-scenes/belt-to-sensor/scene.json';
 import chainScene from '../../../../plant-scenes/height-sorting-chain/scene.json';
 import liftScene from '../../../../plant-scenes/lift-stacking/scene.json';
 import tableScene from '../../../../plant-scenes/height-sorting-turntable/scene.json';
-import { levellingLeg, slotted, type Piece } from './shared';
+import { levellingLeg, slotted } from './shared';
 import { BELT, CHAIN, CONVEYORS, CURVE, LIFT, ROLLER } from './conveyors';
 import { contextOf, modelBounds, partModel, pieceExtent, type Piece } from './index';
 import { beltToSensor, bottom, shown, slot, top } from './models.fixtures';
@@ -138,11 +138,25 @@ describe('conveyor models (VIS-014)', () => {
       const past = Math.max(0, Math.abs(at[0]) - axle);
       const off = past > 0 ? Math.hypot(past, at[1] - axis) : Math.abs(at[1] - axis);
       expect(Math.abs(off - BELT.drum)).toBeLessThan(0.002);
-      expect((shape as { size: number[] }).size[2]).toBeLessThanOrEqual(width);
+      expect((shape as unknown as { size: number[] }).size[2]).toBeLessThanOrEqual(width);
       if (at[1] < axis) under += 1;
     }
     expect(under).toBeGreaterThan(50);
     expect(joint(loop).at.map((v) => Number(v.toFixed(6)))).toEqual(joint(0).at.map((v) => Number(v.toFixed(6))));
+  });
+
+  // F5: with one joint on the loop, half the time it was underneath, and an empty belt that ran looked like one that stands.
+  it('PL-24 VIS-003 wherever the band is, a joint of it lies whole on top, so an empty belt that runs always shows it', async () => {
+    const belt = (await plant.views()).belt!;
+    const size = belt.pose.size;
+    for (const length of [0.6, 1, 1.5, 2, 3, 5]) {
+      const view = { ...belt, pose: { ...belt.pose, size: [length, size[1], size[2]] as const } };
+      for (let travel = 0; travel < 2 * length + 0.4; travel += 0.021) {
+        const strips = partModel(view, { travel })!.filter((p) => p.slot.startsWith('joint-') && p.at[1] > size[1] / 2);
+        const flat = strips.filter((p) => Math.abs(p.at[0]) < length / 2 - BELT.drum);
+        expect(flat.length, `${length} m after ${travel.toFixed(2)}`).toBeGreaterThanOrEqual(BELT.joint.strips);
+      }
+    }
   });
 
   it('PL-10 a gear motor under the end of the belt drives it: hung from both rails, wired from the floor, its fan turning', async () => {
@@ -175,7 +189,7 @@ describe('conveyor models (VIS-014)', () => {
     const drawn = (travel: number) => partModel(v.belt!, { ...context, travel, kept })!;
     const [first, next] = [drawn(0.1), drawn(0.7)];
     const other = next.filter((p) => !first.includes(p)).map((p) => p.slot);
-    expect(other.sort()).toEqual(['joint-0', 'joint-1', 'motor-fan']);
+    expect(new Set(other.map((s) => s.replace(/-\d+$/, '')))).toEqual(new Set(['joint', 'motor-fan']));
     const bySlot = (pieces: Piece[]) => new Map(pieces.map((p) => [p.slot, p]));
     const fresh = bySlot(partModel(v.belt!, { ...context, travel: 0.7 })!);
     expect(next).toHaveLength(fresh.size);

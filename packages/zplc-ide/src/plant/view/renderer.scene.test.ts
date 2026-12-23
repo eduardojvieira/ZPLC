@@ -4,7 +4,7 @@
  * nothing and looks at everything each time.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import type { PartView, PlantSceneFile, PlantSnapshot } from '../contracts';
@@ -34,9 +34,11 @@ const drawFrame = () => frames.splice(0).forEach((frame) => frame(0));
 interface Open {
   renderer: PlantRenderer;
   world: () => THREE.Scene;
+  camera: () => THREE.Camera;
 }
 function open(scene: PlantSceneFile, merging: boolean): Open {
   let world: THREE.Scene | undefined;
+  let eye: THREE.Camera | undefined;
   class NoCard {
     shadowMap = { enabled: false, autoUpdate: true };
     capabilities = { getMaxAnisotropy: () => 1 };
@@ -48,6 +50,7 @@ function open(scene: PlantSceneFile, merging: boolean): Open {
     dispose() {}
     render(drawn: THREE.Scene, camera: THREE.Camera) {
       world = drawn;
+      eye = camera;
       drawn.updateMatrixWorld();
       camera.updateMatrixWorld();
     }
@@ -62,7 +65,7 @@ function open(scene: PlantSceneFile, merging: boolean): Open {
   );
   if ('unavailable' in renderer) throw new Error(renderer.unavailable);
   applyDisplayPrefs(renderer, { mode: 'light', reducedMotion: false });
-  return { renderer, world: () => world! };
+  return { renderer, world: () => world!, camera: () => eye! };
 }
 
 /** What a camera sees of the world: for each material, how many corners are drawn, and the sums that a corner out of place changes. */
@@ -127,7 +130,7 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
           expectSame(merged, plain, `${id} step ${n}`);
           for (let k = 0; k < 40; k++) {
             const pointer = [random() * 2 - 1, random() * 2 - 1] as const;
-            expect([n, pointer, merged.renderer.pick(pointer)]).toEqual([n, pointer, plain.renderer.pick(pointer)]);
+            expect([n, pointer, merged.renderer.pick!(pointer)]).toEqual([n, pointer, plain.renderer.pick!(pointer)]);
           }
           for (const { id: part } of snapshot.parts) {
             const [a, b] = [merged, plain].map((o) => o.renderer.boxOf!(part)?.map((v) => Math.round(v * 1e4) + 0));
@@ -239,4 +242,116 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
       renderer.dispose();
     }
   });
+});
+
+describe('PL-22 the light of a sensor', () => {
+  it('lies on the face of the box it meets, as the renderer draws it, while the box goes by; a clear beam has none', async () => {
+    const scene = sceneOf('belt-to-sensor');
+    const core = await createPlantCore(scene);
+    const view = open(scene, false);
+    /** The middle of each spot that is drawn, in the world. */
+    const spots = (): THREE.Vector3[] => {
+      const out: THREE.Vector3[] = [];
+      view.world().traverseVisible((o) => {
+        if (o instanceof THREE.Mesh && (o.material as THREE.Material).name.startsWith('spot'))
+          out.push(o.getWorldPosition(new THREE.Vector3()));
+      });
+      return out;
+    };
+    const command = (end: string, on: boolean) =>
+      core.apply(
+        Object.fromEntries(core.signals.filter((s) => s.direction === 'command' && s.name.endsWith(end)).map((s) => [s.name, on])),
+      );
+    const show = () => {
+      const snapshot = core.snapshot();
+      view.renderer.setSnapshot(snapshot);
+      drawFrame();
+      return snapshot;
+    };
+    try {
+      show();
+      expect(spots()).toEqual([]);
+      command('.emit', true);
+      command('.run', true);
+      core.advance(50);
+      command('.emit', false);
+      let met = 0;
+      for (let t = 0; t < 8000; t += 40) {
+        core.advance(40);
+        const { parts, items } = show();
+        const sensor = parts.find((p) => p.part === 'sensor')!;
+        const on = Object.entries(sensor.state).some(([, value]) => value === true);
+        const [spot, ...more] = spots();
+        expect([t, more]).toEqual([t, []]);
+        expect([t, Boolean(spot)]).toEqual([t, on]);
+        if (!spot) continue;
+        met += 1;
+        const box = items[0]!;
+        const inBox = spot
+          .clone()
+          .sub(new THREE.Vector3(...box.p))
+          .applyQuaternion(new THREE.Quaternion(...box.q).invert());
+        const out = Math.max(...inBox.toArray().map((v, i) => Math.abs(v) - box.size[i]! / 2));
+        expect(Math.abs(out)).toBeLessThan(0.003);
+      }
+      expect(met).toBeGreaterThan(3);
+    } finally {
+      core.dispose();
+      view.renderer.dispose();
+    }
+  });
+});
+
+describe('PL-20 the plates of the devices', () => {
+  // F10: the cable of a sensor hung in front of the plate with its name.
+  it('the name of a belt, a sensor or a button is not behind another piece of the same device in the first view of a scene nor from higher up', async () => {
+    const wrong: string[] = [];
+    for (const id of readdirSync(join(import.meta.dir, '../../../plant-scenes'))) {
+      const scene = sceneOf(id);
+      const core = await createPlantCore(scene);
+      const view = open(scene, false);
+      view.renderer.setSnapshot(core.snapshot());
+      drawFrame();
+      for (const up of [0, 15, 15]) {
+        view.renderer.orbit(0, -up);
+        drawFrame();
+        const eye = view.camera().getWorldPosition(new THREE.Vector3());
+        const ray = new THREE.Raycaster();
+        ray.layers.enableAll();
+        view.world().traverseVisible((text) => {
+          const { slot, shape } = text.userData as { slot?: string; shape?: { kind: string } };
+          const { part, id: device } = (text.parent?.userData ?? {}) as { part?: string; id?: string };
+          if (
+            !(text instanceof THREE.Mesh) ||
+            !slot?.startsWith('tag') ||
+            shape?.kind !== 'text' ||
+            !['belt', 'sensor', 'push-button'].includes(part ?? '')
+          )
+            return;
+          const box = new THREE.Box3().setFromBufferAttribute(text.geometry.getAttribute('position') as THREE.BufferAttribute);
+          const others = text.parent!.children.filter((o) => o !== text && o.visible);
+          let [seen, hidden] = [0, 0];
+          for (let i = 0; i < 24; i++)
+            for (let j = 0; j < 5; j++) {
+              const at = new THREE.Vector3(
+                box.min.x + ((i + 0.5) / 24) * (box.max.x - box.min.x),
+                box.min.y + ((j + 0.5) / 5) * (box.max.y - box.min.y),
+                box.max.z + 0.0005,
+              ).applyMatrix4(text.matrixWorld);
+              const out = new THREE.Vector3(0, 0, 1).transformDirection(text.matrixWorld);
+              const way = eye.clone().sub(at);
+              if (out.dot(way) <= 0) return; // it is read from the other side
+              ray.set(at, way.normalize());
+              if (ray.intersectObjects(others, false).length > 0) hidden += 1;
+              else seen += 1;
+            }
+          const share = hidden / (seen + hidden);
+          if (share > 0.05) wrong.push(`${id}, ${up} degrees up: ${device} ${slot} ${Math.round(share * 100)} %`);
+        });
+      }
+      core.dispose();
+      view.renderer.dispose();
+    }
+    expect(wrong).toEqual([]);
+  }, 60_000);
 });

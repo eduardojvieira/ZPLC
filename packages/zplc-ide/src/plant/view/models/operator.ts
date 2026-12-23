@@ -17,6 +17,7 @@ import {
   box,
   cable,
   FACING,
+  floorBox,
   MIN_STAND,
   piece,
   rod,
@@ -134,6 +135,8 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
   if (!alone || under - floor < 0.2) return pieces;
   const back = -0.041;
   const sign = tagSize(view.name, 0.3);
+  const signY = under - 0.065; // low enough to be read from higher up, under the box
+  const end: Vec3 = [0.03, floor + 0.009, back - 0.13];
   pieces.push(
     piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
     cable(
@@ -144,14 +147,16 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
         [0, floor + 0.12, back],
         [0, floor + 0.05, back - 0.008],
         [0.012, floor + 0.01, back - 0.06],
-        [0.03, floor + 0.008, back - 0.11],
+        [end[0], end[1], end[2] + 0.05],
+        end,
       ],
       0.007,
     ),
-    ...tagPlate('front', view.name, [0, under - 0.04, 0.03], FACING.front, 0.3),
-    ...tagPlate('back', view.name, [0, under - 0.04, back - 0.007], FACING.back, 0.3),
+    ...floorBox('conduit', end, floor),
+    ...tagPlate('front', view.name, [0, signY, 0.03], FACING.front, 0.3),
+    ...tagPlate('back', view.name, [0, signY, back - 0.007], FACING.back, 0.3),
     // One sign round the post, lettered on both faces: from no side is it the bare back of a plate.
-    piece('tag-body', box([sign.width + 0.012, sign.height - 0.004, 0.037 - back], 0.002), [0, under - 0.04, (0.023 + back) / 2], 'collar'),
+    piece('tag-body', box([sign.width + 0.012, sign.height - 0.004, 0.037 - back], 0.002), [0, signY, (0.023 + back) / 2], 'collar'),
   );
   return pieces;
 }

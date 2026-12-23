@@ -42,7 +42,20 @@ export function contextOf(view: PartView, parts: readonly PartView[], travel = 0
   return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}) };
 }
 export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
-  planOf(parts, (view) => partModel(view, placeOf(view, parts)), strokes);
+  planOf(
+    parts,
+    (view) => {
+      // The plate and the cable of a sensor may be on either side of it: what is laid out round it leaves both free.
+      const ways: ReadonlyArray<Vec3 | undefined> = view.part === 'sensor' ? EYES : [undefined];
+      const pieces = ways.map((eye) => partModel(view, { ...placeOf(view, parts), eye }));
+      return pieces[0] ? pieces.flatMap((all) => all ?? []) : null;
+    },
+    strokes,
+  );
+const EYES: readonly Vec3[] = [
+  [1, 0, -1],
+  [-1, 0, 1],
+];
 const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
   travel: 0,
   mount: sensorMount(view, parts),
