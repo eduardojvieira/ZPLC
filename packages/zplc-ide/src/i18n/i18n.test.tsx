@@ -221,7 +221,7 @@ describe('UX-029 the announcer says the result in the language of the setting', 
       .report(
         status === 'success'
           ? { kind: 'build', status, title: t('toolbarMsg.buildSucceeded'), details: 'output' }
-          : { kind: 'build', status, title: t('toolbarMsg.buildFailed'), detail: t('toolbarMsg.theCompilerCouldNot'), details: 'problems' },
+          : { kind: 'build', status, title: t('toolbarMsg.buildFailed'), detail: t('u2Tests.unavailable.unknown'), details: 'problems' },
       );
   // The notification store is shared by every test file of the run: leave it as it was found.
   afterEach(() => {
@@ -237,8 +237,6 @@ describe('UX-029 the announcer says the result in the language of the setting', 
     report('success');
     expect(announcementsSnapshot().polite.message).toBe('Compilación correcta');
     report('error');
-    expect(announcementsSnapshot().assertive.message).toBe(
-      'La compilación falló. El compilador no pudo terminar. El panel de problemas contiene lo que informó.',
-    );
+    expect(announcementsSnapshot().assertive.message).toBe(`La compilación falló. ${es['u2Tests.unavailable.unknown']}`);
   });
 });

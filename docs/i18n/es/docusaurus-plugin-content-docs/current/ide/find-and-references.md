@@ -9,7 +9,7 @@ tags: [ide, user-guide]
 
 # Búsqueda, todas las referencias y la ubicación de un documento
 
-ZPLC encuentra cosas en un proyecto de tres maneras: **Buscar** encuentra texto, **Buscar todas las referencias** lista dónde se usa un nombre o una dirección de E/S, e **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó. Las tres funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de observación.
+ZPLC encuentra cosas en un proyecto de tres maneras: **Buscar** encuentra texto, **Buscar todas las referencias** lista dónde se usa un nombre o una dirección de E/S, e **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó. La búsqueda abarca los archivos de los cinco lenguajes; las referencias abarcan además el mapeo de E/S, la tabla de observación y las pruebas.
 
 ## Buscar en el proyecto
 

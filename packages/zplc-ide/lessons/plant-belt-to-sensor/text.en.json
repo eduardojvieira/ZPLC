@@ -27,7 +27,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named belt-to-sensor and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by the far sensor, the belt stopped at the end, and no box dropped."
     },
     {
       "key": "observe",

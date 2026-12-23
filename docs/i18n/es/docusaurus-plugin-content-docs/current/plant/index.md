@@ -12,14 +12,14 @@ Una planta es un modelo de una máquina pequeña: cintas, cajas, sensores, pulsa
 ## Qué es la planta
 
 - **Un documento del área del editor, y una actividad de la barra de actividades.** **Mostrar la planta** abre el documento de la planta junto al programa, de modo que usted ve ambos a la vez, y la actividad **Planta** de la barra de actividades enumera su escena y sus señales. La interfaz la llama "Planta". Dónde está cada control: [La planta en el entorno de trabajo](./workspace.md).
-- **Un modelo con una sola verdad.** El núcleo de la planta es un modelo sin interfaz. La ejecución en vivo, la ejecución calificada y las pruebas de escenario usan ese mismo núcleo y el mismo mapa de señales. Nada se califica a partir de píxeles.
-- **Un modelo con reloj compartido.** La planta y el programa avanzan juntos. Consulte [El reloj de la planta](./clock.md).
+- **Un modelo con una sola verdad.** El núcleo de la planta es un modelo sin interfaz. La ejecución en vivo, la ejecución calificada y las pruebas de escenario de una [escena](./scenes.md) usan ese mismo núcleo y el mismo mapa de señales. Nada se califica a partir de píxeles.
+- **Un modelo con reloj compartido.** Una escena y el programa avanzan juntos, ciclo a ciclo. Consulte [El reloj de la planta](./clock.md). Las cuatro [plantas en vivo](./live-plants.md) de las lecciones son modelos más simples que intercambian señales con el programa cada 100 ms.
 - **Hecha de piezas.** Una escena lista piezas de un catálogo fijo. Consulte la [referencia de piezas](./parts.md), el [formato del archivo de escena](./scene-format.md) y las [escenas incluidas](./scenes.md).
 
 ## Qué no es la planta
 
 - **La vista 3D es solo una vista.** Dibuja lo que calculó el núcleo de la planta. No decide nada, y una lección se puede completar y calificar sin ella.
-- **No es un controlador.** La planta no tiene Ejecutar, Pausar, Paso ni Reiniciar propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos.
+- **No es un controlador.** La planta no tiene Ejecutar, Pausar ni Avanzar un ciclo propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos. **Reiniciar planta**, en el documento de la planta, devuelve solo la planta a su estado inicial.
 - **No es evidencia de hardware.** La planta es un modelo. Un resultado en la planta no dice cómo se comporta una máquina, una placa o un enlace reales.
 
 ## La vista 3D y su cámara
@@ -33,7 +33,7 @@ La vista se abre con toda la escena en el panel, con cualquier tamaño de panel.
 - **Colores.** Un elemento que la lección llama rojo es rojo y uno que llama azul es azul, en los modos claro y oscuro. Un elemento sin color es de cartón. Una base y una tapa tienen colores propios, y cada pieza conserva su propio color. El alto contraste dibuja colores planos con contornos.
 - **Calidad.** **Baja** dibuja colores lisos, sin texturas, sin luz de entorno y sin sombras, para un equipo que lo necesite. **Media** y **Alta** dibujan materiales con texturas (mapas de color base, normales, rugosidad y metalicidad), luz de un entorno que genera la aplicación, sombras suaves y una curva de tonos fílmica; Alta sube el detalle de sombras y texturas. Todas las texturas vienen dentro de la aplicación: no se descarga nada. **Automática** (Preferencias, **Calidad de la planta 3D**) mide con qué rapidez su equipo dibuja cada escena la primera vez que la abre, elige el nivel más alto que dibuja con fluidez y conserva el resultado; si después la vista queda lenta durante unos segundos, baja un nivel hasta que cierre la aplicación. Un equipo sin procesador gráfico dibuja en **Baja**. Un nivel que elija usted no cambia nunca. Para medir una escena de nuevo, ábrala en la vista 3D, elija otro nivel y luego **Automática**.
 
-Todas las piezas del catálogo están modeladas en la vista 3D: piezas (caja, pieza, tarima, cajón, tapa y base), fuentes (emisor y retirador de piezas), transportadores (cinta transportadora, transportador de rodillos y curvo, transferencia de cadenas, mesa giratoria y elevador), piezas de flujo (empujador, brazo desviador, tope retráctil, alineador y rampa de deslizamiento), sensores (óptico difuso y retrorreflectivo, inductivo, capacitivo, de color, cortina de luz, báscula, sensor de visión y final de carrera), piezas de panel (pulsador, piloto luminoso, selector, paro de emergencia, potenciómetro, torre de luces e indicador numérico), el tanque de proceso, manipuladores (manipulador de dos ejes y pórtico de tres ejes) y estaciones (paletizador de capas, transelevador y centro de mecanizado). Consulte la [referencia de piezas](./parts.md) para los ajustes y señales de cada pieza. En **Media** y **Alta** el piso es un piso satinado que termina en un horizonte.
+Todas las piezas del catálogo están modeladas en la vista 3D. La [referencia de piezas](./parts.md) las enumera por familia, con los ajustes y las señales de cada una.
 
 ## Qué está medido
 
@@ -50,6 +50,6 @@ La tasa de cuadros, la latencia del enlace y las placas compatibles son afirmaci
 - [Referencia de piezas de la planta](./parts.md): cada pieza, sus ajustes y sus señales.
 - [Señales numéricas](./numeric-signals.md): cómo viaja un valor INT o REAL entre una pieza y el programa.
 - [Manipuladores y agarre](./manipulators.md): los ejes, las reglas de agarre y el paletizador por capas.
-- [Clasificar y desviar](./sorting.md): propiedades de la pieza, los sensores de clasificación, las piezas desviadoras y cómo califica un retirador.
+- [Clasificar y desviar](./sorting.md): propiedades del elemento, los sensores de clasificación, las piezas desviadoras y cómo califica un retirador.
 - [Estaciones](./stations.md): el cajón, el elevador, el transelevador con su estante, el centro de mecanizado y las piezas de completado.
 - [E/S de planta](./io-mode.md): alimentar una placa desde la planta, quién puede iniciarla y qué evidencia existe.

@@ -35,4 +35,4 @@ Consulte aquí un dato: un nombre, un campo, un código, un pin. La mayoría de 
 
 ## Páginas generadas y páginas escritas a mano
 
-Una página generada lleva una marca `GENERATED` que nombra su generador, y nunca se edita a mano: cambie la fuente y ejecute `bun run docs:generate`. Las páginas escritas a mano de esta sección son este índice, la [fuente de verdad](./source-of-truth.md), el índice de los [kits del estudiante](./learner-kits/index.md) y los niveles de [compatibilidad de hardware](./capabilities-evidence.md).
+Una página generada lleva una marca `GENERATED` que nombra su generador, y nunca se edita a mano: cambie la fuente y ejecute `bun run docs:generate`. Las páginas escritas a mano de esta sección son este índice, la [fuente de verdad](./source-of-truth.md), la [configuración del espacio de trabajo de Zephyr](./zephyr-workspace-setup.md), las [licencias](./licences.md), el índice de los [kits del estudiante](./learner-kits/index.md) y los niveles de [compatibilidad de hardware](./capabilities-evidence.md).

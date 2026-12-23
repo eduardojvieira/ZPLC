@@ -4,8 +4,8 @@
   "summary": "Detecte una barrera que se atasca en encendido mientras la línea clasifica y detenga la línea antes de que desvíe una caja.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra el comportamiento del sensor en hardware real.",
   "objectives": [
-    "Diagnosticar un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor.",
-    "Elegir una reacción que se ajuste a la máquina: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven."
+    "Diagnostique un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor.",
+    "Elija una reacción que se ajuste a la máquina: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama fault-actions y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una caja en el contenedor de las medianas y una en el de las altas, ninguna en el equivocado ni caída, tampoco después de que el sensor se quede pegado, y al final la cinta de entrada detenida, Busy apagada y el tope retráctil reteniendo."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare Stuck : TON y Fault : BOOL en VAR. Antes de la llamada a Stand, escriba Stuck(IN := High, PT := T#3000ms) y IF Stuck.Q THEN Fault := TRUE; END_IF; y no borre nunca Fault, porque una caja interrumpe BeamHigh durante 0,8 s y una barrera que sigue encendida 3 s está atascada. Detenga lo que trae cajas nuevas: RunIn := Active AND NOT Fault, RunChain := Active AND NOT Fault AND (State = 1 OR State = 2), Stand(IN := AtBlade AND State = 1 AND NOT Fault, PT := T#1000ms) para no encaminar ninguna caja con una lectura en la que no confía, y Busy := Active AND Handled < 9 AND NOT Fault. Deje RunStraight, RunRight y RunLeft como están, para que llegue una caja que ya va de camino."
+      "text": "Una caja normal corta BeamHigh durante menos de un segundo, así que mídalo: un TON de tres segundos sobre High distingue un sensor pegado de una caja alta. Retenga la falla y no la borre. Luego repase las salidas una por una: ¿cuáles traen una caja nueva o la encaminan, y deben detenerse con la falla? ¿Y qué cintas tienen que seguir, para que llegue una caja que ya está en camino?"
     }
   ],
   "faultCases": [

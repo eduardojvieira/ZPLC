@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:250}} ms.",
-      "checkpoint": "The scenario is named Oven and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamps of the two zones for each request: zero, inside the range, below it and above it."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Write a function above the PROGRAM line: FUNCTION KeepInRange : INT VAR_INPUT Wanted : INT; Lowest : INT; Highest : INT; END_VAR IF Wanted = 0 THEN KeepInRange := 0; ELSIF Wanted < Lowest THEN KeepInRange := Lowest; ELSIF Wanted > Highest THEN KeepInRange := Highest; ELSE KeepInRange := Wanted; END_IF; END_FUNCTION Then replace the lines SetBake := AskBake; and SetDry := AskDry; in the program with SetBake := KeepInRange(Wanted := AskBake, Lowest := 50, Highest := 250); and SetDry := KeepInRange(Wanted := AskDry, Lowest := 20, Highest := 120); The function gives back what its own name holds when it ends, so every branch assigns KeepInRange. The first branch passes a request of 0 on as 0, so that it is not raised to the lowest value; the next two branches bring a request below Lowest or above Highest back to the end of the range, and the last branch passes the request on."
+      "text": "Write one function with three inputs: the value asked for, and the lowest and the highest of the range. It gives back what its own name holds when it ends, so every branch has to assign that name. Count the cases before you write the IF: a request of 0, one below the range, one above it and one inside it. Which must be tested first, so that 0 stays 0? Then call it once for each zone."
     }
   ],
   "faultCases": ["At {{t:250}} ms BakeAtMax is OFF with the starting program, although 300 degrees is above the highest value of Bake."]

@@ -97,7 +97,7 @@ Nivel de evidencia: host. Los casos `cmp-058-ctu-*`, `cmp-058-ctd-*` y `cmp-058-
 
 ### Los operadores no son funciones
 
-`+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`, `XOR` y `NOT` son operadores: escriba `a MOD b` y `a AND b`. Las formas de llamada `MOD(a, b)` y `AND(a, b)`, y las formas de función `ADD(a, b)`, `SUB`, `MUL` y `DIV`, no se analizan, y la compilación nombra la función que rechaza. La división entera trunca hacia cero, y `MOD` tiene el signo de su operando izquierdo. Los anchos, el desbordamiento y el comportamiento en los límites están en los [tipos numéricos](../languages/st.md#tipos-numéricos) del texto estructurado.
+`+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`, `XOR` y `NOT` son operadores: escriba `a MOD b` y `a AND b`. Las formas de llamada `MOD(a, b)` y `AND(a, b)` no se pueden analizar, y las formas de función `ADD(a, b)`, `SUB`, `MUL` y `DIV` no existen: la compilación rechaza ambas y nombra la que encontró. La división entera trunca hacia cero, y `MOD` tiene el signo de su operando izquierdo. Los anchos, el desbordamiento y el comportamiento en los límites están en los [tipos numéricos](../languages/st.md#tipos-numéricos) del texto estructurado.
 
 ### Funciones REAL y su precisión
 
@@ -140,7 +140,7 @@ La tabla completa, con un ejemplo para cada tipo de origen, está en la [referen
 
 ### Enteros de 64 bits
 
-`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC`, `ROUND`, `SHL`, `SHR`, `ROL` y `ROR` aceptan los enteros de 64 bits y `LREAL`. Las demás funciones los rechazan con un mensaje.
+`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC` y `ROUND` aceptan los enteros de 64 bits y `LREAL`. `SHL`, `SHR`, `ROL` y `ROR` aceptan los enteros de 64 bits. Las funciones trigonométricas, exponenciales y logarítmicas aceptan ambos y calculan en precisión simple ([Funciones REAL y su precisión](#funciones-real-y-su-precisión)). `NORM_X`, `SCALE_X`, `AND_WORD` y sus parientes, y las funciones de cadena los rechazan con un mensaje.
 
 ## Funciones de sistema
 

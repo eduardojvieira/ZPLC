@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y lista cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:50}} ms. El escenario lee solo las dos lámparas, Fits y LineOk: la comprobación del panel del banco de pruebas, Panel, compara la línea con el texto de la alarma.",
-      "checkpoint": "El escenario se llama AlarmText y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos lámparas con cada alarma: Fits dice si el texto completo cabe en la línea, y LineOk si la línea contiene el texto correcto."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms, cerca de los {{t:350}} ms y cerca de los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga tres preguntas a su programa: ¿de dónde sale cada dígito del número?, ¿cuál es el texto de BOILER 0 cuando llega a la línea?, y ¿cuándo lee la línea la comprobación del panel?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:50}} ms, cerca de los {{t:350}} ms y cerca de los {{t:450}} ms. Para cada lámpara, ¿cómo está y cómo debería estar? Después haga tres preguntas: ¿de dónde sale cada dígito del número?, ¿cuál es el texto de BOILER 0 cuando llega a la línea?, y ¿cuándo lee la línea la comprobación del panel?"
     },
     {
       "level": 2,
-      "text": "Agregue Full : STRING; al bloque VAR que contiene Line, antes de END_VAR, y escriba estas instrucciones antes de END_PROGRAM: Bench(Case1 := Case1, Case2 := Case2, Case3 := Case3, Case4 := Case4, Case5 := Case5, Case6 := Case6, Standby := Standby); Full := CONCAT(CONCAT(Bench.Name, '-'), CONCAT(MID('0123456789', Bench.Number / 10 + 1, 1), MID('0123456789', Bench.Number MOD 10 + 1, 1))); Line := Full; Fits := LEN(Full) <= 8; Panel(Line := Line, Case1 := Case1, Case2 := Case2, Case3 := Case3, Case4 := Case4, Case5 := Case5, Case6 := Case6, Standby := Standby); LineOk := Panel.Ok; Ese es todo el cambio. La llamada a Bench va primero, porque da el nombre y el número. La llamada a Panel va después de Line, porque Panel lee Line cuando se la llama, y LineOk va después de esa llamada. Full no tiene tamaño, así que guarda 80 caracteres y conserva el texto completo. Bench.Number / 10 es el dígito de las decenas y Bench.Number MOD 10 es el dígito de las unidades. MID('0123456789', P, 1) es el carácter en la posición P de los diez dígitos, y las posiciones empiezan en 1, así que un dígito D está en la posición D + 1. Asignar Full a Line corta el texto a los 8 caracteres que guarda Line. LEN(Full) es la longitud del texto completo, y un texto de 8 caracteres cabe."
+      "text": "Trabaje en este orden: llame a Bench, arme el texto completo, cópielo en Line, llame a Panel, lea su salida. Line corta el texto a 8 caracteres, así que guarde el texto completo en otra variable, un STRING sin tamaño: solo esa dice a LEN si el texto cabe. Para el número, / 10 da las decenas y MOD 10 las unidades. MID toma un carácter de '0123456789'; ¿en qué posición está el 0?"
     }
   ],
   "faultCases": [

@@ -113,4 +113,4 @@ options:
 
 ## What you will do in the practice
 
-A cold store has three temperature probes that send tenths of a degree. The starting program divides the sum of the three readings by three in `INT`, and it takes no notice of a probe that has failed. You will make `Mean` the average of the probes that work, rounded to the nearest tenth, then press {{ui:learn.check}}. The scenario goes through six sets of readings in {{t:800}} ms, some with negative readings and some with a failed probe.
+A cold store has three temperature probes that send tenths of a degree. With the starting program the lamps are wrong for some of the readings. You will make `Mean` the average of the probes that work, rounded to the nearest tenth, then press {{ui:learn.check}}. The scenario goes through six sets of readings in {{t:800}} ms, some with negative readings and some with a failed probe.

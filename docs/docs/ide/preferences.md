@@ -17,15 +17,19 @@ Preferences belong to you, not to a project: they apply to every project and are
 
 | Preference                                 | Choices                                              | Default                                                                                                    |
 | ------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Theme                                      | Light, Dark, High contrast                           | System                                                                                                     |
+| Theme                                      | System, Light, Dark, High contrast                   | System                                                                                                     |
 | Editor font size                           | 10 to 32 px                                          | 14 px                                                                                                      |
 | Tab size                                   | 2, 3, 4 or 8 spaces                                  | 4; a file's own indentation does not override it                                                           |
 | Density                                    | Comfortable, Compact                                 | Comfortable; compact scales the spacing of the whole window                                                |
 | Language                                   | Automatic, English, Español                          | Automatic: it follows the language of the operating system (see [Interface language](#interface-language)) |
 | Autosave                                   | Off, or after 5, 15, 30 or 60 seconds without typing | Off                                                                                                        |
+| Before running and building                | Save the project first, Ask before saving            | Save the project first                                                                                     |
+| Quality of the 3D plant                    | Automatic, Low, Medium, High                         | Automatic                                                                                                  |
+| Show the minimap in the code editor        | On or off                                            | Off                                                                                                        |
+| Detailed output                            | On or off                                            | Off                                                                                                        |
 | Check for a newer release when ZPLC starts | On or off, and a **Check now** button                | Off                                                                                                        |
 
-Autosave writes the modified files with the same save as **Save all**, without a line in Output for each save. A file that cannot be written stays modified and is reported. Together with the recovery copies, a crash costs at most the typing of the last second.
+Autosave writes the modified files with the same save as **Save all**, without a line in Output for each save. A file that cannot be written stays modified and is reported. Together with the recovery copies, a crash costs at most the typing of the last few seconds.
 
 The update check asks the GitHub releases of this project for the latest published release and says whether it is newer than the running build. It sends nothing about you, downloads nothing and installs nothing; the answer is a version and a link. It never runs until you turn it on or press **Check now**.
 

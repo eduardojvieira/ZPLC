@@ -4,8 +4,8 @@
   "summary": "Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Contar elementos con un contador de valor preestablecido.",
-    "Usar un contador para dejar de cargar y otro para saber que el lote terminó."
+    "Cuente elementos con un contador de valor preestablecido.",
+    "Use un contador para dejar de cargar y otro para saber que el lote terminó."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama counted-queue y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, una caja retirada al final de la cinta, la lámpara encendida con la cinta detenida y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",

@@ -21,7 +21,7 @@ ZPLC keeps a copy of every modified file in its private user-data directory a se
 
 If ZPLC was killed or crashed, open the project again. A **Recover unsaved changes** dialog lists each file that had modified text, with the time the copy was kept. **Restore** puts the text back in the editor, still unsaved; **Discard** removes the copy. Closing the dialog decides nothing, and the copies are offered again next time. A copy that equals the file on disk, or whose file is gone, is removed without asking.
 
-Limits: a project keeps copies of at most 64 files and about 64 MB of text, and changes to the project settings (`zplc.json`) are not copied yet.
+Limits: a project keeps copies of at most 256 files and about 64 MB of text, and changes to the project settings (`zplc.json`) are not copied yet.
 
 Evidence level: host. `packages/zplc-ide/electron/recoveryStore.test.ts` covers the store, the messages and the timing, and journey 19 of `bun run test:journeys` kills the real application with SIGKILL, starts it again and restores the file.
 

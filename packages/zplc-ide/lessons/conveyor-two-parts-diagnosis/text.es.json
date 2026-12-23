@@ -36,7 +36,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama ConveyorTwoParts y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el desviador cuando le llega cada una de las dos piezas: en ON con la metálica, en OFF con la otra, y nunca en ON con la cinta detenida."
     },
     {
       "key": "observe",
@@ -58,7 +58,7 @@
     },
     {
       "level": 2,
-      "text": "Agregue VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR después de las declaraciones de las entradas y las salidas. Ponga Requested en TRUE cuando Start sea TRUE y bórrelo cuando Stop sea TRUE. Ponga MetalLatched en TRUE cuando PartAtClassifier y MetalDetected sean TRUE a la vez. Sustituya BeltCommand := Start; DiverterCommand := FALSE; por BeltCommand := Requested; y DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; y solo después de esas dos instrucciones borre MetalLatched cuando PartAtDiverter sea TRUE. Conserve FaultLamp := JamDetected;"
+      "text": "El programa necesita dos memorias. Requested guarda la petición de marcha: Start la activa y Stop la borra. MetalLatched guarda el metal: se activa en el clasificador, cuando la pieza que está ahí es metálica, y se lee en el desviador. Decida dónde borrarla: si el metal se olvida antes de que la salida del desviador lo haya usado, la pieza pasa sin desviarse."
     }
   ],
   "faultCases": [

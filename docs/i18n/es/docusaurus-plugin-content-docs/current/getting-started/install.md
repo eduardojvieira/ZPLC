@@ -63,15 +63,15 @@ una comprobación de esa ejecución no pasó.
 El canal de publicación da nombre a sus instaladores con una sola plantilla, en minúsculas y sin espacios (solo la extensión
 `AppImage` conserva sus mayúsculas): `zplc-<versión>-<sistema>-<arquitectura>[-<variante>].<extensión>`.
 
-| Su sistema                  | Archivo                                                                                                                |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Windows, Intel o AMD        | `zplc-<versión>-win-x64-setup-unsigned.exe`, o `zplc-<versión>-win-x64-portable-unsigned.exe` para usarlo sin instalar |
-| Windows en ARM              | `zplc-<versión>-win-arm64-setup-unsigned.exe`                                                                          |
-| macOS, Apple silicon        | `zplc-<versión>-mac-arm64.dmg`                                                                                         |
-| macOS, Intel                | `zplc-<versión>-mac-x64.dmg`                                                                                           |
-| Linux, Debian y Ubuntu      | `zplc-<versión>-linux-amd64.deb` (`arm64` en ARM)                                                                      |
-| Linux, familia Fedora       | `zplc-<versión>-linux-x86_64.rpm` (`aarch64` en ARM)                                                                   |
-| Linux, otras distribuciones | `zplc-<versión>-linux-x86_64.AppImage`                                                                                 |
+| Su sistema                  | Archivo                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Windows, Intel o AMD        | `zplc-<versión>-win-x64-setup-unsigned.exe`, o `zplc-<versión>-win-x64-portable-unsigned.exe` para usarlo sin instalar     |
+| Windows en ARM              | `zplc-<versión>-win-arm64-setup-unsigned.exe`, o `zplc-<versión>-win-arm64-portable-unsigned.exe` para usarlo sin instalar |
+| macOS, Apple silicon        | `zplc-<versión>-mac-arm64.dmg`                                                                                             |
+| macOS, Intel                | `zplc-<versión>-mac-x64.dmg`                                                                                               |
+| Linux, Debian y Ubuntu      | `zplc-<versión>-linux-amd64.deb` (`arm64` en ARM)                                                                          |
+| Linux, familia Fedora       | `zplc-<versión>-linux-x86_64.rpm` (`aarch64` en ARM)                                                                       |
+| Linux, otras distribuciones | `zplc-<versión>-linux-x86_64.AppImage` (`arm64` en ARM)                                                                    |
 
 La variante es `setup` o `portable` en los dos archivos de Windows, seguida de `unsigned` mientras no lleven firma. Cada
 formato de paquete escribe la arquitectura de Linux como lo hacen sus propias herramientas. El canal de publicación comprueba
@@ -85,11 +85,12 @@ Descargue `SHA256SUMS` de la misma versión, en la carpeta del archivo, y compar
 
 ```text
 Linux:    sha256sum --ignore-missing -c SHA256SUMS
-macOS:    shasum -a 256 -c SHA256SUMS
+macOS:    grep '<archivo>$' SHA256SUMS | shasum -a 256 -c -
 Windows:  Get-FileHash .\<archivo> -Algorithm SHA256
 ```
 
-En Windows, compare el hash impreso con la línea de su archivo en `SHA256SUMS`. No abra un archivo cuyo hash sea distinto.
+En Linux y macOS la línea de su archivo debe terminar en `OK` (o en `La suma coincide`, en un Linux en español). En Windows,
+compare el hash impreso con la línea de su archivo en `SHA256SUMS`. No abra un archivo cuyo hash sea distinto.
 
 Cada versión que produce el canal de publicación lleva además una atestación de procedencia de la compilación para cada
 archivo, que dice qué ejecución del flujo de trabajo del proyecto lo construyó. Con la CLI de GitHub:
@@ -114,9 +115,9 @@ inicio.
    firmados, SmartScreen vuelve a preguntar con cada versión nueva. Vea la
    [documentación de SmartScreen de Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 3. Si Windows bloquea el archivo y no ofrece **Run anyway**, Smart App Control está activado. Bloquea toda aplicación sin
-   firmar, y Microsoft no documenta ninguna excepción para una sola aplicación. Desactívelo en Seguridad de Windows, o
-   [ejecute ZPLC desde el código fuente](./index.md#ejecutar-zplc-desde-el-código-fuente). Vea la
-   [página de Smart App Control de Microsoft](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   firmar, y Microsoft no documenta ninguna excepción para una sola aplicación. Para ejecutar ZPLC en
+   esa computadora, desactívelo en Seguridad de Windows. Lea antes qué cambia eso, en la [página de Smart App Control de Microsoft](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
+   Ejecutar ZPLC desde el código fuente no lo evita: esos pasos son para Linux y macOS.
 
 ### macOS
 
@@ -273,17 +274,17 @@ enunciado de un límite, no una medición.
 
 ## Solución de problemas
 
-| Qué ve                                                                                         | Por qué                                                                                                                                                               | Qué hacer                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Windows protected your PC**                                                                  | SmartScreen: el archivo no está firmado.                                                                                                                              | **More info** y luego **Run anyway**, después de que la suma de verificación coincidió.                                                         |
-| Windows bloquea el archivo y no tiene **Run anyway**                                           | Smart App Control está activado.                                                                                                                                      | Desactívelo en Seguridad de Windows, o ejecute desde el código fuente.                                                                          |
-| macOS indica que no pudo verificar la aplicación                                               | La aplicación no tiene identidad de desarrollador y no está notarizada.                                                                                               | **Open Anyway** en **Privacy & Security**.                                                                                                      |
-| macOS indica que la aplicación está dañada                                                     | La marca de cuarentena de la descarga, en una aplicación que no está notarizada.                                                                                      | Compruebe la suma de verificación y luego quite la marca con `xattr`.                                                                           |
-| La suma de verificación no coincide                                                            | La descarga está incompleta o no es el archivo publicado.                                                                                                             | Descárguelo de nuevo. Si sigue siendo distinto, no lo abra.                                                                                     |
-| `gh attestation verify` falla                                                                  | El archivo no lo construyó el flujo de trabajo del proyecto, o pertenece a una versión hecha a mano.                                                                  | Compruebe la suma de verificación y descargue desde la página de versiones de este repositorio.                                                 |
-| El AppImage no arranca                                                                         | El sistema no tiene el programa `fusermount3` ni `fusermount` o, en Ubuntu 24.04 y posteriores, AppArmor restringe el sandbox de Chromium. Ninguno se probó con ZPLC. | Use el `.rpm` o el `.deb` donde su sistema lo admita, o ejecute ZPLC desde el código fuente.                                                    |
-| El puerto de una placa es rechazado                                                            | Su usuario no está en el grupo serie.                                                                                                                                 | Vea [Linux: acceso al puerto serie](#linux-acceso-al-puerto-serie).                                                                             |
-| La aplicación ZPLC no puede conectarse al simulador, en una compilación desde el código fuente | El runtime nativo es un programa aparte.                                                                                                                              | Compílelo primero y apunte la aplicación a él, como en [Ejecutar ZPLC desde el código fuente](./index.md#ejecutar-zplc-desde-el-código-fuente). |
+| Qué ve                                                                                                                      | Por qué                                                                                                                                                               | Qué hacer                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Windows protected your PC**                                                                                               | SmartScreen: el archivo no está firmado.                                                                                                                              | **More info** y luego **Run anyway**, después de que la suma de verificación coincidió.                                                                |
+| Windows bloquea el archivo y no tiene **Run anyway**                                                                        | Smart App Control está activado.                                                                                                                                      | Desactívelo en Seguridad de Windows: [Primer inicio](#windows).                                                                                        |
+| macOS indica que no pudo verificar la aplicación                                                                            | La aplicación no tiene identidad de desarrollador y no está notarizada.                                                                                               | **Open Anyway** en **Privacy & Security**.                                                                                                             |
+| macOS indica que la aplicación está dañada                                                                                  | La marca de cuarentena de la descarga, en una aplicación que no está notarizada.                                                                                      | Compruebe la suma de verificación y luego quite la marca con `xattr`.                                                                                  |
+| La suma de verificación no coincide                                                                                         | La descarga está incompleta o no es el archivo publicado.                                                                                                             | Descárguelo de nuevo. Si sigue siendo distinto, no lo abra.                                                                                            |
+| `gh attestation verify` falla                                                                                               | El archivo no lo construyó el flujo de trabajo del proyecto, o pertenece a una versión hecha a mano.                                                                  | Compruebe la suma de verificación y descargue desde la página de versiones de este repositorio.                                                        |
+| El AppImage no arranca                                                                                                      | El sistema no tiene el programa `fusermount3` ni `fusermount` o, en Ubuntu 24.04 y posteriores, AppArmor restringe el sandbox de Chromium. Ninguno se probó con ZPLC. | Use el `.rpm` o el `.deb` donde su sistema lo admita, o ejecute ZPLC desde el código fuente.                                                           |
+| El puerto de una placa es rechazado                                                                                         | Su usuario no está en el grupo serie.                                                                                                                                 | Vea [Linux: acceso al puerto serie](#linux-acceso-al-puerto-serie).                                                                                    |
+| La simulación no arranca, o el selector de destino dice **Simulación, limitada**, en una compilación desde el código fuente | El runtime nativo es un programa aparte.                                                                                                                              | Compílelo con `bun run build:runtime` e inicie ZPLC de nuevo: [Ejecutar ZPLC desde el código fuente](./index.md#ejecutar-zplc-desde-el-código-fuente). |
 
 Si su problema no está aquí, abra una incidencia con la plantilla de informe de errores del
 [repositorio](https://github.com/eduardojvieira/ZPLC/issues). No incluya credenciales ni identificadores de dispositivos.

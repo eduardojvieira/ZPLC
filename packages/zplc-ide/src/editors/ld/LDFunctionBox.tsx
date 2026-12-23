@@ -14,8 +14,8 @@
 import { ldFunctionLabel, ldFunctionPins, ldFunctionSpec } from '../../models/ldSupport';
 import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
-import { SIGNAL_PAINT } from '../../theme/signalTone';
 import { CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
+import { wireOf } from './powerFlow';
 import { BOX_TEXT_GAP, BOX_TEXT_ROOM, charactersIn, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
 
 const BOX_WIDTH = 76;
@@ -23,7 +23,6 @@ const BOX_HEIGHT = 56;
 const BOX_X = (CELL_WIDTH - BOX_WIDTH) / 2;
 const BOX_Y = (CELL_HEIGHT - BOX_HEIGHT) / 2;
 const STROKE_WIDTH = 2;
-const ENERGIZED_STROKE_WIDTH = 3;
 /** Three rows of 11 px text 12 px apart under the name. */
 const ROWS = 3;
 const ROW = 12;
@@ -55,11 +54,6 @@ export interface LDFunctionBoxProps {
 const valueText = (value: Reading): string =>
   value === undefined ? '?' : typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value);
 
-const wireOf = (energized: boolean | undefined) => ({
-  color: energized ? SIGNAL_PAINT.true.border : COLORS.wire,
-  width: energized ? ENERGIZED_STROKE_WIDTH : STROKE_WIDTH,
-});
-
 export default function LDFunctionBox({
   element,
   x,
@@ -78,8 +72,6 @@ export default function LDFunctionBox({
   const pins = spec ? ldFunctionPins(spec, operands.length) : [];
   const pin = (index: number) => pins[index] ?? `IN${index + 1}`;
   const stroke = selected ? COLORS.selected : COLORS.fb;
-  const left = wireOf(energized);
-  const right = wireOf(energizedOut);
   const label = ldFunctionLabel(element);
   const selectable = Boolean(onClick);
   const count = operands.length;
@@ -116,8 +108,8 @@ export default function LDFunctionBox({
         fill={selected ? 'color-mix(in srgb, var(--color-accent-blue) 15%, transparent)' : 'transparent'}
         style={{ pointerEvents: 'none' }}
       />
-      <line x1={0} y1={WIRE_Y} x2={BOX_X} y2={WIRE_Y} stroke={left.color} strokeWidth={left.width} data-wire="en" />
-      <line x1={BOX_X + BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={right.color} strokeWidth={right.width} data-wire="eno" />
+      <line x1={0} y1={WIRE_Y} x2={BOX_X} y2={WIRE_Y} {...wireOf(energized)} data-wire="en" />
+      <line x1={BOX_X + BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energizedOut)} data-wire="eno" />
       <rect
         x={BOX_X}
         y={BOX_Y}

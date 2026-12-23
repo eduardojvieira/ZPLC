@@ -59,7 +59,7 @@ flowchart LR
 | Runtime de software (WebAssembly)  | El mismo código de sesión y el mismo núcleo del planificador, compilados con el puerto WebAssembly | Host, degradada: sin bloques de red, sin puerto serie, sin pines. Véase [el runtime de software](../runtime/browser-runtime.md) |
 | Firmware Zephyr                    | El núcleo y el puerto Zephyr, una imagen por placa                                                 | Destino emulado o `cross-build` por ahora; véase [compatibilidad de hardware](../reference/capabilities-evidence.md)            |
 
-Los tres cargan los mismos artefactos `.zplc` y responden las mismas solicitudes de sesión, de modo que un escenario que pasa en simulación ejercita la lógica que usted cargará. No ejercita los tiempos ni el comportamiento eléctrico de una placa.
+Los tres cargan los mismos artefactos `.zplc` con el mismo cargador, de modo que un escenario que pasa en simulación ejercita la lógica que usted cargará. Los dos de su computadora responden el [protocolo de sesión](../reference/runtime-protocol.md); una placa responde por su [consola y su enlace de dispositivo](../operations/shell.md). No ejercita los tiempos ni el comportamiento eléctrico de una placa.
 
 ## Reglas que respeta el diseño
 

@@ -27,8 +27,8 @@ Divida una línea en un bloque de función por máquina y envíe piezas alternas
 
 ## Objetivos
 
-- Mover el control de una máquina a un bloque de función y usar una instancia para cada máquina.
-- Dar a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
+- Mueva el control de una máquina a un bloque de función y use una instancia para cada máquina.
+- Dé a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
 
 ## Etapas
 

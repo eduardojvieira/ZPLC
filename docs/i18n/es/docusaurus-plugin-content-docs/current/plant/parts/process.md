@@ -22,26 +22,26 @@ Un tanque que se llena por una válvula de entrada y se vacía por gravedad por 
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `variant` | enum | `digital`, `numeric` | `numeric` |   |
-| `widthM` | number | 0.2 a 2 | `0.4` | m |
-| `depthM` | number | 0.2 a 2 | `0.25` | m |
-| `heightM` | number | 0.3 a 2 | `1` | m |
-| `initialFraction` | number | 0 a 1 | `0` |   |
-| `inletMaxLps` | number | 1 a 50 | `20` | L/s |
-| `outletCoef` | number | 1 a 50 | `12` | L/s per square root of m |
-| `valveTauS` | number | 0 a 5 | `0.5` | s |
-| `highFraction` | number | 0.5 a 1 | `0.8` |   |
-| `lowFraction` | number | 0 a 0.5 | `0.2` |   |
-| `bandLow` | number | 0 a 1 | `0` |   |
-| `bandHigh` | number | 0 a 1 | `1` |   |
-| `leakLps` | number | 0 a 10 | `1` | L/s |
+| `variant` | lista | `digital`, `numeric` | `numeric` |   |
+| `widthM` | número | 0.2 a 2 | `0.4` | m |
+| `depthM` | número | 0.2 a 2 | `0.25` | m |
+| `heightM` | número | 0.3 a 2 | `1` | m |
+| `initialFraction` | número | 0 a 1 | `0` |   |
+| `inletMaxLps` | número | 1 a 50 | `20` | L/s |
+| `outletCoef` | número | 1 a 50 | `12` | L/s per square root of m |
+| `valveTauS` | número | 0 a 5 | `0.5` | s |
+| `highFraction` | número | 0.5 a 1 | `0.8` |   |
+| `lowFraction` | número | 0 a 0.5 | `0.2` |   |
+| `bandLow` | número | 0 a 1 | `0` |   |
+| `bandHigh` | número | 0 a 1 | `1` |   |
+| `leakLps` | número | 0 a 10 | `1` | L/s |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `fill` | command | REAL | % | 0 a 100 |
-| `drain` | command | REAL | % | 0 a 100 |
+| `fill` | orden | REAL | % | 0 a 100 |
+| `drain` | orden | REAL | % | 0 a 100 |
 | `level` | sensor | REAL | m | 0 a 1 |
 | `flowIn` | sensor | REAL | L/s | 0 a 20 |
 | `flowOut` | sensor | REAL | L/s | 0 a 12 |

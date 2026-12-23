@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, onTestFinished } from 'bun:test';
 
 import { translate } from '../../src/i18n/translate';
 import * as capture from './capture';
@@ -11,8 +11,13 @@ const route = (surface: string, state: string) => EDITOR_ROUTES.find((entry) => 
 /** The states a capture in Spanish or at 1024x768 did not reach (UXV route fix S2), each fixed in its route, not in the product. */
 describe('a state is reached in every condition, Spanish and 1024x768 included (UXV route fix S2)', () => {
   it('runs a route script that takes longer than one CDP call: started in the page, its answer read until it comes', async () => {
-    const scope = globalThis as unknown as Record<string, unknown>;
-    scope.window = globalThis;
+    // the page's window, only for this test: a later file would take it for a browser without localStorage
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    onTestFinished(() => {
+      if (original) Object.defineProperty(globalThis, 'window', original);
+      else delete (globalThis as { window?: unknown }).window;
+    });
+    Object.defineProperty(globalThis, 'window', { value: globalThis, configurable: true, writable: true });
     // one call of the protocol gives up after 40 ms, as Runtime.evaluate gives up after 30 s; the script takes 150 ms
     const evaluate = (expression: string) =>
       Promise.race([

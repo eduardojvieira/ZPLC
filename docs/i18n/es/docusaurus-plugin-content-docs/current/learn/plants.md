@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/plants. Do not edit. >>> */}
 
-Una planta es una máquina simulada que una lección conecta a su programa: la lección asigna las señales de la planta a las entradas y salidas de su proyecto inicial. [Plantas en vivo](../plant/live-plants.md) explica cómo corre una planta con su programa. Esta lista se genera de los paquetes de lecciones.
+Esta página dice qué lección usa cada máquina simulada. Una planta es una de cuatro máquinas que una lección conecta a su programa: la lección asigna las señales de la planta a las entradas y salidas de su proyecto inicial. [Plantas en vivo](../plant/live-plants.md) explica esas cuatro: cómo corren con su programa, qué muestran y las fallas que usted puede provocar.
 
 | Planta | La usan |
 | --- | --- |

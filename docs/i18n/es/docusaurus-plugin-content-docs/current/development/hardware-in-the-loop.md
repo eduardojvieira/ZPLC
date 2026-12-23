@@ -64,7 +64,7 @@ Cada registro declara además su nivel de evidencia:
 | 2      | No se pudo usar ningún dispositivo: no se eligió puerto, el puerto no abrió o un programa no compiló. |
 | 77     | Omitido: la imagen de firmware no tiene traza HIL. No es un resultado correcto.                       |
 
-Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) figuran con su motivo en `tools/hil/non-gating.json`.
+Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) figuran con su motivo en `tools/hil/non-gating.json`, y también `plant_io_bench.py`, cuyo registro juzga otro script.
 
 ## La cadena
 

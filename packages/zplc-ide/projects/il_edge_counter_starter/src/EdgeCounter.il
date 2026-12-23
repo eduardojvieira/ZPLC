@@ -10,7 +10,8 @@ VAR
     Count : CTU;
 END_VAR
 
-(* Exercise: call the CTU with PV 3: CountReached turns ON on the third rising edge of PulseInput and Reset clears the count. *)
+(* Exercise: call the CTU with PV 3: CountReached turns ON on the third rising
+   edge of PulseInput and Reset clears the count. *)
         LD    FALSE
         ST    CountReached
 END_PROGRAM

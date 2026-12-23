@@ -17,7 +17,7 @@ tags: [how-to, cli, ci]
 
 ## Obtenerlo
 
-- **Desde una versión publicada:** las versiones posteriores a 2.0.0-rc.3 incluyen `zplc-cli-<versión>-<sistema>-<arquitectura>` como ejecutable independiente para Linux, macOS y Windows en x64 y arm64. No necesita Node.js, Bun ni una copia del repositorio. No está firmado: verifíquelo como dice la [página de instalación](../getting-started/install.md#verificar-la-descarga).
+- **Desde una versión publicada:** todas las versiones desde la 2.0.0 incluyen `zplc-cli-<versión>-<sistema>-<arquitectura>` como ejecutable independiente para Linux, macOS y Windows en x64 y arm64. No necesita Node.js, Bun ni una copia del repositorio. No está firmado: verifíquelo como dice la [página de instalación](../getting-started/install.md#verificar-la-descarga).
 - **Desde una copia del repositorio:** ejecute `bun run setup` una vez. Después `bun run simulate <proyecto>` ejecuta las pruebas de un proyecto, y `bun packages/zplc-ide/src/cli/index.ts <comando>` ejecuta cualquier comando.
 
 `zplc-cli --version` imprime la versión y `zplc-cli --help` enumera todos los comandos.
@@ -32,13 +32,13 @@ zplc-cli validate packages/zplc-ide/projects/blinky_st
 zplc-cli check packages/zplc-ide/projects/blinky_st
 ```
 
-Cada uno imprime su nombre y `passed` (`inspect passed`, `validate passed`, `check passed`) y termina con 0.
+Cada uno imprime su nombre y `passed` (`inspect passed`, `validate passed`, `check passed`) y termina con 0. La respuesta misma, como el número de tareas de `inspect` o la lista de `symbols`, está en la línea de JSON que imprime `--json`.
 
-| Comando    | Qué hace                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `inspect`  | Lee el archivo del proyecto y enumera sus tareas y fuentes                                 |
-| `validate` | Comprueba el archivo del proyecto y sus fuentes, sin compilar                              |
-| `check`    | Compila y descarta el programa, de modo que solo quedan los diagnósticos de la compilación |
+| Comando    | Qué hace                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `inspect`  | Lee el archivo del proyecto: su nombre, versión y placa, cuántas tareas tiene, y cada fuente con su lenguaje |
+| `validate` | Comprueba el archivo del proyecto y sus fuentes, sin compilar                                                |
+| `check`    | Compila y descarta el programa, de modo que solo quedan los diagnósticos de la compilación                   |
 
 ## Compilar
 
@@ -58,9 +58,9 @@ zplc-cli test packages/zplc-ide/projects/blinky_st
 zplc-cli scenario-run packages/zplc-ide/projects/blinky_st BlinkyST
 ```
 
-`test` ejecuta todos los escenarios del proyecto en el runtime nativo, sin interfaz y con un reloj virtual. Imprime `test passed` o la aserción fallida. `scenario-run` ejecuta un escenario por su `id`. Agregue `--output <trace.json>` para escribir la traza de la ejecución.
+`test` ejecuta todos los escenarios del proyecto en el runtime nativo, sin interfaz y con un reloj virtual. Imprime `test passed`, o `Test execution failed [SCENARIO_ASSERTION_FAILED]` cuando una expectativa no se cumple; `--json` nombra cada una, con el valor esperado y el observado. `scenario-run` ejecuta un escenario por su `id`. Agregue `--output <trace.json>` para escribir la traza de la ejecución.
 
-El runtime debe estar compilado (`bun run build:runtime`) o indicado en `ZPLC_NATIVE_SIM_BIN`. [Pruebas de escenario](./scenario-tests.md) muestra cómo escribir un escenario.
+Estos dos necesitan el runtime nativo. En una copia del repositorio lo compila `bun run build:runtime`. Con el ejecutable de una versión publicada, defina `ZPLC_NATIVE_SIM_BIN` con la ruta completa de un `zplc_runtime`, como el que está en `native-runtime`, dentro de la carpeta `resources` de un ZPLC instalado (`Contents/Resources` en macOS). [Pruebas de escenario](./scenario-tests.md) muestra cómo escribir un escenario.
 
 ## Otros comandos
 

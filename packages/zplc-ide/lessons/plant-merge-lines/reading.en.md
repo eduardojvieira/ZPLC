@@ -48,7 +48,7 @@ When two lines ask for the same resource at the same time, driving each actuator
 - **A clear priority rule.** When no grant is active and the shared zone is free, an `IF ... ELSIF` decides who goes first. Because `IF` is checked before `ELSIF`, the first branch wins whenever both requests are TRUE in the same scan.
 - **An interlock at the outputs.** The outputs are written so that the two opposing actions can never be enabled together. Even if a bug tried to set both grants, the output expression refuses to open both sides at once.
 
-Finally, a grant must end only after the granted item has finished using the shared zone — never the instant the waiting sensor clears, because the item is still crossing the junction then.
+Finally, a grant must end only after the granted item has finished using the shared zone — never the instant the waiting sensor clears, because the item is still crossing the junction then. `F_TRIG`, which you met in the lesson Load and unload three boxes, gives one scan of TRUE when a signal ends, so it tells you when something has left.
 
 ## Worked example
 

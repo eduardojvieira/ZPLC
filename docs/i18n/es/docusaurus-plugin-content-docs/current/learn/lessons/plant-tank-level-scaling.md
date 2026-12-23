@@ -27,8 +27,8 @@ Escale el nivel bruto de un tanque, un número entero de 0 a 27648, a metros, y 
 
 ## Objetivos
 
-- Escalar un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.
-- Leer el mapa de la planta para hallar el rango bruto de cada señal, y ver qué hace una escala errónea en el proceso.
+- Escale un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.
+- Lea el mapa de la planta para hallar el rango bruto de cada señal, y vea qué hace una escala errónea en el proceso.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora,
 
 ## En una placa
 
-El nivel analógico de esta lección proviene del tanque simulado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el intercambio analógico del modo de E/S de planta se haya medido en una placa del estudiante. Complétela en Simulación, donde el tanque, su sensor de nivel y los potenciómetros forman parte del escenario.
+El nivel analógico de esta lección proviene del tanque simulado, y una placa del estudiante no tiene tanque ni sensor de nivel que lo entregue. Complétela en Simulación, donde el tanque, su sensor de nivel y los potenciómetros forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-level-scaling <<< */}
 

@@ -1,5 +1,5 @@
-// The IDE suite in shards. `bun test` runs the files of packages/zplc-ide one after the other, and the whole suite took
-// 3 h 37 min pinned to 4 cores (tools/ci/ide-test-times.json), so ci.yml and nightly-quality.yml run it as SHARDS jobs:
+// The IDE suite in shards. `bun test` runs the files of packages/zplc-ide one after the other, and the whole suite takes
+// about an hour on the hosted Linux runners (tools/ci/ide-test-times.json), so ci.yml and nightly-quality.yml run it as SHARDS jobs:
 //
 //   bun tools/ci/test-shards.ts                       the plan: the units of every shard and their measured minutes
 //   bun tools/ci/test-shards.ts env <shard>           NAME=VALUE lines for $GITHUB_ENV: ZPLC_IDE_SHARD_FILES, the
@@ -16,9 +16,9 @@
 // measured time (LPT), and two parts of one file never share a shard. A file the table does not list counts
 // UNMEASURED_SECONDS, so a new test file always lands in a shard; every unit also counts LOAD_SECONDS.
 // tools/ci/test-shards.test.ts proves that the shards hold every file and every case once.
-// ponytail: a part counts the time of its file over the number of parts (the three parts of scenarioParity.test.ts
-// measured 25.6, 21.0 and 18.6 min; the testcases of the two parts of lessonCi.test.ts sum to 23.1 and 21.6 min in the
-// report of the table); time the parts if a shard outgrows its job.
+// ponytail: a part counts the time of its file over the number of parts (in the table, 19.9 min over
+// the three parts of scenarioParity.test.ts and 9.3 min over the two of lessonCi.test.ts), though the parts are not equal;
+// time the parts if a shard outgrows its job.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';

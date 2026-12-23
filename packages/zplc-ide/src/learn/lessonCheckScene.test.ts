@@ -3,18 +3,18 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { itNative } from '../cli/nativeRuntimeGuard';
-import { lessonCheck } from './lessonCheck';
+import { GRADE_LIMIT_MS, lessonCheck, type LessonCheckOptions } from './lessonCheck';
 import { LESSONS_DIRECTORY } from './lessonPackageFiles';
 
 // GDE-004, LRN-026: the Check the Guide calls grades a scene lesson on a plant fact (the path of tools/ci/scene-lessons.ts).
 const LESSON = 'plant-belt-to-sensor';
 const PROJECTS = join(LESSONS_DIRECTORY, '..', 'projects');
 
-async function grade(project: string) {
+async function grade(project: string, lesson = LESSON, options: LessonCheckOptions = {}) {
   const root = mkdtempSync(join(tmpdir(), 'zplc-g2-scene-'));
   try {
     cpSync(join(PROJECTS, project), root, { recursive: true });
-    return await lessonCheck(root, LESSON);
+    return await lessonCheck(root, lesson, options);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -33,6 +33,21 @@ describe('a scene lesson is graded by the lesson check (GDE-004)', () => {
       expect(starter.record.failedAssertions.some((failure) => Object.keys(failure.expected).some((key) => key.startsWith('fact:')))).toBe(
         true,
       );
+    },
+    120_000,
+  );
+
+  itNative(
+    'a check that takes longer than its limit says so, for a lesson with a scene and for one without, and a cancelled one says that',
+    async () => {
+      expect(GRADE_LIMIT_MS).toBe(60_000); // the budget of the grading of a lesson (CRS-006)
+      const codes = (result: Awaited<ReturnType<typeof grade>>) =>
+        result.ok ? 'graded' : result.evidence?.diagnostics.map(({ code }) => code);
+      for (const timeoutMs of [0, 60]) {
+        expect(codes(await grade('plant_belt_to_sensor', LESSON, { timeoutMs }))).toEqual(['TEST_TIMEOUT']);
+        expect(codes(await grade('first_blink', 'first-blink-simulation', { timeoutMs: 0 }))).toEqual(['TEST_TIMEOUT']);
+      }
+      expect(codes(await grade('plant_belt_to_sensor', LESSON, { signal: AbortSignal.abort() }))).toEqual(['TEST_CANCELLED']);
     },
     120_000,
   );

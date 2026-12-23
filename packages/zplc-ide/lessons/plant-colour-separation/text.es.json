@@ -4,8 +4,8 @@
   "summary": "Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a la cinta lateral y deje pasar las azules.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra el tiempo de respuesta del sensor ni la velocidad de la cinta.",
   "objectives": [
-    "Decidir una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
-    "Ejecutar un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
+    "Decida una ruta a partir del resultado de un sensor cuando la pieza está quieta.",
+    "Ejecute un empuje como una secuencia corta: extender hasta Extended, retraer hasta Retracted."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama colour-separation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil y la placa en reposo antes de la pulsación, el tope reteniendo con la línea en marcha, la placa en reposo al final, una pieza en cada contenedor, ninguna en el contenedor equivocado y la lámpara encendida."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Guarde el paso en un número de estado: 0 esperar una pieza quieta, 1 empujar, 2 retraer, 3 dejar pasar una azul. Un TON de T#300ms sobre Waiting da el tiempo de reposo. Memorice la ruta al salir del estado 0. Una pieza empujada queda atendida cuando Retracted es TRUE; una soltada, cuando ha salido del tope (por ejemplo un TON de T#1500ms sobre NOT Waiting; el tiempo es una elección, no un requisito). Hold := Active AND State <> 3."
+      "text": "Guarde el paso en un número de estado: esperar una pieza quieta, empujar, retroceder, dejar pasar una azul. Un TON de 0,3 s sobre Waiting le dice que la pieza está quieta; lea el color entonces, una vez, al salir del primer estado. Cada movimiento de la placa termina con su propio sensor. Con una pieza liberada, ¿cómo sabe que ya dejó el tope antes de que el tope vuelva a retener?"
     }
   ],
   "faultCases": [

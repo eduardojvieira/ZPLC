@@ -41,17 +41,17 @@ Leer una clase a partir de dos sensores de todo o nada en lugar de un solo núme
 | `EyeChain.detect` | sensor | BOOL | `HeightSortChain.AtBlade` |
 | `Chain1.raised` | sensor | BOOL | `HeightSortChain.Raised` |
 | `Chain1.lowered` | sensor | BOOL | `HeightSortChain.Lowered` |
-| `Infeed.run` | command | BOOL | `HeightSortChain.RunIn` |
-| `Chain1.run` | command | BOOL | `HeightSortChain.RunChain` |
-| `Chain1.lift` | command | BOOL | `HeightSortChain.Lift` |
-| `Chain1.moveRight` | command | BOOL | `HeightSortChain.MoveRight` |
-| `Chain1.moveLeft` | command | BOOL | `HeightSortChain.MoveLeft` |
-| `Straight.run` | command | BOOL | `HeightSortChain.RunStraight` |
-| `SideRight.run` | command | BOOL | `HeightSortChain.RunRight` |
-| `SideLeft.run` | command | BOOL | `HeightSortChain.RunLeft` |
-| `Stop1.extend` | command | BOOL | `HeightSortChain.Hold` |
-| `Beacon.amber` | command | BOOL | `HeightSortChain.Busy` |
-| `Beacon.green` | command | BOOL | `HeightSortChain.Done` |
+| `Infeed.run` | orden | BOOL | `HeightSortChain.RunIn` |
+| `Chain1.run` | orden | BOOL | `HeightSortChain.RunChain` |
+| `Chain1.lift` | orden | BOOL | `HeightSortChain.Lift` |
+| `Chain1.moveRight` | orden | BOOL | `HeightSortChain.MoveRight` |
+| `Chain1.moveLeft` | orden | BOOL | `HeightSortChain.MoveLeft` |
+| `Straight.run` | orden | BOOL | `HeightSortChain.RunStraight` |
+| `SideRight.run` | orden | BOOL | `HeightSortChain.RunRight` |
+| `SideLeft.run` | orden | BOOL | `HeightSortChain.RunLeft` |
+| `Stop1.extend` | orden | BOOL | `HeightSortChain.Hold` |
+| `Beacon.amber` | orden | BOOL | `HeightSortChain.Busy` |
+| `Beacon.green` | orden | BOOL | `HeightSortChain.Done` |
 
 ## El escenario
 

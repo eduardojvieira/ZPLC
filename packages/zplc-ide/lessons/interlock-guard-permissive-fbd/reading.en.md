@@ -67,6 +67,6 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram holds `Command` with an RS block called `Hold`: `Start` sets it and `Stop` resets it. An AND block gives `Running` when `Command` and the plant's `AtSpeed` are both TRUE. The diagram never reads `GuardClosed`. When the guard opens at {{t:50}} ms the motor keeps running, and it stops only with `Stop` at {{t:120}} ms.
+The starting diagram holds `Command` with an RS block called `Hold`: `Start` sets it and `Stop` resets it. An AND block gives `Running` when `Command` and the plant's `AtSpeed` are both TRUE. When the guard opens at {{t:50}} ms the motor keeps running, and it stops only with `Stop` at {{t:120}} ms.
 
 You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody is pressing `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF. Then press {{ui:learn.check}}.

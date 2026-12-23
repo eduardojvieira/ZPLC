@@ -95,7 +95,7 @@
   {"id":"CRS-014","workstream":"CRS","title":"Every lesson that introduces an idea MUST open with a reading page in English and Spanish that explains the idea in plain words and holds at…"},
   {"id":"CRS-015","workstream":"CRS","title":"In the full course an explanation MUST come before the practice that uses it: in courseOrder no lesson comes before the lesson that explains…"},
   {"id":"CRS-016","workstream":"CRS","title":"The reading page of a plant lesson MUST present the machine before the task: what each part of the scene is in a real plant, a labelled…"},
-  {"id":"CRS-017","workstream":"CRS","title":"The Edit stage MUST say what the program must do, never how, and the complete answer MUST appear only in the last hint."},
+  {"id":"CRS-017","workstream":"CRS","title":"The Edit stage MUST say what the program must do, never how, and only the last hint, which goes closest to the answer, MAY give it, in 80…"},
   {"id":"CRS-018","workstream":"CRS","title":"The exercises MUST grow: a one-line fix MAY open a module as a warm-up, the last practice of each module of a path MUST be a program the…"},
   {"id":"CRS-019","workstream":"CRS","title":"The Run stage of every lesson MUST lead to Check, and a lesson MUST name each Studio control it mentions through the placeholder…"},
   {"id":"CRS-020","workstream":"CRS","title":"What a pass proves MUST stay true but be said once per lesson, in plain words, in the lesson's scope and never in a checkpoint, and no…"},
