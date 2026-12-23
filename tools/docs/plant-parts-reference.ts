@@ -145,6 +145,54 @@ const IN_SHORT: Record<string, L10n> = {
     en: 'Tells that an item is at its lever, without stopping it.',
     es: 'Indica que hay un elemento en su palanca, sin detenerlo.',
   },
+  emitter: {
+    en: 'Emits one item on each rising edge of its signal, and also by itself when you set an interval.',
+    es: 'Emite un elemento en cada flanco ascendente de su señal, y también por sí solo cuando usted fija un intervalo.',
+  },
+  remover: {
+    en: 'Removes every item whose centre enters its volume and counts it as delivered.',
+    es: 'Retira cada elemento cuyo centro entra en su volumen y lo cuenta como entregado.',
+  },
+  pusher: {
+    en: 'A plate that pushes items sideways.',
+    es: 'Una placa que empuja los elementos hacia un lado.',
+  },
+  aligner: {
+    en: 'Two guides at the sides of a belt that close to square a box to the belt.',
+    es: 'Dos guías a los lados de una cinta que se cierran para alinear una caja con la cinta.',
+  },
+  chute: {
+    en: 'A fixed, tilted plate that items slide down.',
+    es: 'Una placa fija e inclinada por la que bajan los elementos.',
+  },
+  'sensor-diffuse': {
+    en: 'Detects any item that enters its beam.',
+    es: 'Detecta cualquier elemento que entre en su haz.',
+  },
+  'sensor-retro': {
+    en: 'A beam to a reflector; it detects an item that cuts the beam.',
+    es: 'Un haz hasta un reflector; detecta un elemento que corte el haz.',
+  },
+  'sensor-inductive': {
+    en: 'Detects only metal items; plastic items, boxes and pallets pass unseen.',
+    es: 'Detecta solo elementos metálicos; los de plástico, las cajas y las tarimas pasan sin ser vistos.',
+  },
+  'sensor-capacitive': {
+    en: 'Detects any item or pallet, metal or not.',
+    es: 'Detecta cualquier elemento o tarima, sea de metal o no.',
+  },
+  'sensor-colour': {
+    en: 'Detects any item in its beam, and tells whether it has the colour you chose, red or blue.',
+    es: 'Detecta cualquier elemento en su haz, e indica si tiene el color que usted eligió, rojo o azul.',
+  },
+  scale: {
+    en: 'Adds the masses of the items and pallets whose centre is inside its weighing volume.',
+    es: 'Suma las masas de los elementos y las tarimas cuyo centro está dentro de su volumen de pesaje.',
+  },
+  'vision-sensor': {
+    en: 'Reads the code of the item in view, not an image.',
+    es: 'Lee el código del elemento a la vista, no una imagen.',
+  },
 };
 
 const range = (f: ConfigField): string =>

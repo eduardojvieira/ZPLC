@@ -30,8 +30,8 @@ Every part of the plant catalogue, by family. Choose a part to read its settings
 
 | Part | Identifier | In short |
 | --- | --- | --- |
-| <Section id="item-emitter" to="/docs/plant/parts/sources#item-emitter">Item emitter</Section> | `emitter` | Emits one item on each rising edge of its signal, and by itself every intervalMs when that is above zero (random mode, seeded). |
-| <Section id="item-remover" to="/docs/plant/parts/sources#item-remover">Item remover</Section> | `remover` | A volume that removes every item whose centre enters it and counts them as delivered. |
+| <Section id="item-emitter" to="/docs/plant/parts/sources#item-emitter">Item emitter</Section> | `emitter` | Emits one item on each rising edge of its signal, and also by itself when you set an interval. |
+| <Section id="item-remover" to="/docs/plant/parts/sources#item-remover">Item remover</Section> | `remover` | Removes every item whose centre enters its volume and counts it as delivered. |
 
 ## Conveyors
 
@@ -51,21 +51,21 @@ Every part of the plant catalogue, by family. Choose a part to read its settings
 | <Section id="pusher" to="/docs/plant/parts/flow#pusher">Pusher</Section> | `pusher` | A plate that pushes items sideways. |
 | <Section id="diverter-arm" to="/docs/plant/parts/flow#diverter-arm">Diverter arm</Section> | `diverter-arm` | A hinged plate that turns the boxes of a belt to the right. |
 | <Section id="stop-blade" to="/docs/plant/parts/flow#stop-blade">Stop blade</Section> | `stop-blade` | Rises across a belt to hold the items that arrive. |
-| <Section id="aligner" to="/docs/plant/parts/flow#aligner">Aligner</Section> | `aligner` | Two guides at the sides of a belt, at the part position (the centre of the belt surface), lengthM long. |
-| <Section id="chute" to="/docs/plant/parts/flow#chute">Chute</Section> | `chute` | A fixed plate lengthM by widthM, tilted tiltDeg (5 to 35) so that items slide along +x, down from the in landing at the high end to the out landing at the low end. |
+| <Section id="aligner" to="/docs/plant/parts/flow#aligner">Aligner</Section> | `aligner` | Two guides at the sides of a belt that close to square a box to the belt. |
+| <Section id="chute" to="/docs/plant/parts/flow#chute">Chute</Section> | `chute` | A fixed, tilted plate that items slide down. |
 
 ## Sensors
 
 | Part | Identifier | In short |
 | --- | --- | --- |
 | <Section id="diffuse-optical-sensor" to="/docs/plant/parts/sensors#diffuse-optical-sensor">Diffuse optical sensor</Section> | `sensor-diffuse` | Detects any item that enters its beam. |
-| <Section id="retro-reflective-optical-sensor" to="/docs/plant/parts/sensors#retro-reflective-optical-sensor">Retro-reflective optical sensor</Section> | `sensor-retro` | A beam to a reflector rangeM away; detects an item that breaks the beam. |
-| <Section id="inductive-sensor" to="/docs/plant/parts/sensors#inductive-sensor">Inductive sensor</Section> | `sensor-inductive` | Detects metal items only; plastic items, boxes and pallets pass unseen. |
+| <Section id="retro-reflective-optical-sensor" to="/docs/plant/parts/sensors#retro-reflective-optical-sensor">Retro-reflective optical sensor</Section> | `sensor-retro` | A beam to a reflector; it detects an item that cuts the beam. |
+| <Section id="inductive-sensor" to="/docs/plant/parts/sensors#inductive-sensor">Inductive sensor</Section> | `sensor-inductive` | Detects only metal items; plastic items, boxes and pallets pass unseen. |
 | <Section id="capacitive-sensor" to="/docs/plant/parts/sensors#capacitive-sensor">Capacitive sensor</Section> | `sensor-capacitive` | Detects any item or pallet, metal or not. |
-| <Section id="colour-sensor" to="/docs/plant/parts/sensors#colour-sensor">Colour sensor</Section> | `sensor-colour` | Teach-in colour sensor: detect is TRUE for any item in its beam, match is TRUE when that item has the colour set in target (red or blue); an item without a colour never matches. |
+| <Section id="colour-sensor" to="/docs/plant/parts/sensors#colour-sensor">Colour sensor</Section> | `sensor-colour` | Detects any item in its beam, and tells whether it has the colour you chose, red or blue. |
 | <Section id="light-array" to="/docs/plant/parts/sensors#light-array">Light array</Section> | `light-array` | Measures the height of the items that cross its row of beams. |
-| <Section id="scale" to="/docs/plant/parts/sensors#scale">Scale</Section> | `scale` | A static scale: it adds the masses of the items and pallets whose centre is inside its weighing volume (lengthM along the part, widthM across, heightM up from the part). |
-| <Section id="vision-sensor" to="/docs/plant/parts/sensors#vision-sensor">Vision sensor</Section> | `vision-sensor` | Reads the identity of the item in view as a code, not an image. |
+| <Section id="scale" to="/docs/plant/parts/sensors#scale">Scale</Section> | `scale` | Adds the masses of the items and pallets whose centre is inside its weighing volume. |
+| <Section id="vision-sensor" to="/docs/plant/parts/sensors#vision-sensor">Vision sensor</Section> | `vision-sensor` | Reads the code of the item in view, not an image. |
 | <Section id="limit-switch" to="/docs/plant/parts/sensors#limit-switch">Limit switch</Section> | `limit-switch` | Tells that an item is at its lever, without stopping it. |
 
 ## Panel

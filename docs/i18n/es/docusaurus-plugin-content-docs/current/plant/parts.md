@@ -30,8 +30,8 @@ Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer su
 
 | Pieza | Identificador | En pocas palabras |
 | --- | --- | --- |
-| <Section id="emisor-de-piezas" to="/docs/plant/parts/sources#emisor-de-piezas">Emisor de piezas</Section> | `emitter` | Emite una pieza en cada flanco ascendente de su señal, y por sí solo cada intervalMs cuando es mayor que cero (modo aleatorio, con semilla). |
-| <Section id="retirador-de-piezas" to="/docs/plant/parts/sources#retirador-de-piezas">Retirador de piezas</Section> | `remover` | Un volumen que retira cada pieza cuyo centro entra en él y las cuenta como entregadas. |
+| <Section id="emisor-de-piezas" to="/docs/plant/parts/sources#emisor-de-piezas">Emisor de piezas</Section> | `emitter` | Emite un elemento en cada flanco ascendente de su señal, y también por sí solo cuando usted fija un intervalo. |
+| <Section id="retirador-de-piezas" to="/docs/plant/parts/sources#retirador-de-piezas">Retirador de piezas</Section> | `remover` | Retira cada elemento cuyo centro entra en su volumen y lo cuenta como entregado. |
 
 ## Transportadores
 
@@ -48,24 +48,24 @@ Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer su
 
 | Pieza | Identificador | En pocas palabras |
 | --- | --- | --- |
-| <Section id="empujador" to="/docs/plant/parts/flow#empujador">Empujador</Section> | `pusher` | Una placa que empuja piezas hacia un lado. |
+| <Section id="empujador" to="/docs/plant/parts/flow#empujador">Empujador</Section> | `pusher` | Una placa que empuja los elementos hacia un lado. |
 | <Section id="brazo-desviador" to="/docs/plant/parts/flow#brazo-desviador">Brazo desviador</Section> | `diverter-arm` | Una placa articulada que desvía hacia la derecha las cajas de una cinta. |
 | <Section id="tope-retráctil" to="/docs/plant/parts/flow#tope-retráctil">Tope retráctil</Section> | `stop-blade` | Sube a través de una cinta para retener los elementos que llegan. |
-| <Section id="alineador" to="/docs/plant/parts/flow#alineador">Alineador</Section> | `aligner` | Dos guías a los lados de una cinta, en la posición de la pieza (el centro de la superficie de la cinta), de lengthM de largo. |
-| <Section id="rampa-de-deslizamiento" to="/docs/plant/parts/flow#rampa-de-deslizamiento">Rampa de deslizamiento</Section> | `chute` | Una placa fija de lengthM por widthM, inclinada tiltDeg (5 a 35) para que las piezas se deslicen a lo largo de +x, desde la entrada in en el extremo alto hasta la salida out en el extremo bajo. |
+| <Section id="alineador" to="/docs/plant/parts/flow#alineador">Alineador</Section> | `aligner` | Dos guías a los lados de una cinta que se cierran para alinear una caja con la cinta. |
+| <Section id="rampa-de-deslizamiento" to="/docs/plant/parts/flow#rampa-de-deslizamiento">Rampa de deslizamiento</Section> | `chute` | Una placa fija e inclinada por la que bajan los elementos. |
 
 ## Sensores
 
 | Pieza | Identificador | En pocas palabras |
 | --- | --- | --- |
-| <Section id="sensor-óptico-difuso" to="/docs/plant/parts/sensors#sensor-óptico-difuso">Sensor óptico difuso</Section> | `sensor-diffuse` | Detecta cualquier pieza que entre en su haz. |
-| <Section id="sensor-óptico-retrorreflectivo" to="/docs/plant/parts/sensors#sensor-óptico-retrorreflectivo">Sensor óptico retrorreflectivo</Section> | `sensor-retro` | Un haz hasta un reflector a rangeM de distancia; detecta una pieza que corte el haz. |
-| <Section id="sensor-inductivo" to="/docs/plant/parts/sensors#sensor-inductivo">Sensor inductivo</Section> | `sensor-inductive` | Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas pasan sin ser vistas. |
-| <Section id="sensor-capacitivo" to="/docs/plant/parts/sensors#sensor-capacitivo">Sensor capacitivo</Section> | `sensor-capacitive` | Detecta cualquier pieza o paleta, sea metálica o no. |
-| <Section id="sensor-de-color" to="/docs/plant/parts/sensors#sensor-de-color">Sensor de color</Section> | `sensor-colour` | Sensor de color con aprendizaje: detect es TRUE con cualquier pieza en su haz y match es TRUE cuando esa pieza tiene el color de target (rojo o azul); una pieza sin color nunca coincide. |
+| <Section id="sensor-óptico-difuso" to="/docs/plant/parts/sensors#sensor-óptico-difuso">Sensor óptico difuso</Section> | `sensor-diffuse` | Detecta cualquier elemento que entre en su haz. |
+| <Section id="sensor-óptico-retrorreflectivo" to="/docs/plant/parts/sensors#sensor-óptico-retrorreflectivo">Sensor óptico retrorreflectivo</Section> | `sensor-retro` | Un haz hasta un reflector; detecta un elemento que corte el haz. |
+| <Section id="sensor-inductivo" to="/docs/plant/parts/sensors#sensor-inductivo">Sensor inductivo</Section> | `sensor-inductive` | Detecta solo elementos metálicos; los de plástico, las cajas y las tarimas pasan sin ser vistos. |
+| <Section id="sensor-capacitivo" to="/docs/plant/parts/sensors#sensor-capacitivo">Sensor capacitivo</Section> | `sensor-capacitive` | Detecta cualquier elemento o tarima, sea de metal o no. |
+| <Section id="sensor-de-color" to="/docs/plant/parts/sensors#sensor-de-color">Sensor de color</Section> | `sensor-colour` | Detecta cualquier elemento en su haz, e indica si tiene el color que usted eligió, rojo o azul. |
 | <Section id="cortina-de-luz" to="/docs/plant/parts/sensors#cortina-de-luz">Cortina de luz</Section> | `light-array` | Mide la altura de los elementos que cruzan su fila de haces. |
-| <Section id="báscula" to="/docs/plant/parts/sensors#báscula">Báscula</Section> | `scale` | Una báscula estática: suma las masas de las piezas y palés cuyo centro está dentro de su volumen de pesaje (lengthM a lo largo de la pieza, widthM a lo ancho, heightM hacia arriba). |
-| <Section id="sensor-de-visión" to="/docs/plant/parts/sensors#sensor-de-visión">Sensor de visión</Section> | `vision-sensor` | Lee la identidad de la pieza a la vista como un código, no como una imagen. |
+| <Section id="báscula" to="/docs/plant/parts/sensors#báscula">Báscula</Section> | `scale` | Suma las masas de los elementos y las tarimas cuyo centro está dentro de su volumen de pesaje. |
+| <Section id="sensor-de-visión" to="/docs/plant/parts/sensors#sensor-de-visión">Sensor de visión</Section> | `vision-sensor` | Lee el código del elemento a la vista, no una imagen. |
 | <Section id="final-de-carrera" to="/docs/plant/parts/sensors#final-de-carrera">Final de carrera</Section> | `limit-switch` | Indica que hay un elemento en su palanca, sin detenerlo. |
 
 ## Panel
