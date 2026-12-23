@@ -6,7 +6,8 @@
 export const compilerMessageEn = {
   'compiler.dateArithmetic':
     'Type mismatch: the operator {operator} does not take a DATE. For the days between two dates write (UDINT_TO_DINT(d) - ' +
-    'UDINT_TO_DINT(e)) / 86400; for the next day: SEL(TRUE, d, UDINT_TO_DINT(d) + 86400). In LD or FBD, place a block written ' +
+    'UDINT_TO_DINT(e)) / 86400 (up to 68 years apart); for the next day: SEL(TRUE, d, UDINT_TO_DINT(d) + 86400). ' +
+    'In LD or FBD, place a block written ' +
     'in Structured Text that does it. For a date with its time use DATE_AND_TIME (DT): the difference of two is a TIME, right up ' +
     'to 49 days',
   'compiler.dateMixedOperator':
@@ -41,7 +42,8 @@ export const compilerMessageEn = {
 export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> = {
   'compiler.dateArithmetic':
     'El operador {operator} no acepta un DATE. Para los días entre dos fechas escriba (UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / ' +
-    '86400; para el día siguiente: SEL(TRUE, d, UDINT_TO_DINT(d) + 86400). En LD o FBD, coloque un bloque escrito en texto ' +
+    '86400 (hasta 68 años de diferencia); para el día siguiente: SEL(TRUE, d, UDINT_TO_DINT(d) + 86400). En LD o ' +
+    'FBD, coloque un bloque escrito en texto ' +
     'estructurado que lo haga. Para una fecha con su hora use DATE_AND_TIME (DT): la diferencia de dos es un TIME, correcta hasta ' +
     '49 días',
   'compiler.dateMixedOperator':

@@ -27,7 +27,7 @@ const withOutput = (section: string) =>
 const CASES: Record<Exclude<keyof typeof compilerMessageEn, 'compiler.generatedPosition'>, [message: () => string, spanish: string[]]> = {
   'compiler.dateArithmetic': [
     () => real('t := d - e;'),
-    ['El operador - no acepta un DATE', '(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400', 'hasta 49 días'],
+    ['El operador - no acepta un DATE', '/ 86400 (hasta 68 años de diferencia)', 'hasta 49 días'],
   ],
   'compiler.dateMixedOperator': [() => real('q := d > dt;'), ['El operador > no puede mezclar un DATE con un DT', 'hasta 49 días']],
   'compiler.dateMixedFunction': [() => real('dt := MAX(d, dt);'), ['MAX no puede mezclar un DATE con un DT', 'hasta 49 días']],

@@ -43,6 +43,7 @@ describe('the arithmetic of a DATE is refused (CMP-017)', () => {
         expect(found.map((each) => [each.line, each.column])).toEqual([[5, column]]);
         expect(found[0]!.detail).toContain(`the operator ${operator} does not take a DATE`);
         expect(found[0]!.detail).toContain('(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400');
+        expect(found[0]!.detail).toContain('/ 86400 (up to 68 years apart)');
         expect(found[0]!.detail).toContain('SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)');
         expect(found[0]!.detail).toContain('up to 49 days');
         // the tool API cuts a message at 512 characters, and a diagram adds its element and a note about the position
