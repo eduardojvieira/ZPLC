@@ -381,7 +381,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
         check={{
           available: checkAvailable,
           running: lessonCheck.running(lesson.id),
-          canRun: lessonCheck.canRun,
+          canRun: lessonCheck.canRun && !lessonCheck.otherRuns(lesson.id),
           onCheck: runCheck,
           onCancel: lessonCheck.cancel,
         }}

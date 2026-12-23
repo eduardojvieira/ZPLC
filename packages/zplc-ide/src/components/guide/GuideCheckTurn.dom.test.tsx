@@ -43,6 +43,7 @@ const before = host.electronAPI;
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'busy-')));
 afterEach(() => {
   host.electronAPI = before;
+  useNotifications.getState().clear();
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const status = () => document.querySelector('[data-learn-check-status]')!.textContent;
@@ -83,7 +84,7 @@ async function open(locale: 'en' | 'es' = 'en') {
   dom.patchStore(useAppSettings, { settings } as never);
   dom.patchStore(useLearnProgress, { document: null, loaded: true, failed: false, recordGrade: async () => true } as never);
   const session = useIDEStore.getState().projectSession;
-  dom.patchStore(useLearnUi, { selected: lesson.id, starting: false, workspace: { lessonId: lesson.id, session } } as never);
+  dom.patchStore(useLearnUi, { check: null, selected: lesson.id, starting: false, workspace: { lessonId: lesson.id, session } } as never);
   dom.patchStore(useIDEStore, { isProjectOpen: true, workspaceScenarioLink: { workspaceId, projectSession: session } } as never);
   const view = dom.render(<Guide />, { locale });
   return { view, errors, tests, check, press: () => view.user.click(document.querySelector('[data-learn-check]')!) };
@@ -146,25 +147,100 @@ describe('Check and Run all tests at the same time', () => {
   });
 });
 
+/** A folder that the main process owns, so that the project can be linked. */
+const folder = async () => {
+  const { chooseProjectFolder } = await import('../../ipc/projectFilesHandles');
+  return chooseProjectFolder({ chooseFolder: async () => ({ ok: true, value: { rootId: 'root-1', name: 'blinky' } }) } as never);
+};
+
+describe('a check outlives the Guide that started it', () => {
+  const button = () => document.querySelector<HTMLButtonElement>('[data-learn-check]')!;
+  const said = () => useNotifications.getState().items.map((item) => item.title);
+
+  it('the Guide closed and opened again shows the check that runs, then its verdict, and nothing says it twice', async () => {
+    const guide = await open();
+    await guide.press();
+    guide.view.unmount();
+    dom.render(<Guide />);
+    expect([button().textContent, button().getAttribute('aria-disabled')]).toEqual([dom.t('interlock.checking'), 'true']);
+    guide.check.resolve();
+    await dom.waitFor(() => expect(kind()).toBe('passed'));
+    expect(button().getAttribute('aria-disabled')).toBeNull();
+    expect(said()).toEqual([]);
+  });
+
+  it('the Guide opened after the check ended shows the verdict', async () => {
+    const guide = await open();
+    await guide.press();
+    guide.view.unmount();
+    guide.check.resolve();
+    await dom.settle();
+    dom.render(<Guide />);
+    await dom.waitFor(() => expect(kind()).toBe('passed'));
+  });
+
+  it('another lesson has no result of it and cannot be checked while it runs, and a notice says the verdict', async () => {
+    const guide = await open();
+    await guide.press();
+    const other = LESSON_INDEX.lessons.find((entry) => entry.id !== lesson.id)!;
+    await dom.act(async () => useLearnUi.setState({ selected: other.id }));
+    expect([kind(), button().textContent, button().disabled]).toEqual(['not-run', dom.t('learn.check'), true]);
+    guide.check.resolve();
+    await dom.waitFor(() => expect(button().disabled).toBe(false));
+    expect([kind(), status()]).toEqual(['not-run', '']);
+    expect(said()).toEqual([dom.t('learn.grade.passed.title')]);
+  });
+
+  it('another project has no result of it', async () => {
+    const guide = await open();
+    await guide.press();
+    const { projectSession } = useIDEStore.getState();
+    await dom.act(async () => useIDEStore.setState({ projectSession: projectSession + 1 }));
+    guide.check.resolve();
+    await dom.settle();
+    expect([kind(), status()]).toEqual(['not-run', '']);
+    await dom.act(async () => useIDEStore.setState({ projectSession }));
+    expect(kind()).toBe('not-run');
+  });
+
+  it('a cancel while the project is being linked stops the check, and no result comes later', async () => {
+    const guide = await open();
+    const link = useIDEStore.getState().workspaceScenarioLink!;
+    let checks = 0;
+    Object.assign(host.electronAPI!.workspaceTests as object, {
+      registerProjectRoot: async () => ({ workspaceId: link.workspaceId }),
+      lessonCheck: async () => ((checks += 1), { ok: true, record }),
+    });
+    const all = useProjectTests.getState().run();
+    await dom.waitFor(() => expect(useProjectTests.getState().running).toBe('all'));
+    dom.patchStore(useIDEStore, { workspaceScenarioLink: null, directoryHandle: await folder() } as never);
+    await guide.press();
+    await guide.view.user.click(await dom.screen.findByRole('button', { name: dom.t('common.cancel') }));
+    await dom.waitFor(() => expect(status()).toBe(dom.t('u2Tests.unavailable.cancelled')));
+    guide.tests.resolve();
+    await all;
+    await dom.settle();
+    expect([checks, kind(), status()]).toEqual([0, 'unavailable', dom.t('u2Tests.unavailable.cancelled')]);
+  });
+});
+
 describe('Check with the Guide closed before it ends', () => {
   const said = () => useNotifications.getState().items.filter((item) => item.kind === 'tests');
   it('a notice says the verdict', async () => {
     const guide = await open();
     await guide.press();
     guide.view.unmount();
-    const before = said().length;
     guide.check.resolve();
-    await dom.waitFor(() => expect(said().length).toBe(before + 1));
+    await dom.waitFor(() => expect(said()).toHaveLength(1));
     expect(said()).toContainEqual(expect.objectContaining({ status: 'success', title: dom.t('learn.grade.passed.title') }));
   });
 
   it('with the Guide open the Guide says it, and there is no notice', async () => {
     const guide = await open();
-    const before = said().length;
     guide.check.resolve();
     await guide.press();
     await dom.waitFor(() => expect(kind()).toBe('passed'));
-    expect(said().length).toBe(before);
+    expect(said()).toEqual([]);
   });
 });
 
