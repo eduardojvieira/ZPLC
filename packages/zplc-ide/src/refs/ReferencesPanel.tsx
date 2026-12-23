@@ -3,7 +3,7 @@
  * with its language, its place in words and its role. Arrows move between rows, Enter opens one, Escape returns to Search.
  */
 import type { KeyboardEvent } from 'react';
-import { lookUp } from '../commands/bind/find';
+import { lookUp, showSearch } from '../commands/bind/find';
 import { useT } from '../i18n';
 import { describeElementInUi } from '../models/sourceElements';
 import { sourcesRunId } from '../components/debugSessionState';
@@ -19,7 +19,6 @@ import { placeFile, summarize, targetName, useReferences } from './useReferences
 export function ReferencesPanel() {
   const { t } = useT();
   const { target, result, status, choice, notice } = useReferences();
-  const setMode = useReferences((state) => state.setMode);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const mapRunId = useIDEStore((state) => state.debug.debugMapRunId ?? null);
   const current = useIDEStore((state) => mapRunId !== null && mapRunId >= sourcesRunId(state));
@@ -82,7 +81,7 @@ export function ReferencesPanel() {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      setMode('search');
+      showSearch();
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -101,7 +100,7 @@ export function ReferencesPanel() {
   const counts = result ? summarize(result) : null;
 
   return (
-    <div className="py-1" onKeyDown={onKeyDown} data-references-panel aria-live="polite">
+    <div className="py-1" onKeyDown={onKeyDown} tabIndex={-1} data-references-panel aria-live="polite">
       {notice && <p className="px-3 py-1 text-[var(--color-surface-300)]">{notice}</p>}
       {status === 'loading' && <p className="px-3 py-1 text-[var(--color-surface-300)]">{t('refs.loading')}</p>}
       {status === 'failed' && <p className="px-3 py-1 text-[var(--color-accent-red)]">{t('refs.failed')}</p>}
