@@ -37,7 +37,7 @@ The inputs sit at input addresses because a scenario writes inputs into the proc
 
 ## 2. The scenario
 
-A scenario is a JSON file in the `tests` folder of the project, named `<name>.scenario.json`. A signal is written `Program.variable`, here `Pump.Start`.
+A scenario is a JSON file in the `tests` folder of the project, named `<name>.scenario.json`. **New test**, in the **Tests** view, writes a first one for you to change. A signal is written `Program.variable`, here `Pump.Start`.
 
 ```json zplc-scenario
 {
@@ -67,7 +67,7 @@ The documentation check runs this scenario against the program above, so it is a
 
 ## 3. Run it
 
-**In ZPLC**, choose **Tests** in the activity rail and press **Run all**, or **Run** on the row of one test. The **Test results** tab opens with the verdict in one sentence, such as "1 of 1 tests passed", then the failed tests: for each failed expectation its time, the value expected and the value observed, with links to the scenario step and to that time in the trace. The full record of the run is behind **Details**, and [Tests and test results](../ide/tests.md) explains every part. A scenario does not run while a value is forced, so release your forces first ([Force a value](./force-values.md)).
+**In ZPLC**, choose **Tests** in the activity rail and press **Run all**, or **Run** on the row of one test. The **Test results** tab opens with the verdict in one sentence, such as "1 of 1 tests passed", then the failed tests: for each failed expectation its time, the value expected and the value observed, with links to the scenario step and to that time in the trace. The full record of the run is behind **Details**, and [Tests and test results](../ide/tests.md) explains every part. A test runs in a simulator of its own: it leaves the program you are running alone, and your forces do not reach it ([Force a value](./force-values.md)).
 
 ![The Test results tab after a run, with its verdict and the Simulation result badge](/img/screens/guide-scenario-tests.png)
 
@@ -77,7 +77,7 @@ The documentation check runs this scenario against the program above, so it is a
 bun run simulate path/to/your/project
 ```
 
-It runs every scenario of the project headless, prints `test passed` or the failing assertion, and exits with 0 on a pass and 1 on a failure. To run one scenario by its `id`, use `zplc-cli scenario-run <workspace> <scenario-id>`. The [command line reference](../reference/cli.md) lists every option, including `--json` for a machine-readable result.
+It runs every scenario of the project headless, prints `test passed` or `Test execution failed [SCENARIO_ASSERTION_FAILED]`, and exits with 0 on a pass and 1 on a failure. Add `--json` to read each expectation that failed, with the value expected and the value observed. To run one scenario by its `id`, use `zplc-cli scenario-run <workspace> <scenario-id>`. The [command line reference](../reference/cli.md) lists every option.
 
 ## 4. Make it useful
 

@@ -51,17 +51,17 @@ con una prueba de escenario.
    estructurado)** y luego elija una carpeta vacía. ZPLC copia allí el ejemplo y lo abre.
 3. Elija **Compilación** y luego **Compilar** (Ctrl+B, o Cmd+B en macOS).
 4. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Ejecutar guarda lo que no está guardado, compila lo que está desactualizado e inicia el programa; una simulación no necesita **Conectar**.
-5. Abra la pestaña **Observación**, pulse **+** y escriba `LED_Output`. Su valor cambia entre verdadero y falso
-   aproximadamente cada medio segundo.
+5. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+**, escriba `LED_Output` y
+   pulse **Agregar**. Su valor cambia entre `TRUE` y `FALSE` aproximadamente cada medio segundo.
 
 El simulador es el runtime de ZPLC construido para su computadora. Ejecuta su programa con un temporizador y no modela el lado
 eléctrico de una placa ni sus tiempos reales, así que un resultado en él es un resultado de host.
 
 ## Haga el curso en su lugar
 
-En la pantalla de bienvenida elija **Aprender**. El curso no necesita carpeta, red ni placa. Cada lección de la ruta de
-escalera abre una página de lectura sobre el banco de trabajo que explica una idea y le deja probarla en una pequeña simulación
-dentro de la misma página; después practica en el editor, con la guía de la lección al lado, y **Comprobar** califica su programa contra un escenario.
+En la pantalla de bienvenida elija **Aprender**. El curso no necesita carpeta, red ni placa. Cada lección abre
+una página de lectura sobre el banco de trabajo que explica una idea y, donde ayuda, le deja probarla en una pequeña
+simulación dentro de la misma página; después practica en el editor, con la guía de la lección al lado, y **Comprobar** califica su programa contra un escenario.
 [Aprender](../learn/index.md) describe el curso, y [las notas de la versión](../release-notes/index.md#modo-de-lectura-de-aprender-y-la-ruta-de-escalera)
 dicen qué hay de nuevo en 2.0.
 
@@ -85,15 +85,15 @@ trabajo de Zephyr, una sola vez (unos 6,6 GB), cuyo tiempo depende de su red y n
 
 ## Ejecutar ZPLC desde el código fuente
 
-Use esto en Linux o macOS si el instalador no arranca. Necesita Bun 1.3.14, CMake y un compilador de C. El simulador es un
-programa aparte que usted compila primero y al que apunta la aplicación:
+Use esto en Linux o macOS si el instalador no arranca. Necesita Git, Bun 1.3.14, CMake 3.20 o
+posterior y un compilador de C. `bun run setup` instala las dependencias y compila el compilador y el simulador, que es un
+programa aparte que la aplicación encuentra en la copia del repositorio:
 
 ```bash
-cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build
-cmake --build firmware/lib/zplc_core/build
-bun install --frozen-lockfile
-ZPLC_NATIVE_SIM_BIN="$PWD/firmware/lib/zplc_core/build/zplc_runtime" \
-  bun run --cwd=packages/zplc-ide electron:dev
+git clone https://github.com/eduardojvieira/ZPLC.git
+cd ZPLC
+bun run setup
+bun run dev
 ```
 
 ## Siguientes pasos

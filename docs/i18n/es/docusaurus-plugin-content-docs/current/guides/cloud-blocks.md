@@ -97,7 +97,7 @@ Un dispositivo que usa el aprovisionamiento de flota de AWS IoT con un certifica
 }
 ```
 
-La comprobación de la documentación mezcla ambos fragmentos en un proyecto y los compila. Los nombres de host, el alcance y la plantilla son marcadores de posición, así que use los suyos. El dispositivo guarda las credenciales. Ningún comando las imprime ([Credenciales](../runtime/connectivity.md#credenciales)), y ninguna de las placas tiene un almacén protegido.
+La comprobación de la documentación mezcla ambos fragmentos en un proyecto y los compila. Los nombres de host, el alcance y la plantilla son marcadores de posición, así que use los suyos. Una carga no lleva estos ajustes: póngalos en la placa desde su consola, como para [MQTT](./mqtt-sparkplug.md#3-cargue-los-ajustes-y-el-certificado-en-la-placa). El dispositivo guarda las credenciales. Ningún comando las imprime ([Credenciales](../runtime/connectivity.md#credenciales)), y ninguna de las placas tiene un almacén protegido.
 
 ## Use un bloque en el programa
 
@@ -117,7 +117,7 @@ Code := Register.STATUS;
 END_PROGRAM
 ```
 
-La comprobación de la documentación ejecuta este programa en el runtime nativo sin configurar, que no tiene manejador para el bloque, así que termina con `ERROR` en TRUE y `STATUS` 3. En una sesión de ZPLC los bloques de comunicación están encendidos, y todo bloque de nube responde `STATUS` 10 (no disponible), porque una simulación no tiene servicio de nube. En ambos casos la ejecución muestra que el bloque compila e informa un estado, y nada más.
+La comprobación de la documentación ejecuta este programa en el runtime nativo sin configurar, que no tiene manejador para el bloque, así que termina con `ERROR` en TRUE y `STATUS` 3. En una sesión de ZPLC los bloques de comunicación están encendidos, y todo bloque de nube responde `STATUS` 10 (no disponible), porque una simulación no tiene servicio de nube; en Windows, donde el simulador no tiene bloques de comunicación, responde `STATUS` 3. En todos los casos la ejecución muestra que el bloque compila e informa un estado, y nada más.
 
 Los bloques siguen el único handshake de los doce bloques de comunicación ([Bloques de función de comunicación](../runtime/communication-function-blocks.md#el-handshake)):
 
