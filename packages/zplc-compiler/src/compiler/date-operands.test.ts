@@ -42,7 +42,25 @@ describe('the arithmetic of a DATE is refused (CMP-017)', () => {
         const found = body(statement);
         expect(found.map((each) => [each.line, each.column])).toEqual([[5, column]]);
         expect(found[0]!.detail).toContain(`the operator ${operator} does not take a DATE`);
-        expect(found[0]!.detail).toContain('use DATE_AND_TIME (DT)');
+        expect(found[0]!.detail).toContain('(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400');
+        expect(found[0]!.detail).toContain('SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)');
+        expect(found[0]!.detail).toContain('up to 49 days');
+        // the tool API cuts a message at 512 characters, and a diagram adds its element and a note about the position
+        expect(found[0]!.detail.length).toBeLessThanOrEqual(400);
+    });
+
+    test.each(['d := d + T#1s + T#1s;', 'd := T#1s + (T#1s + d);', 'n := d - e - 1;'])(
+        '%s, with the DATE inside a term, gives that error and not one about the type of the whole',
+        (statement) => {
+            const found = body(statement);
+            expect(found).toHaveLength(1);
+            expect(found[0]!.detail).toContain('does not take a DATE');
+        },
+    );
+
+    test('the forms the message gives build', () => {
+        expect(body('n := (UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400;')).toEqual([]);
+        expect(body('d := SEL(TRUE, d, UDINT_TO_DINT(d) + 86400);')).toEqual([]);
     });
 
     test('in an initial value and through an alias of DATE too', () => {
@@ -79,7 +97,7 @@ describe('a DATE does not mix with another time type (CMP-017)', () => {
         const found = body(statement);
         expect(found.map((each) => each.line)).toEqual([5]);
         expect(found[0]!.detail).toContain(`a DATE with a ${other}`);
-        expect(found[0]!.detail).toContain('use DATE_AND_TIME (DT)');
+        expect(found[0]!.detail).toContain('up to 49 days');
     });
 
     test.each([

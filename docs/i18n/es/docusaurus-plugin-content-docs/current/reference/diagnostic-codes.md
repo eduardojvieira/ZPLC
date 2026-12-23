@@ -66,7 +66,7 @@ La memoria que un programa puede usar está limitada solo por el perfil del dest
 | `INVALID_ARGUMENTS` | Los argumentos de una llamada no corresponden con su declaración: un parámetro dado dos veces, un argumento posicional después de uno con nombre, o una cantidad incorrecta de argumentos. |
 | `RECURSIVE_CALL` | Una función o un bloque de función se llama a sí mismo, directa o indirectamente; el lenguaje no tiene recursión. |
 | `DUPLICATE_DECLARATION` | Un nombre se declara dos veces en el mismo alcance, o una función, un bloque de función, un tipo o una global se declara en dos archivos del proyecto. |
-| `TYPE_MISMATCH` | Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: use `DATE_AND_TIME` (`DT`) para la aritmética de fechas. |
+| `TYPE_MISMATCH` | Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) para una fecha con su hora, donde la diferencia de dos es correcta hasta 49 días. |
 | `NARROWING_NOT_ALLOWED` | Un valor se guarda en un tipo más estrecho y el proyecto convierte el estrechamiento implícito en un error (`compiler.strictTypes`). |
 | `CONSTANT_OUT_OF_RANGE` | Una constante no cabe en el tipo en que se guarda o con el que se compara, o un literal entero no cabe en 32 bits. |
 | `STRING_TOO_LONG` | Un literal de cadena tiene más caracteres que la capacidad de la variable que inicializa o a la que se asigna. |
@@ -553,7 +553,7 @@ Se informa en: `src/Main.st` `5:3`. Mensaje: `Symbol 'X' already defined`
 
 ### TYPE_MISMATCH
 
-Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: use `DATE_AND_TIME` (`DT`) para la aritmética de fechas.
+Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) para una fecha con su hora, donde la diferencia de dos es correcta hasta 49 días.
 
 ```text
 PROGRAM Main

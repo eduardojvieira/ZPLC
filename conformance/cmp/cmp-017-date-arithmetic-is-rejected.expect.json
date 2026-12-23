@@ -6,5 +6,10 @@
   "build": "fails",
   "lines": [7, 8, 9],
   "codes": ["TYPE_MISMATCH", "TYPE_MISMATCH", "TYPE_MISMATCH"],
-  "messageIncludes": ["does not take a DATE", "use DATE_AND_TIME (DT)"]
+  "messageIncludes": [
+    "does not take a DATE",
+    "(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400",
+    "SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)",
+    "up to 49 days"
+  ]
 }

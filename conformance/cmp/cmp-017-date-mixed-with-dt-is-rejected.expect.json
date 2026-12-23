@@ -5,5 +5,5 @@
   "build": "fails",
   "lines": [7, 8],
   "codes": ["TYPE_MISMATCH", "TYPE_MISMATCH"],
-  "messageIncludes": ["cannot mix a DATE with a DT", "use DATE_AND_TIME (DT)"]
+  "messageIncludes": ["cannot mix a DATE with a DT", "up to 49 days"]
 }

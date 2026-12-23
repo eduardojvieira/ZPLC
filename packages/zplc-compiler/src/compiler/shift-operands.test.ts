@@ -83,7 +83,19 @@ describe.each(SHIFTS)('%s refuses what has no bits to move (CMP-014)', (name) =>
             `w := ${name}(BOOL_TO_WORD(b), 1);`,
             `i := ${name}(LEN(s), LEN(s));`,
             `t := ${name}(t, 1);`,
+            `i := ${name}(i, w);`,
+            `i := ${name}(i, INT_TO_BYTE(i));`,
+            `lw := ${name}(lw, w);`,
         ])
             expect([statement, body(statement)]).toEqual([statement, []]);
+    });
+
+    test('a count of 64 bits is cut to one word before the shift', () => {
+        const lines = (count: string): string[] =>
+            compileToBinary(`PROGRAM P\nVAR\n  w : WORD; li : LINT; i : INT;\nEND_VAR\n  w := ${name}(w, ${count});\nEND_PROGRAM\n`)
+                .assembly.split('\n')
+                .filter((line) => /high word/.test(line));
+        expect(lines('li')).toHaveLength(1);
+        expect(lines('i')).toEqual([]);
     });
 });

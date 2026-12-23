@@ -4299,8 +4299,8 @@ function checkDateUnits(state: CodeGenState, what: string, operands: Expression[
         'TYPE_MISMATCH',
         date.operand,
         `Type mismatch: ${what} cannot mix a DATE with a ${other.type}: a DATE counts seconds and a ${other.type} counts ` +
-            `milliseconds. Give it DATE values only, or use DATE_AND_TIME (DT) in place of the DATE, for example ` +
-            `DT#2024-01-01-00:00:00`,
+            `milliseconds. Give it DATE values only, or, for a date with its time, DATE_AND_TIME (DT) values only: the ` +
+            `difference of two is a TIME, right up to 49 days`,
     );
 }
 
@@ -4840,8 +4840,10 @@ function checkOperands(state: CodeGenState, expr: BinaryExpr): void {
             fail(
                 'TYPE_MISMATCH',
                 date[0],
-                `Type mismatch: the operator ${text} does not take a DATE, which counts seconds while TIME counts milliseconds. ` +
-                    `For date arithmetic use DATE_AND_TIME (DT) in place of the DATE, for example DT#2024-01-01-00:00:00`,
+                `Type mismatch: the operator ${text} does not take a DATE. For the days between two dates write ` +
+                    `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400, and for the next day SEL(TRUE, d, UDINT_TO_DINT(d) + 86400); ` +
+                    `in LD or FBD, place a block written in Structured Text that does it. For a date with its time use ` +
+                    `DATE_AND_TIME (DT): the difference of two is a TIME, right up to 49 days`,
             );
         }
     } else {
