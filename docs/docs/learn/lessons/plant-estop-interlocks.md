@@ -3,12 +3,14 @@ title: "Emergency stop and interlocks"
 sidebar_label: "plant-estop-interlocks"
 description: "The lesson plant-estop-interlocks: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Emergency stop and interlocks
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-estop-interlocks. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Make a running line stop when the emergency stop is pressed, show it with the red light and refuse to restart until Start is pressed again.
 

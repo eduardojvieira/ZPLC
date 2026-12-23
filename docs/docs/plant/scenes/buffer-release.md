@@ -3,12 +3,14 @@ title: 'Buffer and release'
 sidebar_label: 'Buffer and release'
 description: 'The scene buffer-release: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Buffer and release
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/buffer-release. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/buffer-release.png (SR-18) */}
 
 Load five boxes on a buffer belt, hold them at a stop blade, and release one box for each press of the release button. The next box must not follow the released one.
 

@@ -3,7 +3,7 @@ title: "Cableado: Retardo a la conexión y a la desconexión en escalera: tempor
 sidebar_label: "timers-on-delay-off-delay-ladder"
 description: "Cómo cablear la lección timers-on-delay-off-delay-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño en Raspberry Pi Pico (RP2040)

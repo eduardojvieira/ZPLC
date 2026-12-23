@@ -3,12 +3,14 @@ title: "Function blocks: one latch, two pumps"
 sidebar_label: "function-block-pump-pair"
 description: "The lesson function-block-pump-pair: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Function blocks: one latch, two pumps
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/function-block-pump-pair. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Write the body of a function block that holds a start and stop latch, then use it twice, once for each pump.
 

@@ -3,7 +3,7 @@ title: "Módulo 16: Clasificación: decidir una ruta según lo que informan los 
 sidebar_label: "Módulo 16"
 description: "Las lecciones del módulo 16 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 16: Clasificación: decidir una ruta según lo que informan los sensores

@@ -3,12 +3,14 @@ title: "Modbus en diagrama de bloques de función: escribir una bobina y volver 
 sidebar_label: "modbus-coil-fbd"
 description: "La lección modbus-coil-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Modbus en diagrama de bloques de función: escribir una bobina y volver a leerla
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/modbus-coil-fbd. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Edite un diagrama de bloques de función para que MB_READ_COIL vuelva a leer la bobina 4 una vez que MB_WRITE_COIL la haya escrito, y Echo informe la bobina leída.
 

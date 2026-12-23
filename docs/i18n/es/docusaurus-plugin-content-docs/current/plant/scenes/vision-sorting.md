@@ -3,12 +3,14 @@ title: 'Clasificación con visión'
 sidebar_label: 'Clasificación con visión'
 description: 'La escena vision-sorting: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación con visión
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/vision-sorting. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/vision-sorting.png (SR-18) */}
 
 Separe dos productos con un sensor de visión y un brazo desviador. El sensor de visión lee el código de producto de cada caja al pasar; el brazo gira sobre la cinta para enviar el código 2 a una cinta lateral, y el código 1 sigue de largo. El código llega como un valor INT.
 

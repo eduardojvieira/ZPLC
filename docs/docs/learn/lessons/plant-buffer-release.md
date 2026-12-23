@@ -3,12 +3,14 @@ title: "Accumulate and release"
 sidebar_label: "plant-buffer-release"
 description: "The lesson plant-buffer-release: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Accumulate and release
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-buffer-release. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Model a buffer station as a state machine: load five boxes, hold them at a blade, and release one per button press.
 

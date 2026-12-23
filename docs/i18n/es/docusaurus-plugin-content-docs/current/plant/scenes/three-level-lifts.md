@@ -3,12 +3,14 @@ title: 'Elevadores de tres niveles'
 sidebar_label: 'Elevadores de tres niveles'
 description: 'La escena three-level-lifts: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Elevadores de tres niveles
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/three-level-lifts. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/three-level-lifts.png (SR-18) */}
 
 Lleve cinco cajas del nivel 1 al nivel 3 con dos elevadores y las cintas entre ellos. El elevador A lleva una caja de la entrada al nivel 2, una cinta de transferencia la lleva al elevador B, y el elevador B la sube a la salida en el nivel 3. Un paro de emergencia detiene la línea.
 

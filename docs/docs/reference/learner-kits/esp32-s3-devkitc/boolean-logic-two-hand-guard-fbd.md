@@ -3,7 +3,7 @@ title: "Wiring: Function Block Diagram: a two-hand control with a guard on ESP32
 sidebar_label: "boolean-logic-two-hand-guard-fbd"
 description: "How to wire the lesson boolean-logic-two-hand-guard-fbd on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Function Block Diagram: a two-hand control with a guard on ESP32-S3-DevKitC-1 (N8R8)

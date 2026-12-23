@@ -3,12 +3,14 @@ title: "Tiempos de paso: una bocina antes de abrir la puerta"
 sidebar_label: "step-times-sfc"
 description: "La lección step-times-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tiempos de paso: una bocina antes de abrir la puerta
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/step-times-sfc. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Use el tiempo que un paso lleva activo en una transición, de modo que una bocina suene un tiempo fijo antes de que el motor de la puerta funcione otro tiempo fijo.
 

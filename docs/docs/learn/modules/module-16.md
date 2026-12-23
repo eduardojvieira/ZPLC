@@ -3,7 +3,7 @@ title: "Module 16: Sorting: decide a route from what the sensors report"
 sidebar_label: "Module 16"
 description: "The lessons of module 16 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 16: Sorting: decide a route from what the sensors report

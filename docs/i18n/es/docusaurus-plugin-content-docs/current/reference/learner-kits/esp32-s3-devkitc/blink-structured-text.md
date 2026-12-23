@@ -3,7 +3,7 @@ title: "Cableado: Escriba un parpadeador en texto estructurado en ESP32-S3-DevKi
 sidebar_label: "blink-structured-text"
 description: "Cómo cablear la lección blink-structured-text en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Escriba un parpadeador en texto estructurado en ESP32-S3-DevKitC-1 (N8R8)

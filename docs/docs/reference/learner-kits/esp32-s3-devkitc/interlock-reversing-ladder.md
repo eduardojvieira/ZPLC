@@ -3,7 +3,7 @@ title: "Wiring: Interlocks in Ladder: a reversing motor on ESP32-S3-DevKitC-1 (N
 sidebar_label: "interlock-reversing-ladder"
 description: "How to wire the lesson interlock-reversing-ladder on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Interlocks in Ladder: a reversing motor on ESP32-S3-DevKitC-1 (N8R8)

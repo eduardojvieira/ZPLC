@@ -3,12 +3,14 @@ title: 'Paletizado de tres ejes'
 sidebar_label: 'Paletizado de tres ejes'
 description: 'La escena three-axis-palletizing: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Paletizado de tres ejes
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/three-axis-palletizing. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/three-axis-palletizing.png (SR-18) */}
 
 Coloque cajas sobre una tarima en dos capas con un pórtico de tres ejes que recibe posiciones numéricas. El pórtico sube primero su ventosa, toma cada caja en el tope retráctil y la deja en un lugar de la tarima.
 

@@ -3,12 +3,14 @@ title: "Find the first free slot with WHILE and REPEAT"
 sidebar_label: "st-while-repeat"
 description: "The lesson st-while-repeat: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Find the first free slot with WHILE and REPEAT
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-while-repeat. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Find the first free slot of a rack with a loop that always ends inside one scan, also when every slot is taken, and show it on six lamps.
 

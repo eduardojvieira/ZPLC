@@ -3,7 +3,7 @@ title: "Wiring: Types, arithmetic and comparison: a total and three bands on ESP
 sidebar_label: "types-arithmetic-comparison"
 description: "How to wire the lesson types-arithmetic-comparison on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Types, arithmetic and comparison: a total and three bands on ESP32-S3-DevKitC-1 (N8R8)

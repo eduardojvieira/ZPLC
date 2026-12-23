@@ -3,12 +3,14 @@ title: "Manual and automatic modes"
 sidebar_label: "plant-manual-auto"
 description: "The lesson plant-manual-auto: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Manual and automatic modes
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-manual-auto. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Add a mode to the two-axis assembly: jog the pad by hand in manual, run the assembly cycle in automatic, and never let one leak into the other.
 

@@ -3,12 +3,14 @@ title: 'Lift with stacking'
 sidebar_label: 'Lift with stacking'
 description: 'The scene lift-stacking: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lift with stacking
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/lift-stacking. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
 
 Gather up to five workpieces into one crate with a lift. A crate waits in the middle of the lift, the lift rises to the feeder, workpieces are fed one at a time and counted into the crate, and the full crate is lowered and sent out.
 

@@ -3,12 +3,14 @@ title: 'Balanced production line'
 sidebar_label: 'Balanced production line'
 description: 'The scene balanced-production-line: its goal, parts, signals and what its scenario checks, generated from its files.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Balanced production line
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/balanced-production-line. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
 
 Produce equal numbers of lids and bases with two machining centres. Blanks arrive on one belt and a diverter arm sends every second blank to the machine that makes bases; the other machine makes lids and is faster. The finished products leave on two belts.
 

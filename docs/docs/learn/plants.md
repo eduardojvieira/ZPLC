@@ -3,7 +3,7 @@ title: "Lesson plants"
 sidebar_label: "Lesson plants"
 description: "The simulated plants that lessons connect to your program, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lesson plants

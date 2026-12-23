@@ -424,8 +424,11 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
     }
   });
 
-  // the wording the owner approved on 2026-11-26 (plan-aix §2.2), sentence by sentence
-  const APPROVED_LIMIT =
+  // the wording the owner approved on 2026-11-26 and corrected on 2026-12-22 (plan-aix §2.2)
+  const APPROVED_BOUNDARY =
+    'Physical boundary (AGENTS.md rule 8): this server operates only inside the workspace folder, the repository and user-data ' +
+    'folders you give it, and private host simulations it starts for you alone. In those private simulations you may set inputs and ' +
+    'step the program. ' +
     'No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, opens a serial port or shell, or enters ' +
     "plant I/O mode on hardware or on a session a person runs, and no tool attaches to a user's running Studio session.";
   const DEBUG_STEPS = [
@@ -448,16 +451,16 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
       'compiler_check',
       'scenario_run',
       'evidenceLevel',
-      'In those private simulations you may set inputs and step the program.',
       MCP_BOUNDARY,
       ...DEBUG_STEPS,
     ])
       expect(instructions, part).toContain(part);
-    expect(MCP_BOUNDARY).toBe(`Physical boundary (AGENTS.md rule 8): ${APPROVED_LIMIT}`);
+    expect(MCP_BOUNDARY).toBe(APPROVED_BOUNDARY);
     expect(instructions).not.toContain('MCP cannot');
     // Studio flashes no board and runs no shell, so neither is sent there
     expect(instructions).toContain(
-      'a person deploys, forces and changes RUN/STOP in ZPLC Studio, and flashes a board outside Studio, with the steps of that board',
+      'If the user asks for any of these, refuse in plain words and tell them to perform that step themselves: in ZPLC Studio, or ' +
+        "with the board's own tool for flashing. A person also opens any serial port or shell.",
     );
     // every tool the instructions name is one the server serves
     const named = instructions.match(/\b(?:project|plant|scenarios?|workspace|compiler|safety|tests|trace|runtime|debug|server)_\w+/g)!;
@@ -474,6 +477,24 @@ describe('AIX-008 every tool and resource says in plain words what it returns, a
   test('the registered prompts are the closed list', async () => {
     const { prompts } = captured(await bind(await plain()));
     expect(prompts).toEqual([...MCP_PROMPT_NAMES]);
+  });
+
+  test('the recorded trace and snapshot resources state the evidence level of a run that failed', async () => {
+    const root = await plain();
+    await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nMissing := TRUE;\nEND_PROGRAM\n');
+    const { resources } = captured(await bind(root));
+    for (const [name, uri, variables] of [
+      ['runtime-trace', 'zplc://runtime/trace/smoke', { scenarioId: 'smoke' }],
+      [
+        'runtime-snapshot',
+        `zplc://runtime/snapshot/smoke/0/${'a'.repeat(64)}`,
+        { scenarioId: 'smoke', cursor: '0', traceSha256: 'a'.repeat(64) },
+      ],
+    ] as const) {
+      const read = await resources.get(name)!.read(new URL(uri), variables, { mcpReq: { signal: signal() } });
+      const body = JSON.parse(read.contents[0]!.text) as Record<string, unknown>;
+      expect(body, name).toMatchObject({ ok: false, error: 'MCP_VALIDATION_FAILED', evidenceLevel: 'host-simulation' });
+    }
   });
 
   test('every successful tool result states its evidence level once, at the top', async () => {

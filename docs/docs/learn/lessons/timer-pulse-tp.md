@@ -3,12 +3,14 @@ title: "A pulse of fixed length with TP"
 sidebar_label: "timer-pulse-tp"
 description: "The lesson timer-pulse-tp: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # A pulse of fixed length with TP
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timer-pulse-tp. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Switch a lubrication pump ON for a fixed time with one press, however long the button is held and whatever the guard does afterwards.
 

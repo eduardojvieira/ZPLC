@@ -3,12 +3,14 @@ title: "Timers in Function Block Diagram: an off-delay light and an on-delay fil
 sidebar_label: "timers-on-delay-off-delay-fbd"
 description: "The lesson timers-on-delay-off-delay-fbd: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Timers in Function Block Diagram: an off-delay light and an on-delay filter
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timers-on-delay-off-delay-fbd. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Connect a TOF block to keep a light on after a push button is released, and a TON block to ignore a sensor blip that is too short.
 

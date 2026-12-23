@@ -4,8 +4,8 @@
 //   bun tools/docs/generate_course_pages.ts --check   exit 1 when a page is missing or stale
 //
 // The source is packages/zplc-ide/src/generated/lessonIndex.ts, itself generated from the packages under
-// packages/zplc-ide/lessons (tools/ci/generate-lesson-index.ts --check holds it fresh). The pages are unlisted from the
-// sidebar (there are over a hundred of them) and reached from the course outline, which links the module index.
+// packages/zplc-ide/lessons (tools/ci/generate-lesson-index.ts --check holds it fresh). The pages are not items of the
+// sidebar (there are over a hundred of them): they show it, and are reached from the course outline, which links the module index.
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { courseOrder } from '../../packages/zplc-ide/src/learn/course.ts';
@@ -64,6 +64,16 @@ function plantFact(lesson: Lesson, lang: Lang): string {
   return lesson.plant ? `[${code(lesson.plant)}](../plants.md)` : T.none[lang];
 }
 
+/** The first words of a lesson page (SR-06): a reader who comes from the site or a search engine must not take it for the lesson. */
+const RUNS_IN_THE_APPLICATION: L10n = {
+  en:
+    'This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page ' +
+    'says what the lesson is about.',
+  es:
+    'Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y ' +
+    'elija **Aprender**. Esta página dice de qué trata la lección.',
+};
+
 function lessonBody(lesson: Lesson, lang: Lang): string {
   const text = lesson.text[lang];
   const facts = [
@@ -80,6 +90,7 @@ function lessonBody(lesson: Lesson, lang: Lang): string {
   ];
   const hardware = lesson.unsupported.hardware;
   return [
+    RUNS_IN_THE_APPLICATION[lang],
     prose(text.summary),
     `## ${T.facts[lang]}`,
     facts.join('\n'),
@@ -214,11 +225,11 @@ export const PAGES: ReferencePage[] = [
   },
 ];
 
-/** The pages as they must be on disk: unlisted, because the sidebar holds the outline and the outline links them. */
+/** The pages as they must be on disk: beside the sidebar and not in it, because it holds the outline and the outline links them. */
 export const outputs = () =>
   outputsOf(GENERATOR, PAGES).map((output) => ({
     ...output,
-    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, generated]\nunlisted: true'),
+    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, generated]\ndisplayed_sidebar: docsSidebar'),
   }));
 
 if (import.meta.main) process.exit(runGenerator(GENERATOR, outputs(), process.argv.slice(2)));

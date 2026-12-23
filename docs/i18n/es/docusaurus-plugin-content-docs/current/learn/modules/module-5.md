@@ -3,7 +3,7 @@ title: "Módulo 5: Máquinas de estado y secuencias"
 sidebar_label: "Módulo 5"
 description: "Las lecciones del módulo 5 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 5: Máquinas de estado y secuencias

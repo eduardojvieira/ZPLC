@@ -14,8 +14,8 @@ import { isSessionPath } from './sessionStoreProtocol.js';
 export { RECOVERY_CHANNEL } from './ipcContract.js';
 
 export const RECOVERY_LIMITS = {
-  /** Modified files kept per project. */
-  maxEntries: 64,
+  /** Entries kept per project. The rename of a folder holds two of each modified file for a moment: the new one goes before the old. */
+  maxEntries: 256,
   /** Longest content of one entry, in characters: what a project file may hold. */
   maxContentChars: PROJECT_FILES_LIMITS.maxFileBytes,
   /** All the content kept for one project, in characters. */

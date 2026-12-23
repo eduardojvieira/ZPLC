@@ -4,6 +4,7 @@
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
 import { create } from 'zustand';
+import { currentFileId } from './projectTreeActions';
 import { useConfigEditors } from './useConfigEditors';
 import { registerUnsavedSource, useIDEStore } from './useIDEStore';
 
@@ -43,7 +44,10 @@ async function saveStoreDocuments(): Promise<SaveAllResult> {
   await before.saveAllFiles({ quiet: true });
   const failed: string[] = [];
   const after = useIDEStore.getState();
-  for (const id of modifiedIds) if (after.loadedFiles.get(id)?.isModified) failed.push(after.loadedFiles.get(id)?.path ?? id);
+  for (const id of modifiedIds) {
+    const file = after.loadedFiles.get(currentFileId(after, id)); // it may have been renamed while the others were written
+    if (file?.isModified) failed.push(file.path);
+  }
   if (configModified) {
     await after.saveProjectConfig();
     if (useIDEStore.getState().projectConfigDirty) failed.push('zplc.json');

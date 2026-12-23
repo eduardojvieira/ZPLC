@@ -3,7 +3,7 @@ title: "Wiring: Safe motor start-stop on Raspberry Pi Pico (RP2040)"
 sidebar_label: "motor-start-stop-safe"
 description: "How to wire the lesson motor-start-stop-safe on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Safe motor start-stop on Raspberry Pi Pico (RP2040)

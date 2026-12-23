@@ -3,12 +3,14 @@ title: "Sort by height, chain transfer in Ladder"
 sidebar_label: "plant-height-chain-ladder"
 description: "The lesson plant-height-chain-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Sort by height, chain transfer in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-height-chain-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Tell three box heights apart with two beams, remember the answer until the box reaches the chain transfer, and send it straight, right or left.
 

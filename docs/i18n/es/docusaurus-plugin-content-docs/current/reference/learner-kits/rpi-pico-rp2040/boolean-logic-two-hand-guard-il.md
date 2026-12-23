@@ -3,7 +3,7 @@ title: "Cableado: Lista de instrucciones: el resultado actual en un mando a dos 
 sidebar_label: "boolean-logic-two-hand-guard-il"
 description: "Cómo cablear la lección boolean-logic-two-hand-guard-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Cableado: Lista de instrucciones: el resultado actual en un mando a dos manos en Raspberry Pi Pico (RP2040)

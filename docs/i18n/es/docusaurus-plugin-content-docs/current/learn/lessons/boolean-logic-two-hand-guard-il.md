@@ -3,12 +3,14 @@ title: "Lista de instrucciones: el resultado actual en un mando a dos manos"
 sidebar_label: "boolean-logic-two-hand-guard-il"
 description: "La lección boolean-logic-two-hand-guard-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: el resultado actual en un mando a dos manos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard-il. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lea un programa en lista de instrucciones como un resultado actual que cada línea combina con un operando, y úselo para habilitar una prensa solo cuando las dos manos están en los pulsadores y la protección está cerrada.
 

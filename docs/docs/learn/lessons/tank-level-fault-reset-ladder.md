@@ -3,12 +3,14 @@ title: "Tank level, faults and reset in Ladder: latches and the order of the run
 sidebar_label: "tank-level-fault-reset-ladder"
 description: "The lesson tank-level-fault-reset-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tank level, faults and reset in Ladder: latches and the order of the rungs
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Control a tank pump with a seal-in, keep a fault on the alarm after its cause is gone, and clear it only with a fresh Reset, in a program that follows the plant level.
 

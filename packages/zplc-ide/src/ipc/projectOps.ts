@@ -34,6 +34,14 @@ export async function createProjectFolder(handle: unknown, path: string): Promis
   await settled(bridge.mkdir({ rootId, path }));
 }
 
+/** The names in a folder as the disk has them now: none when the folder is not there. */
+export async function projectFolderNames(handle: unknown, path: string): Promise<string[]> {
+  const { bridge, rootId } = target(handle);
+  const answer = await bridge.list({ rootId, path });
+  if (!answer.ok && answer.code === 'not-found') return [];
+  return (await settled(Promise.resolve(answer))).map((entry) => entry.name);
+}
+
 export async function removeProjectEntry(handle: unknown, path: string, recursive: boolean): Promise<void> {
   const { bridge, rootId } = target(handle);
   await settled(bridge.remove({ rootId, path, recursive }));

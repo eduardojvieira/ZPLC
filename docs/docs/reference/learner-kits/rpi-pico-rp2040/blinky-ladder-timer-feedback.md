@@ -3,7 +3,7 @@ title: "Wiring: TON oscillator and output feedback on Raspberry Pi Pico (RP2040)
 sidebar_label: "blinky-ladder-timer-feedback"
 description: "How to wire the lesson blinky-ladder-timer-feedback on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: TON oscillator and output feedback on Raspberry Pi Pico (RP2040)

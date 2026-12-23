@@ -3,12 +3,14 @@ title: "Contar hacia arriba y hacia abajo con CTUD"
 sidebar_label: "counter-down-up-down"
 description: "La lección counter-down-up-down: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Contar hacia arriba y hacia abajo con CTUD
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/counter-down-up-down. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Muestre Full y Empty de un estacionamiento de tres plazas a partir de las señales de sus sensores de entrada y de salida, y ponga la cuenta a cero con un pulsador.
 

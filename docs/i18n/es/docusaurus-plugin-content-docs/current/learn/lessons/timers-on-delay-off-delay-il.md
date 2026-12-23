@@ -3,12 +3,14 @@ title: "Lista de instrucciones: llamar a un temporizador de retardo a la descone
 sidebar_label: "timers-on-delay-off-delay-il"
 description: "La lección timers-on-delay-off-delay-il: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/timers-on-delay-off-delay-il. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Llame a un temporizador TOF con CAL para mantener una luz encendida después de soltar un pulsador, y a un temporizador TON para ignorar un pulso de sensor demasiado corto, y lea la salida de cada temporizador después de su llamada.
 

@@ -3,7 +3,7 @@ title: "Module 18: Safe and diagnosable machines: interlocks, manual and automat
 sidebar_label: "Module 18"
 description: "The lessons of module 18 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 18: Safe and diagnosable machines: interlocks, manual and automatic, and faults

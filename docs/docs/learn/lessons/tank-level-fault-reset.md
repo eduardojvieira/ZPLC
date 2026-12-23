@@ -3,12 +3,14 @@ title: "Tank level, faults, and reset"
 sidebar_label: "tank-level-fault-reset"
 description: "The lesson tank-level-fault-reset: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Tank level, faults, and reset
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/tank-level-fault-reset. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Walk through level control and the fault and reset latches in the Tank Level example.
 

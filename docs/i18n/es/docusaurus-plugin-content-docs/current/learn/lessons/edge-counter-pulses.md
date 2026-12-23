@@ -3,12 +3,14 @@ title: "Flancos y contador de pulsos"
 sidebar_label: "edge-counter-pulses"
 description: "La lección edge-counter-pulses: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Flancos y contador de pulsos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/edge-counter-pulses. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Use un contador CTU para contar tres pulsos discretos y poner la cuenta a cero.
 

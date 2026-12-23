@@ -3,12 +3,14 @@ title: "Ramas de selección: un camino entre dos"
 sidebar_label: "selection-branches-sfc"
 description: "La lección selection-branches-sfc: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Ramas de selección: un camino entre dos
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/selection-branches-sfc. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Envíe cada pieza a la bahía pequeña o a la grande, y no abra nunca las dos compuertas.
 

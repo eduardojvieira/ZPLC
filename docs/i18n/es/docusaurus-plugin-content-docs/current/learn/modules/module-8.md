@@ -3,7 +3,7 @@ title: "Módulo 8: Pruebas y diagnóstico: pruebas de escenario, aserciones temp
 sidebar_label: "Módulo 8"
 description: "Las lecciones del módulo 8 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 8: Pruebas y diagnóstico: pruebas de escenario, aserciones temporales, traza y puntos de interrupción

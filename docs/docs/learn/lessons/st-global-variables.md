@@ -3,12 +3,14 @@ title: "Share one count between a program and its function block"
 sidebar_label: "st-global-variables"
 description: "The lesson st-global-variables: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Share one count between a program and its function block
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-global-variables. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Keep the number of bottles of a carton in a variable declared in its own file, so that two instances of a function block and the program that lights the lamps work on the same count.
 

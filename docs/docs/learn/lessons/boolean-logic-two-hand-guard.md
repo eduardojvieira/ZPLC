@@ -3,12 +3,14 @@ title: "Boolean logic: a two-hand control with a guard"
 sidebar_label: "boolean-logic-two-hand-guard"
 description: "The lesson boolean-logic-two-hand-guard: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Boolean logic: a two-hand control with a guard
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Combine AND, NOT and XOR so a press can only be enabled when both hands are on the push buttons and the guard is closed.
 

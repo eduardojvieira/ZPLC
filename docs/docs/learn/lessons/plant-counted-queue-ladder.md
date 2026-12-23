@@ -3,12 +3,14 @@ title: "Load and unload three boxes in Ladder"
 sidebar_label: "plant-counted-queue-ladder"
 description: "The lesson plant-counted-queue-ladder: level, time, languages and objectives, generated from its package."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Load and unload three boxes in Ladder
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-counted-queue-ladder. Do not edit. >>> */}
+
+This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
 Count boxes to run a fixed batch: load three, unload three, then light Done.
 

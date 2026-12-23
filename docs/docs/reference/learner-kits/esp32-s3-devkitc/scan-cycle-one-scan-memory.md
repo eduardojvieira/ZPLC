@@ -3,7 +3,7 @@ title: "Wiring: Scan cycle and one-scan memory on ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "scan-cycle-one-scan-memory"
 description: "How to wire the lesson scan-cycle-one-scan-memory on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Scan cycle and one-scan memory on ESP32-S3-DevKitC-1 (N8R8)

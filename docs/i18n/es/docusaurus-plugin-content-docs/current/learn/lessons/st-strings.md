@@ -3,12 +3,14 @@ title: "Arme un texto de alarma y compruebe que cabe"
 sidebar_label: "st-strings"
 description: "La lección st-strings: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Arme un texto de alarma y compruebe que cabe
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/st-strings. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Arme el texto de una alarma con un nombre y un número usando CONCAT, y diga con LEN si el texto cabe en la línea de un panel.
 

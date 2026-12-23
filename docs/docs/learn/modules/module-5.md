@@ -3,7 +3,7 @@ title: "Module 5: State machines and sequences"
 sidebar_label: "Module 5"
 description: "The lessons of module 5 of the course, generated from the lesson packages."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Module 5: State machines and sequences

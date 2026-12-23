@@ -3,7 +3,7 @@ title: "Wiring: A sequence in Sequential Function Chart: fill, then mix on ESP32
 sidebar_label: "sfc-fill-mix-sequence"
 description: "How to wire the lesson sfc-fill-mix-sequence on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: A sequence in Sequential Function Chart: fill, then mix on ESP32-S3-DevKitC-1 (N8R8)

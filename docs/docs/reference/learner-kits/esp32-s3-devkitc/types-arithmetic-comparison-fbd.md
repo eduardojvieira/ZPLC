@@ -3,7 +3,7 @@ title: "Wiring: Types, arithmetic and comparison in Function Block Diagram: a to
 sidebar_label: "types-arithmetic-comparison-fbd"
 description: "How to wire the lesson types-arithmetic-comparison-fbd on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Types, arithmetic and comparison in Function Block Diagram: a total and three bands on ESP32-S3-DevKitC-1 (N8R8)

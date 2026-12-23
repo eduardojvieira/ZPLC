@@ -3,7 +3,7 @@ title: "Wiring: Instruction List: S and R, and the line that comes last on ESP32
 sidebar_label: "set-reset-alarm-latch-il"
 description: "How to wire the lesson set-reset-alarm-latch-il on the ESP32-S3-DevKitC-1 (N8R8), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Instruction List: S and R, and the line that comes last on ESP32-S3-DevKitC-1 (N8R8)

@@ -3,7 +3,7 @@ title: "Wiring: Seal-in in Ladder: a motor that holds itself on on Raspberry Pi 
 sidebar_label: "seal-in-ladder"
 description: "How to wire the lesson seal-in-ladder on the Raspberry Pi Pico (RP2040), generated from its wiring file."
 tags: [learn, hardware, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Wiring: Seal-in in Ladder: a motor that holds itself on on Raspberry Pi Pico (RP2040)

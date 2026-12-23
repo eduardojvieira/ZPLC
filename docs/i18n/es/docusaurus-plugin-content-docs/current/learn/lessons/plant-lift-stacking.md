@@ -3,12 +3,14 @@ title: "Reunir piezas en un cajón"
 sidebar_label: "plant-lift-stacking"
 description: "La lección plant-lift-stacking: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Reunir piezas en un cajón
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/plant-lift-stacking. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lleve un cajón a un elevador, alimente cinco piezas dentro de él una por una y envíelo lleno.
 

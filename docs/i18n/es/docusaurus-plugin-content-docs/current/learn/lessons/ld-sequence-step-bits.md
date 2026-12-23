@@ -3,12 +3,14 @@ title: "Una secuencia en escalera: los bits de paso llevan un tanque de llenado 
 sidebar_label: "ld-sequence-step-bits"
 description: "La lección ld-sequence-step-bits: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Una secuencia en escalera: los bits de paso llevan un tanque de llenado a mezcla y a vaciado
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/ld-sequence-step-bits. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Agregue en una secuencia en escalera la transición del paso de mezcla al paso de vaciado, para que haya exactamente un bit de paso en ON a la vez y el tanque se vacíe después de la mezcla.
 

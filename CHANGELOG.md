@@ -167,6 +167,8 @@ and version when the release is cut (see `RELEASING.md`).
   written removed it.
 - In Spanish, the **Watch** list says "(forzado)" after a forced value, and the hints of its **Forzar** boxes and its
   force errors read in Spanish.
+- Renaming or moving a file with unsaved changes, or a folder that holds one, no longer closes it and loses them. That could
+  happen when the Explorer was reading the project at the same moment, or could not read it, and it also happened in 2.0.
 - With **Project settings** active, Save saves `zplc.json` instead of the program behind it, and with a configuration editor
   active (tasks, I/O, the plant map) it saves that configuration. `Ctrl+S` in a field, an FBD comment or an SFC step name
   first applies what you typed there; a value the field refuses is not saved, and you are told which field.

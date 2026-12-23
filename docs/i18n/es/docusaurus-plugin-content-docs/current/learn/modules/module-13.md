@@ -3,7 +3,7 @@ title: "Módulo 13: Temporizadores y control de procesos: retardos, escalado de 
 sidebar_label: "Módulo 13"
 description: "Las lecciones del módulo 13 del curso, generadas de los paquetes de lecciones."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Módulo 13: Temporizadores y control de procesos: retardos, escalado de nivel y un lazo PID

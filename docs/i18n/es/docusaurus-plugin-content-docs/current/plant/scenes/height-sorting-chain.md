@@ -3,12 +3,14 @@ title: 'Clasificación por altura con transferencia de cadenas'
 sidebar_label: 'Clasificación por altura con transferencia de cadenas'
 description: 'La escena height-sorting-chain: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
 tags: [plant, scenes, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Clasificación por altura con transferencia de cadenas
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/height-sorting-chain. Do not edit. >>> */}
+
+{/* capture-pending: plant/scenes/height-sorting-chain.png (SR-18) */}
 
 Clasifique cajas por altura en tres retiradores con dos sensores de barrera a distinta altura y una transferencia de cadenas. Las dos barreras distinguen cajas bajas, medianas y altas; las bajas siguen de largo, y la transferencia levanta las medianas y las altas y las mueve de lado hacia uno u otro costado.
 

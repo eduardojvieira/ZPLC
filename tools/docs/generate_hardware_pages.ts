@@ -7,7 +7,7 @@
 //
 // Sources: packages/zplc-ide/lessons/kit.json (boards, voltage limit, bill of materials),
 // firmware/app/boards/boards.json (the pins), packages/zplc-ide/src/generated/lessonIndex.ts (the wiring of each lesson).
-// The kit pages are in the sidebar; the wiring pages are unlisted and linked from the kit pages and the lesson pages.
+// The kit pages are in the sidebar; the wiring pages show it and are linked from the kit pages and the lesson pages.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -207,7 +207,7 @@ export const SVG_OUTPUTS: Output[] = BOARDS.flatMap((board) =>
   ),
 );
 
-/** Every file the generator writes: the kit pages in the sidebar, the wiring pages unlisted, and the diagrams. */
+/** Every file the generator writes: the kit pages in the sidebar, the wiring pages beside it, and the diagrams. */
 export const outputs = (): Output[] => [
   ...outputsOf(GENERATOR, KIT_PAGES).map((output) => ({
     ...output,
@@ -215,7 +215,7 @@ export const outputs = (): Output[] => [
   })),
   ...outputsOf(GENERATOR, WIRING_PAGES).map((output) => ({
     ...output,
-    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, hardware, generated]\nunlisted: true'),
+    content: output.content.replace('tags: [reference, generated]', 'tags: [learn, hardware, generated]\ndisplayed_sidebar: docsSidebar'),
   })),
   ...SVG_OUTPUTS,
 ];

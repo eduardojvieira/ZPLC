@@ -19,8 +19,8 @@ draft, or dispatches a deploy.
 
 | Commit | What it holds |
 |---|---|
-| C, the candidate | Everything of 2.1.0: version 2.1.0 (no rc) in every package (`bun run check:versions`), the compiler version, the CHANGELOG, the release notes, and the 48 `capture-pending:` markers still in place |
-| D, the docs commit | A child of C with only the captures: docs images under `docs/static/img/`, `docs/static/img/manifest.json`, and each page or site source that loses its markers. A marker is removed, or replaced by the one line that shows its picture |
+| C, the candidate | Everything of 2.1.0: version 2.1.0 (no rc) in every package (`bun run check:versions`), the compiler version, the CHANGELOG, the release notes, and the 90 `capture-pending:` markers still in place |
+| D, the docs commit | A child of C with only the captures: docs images under `docs/static/img/`, `docs/static/img/manifest.json`, and each page or site source that loses its markers. A marker is removed, or replaced by the one line that shows its picture (the 42 of the scene pages by their generator) |
 
 D is a docs-only commit. Its installers differ from those of C only because they are built again.
 
@@ -35,7 +35,9 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
    `--site`. `--site` runs journey 73 (`packages/zplc-ide/scripts/journeys/siteCaptures.ts`, the first lesson of the
    Structured Text plant path) and journey 72 (the board picture) once per language; the plant in motion is an
    animated WebP made from the frames Chromium writes (`tools/docs/webp.ts`). `ZPLC_DOC_SHOTS_OUT=<folder>` runs the
-   mode into a scratch folder and leaves the manifest alone.
+   mode into a scratch folder and leaves the manifest alone. The 21 `plant/scenes/*`, one picture for both languages, with
+   `--scenes`: `packages/zplc-ide/scripts/plant/capture.ts` draws them, and the mode then runs the generator of the scene pages,
+   which swaps their 42 markers (SR-18). It runs after the default run, which must see a clean checkout.
 3. **Done.** Each source that shows a picture shows it from one line, so D only swaps each marker for at most one line
    in one of the three forms `check-cut.ts` accepts, with nothing else on the line:
    `![<alt>](/img/<picture>)` in a Markdown page, `<img src={useBaseUrl('/img/<picture>')} alt="<alt>" />` in JSX, or
@@ -43,7 +45,8 @@ These are code or text, so they must be in C; D cannot carry them (guard a).
    `docs/src/components/LandingPage/captures.js`, one marker each, where D writes their entries (`stEn:
    'editors/st-en.png',`). The render code removed by 0fa55dbf4 and 3002f7e42 is back in `Hero.js`, `Languages.js`,
    `Learn.js` and `Debug.js`: a section shows a capture once `captures.js` lists it (a light and dark pair once both
-   are listed) and no picture while it is pending, as today (`tools/docs/landing_page.test.ts`). The Markdown pages
+   are listed) and no picture while it is pending, as today (`docs/src/components/LandingPage/landing.test.js`;
+   `tools/docs/check-site-pages.ts` refuses a pending picture on the built page). The Markdown pages
    take the Markdown image form.
 4. **Open: the owner's statement S-24 of 2026-12-06 (logbook L1366).** C waits for each of these:
    - **The journey walk** (JRN-001, JRN-003, JRN-008): journeys 1, 3, 4 and 5 walked again against the documentation and

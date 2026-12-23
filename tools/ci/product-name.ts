@@ -5,6 +5,7 @@ import { join, relative, resolve } from 'node:path';
 
 import { en } from '../../packages/zplc-ide/src/i18n/en';
 import { es } from '../../packages/zplc-ide/src/i18n/es';
+import { siteSources } from '../docs/check-site-pages';
 
 export const ROOT = resolve(import.meta.dir, '..', '..');
 
@@ -96,12 +97,7 @@ export function scanRepository(): NameOffender[] {
   ].map(rel);
   for (const page of [...pages, 'README.md', 'RELEASING.md']) found.push(...scanText(page, markdownProse(read(page))));
   found.push(...scanText('CHANGELOG.md', markdownProse(unreleasedSection(read('CHANGELOG.md')))));
-  for (const file of [
-    'packages/zplc-ide/electron-builder.yml',
-    'docs/docusaurus.config.js',
-    'docs/sidebars.js',
-    'docs/src/components/LandingPage/content.js',
-  ]) {
+  for (const file of ['packages/zplc-ide/electron-builder.yml', 'docs/docusaurus.config.js', 'docs/sidebars.js', ...siteSources()]) {
     found.push(...scanText(file, configLines(read(file))));
   }
   for (const file of walk(join(ROOT, 'docs/i18n/es'), (p) => p.endsWith('.json')).map(rel)) {

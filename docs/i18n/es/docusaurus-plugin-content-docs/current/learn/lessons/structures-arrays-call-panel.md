@@ -3,12 +3,14 @@ title: "Estructuras y arreglos: un panel de tres llamadas"
 sidebar_label: "structures-arrays-call-panel"
 description: "La lección structures-arrays-call-panel: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Estructuras y arreglos: un panel de tres llamadas
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/structures-arrays-call-panel. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Guarde tres pulsadores de llamada en un arreglo de estructuras y escriba un solo bucle FOR que retenga cada llamada hasta que se reconozca e informe si alguna llamada, o todas, están en espera.
 

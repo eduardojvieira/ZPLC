@@ -3,12 +3,14 @@ title: "Diagrama de bloques de función: un mando a dos manos con protección"
 sidebar_label: "boolean-logic-two-hand-guard-fbd"
 description: "La lección boolean-logic-two-hand-guard-fbd: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
-unlisted: true
+displayed_sidebar: docsSidebar
 ---
 
 # Diagrama de bloques de función: un mando a dos manos con protección
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/boolean-logic-two-hand-guard-fbd. Do not edit. >>> */}
+
+Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
 Lea un diagrama de bloques de función (FBD) y conecte bloques AND, NOT y XOR para que una prensa solo se habilite con las dos manos en los pulsadores y la protección cerrada.
 
