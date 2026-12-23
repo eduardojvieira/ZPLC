@@ -184,7 +184,8 @@ export const moduleTextEn = {
   'testDiag.TEST_SCENARIOS_MISSING': 'Workspace has no scenarios.',
   'testDiag.TEST_SCENARIO_INVALID': 'Scenario is invalid.',
   'testDiag.COMPILER_MESSAGE_UNAVAILABLE': `The build failed and the compiler gave no readable message. Build again and look at the problems list.`,
-  'testDiag.PROGRAM_NOT_FOUND': 'Task program could not be resolved.',
+  'testDiag.PROGRAM_NOT_FOUND':
+    'A task runs a program that is not in the src folder. Choose another program for the task, or add the file.',
   'testDiag.PROJECT_INVALID': 'Project configuration is invalid.',
   'testDiag.WORKSPACE_DUPLICATE_SCENARIO': 'Scenario names must be unique.',
   'testDiag.WORKSPACE_DUPLICATE_SOURCE': 'Workspace source names must be unique.',
@@ -510,7 +511,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'testDiag.TEST_SCENARIOS_MISSING': 'El espacio de trabajo no tiene escenarios.',
   'testDiag.TEST_SCENARIO_INVALID': 'El escenario no es válido.',
   'testDiag.COMPILER_MESSAGE_UNAVAILABLE': `Falló la compilación y el compilador no dio un mensaje legible. Compile de nuevo y revise la lista de problemas.`,
-  'testDiag.PROGRAM_NOT_FOUND': 'No se pudo resolver el programa de la tarea.',
+  'testDiag.PROGRAM_NOT_FOUND':
+    'Una tarea ejecuta un programa que no está en la carpeta src. Elija otro programa para la tarea o agregue el archivo.',
   'testDiag.PROJECT_INVALID': 'La configuración del proyecto no es válida.',
   'testDiag.WORKSPACE_DUPLICATE_SCENARIO': 'Los nombres de los escenarios deben ser únicos.',
   'testDiag.WORKSPACE_DUPLICATE_SOURCE': 'Los nombres de las fuentes del espacio de trabajo deben ser únicos.',

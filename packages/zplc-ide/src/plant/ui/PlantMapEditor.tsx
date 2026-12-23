@@ -91,7 +91,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const problems = useMemo<PlantMapProblem[]>(
     () => (mapEditor ? plantMapProblems(mapEditor, ioMap) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mapEditor, ioMap, tick, session.version],
+    [mapEditor, ioMap, tick, session.version, locale],
   );
   const problemKey = JSON.stringify(problems);
   useEffect(() => {

@@ -16,6 +16,7 @@ const { flowParts } = await import('../core/parts/flow');
 const { panelParts } = await import('../core/parts/panel');
 const { PlantMapEditor } = await import('./PlantMapEditor');
 const { SignalTable } = await import('../editor/SignalTable');
+const { validateScaling } = await import('../scaling');
 const { plantEditorLearnerEn, plantEditorLearnerEs } = await import('../../i18n/catalog/plantEditorLearner');
 const { usePlantMapProblems } = await import('./plantMapProblems');
 const { createSceneEditor } = await import('../editor/model');
@@ -127,6 +128,20 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     } finally {
       useIDEStore.setState({ debug });
     }
+  });
+
+  it('SCN-012 a wrong point and a wrong scaling are told in the language of the interface, and in English to the tools', async () => {
+    const view = dom.render(<PlantMapEditor scene={scene} ioMap={EMPTY} />, { locale: 'es' });
+    await view.user.type(dom.screen.getByLabelText(dom.tFor('es')('plantEditor.point', { signal: first.name })), 'x{Enter}');
+    expect(view.container.textContent).toContain('el punto debe ser "Programa.Nombre", no "x"');
+    const part = { name: 'S.v', direction: 'sensor', type: 'INT', range: { min: 0, max: 2 }, unit: 'm' } as const;
+    const range = { raw_min: 0, raw_max: 100, eng_min: 0, eng_max: 3, unit: 'cm' };
+    const signal = { name: 'S.v', direction: 'sensor', type: 'INT', point: 'Main.V', range } as const;
+    expect(validateScaling(part, signal, dom.tFor('es'))).toEqual([
+      'plant map.signals.S.v.range.eng_max: 3 no coincide con el rango 2 de la señal del componente',
+      'plant map.signals.S.v.range.unit: cm no coincide con la unidad m de la señal del componente',
+    ]);
+    expect(validateScaling(part, signal)[0]).toEndWith('3 differs from the range 2 of the part signal');
   });
 
   it('SCN-013 Create the declarations adds the variables of the scene to the open program without overwriting its text', async () => {
