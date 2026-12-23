@@ -86,7 +86,7 @@ export const journeysFeedBoardClose: Journey[] = [
     },
   },
   {
-    name: 'LNK-008 a window that leaves the screen ends plant I/O mode and says why',
+    name: 'LNK-008 plant I/O mode goes on under another application and ends when the window leaves the screen',
     example: 'plant_colour_separation',
     proves: [],
     partly: ['LNK-008', 'LNK-011'],
@@ -94,17 +94,35 @@ export const journeysFeedBoardClose: Journey[] = [
     run: async (app, { project }) => {
       const exits = await startFeeding(app, project);
       const page = <T>(expression: string) => app.eval<T>(expression);
-      await page(`console.log('journey: hide the window')`);
-      await app.until('the page to be hidden', () => page<boolean>('document.hidden'), 15_000);
-      const frames = await page<number>('window.__board.state.frames');
+      const frames = () => page<number>('window.__board.state.frames');
+      const hidden = (yes: boolean) =>
+        app.until(yes ? 'the page to be hidden' : 'the page to be shown', () =>
+          page<boolean>(yes ? 'document.hidden' : '!document.hidden'),
+        );
+
+      // another application over the window: Chromium slows the page, and the board is fed all the same
+      await page("console.log('journey: cover')");
+      await hidden(true);
+      await Bun.sleep(1_500);
+      const before = await frames();
       await Bun.sleep(3_000);
-      const sent = (await page<number>('window.__board.state.frames')) - frames;
+      const sent = (await frames()) - before;
+      // a frame every 20 ms makes 150; a board that hears one a second ends the mode by its timeout of 500 ms
+      assert(
+        sent > 30 && exits() === 0,
+        `With the page not shown the board got ${sent} frames in 3 s and was told to leave ${exits()} times.`,
+      );
+      await page("console.log('journey: show')");
+      await hidden(false);
+
+      await page("console.log('journey: leave')");
+      await app.until('the end of the mode', () => page<boolean>('!window.__board.state.active'));
       const told = await page<string>(`document.querySelector('[data-plant-io-ending]')?.textContent ?? ''`);
       assert(
         told.includes('the window was minimised or hidden') && exits() === 1,
-        `Frames in 3 s: ${sent}. Told to leave ${exits()} times. The reason was: ${told || 'none'}`,
+        `Told to leave ${exits()} times. The reason was: ${told || 'none'}`,
       );
-      await page(`console.log('journey: show the window')`);
+      await page("console.log('journey: show')");
       await app.until('the notification', async () => {
         const notice = `document.querySelector('[data-notification=feed]')?.innerText ?? ''`;
         return (await page<string>(notice)).includes('the window was minimised or hidden');

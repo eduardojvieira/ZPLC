@@ -193,7 +193,7 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
   });
 
   for (const language of ['en', 'es'])
-    test(`LNK-008 at 1024x768 the mark, the mirroring and the stop are seen whole over whatever covers the plant (${language})`, async () => {
+    test(`LNK-008 at 1024x768 the mark, the mirroring and the stop are seen whole over what covers the plant (${language})`, async () => {
       const app = await browserApp();
       await open(app);
       await setting(app, { language });
@@ -251,35 +251,6 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       expect(await exits(app)).toBe(1);
       await setting(app, { language: 'en' });
     });
-
-  test('LNK-008 another application over the window leaves the board fed at its rate; a minimised window ends the mode', async () => {
-    const app = await browserApp();
-    await open(app);
-    // the window of ZPLC tells the page when it is minimised; here the test does
-    await app.eval(
-      `window.electronAPI = { ...window.electronAPI, windowView: { onMinimised: (tell) => (window.__minimise = tell, () => {}) } }`,
-    );
-    await feed(app);
-    const { windowId } = (await app.cdp.command('Browser.getWindowForTarget')) as { windowId: number };
-    const window = (windowState: string) => app.cdp.command('Browser.setWindowBounds', { windowId, bounds: { windowState } });
-    try {
-      await window('minimized');
-      await app.until('the page to be hidden', 'document.hidden', 30_000);
-      await Bun.sleep(1_500); // Chromium slows the timers of the page from here on
-      const before = await app.eval<number>('window.__board.state.frames');
-      await Bun.sleep(3_000);
-      const frames = (await app.eval<number>('window.__board.state.frames')) - before;
-      // a frame every 20 ms makes 150; at one a second the board would end the mode by its timeout of 500 ms
-      expect(frames).toBeGreaterThan(30);
-      expect(await app.eval<[boolean, number]>('[window.__board.state.active, window.__board.state.exits]')).toEqual([true, 0]);
-      await app.eval('window.__minimise()');
-      await app.until('the exit', 'window.__board.state.active === false', 30_000);
-      const why = await app.eval<string>(`import('/src/store/ioModeStatus.ts').then((m) => m.getIoModeStatus().ending?.exit)`);
-      expect([why, await exits(app)]).toEqual(['hidden', 1]);
-    } finally {
-      await window('normal');
-    }
-  });
 
   test('LNK-008 what takes the plant away asks first: the safe answer keeps the tab and tells the board nothing', async () => {
     const app = await browserApp();

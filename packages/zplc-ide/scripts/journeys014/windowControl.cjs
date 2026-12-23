@@ -1,14 +1,21 @@
-// Loaded into the main process of the development host by one journey (NODE_OPTIONS): the page asks for what only the main process
-// can do. The window is hidden and not minimised, because only a window manager minimises and the private display has none; both reach the
-// page by the same way (`tellMinimised` in electron/windowGuards.ts).
+// Loaded into the main process of the development host by one journey (NODE_OPTIONS): the page asks for what only the main process can do.
+// The private display has no window manager, so nothing minimises or covers a window there. `leave` hides it, which ZPLC hears as it does a
+// minimised one (`tellMinimised` in electron/windowGuards.ts); `cover` hides it without ZPLC hearing it, which leaves the page as another
+// application over the window does on some systems: not shown, and its timers slowed.
 const listen = () => {
   const { app, BrowserWindow } = require('electron');
-  if (!app) return void setImmediate(listen); // this early the name is still the npm package, not the module of Electron
   app.on('web-contents-created', (_event, contents) => {
-    contents.on('console-message', (event) => {
-      if (event.message === 'journey: hide the window') BrowserWindow.fromWebContents(contents).hide();
-      if (event.message === 'journey: show the window') BrowserWindow.fromWebContents(contents).show();
+    contents.on('console-message', ({ message }) => {
+      const window = BrowserWindow.fromWebContents(contents);
+      if (message === 'journey: leave') window.hide();
+      if (message === 'journey: show') window.show();
+      if (message !== 'journey: cover') return;
+      const heard = window.listeners('hide');
+      window.removeAllListeners('hide');
+      window.hide();
+      setTimeout(() => heard.forEach((listener) => window.on('hide', listener)), 500);
     });
   });
 };
-listen();
+// before the first turn of the loop the name `electron` is the npm package, and Node would remember that
+setImmediate(listen);

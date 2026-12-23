@@ -1,9 +1,9 @@
 /**
  * The life of a running Plant I/O mode (LNK-008, LNK-011). It starts when a person confirms and ends with their Stop, the board's
- * session, a real change of the scene, the plant map or the loaded program, the project, the window (closed or
- * minimised) or an error that takes part of it away: never because the layout rebuilt the panel that started it, nor because something
- * covers the plant, since the status bar keeps the mark of the mode and its stop on screen. What would take the plant away asks first (`store/feedGuard.ts`). Every end is told, in the plant document or, when that is not the
- * view on screen, as a notification.
+ * session, a real change of the scene, the plant map or the loaded program, the project, the window (closed or minimised) or an error
+ * that takes part of it away. It never ends because the layout rebuilt the panel that started it, nor because something covers the
+ * plant: the status bar keeps the mark of the mode and its stop on screen. What would take the plant away asks first
+ * (`store/feedGuard.ts`). Every end is told, in the plant document or, when that is not the view on screen, as a notification.
  */
 import { useSyncExternalStore } from 'react';
 import { t } from '../../i18n';

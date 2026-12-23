@@ -53,7 +53,7 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
       'las salidas reales de la placa se mueven.',
     ],
   ] as const)
-    it(`LNK-008 the confirmation says what the board stops reading and what to check, and the mirroring box what moves (${locale})`, async () => {
+    it(`LNK-008 the confirmation says what the board stops reading and what to check, the box what moves (${locale})`, async () => {
       const link = createFakeIoModeLink();
       unbind = bindIoModeLink(link);
       const t = dom.tFor(locale);
