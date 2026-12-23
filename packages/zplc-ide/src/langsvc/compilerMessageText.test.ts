@@ -390,18 +390,22 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(compilerMessageText(other, 'es')).toBe(other);
   });
 
-  it('a message with no text of its own shows the Spanish sentence of its code, and the message as it is below', () => {
+  it('a message with no text of its own is shown first, as it is, and the Spanish sentence of its code below', () => {
     const silent = Object.entries(ERROR_EXAMPLES).filter(([code, { message }]) => {
       const shown = compilerMessageText(message, 'es', code);
       if (matchedTemplate(message)) return shown === message || shown.includes('\n');
-      const [sentence, original] = shown.split('\n');
+      const [original, sentence] = shown.split('\n');
       return original !== message || sentence!.includes('`') || sentence === message;
     });
     expect(silent.map(([code]) => code)).toEqual([]);
     const { message } = ERROR_EXAMPLES.JUMP_OUTSIDE_LOOP!;
-    expect(compilerMessageText(message, 'es', 'JUMP_OUTSIDE_LOOP')).toEndWith(`\n${message}`);
+    expect(compilerMessageText(message, 'es', 'JUMP_OUTSIDE_LOOP')).toStartWith(`${message}\n`);
     expect(compilerMessageText(message, 'en', 'JUMP_OUTSIDE_LOOP')).toBe(message);
     expect(compilerMessageText(message, 'es', 'ST_WARNING')).toBe(message);
     expect(compilerMessageText('', 'es')).toBe('');
+    const text = file('PROGRAM P\nVAR Word : STRING; END_VAR\n  Word := "hola";\nEND_PROGRAM\n');
+    const [first, sentence] = compilerMessageText(text, 'es', 'TYPE_MISMATCH').split('\n');
+    expect(first).toStartWith("Cannot assign a WSTRING literal to 'Word'");
+    expect(sentence).not.toContain('DATE');
   });
 });

@@ -1,7 +1,7 @@
 /**
  * A message of the compiler in the language of the interface, for the places that show it (Problems, the markers of the
  * editor, the notice of a failed build). The compiler, the command line and the Tool API speak English; the messages with a
- * template in the catalog are recognised by their English text. Any other is shown under the Spanish sentence of its code.
+ * template in the catalog are recognised by their English text. Any other is shown as it is, over the Spanish sentence of its code.
  */
 import { ERROR_CODE_TABLE, isErrorCode } from '@zplc/compiler';
 import type { Locale } from '../i18n';
@@ -72,7 +72,10 @@ function find(message: string, locale: Locale) {
 /** The template of the catalog that `message` is written with, if any. */
 export const matchedTemplate = (message: string): TemplateKey | undefined => find(withEnd(message), 'en')?.key;
 
-/** `code` is the code of the error. A message with no template takes two lines: the sentence of its code, and the message as it is. */
+/**
+ * `code` is the code of the error. A message with no template takes two lines: the message as it is, which says what is wrong, and the
+ * sentence of its code.
+ */
 export function compilerMessageText(message: string, locale: Locale, code?: string): string {
   if (locale === 'en') return message;
   const text = withEnd(message);
@@ -86,5 +89,5 @@ export function compilerMessageText(message: string, locale: Locale, code?: stri
       .replace(END, 'el final del archivo');
   }
   // the reference page writes the words of the language between backticks; here they are plain
-  return isErrorCode(code) ? `${ERROR_CODE_TABLE[code].summary[locale].replaceAll('`', '')}\n${message}` : message;
+  return isErrorCode(code) ? `${message}\n${ERROR_CODE_TABLE[code].summary[locale].replaceAll('`', '')}` : message;
 }

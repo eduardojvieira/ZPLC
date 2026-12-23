@@ -510,6 +510,17 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(useIDEStore.getState().compilerMessages.map((each) => each.message)).toEqual([message]);
   });
 
+  it('a build error with no translation: the notice says what is wrong in one line and sends to Problems', async () => {
+    const message = "Cannot assign a WSTRING literal to 'Word' of type STRING";
+    const failure = { code: 'TYPE_MISMATCH', message, path: 'src/main.st', line: 5, column: 11 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toBe(`src/main.st:5: ${message}. Vea “Problemas”.`);
+  });
+
   it('FLW-004 no refusal is written to Output alone', async () => {
     withBoard();
     const { controller, calls } = simulatorController();
