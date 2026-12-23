@@ -59,6 +59,6 @@ options:
 
 ## Qué hará en la práctica
 
-Un banco de pruebas escribe el estado ON en la bobina 4 cuando `Send` está en ON. El diagrama inicial ya la escribe y muestra la escritura en `Written`, y ya tiene un bloque que lee la bobina 4, conectado a las mismas constantes. Ese bloque nunca se ejecuta. Usted hará que lea la bobina en cuanto termine la escritura, sin ningún pulsador. `Echo` debe estar en ON cuando la bobina que vuelve esté en ON, y `Failed` debe estar en ON cuando cualquiera de los dos bloques informe un error. El escenario dura {{t:20000}} ms y da a `Written` y a `Echo` una ventana para pasar a ON, no un ciclo de escaneo exacto. Después pulse {{ui:learn.check}}.
+Un banco de pruebas escribe el estado ON en la bobina 4 cuando `Send` está en ON. El diagrama inicial ya la escribe y muestra la escritura en `Written`, y ya tiene un bloque que lee la bobina 4, conectado a las mismas constantes. Aun así, `Echo` queda en OFF. Usted hará que lea la bobina en cuanto termine la escritura, sin ningún pulsador. `Echo` debe estar en ON cuando la bobina que vuelve esté en ON, y `Failed` debe estar en ON cuando cualquiera de los dos bloques informe un error. El escenario dura {{t:20000}} ms y da a `Written` y a `Echo` una ventana para pasar a ON, no un ciclo de escaneo exacto. Después pulse {{ui:learn.check}}.
 
 En Windows el simulador no tiene bloques Modbus ni MQTT, así que {{ui:learn.check}} no puede ejecutar esta lección allí. Puede leerla y escribir el diagrama. Para ejecutarla, abra la lección en Linux o macOS.

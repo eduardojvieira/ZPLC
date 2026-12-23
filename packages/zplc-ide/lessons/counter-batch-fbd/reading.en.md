@@ -72,4 +72,4 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram has the counter Count, the constant 3 on its PV and its Q connected to BatchFull, but nothing reaches CU or R, so Count never counts. You will make BatchFull light at the third part, at {{t:60}} ms, and go out when Reset is pressed at {{t:80}} ms, then press {{ui:learn.check}}.
+The starting diagram has the counter Count, the constant 3 on its PV and its Q connected to BatchFull, but BatchFull never lights. You will make BatchFull light at the third part, at {{t:60}} ms, and go out when Reset is pressed at {{t:80}} ms, then press {{ui:learn.check}}.

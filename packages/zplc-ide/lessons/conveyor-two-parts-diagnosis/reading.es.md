@@ -87,4 +87,4 @@ options:
 
 ## Qué hará en la práctica
 
-Una cinta tiene un clasificador con un sensor de metal y un desviador más adelante. El proyecto inicial copia el pulsador Start a la cinta, de modo que la cinta se detiene en cuanto se suelta Start, y nunca desvía. El calendario de la práctica tiene dos piezas: la primera es metálica y la segunda no. Antes de ejecutar, lea el calendario y escriba qué debe hacer `DiverterCommand` a los {{t:30}} ms y a los {{t:70}} ms. Después corrija el programa y pulse {{ui:learn.check}}. El escenario dura {{t:80}} ms.
+Una cinta tiene un clasificador con un sensor de metal y un desviador más adelante. La cinta del proyecto inicial se detiene en cuanto se suelta Start, y el desviador nunca se mueve. El calendario de la práctica tiene dos piezas: la primera es metálica y la segunda no. Antes de ejecutar, lea el calendario y escriba qué debe hacer `DiverterCommand` a los {{t:30}} ms y a los {{t:70}} ms. Después corrija el programa y pulse {{ui:learn.check}}. El escenario dura {{t:80}} ms.
