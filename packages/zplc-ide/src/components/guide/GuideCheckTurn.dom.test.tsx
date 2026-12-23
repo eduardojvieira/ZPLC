@@ -168,6 +168,20 @@ describe('Check with the Guide closed before it ends', () => {
   });
 });
 
+describe('a check that was stopped before its grade', () => {
+  for (const locale of ['en', 'es'] as const)
+    it.each([
+      ['TEST_TIMEOUT', 'timeout'],
+      ['TEST_CANCELLED', 'cancelled'],
+    ] as const)(`says in ${locale} what happened and what to do: %s`, async (code, cause) => {
+      const guide = await open(locale);
+      const stopped = async () => ({ ok: false, reason: 'not-graded', codes: [code] });
+      Object.assign(host.electronAPI!.workspaceTests as object, { lessonCheck: stopped });
+      await guide.press();
+      await dom.waitFor(() => expect(status()).toBe(dom.tFor(locale)(`u2Tests.unavailable.${cause}`)));
+    });
+});
+
 describe('a refusal of the main process', () => {
   for (const locale of ['en', 'es'] as const)
     it.each([...WORKSPACE_REFUSALS])(`says in ${locale} why there is no result: %s`, async (code) => {

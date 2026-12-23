@@ -85,7 +85,8 @@ and version when the release is cut (see `RELEASING.md`).
   address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result.
 - Pressing **Check** while the tests or a build run, or the tests while a check runs, no longer fails: the second one waits,
   says so and can be cancelled. In 2.0.1 it ended with "The check did not finish; try again." or without a result. When
-  there is no result, ZPLC says why and what to do.
+  there is no result, ZPLC says why and what to do, and a check may now take 60 seconds on a slow computer, where 2.0.1 stopped
+  it at 30.
 - **The Trace tab shows your program.** Each scan has the outputs and inputs of the program, up to eight of them, and the
   time counts from the start of the run. In 2.0.1 the tab had no signal of the program, the time was the clock of the
   computer, and a healthy program showed "9 halted" as its error.
