@@ -1,0 +1,21 @@
+// The words of the interface that a person meets in more than one place: one word for one thing, and no sentence that stopped being true.
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import '../plant/core/plantCore';
+import { catalogue } from '../plant/core/catalogue';
+import { objectNameProblem } from '../project/newObject';
+import { en } from './en';
+import { es } from './es';
+
+const spanish = Object.entries(es);
+const saying = (words: RegExp, texts: readonly (readonly [string, string])[] = spanish) =>
+  texts.filter(([, text]) => words.test(text)).map(([key]) => key);
+
+describe('one word for one thing', () => {
+  it('a breakpoint is a "punto de interrupción" in the menus, the messages and the list of keys', () => {
+    expect(saying(/puntos? de parada/i)).toEqual([]);
+    expect(readFileSync(join(import.meta.dir, '../editors/keymap.ts'), 'utf8')).not.toMatch(/puntos? de parada/i);
+  });
+});
