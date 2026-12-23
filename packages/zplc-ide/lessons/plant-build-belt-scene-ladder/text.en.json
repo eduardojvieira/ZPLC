@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Put Belt1 at X 0, Z 0, and the emitter over its near end, at X -1. The sensor stands beside the belt, at X 0.75, Z -0.5: which rotation turns its beam toward the belt? The default settings are enough. Bind the four signals as the objective lists them, then save the scene and the map. In the program, which contact keeps the belt running after the button is released, and which one must break the rung?"
+      "text": "Put Belt1 at X 0, Z 0, 2.4 m long, and the emitter over its near end, at X -1. The sensor stands beside the belt, at X 0.75, Z -0.5: which rotation turns its beam toward the belt? The other settings can stay as they are. Bind the four signals as the objective lists them, then save the scene and the map. In the program, which contact keeps the belt running after the button is released, and which one must break the rung?"
     }
   ],
   "faultCases": ["The starter scene is an empty floor, so there is nothing to run."]
